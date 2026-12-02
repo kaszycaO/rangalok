@@ -5,13 +5,87 @@
       "frameWidth": 32,
       "frameHeight": 32,
       "animations": {
-        "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true },
-        "run": { "frames": [2, 3, 4, 5], "frameRate": 10, "repeat": true },
-        "jump": { "frames": [6], "frameRate": 1, "repeat": false },
-        "fall": { "frames": [7], "frameRate": 1, "repeat": false }
+        "idle": {
+          "frames": [0, 1],
+          "frameRate": 2,
+          "repeat": true
+        },
+        "run": {
+          "frames": [2, 3, 4, 5],
+          "frameRate": 10,
+          "repeat": true
+        },
+        "jump": {
+          "frames": [6],
+          "frameRate": 1,
+          "repeat": false
+        },
+        "fall": {
+          "frames": [7],
+          "frameRate": 1,
+          "repeat": false
+        }
       }
     },
-    "terrain": { "file": "sprites/terrain.png", "frameWidth": 16, "frameHeight": 16 },
-    "portal": { "file": "sprites/portal.png", "frameWidth": 32, "frameHeight": 48 }
+    "terrain": {
+      "file": "sprites/terrain.png",
+      "frameWidth": 16,
+      "frameHeight": 16
+    },
+    "portal": {
+      "file": "sprites/portal.png",
+      "frameWidth": 32,
+      "frameHeight": 48
+    },
+    "finish": {
+      "file": "sprites/finish.png",
+      "frameWidth": 32,
+      "frameHeight": 48
+    },
+    "checkpoint": {
+      "file": "sprites/checkpoint.png",
+      "frameWidth": 16,
+      "frameHeight": 32
+    },
+    "brush": {
+      "file": "sprites/brush.png",
+      "frameWidth": 16,
+      "frameHeight": 16
+    },
+    "garlic": {
+      "file": "sprites/garlic.png",
+      "frameWidth": 16,
+      "frameHeight": 16
+    },
+    "onion": {
+      "file": "sprites/onion.png",
+      "frameWidth": 16,
+      "frameHeight": 16
+    },
+    "easel": {
+      "file": "sprites/easel.png",
+      "frameWidth": 16,
+      "frameHeight": 32
+    },
+    "turpentine": {
+      "file": "sprites/turpentine.png",
+      "frameWidth": 16,
+      "frameHeight": 16
+    },
+    "vampling": {
+      "file": "sprites/vampling.png",
+      "frameWidth": 32,
+      "frameHeight": 32
+    },
+    "vampire": {
+      "file": "sprites/vampire.png",
+      "frameWidth": 32,
+      "frameHeight": 32
+    },
+    "vampireMother": {
+      "file": "sprites/vampireMother.png",
+      "frameWidth": 32,
+      "frameHeight": 32
+    }
   }
 }

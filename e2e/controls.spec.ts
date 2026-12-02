@@ -131,3 +131,11 @@ test('rotate button locks landscape in fullscreen, and is hidden where unsupport
     .poll(() => page.evaluate(() => (window as unknown as { rotateCalls: string[] }).rotateCalls))
     .toEqual(['fullscreen', 'landscape']);
 });
+
+test('a missing or broken level shows a message instead of a blank screen', async ({ page }) => {
+  await page.goto('/?level=nope');
+  await expect(page.locator('#error')).toContainText('nope');
+  await page.route('**/levels/broken.json', (route) => route.fulfill({ json: { formatVersion: 1, id: '<b>x' } }));
+  await page.goto('/?level=broken');
+  await expect(page.locator('#error li').first()).toBeVisible();
+});

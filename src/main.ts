@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import './style.css';
+import { LevelError, loadFirstLevelId, loadLevel } from './level/load';
 import { InputState } from './core/input';
 import { computeViewport } from './core/viewport';
 import { BootScene } from './scenes/BootScene';
@@ -33,8 +34,23 @@ const game = new Phaser.Game({
   scale: { mode: Phaser.Scale.NONE },
   physics: { default: 'arcade', arcade: { debug: false, customUpdate: true } },
   input: { keyboard: false, mouse: false, touch: false },
-  scene: [new BootScene(), gameScene],
+  scene: [new BootScene(() => void startLevel()), gameScene],
 });
+
+async function startLevel(): Promise<void> {
+  try {
+    const id = new URLSearchParams(location.search).get('level') ?? (await loadFirstLevelId());
+    game.scene.start('game', await loadLevel(id));
+  } catch (error) {
+    const details = error instanceof LevelError ? error.details : ['Nieoczekiwany błąd.'];
+    if (!(error instanceof LevelError)) console.error(error);
+    const box = element('error');
+    box.querySelector('ul')!.replaceChildren(
+      ...details.map((text) => Object.assign(document.createElement('li'), { textContent: text })),
+    );
+    box.hidden = false;
+  }
+}
 
 function resize(): void {
   const { width, height, zoom } = viewport();

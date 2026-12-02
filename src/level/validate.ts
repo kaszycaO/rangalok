@@ -1,0 +1,250 @@
+import { HEROINE, TILE, VIEW } from '../config/gameplay.ts';
+import { isObjectType, OBJECTS } from './objects.ts';
+import { areaSize, EMPTY, holes, overlapsTerrain, SOLID, standsOnTerrain } from './terrain.ts';
+import { LEVEL_FORMAT_VERSION, type Area, type Level, type LevelObject, type Point } from './types.ts';
+
+export interface ValidationResult {
+  /** Present only when there are no errors. */
+  level: Level | null;
+  errors: string[];
+  /** Playable, but probably not what the designer meant. */
+  warnings: string[];
+}
+
+export const LEVEL_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const ELEMENT_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const MAX_COLUMNS = 1000;
+const MAX_ROWS = 200;
+const MAX_OBJECTS = 2000;
+const CHECKPOINT_HINTS = [30, 60, 90];
+const CHECKPOINT_TOLERANCE = 8;
+
+type Json = Record<string, unknown>;
+const isRecord = (value: unknown): value is Json =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+
+/** Longest flat jump, in whole tiles. */
+const jumpTiles = (): number =>
+  Math.floor((HEROINE.runSpeed * ((2 * HEROINE.jumpSpeed) / HEROINE.gravity)) / TILE);
+
+/** Checks untrusted JSON. Messages are in Polish: the level designer reads them. */
+export function validateLevel(input: unknown): ValidationResult {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const done = (): ValidationResult => ({
+    level: errors.length === 0 ? (input as Level) : null,
+    errors,
+    warnings,
+  });
+
+  if (!isRecord(input)) {
+    errors.push('Plik musi zawierać obiekt JSON z planszą.');
+    return done();
+  }
+  if (input['formatVersion'] !== LEVEL_FORMAT_VERSION) {
+    errors.push(`formatVersion: oczekiwano ${LEVEL_FORMAT_VERSION}.`);
+    return done();
+  }
+  checkKeys(input, ['formatVersion', 'id', 'name', 'main', 'hiddenRooms'], 'plansza', errors);
+  if (typeof input['id'] !== 'string' || !LEVEL_ID.test(input['id'])) {
+    errors.push('id: tylko małe litery, cyfry i myślniki, np. "galeria-1".');
+  }
+  checkName(input['name'], 'name', errors);
+  checkArea(input['main'], 'main', errors);
+  if (Array.isArray(input['hiddenRooms'])) {
+    input['hiddenRooms'].forEach((room, index) => checkArea(room, `hiddenRooms[${index}]`, errors));
+  } else {
+    errors.push('hiddenRooms: wymagana lista (może być pusta).');
+  }
+  // Rules below rely on the shape being right.
+  if (errors.length > 0) return done();
+
+  const level = input as unknown as Level;
+  checkIds(level, errors);
+  for (const area of [level.main, ...level.hiddenRooms]) {
+    for (const object of area.objects) checkPlacement(area, object, errors);
+  }
+  checkCounts(level, errors);
+  checkPortals(level, errors);
+  checkHints(level, warnings);
+  return done();
+}
+
+function checkKeys(value: Json, allowed: string[], path: string, errors: string[]): void {
+  for (const key of Object.keys(value)) {
+    if (!allowed.includes(key)) errors.push(`${path}: nieznane pole "${key}".`);
+  }
+}
+
+function checkName(value: unknown, path: string, errors: string[]): void {
+  if (typeof value !== 'string' || value.trim() === '' || value.length > 80) {
+    errors.push(`${path}: wymagany tekst do 80 znaków.`);
+  }
+}
+
+function checkArea(value: unknown, path: string, errors: string[]): void {
+  if (!isRecord(value)) {
+    errors.push(`${path}: wymagany obiekt.`);
+    return;
+  }
+  checkKeys(value, ['id', 'name', 'terrain', 'objects'], path, errors);
+  if (typeof value['id'] !== 'string' || !ELEMENT_ID.test(value['id'])) errors.push(`${path}.id: niepoprawny identyfikator.`);
+  checkName(value['name'], `${path}.name`, errors);
+  checkTerrain(value['terrain'], `${path}.terrain`, errors);
+
+  const objects = value['objects'];
+  if (!Array.isArray(objects)) {
+    errors.push(`${path}.objects: wymagana lista.`);
+  } else if (objects.length > MAX_OBJECTS) {
+    errors.push(`${path}.objects: najwyżej ${MAX_OBJECTS} obiektów.`);
+  } else {
+    objects.forEach((object, index) => checkObject(object, `${path}.objects[${index}]`, errors));
+  }
+}
+
+function checkTerrain(value: unknown, path: string, errors: string[]): void {
+  const minColumns = VIEW.minWidth / TILE;
+  const minRows = VIEW.minHeight / TILE;
+  if (!Array.isArray(value) || value.length < minRows || value.length > MAX_ROWS) {
+    errors.push(`${path}: wymagane od ${minRows} do ${MAX_ROWS} wierszy.`);
+    return;
+  }
+  const columns = typeof value[0] === 'string' ? value[0].length : 0;
+  if (columns < minColumns || columns > MAX_COLUMNS) {
+    errors.push(`${path}: wymagane od ${minColumns} do ${MAX_COLUMNS} kolumn.`);
+    return;
+  }
+  value.forEach((row, index) => {
+    if (typeof row !== 'string' || row.length !== columns) {
+      errors.push(`${path}[${index}]: każdy wiersz musi mieć ${columns} znaków.`);
+    } else if ([...row].some((character) => character !== SOLID && character !== EMPTY)) {
+      errors.push(`${path}[${index}]: dozwolone są tylko znaki "${SOLID}" i "${EMPTY}".`);
+    }
+  });
+}
+
+function checkObject(value: unknown, path: string, errors: string[]): void {
+  if (!isRecord(value)) {
+    errors.push(`${path}: wymagany obiekt.`);
+    return;
+  }
+  const { type } = value;
+  if (!isObjectType(type)) {
+    errors.push(`${path}.type: nieznany typ ${JSON.stringify(type)}.`);
+    return;
+  }
+  const keys = ['id', 'type', 'x', 'y'];
+  if (typeof value['id'] !== 'string' || !ELEMENT_ID.test(value['id'])) errors.push(`${path}.id: niepoprawny identyfikator.`);
+  checkPoint(value, path, errors);
+  if (type === 'portal') {
+    keys.push('targetPortalId');
+    if (typeof value['targetPortalId'] !== 'string') errors.push(`${path}.targetPortalId: wymagane id drugiego Portalu.`);
+  }
+  if (type === 'vampire') {
+    keys.push('landingPoints');
+    const points = value['landingPoints'];
+    if (!Array.isArray(points) || points.length === 0) {
+      errors.push(`${path}.landingPoints: wymagany co najmniej jeden Punkt lądowania.`);
+    } else {
+      points.forEach((point, index) => {
+        const pointPath = `${path}.landingPoints[${index}]`;
+        if (!isRecord(point)) {
+          errors.push(`${pointPath}: wymagany obiekt.`);
+          return;
+        }
+        checkKeys(point, ['x', 'y'], pointPath, errors);
+        checkPoint(point, pointPath, errors);
+      });
+    }
+  }
+  checkKeys(value, keys, path, errors);
+}
+
+function checkPoint(value: Json, path: string, errors: string[]): void {
+  for (const axis of ['x', 'y']) {
+    if (!isNumber(value[axis])) errors.push(`${path}.${axis}: wymagana liczba.`);
+  }
+}
+
+function checkIds(level: Level, errors: string[]): void {
+  const seen = new Set<string>();
+  for (const area of [level.main, ...level.hiddenRooms]) {
+    for (const { id } of [area, ...area.objects]) {
+      if (seen.has(id)) errors.push(`Id "${id}" powtarza się w planszy.`);
+      seen.add(id);
+    }
+  }
+}
+
+function checkPlacement(area: Area, object: LevelObject, errors: string[]): void {
+  const { width, height, grounded } = OBJECTS[object.type];
+  const spots: [label: string, point: Point][] = [[`${area.id}/${object.id} (${object.type})`, object]];
+  if (object.type === 'vampire') {
+    object.landingPoints.forEach((point, index) => spots.push([`${area.id}/${object.id} Punkt lądowania ${index + 1}`, point]));
+  }
+  const size = areaSize(area);
+  for (const [label, { x, y }] of spots) {
+    if (x - width / 2 < 0 || x + width / 2 > size.width || y - height < 0 || y > size.height) {
+      errors.push(`${label}: wystaje poza planszę.`);
+    } else if (overlapsTerrain(area, x, y, width, height)) {
+      errors.push(`${label}: nachodzi na Teren.`);
+    } else if (grounded && !standsOnTerrain(area, x, y, width)) {
+      errors.push(`${label}: musi w całości stać na Terenie.`);
+    }
+  }
+}
+
+function checkCounts(level: Level, errors: string[]): void {
+  for (const [type, { single, mainOnly }] of Object.entries(OBJECTS)) {
+    const count = level.main.objects.filter((object) => object.type === type).length;
+    if (single && count !== 1) errors.push(`Mapa główna musi mieć dokładnie jeden obiekt ${type} (jest ${count}).`);
+    if (!mainOnly) continue;
+    for (const room of level.hiddenRooms) {
+      if (room.objects.some((object) => object.type === type)) {
+        errors.push(`${room.id}: obiekt ${type} może być tylko na mapie głównej.`);
+      }
+    }
+  }
+}
+
+function checkPortals(level: Level, errors: string[]): void {
+  const portals = new Map<string, { area: Area; target: string }>();
+  for (const area of [level.main, ...level.hiddenRooms]) {
+    for (const object of area.objects) {
+      if (object.type === 'portal') portals.set(object.id, { area, target: object.targetPortalId });
+    }
+  }
+  for (const [id, { area, target }] of portals) {
+    const other = portals.get(target);
+    if (!other) {
+      errors.push(`Portal ${id}: nie istnieje Portal "${target}".`);
+    } else if (other.target !== id) {
+      errors.push(`Portal ${id}: Portal "${target}" musi prowadzić z powrotem do niego.`);
+    } else if ((area === level.main) === (other.area === level.main)) {
+      errors.push(`Portal ${id}: musi łączyć mapę główną z Ukrytym pomieszczeniem.`);
+    }
+  }
+  for (const room of level.hiddenRooms) {
+    if (!room.objects.some((object) => object.type === 'portal')) errors.push(`${room.id}: brak Portalu.`);
+  }
+}
+
+function checkHints(level: Level, warnings: string[]): void {
+  const { main } = level;
+  const { width } = areaSize(main);
+  const progress = main.objects
+    .filter((object) => object.type === 'checkpoint')
+    .map(({ x }) => (x / width) * 100);
+  for (const hint of CHECKPOINT_HINTS) {
+    if (!progress.some((value) => Math.abs(value - hint) <= CHECKPOINT_TOLERANCE)) {
+      warnings.push(`Brak Checkpointa w okolicy ${hint}% planszy.`);
+    }
+  }
+  const reach = jumpTiles();
+  for (const area of [main, ...level.hiddenRooms]) {
+    for (const [column, size] of holes(area)) {
+      if (size > reach) warnings.push(`${area.id}: Dziura od kolumny ${column} ma ${size} kratek, a skok sięga ${reach}.`);
+    }
+  }
+}

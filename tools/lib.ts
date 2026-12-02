@@ -1,0 +1,79 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import type { AssetManifest } from '../src/core/assets.ts';
+import { OBJECTS } from '../src/level/objects.ts';
+import type { ChapterList } from '../src/level/types.ts';
+import { validateLevel } from '../src/level/validate.ts';
+
+export const PUBLIC_DIR = fileURLToPath(new URL('../public/', import.meta.url));
+
+export const readJson = (path: string): unknown => JSON.parse(readFileSync(path, 'utf8'));
+
+/** Checks every level file and the chapter list. */
+export function validateLevels(publicDir = PUBLIC_DIR): { errors: string[]; warnings: string[] } {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const directory = `${publicDir}levels/`;
+  const ids = new Set<string>();
+  for (const file of readdirSync(directory)) {
+    if (!file.endsWith('.json') || file === 'chapters.json') continue;
+    const id = file.slice(0, -'.json'.length);
+    ids.add(id);
+    let input: unknown;
+    try {
+      input = readJson(directory + file);
+    } catch (error) {
+      errors.push(`${file}: ${(error as Error).message}`);
+      continue;
+    }
+    const result = validateLevel(input);
+    errors.push(...result.errors.map((message) => `${file}: ${message}`));
+    warnings.push(...result.warnings.map((message) => `${file}: ${message}`));
+    if (result.level && result.level.id !== id) errors.push(`${file}: id planszy to "${result.level.id}".`);
+  }
+  const { chapters } = readJson(`${directory}chapters.json`) as ChapterList;
+  for (const chapter of chapters) {
+    for (const id of chapter.levels) {
+      if (!ids.has(id)) errors.push(`chapters.json: rozdział ${chapter.id} wskazuje brakującą planszę "${id}".`);
+    }
+  }
+  return { errors, warnings };
+}
+
+/** Checks that every asset exists, fits its frames and covers every object. */
+export function validateAssets(publicDir = PUBLIC_DIR): string[] {
+  const errors: string[] = [];
+  const directory = `${publicDir}assets/`;
+  const { spritesheets } = readJson(`${directory}manifest.json`) as AssetManifest;
+
+  for (const [key, sheet] of Object.entries(spritesheets)) {
+    const path = directory + sheet.file;
+    if (!existsSync(path)) {
+      errors.push(`${key}: brak pliku ${sheet.file}.`);
+      continue;
+    }
+    const png = readFileSync(path);
+    if (png.length < 24 || png.toString('latin1', 1, 4) !== 'PNG') {
+      errors.push(`${key}: ${sheet.file} nie jest plikiem PNG.`);
+      continue;
+    }
+    const width = png.readUInt32BE(16);
+    const height = png.readUInt32BE(20);
+    const { frameWidth, frameHeight, animations = {} } = sheet;
+    if (!(frameWidth > 0 && frameHeight > 0) || width % frameWidth !== 0 || height % frameHeight !== 0) {
+      errors.push(`${key}: obraz ${width}×${height} nie dzieli się na klatki ${frameWidth}×${frameHeight}.`);
+      continue;
+    }
+    const count = (width / frameWidth) * (height / frameHeight);
+    for (const [name, { frames, frameRate }] of Object.entries(animations)) {
+      if (frames.length === 0 || frames.some((frame) => !Number.isInteger(frame) || frame < 0 || frame >= count)) {
+        errors.push(`${key}.${name}: klatki muszą być z zakresu 0–${count - 1}.`);
+      }
+      if (!(frameRate > 0)) errors.push(`${key}.${name}: frameRate musi być dodatni.`);
+    }
+  }
+  for (const [type, { sprite }] of Object.entries(OBJECTS)) {
+    if (sprite !== null && !spritesheets[sprite]) errors.push(`Obiekt ${type} wymaga assetu "${sprite}".`);
+  }
+  return errors;
+}

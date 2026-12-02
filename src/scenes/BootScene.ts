@@ -3,8 +3,11 @@ import { animationKey, type AssetManifest } from '../core/assets';
 
 /** Loads everything listed in public/assets/manifest.json and registers its animations. */
 export class BootScene extends Phaser.Scene {
-  constructor() {
+  private readonly onReady: () => void;
+
+  constructor(onReady: () => void) {
     super('boot');
+    this.onReady = onReady;
   }
 
   preload(): void {
@@ -29,6 +32,6 @@ export class BootScene extends Phaser.Scene {
         });
       }
     }
-    this.scene.start('game');
+    this.onReady();
   }
 }

@@ -41,3 +41,5 @@ html, body {
 #rotate { position: fixed; inset: 0; display: none; place-items: center; background: #3a0f35; font-size: 24px; text-align: center; }
 #rotate button { min-height: 56px; padding: 0 28px; font: inherit; color: #3a0f35; background: #ffb31a; border: 3px solid #fff1d6; }
 @media (orientation: portrait) { #rotate { display: grid; } }
+#error { position: fixed; inset: 0; overflow: auto; padding: 24px max(24px, env(safe-area-inset-left)); background: #3a0f35; }
+#error p { font-size: 24px; margin: 0; }

@@ -1,0 +1,37 @@
+import type { ObjectType } from './types.ts';
+
+export interface ObjectDefinition {
+  /** Spritesheet key in the asset manifest; null is invisible in the game. */
+  sprite: string | null;
+  width: number;
+  height: number;
+  /** Must stand on terrain. */
+  grounded: boolean;
+  /** Allowed only in the main map. */
+  mainOnly: boolean;
+  /** Exactly one per level. */
+  single: boolean;
+}
+
+const item = { grounded: false, mainOnly: false, single: false, width: 16, height: 16 };
+const grounded = { grounded: true, mainOnly: false, single: false };
+const marker = { grounded: true, mainOnly: true };
+
+/** The single source of object rules for the game, the validator and the editor. */
+export const OBJECTS: Record<ObjectType, ObjectDefinition> = {
+  start: { ...marker, single: true, sprite: null, width: 16, height: 32 },
+  finish: { ...marker, single: true, sprite: 'finish', width: 32, height: 48 },
+  checkpoint: { ...marker, single: false, sprite: 'checkpoint', width: 16, height: 32 },
+  brush: { ...item, sprite: 'brush' },
+  garlic: { ...item, sprite: 'garlic' },
+  onion: { ...item, sprite: 'onion' },
+  easel: { ...grounded, sprite: 'easel', width: 16, height: 32 },
+  turpentine: { ...grounded, sprite: 'turpentine', width: 16, height: 8 },
+  portal: { ...grounded, sprite: 'portal', width: 32, height: 48 },
+  vampling: { ...grounded, sprite: 'vampling', width: 14, height: 20 },
+  vampire: { ...grounded, sprite: 'vampire', width: 16, height: 30 },
+  vampireMother: { ...grounded, sprite: 'vampireMother', width: 26, height: 30 },
+};
+
+export const isObjectType = (value: unknown): value is ObjectType =>
+  typeof value === 'string' && Object.hasOwn(OBJECTS, value);

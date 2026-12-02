@@ -5,13 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run typecheck && vite build",
+    "build": "npm run validate && npm run typecheck && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
     "assets:placeholders": "node tools/generate-placeholders.mjs",
-    "deploy": "bash tools/deploy.sh"
+    "deploy": "bash tools/deploy.sh",
+    "validate": "node tools/validate.ts",
+    "level:import": "node tools/import-level.ts"
   },
   "dependencies": {
     "phaser": "4.2.1"

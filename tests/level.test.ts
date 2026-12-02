@@ -1,0 +1,173 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { holes, overlapsTerrain, standsOnTerrain } from '../src/level/terrain';
+import type { Area, Level, LevelObject } from '../src/level/types';
+import { validateLevel } from '../src/level/validate';
+import { validateAssets, validateLevels } from '../tools/lib';
+
+const terrain = (columns = 40): string[] =>
+  Array.from({ length: 14 }, (_, row) => (row >= 12 ? '#' : '.').repeat(columns));
+const FLOOR = 12 * 16;
+
+function makeLevel(): Level {
+  const checkpoint = (id: string, x: number): LevelObject => ({ id, type: 'checkpoint', x, y: FLOOR });
+  return {
+    formatVersion: 1,
+    id: 'test-1',
+    name: 'Test',
+    main: {
+      id: 'main',
+      name: 'Main',
+      terrain: terrain(),
+      objects: [
+        { id: 'start', type: 'start', x: 24, y: FLOOR },
+        { id: 'finish', type: 'finish', x: 616, y: FLOOR },
+        checkpoint('c1', 192),
+        checkpoint('c2', 384),
+        checkpoint('c3', 568),
+        { id: 'p1', type: 'portal', x: 96, y: FLOOR, targetPortalId: 'p2' },
+        { id: 'v1', type: 'vampire', x: 300, y: FLOOR, landingPoints: [{ x: 340, y: FLOOR }] },
+        { id: 'b1', type: 'brush', x: 101, y: 77 },
+      ],
+    },
+    hiddenRooms: [
+      { id: 'room', name: 'Room', terrain: terrain(20), objects: [{ id: 'p2', type: 'portal', x: 96, y: FLOOR, targetPortalId: 'p1' }] },
+    ],
+  };
+}
+
+/** Applies a change to a valid level and returns the joined errors. */
+function errorsAfter(change: (level: any) => void): string {
+  const level = structuredClone(makeLevel());
+  change(level);
+  const result = validateLevel(level);
+  expect(result.level === null).toBe(result.errors.length > 0);
+  return result.errors.join('\n');
+}
+const find = (area: Area, id: string): any => area.objects.find((object) => object.id === id);
+
+describe('validateLevel', () => {
+  it('accepts a correct level without warnings', () => {
+    expect(validateLevel(makeLevel())).toMatchObject({ errors: [], warnings: [] });
+  });
+
+  it.each([null, 42, 'x', [], {}])('rejects %j without throwing', (input) => {
+    expect(validateLevel(input).level).toBeNull();
+  });
+
+  it('never throws on damaged parts', () => {
+    const walk = (node: any, visit: (parent: any, key: string) => void): void => {
+      for (const key of Object.keys(node)) {
+        visit(node, key);
+        if (typeof node[key] === 'object' && node[key] !== null) walk(node[key], visit);
+      }
+    };
+    const paths: [parent: any, key: string][] = [];
+    const level: any = makeLevel();
+    walk(level, (parent, key) => paths.push([parent, key]));
+    for (const [parent, key] of paths) {
+      const original = parent[key];
+      for (const damaged of [null, undefined, 'x', -1, NaN, [], {}]) {
+        parent[key] = damaged;
+        expect(() => validateLevel(level)).not.toThrow();
+      }
+      parent[key] = original;
+    }
+  });
+
+  it.each<[string, (level: any) => void, RegExp]>([
+    ['unsafe id', (l) => (l.id = '../evil'), /id: tylko/],
+    ['unknown field', (l) => (l.extra = 1), /nieznane pole "extra"/],
+    ['unknown type', (l) => (l.main.objects[0].type = 'toString'), /nieznany typ/],
+    ['uneven terrain', (l) => (l.main.terrain[3] += '.'), /musi mieć 40 znaków/],
+    ['unknown tile', (l) => (l.main.terrain[3] = 'x'.repeat(40)), /dozwolone są tylko znaki/],
+    ['duplicate id', (l) => (l.hiddenRooms[0].objects[0].id = 'b1'), /"b1" powtarza się/],
+    ['missing start', (l) => l.main.objects.shift(), /jeden obiekt start \(jest 0\)/],
+    ['two finishes', (l) => l.main.objects.push({ id: 'f2', type: 'finish', x: 500, y: FLOOR }), /jest 2/],
+    ['checkpoint in a room', (l) => l.hiddenRooms[0].objects.push({ id: 'c9', type: 'checkpoint', x: 200, y: FLOOR }), /tylko na mapie głównej/],
+    ['floating checkpoint', (l) => (find(l.main, 'c1').y -= 16), /musi w całości stać/],
+    ['buried brush', (l) => (find(l.main, 'b1').y = FLOOR + 10), /nachodzi na Teren/],
+    ['outside the area', (l) => (find(l.main, 'b1').x = 639), /wystaje/],
+    ['no landing points', (l) => (find(l.main, 'v1').landingPoints = []), /co najmniej jeden Punkt/],
+    ['floating landing point', (l) => (find(l.main, 'v1').landingPoints[0].y = 100), /Punkt lądowania 1: musi/],
+    ['missing portal target', (l) => (find(l.main, 'p1').targetPortalId = 'nope'), /nie istnieje/],
+    ['portal to itself', (l) => (find(l.main, 'p1').targetPortalId = 'p1'), /łączyć mapę/],
+    ['room without portal', (l) => (l.hiddenRooms[0].objects = []), /brak Portalu/],
+  ])('rejects %s', (_name, change, message) => {
+    expect(errorsAfter(change)).toMatch(message);
+  });
+
+  it('warns about missing checkpoints and holes too wide to jump', () => {
+    const level = makeLevel();
+    level.main.objects = level.main.objects.filter(({ id }) => id !== 'c2');
+    level.main.terrain = level.main.terrain.map((row) => `${row.slice(0, 26)}.......${row.slice(33)}`);
+    const { errors, warnings } = validateLevel(level);
+    expect(errors).toEqual([]);
+    expect(warnings.join('\n')).toMatch(/60%[\s\S]*kolumny 26 ma 7/);
+  });
+});
+
+describe('terrain', () => {
+  const area = { terrain: ['....', '.##.', '.##.'] };
+  it('checks the whole bottom edge', () => {
+    expect(standsOnTerrain(area, 32, 16, 32)).toBe(true);
+    expect(standsOnTerrain(area, 33, 16, 32)).toBe(false);
+    expect(standsOnTerrain(area, 32, 15, 32)).toBe(false);
+  });
+  it('treats touching as not overlapping', () => {
+    expect(overlapsTerrain(area, 32, 16, 32, 16)).toBe(false);
+    expect(overlapsTerrain(area, 8, 48, 16, 16)).toBe(false);
+    expect(overlapsTerrain(area, 9, 48, 16, 16)).toBe(true);
+  });
+  it('finds holes at both edges', () => {
+    expect(holes(area)).toEqual([[0, 1], [3, 1]]);
+  });
+});
+
+describe('repository content', () => {
+  it('has valid levels and assets', () => {
+    expect(validateLevels().errors).toEqual([]);
+    expect(validateAssets()).toEqual([]);
+  });
+});
+
+describe('level:import', () => {
+  const setup = () => {
+    const dir = `${mkdtempSync(join(tmpdir(), 'garlic-'))}/`;
+    mkdirSync(`${dir}levels`);
+    writeFileSync(`${dir}levels/chapters.json`, JSON.stringify({ chapters: [{ id: 'r1', name: 'R', levels: [] }] }));
+    const file = `${dir}in.json`;
+    writeFileSync(file, JSON.stringify(makeLevel()));
+    const run = (...args: string[]) =>
+      spawnSync(process.execPath, ['tools/import-level.ts', ...args], { env: { ...process.env, GARLIC_PUBLIC_DIR: dir }, encoding: 'utf8' });
+    const chapters = () => JSON.parse(readFileSync(`${dir}levels/chapters.json`, 'utf8')).chapters[0].levels;
+    return { dir, file, run, chapters };
+  };
+
+  it('adds a level once and replaces it only on request', () => {
+    const { dir, file, run, chapters } = setup();
+    expect(run(file).status).toBe(0);
+    expect(JSON.parse(readFileSync(`${dir}levels/test-1.json`, 'utf8'))).toEqual(makeLevel());
+    expect(run(file)).toMatchObject({ status: 1, stderr: expect.stringContaining('--replace') });
+    expect(run(file, '--replace').status).toBe(0);
+    expect(chapters()).toEqual(['test-1']);
+  });
+
+  it('leaves everything untouched when the input is wrong', () => {
+    const { file, run, chapters } = setup();
+    expect(run(file, '--chapter', 'nope').status).toBe(1);
+    writeFileSync(file, '{ broken');
+    expect(run(file).status).toBe(1);
+    writeFileSync(file, JSON.stringify({ ...makeLevel(), main: null }));
+    expect(run(file).status).toBe(1);
+    expect(run().status).toBe(1);
+    expect(chapters()).toEqual([]);
+  });
+
+  it('is available as an npm script', () => {
+    expect(execFileSync('npm', ['pkg', 'get', 'scripts.level:import'], { encoding: 'utf8' })).toContain('import-level');
+  });
+});
