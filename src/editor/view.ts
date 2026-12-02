@@ -1,0 +1,279 @@
+import { TILE } from '../config/gameplay';
+import type { AssetManifest } from '../core/assets';
+import { boxAt, type Box } from '../core/box';
+import { OBJECTS } from '../level/objects';
+import { areaSize, isSolid } from '../level/terrain';
+import type { Area, LevelObject, ObjectType, Point } from '../level/types';
+import { CHECKPOINT_HINTS } from '../level/validate';
+import { LABELS } from './labels';
+import type { Cell, Selected } from './operations';
+
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 6;
+const LANDING_RADIUS = 6;
+
+export interface Scene {
+  area: Area;
+  isMain: boolean;
+  selection: readonly Selected[];
+  /** Marquee or rectangle being drawn. */
+  frame: Box | null;
+  /** Object about to be placed. */
+  ghost: { type: ObjectType; point: Point } | null;
+}
+
+interface Sprite {
+  image: HTMLImageElement;
+  width: number;
+  height: number;
+}
+
+/** Draws an area on a canvas and converts between screen and level coordinates. */
+export class View {
+  readonly canvas: HTMLCanvasElement;
+  private readonly context: CanvasRenderingContext2D;
+  private readonly sprites = new Map<string, Sprite>();
+  private x = 0;
+  private y = 0;
+  private zoom = 2;
+  private scene: Scene | null = null;
+  private queued = false;
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.canvas = canvas;
+    this.context = canvas.getContext('2d')!;
+    new ResizeObserver(() => this.invalidate()).observe(canvas);
+  }
+
+  /** A sprite that fails to load is drawn as a labelled box. */
+  async loadSprites(base: string): Promise<void> {
+    const { spritesheets } = (await (await fetch(`${base}manifest.json`)).json()) as AssetManifest;
+    await Promise.all(
+      Object.entries(spritesheets).map(async ([key, { file, frameWidth, frameHeight }]) => {
+        const image = new Image();
+        image.src = base + file;
+        try {
+          await image.decode();
+          this.sprites.set(key, { image, width: frameWidth, height: frameHeight });
+        } catch {
+          console.warn(`Nie wczytano ${file}`);
+        }
+      }),
+    );
+    this.invalidate();
+  }
+
+  show(scene: Scene): void {
+    this.scene = scene;
+    this.invalidate();
+  }
+
+  toLevel(clientX: number, clientY: number): Point {
+    const box = this.canvas.getBoundingClientRect();
+    return { x: this.x + (clientX - box.left) / this.zoom, y: this.y + (clientY - box.top) / this.zoom };
+  }
+
+  toCell(clientX: number, clientY: number): Cell {
+    const { x, y } = this.toLevel(clientX, clientY);
+    return { column: Math.floor(x / TILE), row: Math.floor(y / TILE) };
+  }
+
+  /** Used by end-to-end tests. */
+  toClient({ x, y }: Point): Point {
+    const box = this.canvas.getBoundingClientRect();
+    return { x: box.left + (x - this.x) * this.zoom, y: box.top + (y - this.y) * this.zoom };
+  }
+
+  pan(deltaX: number, deltaY: number): void {
+    this.x -= deltaX / this.zoom;
+    this.y -= deltaY / this.zoom;
+    this.invalidate();
+  }
+
+  zoomAt(factor: number, clientX: number, clientY: number): void {
+    const before = this.toLevel(clientX, clientY);
+    this.zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, this.zoom * factor));
+    const after = this.toLevel(clientX, clientY);
+    this.x += before.x - after.x;
+    this.y += before.y - after.y;
+    this.invalidate();
+  }
+
+  centerOn({ x, y }: Point): void {
+    this.x = x - this.canvas.clientWidth / this.zoom / 2;
+    this.y = y - this.canvas.clientHeight / this.zoom / 2;
+    this.invalidate();
+  }
+
+  /** Shows the whole height from the left edge. */
+  fit(area: Area): void {
+    const { height } = areaSize(area);
+    this.zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, (this.canvas.clientHeight - 32) / height || 1));
+    this.x = -16 / this.zoom;
+    this.y = (height - this.canvas.clientHeight / this.zoom) / 2;
+    this.invalidate();
+  }
+
+  private invalidate(): void {
+    if (this.queued) return;
+    this.queued = true;
+    requestAnimationFrame(() => {
+      this.queued = false;
+      this.draw();
+    });
+  }
+
+  private draw(): void {
+    const { canvas, context: c, scene } = this;
+    const ratio = window.devicePixelRatio || 1;
+    const width = Math.round(canvas.clientWidth * ratio);
+    const height = Math.round(canvas.clientHeight * ratio);
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.fillStyle = '#16050f';
+    c.fillRect(0, 0, width, height);
+    if (!scene) return;
+
+    const scale = this.zoom * ratio;
+    c.setTransform(scale, 0, 0, scale, -this.x * scale, -this.y * scale);
+    c.imageSmoothingEnabled = false;
+    c.lineWidth = 1 / this.zoom;
+    const size = areaSize(scene.area);
+    c.fillStyle = scene.isMain ? '#ffad70' : '#331a5c';
+    c.fillRect(0, 0, size.width, size.height);
+    this.drawTerrain(scene.area);
+    this.drawGrid(size.width, size.height);
+    if (scene.isMain) this.drawHints(size.width, size.height);
+    for (const object of scene.area.objects) this.drawObject(object, scene.selection);
+    if (scene.ghost) {
+      c.globalAlpha = 0.6;
+      this.drawSprite(scene.ghost.type, scene.ghost.point);
+      c.globalAlpha = 1;
+    }
+    if (scene.frame) {
+      const { left, top, right, bottom } = scene.frame;
+      c.fillStyle = 'rgb(255 255 255 / 0.2)';
+      c.fillRect(left, top, right - left, bottom - top);
+      this.outline(scene.frame, '#fff');
+    }
+  }
+
+  private drawTerrain(area: Area): void {
+    const { context: c } = this;
+    const sprite = this.sprites.get('terrain');
+    const firstColumn = Math.max(0, Math.floor(this.x / TILE));
+    const lastColumn = Math.min(area.terrain[0]!.length - 1, Math.floor((this.x + this.canvas.clientWidth / this.zoom) / TILE));
+    for (let row = 0; row < area.terrain.length; row++) {
+      for (let column = firstColumn; column <= lastColumn; column++) {
+        if (!isSolid(area, column, row)) continue;
+        const frame = isSolid(area, column, row - 1) ? 1 : 0;
+        if (sprite) c.drawImage(sprite.image, frame * TILE, 0, TILE, TILE, column * TILE, row * TILE, TILE, TILE);
+        else {
+          c.fillStyle = '#b4513a';
+          c.fillRect(column * TILE, row * TILE, TILE, TILE);
+        }
+      }
+    }
+  }
+
+  private drawGrid(width: number, height: number): void {
+    const { context: c } = this;
+    c.strokeStyle = 'rgb(0 0 0 / 0.12)';
+    c.beginPath();
+    for (let x = 0; x <= width; x += TILE) {
+      c.moveTo(x, 0);
+      c.lineTo(x, height);
+    }
+    for (let y = 0; y <= height; y += TILE) {
+      c.moveTo(0, y);
+      c.lineTo(width, y);
+    }
+    c.stroke();
+  }
+
+  /** Checkpoints are placed by hand; these lines only suggest where. */
+  private drawHints(width: number, height: number): void {
+    const { context: c } = this;
+    for (const hint of CHECKPOINT_HINTS) {
+      const x = (width * hint) / 100;
+      c.strokeStyle = '#c2173f';
+      c.setLineDash([4, 4]);
+      c.beginPath();
+      c.moveTo(x, 0);
+      c.lineTo(x, height);
+      c.stroke();
+      c.setLineDash([]);
+      this.text(`${hint}%`, x + 3, 12, '#7a0b2d');
+    }
+  }
+
+  private drawObject(object: LevelObject, selection: readonly Selected[]): void {
+    const { context: c } = this;
+    const selected = selection.filter(({ objectId }) => objectId === object.id);
+    this.drawSprite(object.type, object);
+    if (selected.some(({ landing }) => landing === null)) this.outline(objectBox(object), '#fff');
+    if (object.type !== 'vampire') return;
+    object.landingPoints.forEach((point, index) => {
+      const chosen = selected.some(({ landing }) => landing === index);
+      c.strokeStyle = chosen || selected.length > 0 ? '#fff' : '#5d1c55';
+      c.setLineDash([3, 3]);
+      c.beginPath();
+      c.moveTo(object.x, object.y - LANDING_RADIUS);
+      c.lineTo(point.x, point.y - LANDING_RADIUS);
+      c.stroke();
+      c.setLineDash([]);
+      c.fillStyle = chosen ? '#fff' : '#7a3a7a';
+      c.beginPath();
+      c.arc(point.x, point.y - LANDING_RADIUS, LANDING_RADIUS, 0, Math.PI * 2);
+      c.fill();
+      this.text(String(index + 1), point.x - 2.5, point.y - 3.5, chosen ? '#5d1c55' : '#fff');
+    });
+  }
+
+  private drawSprite(type: ObjectType, { x, y }: Point): void {
+    const { context: c } = this;
+    const { sprite: key, width, height } = OBJECTS[type];
+    const sprite = key === null ? undefined : this.sprites.get(key);
+    if (sprite) {
+      c.drawImage(sprite.image, 0, 0, sprite.width, sprite.height, x - sprite.width / 2, y - sprite.height, sprite.width, sprite.height);
+      return;
+    }
+    c.fillStyle = 'rgb(226 36 111 / 0.6)';
+    c.fillRect(x - width / 2, y - height, width, height);
+    this.text(LABELS[type], x - width / 2, y - height - 2, '#3a0f35');
+  }
+
+  private outline({ left, top, right, bottom }: Box, color: string): void {
+    this.context.strokeStyle = color;
+    this.context.strokeRect(left, top, right - left, bottom - top);
+  }
+
+  private text(value: string, x: number, y: number, color: string): void {
+    this.context.fillStyle = color;
+    this.context.font = '8px system-ui, sans-serif';
+    this.context.fillText(value, x, y);
+  }
+}
+
+export const objectBox = ({ type, x, y }: LevelObject): Box => {
+  const { width, height } = OBJECTS[type];
+  return boxAt(x, y, Math.max(12, width), Math.max(12, height));
+};
+
+const contains = (box: Box, { x, y }: Point): boolean => x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+
+/** The topmost thing under the point. */
+export function pick(area: Area, point: Point): Selected | null {
+  for (const object of [...area.objects].reverse()) {
+    if (object.type !== 'vampire') continue;
+    const landing = object.landingPoints.findIndex(
+      ({ x, y }) => Math.hypot(point.x - x, point.y - (y - LANDING_RADIUS)) <= LANDING_RADIUS + 2,
+    );
+    if (landing >= 0) return { objectId: object.id, landing };
+  }
+  const object = [...area.objects].reverse().find((candidate) => contains(objectBox(candidate), point));
+  return object ? { objectId: object.id, landing: null } : null;
+}

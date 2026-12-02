@@ -1,0 +1,250 @@
+import { TILE, VIEW } from '../config/gameplay';
+import { OBJECTS } from '../level/objects';
+import { EMPTY, SOLID } from '../level/terrain';
+import type { Area, Level, LevelObject, ObjectType, Point, PortalObject } from '../level/types';
+import { MAX_COLUMNS, MAX_ROWS } from '../level/validate';
+
+/** Every operation returns a new level, or the same one when nothing changes. */
+
+export interface Cell {
+  column: number;
+  row: number;
+}
+
+export interface Selected {
+  objectId: string;
+  /** Index of a vampire's landing point, or null for the object itself. */
+  landing: number | null;
+}
+
+const ITEM_STEP = 8;
+
+export const allAreas = (level: Level): Area[] => [level.main, ...level.hiddenRooms];
+
+export const findArea = (level: Level, areaId: string): Area =>
+  allAreas(level).find(({ id }) => id === areaId) ?? level.main;
+
+/** Random rather than numbered: the id of a deleted item must never return, because saves remember it. */
+export const newId = (prefix: string): string => `${prefix}-${crypto.getRandomValues(new Uint32Array(1))[0]!.toString(36)}`;
+
+export function updateArea(level: Level, areaId: string, change: (area: Area) => Area): Level {
+  if (level.main.id === areaId) {
+    const main = change(level.main);
+    return main === level.main ? level : { ...level, main };
+  }
+  const hiddenRooms = level.hiddenRooms.map((room) => (room.id === areaId ? change(room) : room));
+  return hiddenRooms.every((room, index) => room === level.hiddenRooms[index]) ? level : { ...level, hiddenRooms };
+}
+
+const updateObjects = (level: Level, areaId: string, change: (objects: LevelObject[]) => LevelObject[]): Level =>
+  updateArea(level, areaId, (area) => ({ ...area, objects: change(area.objects) }));
+
+function makeArea(id: string, name: string, columns: number, rows: number, floor: number): Area {
+  const terrain = Array.from({ length: rows }, (_, row) => (row >= rows - floor ? SOLID : EMPTY).repeat(columns));
+  return { id, name, terrain, objects: [] };
+}
+
+/** A small level that can be played at once. */
+export function createLevel(): Level {
+  const columns = 100;
+  const rows = 20;
+  const floor = 5;
+  const y = (rows - floor) * TILE;
+  const main = makeArea('main', 'Mapa główna', columns, rows, floor);
+  const at = (share: number): number => Math.round((columns * share) / 100) * TILE + TILE / 2;
+  main.objects = [
+    { id: newId('start'), type: 'start', x: 3 * TILE + TILE / 2, y },
+    ...[30, 60, 90].map((share): LevelObject => ({ id: newId('checkpoint'), type: 'checkpoint', x: at(share), y })),
+    { id: newId('finish'), type: 'finish', x: (columns - 4) * TILE, y },
+  ];
+  return { formatVersion: 1, id: 'nowy-poziom', name: 'Nowy poziom', main, hiddenRooms: [] };
+}
+
+export function paint(level: Level, areaId: string, cells: readonly Cell[], solid: boolean): Level {
+  return updateArea(level, areaId, (area) => {
+    const character = solid ? SOLID : EMPTY;
+    const rows = new Map<number, string[]>();
+    for (const { column, row } of cells) {
+      const text = area.terrain[row];
+      if (text === undefined || column < 0 || column >= text.length) continue;
+      if ((rows.get(row)?.[column] ?? text[column]) === character) continue;
+      if (!rows.has(row)) rows.set(row, [...text]);
+      rows.get(row)![column] = character;
+    }
+    if (rows.size === 0) return area;
+    return { ...area, terrain: area.terrain.map((text, row) => rows.get(row)?.join('') ?? text) };
+  });
+}
+
+/** Cells on a straight line, so a fast stroke leaves no gaps. */
+export function lineCells(from: Cell, to: Cell): Cell[] {
+  const steps = Math.max(Math.abs(to.column - from.column), Math.abs(to.row - from.row));
+  return Array.from({ length: steps + 1 }, (_, step) => {
+    const t = steps === 0 ? 0 : step / steps;
+    return {
+      column: Math.round(from.column + (to.column - from.column) * t),
+      row: Math.round(from.row + (to.row - from.row) * t),
+    };
+  });
+}
+
+export function rectangleCells(a: Cell, b: Cell): Cell[] {
+  const cells: Cell[] = [];
+  for (let row = Math.min(a.row, b.row); row <= Math.max(a.row, b.row); row++) {
+    for (let column = Math.min(a.column, b.column); column <= Math.max(a.column, b.column); column++) {
+      cells.push({ column, row });
+    }
+  }
+  return cells;
+}
+
+/** Grounded objects always sit on the grid vertically: otherwise they could not stand on terrain. */
+export function snap(type: ObjectType, { x, y }: Point, enabled: boolean): Point {
+  const to = (value: number, step: number): number => Math.round(value / step) * step;
+  return {
+    x: enabled ? to(x, ITEM_STEP) : Math.round(x),
+    y: OBJECTS[type].grounded ? to(y, TILE) : enabled ? to(y, ITEM_STEP) : Math.round(y),
+  };
+}
+
+function makeObject(type: ObjectType, point: Point): LevelObject {
+  const base = { id: newId(type), ...point };
+  if (type === 'portal') return { ...base, type, targetPortalId: '' };
+  if (type === 'vampire') return { ...base, type, landingPoints: [{ x: point.x + 4 * TILE, y: point.y }] };
+  return { ...base, type };
+}
+
+/** A start or finish that already exists is moved instead of doubled. */
+export function addObject(level: Level, areaId: string, type: ObjectType, point: Point): { level: Level; id: string } {
+  const existing = OBJECTS[type].single ? level.main.objects.find((object) => object.type === type) : undefined;
+  if (existing) return { level: setPoint(level, areaId, { objectId: existing.id, landing: null }, point), id: existing.id };
+  const object = makeObject(type, point);
+  return { level: updateObjects(level, areaId, (objects) => [...objects, object]), id: object.id };
+}
+
+export function pointOf(area: Area, { objectId, landing }: Selected): Point | null {
+  const object = area.objects.find(({ id }) => id === objectId);
+  if (!object) return null;
+  if (landing === null) return object;
+  return object.type === 'vampire' ? (object.landingPoints[landing] ?? null) : null;
+}
+
+export function setPoint(level: Level, areaId: string, { objectId, landing }: Selected, { x, y }: Point): Level {
+  return updateObjects(level, areaId, (objects) =>
+    objects.map((object) => {
+      if (object.id !== objectId) return object;
+      if (landing === null) return { ...object, x, y };
+      if (object.type !== 'vampire') return object;
+      return { ...object, landingPoints: object.landingPoints.map((point, index) => (index === landing ? { x, y } : point)) };
+    }),
+  );
+}
+
+/** Unlinks portals that point at something that is gone. */
+function unlinkMissing(level: Level): Level {
+  const ids = new Set(allAreas(level).flatMap(({ objects }) => objects.map(({ id }) => id)));
+  return allAreas(level).reduce(
+    (result, area) =>
+      area.objects.some((object) => object.type === 'portal' && object.targetPortalId !== '' && !ids.has(object.targetPortalId))
+        ? updateObjects(result, area.id, (objects) =>
+            objects.map((object) =>
+              object.type === 'portal' && !ids.has(object.targetPortalId) ? { ...object, targetPortalId: '' } : object,
+            ),
+          )
+        : result,
+    level,
+  );
+}
+
+/** Removing a vampire's last landing point is refused: it needs at least one. */
+export function removeSelected(level: Level, areaId: string, selection: readonly Selected[]): Level {
+  const whole = new Set(selection.filter(({ landing }) => landing === null).map(({ objectId }) => objectId));
+  const landings = selection.filter(({ objectId, landing }) => landing !== null && !whole.has(objectId));
+  if (whole.size === 0 && landings.length === 0) return level;
+  const result = updateObjects(level, areaId, (objects) =>
+    objects
+      .filter(({ id }) => !whole.has(id))
+      .map((object) => {
+        if (object.type !== 'vampire') return object;
+        const removed = new Set(landings.filter(({ objectId }) => objectId === object.id).map(({ landing }) => landing));
+        const landingPoints = object.landingPoints.filter((_, index) => !removed.has(index));
+        return removed.size === 0 || landingPoints.length === 0 ? object : { ...object, landingPoints };
+      }),
+  );
+  return unlinkMissing(result);
+}
+
+/** Copies whole objects half a tile to the side; single objects and portal links are not copied. */
+export function duplicate(level: Level, areaId: string, selection: readonly Selected[]): { level: Level; ids: string[] } {
+  const ids = new Set(selection.filter(({ landing }) => landing === null).map(({ objectId }) => objectId));
+  const copies = findArea(level, areaId)
+    .objects.filter(({ id, type }) => ids.has(id) && !OBJECTS[type].single)
+    .map((object): LevelObject => {
+      const copy = { ...structuredClone(object), id: newId(object.type), x: object.x + TILE };
+      if (copy.type === 'portal') copy.targetPortalId = '';
+      return copy;
+    });
+  if (copies.length === 0) return { level, ids: [] };
+  return { level: updateObjects(level, areaId, (objects) => [...objects, ...copies]), ids: copies.map(({ id }) => id) };
+}
+
+export function addLandingPoint(level: Level, areaId: string, vampireId: string): Level {
+  return updateObjects(level, areaId, (objects) =>
+    objects.map((object) => {
+      if (object.id !== vampireId || object.type !== 'vampire') return object;
+      const last = object.landingPoints.at(-1) ?? object;
+      return { ...object, landingPoints: [...object.landingPoints, { x: last.x + 2 * TILE, y: last.y }] };
+    }),
+  );
+}
+
+/** Links two portals both ways and frees whatever they were linked to before. */
+export function linkPortals(level: Level, firstId: string, secondId: string): Level {
+  const pair = new Set([firstId, secondId]);
+  const relink = (portal: PortalObject): PortalObject => {
+    let { targetPortalId } = portal;
+    if (portal.id === firstId) targetPortalId = secondId;
+    else if (portal.id === secondId) targetPortalId = firstId;
+    else if (pair.has(targetPortalId)) targetPortalId = '';
+    return targetPortalId === portal.targetPortalId ? portal : { ...portal, targetPortalId };
+  };
+  return allAreas(level).reduce(
+    (result, area) =>
+      updateObjects(result, area.id, (objects) => objects.map((object) => (object.type === 'portal' ? relink(object) : object))),
+    level,
+  );
+}
+
+/** Columns change on the right, rows at the top: the floor stays where it was. */
+export function resizeArea(level: Level, areaId: string, columns: number, rows: number): Level {
+  const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, Math.round(value)));
+  const width = clamp(columns, VIEW.minWidth / TILE, MAX_COLUMNS);
+  const height = clamp(rows, VIEW.minHeight / TILE, MAX_ROWS);
+  return updateArea(level, areaId, (area) => {
+    const shift = height - area.terrain.length;
+    if (shift === 0 && width === area.terrain[0]!.length) return area;
+    const kept = shift < 0 ? area.terrain.slice(-shift) : area.terrain;
+    const terrain = [...Array.from({ length: Math.max(0, shift) }, () => ''), ...kept].map((row) =>
+      // New columns continue the last one, so the floor goes on.
+      row.slice(0, width).padEnd(width, row.at(-1) ?? EMPTY),
+    );
+    const move = ({ x, y }: Point): Point => ({ x, y: y + shift * TILE });
+    const objects = area.objects.map((object): LevelObject =>
+      object.type === 'vampire'
+        ? { ...object, ...move(object), landingPoints: object.landingPoints.map(move) }
+        : { ...object, ...move(object) },
+    );
+    return { ...area, terrain, objects };
+  });
+}
+
+/** The room comes with one portal, still to be linked with one in the main map. */
+export function addRoom(level: Level): { level: Level; id: string } {
+  const room = makeArea(newId('room'), `Pomieszczenie ${level.hiddenRooms.length + 1}`, 32, 14, 3);
+  room.objects = [{ id: newId('portal'), type: 'portal', x: 3 * TILE, y: 11 * TILE, targetPortalId: '' }];
+  return { level: { ...level, hiddenRooms: [...level.hiddenRooms, room] }, id: room.id };
+}
+
+export function removeRoom(level: Level, roomId: string): Level {
+  return unlinkMissing({ ...level, hiddenRooms: level.hiddenRooms.filter(({ id }) => id !== roomId) });
+}

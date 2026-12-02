@@ -24,6 +24,20 @@ Podmień plik PNG w `public/assets/sprites/`. Jeśli zmienia się rozmiar lub li
 
 Pliki są w `public/levels/`, a kolejność w `chapters.json`. Adres `/garlic/?level=id` uruchamia wybraną planszę. Format opisują typy w `src/level/types.ts`, a reguły obiektów `src/level/objects.ts`. Przykład: `public/levels/poligon.json`.
 
+## Edytor
+
+Adres `/garlic/editor/` (lokalnie `npm run dev`, potem `/editor/`). Szkic zapisuje się w przeglądarce. „Testuj” uruchamia planszę w grze bez wpływu na Zapis, a „Eksportuj” pobiera plik dla `npm run level:import`.
+
+| Skrót | Działanie |
+| --- | --- |
+| V, B, G, R | zaznaczanie, Teren, gumka, prostokąt (z Alt prostokąt i Teren usuwają) |
+| kółko, Shift+kółko, Ctrl+kółko | przesuwanie w pionie, w poziomie, powiększenie |
+| prawy lub środkowy przycisk | przesuwanie widoku |
+| Shift+klik, ramka | zaznaczanie wielu obiektów |
+| Alt przy przeciąganiu | odwraca przyciąganie |
+| strzałki, Shift+strzałki | przesunięcie o 1 px, o kratkę |
+| Ctrl+D, Delete, Ctrl+Z, Ctrl+Shift+Z | powielenie, usunięcie, cofnięcie, ponowienie |
+
 ## Strojenie ruchu
 
 Wszystkie wartości są w `src/config/gameplay.ts`.

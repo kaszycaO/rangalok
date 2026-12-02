@@ -11,8 +11,9 @@ export default defineConfig({
     url: 'http://127.0.0.1:4179',
   },
   projects: [
-    { name: 'android', use: { ...devices['Pixel 7 landscape'] } },
-    { name: 'iphone', use: { ...devices['iPhone 14 landscape'] } },
-    { name: 'ipad', use: { ...devices['iPad (gen 7) landscape'] } },
+    { name: 'desktop', testMatch: 'editor.spec.ts', use: { ...devices['Desktop Chrome'], viewport: { width: 1400, height: 800 } } },
+    { name: 'android', testIgnore: 'editor.spec.ts', use: { ...devices['Pixel 7 landscape'] } },
+    { name: 'iphone', testIgnore: 'editor.spec.ts', use: { ...devices['iPhone 14 landscape'] } },
+    { name: 'ipad', testIgnore: 'editor.spec.ts', use: { ...devices['iPad (gen 7) landscape'] } },
   ],
 });

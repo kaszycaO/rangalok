@@ -1,3 +1,5 @@
+import { create } from './dom';
+
 export interface ScreenButton {
   label: string;
   onSelect?: () => void;
@@ -21,16 +23,6 @@ export interface ScreenSpec {
 }
 
 const GUARD_TIME = 500;
-
-export function create<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  properties: Partial<HTMLElementTagNameMap[K]> = {},
-  ...children: (Node | string)[]
-): HTMLElementTagNameMap[K] {
-  const node = Object.assign(document.createElement(tag), properties);
-  node.append(...children);
-  return node;
-}
 
 /** Shows one full-screen panel at a time over the game. */
 export class Screens {

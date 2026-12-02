@@ -13,10 +13,10 @@ export interface ValidationResult {
 
 export const LEVEL_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const ELEMENT_ID = /^[A-Za-z0-9_-]{1,64}$/;
-const MAX_COLUMNS = 1000;
-const MAX_ROWS = 200;
+export const MAX_COLUMNS = 1000;
+export const MAX_ROWS = 200;
 const MAX_OBJECTS = 2000;
-const CHECKPOINT_HINTS = [30, 60, 90];
+export const CHECKPOINT_HINTS = [30, 60, 90];
 const CHECKPOINT_TOLERANCE = 8;
 
 type Json = Record<string, unknown>;
@@ -28,16 +28,10 @@ const isNumber = (value: unknown): value is number => typeof value === 'number' 
 const jumpTiles = (): number =>
   Math.floor((HEROINE.runSpeed * ((2 * HEROINE.jumpSpeed) / HEROINE.gravity)) / TILE);
 
-/** Checks untrusted JSON. Messages are in Polish: the level designer reads them. */
-export function validateLevel(input: unknown): ValidationResult {
+/** Checks only the structure of untrusted JSON: such a level can be edited, though perhaps not played yet. */
+export function parseLevel(input: unknown): { level: Level | null; errors: string[] } {
   const errors: string[] = [];
-  const warnings: string[] = [];
-  const done = (): ValidationResult => ({
-    level: errors.length === 0 ? (input as Level) : null,
-    errors,
-    warnings,
-  });
-
+  const done = () => ({ level: errors.length === 0 ? (input as Level) : null, errors });
   if (!isRecord(input)) {
     errors.push('Plik musi zawierać obiekt JSON z planszą.');
     return done();
@@ -57,18 +51,23 @@ export function validateLevel(input: unknown): ValidationResult {
   } else {
     errors.push('hiddenRooms: wymagana lista (może być pusta).');
   }
-  // Rules below rely on the shape being right.
-  if (errors.length > 0) return done();
+  if (errors.length === 0) checkIds(input as unknown as Level, errors);
+  return done();
+}
 
-  const level = input as unknown as Level;
-  checkIds(level, errors);
+/** Checks everything a level needs to be played. Messages are in Polish: the level designer reads them. */
+export function validateLevel(input: unknown): ValidationResult {
+  const { level, errors } = parseLevel(input);
+  const warnings: string[] = [];
+  // The rules below rely on the structure being right.
+  if (!level) return { level, errors, warnings };
   for (const area of [level.main, ...level.hiddenRooms]) {
     for (const object of area.objects) checkPlacement(area, object, errors);
   }
   checkCounts(level, errors);
   checkPortals(level, errors);
   checkHints(level, warnings);
-  return done();
+  return { level: errors.length === 0 ? level : null, errors, warnings };
 }
 
 function checkKeys(value: Json, allowed: string[], path: string, errors: string[]): void {
@@ -218,7 +217,7 @@ function checkPortals(level: Level, errors: string[]): void {
   for (const [id, { area, target }] of portals) {
     const other = portals.get(target);
     if (!other) {
-      errors.push(`Portal ${id}: nie istnieje Portal "${target}".`);
+      errors.push(target === '' ? `Portal ${id}: wybierz Portal docelowy.` : `Portal ${id}: nie istnieje Portal "${target}".`);
     } else if (other.target !== id) {
       errors.push(`Portal ${id}: Portal "${target}" musi prowadzić z powrotem do niego.`);
     } else if ((area === level.main) === (other.area === level.main)) {

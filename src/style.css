@@ -39,7 +39,7 @@ html, body {
 #hud img { width: 24px; height: 24px; image-rendering: pixelated; }
 #hud img.missing { opacity: 0.25; filter: grayscale(1); }
 #toast {
-  position: fixed; top: 22%; left: 50%; translate: -50% 0; padding: 12px 18px; width: max-content; max-width: 80vw;
+  position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; translate: -50% 0; padding: 4px 16px; width: max-content; max-width: 80vw;
   font: 26px/1.2 var(--pixel-font); text-align: center; background: #2b082b; border: 4px solid #ffb31a; pointer-events: none;
 }
 #screen {

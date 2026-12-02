@@ -10,6 +10,24 @@ export class LevelError extends Error {
   }
 }
 
+/** Address of the level being tested from the editor. */
+export const TEST_LEVEL = '@editor';
+export const TEST_LEVEL_KEY = 'garlic-girl:editor-test';
+
+/** The level handed over by the editor in the same browser. */
+export function loadTestLevel(): Level {
+  let input: unknown;
+  try {
+    input = JSON.parse(localStorage.getItem(TEST_LEVEL_KEY) ?? 'null');
+  } catch {
+    input = null;
+  }
+  if (input === null) throw new LevelError(['Otwórz planszę w edytorze i wybierz „Testuj”.']);
+  const { level, errors } = validateLevel(input);
+  if (!level) throw new LevelError(errors);
+  return level;
+}
+
 async function fetchJson(path: string): Promise<unknown> {
   let response: Response;
   try {
@@ -32,8 +50,8 @@ export async function loadLevel(id: string): Promise<Level> {
 }
 
 /** Chapters in play order, each with at least one level. */
-export async function loadChapters(): Promise<Chapter[]> {
-  const { chapters } = (await fetchJson('levels/chapters.json')) as ChapterList;
+export async function loadChapters(base = ''): Promise<Chapter[]> {
+  const { chapters } = (await fetchJson(`${base}levels/chapters.json`)) as ChapterList;
   const ready = chapters.filter(({ levels }) => levels.length > 0);
   if (ready.length === 0) throw new LevelError(['Rozdział nie ma jeszcze żadnego Poziomu.']);
   return ready;

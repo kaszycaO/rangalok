@@ -1,0 +1,345 @@
+import { TILE } from '../config/gameplay';
+import { overlaps, type Box } from '../core/box';
+import { OBJECTS } from '../level/objects';
+import type { Area, Level, ObjectType, Point } from '../level/types';
+import { History } from './history';
+import {
+  addObject,
+  duplicate,
+  findArea,
+  lineCells,
+  paint,
+  pointOf,
+  rectangleCells,
+  removeSelected,
+  setPoint,
+  snap,
+  type Cell,
+  type Selected,
+} from './operations';
+import { objectBox, pick, type View } from './view';
+
+export type Tool = 'select' | 'paint' | 'erase' | 'rectangle' | ObjectType;
+
+type Drag =
+  | { kind: 'pan' }
+  | { kind: 'paint'; solid: boolean; last: Cell; gesture: symbol }
+  | { kind: 'rectangle'; from: Cell; solid: boolean }
+  | { kind: 'marquee'; from: Point; base: readonly Selected[] }
+  | { kind: 'move'; from: Point; origins: [Selected, Point][]; gesture: symbol };
+
+const sameSelected = (a: Selected, b: Selected): boolean => a.objectId === b.objectId && a.landing === b.landing;
+
+/** State of the editor and what the pointer does to it. */
+export class Editor {
+  readonly readOnly: boolean;
+  tool: Tool = 'select';
+  snapping = true;
+  selection: readonly Selected[] = [];
+  private readonly view: View;
+  private readonly history: History<Level>;
+  private readonly onChange: () => void;
+  private currentAreaId: string;
+  private drag: Drag | null = null;
+  private frame: Box | null = null;
+  private ghost: Point | null = null;
+  private readonly pointers = new Map<number, Point>();
+
+  constructor(view: View, level: Level, readOnly: boolean, onChange: () => void) {
+    this.view = view;
+    this.history = new History(level);
+    this.currentAreaId = level.main.id;
+    this.readOnly = readOnly;
+    this.onChange = onChange;
+    this.bindPointer();
+  }
+
+  get level(): Level {
+    return this.history.current;
+  }
+
+  get area(): Area {
+    return findArea(this.level, this.currentAreaId);
+  }
+
+  get canUndo(): boolean {
+    return this.history.canUndo;
+  }
+
+  get canRedo(): boolean {
+    return this.history.canRedo;
+  }
+
+  get isMain(): boolean {
+    return this.area === this.level.main;
+  }
+
+  apply(level: Level, gesture: symbol | null = null): void {
+    this.history.apply(level, gesture);
+    this.refresh();
+  }
+
+  /** Opening is undoable too, so it never needs a confirmation. */
+  open(level: Level): void {
+    this.history.apply(level);
+    this.showArea(level.main.id);
+  }
+
+  undo(): void {
+    this.history.undo();
+    this.refresh();
+  }
+
+  redo(): void {
+    this.history.redo();
+    this.refresh();
+  }
+
+  showArea(id: string): void {
+    this.currentAreaId = id;
+    this.selection = [];
+    this.refresh();
+    this.view.fit(this.area);
+  }
+
+  /** Objects limited to the main map cannot be placed in a room. */
+  isAllowed(type: ObjectType): boolean {
+    return this.isMain || !OBJECTS[type].mainOnly;
+  }
+
+  setTool(tool: Tool): void {
+    this.tool = tool;
+    this.ghost = null;
+    this.refresh();
+  }
+
+  select(selection: readonly Selected[]): void {
+    this.selection = selection;
+    this.refresh();
+  }
+
+  /** Finds an object anywhere in the level and shows it. */
+  reveal(areaId: string, objectId: string): void {
+    if (this.area.id !== areaId) this.showArea(areaId);
+    this.select([{ objectId, landing: null }]);
+    const point = pointOf(this.area, this.selection[0]!);
+    if (point) this.view.centerOn(point);
+  }
+
+  removeSelection(): void {
+    this.apply(removeSelected(this.level, this.area.id, this.selection));
+  }
+
+  duplicateSelection(): void {
+    const { level, ids } = duplicate(this.level, this.area.id, this.selection);
+    if (ids.length === 0) return;
+    this.apply(level);
+    this.select(ids.map((objectId) => ({ objectId, landing: null })));
+  }
+
+  nudge(x: number, y: number): void {
+    const gesture = Symbol('nudge');
+    for (const selected of this.selection) {
+      const point = pointOf(this.area, selected);
+      if (point) this.apply(setPoint(this.level, this.area.id, selected, { x: point.x + x, y: point.y + y }), gesture);
+    }
+  }
+
+  private refresh(): void {
+    // Undo, removal or opening may have taken away what was selected or shown.
+    this.currentAreaId = this.area.id;
+    this.selection = this.selection.filter((selected) => pointOf(this.area, selected) !== null);
+    this.draw();
+    this.onChange();
+  }
+
+  private draw(): void {
+    const type = this.objectTool;
+    this.view.show({
+      area: this.area,
+      isMain: this.isMain,
+      selection: this.selection,
+      frame: this.frame,
+      ghost: type && this.ghost ? { type, point: this.ghost } : null,
+    });
+  }
+
+  private get objectTool(): ObjectType | null {
+    return this.tool in OBJECTS ? (this.tool as ObjectType) : null;
+  }
+
+  // ---- Pointer ----
+
+  private bindPointer(): void {
+    const { canvas } = this.view;
+    canvas.addEventListener('pointerdown', (event) => this.onDown(event));
+    canvas.addEventListener('pointermove', (event) => this.onMove(event));
+    canvas.addEventListener('pointerup', (event) => this.onUp(event));
+    canvas.addEventListener('pointercancel', (event) => this.onUp(event));
+    canvas.addEventListener('pointerleave', () => {
+      this.ghost = null;
+      this.draw();
+    });
+    canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+    canvas.addEventListener(
+      'wheel',
+      (event) => {
+        event.preventDefault();
+        if (event.ctrlKey || event.metaKey) this.view.zoomAt(Math.exp(-event.deltaY / 300), event.clientX, event.clientY);
+        else if (event.shiftKey) this.view.pan(-event.deltaY, 0);
+        else this.view.pan(-event.deltaX, -event.deltaY);
+      },
+      { passive: false },
+    );
+  }
+
+  private onDown(event: PointerEvent): void {
+    event.preventDefault();
+    // preventDefault keeps focus in an edited field; leaving it commits the value.
+    (document.activeElement as HTMLElement | null)?.blur();
+    this.view.canvas.setPointerCapture(event.pointerId);
+    this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (this.drag) return;
+    this.drag = this.readOnly || event.button !== 0 ? { kind: 'pan' } : this.startDrag(event);
+    this.draw();
+  }
+
+  private startDrag(event: PointerEvent): Drag | null {
+    const point = this.view.toLevel(event.clientX, event.clientY);
+    const cell = this.view.toCell(event.clientX, event.clientY);
+    const { tool } = this;
+    if (tool === 'paint' || tool === 'erase') {
+      const drag: Drag = { kind: 'paint', solid: tool === 'paint' && !event.altKey, last: cell, gesture: Symbol('paint') };
+      this.paintTo(drag, cell);
+      return drag;
+    }
+    if (tool === 'rectangle') {
+      this.frame = cellFrame(cell, cell);
+      return { kind: 'rectangle', from: cell, solid: !event.altKey };
+    }
+    if (tool !== 'select') {
+      this.place(tool, point);
+      return null;
+    }
+    const hit = pick(this.area, point);
+    if (!hit) {
+      const base = event.shiftKey ? this.selection : [];
+      this.select(base);
+      return { kind: 'marquee', from: point, base };
+    }
+    const already = this.selection.some((selected) => sameSelected(selected, hit));
+    if (event.shiftKey) {
+      this.select(already ? this.selection.filter((selected) => !sameSelected(selected, hit)) : [...this.selection, hit]);
+      return null;
+    }
+    if (!already) this.select([hit]);
+    const origins = this.selection.map((selected): [Selected, Point] => {
+      const { x, y } = pointOf(this.area, selected)!;
+      return [selected, { x, y }];
+    });
+    return { kind: 'move', from: point, origins, gesture: Symbol('move') };
+  }
+
+  private onMove(event: PointerEvent): void {
+    const before = this.pointers.get(event.pointerId);
+    const now = { x: event.clientX, y: event.clientY };
+    const point = this.view.toLevel(now.x, now.y);
+    if (!before) {
+      const type = this.objectTool;
+      if (!type || this.readOnly) return;
+      this.ghost = this.isAllowed(type) ? snap(type, point, this.isSnapping(event)) : null;
+      this.draw();
+      return;
+    }
+    const other = [...this.pointers].find(([id]) => id !== event.pointerId)?.[1];
+    this.pointers.set(event.pointerId, now);
+    const { drag } = this;
+    if (!drag) return;
+    if (drag.kind === 'pan') {
+      if (other) {
+        const distance = (p: Point): number => Math.hypot(p.x - other.x, p.y - other.y);
+        const middle = { x: (now.x + other.x) / 2, y: (now.y + other.y) / 2 };
+        this.view.zoomAt(distance(now) / Math.max(1, distance(before)), middle.x, middle.y);
+      }
+      const share = other ? 0.5 : 1;
+      this.view.pan((now.x - before.x) * share, (now.y - before.y) * share);
+    } else if (drag.kind === 'paint') {
+      this.paintTo(drag, this.view.toCell(now.x, now.y));
+    } else if (drag.kind === 'rectangle') {
+      this.frame = cellFrame(drag.from, this.view.toCell(now.x, now.y));
+      this.draw();
+    } else if (drag.kind === 'marquee') {
+      this.frame = frameOf(drag.from, point);
+      const inside = this.area.objects
+        .filter((object) => overlaps(objectBox(object), this.frame!))
+        .map(({ id }): Selected => ({ objectId: id, landing: null }))
+        .filter((selected) => !drag.base.some((chosen) => sameSelected(chosen, selected)));
+      this.select([...drag.base, ...inside]);
+    } else {
+      this.moveTo(drag, point, this.isSnapping(event));
+    }
+  }
+
+  private onUp(event: PointerEvent): void {
+    this.pointers.delete(event.pointerId);
+    if (this.pointers.size > 0) return;
+    const { drag } = this;
+    this.drag = null;
+    this.frame = null;
+    if (drag?.kind === 'rectangle' && event.type === 'pointerup') {
+      const cells = rectangleCells(this.clampCell(drag.from), this.clampCell(this.view.toCell(event.clientX, event.clientY)));
+      this.apply(paint(this.level, this.area.id, cells, drag.solid));
+    }
+    this.draw();
+  }
+
+  private isSnapping(event: PointerEvent): boolean {
+    return this.snapping !== event.altKey;
+  }
+
+  private paintTo(drag: Extract<Drag, { kind: 'paint' }>, cell: Cell): void {
+    this.apply(paint(this.level, this.area.id, lineCells(drag.last, cell), drag.solid), drag.gesture);
+    drag.last = cell;
+  }
+
+  private place(type: ObjectType, point: Point): void {
+    if (!this.isAllowed(type)) return;
+    const { level, id } = addObject(this.level, this.area.id, type, snap(type, point, this.snapping));
+    this.apply(level);
+    this.select([{ objectId: id, landing: null }]);
+  }
+
+  private moveTo(drag: Extract<Drag, { kind: 'move' }>, point: Point, snapping: boolean): void {
+    let { level } = this;
+    for (const [selected, origin] of drag.origins) {
+      const { type } = this.area.objects.find(({ id }) => id === selected.objectId)!;
+      const target = snap(type, { x: origin.x + point.x - drag.from.x, y: origin.y + point.y - drag.from.y }, snapping);
+      const current = pointOf(findArea(level, this.area.id), selected)!;
+      if (current.x !== target.x || current.y !== target.y) level = setPoint(level, this.area.id, selected, target);
+    }
+    this.apply(level, drag.gesture);
+  }
+
+  /** Keeps a rectangle dragged far outside from creating a huge list of cells. */
+  private clampCell({ column, row }: Cell): Cell {
+    const { terrain } = this.area;
+    return {
+      column: Math.min(terrain[0]!.length - 1, Math.max(0, column)),
+      row: Math.min(terrain.length - 1, Math.max(0, row)),
+    };
+  }
+}
+
+const frameOf = (a: Point, b: Point): Box => ({
+  left: Math.min(a.x, b.x),
+  right: Math.max(a.x, b.x),
+  top: Math.min(a.y, b.y),
+  bottom: Math.max(a.y, b.y),
+});
+
+const cellFrame = (a: Cell, b: Cell): Box => ({
+  left: Math.min(a.column, b.column) * TILE,
+  right: (Math.max(a.column, b.column) + 1) * TILE,
+  top: Math.min(a.row, b.row) * TILE,
+  bottom: (Math.max(a.row, b.row) + 1) * TILE,
+});

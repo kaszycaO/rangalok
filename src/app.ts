@@ -3,11 +3,12 @@ import type { InputState } from './core/input';
 import { newGame, type Mode, type SaveData, SaveStore } from './core/save';
 import { applyFinish, applyGameOver, beginLevel, Session } from './core/session';
 import type { Settings } from './core/settings';
-import { LevelError, loadChapters, loadLevel } from './level/load';
+import { LevelError, loadChapters, loadLevel, loadTestLevel, TEST_LEVEL } from './level/load';
 import type { Chapter, Level } from './level/types';
 import type { GameScene } from './scenes/GameScene';
 import type { Hud } from './ui/hud';
-import { create, type ScreenButton, type Screens } from './ui/screens';
+import { create } from './ui/dom';
+import type { ScreenButton, Screens } from './ui/screens';
 import { createSettingsForm } from './ui/settingsForm';
 import type { TouchControls } from './ui/touchControls';
 
@@ -39,6 +40,7 @@ export class App {
   private level: Level | null = null;
   /** A level opened by address is a test: it never touches the save. */
   private testing = false;
+  private fromEditor = false;
   private playing = false;
 
   constructor(parts: AppParts) {
@@ -53,7 +55,8 @@ export class App {
     await this.guard(async () => {
       if (testLevelId !== null) {
         this.testing = true;
-        await this.play(newGame('easy', testLevelId));
+        this.fromEditor = testLevelId === TEST_LEVEL;
+        await this.play(newGame('easy', this.fromEditor ? 'test' : testLevelId));
         return;
       }
       this.chapters = await loadChapters();
@@ -71,7 +74,7 @@ export class App {
   // ---- Game events ----
 
   onCheckpoint(): void {
-    this.parts.hud.toast(this.save() ? 'Checkpoint!' : 'Checkpoint! (zapis niemożliwy)');
+    this.parts.hud.toast(this.save() || this.testing ? 'Checkpoint!' : 'Checkpoint! (zapis niemożliwy)');
   }
 
   onHurt(deadly: boolean): void {
@@ -125,6 +128,10 @@ export class App {
   // ---- Screens ----
 
   private showMenu(): void {
+    if (this.testing) {
+      this.leaveTest();
+      return;
+    }
     const { game, screens, menuOnly } = this.parts;
     this.leaveGame();
     game.scene.stop('game');
@@ -146,6 +153,13 @@ export class App {
         { label: 'Sklep', hint: 'Wkrótce', disabled: true },
       ],
     });
+  }
+
+  /** Chapters are not loaded while testing, so there is no menu to return to. */
+  private leaveTest(): void {
+    if (this.fromEditor) window.close();
+    // Still here: the browser closes only tabs opened by the editor.
+    location.assign(this.fromEditor ? 'editor/' : location.pathname);
   }
 
   private showNewGame(overwrites: boolean): void {
@@ -283,7 +297,7 @@ export class App {
       title: 'Nie udało się wczytać planszy',
       body: list,
       backdrop: 'menu',
-      buttons: this.chapters.length > 0 ? [{ label: 'Menu', onSelect: () => this.showMenu() }] : [],
+      buttons: this.testing || this.chapters.length > 0 ? [{ label: 'Menu', onSelect: () => this.showMenu() }] : [],
     });
   }
 
@@ -297,7 +311,7 @@ export class App {
     const { game, hud, touch, screens, pauseButton, menuOnly } = this.parts;
     // Another level may be loading only from a screen, so no second start can slip in.
     screens.show({ id: 'loading', title: 'Wczytywanie', buttons: [], backdrop: 'menu' });
-    const level = await loadLevel(data.levelId);
+    const level = this.fromEditor ? loadTestLevel() : await loadLevel(data.levelId);
     this.level = level;
     this.session = new Session(data);
     this.clearInput();

@@ -1,0 +1,183 @@
+import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { validateLevel } from '../src/level/validate';
+
+const FLOOR = 15 * 16;
+const level = (page: Page): Promise<any> => page.evaluate(() => (window as any).garlicEditor.editor.level);
+const at = (page: Page, x: number, y: number): Promise<{ x: number; y: number }> =>
+  page.evaluate(([px, py]) => (window as any).garlicEditor.view.toClient({ x: px, y: py }), [x, y] as const);
+const click = async (page: Page, x: number, y: number, options = {}) => {
+  const point = await at(page, x, y);
+  await page.mouse.click(point.x, point.y, options);
+};
+const drag = async (page: Page, from: [number, number], to: [number, number]) => {
+  const a = await at(page, ...from);
+  const b = await at(page, ...to);
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move(b.x, b.y, { steps: 4 });
+  await page.mouse.up();
+};
+const tool = (page: Page, name: string) => page.locator('#palette').getByRole('button', { name, exact: true }).click();
+const ofType = async (page: Page, type: string) => (await level(page)).main.objects.filter((object: any) => object.type === type);
+
+test.beforeEach(async ({ page }) => {
+  page.on('pageerror', (error) => expect(error.message).toBe(''));
+  await page.goto('/editor/');
+  await expect(page.locator('#problems')).toContainText('poprawna');
+});
+
+test('objects are placed, moved, nudged, removed and restored', async ({ page }) => {
+  await tool(page, 'Pędzel');
+  await click(page, 200, 150);
+  expect(await ofType(page, 'brush')).toMatchObject([{ x: 200, y: 152 }]);
+  await tool(page, 'Zaznacz');
+  await drag(page, [200, 144], [264, 144]);
+  expect(await ofType(page, 'brush')).toMatchObject([{ x: 264, y: 152 }]);
+  await page.keyboard.press('ArrowRight');
+  expect(await ofType(page, 'brush')).toMatchObject([{ x: 265 }]);
+  await page.keyboard.press('Delete');
+  expect(await ofType(page, 'brush')).toEqual([]);
+  for (const x of [265, 264, 200]) {
+    await page.keyboard.press('Control+z');
+    expect(await ofType(page, 'brush')).toMatchObject([{ x }]);
+  }
+  await page.keyboard.press('Control+Shift+z');
+  expect(await ofType(page, 'brush')).toMatchObject([{ x: 264 }]);
+});
+
+test('terrain is painted and erased in strokes and rectangles', async ({ page }) => {
+  const solid = async (column: number, row: number) => (await level(page)).main.terrain[row][column] === '#';
+  await tool(page, 'Teren');
+  await drag(page, [168, 104], [232, 104]);
+  expect([await solid(10, 6), await solid(12, 6), await solid(14, 6), await solid(15, 6)]).toEqual([true, true, true, false]);
+  await tool(page, 'Gumka');
+  await drag(page, [168, 104], [184, 104]);
+  expect([await solid(10, 6), await solid(12, 6)]).toEqual([false, true]);
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  expect(await solid(12, 6)).toBe(false);
+  await tool(page, 'Prostokąt');
+  await drag(page, [400, 120], [344, 88]);
+  expect([await solid(21, 5), await solid(25, 7), await solid(20, 5)]).toEqual([true, true, false]);
+});
+
+test('problems appear live and lead to the object', async ({ page }) => {
+  await tool(page, 'Wampirek');
+  await click(page, 200, 100);
+  const problem = page.locator('#problems button.błąd');
+  await expect(problem).toContainText('musi w całości stać');
+  await expect(page.locator('#test')).toBeDisabled();
+  await tool(page, 'Zaznacz');
+  await click(page, 500, 60);
+  await problem.click();
+  await expect(page.locator('#inspector')).toContainText('Wampirek');
+  await page.getByLabel('Y', { exact: true }).fill(String(FLOOR));
+  await page.getByLabel('Y', { exact: true }).press('Enter');
+  await expect(page.locator('#problems')).toContainText('poprawna');
+});
+
+test('a hidden room is added and linked', async ({ page }) => {
+  await tool(page, 'Portal');
+  await click(page, 300, FLOOR);
+  await page.getByRole('button', { name: '+ Pomieszczenie' }).click();
+  await expect(page.locator('#palette').getByRole('button', { name: 'Checkpoint' })).toBeDisabled();
+  await tool(page, 'Zaznacz');
+  await click(page, 48, 11 * 16 - 20);
+  await page.getByLabel('Prowadzi do').selectOption({ index: 1 });
+  await expect(page.locator('#problems')).toContainText('poprawna');
+  expect(validateLevel(await level(page)).errors).toEqual([]);
+});
+
+test('editing a field and pressing a button at once does both', async ({ page }) => {
+  await page.getByRole('button', { name: '+ Pomieszczenie' }).click();
+  await expect(page.locator('#inspector')).toContainText('Ukryte pomieszczenie');
+  await page.getByLabel('Nazwa').first().fill('Piwnica');
+  await page.locator('#tabs').getByRole('button', { name: 'Mapa główna' }).click();
+  await expect(page.locator('#tabs').getByRole('button', { name: 'Mapa główna' })).toHaveAttribute('aria-pressed', 'true');
+  expect((await level(page)).hiddenRooms[0].name).toBe('Piwnica');
+});
+
+test('a wrong id is refused', async ({ page }) => {
+  const id = page.getByLabel('Id');
+  await id.fill('../Zły');
+  await id.press('Enter');
+  await expect(id).toHaveValue('nowy-poziom');
+  expect((await level(page)).id).toBe('nowy-poziom');
+});
+
+test('a marquee selects many, which move and copy together', async ({ page }) => {
+  await tool(page, 'Pędzel');
+  await click(page, 200, 96);
+  await click(page, 240, 96);
+  await tool(page, 'Zaznacz');
+  await drag(page, [180, 70], [260, 110]);
+  await expect(page.locator('#inspector')).toContainText('Zaznaczono: 2');
+  await drag(page, [200, 88], [200, 120]);
+  expect((await ofType(page, 'brush')).map((brush: any) => brush.y)).toEqual([128, 128]);
+  await page.keyboard.press('Control+d');
+  expect(await ofType(page, 'brush')).toHaveLength(4);
+});
+
+test('the draft survives a reload, and a damaged one is ignored', async ({ page }) => {
+  await tool(page, 'Cebula');
+  await click(page, 200, 96);
+  await page.reload();
+  expect(await ofType(page, 'onion')).toHaveLength(1);
+  // Saving on leave would restore the good draft.
+  await page.addInitScript(() => localStorage.setItem('garlic-girl:editor-draft', '{"formatVersion":1}'));
+  await page.reload();
+  await expect(page.locator('#problems')).toContainText('poprawna');
+  expect(await ofType(page, 'onion')).toHaveLength(0);
+});
+
+test('export gives a file the game accepts, and it opens again', async ({ page }) => {
+  await tool(page, 'Wampir');
+  await click(page, 400, FLOOR);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export').click()]);
+  expect(download.suggestedFilename()).toBe('nowy-poziom.json');
+  const text = readFileSync(await download.path(), 'utf8');
+  expect(validateLevel(JSON.parse(text)).errors).toEqual([]);
+  await page.locator('#new').click();
+  expect(await ofType(page, 'vampire')).toHaveLength(0);
+  await page.locator('#file').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(text) });
+  await expect.poll(async () => (await ofType(page, 'vampire')).length).toBe(1);
+  expect(await level(page)).toEqual(JSON.parse(text));
+});
+
+test('a wrong file changes nothing', async ({ page }) => {
+  const before = await level(page);
+  for (const text of ['{', '{"formatVersion":1,"id":"x"}']) {
+    await page.locator('#file').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from(text) });
+    await expect(page.locator('#status')).toContainText('bad.json');
+  }
+  expect(await level(page)).toEqual(before);
+});
+
+test('levels of the game open in the editor without problems', async ({ page }) => {
+  await page.locator('#library').selectOption('poligon');
+  await expect(page.locator('#status')).toContainText('Otwarto poligon');
+  await expect(page.locator('#problems')).toContainText('poprawna');
+  expect((await level(page)).id).toBe('poligon');
+});
+
+test('testing plays the level without touching the save, and closes back', async ({ page, context }) => {
+  await tool(page, 'Start');
+  await click(page, 200, FLOOR);
+  const [game] = await Promise.all([context.waitForEvent('page'), page.locator('#test').click()]);
+  await expect
+    .poll(() => game.evaluate(() => (window as any).garlicGirl.gameScene.heroineState?.x).catch(() => null))
+    .toBe(200);
+  expect(await game.evaluate(() => localStorage.getItem('garlic-girl:save'))).toBeNull();
+  await game.locator('#pause').click();
+  await Promise.all([game.waitForEvent('close'), game.getByRole('button', { name: 'Menu' }).click()]);
+});
+
+test('dragging far outside the area stays fast and safe', async ({ page }) => {
+  await tool(page, 'Prostokąt');
+  await page.locator('#canvas').hover();
+  for (let i = 0; i < 6; i++) await page.evaluate(() => (window as any).garlicEditor.view.zoomAt(0.5, 500, 400));
+  await drag(page, [8, 8], [9000, 9000]);
+  const { main } = await level(page);
+  expect(main.terrain.every((row: string) => row === '#'.repeat(100))).toBe(true);
+});

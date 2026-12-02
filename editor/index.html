@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="../icons/icon-192.png" />
+    <title>Edytor plansz</title>
+  </head>
+  <body>
+    <header>
+      <h1>Edytor plansz</h1>
+      <button id="new" type="button">Nowa</button>
+      <button id="open" type="button">Otwórz plik</button>
+      <input id="file" type="file" accept=".json,application/json" hidden />
+      <select id="library" aria-label="Otwórz planszę z gry"><option value="">Otwórz z gry…</option></select>
+      <button id="undo" type="button" title="Ctrl+Z">Cofnij</button>
+      <button id="redo" type="button" title="Ctrl+Shift+Z">Ponów</button>
+      <label id="snap-label" title="Alt przy przeciąganiu odwraca to ustawienie"><input id="snap" type="checkbox" checked /> Przyciąganie</label>
+      <button id="export" type="button">Eksportuj</button>
+      <button id="test" type="button">Testuj</button>
+      <span id="read-only-note">Na telefonie tylko podgląd. Edycja wymaga myszy.</span>
+      <span id="status" role="status"></span>
+    </header>
+    <nav id="tabs" aria-label="Obszary"></nav>
+    <aside id="palette"></aside>
+    <canvas id="canvas"></canvas>
+    <section id="problems" aria-label="Problemy"></section>
+    <aside id="inspector"></aside>
+    <script type="module" src="/src/editor/main.ts"></script>
+  </body>
+</html>

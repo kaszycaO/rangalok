@@ -1,5 +1,5 @@
 import { SETTING_RANGES, stepSetting, type RangeSetting, type Settings, type ToggleSetting } from '../core/settings';
-import { create } from './screens';
+import { create } from './dom';
 
 const RANGES: [RangeSetting, string][] = [
   ['music', 'Muzyka'],

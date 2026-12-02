@@ -1,0 +1,216 @@
+import type { LevelObject, ObjectType, Point } from '../level/types';
+import { LEVEL_ID, validateLevel } from '../level/validate';
+import { OBJECTS } from '../level/objects';
+import { create } from '../ui/dom';
+import type { Editor, Tool } from './editor';
+import { LABELS } from './labels';
+import {
+  addLandingPoint,
+  addRoom,
+  allAreas,
+  linkPortals,
+  pointOf,
+  removeRoom,
+  removeSelected,
+  resizeArea,
+  setPoint,
+  updateArea,
+  type Selected,
+} from './operations';
+
+const TOOLS: [Tool, string, string][] = [
+  ['select', 'Zaznacz', 'V'],
+  ['paint', 'Teren', 'B'],
+  ['erase', 'Gumka', 'G'],
+  ['rectangle', 'Prostokąt', 'R'],
+];
+
+const byId = (id: string): HTMLElement => document.getElementById(id)!;
+
+function button(label: string, onClick: () => void, properties: Partial<HTMLButtonElement> = {}): HTMLButtonElement {
+  const node = create('button', { type: 'button', ...properties }, label);
+  node.addEventListener('click', onClick);
+  return node;
+}
+
+/** A field that commits on change; a refused value goes back to the previous one. */
+function field(label: string, value: string | number, commit: (value: string) => boolean): HTMLElement {
+  const input = create('input', { type: typeof value === 'number' ? 'number' : 'text', value: String(value) });
+  input.addEventListener('change', () => {
+    if (!commit(input.value.trim())) input.value = String(value);
+  });
+  return create('label', {}, create('span', {}, label), input);
+}
+
+const numberField = (label: string, value: number, commit: (value: number) => void): HTMLElement =>
+  field(label, value, (text) => {
+    const number = Number(text);
+    if (text === '' || !Number.isFinite(number)) return false;
+    commit(Math.round(number));
+    return true;
+  });
+
+// Handlers read editor.level when they run: it may have changed since the panel was drawn.
+function movePoint(editor: Editor, selected: Selected, change: Partial<Point>): void {
+  const point = pointOf(editor.area, selected);
+  if (point) editor.apply(setPoint(editor.level, editor.area.id, selected, { x: point.x, y: point.y, ...change }));
+}
+
+/** Draws the panels around the canvas from the editor's state. */
+export function renderPanels(editor: Editor): void {
+  renderPalette(editor);
+  renderTabs(editor);
+  renderInspector(editor);
+  renderProblems(editor);
+}
+
+function renderPalette(editor: Editor): void {
+  const tool = (value: Tool, label: string, hint = ''): HTMLButtonElement => {
+    const node = button(label, () => editor.setTool(value), { title: hint ? `${label} (${hint})` : label });
+    node.dataset['tool'] = value;
+    node.setAttribute('aria-pressed', String(editor.tool === value));
+    node.disabled = value in OBJECTS && !editor.isAllowed(value as ObjectType);
+    return node;
+  };
+  byId('palette').replaceChildren(
+    create('h2', {}, 'Narzędzia'),
+    ...TOOLS.map(([value, label, hint]) => tool(value, label, hint)),
+    create('h2', {}, 'Obiekty'),
+    ...(Object.keys(OBJECTS) as ObjectType[]).map((type) => tool(type, LABELS[type])),
+  );
+}
+
+function renderTabs(editor: Editor): void {
+  const tabs = allAreas(editor.level).map(({ id, name }) => {
+    const tab = button(name, () => editor.showArea(id));
+    tab.setAttribute('aria-pressed', String(editor.area.id === id));
+    return tab;
+  });
+  if (!editor.readOnly) {
+    tabs.push(
+      button('+ Pomieszczenie', () => {
+        const { level, id } = addRoom(editor.level);
+        editor.apply(level);
+        editor.showArea(id);
+      }),
+    );
+  }
+  byId('tabs').replaceChildren(...tabs);
+}
+
+function renderInspector(editor: Editor): void {
+  const { level, area, selection } = editor;
+  const parts: HTMLElement[] = [];
+  const only = selection.length === 1 ? selection[0]! : null;
+  const object = only ? area.objects.find(({ id }) => id === only.objectId) : undefined;
+
+  if (only && object) {
+    const point = pointOf(area, only)!;
+    const suffix = only.landing === null ? '' : `: Punkt lądowania ${only.landing + 1}`;
+    parts.push(
+      create('h2', {}, LABELS[object.type] + suffix),
+      create('p', { className: 'id' }, object.id),
+      numberField('X', point.x, (x) => movePoint(editor, only, { x })),
+      numberField('Y', point.y, (y) => movePoint(editor, only, { y })),
+      ...objectExtras(editor, object),
+    );
+  } else if (selection.length > 1) {
+    parts.push(create('h2', {}, `Zaznaczono: ${selection.length}`));
+  }
+  if (selection.length > 0) {
+    parts.push(
+      button('Powiel (Ctrl+D)', () => editor.duplicateSelection()),
+      button('Usuń (Delete)', () => editor.removeSelection()),
+    );
+  }
+
+  const columns = area.terrain[0]!.length;
+  const rows = area.terrain.length;
+  parts.push(
+    create('h2', {}, editor.isMain ? 'Mapa główna' : 'Ukryte pomieszczenie'),
+    field('Nazwa', area.name, (name) => {
+      if (name === '' || name.length > 80) return false;
+      editor.apply(updateArea(editor.level, area.id, (current) => ({ ...current, name })));
+      return true;
+    }),
+    numberField('Kolumny', columns, (value) => editor.apply(resizeArea(editor.level, area.id, value, editor.area.terrain.length))),
+    numberField('Wiersze', rows, (value) => editor.apply(resizeArea(editor.level, area.id, editor.area.terrain[0]!.length, value))),
+  );
+  if (!editor.isMain) parts.push(button('Usuń pomieszczenie', () => editor.apply(removeRoom(editor.level, area.id))));
+  parts.push(
+    create('h2', {}, 'Poziom'),
+    field('Id', level.id, (id) => {
+      if (!LEVEL_ID.test(id)) return false;
+      editor.apply({ ...editor.level, id });
+      return true;
+    }),
+    field('Nazwa', level.name, (name) => {
+      if (name === '' || name.length > 80) return false;
+      editor.apply({ ...editor.level, name });
+      return true;
+    }),
+  );
+  const panel = byId('inspector');
+  // Keep the focus where it was, so Tab and arrow keys work across redraws.
+  const controls = (): HTMLElement[] => [...panel.querySelectorAll<HTMLElement>('input, select, button')];
+  const focused = controls().indexOf(document.activeElement as HTMLElement);
+  panel.replaceChildren(...parts);
+  if (focused >= 0) controls()[focused]?.focus();
+}
+
+function objectExtras(editor: Editor, object: LevelObject): HTMLElement[] {
+  const { level, area } = editor;
+  if (object.type === 'portal') {
+    const others = editor.isMain ? level.hiddenRooms : [level.main];
+    const select = create('select');
+    select.append(create('option', { value: '' }, 'Wybierz…'));
+    for (const { name, objects } of others) {
+      for (const { id, type } of objects) {
+        if (type === 'portal') select.append(create('option', { value: id }, `${name}: ${id}`));
+      }
+    }
+    select.value = object.targetPortalId;
+    select.addEventListener('change', () => {
+      if (select.value !== '') editor.apply(linkPortals(editor.level, object.id, select.value));
+    });
+    const hint = editor.isMain ? 'Portal w pomieszczeniu dodasz w jego zakładce.' : 'Cel musi być Portalem na mapie głównej.';
+    return [create('label', {}, create('span', {}, 'Prowadzi do'), select), create('p', {}, hint)];
+  }
+  if (object.type === 'vampire') {
+    return [
+      ...object.landingPoints.map((_, index) => {
+        const landing = { objectId: object.id, landing: index };
+        return create(
+          'div',
+          { className: 'row' },
+          button(`Punkt lądowania ${index + 1}`, () => editor.select([landing])),
+          button('✕', () => editor.apply(removeSelected(editor.level, area.id, [landing])), {
+            title: 'Usuń punkt',
+            disabled: object.landingPoints.length === 1,
+          }),
+        );
+      }),
+      button('+ Punkt lądowania', () => editor.apply(addLandingPoint(editor.level, area.id, object.id))),
+    ];
+  }
+  return [];
+}
+
+function renderProblems(editor: Editor): void {
+  const { errors, warnings } = validateLevel(editor.level);
+  const item = (kind: string, message: string): HTMLElement => {
+    const areas = allAreas(editor.level);
+    const words = new Set(message.split(/[^A-Za-z0-9_-]+/));
+    const owner = areas.find(({ objects }) => objects.some(({ id }) => words.has(id)));
+    const target = owner?.objects.find(({ id }) => words.has(id));
+    const text = `${kind}: ${message}`;
+    return owner && target ? button(text, () => editor.reveal(owner.id, target.id), { className: kind }) : create('p', { className: kind }, text);
+  };
+  const problems = [...errors.map((message) => item('błąd', message)), ...warnings.map((message) => item('uwaga', message))];
+  byId('problems').replaceChildren(
+    ...(problems.length > 0 ? problems : [create('p', { className: 'ok' }, 'Plansza jest poprawna.')]),
+  );
+  (byId('test') as HTMLButtonElement).disabled = errors.length > 0;
+  (byId('undo') as HTMLButtonElement).disabled = !editor.canUndo;
+  (byId('redo') as HTMLButtonElement).disabled = !editor.canRedo;
+}
