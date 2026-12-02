@@ -25,6 +25,8 @@ export interface SaveData {
   searched: string[];
   /** Every answer by itself: the ending may depend on any of them. */
   choices: Choices;
+  /** No life has been lost since the beginning of the level. */
+  flawless: boolean;
 }
 
 export const newGame = (mode: Mode, levelId: string): SaveData => ({
@@ -40,6 +42,7 @@ export const newGame = (mode: Mode, levelId: string): SaveData => ({
   scenes: [],
   searched: [],
   choices: {},
+  flawless: true,
 });
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -63,7 +66,8 @@ export function parseSave(text: string | null): SaveData | null {
   value['scenes'] ??= [];
   value['searched'] ??= [];
   value['choices'] ??= {};
-  const { scenes, searched, choices } = value;
+  value['flawless'] ??= false;
+  const { scenes, searched, choices, flawless } = value;
   const { mode, levelId, checkpointId, lives, brushes, hasGarlic, collected, completed } = value;
   const valid =
     (mode === 'easy' || mode === 'classic') &&
@@ -72,6 +76,7 @@ export function parseSave(text: string | null): SaveData | null {
     isCount(lives, 1) &&
     isCount(brushes, 0) &&
     typeof hasGarlic === 'boolean' &&
+    typeof flawless === 'boolean' &&
     Array.isArray(completed) &&
     completed.every(isLevelId) &&
     Array.isArray(scenes) &&

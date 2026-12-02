@@ -1,4 +1,6 @@
 import type Phaser from 'phaser';
+import { achievement, ACHIEVEMENT_IDS, provenBy, type AchievementId, type Achievements } from './core/achievements';
+import type { Awards } from './ui/awards';
 import type { Chronicle } from './core/chronicle';
 import { FULL_COLOR } from './core/colorMask';
 import type { InputState } from './core/input';
@@ -11,7 +13,7 @@ import type { GameScene } from './scenes/GameScene';
 import { recipePages, scenePages, type Reading } from './story/pages';
 import { recipesOf, rollRecipe } from './story/recipes';
 import type { SoundKey } from './config/sounds';
-import { coloredCharacters, likesHer, relations } from './story/relations';
+import { coloredCharacters, friendsOf, hasOffended, likesHer, relations } from './story/relations';
 import { RECIPE_ITEMS, type Story, type StoryScene, type RecipeItem } from './story/types';
 import type { Dialogue } from './ui/dialogue';
 import type { Hud } from './ui/hud';
@@ -28,6 +30,8 @@ export interface AppParts {
   screens: Screens;
   dialogue: Dialogue;
   chronicle: Chronicle;
+  achievements: Achievements;
+  awards: Awards;
   story: Story;
   hud: Hud;
   store: SaveStore;
@@ -47,6 +51,7 @@ const MODES: { mode: Mode; label: string; hint: string }[] = [
 ];
 
 const RECIPE_TOAST = 3000;
+const AWARDS_ON_PAGE = 6;
 const countOf = (ids: readonly string[], has: (id: string) => boolean): string => `${ids.filter(has).length} z ${ids.length}`;
 
 /** Buttons turning pages. */
@@ -121,6 +126,7 @@ export class App {
       },
       onChoose: (step, option) => {
         data.choices[step.choice] = option.id;
+        if (hasOffended(story, data.choices)) this.earn('critic');
         // At once: neither death nor reloading takes an answer back.
         this.save();
       },
@@ -128,6 +134,11 @@ export class App {
         for (const id of ids) {
           if (!data.scenes.includes(id)) data.scenes.push(id);
           if (!this.testing) chronicle.addScene(id, data.choices);
+        }
+        this.earn();
+        if (scenes.some(({ over }) => over)) {
+          this.endGame();
+          return;
         }
         this.save();
         if (scenes.some(({ ends }) => ends)) {
@@ -150,6 +161,7 @@ export class App {
       const { data } = this.session!;
       if (!data.scenes.includes(id)) data.scenes.push(id);
       if (!this.testing) chronicle.addBook(id);
+      this.earn();
       this.save();
       this.resume();
       this.parts.scene.events.emit('playable');
@@ -163,8 +175,13 @@ export class App {
     const recipe = id === null ? undefined : story.recipes?.[id];
     if (id === null || !recipe) return;
     if (!this.testing) chronicle.addRecipe(id);
+    this.earn();
     playSound('page');
     hud.toast(`Przepis: ${recipe.title}`, RECIPE_TOAST);
+  }
+
+  onFeat(feat: 'combo' | 'breath'): void {
+    this.earn(feat);
   }
 
   onHurt(deadly: boolean): void {
@@ -204,6 +221,7 @@ export class App {
       this.finishPrologue(data, next, true);
       return;
     }
+    this.earnAtFinish(data, level, found === brushes.length && brushes.length > 0, next === null);
     applyFinish(data, next);
     this.save();
     this.freeze();
@@ -227,6 +245,44 @@ export class App {
     this.parts.playMusic(key);
   }
 
+  /** The story has come to a bad end: the game begins anew, only the chronicle remembers. */
+  private endGame(): void {
+    const { mode, levelId } = this.session!.data;
+    const data = newGame(mode, levelId);
+    if (!this.testing) this.parts.store.write(data);
+    this.freeze();
+    this.parts.playSound('gameOver');
+    this.parts.screens.show({
+      id: 'game-end',
+      title: 'Koniec gry',
+      guarded: true,
+      buttons: [
+        { label: 'Zacznij od nowa', onSelect: () => this.playSafely(data) },
+        { label: 'Menu', onSelect: () => this.showMenu() },
+      ],
+    });
+  }
+
+  private earnAtFinish(data: SaveData, { main }: Level, allBrushes: boolean, last: boolean): void {
+    const { story } = this.parts;
+    const earned: AchievementId[] = [];
+    if (data.flawless) earned.push(main.objects.some(({ type }) => type === 'boss') ? 'firstTerm' : 'flawless');
+    if (allBrushes) earned.push('brushes');
+    if (last) {
+      if (data.mode === 'classic') earned.push('classic');
+      const possible = friendsOf(story, (id) => (story.characters[id]?.relation ?? -1) >= 0);
+      if (possible > 0 && friendsOf(story, (id) => likesHer(story, data.choices, id)) >= possible) earned.push('friends');
+    }
+    this.earn(...earned);
+  }
+
+  /** Also everything the chronicle proves. */
+  private earn(...ids: AchievementId[]): void {
+    const { achievements, awards, chronicle, story } = this.parts;
+    if (this.testing) return;
+    awards.announce(achievements.earn([...ids, ...provenBy(chronicle, story)]).map((id) => achievement(id).title));
+  }
+
   /** Straight on, without a summary. */
   private finishPrologue(data: SaveData, next: string, fromWhite: boolean): void {
     applyFinish(data, next);
@@ -245,6 +301,7 @@ export class App {
     this.leaveGame();
     game.scene.stop('game');
     menuOnly.hidden = false;
+    this.earn();
     const save = this.loadSave();
     screens.show({
       id: 'menu',
@@ -410,14 +467,14 @@ export class App {
 
   private showChronicle(save: SaveData | null, back: () => void): void {
     const again = (): void => this.showChronicle(save, back);
-    const { story, chronicle } = this.parts;
+    const { story, chronicle, achievements } = this.parts;
     const ids = Object.keys(story.scenes);
     const books = Object.keys(story.books ?? {});
     const recipes = Object.keys(story.recipes ?? {});
     this.parts.screens.show({
       id: 'chronicle',
       title: 'Kronika',
-      text: [`Scenki: ${countOf(ids, (id) => chronicle.hasScene(id))}`, `Książki: ${countOf(books, (id) => chronicle.hasBook(id))}`, `Przepisy: ${countOf(recipes, (id) => chronicle.hasRecipe(id))}`],
+      text: [`Scenki: ${countOf(ids, (id) => chronicle.hasScene(id))}`, `Książki: ${countOf(books, (id) => chronicle.hasBook(id))}`, `Przepisy: ${countOf(recipes, (id) => chronicle.hasRecipe(id))}`, `Osiągnięcia: ${countOf(ACHIEVEMENT_IDS, (id) => achievements.has(id as AchievementId))}`],
       backdrop: this.backdrop,
       onBack: back,
       buttons: [
@@ -425,8 +482,30 @@ export class App {
         { label: 'Scenki', onSelect: () => this.showScenes(again) },
         { label: 'Książki', onSelect: () => this.showBooks(again) },
         { label: 'Przepisy', onSelect: () => this.showRecipes(again) },
+        { label: 'Osiągnięcia', onSelect: () => this.showAchievements(again) },
         { label: 'Wróć', onSelect: back },
       ],
+    });
+  }
+
+  private showAchievements(back: () => void, index = 0): void {
+    const { achievements, screens } = this.parts;
+    const pages = Math.ceil(ACHIEVEMENT_IDS.length / AWARDS_ON_PAGE);
+    const rows = ACHIEVEMENT_IDS.slice(index * AWARDS_ON_PAGE, (index + 1) * AWARDS_ON_PAGE).map((id) => {
+      const { title, hint, secret } = achievement(id);
+      const earned = achievements.has(id);
+      const hidden = secret && !earned;
+      return create('div', { className: earned ? 'award earned' : 'award' }, create('b', {}, hidden ? '???' : title), create('span', {}, hidden ? 'Ukryte osiągnięcie.' : hint));
+    });
+    screens.show({
+      id: 'achievements',
+      title: 'Osiągnięcia',
+      text: [countOf(ACHIEVEMENT_IDS, (id) => achievements.has(id as AchievementId))],
+      body: create('div', { className: 'awards' }, ...rows),
+      backdrop: this.backdrop,
+      onBack: back,
+      buttons: [],
+      footer: pager('Wróć', back, index, pages, (to) => this.showAchievements(back, to)),
     });
   }
 

@@ -4,7 +4,7 @@ const expect = baseExpect.configure({ timeout: 10_000 });
 const FLOOR = 192;
 const line = (text: string, speaker = 'dadi') => ({ speaker, text });
 const story = {
-  characters: { lomdi: { name: 'Lomdi' }, dadi: { name: 'Dadi Lahsun', relation: true } },
+  characters: { lomdi: { name: 'Lomdi' }, dadi: { name: 'Dadi Lahsun', relation: 2 } },
   tutorials: { brush: 'about-brush', stomp: 'about-stomp', pigment: 'about-pigment' },
   scenes: {
     talk: {
@@ -101,7 +101,7 @@ test('a scene stops the game, keeps the answer at once and never returns', async
   await page.locator('#pause').tap();
   await choose(page, 'Kronika');
   await choose(page, 'Relacje');
-  await expect(page.locator('.relation')).toHaveText('Dadi LahsunNapięta');
+  await expect(page.locator('.relation')).toHaveText('Dadi LahsunNeutralna');
   await choose(page, 'Wróć');
   await choose(page, 'Scenki');
   await expect(page.locator('#screen').getByRole('button', { name: '???' })).toHaveCount(3);
@@ -197,7 +197,7 @@ test('a kind answer brings garlic and a rangoli drawn in a scene brings colours'
       { stage: 'rescue' },
       line('Mam kolor!', 'chotu'),
     ];
-    return route.fulfill({ json: { characters: { ...story.characters, chotu: { name: 'Chotu', relation: true, regains: 'draw' } }, tutorials: {}, scenes: { draw: { title: 'Rangoli', steps } } } });
+    return route.fulfill({ json: { characters: { ...story.characters, chotu: { name: 'Chotu', relation: 2, regains: 'draw' } }, tutorials: {}, scenes: { draw: { title: 'Rangoli', steps } } } });
   });
   const level = {
     formatVersion: 1, id: 'draw', name: 'Draw', theme: 'rangmahal', hiddenRooms: [],

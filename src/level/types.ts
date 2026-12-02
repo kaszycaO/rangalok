@@ -30,6 +30,8 @@ export interface StoryConditions {
   until?: string;
   /** Only when this character likes the heroine. */
   liked?: string;
+  /** Only after this answer, as `choice/option`. */
+  answered?: string;
 }
 
 /** Conditions are used by items only, see CONDITIONAL. */

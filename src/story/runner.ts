@@ -1,4 +1,4 @@
-import { HEROINE_ID, isChoice, isStage, type StageStep, type ChoiceOption, type Choices, type ChoiceStep, type Line, type Narration, type Step } from './types.ts';
+import { HEROINE_ID, isChoice, isStage, type StageStep, type ChoiceOption, type Choices, type ChoiceStep, type Step } from './types.ts';
 
 /**
  * Walks through a conversation. A choice made before is not offered again: its answer is simply spoken.
@@ -62,7 +62,7 @@ export class StoryRunner {
   }
 }
 
-const spoken = ({ text, reply }: ChoiceOption): (Line | Narration)[] => [{ speaker: HEROINE_ID, text }, ...reply];
+const spoken = ({ text, reply }: ChoiceOption): Step[] => [{ speaker: HEROINE_ID, text }, ...reply];
 
 export function findChosen(step: ChoiceStep, choices: Choices): ChoiceOption | undefined {
   return step.options.find(({ id }) => id === choices[step.choice]);

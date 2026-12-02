@@ -8,9 +8,13 @@ export interface Relation {
   label: string | null;
 }
 
-/** The sum of sentiments of the answers given to a character. */
+/** From these values on. Below zero the relation is negative. */
+export const FRIENDLY = 3;
+export const CLOSE = 8;
+
+/** What a character begins with, and the sum of sentiments of the answers given to them. */
 export function relationValue(story: Story, choices: Choices, characterId: string): number {
-  let value = 0;
+  let value = story.characters[characterId]?.relation ?? 0;
   for (const { steps } of Object.values(story.scenes)) {
     for (const step of steps) {
       if (isChoice(step) && step.character === characterId) value += findChosen(step, choices)?.sentiment ?? 0;
@@ -20,18 +24,21 @@ export function relationValue(story: Story, choices: Choices, characterId: strin
 }
 
 export function relationLabel(value: number): string {
-  if (value <= -2) return 'Chłodna';
-  if (value === -1) return 'Napięta';
-  if (value === 0) return 'Neutralna';
-  return value === 1 ? 'Życzliwa' : 'Bliska';
+  if (value < 0) return 'Negatywna';
+  if (value < FRIENDLY) return 'Neutralna';
+  return value < CLOSE ? 'Życzliwa' : 'Bliska';
 }
 
 /** Good enough for a favour; favours never block anything. */
-export const likesHer = (story: Story, choices: Choices, characterId: string): boolean => relationValue(story, choices, characterId) >= 1;
+export const likesHer = (story: Story, choices: Choices, characterId: string): boolean => relationValue(story, choices, characterId) >= FRIENDLY;
 
 /** How many of those with a relation like the heroine. */
 export const friendsOf = ({ characters }: Story, likes: (characterId: string) => boolean): number =>
-  Object.entries(characters).filter(([id, { relation }]) => relation && likes(id)).length;
+  Object.entries(characters).filter(([id, { relation }]) => relation !== undefined && likes(id)).length;
+
+/** Whether the answers have turned someone against her; not who disliked her from the beginning. */
+export const hasOffended = (story: Story, choices: Choices): boolean =>
+  Object.entries(story.characters).some(([id, { relation = -1 }]) => relation >= 0 && relationValue(story, choices, id) < 0);
 
 /** Characters seen in colour again. */
 export function coloredCharacters({ characters }: Story, seen: (sceneId: string) => boolean): Set<string> {
@@ -48,7 +55,7 @@ export function relations(story: Story, choices: Choices, seen: readonly string[
     }
   }
   return Object.entries(story.characters)
-    .filter(([, { relation }]) => relation)
+    .filter(([, { relation }]) => relation !== undefined)
     .map(([characterId, { name }]) => ({
       characterId,
       name,

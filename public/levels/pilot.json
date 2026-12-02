@@ -146,7 +146,8 @@
         "characterId": "lomdi",
         "lines": [
           "Czemu wszyscy mają dziś takie… czerwone oczy?"
-        ]
+        ],
+        "until": "P-06"
       },
       {
         "id": "main-decor-1",
@@ -187,7 +188,8 @@
         "after": "P-03",
         "lines": [
           "Fuj! Co to za smród?!"
-        ]
+        ],
+        "until": "P-06"
       },
       {
         "id": "main-bubble-7",
@@ -198,7 +200,8 @@
         "after": "P-03",
         "lines": [
           "Zazdrość to brzydka rzecz."
-        ]
+        ],
+        "until": "P-06"
       },
       {
         "id": "main-decor-2",
@@ -325,6 +328,63 @@
         "x": 3624,
         "y": 208,
         "targetPortalId": "corridor-entry"
+      },
+      {
+        "id": "home-bubble-1",
+        "type": "bubble",
+        "x": 3440,
+        "y": 208,
+        "characterId": "lomdi",
+        "after": "P-06",
+        "answered": "izabela-catalogue/yes",
+        "lines": [
+          "Katalog na wczoraj. Zdążę, jeśli nie będę spać."
+        ]
+      },
+      {
+        "id": "home-bubble-2",
+        "type": "bubble",
+        "x": 2920,
+        "y": 208,
+        "characterId": "passerby-2",
+        "after": "P-06",
+        "answered": "izabela-catalogue/yes",
+        "lines": [
+          "Zgodziłaś się? To zrób od razu i moją prezentację!"
+        ]
+      },
+      {
+        "id": "home-bubble-3",
+        "type": "bubble",
+        "x": 2488,
+        "y": 208,
+        "characterId": "lomdi",
+        "after": "P-06",
+        "answered": "izabela-catalogue/yes",
+        "lines": [
+          "Nawet czosnek już nie pachnie."
+        ]
+      },
+      {
+        "id": "home-bubble-4",
+        "type": "bubble",
+        "x": 2080,
+        "y": 208,
+        "characterId": "lomdi",
+        "after": "P-06",
+        "answered": "izabela-catalogue/yes",
+        "lines": [
+          "Nogi mam jak z gliny."
+        ]
+      },
+      {
+        "id": "collapse",
+        "type": "trigger",
+        "x": 1640,
+        "y": 208,
+        "sceneId": "P-08",
+        "after": "P-06",
+        "answered": "izabela-catalogue/yes"
       }
     ]
   },
@@ -419,7 +479,8 @@
           "y": 176,
           "characterId": "izabela",
           "sceneId": "",
-          "after": "P-06"
+          "after": "P-06",
+          "answered": "izabela-catalogue/no"
         },
         {
           "id": "bite",
@@ -427,7 +488,20 @@
           "x": 872,
           "y": 176,
           "sceneId": "P-07",
-          "after": "P-06"
+          "after": "P-06",
+          "answered": "izabela-catalogue/no"
+        },
+        {
+          "id": "home-bubble-0",
+          "type": "bubble",
+          "x": 640,
+          "y": 176,
+          "characterId": "lomdi",
+          "after": "P-06",
+          "answered": "izabela-catalogue/yes",
+          "lines": [
+            "Tylko jedna malutka rzecz…"
+          ]
         }
       ]
     },

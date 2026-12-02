@@ -11,7 +11,7 @@ export interface Narration {
   narration: string;
 }
 
-export const STAGE_ACTIONS = ['vanish', 'approach', 'leave', 'enter', 'slam', 'bite', 'eat', 'draw', 'bloom', 'flash', 'retreat', 'ambush', 'rescue', 'drain', 'white', 'wait', 'appear', 'flee', 'burst', 'regain', 'holi', 'dance', 'glimpse'] as const;
+export const STAGE_ACTIONS = ['vanish', 'approach', 'leave', 'enter', 'slam', 'bite', 'eat', 'draw', 'bloom', 'flash', 'retreat', 'ambush', 'rescue', 'drain', 'white', 'wait', 'appear', 'flee', 'burst', 'regain', 'holi', 'dance', 'glimpse', 'collapse', 'come', 'laugh'] as const;
 
 /** Something that happens on the screen between lines. */
 export interface StageStep {
@@ -22,7 +22,8 @@ export interface StageStep {
    * enter: the heroine comes out of the portal `portal`; slam: a door; bite; eat: the actor hands her a zapiekanka; drain: all colours go out;
    * white: everything turns white; wait; appear: the boss comes out as the actor; flee: the boss runs away;
    * burst: the boss bursts into pigment; regain: the red returns to the heroine; holi: friends come and powder rains;
-   * dance; glimpse: the actor is seen at the edge and gone.
+   * dance; glimpse: the actor is seen at the edge and gone; collapse: the heroine falls; come: the actor walks up to her
+   * from the edge; laugh: the one who came laughs.
    */
   stage: (typeof STAGE_ACTIONS)[number];
   /** Character id of an NPC in the same area. */
@@ -38,7 +39,8 @@ export interface ChoiceOption {
   /** The heroine says it. */
   text: string;
   sentiment: Sentiment;
-  reply: (Line | Narration)[];
+  /** May also lead the scene another way: levels can ask for the answer, see StoryConditions. */
+  reply: (Line | Narration | StageStep)[];
 }
 
 export interface ChoiceStep {
@@ -57,13 +59,15 @@ export interface StoryScene {
   outfit?: string;
   /** The level is over after it. */
   ends?: boolean;
+  /** The whole game is over after it. */
+  over?: boolean;
   steps: Step[];
 }
 
 export interface Character {
   name: string;
-  /** Shown among relations. */
-  relation?: boolean;
+  /** Shown among relations; the value it begins with. */
+  relation?: number;
   /** Grey until this scene. */
   regains?: string;
 }

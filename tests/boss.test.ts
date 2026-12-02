@@ -90,7 +90,7 @@ it('a level with a boss needs a checkpoint between its phases, but no finish', (
 
 it('the story of the boss is checked, and friends are counted', () => {
   const story = readStory();
-  expect(friendsOf(story, () => true)).toBe(5);
+  expect(friendsOf(story, () => true)).toBe(6);
   expect(friendsOf(story, (id) => id === 'dadi' || id === 'lomdi')).toBe(1);
   const broken = structuredClone(story);
   broken.boss!.phases[0]!.scenes = ['none'];

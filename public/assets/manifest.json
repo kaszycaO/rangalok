@@ -441,7 +441,8 @@
     "crunch": { "file": "sounds/crunch.wav" },
     "shutter": { "file": "sounds/shutter.wav" },
     "bloom": { "file": "sounds/bloom.wav" },
-    "page": { "file": "sounds/page.wav" }
+    "page": { "file": "sounds/page.wav" },
+    "laugh": { "file": "sounds/laugh.wav" }
   },
   "music": {
     "main": { "file": "sounds/music.wav" },

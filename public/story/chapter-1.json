@@ -5,7 +5,7 @@
       "sections": [
         {
           "title": "Pilot",
-          "scenes": ["P-01", "P-03", "P-05", "P-06", "P-07"]
+          "scenes": ["P-01", "P-03", "P-05", "P-06", "P-07", "P-08"]
         },
         {
           "title": "Bazar",
@@ -45,13 +45,13 @@
   ],
   "characters": {
     "lomdi": { "name": "Lomdi" },
-    "dadi": { "name": "Dadi Lahsun", "relation": true },
-    "chotu": { "name": "Chotu", "relation": true, "regains": "2-05" },
-    "director": { "name": "Reżyser", "relation": true, "regains": "B-06" },
-    "wolodia": { "name": "Wołodia", "relation": true },
-    "bechehra": { "name": "Bechehra", "relation": true },
+    "dadi": { "name": "Dadi Lahsun", "relation": 3 },
+    "chotu": { "name": "Chotu", "relation": 1, "regains": "2-05" },
+    "director": { "name": "Reżyser", "relation": 1, "regains": "B-06" },
+    "wolodia": { "name": "Wołodia", "relation": 4 },
+    "bechehra": { "name": "Bechehra", "relation": 8 },
     "vladimir": { "name": "Vladimir" },
-    "izabela": { "name": "Rani Izabela" },
+    "izabela": { "name": "Rani Izabela", "relation": -3 },
     "vendor": { "name": "Sprzedawca" },
     "passerby-1": { "name": "Przechodzień" },
     "passerby-2": { "name": "Przechodzień" },
@@ -111,12 +111,33 @@
         { "speaker": "lomdi", "text": "Ostatnio też była malutka. Skończyłam o trzeciej w nocy." },
         { "speaker": "izabela", "text": "No widzisz, jak świetnie ci poszło! Teraz katalog wystawy. Na jutro." },
         { "speaker": "izabela", "text": "Albo na wczoraj. Na wczoraj byłoby idealnie." },
-        { "speaker": "lomdi", "text": "Nie." },
-        { "speaker": "izabela", "text": "Słucham?" },
-        { "speaker": "lomdi", "text": "Nie. Mam dość. Niech pani zrobi to sama." },
-        { "stage": "enter", "portal": "corridor-door" },
-        { "stage": "slam" },
-        { "narration": "TRZASK DRZWIAMI" }
+        {
+          "choice": "izabela-catalogue",
+          "character": "izabela",
+          "options": [
+            {
+              "id": "no",
+              "text": "Nie.",
+              "sentiment": 0,
+              "reply": [
+                { "speaker": "izabela", "text": "Słucham?" },
+                { "speaker": "lomdi", "text": "Nie. Mam dość. Niech pani zrobi to sama." },
+                { "stage": "enter", "portal": "corridor-door" },
+                { "stage": "slam" },
+                { "narration": "TRZASK DRZWIAMI" }
+              ]
+            },
+            {
+              "id": "yes",
+              "text": "Dobrze. Zrobię.",
+              "sentiment": 0,
+              "reply": [
+                { "speaker": "izabela", "text": "Wiedziałam! Na ciebie zawsze można liczyć, złotko." },
+                { "speaker": "lomdi", "text": "To ostatni raz. Teraz tylko do domu.", "style": "thought" }
+              ]
+            }
+          ]
+        }
       ]
     },
     "P-07": {
@@ -134,6 +155,21 @@
         { "stage": "white" }
       ],
       "ends": true
+    },
+    "P-08": {
+      "title": "Malutka rzecz",
+      "outfit": "modern",
+      "steps": [
+        { "speaker": "lomdi", "text": "Jeszcze kawałek. Położę się tylko na chwilkę…", "style": "thought" },
+        { "stage": "collapse" },
+        { "narration": "Lomdi upada. Nikt się nie zatrzymuje." },
+        { "stage": "come", "actor": "izabela" },
+        { "speaker": "izabela", "text": "Ojej, złotko. Już? A taka byłaś zdolna." },
+        { "speaker": "izabela", "text": "Nawet nie musiałam gryźć." },
+        { "stage": "laugh", "actor": "izabela" },
+        { "stage": "drain" }
+      ],
+      "over": true
     },
     "1-01": {
       "title": "Przebudzenie",
@@ -676,6 +712,24 @@
         { "speaker": "izabela", "text": "Tylko że śmierdziałaś czosnkiem i nie dałam rady jej przełknąć. Fuj." },
         { "speaker": "lomdi", "text": "To niech mi ją pani odda." },
         { "speaker": "izabela", "text": "Oddać? Złotko, u mnie nic się nie oddaje. Najwyżej poprawia. W trzecim terminie." },
+        {
+          "choice": "izabela-throne",
+          "character": "izabela",
+          "options": [
+            {
+              "id": "polite",
+              "text": "Proszę. Nie chcę z panią walczyć.",
+              "sentiment": 1,
+              "reply": [{ "speaker": "izabela", "text": "Jaka kulturalna! Aż mi cię szkoda. Ale tylko malutko." }]
+            },
+            {
+              "id": "insult",
+              "text": "Pani nic nie tworzy. Pani tylko zabiera.",
+              "sentiment": -1,
+              "reply": [{ "speaker": "izabela", "text": "To ocena negatywna, złotko. Zapamiętam." }]
+            }
+          ]
+        },
         { "speaker": "lomdi", "text": "To sama sobie wezmę." }
       ]
     },
@@ -982,6 +1036,6 @@
         "scenes": ["B-06"]
       }
     ],
-    "finale": { "grand": "B-07", "modest": "B-08", "friends": 3 }
+    "finale": { "grand": "B-07", "modest": "B-08", "friends": 4 }
   }
 }

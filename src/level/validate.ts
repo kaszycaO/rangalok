@@ -181,8 +181,8 @@ function checkObject(value: unknown, path: string, errors: string[]): void {
     if (typeof value['sceneId'] !== 'string') errors.push(`${path}.sceneId: wymagane id scenki.`);
   }
   if (CONDITIONAL.includes(type)) {
-    keys.push('after', 'until', 'liked');
-    for (const key of ['after', 'until', 'liked']) {
+    keys.push('after', 'until', 'liked', 'answered');
+    for (const key of ['after', 'until', 'liked', 'answered']) {
       if (value[key] !== undefined && (typeof value[key] !== 'string' || value[key] === '')) errors.push(`${path}.${key}: wymagane id.`);
     }
   }

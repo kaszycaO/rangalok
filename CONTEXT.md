@@ -126,11 +126,19 @@ Tekst znajdowany w Ukrytym pomieszczeniu.
 Kartka, którą można znaleźć przy zebraniu Czosnku lub Cebuli.
 
 **Relacja**:
-Stosunek postaci do Bohaterki wynikający z Sentymentu Odpowiedzi; gracz widzi ją słownie, bez liczb.
+Stosunek postaci do Bohaterki wynikający z wartości początkowej i Sentymentu Odpowiedzi: Negatywna, Neutralna, Życzliwa albo Bliska; gracz widzi ją słownie, bez liczb.
 
 **Kronika**:
 Zbiór poznanych Scenek, Książek, Przepisów i Relacji, dostępny z menu.
 _Avoid_: Story book, notatnik
+
+**Koniec gry**:
+Złe zakończenie fabuły, po którym gra zaczyna się od nowa; pamięta je tylko Kronika.
+_Avoid_: Game over
+
+**Osiągnięcie**:
+Nagroda za wyczyn, która zostaje po nowej grze.
+_Avoid_: Achievement
 
 **Boss**:
 Przeciwnik na końcu Rozdziału, którego ataki są powtarzalne i zapowiadane gestem.

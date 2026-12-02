@@ -180,11 +180,11 @@ export function addObject(level: Level, areaId: string, type: ObjectType, point:
 }
 
 /** Changes the story part of an NPC, a trigger or a bubble, the checkpoint of a boss or the picture of a decor. An empty condition is removed. */
-export function setStory(level: Level, areaId: string, objectId: string, change: { characterId?: string; sceneId?: string; lines?: string[]; after?: string; until?: string; liked?: string; bookId?: string; checkpointId?: string; decorId?: string }): Level {
+export function setStory(level: Level, areaId: string, objectId: string, change: { characterId?: string; sceneId?: string; lines?: string[]; after?: string; until?: string; liked?: string; answered?: string; bookId?: string; checkpointId?: string; decorId?: string }): Level {
   return updateObjects(level, areaId, (objects) =>
     objects.map((object) => {
       if (object.id !== objectId) return object;
-      const changed = Object.entries({ ...object, ...change }).filter(([key, value]) => !(['after', 'until', 'liked'].includes(key) && value === ''));
+      const changed = Object.entries({ ...object, ...change }).filter(([key, value]) => !(['after', 'until', 'liked', 'answered'].includes(key) && value === ''));
       return Object.fromEntries(changed) as unknown as LevelObject;
     }),
   );

@@ -7,7 +7,7 @@ const line = (text: string, speaker: string) => ({ speaker, text });
 const answer = { choice: 'c', character: 'dadi', options: [{ id: 'kind', text: 'Miło.', sentiment: 1, reply: [] }, { id: 'rude', text: 'Źle.', sentiment: -1, reply: [] }] };
 const story = {
   characters: {
-    lomdi: { name: 'Lomdi' }, dadi: { name: 'Dadi', relation: true }, wolodia: { name: 'Wołodia', relation: true },
+    lomdi: { name: 'Lomdi' }, dadi: { name: 'Dadi', relation: 2 }, wolodia: { name: 'Wołodia', relation: 2 },
     izabela: { name: 'Rani Izabela' }, vladimir: { name: 'Vladimir' }, bechehra: { name: 'Bechehra' },
   },
   tutorials: {},

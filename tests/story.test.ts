@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Chronicle } from '../src/core/chronicle';
+import { Achievements, ACHIEVEMENT_IDS, achievement, provenBy } from '../src/core/achievements';
 import { newGame, parseSave } from '../src/core/save';
 import { createLevel } from '../src/editor/operations';
 import { validateLevel } from '../src/level/validate';
 import { Session } from '../src/core/session';
 import type { Level, LevelObject } from '../src/level/types';
-import { coloredCharacters, likesHer, relations, relationValue } from '../src/story/relations';
+import { coloredCharacters, hasOffended, likesHer, relationLabel, relations, relationValue } from '../src/story/relations';
 import { PAGE_SIZE, scenePages } from '../src/story/pages';
 import { recipesOf, rollRecipe } from '../src/story/recipes';
 import { StoryRunner } from '../src/story/runner';
@@ -28,7 +29,7 @@ const steps: Step[] = [
   line('end'),
 ];
 const story: Story = {
-  characters: { lomdi: { name: 'Lomdi' }, dadi: { name: 'Dadi', relation: true }, chotu: { name: 'Chotu', relation: true } },
+  characters: { lomdi: { name: 'Lomdi' }, dadi: { name: 'Dadi', relation: 2 }, chotu: { name: 'Chotu', relation: 2 } },
   tutorials: {},
   scenes: { s1: { title: 'S1', steps } },
 };
@@ -71,12 +72,49 @@ describe('StoryRunner', () => {
 });
 
 it('relations come from the answers', () => {
-  expect(relationValue(story, { c1: 'rude' }, 'dadi')).toBe(-1);
-  expect(relationValue(story, { c1: 'gone' }, 'dadi')).toBe(0);
+  expect(relationValue(story, { c1: 'rude' }, 'dadi')).toBe(1);
+  expect(relationValue(story, { c1: 'gone' }, 'dadi')).toBe(2);
   expect(relations(story, { c1: 'kind' }, ['s1'])).toEqual([
     { characterId: 'dadi', name: 'Dadi', label: 'Życzliwa' },
     { characterId: 'chotu', name: 'Chotu', label: null },
   ]);
+});
+
+it('relations have thresholds', () => {
+  expect([-1, 0, 2, 3, 7, 8].map(relationLabel)).toEqual(['Negatywna', 'Neutralna', 'Neutralna', 'Życzliwa', 'Życzliwa', 'Bliska']);
+  const start = Object.fromEntries(relations(readStory(), {}, Object.keys(readStory().scenes)).map(({ characterId, label }) => [characterId, label]));
+  expect(start).toEqual({ dadi: 'Życzliwa', bechehra: 'Bliska', wolodia: 'Życzliwa', chotu: 'Neutralna', director: 'Neutralna', izabela: 'Negatywna' });
+  expect(hasOffended(readStory(), {})).toBe(false);
+  expect(hasOffended(readStory(), { 'director-films': 'bored', 'director-promise': 'doubt' })).toBe(true);
+});
+
+it('an answer opens its way only, and may act', () => {
+  const session = new Session({ ...newGame('easy', 'one'), choices: { c1: 'kind' } });
+  expect([session.allows({ answered: 'c1/kind' }), session.allows({ answered: 'c1/rude' })]).toEqual([true, false]);
+  const acting: Step[] = [{ choice: 'c', character: 'dadi', options: [{ id: 'a', text: 'a', sentiment: 0, reply: [{ stage: 'slam' }, line('end')] }, { id: 'b', text: 'b', sentiment: 0, reply: [] }] }];
+  const runner = new StoryRunner(acting, {});
+  runner.choose('a');
+  expect(runner.skip()).toEqual([{ stage: 'slam' }]);
+  expect(read(new StoryRunner(acting, { c: 'a' }, true))).toEqual(['a', 'end']);
+  const level = createLevel();
+  level.main.objects.push({ id: 't', type: 'trigger', x: 100, y: 100, sceneId: 's1', answered: 'c1/none' });
+  expect(validateLevelStory(level, story)).toHaveLength(1);
+});
+
+it('achievements last, and the chronicle proves some', () => {
+  const data = new Map<string, string>();
+  const storage = { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => void data.set(key, value) };
+  expect(new Achievements(storage).earn(['combo', 'combo'])).toEqual(['combo']);
+  expect(new Achievements(storage).earn(['combo'])).toEqual([]);
+  const real = readStory();
+  for (const id of ACHIEVEMENT_IDS) expect(real.scenes).toHaveProperty(achievement(id).scene ?? 'P-01');
+  const chronicle = new Chronicle(null);
+  expect(provenBy(chronicle, real)).toEqual([]);
+  chronicle.addScene('P-08', {});
+  for (const id of Object.keys(real.books!)) chronicle.addBook(id);
+  expect(provenBy(chronicle, real)).toEqual(['burnout', 'books']);
+  data.set([...data.keys()][0]!, '{');
+  expect(new Achievements(storage).has('combo')).toBe(false);
 });
 
 describe('story file', () => {

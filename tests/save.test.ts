@@ -39,6 +39,15 @@ describe('game over', () => {
   });
 });
 
+it('a lost life spoils a level until it begins again', () => {
+  const data = newGame('easy', 'one');
+  new Session(data).die();
+  expect(data.flawless).toBe(false);
+  expect(parseSave(JSON.stringify({ ...data, flawless: undefined }))?.flawless).toBe(false);
+  beginLevel(data, 'one');
+  expect(data.flawless).toBe(true);
+});
+
 describe('levels', () => {
   it('finishing keeps belongings and moves on without a checkpoint', () => {
     const data = game('easy');

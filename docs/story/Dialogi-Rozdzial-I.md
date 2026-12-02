@@ -56,6 +56,7 @@ Fabuła i kontekst: [Fabula-Rozdzial-I.md](Fabula-Rozdzial-I.md).
 **Lomdi:** Ostatnio też była malutka. Skończyłam o trzeciej w nocy.
 **Izabela:** No widzisz, jak świetnie ci poszło! Teraz katalog wystawy. Na jutro.
 **Izabela:** Albo na wczoraj. Na wczoraj byłoby idealnie.
+*[Wybór „Nie.” albo „Dobrze. Zrobię.”; po zgodzie: P-08]*
 **Lomdi:** Nie.
 **Izabela:** Słucham?
 **Lomdi:** Nie. Mam dość. Niech pani zrobi to sama.
@@ -69,6 +70,13 @@ Fabuła i kontekst: [Fabula-Rozdzial-I.md](Fabula-Rozdzial-I.md).
 *[Ugryzienie]*
 **Izabela:** …CZOSNEK?!
 *[Świat robi się czarno-biały. Biel.]*
+
+**P-08 [Scenka] Malutka rzecz** *(po zgodzie, w drodze powrotnej; koniec gry)*
+**Lomdi** *(myśl)*: Jeszcze kawałek. Położę się tylko na chwilkę…
+*[Lomdi upada. Nikt się nie zatrzymuje. Podchodzi Izabela.]*
+**Izabela:** Ojej, złotko. Już? A taka byłaś zdolna.
+**Izabela:** Nawet nie musiałam gryźć.
+*[Izabela się śmieje. Koniec gry.]*
 
 ---
 

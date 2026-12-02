@@ -36,7 +36,7 @@ const LEAVE_TIME = 900;
 const LEAVE_DISTANCE = 120;
 const VANISH_TIME = 600;
 /** She stands and watches. */
-const STANDING: readonly StageStep['stage'][] = ['draw', 'bloom', 'flash', 'retreat', 'leave', 'vanish', 'ambush', 'appear', 'flee', 'burst', 'regain', 'holi', 'dance', 'glimpse'];
+const STANDING: readonly StageStep['stage'][] = ['draw', 'bloom', 'flash', 'retreat', 'leave', 'vanish', 'ambush', 'appear', 'flee', 'burst', 'regain', 'holi', 'dance', 'glimpse', 'collapse', 'come', 'laugh'];
 /** Nothing is pressed. */
 const NO_INPUT = new InputState();
 const RED_STEP = 4;
@@ -45,6 +45,12 @@ const BOSS_TALK = 0.5;
 const HOLI_TIME = 2200;
 const DANCE_BEATS = 8;
 const RETREAT_DISTANCE = 22;
+const COLLAPSE_TIME = 500;
+const COME_TIME = 1800;
+/** How far from the heroine lying on the ground. */
+const COME_DISTANCE = 20;
+const LAUGHS = 6;
+const FEAT = 2;
 const DRAW_TIME = 450;
 const AMBUSH_TIME = 1000;
 const DRAIN_TIME = 1200;
@@ -58,6 +64,8 @@ export interface GameEvents {
   onBook(id: string): void;
   /** An item that may hide a recipe has been taken for the first time. */
   onSearch(item: RecipeItem): void;
+  /** Two vampires in one jump or in one breath. */
+  onFeat(feat: 'combo' | 'breath'): void;
   onHurt(deadly: boolean): void;
   onDeath(): void;
   onGameOver(): void;
@@ -103,6 +111,11 @@ export class GameScene extends Phaser.Scene {
   private breath!: BreathController;
   private fight: BossFight | null = null;
   private stunLeft = 0;
+  /** Vampires defeated in this jump and in this breath. */
+  private stompedNow = 0;
+  private blownNow = 0;
+  /** Someone who came in a scene. */
+  private visitor: Phaser.GameObjects.Sprite | null = null;
   private holi: Holi | null = null;
   private cloud!: Phaser.GameObjects.Sprite;
   private background: Background | null = null;
@@ -150,6 +163,9 @@ export class GameScene extends Phaser.Scene {
     this.ambushers = [];
     this.fight = null;
     this.holi = null;
+    this.visitor = null;
+    this.stompedNow = 0;
+    this.blownNow = 0;
   }
 
   create(): void {
@@ -351,7 +367,8 @@ export class GameScene extends Phaser.Scene {
 
   private async playStage({ stage, actor, portal, grand = false }: StageStep, skipped: boolean): Promise<void> {
     const npc = actor === undefined ? undefined : this.world.actor(actor);
-    if (STANDING.includes(stage)) this.heroine.showIdle();
+    // Once she has fallen she stays down.
+    if (STANDING.includes(stage) && this.heroine.angle === 0) this.heroine.showIdle();
     const { front } = this.view;
     const wait = (time: number): Promise<void> => new Promise((resolve) => this.time.delayedCall(skipped ? 1 : time, resolve));
     const move = (config: object, duration: number): Promise<void> =>
@@ -554,6 +571,40 @@ export class GameScene extends Phaser.Scene {
         figure.destroy();
         return;
       }
+      case 'collapse':
+        if (!skipped) this.playSound('fall');
+        this.heroine.showBitten();
+        await new Promise<void>((resolve) =>
+          this.tweens.add({ targets: this.heroine, angle: this.heroine.facing * 90, y: '-=6', ease: 'Bounce.easeOut', duration: skipped ? 1 : COLLAPSE_TIME, onComplete: () => resolve() }),
+        );
+        this.heroine.anims.stop();
+        if (!skipped) this.view.shake(this, 150, 2);
+        await wait(700);
+        return;
+      case 'come': {
+        if (actor === undefined) return;
+        const { x, y } = this.heroine.feet;
+        // From behind: she had been following.
+        const side = -this.heroine.facing;
+        const { left, right } = this.view.back.worldView;
+        const key = npcSprite(actor);
+        const figure = this.add.sprite(side > 0 ? right + 16 : left - 16, y, key).setOrigin(0.5, 1).setFlipX(side > 0).setDepth(2);
+        if (this.anims.exists(animationKey(key, 'idle'))) figure.play(animationKey(key, 'idle'));
+        this.visitor = figure;
+        await new Promise<void>((resolve) =>
+          this.tweens.add({ targets: figure, x: x + side * COME_DISTANCE, duration: skipped ? 1 : COME_TIME, onComplete: () => resolve() }),
+        );
+        return;
+      }
+      case 'laugh':
+        if (skipped || !this.visitor) return;
+        this.playSound('laugh');
+        for (let i = 0; i < LAUGHS * 2; i++) {
+          this.visitor.y += i % 2 === 0 ? -2 : 2;
+          await wait(110);
+        }
+        await wait(300);
+        return;
       case 'wait':
         await wait(800);
     }
@@ -632,7 +683,10 @@ export class GameScene extends Phaser.Scene {
 
   private updateBreath(delta: number): void {
     this.breath.update(delta, this.session.hasGarlic);
-    if (this.controls.consume('breath') && this.breath.start(this.session.hasGarlic)) this.playSound('breath');
+    if (this.controls.consume('breath') && this.breath.start(this.session.hasGarlic)) {
+      this.blownNow = 0;
+      this.playSound('breath');
+    }
     this.cloud.setVisible(this.breath.active);
   }
 
@@ -656,6 +710,7 @@ export class GameScene extends Phaser.Scene {
     };
     for (const enemy of this.world.enemies.filter(({ hitbox }) => overlaps(hitbox, area))) {
       this.strike(enemy, true);
+      if (!(enemy instanceof Boss) && ++this.blownNow === FEAT) this.app.onFeat('breath');
       this.pendingTutorials.push('pigment');
     }
     this.fight?.blow(area);
@@ -679,6 +734,7 @@ export class GameScene extends Phaser.Scene {
 
   private resolveContacts(previousBottom: number): void {
     const { box } = this.heroine;
+    if (this.heroine.body.blocked.down) this.stompedNow = 0;
     if (box.top > areaSize(this.world.area).height) {
       this.playSound('fall');
       this.die(this.session.die(), 0);
@@ -686,7 +742,10 @@ export class GameScene extends Phaser.Scene {
     }
     const stomped = this.world.enemies.filter((enemy) => enemy.solid && isStomp(previousBottom, box, enemy.hitbox));
     if (stomped.length > 0) {
-      for (const enemy of stomped) this.strike(enemy, false);
+      for (const enemy of stomped) {
+        this.strike(enemy, false);
+        if (!(enemy instanceof Boss) && ++this.stompedNow === FEAT) this.app.onFeat('combo');
+      }
       this.pendingTutorials.push('stomp', 'pigment');
       this.heroine.bounce(this.controls.isHeld('jump') ? STOMP.highBounceSpeed : STOMP.bounceSpeed);
       return;

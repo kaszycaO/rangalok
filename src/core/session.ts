@@ -73,12 +73,18 @@ export class Session {
     return this.data.scenes.includes(sceneId);
   }
 
+  private hasAnswered(key: string): boolean {
+    const [choice = '', option] = key.split('/');
+    return this.data.choices[choice] === option;
+  }
+
   /** Whether something of the story belongs here now. */
-  allows({ after, until, liked }: StoryConditions): boolean {
+  allows({ after, until, liked, answered }: StoryConditions): boolean {
     return (
       (after === undefined || this.hasSeen(after)) &&
       (until === undefined || !this.hasSeen(until)) &&
-      (liked === undefined || this.likes(liked))
+      (liked === undefined || this.likes(liked)) &&
+      (answered === undefined || this.hasAnswered(answered))
     );
   }
 
@@ -113,6 +119,7 @@ export class Session {
   /** Takes a life whatever the protection: a hit without garlic, or a hole. */
   die(): DeathResult {
     this.data.lives--;
+    this.data.flawless = false;
     this.data.hasGarlic = false;
     this.invulnerableLeft = INVULNERABLE_TIME;
     this.defeated.clear();
@@ -135,6 +142,7 @@ function restore(data: SaveData, levelIds: readonly string[], type: ItemType): v
 export function beginLevel(data: SaveData, levelId: string): void {
   data.levelId = levelId;
   data.checkpointId = null;
+  data.flawless = true;
   restore(data, [levelId], 'garlic');
 }
 

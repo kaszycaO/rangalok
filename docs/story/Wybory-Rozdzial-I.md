@@ -3,6 +3,14 @@
 Propozycja do poprawy. Źródłem jest `public/story/chapter-1.json`; ten plik to ściąga do czytania.
 Liczba przed Odpowiedzią to Sentyment. Id wyborów i Odpowiedzi muszą zostać, bo pamięta je Zapis.
 
+Relacja na początku: Dadi 3, Bechehra 8, Wołodia 4, Chotu 1, Reżyser 1, Izabela -3.
+Poniżej 0 Negatywna, 0–2 Neutralna, od 3 Życzliwa, od 8 Bliska.
+
+## P-06 Gabinet Izabeli: Rani Izabela (`izabela-catalogue`)
+
+- **0** (`no`) „Nie.” → dalej fabuła
+- **0** (`yes`) „Dobrze. Zrobię.” → Wiedziałam! Na ciebie zawsze można liczyć, złotko. Prowadzi do P-08 i końca gry.
+
 ## 1-01 Przebudzenie: Dadi Lahsun (`dadi-awakening`)
 
 - **+1** (`joke`) „Szara, ale gadająca. Edycja limitowana!” → Ha! Humor ci nie wyblakł. To dobrze, przyda się.
@@ -79,6 +87,11 @@ Liczba przed Odpowiedzią to Sentyment. Id wyborów i Odpowiedzi muszą zostać,
 - **+1** (`invite`) „Możesz iść ze mną. We dwoje raźniej.” → …Nie kuś, Lisonok. Nie wiesz, o co prosisz.
 - **0** (`neutral`) „Raczej głodna i zła.” → Najgroźniejsze połączenie.
 - **-1** (`accuse`) „Coś ukrywasz, prawda?” → Każdy turysta wozi coś w walizce.
+
+## B-01 Sala Tronowa: Rani Izabela (`izabela-throne`)
+
+- **+1** (`polite`) „Proszę. Nie chcę z panią walczyć.” → Jaka kulturalna! Aż mi cię szkoda. Ale tylko malutko.
+- **-1** (`insult`) „Pani nic nie tworzy. Pani tylko zabiera.” → To ocena negatywna, złotko. Zapamiętam.
 
 ## B-04 Strażnik czerwieni: Wołodia (`wolodia-reveal`)
 

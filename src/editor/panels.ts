@@ -4,7 +4,7 @@ import type { AssetManifest } from '../core/assets';
 import { FULL_COLOR } from '../core/colorMask';
 import { EMPTY_STORY } from '../story/load';
 import type { Story } from '../story/types';
-import { validateLevelStory } from '../story/validate';
+import { answerKeys, validateLevelStory } from '../story/validate';
 import { CONDITIONAL, decorSprite, OBJECTS } from '../level/objects';
 import { create } from '../ui/dom';
 import type { Editor, Tool } from './editor';
@@ -324,13 +324,14 @@ function objectExtras(editor: Editor, object: LevelObject): HTMLElement[] {
   }
   if (object.type === 'decor') parts.push(pick('Wygląd', object.decorId, decors(), (decorId) => change({ decorId })));
   if (CONDITIONAL.includes(object.type)) {
-    const { after = '', until = '', liked = '' } = object as StoryConditions;
-    const friends = Object.entries(story.characters).filter(([, { relation }]) => relation).map(([id, { name }]): [string, string] => [id, name]);
+    const { after = '', until = '', liked = '', answered = '' } = object as StoryConditions;
+    const friends = Object.entries(story.characters).filter(([, { relation }]) => relation !== undefined).map(([id, { name }]): [string, string] => [id, name]);
     const scenes = [...Object.entries(story.scenes), ...Object.entries(story.books ?? {})].map(([id, { title }]): [string, string] => [id, `${id}: ${title}`]);
     parts.push(
       pick('Dopiero po scence', after, [['', 'Od początku'], ...scenes], (after) => change({ after })),
       pick('Znika po scence', until, [['', 'Nie znika'], ...scenes], (until) => change({ until })),
       pick('Tylko gdy lubi Lomdi', liked, [['', 'Zawsze'], ...friends], (liked) => change({ liked })),
+      pick('Tylko po Odpowiedzi', answered, [['', 'Każdej'], ...answerKeys(story)], (answered) => change({ answered })),
     );
   }
   if (object.type === 'bubble') {

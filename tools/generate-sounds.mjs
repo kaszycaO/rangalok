@@ -103,6 +103,9 @@ new Track(0.5).hiss({ length: 0.3, volume: 1, smooth: 0.6, decay: 2 }).tone({ le
 new Track(0.25).hiss({ length: 0.04, volume: 0.8, smooth: 0.1, decay: 2 }).hiss({ at: 0.09, length: 0.06, volume: 0.6, smooth: 0.3, decay: 2 }).save('shutter', 0.5);
 new Track(1.6).notes([hz(0), hz(4), hz(7), hz(11), hz(12), hz(16), hz(19), hz(24)], 0.12, { wave: 'sine', vibrato: 0.004 }).notes([hz(12), hz(16), hz(19), hz(24)], 0.2, { wave: 'thin', volume: 0.06 }).save('bloom', 0.65);
 new Track(0.25).hiss({ length: 0.2, volume: 0.8, smooth: 0.35, attack: 0.08 }).save('page', 0.45);
+const laugh = new Track(1.4);
+for (let i = 0; i < 6; i++) laugh.tone({ at: i * 0.2, length: 0.16, from: 640 - i * 35, to: 470 - i * 30, wave: 'thin', volume: 0.5, vibrato: 0.03 });
+laugh.save('laugh', 0.6);
 const crunch = new Track(0.3);
 for (const at of [0, 0.05, 0.11]) crunch.hiss({ at, length: 0.06, smooth: 0.25, volume: 1 - at * 4, decay: 1.5 });
 crunch.save('crunch', 0.5);
