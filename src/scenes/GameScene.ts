@@ -19,11 +19,13 @@ import { AreaWorld } from '../world/AreaWorld';
 import { Cameras } from '../world/cameras';
 import { WorldColorFilter } from '../world/colorFilter';
 import { Background } from '../world/Background';
-import { SOUND_EVENT, snapFangs } from '../world/effects';
+import { crumbs, SOUND_EVENT, snapFangs } from '../world/effects';
 
 const FADE_TIME = 250;
 const FINISH_TIME = 900;
 const LEAP_TIME = 260;
+const HAND_TIME = 500;
+const BITE_TIME = 420;
 const LEAVE_TIME = 900;
 const LEAVE_DISTANCE = 120;
 const VANISH_TIME = 600;
@@ -228,7 +230,11 @@ export class GameScene extends Phaser.Scene {
     this.settleLeft = STORY.settleTime;
     this.bubble.clear();
     this.heroine.respawn(x, y);
-    this.currentWorld = new AreaWorld(this, area, this.session, this.heroine, this.view, this.level.theme);
+    this.currentWorld = new AreaWorld(this, area, this.session, this.heroine, this.view, {
+      theme: this.level.theme,
+      textures: this.level.textures ?? [],
+      specs: this.manifest.textures,
+    });
     const key = backgroundKey(this.manifest, this.level.theme, area !== this.level.main);
     this.background?.destroy();
     this.background = new Background(this, this.view, key, this.manifest.backgrounds[key]!);
@@ -335,6 +341,9 @@ export class GameScene extends Phaser.Scene {
         await wait(FADE_TIME);
         return;
       }
+      case 'eat':
+        if (!skipped) await this.eat(npc?.sprite.x ?? this.heroine.x);
+        return;
       case 'slam':
         if (!skipped) {
           this.playSound('slam');
@@ -362,6 +371,39 @@ export class GameScene extends Phaser.Scene {
       case 'wait':
         await wait(800);
     }
+  }
+
+  /** A zapiekanka is handed over and disappears in four bites. */
+  private async eat(fromX: number): Promise<void> {
+    const { x, y } = this.heroine.feet;
+    const side = fromX < x ? -1 : 1;
+    this.heroine.setFlipX(side < 0);
+    this.heroine.showIdle();
+    const food = this.add.sprite(fromX, y - 18, 'zapiekanka', 0).setFlipX(side < 0).setDepth(3);
+    const tween = (config: object): Promise<void> =>
+      new Promise((resolve) => this.tweens.add({ targets: food, ...config, onComplete: () => resolve() }));
+    const wait = (time: number): Promise<void> => new Promise((resolve) => this.time.delayedCall(time, resolve));
+    await tween({ x: x + side * 13, y: { value: y - 17, ease: 'Back.easeOut' }, duration: HAND_TIME });
+    await wait(250);
+    for (let bite = 1; bite <= 4; bite++) {
+      this.heroine.showEating(true);
+      await tween({ x: x + side * (11 - 2.5 * bite), duration: BITE_TIME / 3 });
+      food.setFrame(Math.min(bite, 3)).setVisible(bite < 4);
+      this.playSound('crunch');
+      crumbs(this, x + side * 9, y - 17);
+      this.heroine.showEating(false);
+      // What is left stays by her hand.
+      await tween({ x: x + side * (13 - 2.5 * bite), duration: (BITE_TIME * 2) / 3 });
+    }
+    food.destroy();
+    // The first garlic breath, before she knows what it is for.
+    const puff = this.add.sprite(x + side * 8, y - 20, 'breath').setOrigin(side > 0 ? 0 : 1, 0.5).setFlipX(side < 0).setScale(0.3).setDepth(3);
+    puff.play(animationKey('breath', 'loop'));
+    await new Promise<void>((resolve) =>
+      this.tweens.add({ targets: puff, scale: 0.7, alpha: 0, duration: 900, ease: 'Quad.easeIn', onComplete: () => resolve() }),
+    );
+    puff.destroy();
+    this.heroine.showIdle();
   }
 
   private updateBreath(delta: number): void {

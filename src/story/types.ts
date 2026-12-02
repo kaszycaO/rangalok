@@ -11,13 +11,13 @@ export interface Narration {
   narration: string;
 }
 
-export const STAGE_ACTIONS = ['vanish', 'approach', 'leave', 'enter', 'slam', 'bite', 'drain', 'white', 'wait'] as const;
+export const STAGE_ACTIONS = ['vanish', 'approach', 'leave', 'enter', 'slam', 'bite', 'eat', 'drain', 'white', 'wait'] as const;
 
 /** Something that happens on the screen between lines. */
 export interface StageStep {
   /**
    * vanish: the actor disappears; approach: the actor leaps at the heroine; leave: the actor walks away;
-   * enter: the heroine comes out of the portal `portal`; slam: a door; bite; drain: all colours go out;
+   * enter: the heroine comes out of the portal `portal`; slam: a door; bite; eat: the actor hands her a zapiekanka; drain: all colours go out;
    * white: everything turns white; wait.
    */
   stage: (typeof STAGE_ACTIONS)[number];
@@ -60,7 +60,14 @@ export interface Character {
   relation?: boolean;
 }
 
+/** Scenes in the order of the story, for the chronicle. */
+export interface StoryChapter {
+  title: string;
+  sections: { title: string; scenes: string[] }[];
+}
+
 export interface Story {
+  chapters?: StoryChapter[];
   characters: Record<string, Character>;
   /** Scenes shown at the first sight of something, by object type; also "stomp" and "pigment". */
   tutorials: Record<string, string>;

@@ -6,9 +6,11 @@ import {
   addRoom,
   createLevel,
   duplicate,
+  erase,
   lineCells,
   linkPortals,
   paint,
+  paintTexture,
   rectangleCells,
   removeRoom,
   removeSelected,
@@ -17,6 +19,7 @@ import {
   snap,
 } from '../src/editor/operations';
 import { isSolid, standsOnTerrain } from '../src/level/terrain';
+import { backdropFrame } from '../src/level/textures';
 import type { Level, PortalObject } from '../src/level/types';
 import { parseLevel, validateLevel } from '../src/level/validate';
 
@@ -162,5 +165,44 @@ describe('History', () => {
     for (let value = 1; value <= 5; value++) history.apply(value);
     for (let step = 0; step < 5; step++) history.undo();
     expect(history.current).toBe(3);
+  });
+});
+
+describe('textures', () => {
+  const cells = [{ column: 2, row: 3 }];
+
+  it('are listed once for the whole level, on both layers', () => {
+    let level = paintTexture(createLevel(), 'main', 'backdrop', cells, 'window');
+    level = paintTexture(level, 'main', 'terrain', cells, 'planks');
+    level = paintTexture(level, 'main', 'terrain', [{ column: 3, row: 3 }], 'window');
+    expect(level.textures).toEqual(['window', 'planks']);
+    expect([level.main.backdrop![3]![2], level.main.skin![3]!.slice(2, 4)]).toEqual(['a', 'ba']);
+    expect(validateLevel(JSON.parse(JSON.stringify(level)))).toMatchObject({ errors: [] });
+  });
+
+  it('go away with the eraser of their own layer and follow the size of the area', () => {
+    let level = paintTexture(createLevel(), 'main', 'backdrop', cells, 'window');
+    level = paintTexture(paint(level, 'main', cells, true), 'main', 'terrain', cells, 'planks');
+    level = erase(level, 'main', 'terrain', cells);
+    expect(isSolid(level.main, 2, 3)).toBe(false);
+    expect(level.main.backdrop![3]![2]).toBe('a');
+    level = resizeArea(level, 'main', 120, 24);
+    expect([level.main.backdrop!.length, level.main.backdrop![0]!.length]).toEqual([24, 120]);
+    expect(validateLevel(level).errors).toEqual([]);
+    level = erase(level, 'main', 'backdrop', rectangleCells({ column: 0, row: 0 }, { column: 9, row: 23 }));
+    expect(level.main.backdrop?.join('') ?? '').not.toContain('a');
+  });
+
+  it('have to be on the list', () => {
+    const level = paintTexture(createLevel(), 'main', 'backdrop', cells, 'window');
+    expect(validateLevel({ ...level, textures: [] }).errors).not.toEqual([]);
+    expect(validateLevel({ ...level, main: { ...level.main, backdrop: ['.'] } }).errors).not.toEqual([]);
+  });
+
+  it('have edges where a building ends, and windows also inside it', () => {
+    const rows = ['....', '.aa.', '.ab.'];
+    expect(backdropFrame(rows, 1, 1, false)).toBe(1 + 8);
+    expect(backdropFrame(rows, 2, 2, false)).toBe(2);
+    expect(backdropFrame(rows, 2, 2, true)).toBe(1 + 2 + 8);
   });
 });

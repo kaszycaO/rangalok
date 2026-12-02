@@ -1,12 +1,13 @@
 import { TILE } from '../config/gameplay';
-import type { AssetManifest } from '../core/assets';
+import type { AssetManifest, TextureSpec } from '../core/assets';
 import { boxAt, type Box } from '../core/box';
 import { decorSprite, npcSprite, OBJECTS } from '../level/objects';
-import { areaSize, isSolid, terrainFrame } from '../level/terrain';
+import { areaSize, EMPTY, isSolid, terrainFrame } from '../level/terrain';
+import { backdropFrame, textureAt } from '../level/textures';
 import type { Area, LevelObject, ObjectType, Point } from '../level/types';
 import { CHECKPOINT_HINTS } from '../level/validate';
 import { LABELS } from './labels';
-import type { Cell, Selected } from './operations';
+import type { Cell, Layer, Selected } from './operations';
 
 const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 6;
@@ -16,6 +17,8 @@ export interface Scene {
   area: Area;
   isMain: boolean;
   theme: string | undefined;
+  textures: readonly string[];
+  layer: Layer;
   selection: readonly Selected[];
   /** Marquee or rectangle being drawn. */
   frame: Box | null;
@@ -34,6 +37,7 @@ export class View {
   readonly canvas: HTMLCanvasElement;
   private readonly context: CanvasRenderingContext2D;
   private readonly sprites = new Map<string, Sprite>();
+  private specs: Record<string, TextureSpec> = {};
   private x = 0;
   private y = 0;
   private zoom = 2;
@@ -50,6 +54,7 @@ export class View {
   async loadSprites(base: string): Promise<AssetManifest> {
     const manifest = (await (await fetch(`${base}manifest.json`)).json()) as AssetManifest;
     const { spritesheets } = manifest;
+    this.specs = manifest.textures;
     await Promise.all(
       Object.entries(spritesheets).map(async ([key, { file, frameWidth, frameHeight }]) => {
         const image = new Image();
@@ -147,7 +152,11 @@ export class View {
     const size = areaSize(scene.area);
     c.fillStyle = scene.isMain ? '#ffad70' : '#331a5c';
     c.fillRect(0, 0, size.width, size.height);
-    this.drawTerrain(scene.area);
+    this.drawBackdrop(scene);
+    // While the backdrop is painted, terrain must not hide it.
+    c.globalAlpha = scene.layer === 'backdrop' ? 0.55 : 1;
+    this.drawTerrain(scene);
+    c.globalAlpha = 1;
     this.drawGrid(size.width, size.height);
     if (scene.isMain) this.drawHints(size.width, size.height);
     // Scenery is behind everything, as in the game.
@@ -165,15 +174,34 @@ export class View {
     }
   }
 
-  private drawTerrain(area: Area): void {
+  private drawBackdrop({ area: { backdrop }, textures }: Scene): void {
+    if (!backdrop) return;
     const { context: c } = this;
-    const sprite = this.sprites.get(`terrain-${this.scene?.theme}`) ?? this.sprites.get('terrain');
+    backdrop.forEach((text, row) => {
+      for (let column = 0; column < text.length; column++) {
+        if (text[column] === EMPTY) continue;
+        const spec = this.specs[textureAt(backdrop, textures, column, row) ?? ''];
+        const sprite = this.sprites.get(spec?.sheet ?? 'terrain');
+        const frame = backdropFrame(backdrop, column, row, spec?.inset === true);
+        if (sprite) c.drawImage(sprite.image, frame * TILE, 0, TILE, TILE, column * TILE, row * TILE, TILE, TILE);
+        // As in the game: darker than the terrain.
+        c.fillStyle = 'rgb(20 5 25 / 0.2)';
+        c.fillRect(column * TILE, row * TILE, TILE, TILE);
+      }
+    });
+  }
+
+  private drawTerrain({ area, textures, theme }: Scene): void {
+    const { context: c } = this;
+    const plain = this.sprites.get(`terrain-${theme}`) ?? this.sprites.get('terrain');
     const firstColumn = Math.max(0, Math.floor(this.x / TILE));
     const lastColumn = Math.min(area.terrain[0]!.length - 1, Math.floor((this.x + this.canvas.clientWidth / this.zoom) / TILE));
     for (let row = 0; row < area.terrain.length; row++) {
       for (let column = firstColumn; column <= lastColumn; column++) {
         if (!isSolid(area, column, row)) continue;
         const frame = terrainFrame(area, column, row);
+        const own = this.specs[textureAt(area.skin, textures, column, row) ?? ''];
+        const sprite = (own && this.sprites.get(own.sheet)) ?? plain;
         if (sprite) c.drawImage(sprite.image, frame * TILE, 0, TILE, TILE, column * TILE, row * TILE, TILE, TILE);
         else {
           c.fillStyle = '#b4513a';

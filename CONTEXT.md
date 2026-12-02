@@ -141,6 +141,13 @@ Wygląd i muzyka Poziomu, np. Bazar albo Kraków.
 **Ozdoba**:
 Element tła Poziomu bez wpływu na grę.
 
+**Tło**:
+Namalowana teksturami warstwa za Terenem, np. budynek, bez wpływu na grę.
+_Avoid_: Backdrop
+
+**Tekstura**:
+Wzór, którym maluje się Teren albo Tło; wspólny dla wszystkich Poziomów.
+
 ### Kolor
 
 **Barwy**:

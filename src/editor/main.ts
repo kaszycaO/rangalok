@@ -1,12 +1,12 @@
 import './editor.css';
-import { loadLevelIds, TEST_LEVEL, TEST_LEVEL_KEY } from '../level/load';
+import { isPlayable, loadLevelIds, TEST_LEVEL, TEST_LEVEL_KEY } from '../level/load';
 import type { Level } from '../level/types';
 import { LEVEL_ID, parseLevel } from '../level/validate';
 import { create } from '../ui/dom';
 import { Editor, type Tool } from './editor';
 import { createLevel } from './operations';
 import { loadStory } from '../story/load';
-import { renderPanels, setPanelAssets, setPanelStory } from './panels';
+import { findProblems, renderPanels, setPanelAssets, setPanelStory } from './panels';
 import { View } from './view';
 
 const DRAFT_KEY = 'garlic-girl:editor-draft';
@@ -141,14 +141,38 @@ byId('export').addEventListener('click', () => {
   say(`Zapisano ${name}. Dodaj go do gry: npm run level:import -- ${name}`);
 });
 
+const problemsDialog = byId<HTMLDialogElement>('test-problems');
+
 byId('test').addEventListener('click', () => {
+  const { errors } = findProblems(editor);
+  if (errors.length === 0) {
+    playTest();
+    return;
+  }
+  byId('test-errors').replaceChildren(...errors.map((message) => create('li', {}, message)));
+  const playable = isPlayable(editor.level);
+  byId('test-anyway').hidden = !playable;
+  byId('test-hint').textContent = playable
+    ? 'Możesz ją sprawdzić mimo to. Przed dodaniem do gry popraw błędy.'
+    : 'Bez Startu nie da się jej uruchomić.';
+  problemsDialog.showModal();
+});
+byId('test-anyway').addEventListener('click', () => {
+  problemsDialog.close();
+  playTest();
+});
+byId('test-close').addEventListener('click', () => problemsDialog.close());
+
+function playTest(): void {
   if (!store(TEST_LEVEL_KEY, editor.level)) {
     say('Przeglądarka nie pozwala przekazać planszy do gry.');
     return;
   }
   saveDraft();
-  window.open(`../?level=${encodeURIComponent(TEST_LEVEL)}`, '_blank');
-});
+  const address = `../?level=${encodeURIComponent(TEST_LEVEL)}`;
+  // A blocked window must not look like a dead button; the draft is safe and the game leads back here.
+  if (!window.open(address, '_blank')) location.assign(address);
+}
 
 byId('undo').addEventListener('click', () => editor.undo());
 byId('redo').addEventListener('click', () => editor.redo());
@@ -157,7 +181,7 @@ snapping.addEventListener('change', () => {
   editor.snapping = snapping.checked;
 });
 
-const TOOL_KEYS: Record<string, Tool> = { KeyV: 'select', KeyB: 'paint', KeyG: 'erase', KeyR: 'rectangle', Escape: 'select' };
+const TOOL_KEYS: Record<string, Tool> = { KeyV: 'select', KeyB: 'paint', KeyG: 'erase', KeyR: 'rectangle', KeyI: 'pick', Escape: 'select' };
 const NUDGES: Record<string, [number, number]> = {
   ArrowLeft: [-1, 0],
   ArrowRight: [1, 0],
@@ -166,7 +190,7 @@ const NUDGES: Record<string, [number, number]> = {
 };
 
 window.addEventListener('keydown', (event) => {
-  if (readOnly || (event.target as Element).matches('input, select, textarea')) return;
+  if (readOnly || (event.target as Element).matches('input, select, textarea, dialog, dialog *')) return;
   const { code, shiftKey } = event;
   const nudge = NUDGES[code];
   if (event.ctrlKey || event.metaKey) {

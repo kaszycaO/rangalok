@@ -14,6 +14,8 @@ export interface ScreenSpec {
   text?: string[];
   body?: HTMLElement;
   buttons: ScreenButton[];
+  /** Always visible at the bottom. */
+  footer?: ScreenButton[];
   /** The main menu has its own background; other screens dim the game. */
   backdrop?: 'menu' | 'dim' | 'white';
   /** Ignore input at first: the player may still be hammering the jump button. */
@@ -40,16 +42,20 @@ export class Screens {
 
   show(spec: ScreenSpec): void {
     this.spec = spec;
-    const buttons = spec.buttons.map(({ label, hint, disabled, onSelect }) => {
+    const make = (list: readonly ScreenButton[]): HTMLButtonElement[] => list.map(({ label, hint, disabled, onSelect }) => {
       const button = create('button', { type: 'button', disabled: Boolean(disabled || spec.guarded) }, label);
       if (hint) button.append(create('small', {}, hint));
       if (onSelect) button.addEventListener('click', onSelect);
       return button;
     });
+    const buttons = make(spec.buttons);
+    const footer = make(spec.footer ?? []);
     const heading = create('h1', { id: 'screen-title' }, spec.title);
     const intro = create('div', { className: 'intro' }, heading, ...(spec.text ?? []).map((line) => create('p', {}, line)));
     const actions = create('div', { className: 'actions' }, ...(spec.body ? [spec.body] : []), ...buttons);
-    this.root.replaceChildren(create('div', { className: 'panel' }, intro, actions));
+    const panel = create('div', { className: 'panel' }, intro, actions);
+    if (footer.length > 0) panel.append(create('div', { className: 'footer' }, ...footer));
+    this.root.replaceChildren(panel);
     this.root.dataset['screen'] = spec.id;
     this.root.dataset['backdrop'] = spec.backdrop ?? 'dim';
     this.root.hidden = false;

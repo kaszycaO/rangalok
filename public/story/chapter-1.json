@@ -1,4 +1,48 @@
 {
+  "chapters": [
+    {
+      "title": "Rozdział I",
+      "sections": [
+        {
+          "title": "Pilot",
+          "scenes": ["P-01", "P-03", "P-05", "P-06", "P-07"]
+        },
+        {
+          "title": "Bazar",
+          "scenes": [
+            "1-01",
+            "dadi-garlic",
+            "dadi-brush",
+            "dadi-vampling",
+            "dadi-stomp",
+            "dadi-pigment",
+            "dadi-easel",
+            "dadi-checkpoint",
+            "dadi-portal",
+            "1-02",
+            "1-03",
+            "1-05"
+          ]
+        },
+        {
+          "title": "Ghaty nad rzeką",
+          "scenes": ["dadi-onion", "dadi-vampire", "dadi-turpentine", "2-04", "2-05", "2-08"]
+        },
+        {
+          "title": "Rang Mahal",
+          "scenes": ["dadi-vampireMother", "3-03", "3-04", "3-06"]
+        },
+        {
+          "title": "Pałacowe ogrody",
+          "scenes": ["4-03", "4-05"]
+        },
+        {
+          "title": "Sala Tronowa",
+          "scenes": ["B-01", "B-03", "B-04", "B-06", "B-07"]
+        }
+      ]
+    }
+  ],
   "characters": {
     "lomdi": { "name": "Lomdi" },
     "dadi": { "name": "Dadi Lahsun", "relation": true },
@@ -44,7 +88,8 @@
         { "speaker": "vendor", "text": "Co podać?" },
         { "speaker": "lomdi", "text": "Zapiekankę. Podwójny sos czosnkowy." },
         { "speaker": "vendor", "text": "Podwójny? Nikt cię dziś nie pocałuje." },
-        { "speaker": "lomdi", "text": "I o to chodzi." }
+        { "speaker": "lomdi", "text": "I o to chodzi." },
+        { "stage": "eat", "actor": "vendor" }
       ]
     },
     "P-05": {

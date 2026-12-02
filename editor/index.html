@@ -27,6 +27,15 @@
     <canvas id="canvas"></canvas>
     <section id="problems" aria-label="Problemy"></section>
     <aside id="inspector"></aside>
+    <dialog id="test-problems" aria-labelledby="test-title">
+      <h2 id="test-title">Plansza ma błędy</h2>
+      <ul id="test-errors"></ul>
+      <p id="test-hint"></p>
+      <div class="pair">
+        <button id="test-anyway" type="button">Testuj mimo to</button>
+        <button id="test-close" type="button">Wróć do edycji</button>
+      </div>
+    </dialog>
     <script type="module" src="/src/editor/main.ts"></script>
   </body>
 </html>

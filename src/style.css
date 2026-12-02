@@ -103,6 +103,8 @@ html, body {
   padding-left: 14px; background: #2b082b; border: 2px solid #ffb31a;
 }
 #install-hint button { width: 44px; height: 44px; border: 0; background: none; color: inherit; font-size: 18px; }
+/* Elsewhere it would cover the buttons at the bottom. */
+body:has(#screen:not([data-screen='menu'])) #install-hint { display: none; }
 #rotate { position: fixed; inset: 0; display: none; place-items: center; background: #3a0f35; font-size: 24px; text-align: center; }
 #rotate button { min-height: 56px; padding: 0 28px; font: inherit; color: #3a0f35; background: #ffb31a; border: 3px solid #fff1d6; }
 @media (orientation: portrait) { #rotate { display: grid; } }
@@ -149,8 +151,8 @@ html, body {
 .relation { display: flex; justify-content: space-between; gap: 16px; padding: 4px 8px; font-size: 26px; border-bottom: 3px solid rgb(27 11 30 / 0.35); }
 .relation b { font-weight: 400; }
 #screen[data-backdrop='menu'] .relation { color: #3a0f35; }
-#screen:is([data-screen='menu'], [data-screen='pause'], [data-screen='chronicle'], [data-screen='scenes']) .actions { display: grid; grid-template-columns: 1fr 1fr; }
-#screen:is([data-screen='menu'], [data-screen='pause'], [data-screen='chronicle'], [data-screen='scenes']) .actions > button:first-child { grid-column: 1 / -1; }
+#screen:is([data-screen='menu'], [data-screen='pause'], [data-screen='chronicle']) .actions { display: grid; grid-template-columns: 1fr 1fr; }
+#screen:is([data-screen='menu'], [data-screen='pause'], [data-screen='chronicle']) .actions > button:first-child { grid-column: 1 / -1; }
 #dialogue.choosing .bar b { visibility: hidden; }
 #dialogue { transition: background 250ms; }
 #dialogue.staging { background: none; cursor: default; }
@@ -162,3 +164,12 @@ body.drained :is(#game, #dialogue .portrait) { filter: grayscale(1); transition:
 #screen[data-backdrop='white'] { background: #fff; }
 #dialogue.staging .bar.bottom { height: 11vh; }
 body:has(#dialogue:not([hidden])) #fullscreen { display: none; }
+#screen[data-screen='scenes'] { overflow: hidden; }
+#screen[data-screen='scenes'] .panel { height: 100%; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: 8px; }
+#screen[data-screen='scenes'] .intro { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 24px; }
+#screen[data-screen='scenes'] h1 { font-size: 40px; }
+#screen[data-screen='scenes'] .intro p { margin: 0; }
+#screen[data-screen='scenes'] .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-content: start; overflow-y: auto; }
+#screen .footer { display: grid; grid-template-columns: 1.2fr 1fr 0.6fr 1fr; gap: 14px; padding: 8px 4px; }
+#screen .footer button:nth-child(3) { background: none; box-shadow: none; color: inherit; padding: 0; }
+#screen[data-backdrop='menu'] .footer button:nth-child(3) { color: #fff1d6; }

@@ -48,7 +48,7 @@ test('objects are placed, moved, nudged, removed and restored', async ({ page })
 
 test('terrain is painted and erased in strokes and rectangles', async ({ page }) => {
   const solid = async (column: number, row: number) => (await level(page)).main.terrain[row][column] === '#';
-  await tool(page, 'Teren');
+  await tool(page, 'Maluj');
   await drag(page, [168, 104], [232, 104]);
   expect([await solid(10, 6), await solid(12, 6), await solid(14, 6), await solid(15, 6)]).toEqual([true, true, true, false]);
   await tool(page, 'Gumka');
@@ -67,7 +67,6 @@ test('problems appear live and lead to the object', async ({ page }) => {
   await click(page, 200, 100);
   const problem = page.locator('#problems button.błąd');
   await expect(problem).toContainText('musi w całości stać');
-  await expect(page.locator('#test')).toBeDisabled();
   await tool(page, 'Zaznacz');
   await click(page, 500, 60);
   await problem.click();
@@ -171,6 +170,49 @@ test('testing plays the level without touching the save, and closes back', async
   expect(await game.evaluate(() => localStorage.getItem('garlic-girl:save'))).toBeNull();
   await game.locator('#pause').click();
   await Promise.all([game.waitForEvent('close'), game.getByRole('button', { name: 'Menu' }).click()]);
+});
+
+test('a building is painted behind the game with textures shared by every level', async ({ page, context }) => {
+  const cell = async (column: number, row: number) => (await level(page)).main.backdrop?.[row][column];
+  await tool(page, 'Tło');
+  await tool(page, 'Tynk żółty');
+  await tool(page, 'Prostokąt');
+  await drag(page, [104, 104], [264, 232]);
+  await page.locator('#palette').getByRole('button', { name: 'Okno', exact: true }).last().click();
+  await drag(page, [136, 136], [152, 152]);
+  const { textures, main } = await level(page);
+  expect(textures).toEqual(['wall-plaster-yellow', 'window']);
+  expect(main.terrain[8]).not.toContain('#');
+  expect([await cell(6, 6), await cell(8, 8), await cell(5, 6)]).toEqual(['a', 'b', '.']);
+
+  await page.keyboard.press('i');
+  await click(page, 120, 120);
+  await expect(page.locator('#palette .chosen')).toHaveText('Tynk żółty');
+  await tool(page, 'Gumka');
+  await click(page, 136, 136);
+  expect(await cell(8, 8)).toBe('.');
+  await expect(page.locator('#problems')).toContainText('poprawna');
+
+  await tool(page, 'Teren');
+  await page.locator('#palette').getByRole('button', { name: 'Marmur', exact: true }).click();
+  await tool(page, 'Prostokąt');
+  await drag(page, [344, 168], [376, 168]);
+  const after = await level(page);
+  expect([after.main.terrain[10][21], after.main.skin[10][21]]).toEqual(['#', 'c']);
+  const [game] = await Promise.all([context.waitForEvent('page'), page.locator('#test').click()]);
+  game.on('pageerror', (error) => expect(error.message).toBe(''));
+  await expect.poll(() => game.evaluate(() => (window as any).garlicGirl.gameScene.heroineState?.onGround).catch(() => null)).toBe(true);
+});
+
+test('a level with errors says what is wrong and can be tested anyway', async ({ page, context }) => {
+  await tool(page, 'Wampirek');
+  await click(page, 200, 100);
+  await page.locator('#test').click();
+  const dialog = page.locator('#test-problems');
+  await expect(dialog).toContainText('musi w całości stać');
+  const [game] = await Promise.all([context.waitForEvent('page'), page.locator('#test-anyway').click()]);
+  await expect.poll(() => game.evaluate(() => (window as any).garlicGirl.gameScene.heroineState?.onGround).catch(() => null)).toBe(true);
+  await expect(dialog).toBeHidden();
 });
 
 test('dragging far outside the area stays fast and safe', async ({ page }) => {

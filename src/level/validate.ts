@@ -2,6 +2,7 @@ import { FULL_COLOR } from '../core/colorMask.ts';
 import { HEROINE, TILE, VIEW } from '../config/gameplay.ts';
 import { isObjectType, OBJECTS } from './objects.ts';
 import { areaSize, EMPTY, holes, overlapsTerrain, SOLID, standsOnTerrain } from './terrain.ts';
+import { TEXTURE_LETTERS } from './textures.ts';
 import { LEVEL_FORMAT_VERSION, type Area, type Level, type LevelObject, type Point } from './types.ts';
 
 export interface ValidationResult {
@@ -42,7 +43,7 @@ export function parseLevel(input: unknown): { level: Level | null; errors: strin
     errors.push(`formatVersion: oczekiwano ${LEVEL_FORMAT_VERSION}.`);
     return done();
   }
-  checkKeys(input, ['formatVersion', 'id', 'name', 'tutorials', 'heroineColor', 'theme', 'prologue', 'main', 'hiddenRooms'], 'plansza', errors);
+  checkKeys(input, ['formatVersion', 'id', 'name', 'tutorials', 'heroineColor', 'theme', 'prologue', 'textures', 'main', 'hiddenRooms'], 'plansza', errors);
   const color = input['heroineColor'];
   if (color !== undefined && !(Number.isInteger(color) && (color as number) >= 0 && (color as number) <= FULL_COLOR)) {
     errors.push(`heroineColor: wymagana liczba całkowita 0–${FULL_COLOR}.`);
@@ -54,9 +55,14 @@ export function parseLevel(input: unknown): { level: Level | null; errors: strin
     errors.push('id: tylko małe litery, cyfry i myślniki, np. "galeria-1".');
   }
   checkName(input['name'], 'name', errors);
-  checkArea(input['main'], 'main', errors);
+  const textures = input['textures'] ?? [];
+  if (!Array.isArray(textures) || textures.length > TEXTURE_LETTERS.length || textures.some((id) => typeof id !== 'string' || !LEVEL_ID.test(id))) {
+    errors.push(`textures: wymagana lista najwyżej ${TEXTURE_LETTERS.length} nazw tekstur.`);
+    return done();
+  }
+  checkArea(input['main'], 'main', errors, textures.length);
   if (Array.isArray(input['hiddenRooms'])) {
-    input['hiddenRooms'].forEach((room, index) => checkArea(room, `hiddenRooms[${index}]`, errors));
+    input['hiddenRooms'].forEach((room, index) => checkArea(room, `hiddenRooms[${index}]`, errors, textures.length));
   } else {
     errors.push('hiddenRooms: wymagana lista (może być pusta).');
   }
@@ -92,15 +98,27 @@ function checkName(value: unknown, path: string, errors: string[]): void {
   }
 }
 
-function checkArea(value: unknown, path: string, errors: string[]): void {
+function checkArea(value: unknown, path: string, errors: string[], textureCount: number): void {
   if (!isRecord(value)) {
     errors.push(`${path}: wymagany obiekt.`);
     return;
   }
-  checkKeys(value, ['id', 'name', 'terrain', 'objects'], path, errors);
+  checkKeys(value, ['id', 'name', 'terrain', 'skin', 'backdrop', 'objects'], path, errors);
   if (typeof value['id'] !== 'string' || !ELEMENT_ID.test(value['id'])) errors.push(`${path}.id: niepoprawny identyfikator.`);
   checkName(value['name'], `${path}.name`, errors);
   checkTerrain(value['terrain'], `${path}.terrain`, errors);
+
+  for (const key of ['skin', 'backdrop']) {
+    const rows = value[key];
+    const terrain = value['terrain'];
+    if (rows === undefined || !Array.isArray(terrain)) continue;
+    const letters = EMPTY + TEXTURE_LETTERS.slice(0, textureCount);
+    const fits =
+      Array.isArray(rows) &&
+      rows.length === terrain.length &&
+      rows.every((row) => typeof row === 'string' && row.length === terrain[0]?.length && [...row].every((letter) => letters.includes(letter)));
+    if (!fits) errors.push(`${path}.${key}: wymagane wiersze wielkości Terenu, złożone z "${EMPTY}" i liter tekstur.`);
+  }
 
   const objects = value['objects'];
   if (!Array.isArray(objects)) {

@@ -8,6 +8,7 @@ import type { Settings } from './core/settings';
 import { LevelError, loadChapters, loadLevel, loadTestLevel, TEST_LEVEL } from './level/load';
 import type { Chapter, Level } from './level/types';
 import type { GameScene } from './scenes/GameScene';
+import { scenePages } from './story/pages';
 import { relations } from './story/relations';
 import type { Story, StoryScene } from './story/types';
 import type { Dialogue } from './ui/dialogue';
@@ -392,25 +393,35 @@ export class App {
     });
   }
 
-  private showScenes(back: () => void): void {
+  private showScenes(back: () => void, index = 0): void {
     const { story, chronicle, dialogue, screens } = this.parts;
-    const again = (): void => this.showScenes(back);
+    const pages = scenePages(story);
+    const page = pages[index] ?? { chapter: '', section: '', part: 1, parts: 1, scenes: [] };
+    const turn = (to: number): void => this.showScenes(back, to);
+    // Names of places not reached yet would give the story away.
+    const reached = pages.some(({ section, scenes }) => section === page.section && scenes.some((id) => chronicle.hasScene(id)));
+    const part = page.parts > 1 ? ` (${page.part} z ${page.parts})` : '';
+    const heading = page.section === '' ? '' : `${page.chapter}: ${reached ? page.section : '???'}${part}`;
     screens.show({
       id: 'scenes',
       title: 'Scenki',
+      text: [heading],
       backdrop: this.backdrop,
       onBack: back,
-      buttons: [
+      buttons: page.scenes.map((id): ScreenButton => {
+        const scene = story.scenes[id];
+        if (!scene || !chronicle.hasScene(id)) return { label: '???', disabled: true };
+        const read = (): void => {
+          screens.hide();
+          dialogue.play({ steps: scene.steps, ...outfitOf(scene), choices: chronicle.choicesOf(id), readOnly: true, onEnd: () => turn(index) });
+        };
+        return { label: scene.title, onSelect: read };
+      }),
+      footer: [
         { label: 'Wróć', onSelect: back },
-        ...Object.entries(story.scenes).map(([id, scene]): ScreenButton => {
-          const { title, steps } = scene;
-          if (!chronicle.hasScene(id)) return { label: '???', disabled: true };
-          const read = (): void => {
-            screens.hide();
-            dialogue.play({ steps, ...outfitOf(scene), choices: chronicle.choicesOf(id), readOnly: true, onEnd: again });
-          };
-          return { label: title, onSelect: read };
-        }),
+        { label: 'Poprzednia', disabled: index === 0, onSelect: () => turn(index - 1) },
+        { label: `${index + 1} / ${Math.max(1, pages.length)}`, disabled: true },
+        { label: 'Następna', disabled: index >= pages.length - 1, onSelect: () => turn(index + 1) },
       ],
     });
   }

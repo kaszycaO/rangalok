@@ -36,3 +36,16 @@ export function snapFangs(scene: Phaser.Scene, x: number, y: number): void {
   fangs.once('animationcomplete', () => fangs.destroy());
   fangs.play(animationKey('bite', 'snap'));
 }
+
+export function crumbs(scene: Phaser.Scene, x: number, y: number): void {
+  for (let i = 0; i < 6; i++) {
+    const crumb = scene.add.rectangle(x, y, 1, 1, i % 2 ? 0xd9922e : 0xfff8e6).setDepth(3);
+    scene.tweens.add({
+      targets: crumb,
+      x: x + (Math.random() * 2 - 1) * 10,
+      y: { value: y + 16, ease: 'Quad.easeIn' },
+      duration: 350 + Math.random() * 150,
+      onComplete: () => crumb.destroy(),
+    });
+  }
+}

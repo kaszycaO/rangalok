@@ -96,6 +96,10 @@ export class Heroine extends Phaser.Physics.Arcade.Sprite {
     this.play(animationKey(this.texture.key, 'idle'));
   }
 
+  showEating(mouthOpen: boolean): void {
+    this.play(animationKey(this.texture.key, mouthOpen ? 'breath' : 'idle'));
+  }
+
   showBitten(): void {
     this.setAlpha(1);
     this.play(animationKey(this.texture.key, 'bitten'));

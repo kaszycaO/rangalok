@@ -1,5 +1,5 @@
 import type { Chapter, ChapterList, Level } from './types.ts';
-import { validateLevel } from './validate.ts';
+import { parseLevel, validateLevel } from './validate.ts';
 
 export class LevelError extends Error {
   readonly details: string[];
@@ -23,10 +23,15 @@ export function loadTestLevel(): Level {
     input = null;
   }
   if (input === null) throw new LevelError(['Otwórz planszę w edytorze i wybierz „Testuj”.']);
-  const { level, errors } = validateLevel(input);
+  // Mistakes a designer may want to see in action are allowed here.
+  const { level, errors } = parseLevel(input);
   if (!level) throw new LevelError(errors);
+  if (!isPlayable(level)) throw new LevelError(['Plansza nie ma Startu.']);
   return level;
 }
+
+/** The least a level needs to be started. */
+export const isPlayable = (level: Level): boolean => level.main.objects.some(({ type }) => type === 'start');
 
 async function fetchJson(path: string): Promise<unknown> {
   let response: Response;

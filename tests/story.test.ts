@@ -4,6 +4,7 @@ import { newGame, parseSave } from '../src/core/save';
 import { createLevel } from '../src/editor/operations';
 import { validateLevel } from '../src/level/validate';
 import { relations, relationValue } from '../src/story/relations';
+import { PAGE_SIZE, scenePages } from '../src/story/pages';
 import { StoryRunner } from '../src/story/runner';
 import type { Step, Story } from '../src/story/types';
 import { validateLevelStory, validateStory } from '../src/story/validate';
@@ -121,4 +122,31 @@ it('the chronicle outlives a reload and survives damage', () => {
   expect(new Chronicle(storage).choicesOf('s1')).toEqual({ c1: 'kind' });
   data.set([...data.keys()][0]!, '{');
   expect(new Chronicle(storage).hasScene('s1')).toBe(false);
+});
+
+describe('pages of the chronicle', () => {
+  const scenes = Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`s${i}`, { title: `S${i}`, steps }]));
+
+  it('begin every section anew, split long ones and end with unplaced scenes', () => {
+    const ids = Object.keys(scenes);
+    const pages = scenePages({ scenes, chapters: [{ title: 'I', sections: [{ title: 'A', scenes: ids.slice(0, PAGE_SIZE + 1) }, { title: 'B', scenes: ['s7'] }] }] });
+    expect(pages.map(({ section, part, parts, scenes: { length } }) => [section, part, parts, length])).toEqual([
+      ['A', 1, 2, 6],
+      ['A', 2, 2, 1],
+      ['B', 1, 1, 1],
+      ['', 1, 1, 1],
+    ]);
+  });
+
+  it('show every scene of the game once, in a section', async () => {
+    const real = (await readStory())!;
+    const pages = scenePages(real);
+    expect(pages.flatMap(({ scenes: ids }) => ids).sort()).toEqual(Object.keys(real.scenes).sort());
+    expect(pages.every(({ section }) => section !== '')).toBe(true);
+  });
+
+  it('are checked with the story', () => {
+    const chapters = [{ title: 'I', sections: [{ title: 'A', scenes: ['nope'] }] }];
+    expect(validateStory({ ...story, chapters }).errors.join()).toContain('nope');
+  });
 });

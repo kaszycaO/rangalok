@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { COLOR, STORY, TILE } from '../config/gameplay';
-import { animationKey } from '../core/assets';
+import { animationKey, type TextureSpec } from '../core/assets';
 import type { Circle, Stain } from '../core/zones';
 import { boxAt, overlaps, type Box } from '../core/box';
 import type { ItemType, Session } from '../core/session';
@@ -11,12 +11,21 @@ import { Npc } from '../entities/Npc';
 import { VampireMother } from '../entities/VampireMother';
 import { Vampling } from '../entities/Vampling';
 import { decorSprite, OBJECTS } from '../level/objects';
-import { areaSize, isSolid, terrainFrame } from '../level/terrain';
+import { areaSize, isSolid, TERRAIN_FRAMES, terrainFrame } from '../level/terrain';
 import type { Area, BubbleObject, LevelObject, NpcObject, ObjectType, PortalObject, TriggerObject } from '../level/types';
+import { backdropFrame, textureAt } from '../level/textures';
 import type { Cameras } from './cameras';
 import { emitSound, pigmentBurst, PIGMENTS } from './effects';
 
 const PORTAL_RANGE = TILE;
+const BACKDROP_TINT = 0xcfc6d2;
+
+export interface AreaLook {
+  theme: string | undefined;
+  /** Texture ids of the level. */
+  textures: readonly string[];
+  specs: Record<string, TextureSpec>;
+}
 
 interface Item {
   id: string;
@@ -31,6 +40,7 @@ export class AreaWorld {
   readonly enemies: Enemy[] = [];
   private readonly scene: Phaser.Scene;
   private readonly session: Session;
+  private readonly backdrop: Phaser.Tilemaps.Tilemap | null;
   private readonly map: Phaser.Tilemaps.Tilemap;
   private readonly cameras: Cameras;
   private readonly theme: string | undefined;
@@ -50,23 +60,20 @@ export class AreaWorld {
   private finish: Box | null = null;
   private items: Item[] = [];
 
-  constructor(scene: Phaser.Scene, area: Area, session: Session, heroine: Heroine, cameras: Cameras, theme?: string) {
+  constructor(scene: Phaser.Scene, area: Area, session: Session, heroine: Heroine, cameras: Cameras, look: AreaLook) {
     this.scene = scene;
     this.area = area;
     this.session = session;
     this.cameras = cameras;
-    this.theme = theme;
+    this.theme = look.theme;
 
     const { width, height } = areaSize(area);
     // The floor stays open: falling below the world is how a hole kills.
     scene.physics.world.setBounds(0, 0, width, height, true, true, false, false);
 
-    const data = area.terrain.map((row, r) =>
-      [...row].map((_, c) => (isSolid(area, c, r) ? terrainFrame(area, c, r) : -1)),
-    );
-    this.map = scene.make.tilemap({ data, tileWidth: TILE, tileHeight: TILE });
-    const tileset = this.map.addTilesetImage('terrain', this.themed('terrain'), TILE, TILE)!;
-    this.terrain = this.map.createLayer(0, tileset, 0, 0) as Phaser.Tilemaps.TilemapLayer;
+    this.backdrop = this.paintBackdrop(look);
+    this.map = this.paintTerrain(look);
+    this.terrain = this.map.createLayer(0, this.map.tilesets, 0, 0) as Phaser.Tilemaps.TilemapLayer;
     this.terrain.setCollisionByExclusion([-1]);
     cameras.sendBack(this.terrain);
     this.obstacles = scene.physics.add.staticGroup();
@@ -226,6 +233,42 @@ export class AreaWorld {
     for (const sprite of this.sprites) sprite.destroy();
     this.obstacles.destroy(true);
     this.map.destroy();
+    this.backdrop?.destroy();
+  }
+
+  /** Tiles of the theme first, then of every texture the level uses. */
+  private paintTerrain(look: AreaLook): Phaser.Tilemaps.Tilemap {
+    const { area } = this;
+    const sheets = [this.themed('terrain'), ...look.textures.map((id) => look.specs[id]?.sheet ?? this.themed('terrain'))];
+    return this.makeMap(sheets, area.terrain, (c, r) => {
+      if (!isSolid(area, c, r)) return -1;
+      const id = textureAt(area.skin, look.textures, c, r);
+      return (id === null ? 0 : look.textures.indexOf(id) + 1) * TERRAIN_FRAMES + terrainFrame(area, c, r);
+    });
+  }
+
+  private paintBackdrop(look: AreaLook): Phaser.Tilemaps.Tilemap | null {
+    const { backdrop } = this.area;
+    if (!backdrop?.some((row) => /[^.]/.test(row))) return null;
+    const sheets = look.textures.map((id) => look.specs[id]?.sheet ?? this.themed('terrain'));
+    const map = this.makeMap(sheets, backdrop, (c, r) => {
+      const id = textureAt(backdrop, look.textures, c, r);
+      if (id === null) return -1;
+      return look.textures.indexOf(id) * TERRAIN_FRAMES + backdropFrame(backdrop, c, r, look.specs[id]?.inset === true);
+    });
+    const layer = map.createLayer(0, map.tilesets, 0, 0) as Phaser.Tilemaps.TilemapLayer;
+    layer.setDepth(-0.8);
+    // Darker than the terrain, so it is clear what can be stood on.
+    layer.forEachTile((tile) => (tile.tint = BACKDROP_TINT));
+    this.cameras.sendBack(layer);
+    return map;
+  }
+
+  private makeMap(sheets: readonly string[], rows: readonly string[], tile: (column: number, row: number) => number): Phaser.Tilemaps.Tilemap {
+    const data = rows.map((row, r) => Array.from(row, (_, c) => tile(c, r)));
+    const map = this.scene.make.tilemap({ data, tileWidth: TILE, tileHeight: TILE });
+    sheets.forEach((sheet, index) => map.addTilesetImage(`${index}`, sheet, TILE, TILE, 0, 0, index * TERRAIN_FRAMES));
+    return map;
   }
 
   private collideWithWorld(sprite: Phaser.Physics.Arcade.Sprite): void {

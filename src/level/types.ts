@@ -83,6 +83,10 @@ export interface Area {
   name: string;
   /** Rows from top to bottom, one character per tile: '#' is solid, '.' is empty. */
   terrain: string[];
+  /** Textures of the terrain, in the same rows: a letter is a place in the level's textures, '.' is the look of the theme. */
+  skin?: string[];
+  /** Painted behind the terrain, without any effect on play; written like the skin, '.' is empty. */
+  backdrop?: string[];
   objects: LevelObject[];
 }
 
@@ -98,6 +102,8 @@ export interface Level {
   theme?: string;
   /** A calm walk: no jumping, no breath, no death. It ends with a scene instead of a finish. */
   prologue?: boolean;
+  /** Texture ids used by skins and backdrops; see textures.ts. */
+  textures?: string[];
   main: Area;
   hiddenRooms: Area[];
 }

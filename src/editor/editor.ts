@@ -1,25 +1,29 @@
 import { TILE } from '../config/gameplay';
 import { overlaps, type Box } from '../core/box';
 import { OBJECTS } from '../level/objects';
+import { isSolid } from '../level/terrain';
+import { textureAt } from '../level/textures';
 import type { Area, Level, ObjectType, Point } from '../level/types';
 import { History } from './history';
 import {
   addObject,
   duplicate,
+  erase,
   findArea,
   lineCells,
-  paint,
+  paintTexture,
   pointOf,
   rectangleCells,
   removeSelected,
   setPoint,
   snap,
   type Cell,
+  type Layer,
   type Selected,
 } from './operations';
 import { objectBox, pick, type View } from './view';
 
-export type Tool = 'select' | 'paint' | 'erase' | 'rectangle' | ObjectType;
+export type Tool = 'select' | 'paint' | 'erase' | 'rectangle' | 'pick' | ObjectType;
 
 type Drag =
   | { kind: 'pan' }
@@ -34,6 +38,9 @@ const sameSelected = (a: Selected, b: Selected): boolean => a.objectId === b.obj
 export class Editor {
   readonly readOnly: boolean;
   tool: Tool = 'select';
+  layer: Layer = 'terrain';
+  /** What each layer is painted with; null on terrain is the look of the theme. */
+  readonly textures: Record<Layer, string | null> = { terrain: null, backdrop: 'wall-brick' };
   snapping = true;
   selection: readonly Selected[] = [];
   private readonly view: View;
@@ -113,6 +120,38 @@ export class Editor {
     this.refresh();
   }
 
+  setLayer(layer: Layer): void {
+    this.layer = layer;
+    this.usePainting();
+  }
+
+  setTexture(texture: string | null): void {
+    this.textures[this.layer] = texture;
+    this.usePainting();
+  }
+
+  /** Choosing what to paint with means painting. */
+  private usePainting(): void {
+    this.setTool(this.tool === 'paint' || this.tool === 'erase' ? this.tool : 'rectangle');
+  }
+
+  private fill(cells: readonly Cell[], solid: boolean, gesture: symbol | null = null): void {
+    const { level, area, layer } = this;
+    this.apply(solid ? paintTexture(level, area.id, layer, cells, this.textures[layer]) : erase(level, area.id, layer, cells), gesture);
+  }
+
+  /** Takes the layer and the texture from the picture. */
+  private pickTexture({ column, row }: Cell): void {
+    const { area, level } = this;
+    const textures = level.textures ?? [];
+    const solid = isSolid(area, column, row);
+    const found = textureAt(solid ? area.skin : area.backdrop, textures, column, row);
+    if (!solid && found === null) return;
+    this.layer = solid ? 'terrain' : 'backdrop';
+    this.textures[this.layer] = found;
+    this.setTool('rectangle');
+  }
+
   select(selection: readonly Selected[]): void {
     this.selection = selection;
     this.refresh();
@@ -159,6 +198,8 @@ export class Editor {
       area: this.area,
       isMain: this.isMain,
       theme: this.level.theme,
+      textures: this.level.textures ?? [],
+      layer: this.layer,
       selection: this.selection,
       frame: this.frame,
       ghost: type && this.ghost ? { type, point: this.ghost } : null,
@@ -213,6 +254,10 @@ export class Editor {
       const drag: Drag = { kind: 'paint', solid: tool === 'paint' && !event.altKey, last: cell, gesture: Symbol('paint') };
       this.paintTo(drag, cell);
       return drag;
+    }
+    if (tool === 'pick') {
+      this.pickTexture(cell);
+      return null;
     }
     if (tool === 'rectangle') {
       this.frame = cellFrame(cell, cell);
@@ -289,7 +334,7 @@ export class Editor {
     this.frame = null;
     if (drag?.kind === 'rectangle' && event.type === 'pointerup') {
       const cells = rectangleCells(this.clampCell(drag.from), this.clampCell(this.view.toCell(event.clientX, event.clientY)));
-      this.apply(paint(this.level, this.area.id, cells, drag.solid));
+      this.fill(cells, drag.solid);
     }
     this.draw();
   }
@@ -299,7 +344,7 @@ export class Editor {
   }
 
   private paintTo(drag: Extract<Drag, { kind: 'paint' }>, cell: Cell): void {
-    this.apply(paint(this.level, this.area.id, lineCells(drag.last, cell), drag.solid), drag.gesture);
+    this.fill(lineCells(drag.last, cell), drag.solid, drag.gesture);
     drag.last = cell;
   }
 

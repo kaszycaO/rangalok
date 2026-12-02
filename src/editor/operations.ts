@@ -1,5 +1,6 @@
 import { TILE, VIEW } from '../config/gameplay';
 import { OBJECTS } from '../level/objects';
+import { TEXTURE_LETTERS } from '../level/textures';
 import { EMPTY, SOLID } from '../level/terrain';
 import type { Area, Level, LevelObject, ObjectType, Point, PortalObject } from '../level/types';
 import { HEROINE_ID } from '../story/types';
@@ -86,6 +87,55 @@ export function lineCells(from: Cell, to: Cell): Cell[] {
       column: Math.round(from.column + (to.column - from.column) * t),
       row: Math.round(from.row + (to.row - from.row) * t),
     };
+  });
+}
+
+export type Layer = 'terrain' | 'backdrop';
+
+/** The letter of a texture, added to the level's list when new; null when the list is full. */
+function letterOf(level: Level, texture: string): { level: Level; letter: string | null } {
+  const textures = level.textures ?? [];
+  const index = textures.indexOf(texture);
+  if (index >= 0) return { level, letter: TEXTURE_LETTERS[index]! };
+  const letter = TEXTURE_LETTERS[textures.length] ?? null;
+  return { level: letter === null ? level : { ...level, textures: [...textures, texture] }, letter };
+}
+
+function setLetters(rows: readonly string[], cells: readonly Cell[], letterFor: (cell: Cell) => string): string[] | null {
+  const changed = new Map<number, string[]>();
+  for (const cell of cells) {
+    const { column, row } = cell;
+    const text = rows[row];
+    if (text === undefined || column < 0 || column >= text.length) continue;
+    const letter = letterFor(cell);
+    if ((changed.get(row)?.[column] ?? text[column]) === letter) continue;
+    if (!changed.has(row)) changed.set(row, [...text]);
+    changed.get(row)![column] = letter;
+  }
+  return changed.size === 0 ? null : rows.map((text, row) => changed.get(row)?.join('') ?? text);
+}
+
+const blank = ({ terrain }: Area): string[] => terrain.map((row) => EMPTY.repeat(row.length));
+
+/** Paints a layer with a texture; null is the look of the theme on terrain, and nothing on a backdrop. */
+export function paintTexture(level: Level, areaId: string, layer: Layer, cells: readonly Cell[], texture: string | null): Level {
+  const { level: listed, letter } = texture === null ? { level, letter: EMPTY } : letterOf(level, texture);
+  if (letter === null) return level;
+  const key = layer === 'terrain' ? 'skin' : 'backdrop';
+  const solid = layer === 'terrain' ? paint(listed, areaId, cells, true) : listed;
+  const painted = updateArea(solid, areaId, (area) => {
+    const rows = setLetters(area[key] ?? blank(area), cells, () => letter);
+    return rows ? { ...area, [key]: rows } : area;
+  });
+  return painted === listed ? level : painted;
+}
+
+/** Removes terrain together with its texture, or a piece of backdrop. */
+export function erase(level: Level, areaId: string, layer: Layer, cells: readonly Cell[]): Level {
+  if (layer === 'backdrop') return findArea(level, areaId).backdrop ? paintTexture(level, areaId, layer, cells, null) : level;
+  return updateArea(paint(level, areaId, cells, false), areaId, (area) => {
+    const rows = area.skin && setLetters(area.skin, cells, () => EMPTY);
+    return rows ? { ...area, skin: rows } : area;
   });
 }
 
@@ -244,13 +294,21 @@ export function resizeArea(level: Level, areaId: string, columns: number, rows: 
       // New columns continue the last one, so the floor goes on.
       row.slice(0, width).padEnd(width, row.at(-1) ?? EMPTY),
     );
+    const resizeLayer = (rows: string[] | undefined, continued: boolean): string[] | undefined => {
+      if (!rows) return undefined;
+      const left = shift < 0 ? rows.slice(-shift) : rows;
+      const all = [...Array.from({ length: Math.max(0, shift) }, () => ''), ...left];
+      return all.map((row) => row.slice(0, width).padEnd(width, continued ? (row.at(-1) ?? EMPTY) : EMPTY));
+    };
+    const skin = resizeLayer(area.skin, true);
+    const backdrop = resizeLayer(area.backdrop, false);
     const move = ({ x, y }: Point): Point => ({ x, y: y + shift * TILE });
     const objects = area.objects.map((object): LevelObject =>
       object.type === 'vampire'
         ? { ...object, ...move(object), landingPoints: object.landingPoints.map(move) }
         : { ...object, ...move(object) },
     );
-    return { ...area, terrain, objects };
+    return { ...area, terrain, objects, ...(skin ? { skin } : {}), ...(backdrop ? { backdrop } : {}) };
   });
 }
 

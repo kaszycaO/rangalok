@@ -21,14 +21,16 @@ import {
   setPoint,
   setStory,
   updateArea,
+  type Layer,
   type Selected,
 } from './operations';
 
 const TOOLS: [Tool, string, string][] = [
   ['select', 'Zaznacz', 'V'],
-  ['paint', 'Teren', 'B'],
+  ['paint', 'Maluj', 'B'],
   ['erase', 'Gumka', 'G'],
   ['rectangle', 'Prostokąt', 'R'],
+  ['pick', 'Pobierz teksturę', 'I'],
 ];
 
 let assets: AssetManifest | null = null;
@@ -44,6 +46,8 @@ let story: Story = EMPTY_STORY;
 export function setPanelStory(value: Story): void {
   story = value;
 }
+
+const SWATCH = 28;
 
 const byId = (id: string): HTMLElement => document.getElementById(id)!;
 
@@ -95,9 +99,49 @@ function renderPalette(editor: Editor): void {
   byId('palette').replaceChildren(
     create('h2', {}, 'Narzędzia'),
     ...TOOLS.map(([value, label, hint]) => tool(value, label, hint)),
+    ...textureSwatches(editor),
     create('h2', {}, 'Obiekty'),
     ...(Object.keys(OBJECTS) as ObjectType[]).map((type) => tool(type, LABELS[type])),
   );
+}
+
+/** Textures of this level first, so that it stays consistent; then all the others, in groups. */
+function textureSwatches(editor: Editor): HTMLElement[] {
+  const { layer, level } = editor;
+  const specs = assets?.textures ?? {};
+  const layers: [Layer, string][] = [['terrain', 'Teren'], ['backdrop', 'Tło']];
+  const tabs = layers.map(([value, label]) => {
+    const node = button(label, () => editor.setLayer(value));
+    node.setAttribute('aria-pressed', String(layer === value));
+    return node;
+  });
+  const swatch = (id: string | null, sheet: string, label: string, inset: boolean): HTMLElement => {
+    const node = button('', () => editor.setTexture(id), { className: 'swatch', title: label });
+    node.setAttribute('aria-label', label);
+    node.setAttribute('aria-pressed', String(editor.textures[layer] === id));
+    const file = assets?.spritesheets[sheet]?.file;
+    if (file) node.style.backgroundImage = `url(../assets/${file})`;
+    // The frame with every edge shows a window or a door whole; a wall is best seen from the inside.
+    node.style.backgroundPosition = `${inset ? -15 * SWATCH : 0}px 0`;
+    return node;
+  };
+  const known = (ids: string[]): HTMLElement[] =>
+    ids.flatMap((id) => {
+      const spec = specs[id];
+      return spec ? [swatch(id, spec.sheet, spec.label, spec.inset === true)] : [];
+    });
+  const row = (title: string, nodes: HTMLElement[]): HTMLElement[] =>
+    nodes.length === 0 ? [] : [create('h3', {}, title), create('div', { className: 'swatches' }, ...nodes)];
+  const themed = level.theme !== undefined && assets?.spritesheets[`terrain-${level.theme}`] ? `terrain-${level.theme}` : 'terrain';
+  const groups = [...new Set(Object.values(specs).map(({ group }) => group))];
+  const chosen = editor.textures[layer];
+  return [
+    create('h2', {}, 'Tekstura'),
+    create('div', { className: 'pair' }, ...tabs),
+    create('p', { className: 'chosen' }, chosen === null ? 'Motyw planszy' : (specs[chosen]?.label ?? chosen)),
+    ...row('W tej planszy', [...(layer === 'terrain' ? [swatch(null, themed, 'Motyw planszy', false)] : []), ...known(level.textures ?? [])]),
+    ...groups.flatMap((group) => row(group, known(Object.keys(specs).filter((id) => specs[id]!.group === group)))),
+  ];
 }
 
 function renderTabs(editor: Editor): void {
@@ -276,9 +320,14 @@ function objectExtras(editor: Editor, object: LevelObject): HTMLElement[] {
   return parts;
 }
 
-function renderProblems(editor: Editor): void {
+export function findProblems(editor: Editor): { errors: string[]; warnings: string[] } {
   const { level, errors, warnings } = validateLevel(editor.level);
   if (level && story !== EMPTY_STORY) errors.push(...validateLevelStory(level, story));
+  return { errors, warnings };
+}
+
+function renderProblems(editor: Editor): void {
+  const { errors, warnings } = findProblems(editor);
   const item = (kind: string, message: string): HTMLElement => {
     const areas = allAreas(editor.level);
     const words = new Set(message.split(/[^A-Za-z0-9_-]+/));
@@ -291,7 +340,6 @@ function renderProblems(editor: Editor): void {
   byId('problems').replaceChildren(
     ...(problems.length > 0 ? problems : [create('p', { className: 'ok' }, 'Plansza jest poprawna.')]),
   );
-  (byId('test') as HTMLButtonElement).disabled = errors.length > 0;
   (byId('undo') as HTMLButtonElement).disabled = !editor.canUndo;
   (byId('redo') as HTMLButtonElement).disabled = !editor.canRedo;
 }

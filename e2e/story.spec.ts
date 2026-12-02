@@ -158,3 +158,27 @@ test('new things are explained once, stakes and pigment together', async ({ page
   await finish(page);
   expect((await saved(page)).scenes.sort()).toEqual(['about-brush', 'about-pigment', 'about-stomp']);
 });
+
+test('the chronicle pages keep their buttons on the screen', async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem('garlic-girl:chronicle', JSON.stringify({ version: 1, scenes: { 'P-01': {}, '1-01': {} } })),
+  );
+  await page.goto('/');
+  await choose(page, 'Kronika');
+  await choose(page, 'Scenki');
+  const screen = page.locator('#screen');
+  await expect(screen).toContainText('Pilot');
+  for (let left = 10; ; left--) {
+    expect(left).toBeGreaterThan(0);
+    expect(await screen.evaluate((node) => node.scrollHeight - node.clientHeight)).toBeLessThanOrEqual(1);
+    for (const button of await screen.locator('button').all()) {
+      const box = (await button.boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+    }
+    if (await screen.getByRole('button', { name: 'Następna' }).isDisabled()) break;
+    await choose(page, 'Następna');
+  }
+  await choose(page, 'Wróć');
+  await expect(screen.getByRole('button', { name: 'Relacje' })).toBeVisible();
+});

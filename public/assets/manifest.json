@@ -186,7 +186,30 @@
     "decor-lamp": { "file": "sprites/decor-lamp.png", "frameWidth": 16, "frameHeight": 64 },
     "decor-bench": { "file": "sprites/decor-bench.png", "frameWidth": 32, "frameHeight": 16 },
     "decor-painting": { "file": "sprites/decor-painting.png", "frameWidth": 32, "frameHeight": 32 },
-    "decor-desk": { "file": "sprites/decor-desk.png", "frameWidth": 48, "frameHeight": 32 }
+    "decor-desk": { "file": "sprites/decor-desk.png", "frameWidth": 48, "frameHeight": 32 },
+    "texture-wall-brick": { "file": "sprites/texture-wall-brick.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-wall-plaster-yellow": { "file": "sprites/texture-wall-plaster-yellow.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-wall-plaster-pink": { "file": "sprites/texture-wall-plaster-pink.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-wall-plaster-blue": { "file": "sprites/texture-wall-plaster-blue.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-wall-sandstone": { "file": "sprites/texture-wall-sandstone.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-wall-marble": { "file": "sprites/texture-wall-marble.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-wall-grey": { "file": "sprites/texture-wall-grey.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-wall-grey-brick": { "file": "sprites/texture-wall-grey-brick.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-wall-cellar": { "file": "sprites/texture-wall-cellar.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-planks": { "file": "sprites/texture-planks.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-roof-red": { "file": "sprites/texture-roof-red.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-roof-teal": { "file": "sprites/texture-roof-teal.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-roof-grey": { "file": "sprites/texture-roof-grey.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-cloth-red": { "file": "sprites/texture-cloth-red.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-cloth-teal": { "file": "sprites/texture-cloth-teal.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-cloth-purple": { "file": "sprites/texture-cloth-purple.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-window": { "file": "sprites/texture-window.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-window-lit": { "file": "sprites/texture-window-lit.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-window-grey": { "file": "sprites/texture-window-grey.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-door": { "file": "sprites/texture-door.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-door-grey": { "file": "sprites/texture-door-grey.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-opening": { "file": "sprites/texture-opening.png", "frameWidth": 16, "frameHeight": 16 },
+    "zapiekanka": { "file": "sprites/zapiekanka.png", "frameWidth": 24, "frameHeight": 16 }
   },
   "backgrounds": {
     "main": {
@@ -234,11 +257,39 @@
     "bat": { "file": "sounds/bat.wav" },
     "spawn": { "file": "sounds/spawn.wav" },
     "button": { "file": "sounds/button.wav" },
-    "slam": { "file": "sounds/slam.wav" }
+    "slam": { "file": "sounds/slam.wav" },
+    "crunch": { "file": "sounds/crunch.wav" }
   },
   "music": {
     "main": { "file": "sounds/music.wav" },
     "bazar": { "file": "sounds/music-bazar.wav" },
     "krakow": { "file": "sounds/music-krakow.wav" }
+  },
+  "textures": {
+    "wall-brick": { "sheet": "texture-wall-brick", "label": "Cegła", "group": "Ściany" },
+    "wall-plaster-yellow": { "sheet": "texture-wall-plaster-yellow", "label": "Tynk żółty", "group": "Ściany" },
+    "wall-plaster-pink": { "sheet": "texture-wall-plaster-pink", "label": "Tynk różowy", "group": "Ściany" },
+    "wall-plaster-blue": { "sheet": "texture-wall-plaster-blue", "label": "Tynk błękitny", "group": "Ściany" },
+    "wall-sandstone": { "sheet": "texture-wall-sandstone", "label": "Piaskowiec", "group": "Ściany" },
+    "wall-marble": { "sheet": "texture-wall-marble", "label": "Marmur", "group": "Ściany" },
+    "wall-grey": { "sheet": "texture-wall-grey", "label": "Kamienica szara", "group": "Ściany" },
+    "wall-grey-brick": { "sheet": "texture-wall-grey-brick", "label": "Cegła szara", "group": "Ściany" },
+    "wall-cellar": { "sheet": "texture-wall-cellar", "label": "Piwnica", "group": "Ściany" },
+    "planks": { "sheet": "texture-planks", "label": "Deski", "group": "Ściany" },
+    "roof-red": { "sheet": "texture-roof-red", "label": "Dachówka czerwona", "group": "Dachy" },
+    "roof-teal": { "sheet": "texture-roof-teal", "label": "Dachówka turkusowa", "group": "Dachy" },
+    "roof-grey": { "sheet": "texture-roof-grey", "label": "Dachówka szara", "group": "Dachy" },
+    "cloth-red": { "sheet": "texture-cloth-red", "label": "Płótno czerwone", "group": "Tkaniny" },
+    "cloth-teal": { "sheet": "texture-cloth-teal", "label": "Płótno turkusowe", "group": "Tkaniny" },
+    "cloth-purple": { "sheet": "texture-cloth-purple", "label": "Płótno fioletowe", "group": "Tkaniny" },
+    "window": { "sheet": "texture-window", "label": "Okno", "group": "Otwory", "inset": true },
+    "window-lit": { "sheet": "texture-window-lit", "label": "Okno zapalone", "group": "Otwory", "inset": true },
+    "window-grey": { "sheet": "texture-window-grey", "label": "Okno szare", "group": "Otwory", "inset": true },
+    "door": { "sheet": "texture-door", "label": "Drzwi", "group": "Otwory", "inset": true },
+    "door-grey": { "sheet": "texture-door-grey", "label": "Drzwi szare", "group": "Otwory", "inset": true },
+    "opening": { "sheet": "texture-opening", "label": "Przejście", "group": "Otwory", "inset": true },
+    "ground-academy": { "sheet": "terrain", "label": "Grunt: akademia", "group": "Grunty" },
+    "ground-bazar": { "sheet": "terrain-bazar", "label": "Grunt: bazar", "group": "Grunty" },
+    "ground-krakow": { "sheet": "terrain-krakow", "label": "Grunt: Kraków", "group": "Grunty" }
   }
 }

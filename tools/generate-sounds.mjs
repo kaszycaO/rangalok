@@ -100,6 +100,9 @@ for (let flap = 0; flap < 5; flap++) bat.hiss({ at: flap * 0.09, length: 0.07, s
 bat.tone({ length: 0.12, from: 1500, to: 2100, wave: 'sine', volume: 0.15 }).save('bat', 0.4);
 new Track(0.25).tone({ length: 0.22, from: 150, to: 420, wave: 'triangle', vibrato: 0.05 }).save('spawn', 0.4);
 new Track(0.5).hiss({ length: 0.3, volume: 1, smooth: 0.6, decay: 2 }).tone({ length: 0.4, from: 95, to: 45, wave: 'triangle', volume: 0.9, decay: 2 }).save('slam', 0.9);
+const crunch = new Track(0.3);
+for (const at of [0, 0.05, 0.11]) crunch.hiss({ at, length: 0.06, smooth: 0.25, volume: 1 - at * 4, decay: 1.5 });
+crunch.save('crunch', 0.5);
 new Track(0.08).tone({ length: 0.07, from: 520, to: 660 }).save('button', 0.3);
 
 // The music: a sitar-like lead in the Bhairav scale (D Eb F# G A Bb C#) over a drone, bass and tabla.

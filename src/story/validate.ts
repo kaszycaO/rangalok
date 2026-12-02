@@ -23,7 +23,7 @@ export function validateStory(story: Story): { errors: string[]; warnings: strin
       if (isStage(step)) {
         const { stage, actor, portal } = step;
         if (!STAGE_ACTIONS.includes(stage)) errors.push(`${id}: nieznana akcja "${stage}".`);
-        if (['vanish', 'approach', 'leave'].includes(stage) && !story.characters[actor ?? '']) errors.push(`${id}/${stage}: wskaż postać.`);
+        if (['vanish', 'approach', 'leave', 'eat'].includes(stage) && !story.characters[actor ?? '']) errors.push(`${id}/${stage}: wskaż postać.`);
         if (stage === 'enter' && !portal) errors.push(`${id}/enter: wskaż Portal.`);
         continue;
       }
@@ -44,6 +44,12 @@ export function validateStory(story: Story): { errors: string[]; warnings: strin
         for (const line of reply) checkLine(label, line);
       }
     }
+  }
+  const placed = (story.chapters ?? []).flatMap(({ sections }) => sections.flatMap(({ scenes }) => scenes));
+  for (const id of placed) if (!story.scenes[id]) errors.push(`chapters: nie ma scenki "${id}".`);
+  for (const id of new Set(placed)) if (placed.filter((other) => other === id).length > 1) errors.push(`chapters: scenka "${id}" się powtarza.`);
+  if (story.chapters) {
+    for (const id of Object.keys(story.scenes)) if (!placed.includes(id)) warnings.push(`chapters: scenka "${id}" nie należy do żadnego rozdziału.`);
   }
   for (const [key, id] of Object.entries(story.tutorials)) {
     if (!isObjectType(key) && key !== 'stomp' && key !== 'pigment') errors.push(`tutorials: nieznany element "${key}".`);

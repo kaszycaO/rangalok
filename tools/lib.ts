@@ -59,7 +59,7 @@ export function validateLevels(publicDir = PUBLIC_DIR): { errors: string[]; warn
 export function validateAssets(publicDir = PUBLIC_DIR): string[] {
   const errors: string[] = [];
   const directory = `${publicDir}assets/`;
-  const { spritesheets, backgrounds, sounds, music } = readJson(`${directory}manifest.json`) as AssetManifest;
+  const { textures = {}, spritesheets, backgrounds, sounds, music } = readJson(`${directory}manifest.json`) as AssetManifest;
   const checkFile = (key: string, file: string | undefined): void => {
     if (!file || !existsSync(directory + file)) errors.push(`${key}: brak pliku ${file ?? '(brak wpisu)'}.`);
   };
@@ -102,7 +102,7 @@ export function validateAssets(publicDir = PUBLIC_DIR): string[] {
       else if (mask.readUInt32BE(16) !== width || mask.readUInt32BE(20) !== height) errors.push(`${key}: maska musi mieć ${width}×${height}.`);
     }
     const count = (width / frameWidth) * (height / frameHeight);
-    if ((key === 'terrain' || key.startsWith('terrain-')) && count < TERRAIN_FRAMES) errors.push(`terrain: potrzeba ${TERRAIN_FRAMES} klatek.`);
+    if ((key === 'terrain' || key.startsWith('terrain-') || key.startsWith('texture-')) && count < TERRAIN_FRAMES) errors.push(`terrain: potrzeba ${TERRAIN_FRAMES} klatek.`);
     for (const [name, { frames, frameRate }] of Object.entries(animations)) {
       if (frames.length === 0 || frames.some((frame) => !Number.isInteger(frame) || frame < 0 || frame >= count)) {
         errors.push(`${key}.${name}: klatki muszą być z zakresu 0–${count - 1}.`);
@@ -118,16 +118,20 @@ export function validateAssets(publicDir = PUBLIC_DIR): string[] {
   for (const [type, { sprite }] of Object.entries(OBJECTS)) {
     if (sprite !== null && type !== 'npc' && type !== 'decor' && !spritesheets[sprite]) errors.push(`Obiekt ${type} wymaga assetu "${sprite}".`);
   }
+  for (const [id, { sheet }] of Object.entries(textures)) {
+    if (!spritesheets[sheet]) errors.push(`Tekstura ${id} wymaga assetu "${sheet}".`);
+  }
   const usedNpcs = new Set<string>();
   const usedDecors = new Set<string>();
   for (const file of readdirSync(`${publicDir}levels/`)) {
-    const { theme, main, hiddenRooms = [] } = readJson(`${publicDir}levels/${file}`) as Partial<Level>;
+    const { theme, textures: used = [], main, hiddenRooms = [] } = readJson(`${publicDir}levels/${file}`) as Partial<Level>;
     for (const area of main ? [main, ...hiddenRooms] : []) {
       for (const object of area.objects) {
         if (object.type === 'npc') usedNpcs.add(object.characterId);
         if (object.type === 'decor') usedDecors.add(object.decorId);
       }
     }
+    for (const id of used) if (!textures[id]) errors.push(`${file}: nie ma tekstury "${id}".`);
     if (theme !== undefined && !backgrounds[theme]) errors.push(`${file}: motyw "${theme}" wymaga tła.`);
   }
   for (const id of usedNpcs) if (!spritesheets[npcSprite(id)]) errors.push(`Postać ${id} wymaga assetu "${npcSprite(id)}".`);

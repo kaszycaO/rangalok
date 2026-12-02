@@ -848,6 +848,135 @@ for (const x of [12, 140]) {
 }
 cellar.save('assets/backgrounds/bazar-room.png');
 
+// ---- Textures for painting terrain and backdrops: sixteen tiles each, like the terrain. ----
+
+function texture(id, draw) {
+  const sheet = new Bitmap(16 * 16, 16);
+  for (let mask = 0; mask < 16; mask++) {
+    const tile = new Bitmap(16, 16);
+    draw(tile, { top: mask & 1, right: mask & 2, bottom: mask & 4, left: mask & 8 });
+    sheet.paste(tile, mask * 16, 0);
+  }
+  sheet.save(`assets/sprites/texture-${id}.png`);
+}
+const edges = (tile, { top, right, bottom, left }, light, dark) => {
+  if (left) tile.rect(dark, 0, 0, 1, 16);
+  if (right) tile.rect(dark, 15, 0, 1, 16);
+  if (bottom) tile.rect(dark, 0, 15, 16, 1);
+  if (top) {
+    tile.rect(light, 0, 0, 16, 2);
+    tile.rect(dark, 0, 2, 16, 1);
+  }
+};
+const bricks = (base, joint, light, dark) => (tile, mask) => {
+  tile.rect(base, 0, 0, 16, 16);
+  for (let y = 3; y < 16; y += 4) tile.rect(joint, 0, y, 16, 1);
+  for (let y = 0; y < 16; y += 8) {
+    tile.rect(joint, 7, y, 1, 3);
+    tile.rect(joint, 3, y + 4, 1, 3);
+    tile.rect(joint, 11, y + 4, 1, 3);
+  }
+  tile.rect(light, 8, 1, 4, 1);
+  tile.rect(dark, 4, 9, 3, 1);
+  edges(tile, mask, light, dark);
+};
+const plaster = (base, light, dark) => (tile, mask) => {
+  tile.rect(base, 0, 0, 16, 16);
+  for (const [x, y, w] of [[3, 4, 2], [11, 9, 3], [6, 13, 1]]) tile.rect(dark, x, y, w, 1);
+  for (const [x, y, w] of [[9, 3, 2], [2, 10, 2]]) tile.rect(light, x, y, w, 1);
+  edges(tile, mask, light, dark);
+};
+const blocks = (base, light, dark) => (tile, mask) => {
+  tile.rect(base, 0, 0, 16, 16);
+  for (const y of [0, 8]) tile.rect(light, 0, y, 16, 1);
+  for (const y of [7, 15]) tile.rect(dark, 0, y, 16, 1);
+  tile.rect(dark, 15, 0, 1, 8);
+  tile.rect(dark, 7, 8, 1, 8);
+  edges(tile, mask, light, dark);
+};
+const roof = (base, light, dark) => (tile, mask) => {
+  tile.rect(base, 0, 0, 16, 16);
+  for (let y = 0; y < 16; y += 4) {
+    tile.rect(dark, 0, y + 3, 16, 1);
+    for (let x = (y / 4) % 2 ? 0 : 4; x < 16; x += 8) {
+      tile.rect(dark, x, y, 1, 3);
+      tile.rect(light, x + 1, y, 2, 1);
+    }
+  }
+  if (mask.bottom) {
+    tile.rect(dark, 0, 13, 16, 3);
+    for (let x = 1; x < 16; x += 4) tile.rect(light, x, 13, 2, 2);
+  }
+  edges(tile, { ...mask, bottom: 0 }, light, dark);
+};
+const planks = (base, light, dark) => (tile, mask) => {
+  tile.rect(base, 0, 0, 16, 16);
+  for (const x of [3, 7, 11, 15]) tile.rect(dark, x, 0, 1, 16);
+  for (const x of [0, 8]) tile.rect(light, x, 0, 1, 16);
+  tile.rect(dark, 5, 6, 1, 2);
+  tile.rect(dark, 13, 11, 1, 2);
+  edges(tile, mask, light, dark);
+};
+const stripes = (one, two, dark) => (tile, mask) => {
+  tile.rect(one, 0, 0, 16, 16);
+  tile.rect(two, 4, 0, 4, 16);
+  tile.rect(two, 12, 0, 4, 16);
+  if (mask.top) tile.rect(dark, 0, 0, 16, 1);
+  if (mask.bottom) {
+    tile.rect(dark, 0, 15, 16, 1);
+    for (const x of [1, 5, 9, 13]) tile.rect(dark, x, 13, 2, 3);
+  }
+};
+const pane = (glass, shine, frame, dark) => (tile, { top, right, bottom, left }) => {
+  tile.rect(glass, 0, 0, 16, 16);
+  tile.rect(shine, 4, 5, 2, 4);
+  tile.rect(shine, 6, 4, 1, 3);
+  // Bars where panes meet.
+  tile.rect(frame, 0, 0, 1, 16);
+  tile.rect(frame, 0, 0, 16, 1);
+  if (left) tile.rect(dark, 0, 0, 1, 16), tile.rect(frame, 1, 0, 2, 16);
+  if (right) tile.rect(frame, 13, 0, 2, 16), tile.rect(dark, 15, 0, 1, 16);
+  if (top) tile.rect(frame, 0, 1, 16, 2), tile.rect(dark, 0, 0, 16, 1);
+  if (bottom) tile.rect(frame, 0, 12, 16, 3), tile.rect(dark, 0, 15, 16, 1);
+};
+const gate = (base, light, dark) => (tile, { top, right, bottom, left }) => {
+  planks(base, light, dark)(tile, {});
+  if (top) tile.rect(dark, 0, 0, 16, 2), tile.rect(light, 2, 3, 12, 1);
+  if (left) tile.rect(dark, 0, 0, 2, 16);
+  if (right) tile.rect(dark, 14, 0, 2, 16), tile.rect('#ffc233', 11, 7, 2, 2);
+  if (bottom) tile.rect(dark, 0, 14, 16, 2);
+};
+const opening = (dark, frame) => (tile, { top, right, left }) => {
+  tile.rect(dark, 0, 0, 16, 16);
+  if (top) tile.rect(frame, 0, 0, 16, 2);
+  if (left) tile.rect(frame, 0, 0, 2, 16);
+  if (right) tile.rect(frame, 14, 0, 2, 16);
+  if (top && left) tile.rect(frame, 2, 2, 3, 2), tile.rect(frame, 2, 4, 1, 2);
+  if (top && right) tile.rect(frame, 11, 2, 3, 2), tile.rect(frame, 13, 4, 1, 2);
+};
+texture('wall-brick', bricks('#b0604a', '#8a4436', '#c67a60', '#7a3a30'));
+texture('wall-plaster-yellow', plaster('#e6b768', '#f2cd88', '#c99548'));
+texture('wall-plaster-pink', plaster('#de8f94', '#eeadae', '#bd6c78'));
+texture('wall-plaster-blue', plaster('#6fb7bd', '#93d2d4', '#4c929c'));
+texture('wall-sandstone', blocks('#d8a66c', '#ecc592', '#b07c48'));
+texture('wall-marble', blocks('#e4dce0', '#f6f0f2', '#bfb2bc'));
+texture('wall-grey', plaster('#89858c', '#9b979e', '#6f6b72'));
+texture('wall-grey-brick', bricks('#7d7980', '#646068', '#928e95', '#57535a'));
+texture('wall-cellar', blocks('#5f3a56', '#75506b', '#452840'));
+texture('planks', planks('#a8703c', '#c48c54', '#7a4c26'));
+texture('roof-red', roof('#b8453a', '#d8685a', '#8a2e2c'));
+texture('roof-teal', roof('#2b9a94', '#5fc4b8', '#1a706e'));
+texture('roof-grey', roof('#68656c', '#827f86', '#4d4a51'));
+texture('cloth-red', stripes('#e2246f', '#fff1d6', '#9c1650'));
+texture('cloth-teal', stripes('#19a39a', '#ffe08a', '#0f6f6c'));
+texture('cloth-purple', stripes('#6b3aa0', '#ffc233', '#452468'));
+texture('window', pane('#7fb4c8', '#c8e6ee', '#f0e2c8', '#5d4a44'));
+texture('window-lit', pane('#ffd469', '#fff1b0', '#8a5228', '#5a3018'));
+texture('window-grey', pane('#59565e', '#75727a', '#a8a5aa', '#45424a'));
+texture('door', gate('#8a5228', '#a86c3c', '#4d2a14'));
+texture('door-grey', gate('#68656b', '#7f7c82', '#45424a'));
+texture('opening', opening('#2d1526', '#8a5a68'));
+
 // ---- Decors: they stand on their bottom edge. ----
 
 const decor = (name, width, height, list) => save(`decor-${name}`, width, height, (bitmap) => rects(bitmap, list));
@@ -868,6 +997,16 @@ decor('bench', 32, 16, [['#59565e', 3, 6, 3, 9, 26, 6, 3, 9], ['#6d6a71', 1, 6, 
 decor('painting', 32, 32, [['#57545a', 1, 1, 30, 26], ['#a8a5aa', 4, 4, 24, 20], ['#8a878c', 4, 15, 24, 9, 8, 9, 7, 6], ['#c0bdc1', 18, 7, 5, 5]]);
 decor('desk', 48, 32, [['#4d4246', 2, 14, 44, 4, 4, 18, 4, 13, 40, 18, 4, 13, 26, 18, 14, 10], ['#cfcccf', 8, 6, 14, 8, 10, 2, 11, 4], ['#b5b2b6', 8, 8, 14, 1, 8, 11, 14, 1], ['#c2203c', 32, 9, 4, 5]]);
 save('portal-krakow', 32, 48, (bitmap) => rects(bitmap, [['#57545a', 3, 2, 26, 46], ['#79757c', 6, 5, 20, 43], ['#68656b', 9, 9, 6, 14, 17, 9, 6, 14, 9, 27, 6, 16, 17, 27, 6, 16], ['#c9c6ca', 22, 26, 2, 3]]));
+
+const food = [['#c98432', 2, 6, 20, 5], ['#e8b45c', 2, 6, 20, 2], ['#c2203c', 4, 5, 3, 2, 12, 5, 4, 2], ['#fff8e6', 7, 5, 3, 2, 16, 5, 3, 2, 10, 7, 2, 1], ['#4d9a3a', 9, 4, 2, 2, 17, 4, 2, 1]];
+/** Bitten from the side of the mouth. */
+saveSheet('zapiekanka', 24, 16, [0, 6, 11, 16].map((eaten) => food.map(([color, ...boxes]) => [
+  color,
+  ...Array.from({ length: boxes.length / 4 }, (_, i) => boxes.slice(i * 4, i * 4 + 4)).flatMap(([x, y, w, h]) => {
+    const left = Math.max(x, 2 + eaten);
+    return left < x + w ? [left, y, x + w - left, h] : [];
+  }),
+])));
 
 for (const [name, [width, height, list]] of Object.entries(placeholders)) {
   save(name, width, height, (bitmap) => rects(bitmap, list));

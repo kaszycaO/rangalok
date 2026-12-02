@@ -31,7 +31,18 @@ export interface BackgroundSpec {
   layers: BackgroundLayer[];
 }
 
+export interface TextureSpec {
+  /** A sheet of 16 tiles, one for every set of exposed sides, like the terrain. */
+  sheet: string;
+  label: string;
+  group: string;
+  /** Has edges also against other textures: windows, doors. */
+  inset?: boolean;
+}
+
 export interface AssetManifest {
+  /** What terrain and backdrops can be painted with, in every theme. */
+  textures: Record<string, TextureSpec>;
   spritesheets: Record<string, SpritesheetSpec>;
   backgrounds: Record<BackgroundKey, BackgroundSpec>;
   sounds: Record<string, { file: string }>;
