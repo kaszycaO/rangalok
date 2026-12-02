@@ -95,6 +95,43 @@ _Avoid_: Spawner
 Chmura farby, w którą rozpada się pokonany wampir; nie zostawia przedmiotów.
 _Avoid_: Krew, zwłoki, loot
 
+### Fabuła
+
+**Lomdi**:
+Imię Bohaterki.
+
+**Pilot**:
+Grywalny wstęp w Krakowie przed pierwszym Poziomem, bez wrogów i śmierci.
+
+**Scenka**:
+Przerywnik fabularny, podczas którego gra stoi. Raz obejrzana nie wraca w tej samej grze.
+_Avoid_: Cutscenka
+
+**Rozmowa**:
+Wymiana kwestii Bohaterki z postacią, zwykle rozpoczęta Interakcją.
+
+**Dymek**:
+Kwestia pojawiająca się nad postacią bez zatrzymywania gry.
+
+**Odpowiedź**:
+Kwestia wybierana przez gracza w Scence lub Rozmowie, która ma swój Sentyment.
+
+**Sentyment**:
+Nastawienie wyrażone Odpowiedzią, które może wpłynąć na zachowanie postaci i zakończenie.
+
+**Książka**:
+Tekst znajdowany w Ukrytym pomieszczeniu.
+
+**Przepis**:
+Kartka, którą można znaleźć przy zebraniu Czosnku lub Cebuli.
+
+**Story book**:
+Zbiór poznanych Scenek, Książek i Przepisów, dostępny z menu.
+_Avoid_: Notatnik
+
+**Boss**:
+Przeciwnik na końcu Rozdziału, którego ataki są powtarzalne i zapowiadane gestem.
+
 ### Postęp
 
 **Checkpoint**:
