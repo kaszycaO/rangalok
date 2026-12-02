@@ -37,9 +37,16 @@ export const OBJECTS: Record<ObjectType, ObjectDefinition> = {
   vampireMother: { ...grounded, sprite: 'vampireMother', width: 36, height: 42 },
 };
 
+/** Objects that may belong to the story only for a while. */
+export const CONDITIONAL: readonly ObjectType[] = ['npc', 'trigger', 'bubble', 'decor', 'brush', 'garlic', 'onion'];
+
 export const npcSprite = (characterId: string): string => `npc-${characterId}`;
 export const decorSprite = (decorId: string): string => `decor-${decorId}`;
+/** The decor drawn step by step in a scene. */
+export const RANGOLI = 'rangoli';
 export const portraitSprite = (characterId: string): string => `portrait-${characterId}`;
+/** A character who has regained the colours. */
+export const coloredSprite = (sprite: string): string => `${sprite}-color`;
 
 export const isObjectType = (value: unknown): value is ObjectType =>
   typeof value === 'string' && Object.hasOwn(OBJECTS, value);

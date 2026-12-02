@@ -11,12 +11,14 @@ export interface Narration {
   narration: string;
 }
 
-export const STAGE_ACTIONS = ['vanish', 'approach', 'leave', 'enter', 'slam', 'bite', 'eat', 'drain', 'white', 'wait'] as const;
+export const STAGE_ACTIONS = ['vanish', 'approach', 'leave', 'enter', 'slam', 'bite', 'eat', 'draw', 'bloom', 'flash', 'retreat', 'ambush', 'rescue', 'drain', 'white', 'wait'] as const;
 
 /** Something that happens on the screen between lines. */
 export interface StageStep {
   /**
    * vanish: the actor disappears; approach: the actor leaps at the heroine; leave: the actor walks away;
+   * retreat: the actor steps back; draw: the actor draws more of the rangoli; bloom: the rangoli and the actor regain
+   * colours; flash: a photo is taken; ambush: vampires surround the heroine; rescue: garlic rains and drives them away;
    * enter: the heroine comes out of the portal `portal`; slam: a door; bite; eat: the actor hands her a zapiekanka; drain: all colours go out;
    * white: everything turns white; wait.
    */
@@ -58,6 +60,8 @@ export interface Character {
   name: string;
   /** Shown among relations. */
   relation?: boolean;
+  /** Grey until this scene. */
+  regains?: string;
 }
 
 /** Scenes in the order of the story, for the chronicle. */

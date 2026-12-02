@@ -11,6 +11,7 @@ import type { Enemy } from '../entities/Enemy';
 import { Heroine } from '../entities/Heroine';
 import { areaSize, isSolid } from '../level/terrain';
 import type { Area, Level, LevelObject, Point, PortalObject } from '../level/types';
+import { coloredCharacters } from '../story/relations';
 import { HEROINE_ID, type StageStep, type Story } from '../story/types';
 import type { SpeechBubble } from '../ui/bubble';
 import type { Hud } from '../ui/hud';
@@ -19,7 +20,7 @@ import { AreaWorld } from '../world/AreaWorld';
 import { Cameras } from '../world/cameras';
 import { WorldColorFilter } from '../world/colorFilter';
 import { Background } from '../world/Background';
-import { crumbs, SOUND_EVENT, snapFangs } from '../world/effects';
+import { crumbs, pigmentBurst, SOUND_EVENT, snapFangs } from '../world/effects';
 
 const FADE_TIME = 250;
 const FINISH_TIME = 900;
@@ -29,6 +30,11 @@ const BITE_TIME = 420;
 const LEAVE_TIME = 900;
 const LEAVE_DISTANCE = 120;
 const VANISH_TIME = 600;
+/** She stands and watches. */
+const STANDING: readonly StageStep['stage'][] = ['draw', 'bloom', 'flash', 'retreat', 'leave', 'vanish', 'ambush'];
+const RETREAT_DISTANCE = 22;
+const DRAW_TIME = 450;
+const AMBUSH_TIME = 1000;
 const DRAIN_TIME = 1200;
 const WHITE_TIME = 1200;
 
@@ -68,6 +74,10 @@ export class GameScene extends Phaser.Scene {
   private story!: Story;
   /** Where the bubble points; null is the heroine. */
   private bubbleAt: Point | null = null;
+  private taunter: Enemy | null = null;
+  private tauntLeft = 0;
+  /** Vampires of an ambush: only in a scene, they cannot hurt. */
+  private ambushers: Phaser.GameObjects.Sprite[] = [];
   /** Tutorials of things done, waiting for the heroine to land. */
   private pendingTutorials: string[] = [];
   /** A breath between arriving and the first scene. */
@@ -114,6 +124,9 @@ export class GameScene extends Phaser.Scene {
     this.currentWorld = null;
     this.background = null;
     this.pendingTutorials = [];
+    this.taunter = null;
+    this.tauntLeft = 0;
+    this.ambushers = [];
   }
 
   create(): void {
@@ -229,11 +242,13 @@ export class GameScene extends Phaser.Scene {
     this.currentWorld?.destroy();
     this.settleLeft = STORY.settleTime;
     this.bubble.clear();
+    this.taunter = null;
     this.heroine.respawn(x, y);
     this.currentWorld = new AreaWorld(this, area, this.session, this.heroine, this.view, {
       theme: this.level.theme,
       textures: this.level.textures ?? [],
       specs: this.manifest.textures,
+      colored: coloredCharacters(this.story, (id) => this.session.hasSeen(id)),
     });
     const key = backgroundKey(this.manifest, this.level.theme, area !== this.level.main);
     this.background?.destroy();
@@ -297,6 +312,7 @@ export class GameScene extends Phaser.Scene {
 
   private async playStage({ stage, actor, portal }: StageStep, skipped: boolean): Promise<void> {
     const npc = actor === undefined ? undefined : this.world.actor(actor);
+    if (STANDING.includes(stage)) this.heroine.showIdle();
     const { front } = this.view;
     const wait = (time: number): Promise<void> => new Promise((resolve) => this.time.delayedCall(skipped ? 1 : time, resolve));
     const move = (config: object, duration: number): Promise<void> =>
@@ -344,6 +360,55 @@ export class GameScene extends Phaser.Scene {
       case 'eat':
         if (!skipped) await this.eat(npc?.sprite.x ?? this.heroine.x);
         return;
+      case 'retreat': {
+        const back = npc && npc.sprite.x < this.heroine.x ? -1 : 1;
+        npc?.sprite.setFlipX(back > 0);
+        await move({ x: `+=${back * RETREAT_DISTANCE}` }, 350);
+        return;
+      }
+      case 'draw': {
+        const rangoli = this.world.rangoliNear(npc?.sprite.x ?? this.heroine.x);
+        if (!rangoli) return;
+        // First a dot, then the petals.
+        const frames = Number(rangoli.frame.name) === 0 ? [1] : [2, 3];
+        for (const frame of frames) {
+          if (!skipped) this.playSound('brush');
+          rangoli.setFrame(frame);
+          await wait(DRAW_TIME);
+        }
+        return;
+      }
+      case 'bloom': {
+        const rangoli = this.world.rangoliNear(npc?.sprite.x ?? this.heroine.x);
+        if (!skipped) this.playSound('bloom');
+        for (const frame of [4, 5, 6]) {
+          rangoli?.setFrame(frame);
+          if (rangoli && !skipped) pigmentBurst(this, rangoli.x, rangoli.y - 6);
+          await wait(DRAW_TIME);
+        }
+        if (npc) {
+          npc.regainColor();
+          if (!skipped) pigmentBurst(this, npc.sprite.x, npc.sprite.y - 14);
+          this.world.addStain(npc.sprite.x, npc.sprite.y - 14);
+        }
+        await wait(DRAW_TIME);
+        return;
+      }
+      case 'flash':
+        if (!skipped) {
+          this.playSound('shutter');
+          front.flash(350, 255, 255, 255);
+        }
+        await wait(400);
+        return;
+      case 'ambush':
+        if (!skipped) await this.ambush(wait);
+        return;
+      case 'rescue':
+        if (!skipped) await this.rescue(wait);
+        for (const vampire of this.ambushers) vampire.destroy();
+        this.ambushers = [];
+        return;
       case 'slam':
         if (!skipped) {
           this.playSound('slam');
@@ -371,6 +436,44 @@ export class GameScene extends Phaser.Scene {
       case 'wait':
         await wait(800);
     }
+  }
+
+  /** Vampires come out of the shadows from both sides. */
+  private async ambush(wait: (time: number) => Promise<void>): Promise<void> {
+    const { x, y } = this.heroine.feet;
+    this.heroine.showIdle();
+    const key = this.world.themed('vampire');
+    for (const [from, to] of [[-110, -34], [110, 34], [-140, -62], [140, 62]] as const) {
+      const vampire = this.add.sprite(x + from, y, key).setOrigin(0.5, 1).setFlipX(from > 0).setAlpha(0);
+      vampire.play(animationKey(key, 'walk'));
+      this.tweens.add({ targets: vampire, x: x + to, alpha: { value: 1, duration: 300 }, duration: AMBUSH_TIME });
+      this.ambushers.push(vampire);
+    }
+    await wait(AMBUSH_TIME);
+    for (const vampire of this.ambushers) vampire.play(animationKey(key, 'warning'));
+    await wait(400);
+  }
+
+  /** Garlic falls from above; the vampires flee as bats. */
+  private async rescue(wait: (time: number) => Promise<void>): Promise<void> {
+    const { x, y } = this.heroine.feet;
+    const key = this.world.themed('vampire');
+    const garlic = [-58, 34, -30, 62, 12, -12, 46].map((offset, index) => {
+      const clove = this.add.sprite(x + offset, y - 150, 'garlic').setDepth(3);
+      this.tweens.add({ targets: clove, y: y - 6, ease: 'Bounce.easeOut', angle: 360, delay: index * 90, duration: 700 });
+      return clove;
+    });
+    await wait(450);
+    this.playSound('bat');
+    this.view.shake(this, 150, 2);
+    for (const vampire of this.ambushers) {
+      const away = vampire.x < x ? -1 : 1;
+      vampire.play(animationKey(key, 'bat'));
+      this.tweens.add({ targets: vampire, x: vampire.x + away * 180, y: y - 130, alpha: { value: 0, ease: 'Quad.easeIn' }, duration: 1000 });
+    }
+    await wait(1200);
+    this.tweens.add({ targets: garlic, alpha: 0, duration: 400, onComplete: () => garlic.forEach((clove) => clove.destroy()) });
+    await wait(450);
   }
 
   /** A zapiekanka is handed over and disappears in four bites. */
@@ -545,9 +648,11 @@ export class GameScene extends Phaser.Scene {
     if (!settled) return;
     const bubble = this.bubble.visible ? undefined : this.world.takeBubble(x, y);
     if (bubble) {
+      this.taunter = null;
       this.bubbleAt = bubble.characterId === HEROINE_ID ? null : { x: bubble.x, y: bubble.y };
       this.bubble.say(bubble.lines[Math.floor(Math.random() * bubble.lines.length)]!);
     }
+    else if (!this.bubble.visible) this.hearTaunt(x, y);
     if (!this.heroine.body.blocked.down) return;
     if (trigger) {
       this.app.onScenes([trigger.sceneId]);
@@ -564,7 +669,24 @@ export class GameScene extends Phaser.Scene {
     if (ids.length > 0) this.app.onScenes([...new Set(ids)] as string[]);
   }
 
+  private hearTaunt(x: number, y: number): void {
+    const { taunts = [] } = this.level;
+    const vampire = this.tauntLeft === 0 && taunts.length > 0 ? this.world.vampireNear(x, y) : undefined;
+    if (!vampire) return;
+    this.tauntLeft = STORY.tauntEvery;
+    this.taunter = vampire;
+    this.bubbleAt = vampire;
+    this.bubble.say(taunts[Math.floor(Math.random() * taunts.length)]!);
+  }
+
   private updateBubble(delta: number): void {
+    this.tauntLeft = Math.max(0, this.tauntLeft - delta);
+    // A defeated vampire says no more.
+    if (this.taunter && !this.taunter.active) {
+      this.taunter = null;
+      this.bubbleAt = null;
+      this.bubble.clear();
+    }
     const { x, y } = this.bubbleAt ?? this.heroine.feet;
     const camera = this.view;
     const { zoom } = this.scale;

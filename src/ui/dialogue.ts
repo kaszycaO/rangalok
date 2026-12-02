@@ -9,6 +9,8 @@ export interface DialogueRequest {
   readOnly?: boolean;
   /** What she wears on her portrait. */
   outfit?: string;
+  /** Characters drawn in colour. */
+  colored?: ReadonlySet<string>;
   /** Plays what happens between lines, or only its result when skipped. */
   onStage?: (step: StageStep, skipped: boolean) => Promise<void>;
   onChoose?: (step: ChoiceStep, option: ChoiceOption) => void;
@@ -29,6 +31,7 @@ export class Dialogue {
   /** Something is happening on the stage: nothing can be pressed. */
   private staging = false;
   private request: DialogueRequest | null = null;
+  private colored = new Set<string>();
   private runner: StoryRunner | null = null;
   private other: string | null = null;
   private fullText = '';
@@ -74,9 +77,10 @@ export class Dialogue {
   play(request: DialogueRequest): void {
     this.request = request;
     this.runner = new StoryRunner(request.steps, request.choices, request.readOnly);
+    this.colored = new Set(request.colored);
     this.other = this.findOther(request.steps);
     // The heroine may look different than in the last conversation.
-    delete this.left.dataset['character'];
+    delete this.left.dataset['shown'];
     this.staging = false;
     this.openedAt = performance.now();
     this.note.hidden = true;
@@ -131,6 +135,7 @@ export class Dialogue {
     this.speaker.textContent = '';
     this.staging = true;
     await this.request?.onStage?.(step, false);
+    this.afterStage(step);
     this.staging = false;
     this.openedAt = performance.now();
     this.runner?.advance();
@@ -140,17 +145,26 @@ export class Dialogue {
   private async skipAhead(): Promise<void> {
     const skipped = this.runner?.skip() ?? [];
     this.staging = true;
-    for (const step of skipped) await this.request?.onStage?.(step, true);
+    for (const step of skipped) {
+      await this.request?.onStage?.(step, true);
+      this.afterStage(step);
+    }
     this.staging = false;
     this.render();
+  }
+
+  private afterStage({ stage, actor }: StageStep): void {
+    if (stage === 'bloom' && actor !== undefined) this.colored.add(actor);
   }
 
   private showPortrait(image: HTMLImageElement, characterId: string | null, speaking: boolean): void {
     image.hidden = characterId === null;
     if (characterId === null) return;
-    if (image.dataset['character'] !== characterId) {
-      image.dataset['character'] = characterId;
-      image.src = this.portrait(characterId, characterId === HEROINE_ID ? this.request?.outfit : undefined);
+    const look = characterId === HEROINE_ID ? this.request?.outfit : this.colored.has(characterId) ? 'color' : undefined;
+    const shown = `${characterId} ${look ?? ''}`;
+    if (image.dataset['shown'] !== shown) {
+      image.dataset['shown'] = shown;
+      image.src = this.portrait(characterId, look);
     }
     image.classList.toggle('speaking', speaking);
   }

@@ -100,6 +100,8 @@ for (let flap = 0; flap < 5; flap++) bat.hiss({ at: flap * 0.09, length: 0.07, s
 bat.tone({ length: 0.12, from: 1500, to: 2100, wave: 'sine', volume: 0.15 }).save('bat', 0.4);
 new Track(0.25).tone({ length: 0.22, from: 150, to: 420, wave: 'triangle', vibrato: 0.05 }).save('spawn', 0.4);
 new Track(0.5).hiss({ length: 0.3, volume: 1, smooth: 0.6, decay: 2 }).tone({ length: 0.4, from: 95, to: 45, wave: 'triangle', volume: 0.9, decay: 2 }).save('slam', 0.9);
+new Track(0.25).hiss({ length: 0.04, volume: 0.8, smooth: 0.1, decay: 2 }).hiss({ at: 0.09, length: 0.06, volume: 0.6, smooth: 0.3, decay: 2 }).save('shutter', 0.5);
+new Track(1.6).notes([hz(0), hz(4), hz(7), hz(11), hz(12), hz(16), hz(19), hz(24)], 0.12, { wave: 'sine', vibrato: 0.004 }).notes([hz(12), hz(16), hz(19), hz(24)], 0.2, { wave: 'thin', volume: 0.06 }).save('bloom', 0.65);
 const crunch = new Track(0.3);
 for (const at of [0, 0.05, 0.11]) crunch.hiss({ at, length: 0.06, smooth: 0.25, volume: 1 - at * 4, decay: 1.5 });
 crunch.save('crunch', 0.5);
@@ -202,4 +204,55 @@ function melody(track, beat, start, notes, options) {
     for (const offset of [-24, -17, -12]) track.tone({ at: bar * 4 * beat, length: 4.4 * beat, from: hz(root + offset), wave: 'triangle', volume: 0.12, attack: 0.5, decay: 0.6 });
   });
   track.save('music-krakow', 0.6, 1);
+}
+
+// The ghats: calm and wide, in Bhoopali (D E F# A B), a flute over bells and a soft drone.
+{
+  const beat = 60 / 88;
+  const bars = 16;
+  const track = new Track(bars * 4 * beat);
+  const one = [7, null, 9, null, 12, null, 9, 7, 4, null, 2, 4, 7, null, null, null];
+  const two = [4, null, 7, null, 9, 7, 4, 2, 0, null, 2, null, 4, null, null, null];
+  const three = [12, null, 14, 16, 14, null, 12, 9, 7, null, 9, 12, 9, null, 7, null];
+  const four = [9, 7, 4, null, 2, 4, 2, null, 0, null, -3, null, 0, null, null, null];
+  [one, two, one, four, three, two, three, four].forEach((phrase, index) => {
+    melody(track, beat, index * 8 * beat, phrase, { wave: 'sine', volume: 0.32, decay: 0.9, vibrato: 0.008, attack: 0.04 });
+  });
+  [0, 0, 9, 7, 0, 4, 9, 0, 5, 0, 9, 7, 5, 0, 7, 0].forEach((root, bar) => {
+    const at = bar * 4 * beat;
+    for (const offset of [-24, -12, -5]) track.tone({ at, length: 4.6 * beat, from: hz(offset === -24 ? root - 24 : offset), wave: 'triangle', volume: offset === -24 ? 0.22 : 0.07, attack: 0.3, decay: 0.7 });
+    [0, 7, 12, 7].forEach((offset, step) => track.tone({ at: at + (step + 0.5) * beat, length: 0.9, from: hz(root + offset), wave: 'sine', volume: 0.08, decay: 3 }));
+    track.tone({ at, length: 0.25, from: 110, to: 60, wave: 'sine', volume: 0.35, decay: 2 });
+    track.tone({ at: at + 2.5 * beat, length: 0.12, from: 330, to: 290, wave: 'sine', volume: 0.14, decay: 2 });
+    track.tone({ at: at + 3 * beat, length: 0.12, from: 330, to: 290, wave: 'sine', volume: 0.1, decay: 2 });
+  });
+  track.save('music-ghaty', 0.7, 1);
+}
+
+// Rang Mahal: a worn out filmi dance, in a minor key with a disco bass and a wailing synthesiser.
+{
+  const beat = 60 / 118;
+  const bars = 16;
+  const track = new Track(bars * 4 * beat);
+  const one = [0, null, 3, 5, 7, null, 8, 7, 5, 3, 5, null, 3, 2, 0, null];
+  const two = [7, null, 7, 8, 10, null, 12, 10, 8, 7, 8, 5, 7, null, null, null];
+  const three = [12, 15, 14, 12, 11, 12, 8, null, 7, 8, 7, 5, 3, null, 2, null];
+  const four = [3, 5, 3, 2, 0, 2, 0, -1, 0, null, 7, null, 0, null, null, null];
+  [one, two, one, four, three, two, three, four].forEach((phrase, index) => {
+    const start = index * 8 * beat;
+    melody(track, beat, start, phrase, { wave: 'saw', volume: 0.16, decay: 1.2, vibrato: 0.012 });
+    melody(track, beat, start, phrase.map((note) => (note === null ? null : note + 12)), { wave: 'sine', volume: 0.12, decay: 1.5, vibrato: 0.015 });
+  });
+  [0, 0, 8, 7, 0, 0, 5, 7, 8, 8, 3, 7, 5, 5, 7, 0].forEach((root, bar) => {
+    const at = bar * 4 * beat;
+    for (let eighth = 0; eighth < 8; eighth++) track.tone({ at: at + (eighth / 2) * beat, length: beat * 0.4, from: hz(root - 24 + (eighth % 2) * 12), wave: 'triangle', volume: 0.3 });
+    for (const offset of [0, 3, 7]) for (const eighth of [1, 3, 5, 7]) track.tone({ at: at + (eighth / 2) * beat, length: 0.12, from: hz(root + offset), wave: 'thin', volume: 0.05, decay: 2 });
+    for (let step = 0; step < 4; step++) {
+      const t = at + step * beat;
+      track.tone({ at: t, length: 0.18, from: 130, to: 50, wave: 'sine', volume: 0.5, decay: 2 });
+      if (step % 2) track.hiss({ at: t, length: 0.12, smooth: 0.3, volume: 0.45, decay: 2 });
+      track.hiss({ at: t + beat / 2, length: 0.04, smooth: 0.05, volume: 0.2, decay: 2 });
+    }
+  });
+  track.save('music-rangmahal', 0.72, 1);
 }

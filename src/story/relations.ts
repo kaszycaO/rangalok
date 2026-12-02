@@ -26,6 +26,14 @@ export function relationLabel(value: number): string {
   return value === 1 ? 'Życzliwa' : 'Bliska';
 }
 
+/** Good enough for a favour; favours never block anything. */
+export const likesHer = (story: Story, choices: Choices, characterId: string): boolean => relationValue(story, choices, characterId) >= 1;
+
+/** Characters seen in colour again. */
+export function coloredCharacters({ characters }: Story, seen: (sceneId: string) => boolean): Set<string> {
+  return new Set(Object.entries(characters).flatMap(([id, { regains }]) => (regains !== undefined && seen(regains) ? [id] : [])));
+}
+
 /** Relations in words; a character is known after the first seen scene with them. */
 export function relations(story: Story, choices: Choices, seen: readonly string[]): Relation[] {
   const met = new Set<string>();

@@ -1,12 +1,11 @@
 import Phaser from 'phaser';
 import { HEROINE, TILE, VAMPLING } from '../config/gameplay';
-import { animationKey } from '../core/assets';
 import type { Box } from '../core/box';
 import { between } from '../core/random';
 import { OBJECTS } from '../level/objects';
 import { isSolid } from '../level/terrain';
 import type { Area } from '../level/types';
-import { Enemy, type EnemyContext } from './Enemy';
+import { Enemy, type EnemyContext, type EnemyPlace } from './Enemy';
 
 /** Wanders at random, turning at walls and edges. */
 export class Vampling extends Enemy {
@@ -15,9 +14,9 @@ export class Vampling extends Enemy {
   private direction: -1 | 1;
   private turnLeft: number;
 
-  constructor(scene: Phaser.Scene, area: Area, x: number, y: number, levelId: string | null) {
-    super(scene, 'vampling', x, y, levelId);
-    this.area = area;
+  constructor(scene: Phaser.Scene, place: EnemyPlace, x: number, y: number, levelId: string | null) {
+    super(scene, place, 'vampling', x, y, levelId);
+    this.area = place.area;
     this.direction = Math.random() < 0.5 ? -1 : 1;
     this.turnLeft = between(Math.random, VAMPLING.turnEvery);
     scene.physics.add.existing(this);
@@ -27,7 +26,7 @@ export class Vampling extends Enemy {
     this.body.setGravityY(HEROINE.gravity);
     this.body.setMaxVelocityY(HEROINE.maxFallSpeed);
     this.body.setCollideWorldBounds(true);
-    this.play(animationKey('vampling', 'walk'));
+    this.animate('walk');
   }
 
   // The sprite follows the body only after the frame, so collisions read the body.

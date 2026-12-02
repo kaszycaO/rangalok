@@ -148,6 +148,9 @@ _Avoid_: Backdrop
 **Tekstura**:
 Wzór, którym maluje się Teren albo Tło; wspólny dla wszystkich Poziomów.
 
+**Okrzyk**:
+Dymek wampira, który zauważył Bohaterkę.
+
 ### Kolor
 
 **Barwy**:

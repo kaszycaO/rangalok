@@ -9,7 +9,7 @@ import { LevelError, loadChapters, loadLevel, loadTestLevel, TEST_LEVEL } from '
 import type { Chapter, Level } from './level/types';
 import type { GameScene } from './scenes/GameScene';
 import { scenePages } from './story/pages';
-import { relations } from './story/relations';
+import { coloredCharacters, likesHer, relations } from './story/relations';
 import type { Story, StoryScene } from './story/types';
 import type { Dialogue } from './ui/dialogue';
 import type { Hud } from './ui/hud';
@@ -99,6 +99,7 @@ export class App {
       steps: scenes.flatMap(({ steps }) => steps),
       ...outfitOf(scenes[0]),
       choices: data.choices,
+      colored: coloredCharacters(story, (id) => data.scenes.includes(id)),
       onStage: async (step, skipped) => {
         game.scene.resume('game');
         await scene.perform(step, skipped);
@@ -300,7 +301,8 @@ export class App {
           const completed = save.completed.includes(id);
           const button: ScreenButton = {
             label: `Poziom ${index + 1}`,
-            disabled: !completed && id !== save.levelId,
+            // The next one is open too when it was added to the game after the chapter had been finished.
+            disabled: !completed && id !== save.levelId && !save.completed.includes(levels[index - 1] ?? ''),
             onSelect: () => start(id),
           };
           if (completed) button.hint = 'Ukończony';
@@ -413,7 +415,8 @@ export class App {
         if (!scene || !chronicle.hasScene(id)) return { label: '???', disabled: true };
         const read = (): void => {
           screens.hide();
-          dialogue.play({ steps: scene.steps, ...outfitOf(scene), choices: chronicle.choicesOf(id), readOnly: true, onEnd: () => turn(index) });
+          const colored = coloredCharacters(story, (seen) => seen !== id && chronicle.hasScene(seen));
+          dialogue.play({ steps: scene.steps, ...outfitOf(scene), choices: chronicle.choicesOf(id), colored, readOnly: true, onEnd: () => turn(index) });
         };
         return { label: scene.title, onSelect: read };
       }),
@@ -478,7 +481,7 @@ export class App {
     screens.show({ id: 'loading', title: fromWhite ? '' : 'Wczytywanie', buttons: [], backdrop: fromWhite ? 'white' : 'menu' });
     const level = this.fromEditor ? loadTestLevel() : await loadLevel(data.levelId);
     this.level = level;
-    this.session = new Session(data);
+    this.session = new Session(data, (id) => likesHer(this.parts.story, data.choices, id));
     this.clearInput();
     this.parts.setHeroineColor(level.heroineColor ?? FULL_COLOR);
     this.setLook(level.prologue === true);

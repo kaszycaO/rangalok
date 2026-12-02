@@ -1,6 +1,6 @@
 import { FULL_COLOR } from '../core/colorMask.ts';
 import { HEROINE, TILE, VIEW } from '../config/gameplay.ts';
-import { isObjectType, OBJECTS } from './objects.ts';
+import { CONDITIONAL, isObjectType, OBJECTS } from './objects.ts';
 import { areaSize, EMPTY, holes, overlapsTerrain, SOLID, standsOnTerrain } from './terrain.ts';
 import { TEXTURE_LETTERS } from './textures.ts';
 import { LEVEL_FORMAT_VERSION, type Area, type Level, type LevelObject, type Point } from './types.ts';
@@ -25,6 +25,8 @@ const CHECKPOINT_TOLERANCE = 8;
 type Json = Record<string, unknown>;
 const isRecord = (value: unknown): value is Json =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+const isLines = (value: unknown): boolean =>
+  Array.isArray(value) && value.every((line) => typeof line === 'string' && line.length <= MAX_BUBBLE);
 const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
 /** Longest flat jump, in whole tiles. */
@@ -43,13 +45,15 @@ export function parseLevel(input: unknown): { level: Level | null; errors: strin
     errors.push(`formatVersion: oczekiwano ${LEVEL_FORMAT_VERSION}.`);
     return done();
   }
-  checkKeys(input, ['formatVersion', 'id', 'name', 'tutorials', 'heroineColor', 'theme', 'prologue', 'textures', 'main', 'hiddenRooms'], 'plansza', errors);
+  checkKeys(input, ['formatVersion', 'id', 'name', 'tutorials', 'heroineColor', 'theme', 'prologue', 'taunts', 'textures', 'main', 'hiddenRooms'], 'plansza', errors);
   const color = input['heroineColor'];
   if (color !== undefined && !(Number.isInteger(color) && (color as number) >= 0 && (color as number) <= FULL_COLOR)) {
     errors.push(`heroineColor: wymagana liczba całkowita 0–${FULL_COLOR}.`);
   }
   if (input['theme'] !== undefined && !(typeof input['theme'] === 'string' && LEVEL_ID.test(input['theme']))) errors.push('theme: wymagana nazwa motywu.');
   if (input['prologue'] !== undefined && typeof input['prologue'] !== 'boolean') errors.push('prologue: wymagane true albo false.');
+  const taunts = input['taunts'];
+  if (taunts !== undefined && !isLines(taunts)) errors.push(`taunts: wymagana lista kwestii do ${MAX_BUBBLE} znaków.`);
   if (input['tutorials'] !== undefined && typeof input['tutorials'] !== 'boolean') errors.push('tutorials: wymagane true albo false.');
   if (typeof input['id'] !== 'string' || !LEVEL_ID.test(input['id'])) {
     errors.push('id: tylko małe litery, cyfry i myślniki, np. "galeria-1".');
@@ -176,10 +180,10 @@ function checkObject(value: unknown, path: string, errors: string[]): void {
     keys.push('sceneId');
     if (typeof value['sceneId'] !== 'string') errors.push(`${path}.sceneId: wymagane id scenki.`);
   }
-  if (type === 'npc' || type === 'trigger' || type === 'bubble') {
-    keys.push('after', 'until');
-    for (const key of ['after', 'until']) {
-      if (value[key] !== undefined && (typeof value[key] !== 'string' || value[key] === '')) errors.push(`${path}.${key}: wymagane id scenki.`);
+  if (CONDITIONAL.includes(type)) {
+    keys.push('after', 'until', 'liked');
+    for (const key of ['after', 'until', 'liked']) {
+      if (value[key] !== undefined && (typeof value[key] !== 'string' || value[key] === '')) errors.push(`${path}.${key}: wymagane id.`);
     }
   }
   if (type === 'decor') {
@@ -189,7 +193,7 @@ function checkObject(value: unknown, path: string, errors: string[]): void {
   if (type === 'bubble') {
     keys.push('lines');
     const { lines } = value;
-    if (!Array.isArray(lines) || lines.some((line) => typeof line !== 'string' || line.length > MAX_BUBBLE)) {
+    if (!isLines(lines)) {
       errors.push(`${path}.lines: wymagana lista kwestii do ${MAX_BUBBLE} znaków.`);
     }
   }

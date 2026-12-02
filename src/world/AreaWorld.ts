@@ -4,15 +4,15 @@ import { animationKey, type TextureSpec } from '../core/assets';
 import type { Circle, Stain } from '../core/zones';
 import { boxAt, overlaps, type Box } from '../core/box';
 import type { ItemType, Session } from '../core/session';
-import type { Enemy, EnemyContext } from '../entities/Enemy';
+import type { Enemy, EnemyContext, EnemyPlace } from '../entities/Enemy';
 import type { Heroine } from '../entities/Heroine';
 import { Vampire } from '../entities/Vampire';
 import { Npc } from '../entities/Npc';
 import { VampireMother } from '../entities/VampireMother';
 import { Vampling } from '../entities/Vampling';
-import { decorSprite, OBJECTS } from '../level/objects';
+import { decorSprite, OBJECTS, RANGOLI } from '../level/objects';
 import { areaSize, isSolid, TERRAIN_FRAMES, terrainFrame } from '../level/terrain';
-import type { Area, BubbleObject, LevelObject, NpcObject, ObjectType, PortalObject, TriggerObject } from '../level/types';
+import type { Area, BubbleObject, DecorObject, LevelObject, NpcObject, ObjectType, PortalObject, SimpleObject, TriggerObject } from '../level/types';
 import { backdropFrame, textureAt } from '../level/textures';
 import type { Cameras } from './cameras';
 import { emitSound, pigmentBurst, PIGMENTS } from './effects';
@@ -25,11 +25,14 @@ export interface AreaLook {
   /** Texture ids of the level. */
   textures: readonly string[];
   specs: Record<string, TextureSpec>;
+  /** Characters who have regained colours. */
+  colored: ReadonlySet<string>;
 }
 
 interface Item {
   id: string;
   type: ItemType;
+  object: SimpleObject;
   box: Box;
   sprite: Phaser.GameObjects.Sprite;
 }
@@ -44,6 +47,9 @@ export class AreaWorld {
   private readonly map: Phaser.Tilemaps.Tilemap;
   private readonly cameras: Cameras;
   private readonly theme: string | undefined;
+  private readonly colored: ReadonlySet<string>;
+  private readonly place: EnemyPlace;
+  private readonly decors: { object: DecorObject; sprite: Phaser.GameObjects.Sprite }[] = [];
   private readonly terrain: Phaser.Tilemaps.TilemapLayer;
   private readonly obstacles: Phaser.Physics.Arcade.StaticGroup;
   private readonly colliders: Phaser.Physics.Arcade.Collider[] = [];
@@ -66,6 +72,8 @@ export class AreaWorld {
     this.session = session;
     this.cameras = cameras;
     this.theme = look.theme;
+    this.colored = look.colored;
+    this.place = { area, costume: (type) => this.themed(OBJECTS[type].sprite!) };
 
     const { width, height } = areaSize(area);
     // The floor stays open: falling below the world is how a hole kills.
@@ -80,16 +88,19 @@ export class AreaWorld {
 
     this.collideWithWorld(heroine);
     for (const object of area.objects) this.addObject(object);
-    this.updateNpcs(heroine.x);
+    this.updateStory(heroine.x);
   }
 
   step(context: EnemyContext): void {
     // Mothers append to the list while it is walked; newcomers start moving next frame.
     for (const enemy of [...this.enemies]) enemy.step(context);
-    this.updateNpcs(context.heroineX);
+    this.updateStory(context.heroineX);
   }
 
-  private updateNpcs(heroineX: number): void {
+  /** Shows what belongs to the story now. */
+  private updateStory(heroineX: number): void {
+    for (const { object, sprite } of this.decors) sprite.setVisible(this.session.allows(object));
+    for (const { object, sprite } of this.items) sprite.setVisible(this.session.allows(object));
     for (const npc of this.npcs) {
       npc.sprite.setVisible(npc.present && this.session.allows(npc.object));
       const { sceneId } = npc.object;
@@ -106,7 +117,7 @@ export class AreaWorld {
   }
 
   collectItems(heroine: Box): ItemType[] {
-    const taken = this.items.filter(({ box }) => overlaps(box, heroine));
+    const taken = this.items.filter(({ object, box }) => overlaps(box, heroine) && this.session.allows(object));
     for (const { id, type, sprite } of taken) {
       this.session.collect(id, type);
       sprite.destroy();
@@ -137,7 +148,22 @@ export class AreaWorld {
     return this.session.stainsIn(this.area.id);
   }
 
-  private addStain(x: number, y: number): void {
+  /** The rangoli nearest to a place. */
+  rangoliNear(x: number): Phaser.GameObjects.Sprite | undefined {
+    return this.decors
+      .filter(({ object, sprite }) => object.decorId === RANGOLI && sprite.visible)
+      .map(({ sprite }) => sprite)
+      .sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
+  }
+
+  /** Someone who has just noticed the heroine. */
+  vampireNear(x: number, y: number): Enemy | undefined {
+    return this.enemies.find(
+      (enemy) => enemy.enemyType !== 'vampireMother' && enemy.harmful && Math.abs(enemy.x - x) < STORY.tauntRange && Math.abs(enemy.y - y) < STORY.sightY,
+    );
+  }
+
+  addStain(x: number, y: number): void {
     const stain: Stain = { x, y, radius: 0, color: PIGMENTS[Math.floor(Math.random() * PIGMENTS.length)]! };
     this.session.addStain(this.area.id, stain);
     this.scene.tweens.add({ targets: stain, radius: COLOR.stain, duration: COLOR.growTime, ease: 'Back.easeOut' });
@@ -211,7 +237,7 @@ export class AreaWorld {
   }
 
   /** The look of a thing in this theme. */
-  private themed(key: string): string {
+  themed(key: string): string {
     const own = `${key}-${this.theme}`;
     return this.scene.textures.exists(own) ? own : key;
   }
@@ -221,7 +247,7 @@ export class AreaWorld {
     const near = (point: { x: number; y: number }): boolean =>
       Math.abs(point.x - x) < STORY.sightX && Math.abs(point.y - y) < STORY.sightY;
     return new Set<ObjectType>([
-      ...this.things.filter((thing) => near(thing) && !this.session.isCollected(thing.id)).map(({ type }) => type),
+      ...this.things.filter((thing) => near(thing) && this.session.allows(thing as SimpleObject) && !this.session.isCollected(thing.id)).map(({ type }) => type),
       ...this.enemies.filter(near).map(({ enemyType }) => enemyType),
     ]);
   }
@@ -293,7 +319,7 @@ export class AreaWorld {
     const { id, type, x, y } = object;
     const { sprite: plainKey, width, height } = OBJECTS[type];
     const key = plainKey === null ? null : this.themed(plainKey);
-    if (object.type === 'npc') this.npcs.push(new Npc(this.scene, object));
+    if (object.type === 'npc') this.npcs.push(new Npc(this.scene, object, this.colored.has(object.characterId)));
     else if (object.type === 'trigger') this.triggers.push(object);
     else if (object.type === 'bubble') this.bubbles.push(object);
     if (object.type === 'decor') {
@@ -302,14 +328,15 @@ export class AreaWorld {
       if (this.scene.anims.exists(alive)) decor.play(alive);
       this.cameras.sendBack(decor);
       this.sprites.push(decor);
+      this.decors.push({ object, sprite: decor });
       return;
     }
     if (key === null || type === 'npc' || this.session.isDefeated(id) || this.session.isCollected(id)) return;
 
-    if (type === 'vampling') return this.addEnemy(new Vampling(this.scene, this.area, x, y, id));
-    if (type === 'vampire') return this.addEnemy(new Vampire(this.scene, this.area, object));
+    if (type === 'vampling') return this.addEnemy(new Vampling(this.scene, this.place, x, y, id));
+    if (type === 'vampire') return this.addEnemy(new Vampire(this.scene, this.place, object));
     if (type === 'vampireMother') {
-      return this.addEnemy(new VampireMother(this.scene, this.area, object, (child) => this.addEnemy(child)));
+      return this.addEnemy(new VampireMother(this.scene, this.place, object, (child) => this.addEnemy(child)));
     }
 
     const sprite = this.scene.add.sprite(x, y, key).setOrigin(0.5, 1);
@@ -319,7 +346,7 @@ export class AreaWorld {
     const loop = animationKey(key, 'loop');
     if (this.scene.anims.exists(loop)) sprite.play(loop);
     const box = boxAt(x, y, width, height);
-    if (type === 'brush' || type === 'garlic' || type === 'onion') this.items.push({ id, type, box, sprite });
+    if (type === 'brush' || type === 'garlic' || type === 'onion') this.items.push({ id, type, object: object as SimpleObject, box, sprite });
     else if (type === 'turpentine') this.puddles.push(box);
     else if (type === 'portal') this.portals.push(object);
     else if (type === 'checkpoint') this.checkpoints.push({ object, box, sprite });

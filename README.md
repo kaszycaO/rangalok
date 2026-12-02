@@ -29,6 +29,8 @@ Tła są w `backgrounds`, od najdalszej warstwy. `parallax` 0 stoi, 1 porusza si
 
 Pole „Motyw” planszy (`theme`) wybiera tło `backgrounds.<motyw>` i `backgrounds.<motyw>-room` (pomieszczenia), muzykę `music.<motyw>` oraz grafiki z dopiskiem motywu, np. `terrain-bazar` albo `portal-krakow`. Czego motyw nie ma, to bierze wspólne. Ozdoby to grafiki `decor-<nazwa>`: wystarczy dodać wpis w manifeście, a pojawią się w edytorze.
 
+Wampiry też mogą mieć kostiumy motywu, np. `vampire-rangmahal` z tymi samymi animacjami.
+
 ### Tekstury
 
 `textures` w manifeście to tekstury do malowania w edytorze: `sheet`, `label`, `group` (grupa w edytorze). Arkusz ma 16 klatek 16×16, po jednej na każdy układ brzegów (góra 1, prawo 2, dół 4, lewo 8). `inset: true` mają okna i drzwi: ich brzegi rysują się także na tle innej tekstury. Każda plansza ma dostęp do wszystkich. Nie zmieniaj id tekstur użytych w planszach.
@@ -47,9 +49,9 @@ Pliki są w `public/levels/`, a kolejność w `chapters.json`. Adres `/garlic/?l
 
 ## Fabuła
 
-Teksty są w `public/story/chapter-1.json`: `characters` (postacie), `tutorials` (co tłumaczy Dadi), `scenes` (scenki), `chapters` (podział Scenek w Kronice na rozdziały i działy). Krok scenki to kwestia (`speaker`, `text`, opcjonalnie `style: "thought"`), opis (`narration`) albo wybór (`choice`, `character`, 2–3 `options` z `sentiment` -1, 0 lub 1). Krok może też być akcją (`stage`): `vanish`, `approach` i `leave` z polem `actor` (postać znika, doskakuje, odchodzi), `enter` z polem `portal` (Lomdi wychodzi z Portalu), `eat` z polem `actor` (Lomdi zjada zapiekankę od tej postaci), `slam`, `bite`, `drain`, `white`, `wait`. Pole `outfit` scenki zmienia portret Lomdi, a `ends` kończy po niej planszę. Kwestia ma do 100 znaków, Odpowiedź do 65. Nie zmieniaj id wyborów i Odpowiedzi: pamięta je Zapis. Ściąga: [docs/story/Wybory-Rozdzial-I.md](docs/story/Wybory-Rozdzial-I.md).
+Teksty są w `public/story/chapter-1.json`: `characters` (postacie), `tutorials` (co tłumaczy Dadi), `scenes` (scenki), `chapters` (podział Scenek w Kronice na rozdziały i działy). Krok scenki to kwestia (`speaker`, `text`, opcjonalnie `style: "thought"`), opis (`narration`) albo wybór (`choice`, `character`, 2–3 `options` z `sentiment` -1, 0 lub 1). Krok może też być akcją (`stage`): `vanish`, `approach` i `leave` z polem `actor` (postać znika, doskakuje, odchodzi), `enter` z polem `portal` (Lomdi wychodzi z Portalu), `eat` z polem `actor` (Lomdi zjada zapiekankę od tej postaci), `draw` i `bloom` (postać rysuje najbliższą Ozdobę `rangoli`, a potem odzyskuje z nią kolor), `flash`, `retreat`, `ambush` i `rescue` (wampiry otaczają Lomdi, potem spada czosnek), `slam`, `bite`, `drain`, `white`, `wait`. Pole `outfit` scenki zmienia portret Lomdi, a `ends` kończy po niej planszę. Kwestia ma do 100 znaków, Odpowiedź do 65. Pole `regains` postaci to scenka, po której ma ona kolory: sprite `npc-<id>-color` i portret `portrait-<id>-color`. Nie zmieniaj id wyborów i Odpowiedzi: pamięta je Zapis. Ściąga: [docs/story/Wybory-Rozdzial-I.md](docs/story/Wybory-Rozdzial-I.md).
 
-W planszy służą do tego obiekty Postać, Scenka (rusza raz, gdy Bohaterka przekroczy jej kolumnę) i Dymek, a pole „Dadi tłumaczy nowości” włącza objaśnienia. Postać, Scenka i Dymek mogą mieć warunki „Dopiero po scence” (`after`) i „Znika po scence” (`until`). Scenka działa też wtedy, gdy Bohaterka przeskoczy jej kolumnę. Portrety są w `public/assets/portraits/` (64×64, twarzą w prawo), figurki w `sprites/npc-*.png`.
+W planszy służą do tego obiekty Postać, Scenka (rusza raz, gdy Bohaterka przekroczy jej kolumnę) i Dymek, a pole „Dadi tłumaczy nowości” włącza objaśnienia. Postać, Scenka, Dymek, Ozdoba i przedmioty mogą mieć warunki „Dopiero po scence” (`after`), „Znika po scence” (`until`) i „Tylko gdy lubi Lomdi” (`liked`, Relacja co najmniej Życzliwa). „Okrzyki wampirów” (`taunts`) padają, gdy wampir zauważy Lomdi. Scenka działa też wtedy, gdy Bohaterka przeskoczy jej kolumnę. Portrety są w `public/assets/portraits/` (64×64, twarzą w prawo), figurki w `sprites/npc-*.png`.
 
 ## Edytor
 

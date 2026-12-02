@@ -305,6 +305,8 @@ for (let index = 0; index < PORTAL_FRAMES; index++) {
 }
 portalSheet.save('assets/sprites/portal.png');
 
+terrainSheet('ghaty', { base: '#c9a37e', joint: '#a07a5c', light: '#dfc09c', dark: '#b08a68', edge: OUTLINE, top: '#e6cfae', topLight: '#f6e6cc', topDark: '#b08f6e', drop: ['#ff9e12', '#e6cfae', '#ff9e12', '#e2246f'] });
+terrainSheet('rangmahal', { base: '#5a3a5c', joint: '#43294a', light: '#6e4a70', dark: '#4a3050', edge: OUTLINE, top: '#a8703c', topLight: '#d09a5c', topDark: '#7a4c26', drop: ['#ffc233', '#8a5a30', '#8a5a30', '#8a5a30'] });
 function save(name, width, height, draw) {
   const bitmap = new Bitmap(width, height);
   draw(bitmap);
@@ -335,6 +337,8 @@ function saveSheet(name, width, height, frameLists) {
   });
   sheet.save(`assets/sprites/${name}.png`);
 }
+/** Draws a sheet again in other colours. */
+const recolor = (list, colors) => list.map(([color, ...boxes]) => [colors[color] ?? color, ...boxes]);
 /** Moves boxes down, for a one-pixel breathing motion. */
 const shift = (list, dy) => list.map(([color, ...boxes]) => [color, ...boxes.map((value, i) => (i % 4 === 1 ? value + dy : value))]);
 
@@ -357,6 +361,18 @@ saveSheet('vampire', 32, 32, [
   bat(10),
   bat(17),
   ...[[10, 18, 6], [13, 18, 7]].map(([left, right, height]) => vampire.map((part, index) => (index === 2 ? ['#1d1730', left, 24, 3, 13 - height, right, 24, 3, height] : part))),
+]);
+// Extras of the film studio: sequins, a plume and a turban.
+const extraVampling = [...recolor(vampling, { '#f08a1d': '#e2246f', '#ffe08a': '#ffd54a', '#6b1436': '#19838a' }), ['#ffd54a', 10, 9, 12, 3], ['#e2246f', 15, 6, 3, 4], ['#fff1d6', 12, 23, 1, 1, 18, 24, 1, 1, 13, 26, 1, 1]];
+saveSheet('vampling-rangmahal', 32, 32, [extraVampling, shift(extraVampling, -1)]);
+const extra = [...recolor(vampire, { '#4a0f3a': '#c9962a', '#1f5f9e': '#e2246f', '#c2173f': '#c2173f', '#150d22': '#c2203c' }), ['#ffd54a', 15, 2, 2, 2], ['#fff1d6', 15, 0, 2, 2], ['#ffe08a', 9, 15, 1, 1, 22, 19, 1, 1, 9, 22, 1, 1, 22, 25, 1, 1]];
+saveSheet('vampire-rangmahal', 32, 32, [
+  extra,
+  [...extra.slice(0, 1), ...shift(extra.slice(1, 2), 1), ...extra.slice(2)],
+  recolor(extra, { '#e2246f': '#fff1a0', '#b3a6d6': '#ff8fd0' }),
+  bat(10),
+  bat(17),
+  ...[[10, 18, 6], [13, 18, 7]].map(([left, right, height]) => extra.map((part, index) => (index === 2 ? ['#1d1730', left, 24, 3, 13 - height, right, 24, 3, height] : part))),
 ]);
 const mother = (dy) => [
   ['#a3123f', 12, 24, 24, 10, 7, 31, 34, 16],
@@ -443,6 +459,10 @@ const CHARACTERS = {
   lomdi: { skin: '#d9ab83', dark: '#b98660', hair: '#2a1420', top: '#2a66b8', trim: '#ffc233', sash: '#c2203c', hem: '#e8394f', nails: '#e0122f', eye: '#4a2413', brow: '#1d0e14', hat: 'beret', hairStyle: 'long', ribbon: '#ff9e12', hatColor: '#0f9d9a', hatDark: '#0a6f70', bindiColor: '#d3122f', glasses: true, bindi: true, mouth: '#b8283f' },
   dadi: { skin: '#a8714a', dark: '#85532f', hair: '#e6e0e0', top: '#8a3fa0', trim: '#ffb31a', sash: '#f08a1d', eye: '#2a1420', brow: '#cfc6c6', hairStyle: 'bun', old: true, bindi: true, earring: true, mouth: '#7a2d2d' },
   chotu: { skin: '#b9b4b4', dark: '#948f8f', hair: '#4a4648', top: '#a39e9e', trim: '#c9c4c4', eye: '#2a2628', brow: '#4a4648', hairStyle: 'short', child: true, mouth: '#6b6567' },
+  'chotu-color': { skin: '#a86c42', dark: '#85512e', hair: '#1d1216', top: '#ff8a1a', trim: '#ffe08a', eye: '#2a1420', brow: '#1d1216', hairStyle: 'short', child: true, mouth: '#a8323c' },
+  'resident-1': { figureOnly: true, skin: '#aaa5a6', dark: '#8a8586', hair: '#d0cccd', top: '#8e898c', trim: '#b5b0b2', sash: '#777276', eye: '#3a3638', brow: '#b5b0b2', hairStyle: 'bun', mouth: '#6b6567' },
+  'resident-2': { figureOnly: true, skin: '#9c9798', dark: '#7d7879', hair: '#4a4648', top: '#b5b0b2', trim: '#8e898c', eye: '#3a3638', brow: '#4a4648', hairStyle: 'short', moustache: '#4a4648', mouth: '#6b6567' },
+  'resident-3': { figureOnly: true, skin: '#b5b0b1', dark: '#948f90', hair: '#39363a', top: '#6f6b70', trim: '#9c9798', scarf: '#c9c4c6', eye: '#3a3638', brow: '#39363a', hairStyle: 'long', mouth: '#6b6567' },
   director: { skin: '#b3adad', dark: '#8f8989', hair: '#6b6567', top: '#57525a', trim: '#8f8989', eye: '#2a2628', brow: '#57525a', hairStyle: 'short', moustache: '#57525a', hat: 'cap', old: true, mouth: '#6b6567', scarf: '#a39e9e' },
   wolodia: { skin: '#e6d3cf', dark: '#c4aba8', hair: '#c9a45a', top: '#39446b', trim: '#8fa0d0', eye: '#4d79b8', brow: '#9a7a3c', hairStyle: 'slick', camera: true, scarf: '#d9dbe6', mouth: '#a84a55' },
   vladimir: { skin: '#cfc3d9', dark: '#a597b5', hair: '#c9a45a', top: '#1d1730', trim: '#c2173f', eye: '#e0122f', brow: '#5d4522', hairStyle: 'slick', collar: '#c2173f', fangs: true, mouth: '#7a1030' },
@@ -848,6 +868,112 @@ for (const x of [12, 140]) {
 }
 cellar.save('assets/backgrounds/bazar-room.png');
 
+// ---- The ghats: a wide river at sunrise, temples and steps. ----
+
+const dawn = new Bitmap(64, 270);
+['#8fb8e0', '#c7c4e0', '#f6c8b8', '#ffdf9e'].forEach((color, band, bands) => {
+  dawn.rect(color, 0, band * 50, 64, 270);
+  if (band > 0) for (let x = 0; x < 64; x += 2) {
+    dawn.rect(bands[band - 1], x, band * 50, 1, 1);
+    dawn.rect(color, x + 1, band * 50 - 1, 1, 1);
+  }
+});
+dawn.save('assets/backgrounds/ghaty-sky.png');
+
+const river = new Bitmap(384, 130);
+river.rect('#b0a8c8', 0, 20, 384, 14);
+for (let x = 0; x < 384; x += 24) river.rect('#a098bc', x, 14 + ((x * 7) % 9), 18, 20);
+river.rect('#5fa8b8', 0, 34, 384, 96);
+for (let y = 38; y < 130; y += 7) for (let x = (y * 13) % 40; x < 384; x += 40) river.rect(y % 2 ? '#86c8cc' : '#ffdf9e', x, y, 14, 1);
+for (const x of [60, 240]) {
+  river.rect('#7a4a38', x, 58, 44, 5);
+  river.rect('#7a4a38', x - 4, 55, 8, 4);
+  river.rect('#7a4a38', x + 40, 55, 8, 4);
+  river.rect('#5d342a', x + 20, 34, 2, 24);
+}
+raise(river, 40, '#5fa8b8').save('assets/backgrounds/ghaty-river.png');
+
+const ghats = new Bitmap(512, 175);
+for (let step = 0; step < 6; step++) ghats.rect(step % 2 ? '#c08a72' : '#cc9880', 0, 115 + step * 10, 512, 60);
+[[20, 90, 79, '#d9a084'], [150, 60, 93, '#c98c78'], [250, 110, 71, '#dba688'], [400, 80, 87, '#c98c78']].forEach(([x, w, top, color]) => {
+  ghats.rect(color, x, top, w, 46);
+  ghats.rect('#f0c8a0', x - 3, top, w + 6, 4);
+  for (let wx = x + 8; wx + 14 <= x + w; wx += 22) arch(ghats, '#8f5a60', wx + 7, top + 12, 12, top + 46);
+});
+dome(ghats, '#e0a070', 65, 79, 18);
+dome(ghats, '#d08868', 305, 71, 20);
+for (const x of [130, 230, 385, 490]) {
+  ghats.rect('#7a4a38', x, 85, 2, 60);
+  for (let row = 0; row < 8; row++) ghats.rect(row % 2 ? '#e2246f' : '#ff9e12', x - 14 + row, 79 + (7 - row) - 4, 30 - row * 2, 1);
+  ghats.rect('#ff9e12', x - 16, 83, 34, 3);
+}
+raise(ghats, 60, '#b07a68').save('assets/backgrounds/ghaty-steps.png');
+
+const ghatRoom = new Bitmap(256, 270);
+ghatRoom.rect('#3a4a5c', 0, 0, 256, 270);
+for (let y = 0; y < 270; y += 18) for (let x = (y / 18) % 2 ? 16 : 0; x < 256; x += 32) ghatRoom.rect('#465870', x, y, 30, 16);
+for (const x of [40, 168]) {
+  arch(ghatRoom, '#26344a', x + 22, 90, 44, 200);
+  ghatRoom.rect('#c9772e', x + 14, 190, 16, 6);
+  ghatRoom.rect('#ffe08a', x + 20, 182, 4, 8);
+}
+ghatRoom.rect('#2f6a78', 0, 214, 256, 56);
+for (let x = 0; x < 256; x += 32) ghatRoom.rect('#5fa8b8', x + 6, 220 + (x % 3) * 8, 14, 1);
+ghatRoom.save('assets/backgrounds/ghaty-room.png');
+
+// ---- Rang Mahal: a deserted film studio with painted sets. ----
+
+const studioSky = new Bitmap(64, 270);
+['#2a1a44', '#3a2358', '#54306a', '#6e3f74'].forEach((color, band) => studioSky.rect(color, 0, band * 60, 64, 270));
+for (const [x, y] of [[8, 20], [40, 44], [22, 90], [54, 120], [12, 150]]) studioSky.rect('#e8c8f0', x, y, 1, 1);
+studioSky.save('assets/backgrounds/rangmahal-sky.png');
+
+const studio = new Bitmap(384, 180);
+[[0, 120, 60], [130, 100, 84], [240, 130, 48]].forEach(([x, w, top]) => {
+  studio.rect('#452a58', x, top, w, 180 - top);
+  for (let i = 0; i < w; i += 1) studio.rect('#452a58', x + i, top - Math.round(Math.sin((i / w) * Math.PI) * 16), 1, 20);
+  for (let wx = x + 14; wx + 12 < x + w; wx += 26) studio.rect((wx * 7) % 3 ? '#38204a' : '#8a5a70', wx, top + 18, 12, 16);
+});
+studio.rect('#d9a03a', 262, 70, 86, 22);
+studio.rect('#38204a', 264, 72, 82, 18);
+for (let x = 268; x < 344; x += 8) studio.rect((x / 4) % 4 ? '#ffc233' : '#7a5a3a', x, 66, 3, 3);
+for (let i = 0; i < 9; i++) studio.rect('#e2246f', 270 + i * 8, 77, 5, 8);
+raise(studio, 50, '#452a58').save('assets/backgrounds/rangmahal-halls.png');
+
+const sets = new Bitmap(512, 140);
+sets.rect('#3a2048', 0, 90, 512, 50);
+// Painted flats held up by struts, and spotlights between them.
+[[10, '#8a5a8a', '#e0a0b0'], [186, '#3a7a86', '#8accc8'], [350, '#a8604a', '#f0b070']].forEach(([x, color, light]) => {
+  sets.rect('#5d3a2a', x - 4, 30, 4, 80);
+  sets.rect('#5d3a2a', x + 120, 30, 4, 80);
+  sets.rect(color, x, 24, 120, 86);
+  sets.rect(light, x + 6, 30, 108, 30);
+  dome(sets, color, x + 34, 62, 14);
+  dome(sets, color, x + 86, 62, 18);
+  sets.rect(color, x + 6, 60, 108, 46);
+  for (let wx = x + 14; wx < x + 104; wx += 22) arch(sets, light, wx + 6, 72, 10, 104);
+});
+for (const x of [148, 322, 488]) {
+  sets.rect('#1f1428', x, 40, 3, 70);
+  sets.rect('#1f1428', x - 8, 30, 18, 12);
+  sets.rect('#ffe9a8', x - 10, 33, 3, 7);
+}
+raise(sets, 60, '#2f1a3c').save('assets/backgrounds/rangmahal-sets.png');
+
+const wardrobe = new Bitmap(256, 270);
+wardrobe.rect('#4a1f3a', 0, 0, 256, 270);
+for (let x = 0; x < 256; x += 16) wardrobe.rect('#54263f', x, 0, 8, 270);
+for (const y of [120]) {
+  wardrobe.rect('#c9962a', 0, y, 256, 3);
+  for (let x = 6, i = 0; x < 250; x += 20, i++) {
+    const color = ['#e2246f', '#ffb31a', '#19a39a', '#6b3aa0', '#ff7a3d'][i % 5];
+    wardrobe.rect('#c9962a', x + 6, y + 3, 1, 4);
+    for (let row = 0; row < 46; row++) wardrobe.rect(color, x + 4 - Math.floor(row / 10), y + 7 + row, 6 + Math.floor(row / 10) * 2, 1);
+    wardrobe.rect('#ffe08a', x + 2, y + 48, 11, 1);
+  }
+}
+wardrobe.save('assets/backgrounds/rangmahal-room.png');
+
 // ---- Textures for painting terrain and backdrops: sixteen tiles each, like the terrain. ----
 
 function texture(id, draw) {
@@ -975,6 +1101,16 @@ texture('window-lit', pane('#ffd469', '#fff1b0', '#8a5228', '#5a3018'));
 texture('window-grey', pane('#59565e', '#75727a', '#a8a5aa', '#45424a'));
 texture('door', gate('#8a5228', '#a86c3c', '#4d2a14'));
 texture('door-grey', gate('#68656b', '#7f7c82', '#45424a'));
+texture('water', (tile, { top }) => {
+  tile.rect('#3f8ea0', 0, 0, 16, 16);
+  for (const [x, y, w] of [[1, 4, 6], [10, 7, 5], [4, 11, 7], [12, 14, 4], [0, 14, 2]]) tile.rect('#63b0ba', x, y, w, 1);
+  if (top) {
+    tile.rect('#bfe6e2', 0, 1, 16, 1);
+    tile.rect('#86c8cc', 0, 2, 16, 2);
+    for (const x of [2, 10]) tile.rect('#bfe6e2', x, 0, 4, 1);
+    for (const x of [0, 6, 14]) tile.rect('#86c8cc', x, 1, 2, 1);
+  }
+});
 texture('opening', opening('#2d1526', '#8a5a68'));
 
 // ---- Decors: they stand on their bottom edge. ----
@@ -991,6 +1127,46 @@ decor('spices', 48, 24, [['#8a5228', 1, 14, 14, 9, 17, 14, 14, 9, 33, 14, 14, 9]
 decor('pots', 32, 24, [['#c9772e', 2, 10, 12, 12, 5, 6, 6, 4], ['#19838a', 17, 13, 12, 9, 20, 10, 6, 3], ['#8f4a1c', 4, 14, 8, 1, 19, 17, 8, 1], ['#ffc233', 4, 5, 8, 1]]);
 decor('charpai', 48, 24, [['#7a4420', 2, 8, 3, 15, 43, 8, 3, 15, 2, 14, 44, 3], ['#e2246f', 4, 10, 40, 4], ['#ffc233', 8, 10, 3, 4, 18, 10, 3, 4, 28, 10, 3, 4, 38, 10, 3, 4], ['#fff1d6', 4, 7, 10, 3]]);
 decor('lantern', 16, 32, [['#5d2a2a', 7, 0, 2, 8], ['#ffc233', 4, 8, 8, 3, 5, 24, 6, 2], ['#ff7a3d', 3, 11, 10, 13], ['#ffe08a', 6, 14, 4, 7], ['#e2246f', 7, 26, 2, 5]]);
+decor('boat', 64, 32, [['#7a4a2e', 4, 18, 56, 9, 8, 26, 48, 5, 0, 13, 8, 7, 56, 13, 8, 7], ['#a8703c', 6, 18, 52, 3], ['#e2246f', 14, 23, 6, 3, 30, 23, 6, 3, 46, 23, 6, 3], ['#5d342a', 30, 2, 3, 17], ['#ff9e12', 20, 2, 22, 5], ['#ffe08a', 22, 2, 18, 1]]);
+decor('parasol', 48, 64, [['#7a4a2e', 23, 14, 3, 49], ['#ff9e12', 4, 12, 40, 5, 10, 7, 28, 5, 17, 3, 14, 4], ['#e2246f', 12, 12, 8, 5, 28, 12, 8, 5, 18, 7, 12, 5], ['#fff1d6', 4, 17, 4, 2, 12, 17, 4, 2, 20, 17, 4, 2, 28, 17, 4, 2, 36, 17, 4, 2]]);
+decor('marigolds', 32, 16, [['#7a4a2e', 4, 10, 24, 5], ['#ff9e12', 3, 6, 6, 5, 11, 4, 6, 6, 19, 6, 6, 5, 24, 8, 5, 3], ['#ffc233', 5, 7, 2, 2, 13, 5, 2, 2, 21, 7, 2, 2], ['#4d9a3a', 9, 8, 2, 2, 17, 8, 2, 2]]);
+decor('chhatri', 64, 64, [['#e0b48c', 8, 26, 6, 36, 50, 26, 6, 36, 29, 28, 5, 34], ['#cc9878', 4, 60, 56, 3, 6, 24, 52, 4], ['#e8c49c', 12, 18, 40, 6, 17, 12, 30, 6, 23, 7, 18, 5, 30, 2, 4, 5], ['#ff9e12', 14, 22, 36, 2]]);
+decor('diyas', 32, 16, [['#c9772e', 2, 11, 7, 4, 13, 11, 7, 4, 23, 11, 7, 4], ['#ff7a1a', 4, 6, 3, 5, 15, 6, 3, 5, 25, 6, 3, 5], ['#ffe08a', 5, 8, 1, 3, 16, 8, 1, 3, 26, 8, 1, 3]]);
+decor('spotlight', 32, 64, [['#2a2030', 15, 18, 3, 40, 8, 58, 17, 3, 10, 55, 3, 5, 20, 55, 3, 5], ['#3a3042', 7, 4, 18, 14], ['#ffe9a8', 3, 6, 5, 10], ['#57485c', 10, 6, 12, 3]]);
+decor('film-camera', 32, 48, [['#2a2030', 15, 24, 3, 20, 8, 30, 3, 17, 22, 30, 3, 17, 10, 26, 4, 5, 19, 26, 4, 5], ['#3a3042', 7, 12, 18, 13], ['#57485c', 9, 2, 9, 9, 19, 4, 8, 8], ['#8fd8ff', 2, 15, 5, 7], ['#e2246f', 20, 15, 2, 2]]);
+decor('director-chair', 32, 32, [['#7a4a2e', 6, 18, 3, 13, 23, 18, 3, 13, 8, 24, 16, 2, 6, 4, 2, 16, 24, 4, 2, 16], ['#57525a', 7, 17, 18, 4, 6, 4, 20, 7], ['#c9c4c4', 10, 6, 12, 2]]);
+decor('poster', 32, 48, [['#c9962a', 1, 1, 30, 46], ['#e2246f', 3, 3, 26, 42], ['#ffb31a', 5, 5, 22, 18], ['#19838a', 8, 12, 7, 16], ['#6b3aa0', 17, 14, 7, 14], ['#d9ab83', 9, 8, 5, 5, 18, 10, 5, 5], ['#fff1d6', 5, 32, 22, 5, 8, 39, 16, 2]]);
+decor('scaffold', 64, 64, [['#8a5a30', 4, 2, 3, 61, 57, 2, 3, 61, 2, 2, 60, 3, 2, 32, 60, 3], ['#6d4424', ...Array.from({ length: 12 }, (_, i) => [8 + i * 4, 6 + i * 2, 4, 2]).flat(), ...Array.from({ length: 12 }, (_, i) => [8 + i * 4, 60 - i * 2, 4, 2]).flat()]]);
+decor('clapper', 32, 24, [['#1f1a24', 3, 9, 26, 14], ['#fff1d6', 3, 4, 26, 4, 6, 12, 14, 1, 6, 16, 18, 1], ['#1f1a24', 7, 4, 4, 4, 15, 4, 4, 4, 23, 4, 4, 4]]);
+decor('curtain', 32, 64, [['#8f1433', 2, 4, 28, 59], ['#c2203c', 4, 4, 5, 57, 13, 4, 5, 57, 22, 4, 5, 57], ['#ffc233', 0, 0, 32, 5, 2, 59, 28, 2]]);
+// A rangoli seen from the side, drawn step by step: empty, a dot, petals of chalk, then colours.
+const rangoliSheet = (name, stages) => {
+  const sheet = new Bitmap(48 * stages.length, 32);
+  stages.forEach((stage, index) => {
+    const frame = new Bitmap(48, 32);
+    const around = (count, rx, ry, draw) => {
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count) * Math.PI * 2 + Math.PI / 2;
+        draw(Math.round(24 + Math.cos(angle) * rx), Math.round(20 + Math.sin(angle) * ry), i);
+      }
+    };
+    const colored = stage >= 4;
+    if (stage >= 6) ellipse(frame, '#6b3aa0', 24, 20, 22, 10);
+    if (stage >= 5) around(16, 20, 9, (x, y, i) => ellipse(frame, i % 2 ? '#19a39a' : '#ffc233', x, y, 2, 1));
+    else around(28, 20, 9, (x, y) => frame.rect('#fffaf2', x, y, 2, 1));
+    if (stage >= 2) around(8, 11, 5, (x, y, i) => {
+      if (stage === 2 && i > 3) return;
+      ellipse(frame, colored ? '#8f1433' : '#8f888b', x, y, 5, 3);
+      ellipse(frame, colored ? (stage > 4 && i % 2 ? '#e2246f' : '#ff9e12') : '#d8d1d3', x, y, 4, 2);
+    });
+    if (stage >= 1) ellipse(frame, colored ? '#ffe08a' : '#f3eef0', 24, 20, stage === 1 ? 2 : 4, stage === 1 ? 1 : 2);
+    sheet.paste(frame, index * 48, 0);
+  });
+  sheet.save(`assets/sprites/decor-${name}.png`);
+};
+rangoliSheet('rangoli', [0, 1, 2, 3, 4, 5, 6]);
+rangoliSheet('rangoli-done', [6]);
+decor('bechehra-point', 32, 32, [['#4a2b20', 10, 28, 4, 3, 15, 28, 4, 3], ['#2b2632', 7, 2, 14, 14], ['#3a3542', 8, 15, 12, 14, 6, 17, 16, 5, 20, 17, 9, 3], ['#57505f', 13, 16, 2, 12], ['#8d8494', 10, 6, 10, 9, 28, 17, 3, 3], ['#6f6678', 11, 8, 8, 6]]);
 decor('kiosk', 64, 64, [['#8d6a3a', 4, 20, 56, 43], ['#5a4426', 8, 46, 48, 3], ['#3a2d22', 10, 24, 44, 20], ['#ffb31a', 2, 8, 60, 12], ['#c2203c', 2, 8, 8, 12, 18, 8, 8, 12, 34, 8, 8, 12, 50, 8, 8, 12], ['#fff1d6', 14, 50, 36, 10], ['#d9922e', 16, 53, 32, 4], ['#fff8e6', 18, 53, 4, 2, 28, 53, 5, 2, 40, 53, 4, 2]]);
 decor('lamp', 16, 64, [['#4a474d', 7, 10, 2, 53, 4, 60, 8, 3], ['#59565e', 4, 2, 8, 9], ['#c9c6ca', 6, 4, 4, 5]]);
 decor('bench', 32, 16, [['#59565e', 3, 6, 3, 9, 26, 6, 3, 9], ['#6d6a71', 1, 6, 30, 3, 1, 1, 30, 2]]);

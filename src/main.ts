@@ -106,7 +106,7 @@ async function onAssetsReady(): Promise<void> {
     playMusic: (theme) => audio.playMusic(theme),
     screens: new Screens(element('screen')),
     hud,
-    dialogue: new Dialogue(element('dialogue'), story, (id, outfit) => icon(portraitSprite(outfit === undefined ? id : `${id}-${outfit}`))),
+    dialogue: new Dialogue(element('dialogue'), story, (id, look) => icon(portraitSprite(look === undefined ? id : `${id}-${look}`))),
     chronicle: new Chronicle(storage),
     story,
     setHeroineColor: (step) => bootScene.setHeroineColor(step),

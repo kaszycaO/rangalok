@@ -60,13 +60,13 @@ const dialogue = (page: Page) => page.locator('#dialogue');
 const tap = (page: Page) => page.touchscreen.tap(page.viewportSize()!.width / 2, 100);
 
 /** Taps until the given text is on the screen. */
-async function tapTo(page: Page, text: string): Promise<void> {
+async function tapTo(page: Page, text: string, timeout = 10_000): Promise<void> {
   await expect(async () => {
     const shown = (await dialogue(page).textContent()) ?? '';
     if (shown.includes(text)) return;
     await tap(page);
     throw new Error(`Still showing ${shown}`);
-  }).toPass({ timeout: 10_000, intervals: [700] });
+  }).toPass({ timeout, intervals: [700] });
 }
 
 async function finish(page: Page): Promise<void> {
@@ -181,4 +181,56 @@ test('the chronicle pages keep their buttons on the screen', async ({ page }) =>
   }
   await choose(page, 'Wróć');
   await expect(screen.getByRole('button', { name: 'Relacje' })).toBeVisible();
+});
+
+test('a kind answer brings garlic and a rangoli drawn in a scene brings colours', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', ({ message }) => errors.push(message));
+  await page.route('**/story/chapter-1.json', (route) => {
+    const steps = [
+      line('Rysuj.', 'chotu'),
+      { choice: 'c9', character: 'chotu', options: [{ id: 'a', text: 'Ładnie!', sentiment: 1, reply: [] }, { id: 'b', text: 'Brzydko.', sentiment: -1, reply: [] }] },
+      { stage: 'draw', actor: 'chotu' },
+      { stage: 'draw', actor: 'chotu' },
+      { stage: 'bloom', actor: 'chotu' },
+      { stage: 'ambush' },
+      { stage: 'rescue' },
+      line('Mam kolor!', 'chotu'),
+    ];
+    return route.fulfill({ json: { characters: { ...story.characters, chotu: { name: 'Chotu', relation: true, regains: 'draw' } }, tutorials: {}, scenes: { draw: { title: 'Rangoli', steps } } } });
+  });
+  const level = {
+    formatVersion: 1, id: 'draw', name: 'Draw', theme: 'rangmahal', hiddenRooms: [],
+    main: {
+      id: 'main', name: 'Main',
+      terrain: Array.from({ length: 16 }, (_, row) => (row >= 12 ? '#' : '.').repeat(60)),
+      objects: [
+        { id: 'start', type: 'start', x: 40, y: FLOOR },
+        { id: 'finish', type: 'finish', x: 920, y: FLOOR },
+        { id: 'c', type: 'npc', x: 480, y: FLOOR, characterId: 'chotu', sceneId: '' },
+        { id: 'r', type: 'decor', x: 440, y: FLOOR, decorId: 'rangoli' },
+        { id: 't', type: 'trigger', x: 400, y: FLOOR, sceneId: 'draw' },
+        { id: 'g', type: 'garlic', x: 400, y: FLOOR - 4, liked: 'chotu' },
+      ],
+    },
+  };
+  await page.route('**/levels/draw.json', (route) => route.fulfill({ json: level }));
+  await page.goto('/?level=draw');
+  await expect.poll(async () => (await state(page).catch(() => null))?.onGround).toBe(true);
+  await place(page, 400);
+  await expect(dialogue(page)).toContainText('Rysuj.');
+  expect((await state(page)).hasGarlic).toBe(false);
+  await page.waitForTimeout(400);
+  await tapTo(page, 'Ładnie!');
+  await page.waitForTimeout(400);
+  await dialogue(page).getByRole('button', { name: 'Ładnie!' }).tap();
+  await tapTo(page, 'Mam kolor!', 20_000);
+  const look = await page.evaluate(() => {
+    const { world } = (window as any).garlicGirl.gameScene;
+    return [world.actor('chotu').sprite.texture.key, world.rangoliNear(440).frame.name];
+  });
+  expect(look).toEqual(['npc-chotu-color', 6]);
+  await finish(page);
+  await expect.poll(async () => (await state(page)).hasGarlic).toBe(true);
+  expect(errors).toEqual([]);
 });

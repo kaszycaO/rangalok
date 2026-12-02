@@ -28,9 +28,12 @@ export interface StoryConditions {
   after?: string;
   /** Is gone once this scene has been seen. */
   until?: string;
+  /** Only when this character likes the heroine. */
+  liked?: string;
 }
 
-export interface SimpleObject extends BaseObject {
+/** Conditions are used by items only, see CONDITIONAL. */
+export interface SimpleObject extends BaseObject, StoryConditions {
   type: SimpleObjectType;
 }
 
@@ -67,7 +70,7 @@ export interface BubbleObject extends BaseObject, StoryConditions {
 }
 
 /** Scenery behind the heroine. */
-export interface DecorObject extends BaseObject {
+export interface DecorObject extends BaseObject, StoryConditions {
   type: 'decor';
   /** Which picture: see decorSprite. */
   decorId: string;
@@ -102,6 +105,8 @@ export interface Level {
   theme?: string;
   /** A calm walk: no jumping, no breath, no death. It ends with a scene instead of a finish. */
   prologue?: boolean;
+  /** What vampires call out when they notice the heroine. */
+  taunts?: string[];
   /** Texture ids used by skins and backdrops; see textures.ts. */
   textures?: string[];
   main: Area;

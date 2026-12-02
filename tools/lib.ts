@@ -4,7 +4,7 @@ import { REQUIRED_ANIMATIONS } from '../src/config/animations.ts';
 import type { AssetManifest } from '../src/core/assets.ts';
 import { SOUND_KEYS } from '../src/config/sounds.ts';
 import { TERRAIN_FRAMES } from '../src/level/terrain.ts';
-import { decorSprite, npcSprite, OBJECTS, portraitSprite } from '../src/level/objects.ts';
+import { coloredSprite, decorSprite, npcSprite, OBJECTS, portraitSprite } from '../src/level/objects.ts';
 import type { ChapterList, Level } from '../src/level/types.ts';
 import { HEROINE_ID, isChoice, isStage, type Story } from '../src/story/types.ts';
 import { validateLevelStory, validateStory } from '../src/story/validate.ts';
@@ -110,7 +110,12 @@ export function validateAssets(publicDir = PUBLIC_DIR): string[] {
       if (!(frameRate > 0)) errors.push(`${key}.${name}: frameRate musi być dodatni.`);
     }
   }
-  for (const [key, names] of Object.entries(REQUIRED_ANIMATIONS)) {
+  // Costumes of a theme, e.g. vampire-rangmahal, need the same animations.
+  const themes = Object.keys(backgrounds ?? {});
+  const costumes = Object.entries(REQUIRED_ANIMATIONS).flatMap(([key, names]) =>
+    themes.map((theme) => `${key}-${theme}`).filter((own) => spritesheets[own]).map((own) => [own, names] as const),
+  );
+  for (const [key, names] of [...Object.entries(REQUIRED_ANIMATIONS), ...costumes]) {
     for (const name of names) {
       if (!spritesheets[key]?.animations?.[name]) errors.push(`${key}: brak animacji "${name}".`);
     }
@@ -141,6 +146,12 @@ export function validateAssets(publicDir = PUBLIC_DIR): string[] {
     if (outfit !== undefined) speakers.add(`${HEROINE_ID}-${outfit}`);
     for (const step of steps.flatMap((one) => (isChoice(one) ? [...one.options.flatMap(({ reply }) => reply)] : isStage(one) ? [] : [one]))) {
       if ('speaker' in step) speakers.add(step.speaker);
+    }
+  }
+  for (const [id, { regains }] of Object.entries(readStory(publicDir).characters)) {
+    if (regains === undefined) continue;
+    for (const sprite of [coloredSprite(npcSprite(id)), coloredSprite(portraitSprite(id))]) {
+      if (!spritesheets[sprite]) errors.push(`Postać ${id} wymaga assetu "${sprite}".`);
     }
   }
   for (const id of speakers) {

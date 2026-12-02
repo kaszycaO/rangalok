@@ -46,7 +46,7 @@
   "characters": {
     "lomdi": { "name": "Lomdi" },
     "dadi": { "name": "Dadi Lahsun", "relation": true },
-    "chotu": { "name": "Chotu", "relation": true },
+    "chotu": { "name": "Chotu", "relation": true, "regains": "2-05" },
     "director": { "name": "Reżyser", "relation": true },
     "wolodia": { "name": "Wołodia", "relation": true },
     "bechehra": { "name": "Bechehra", "relation": true },
@@ -56,7 +56,10 @@
     "passerby-1": { "name": "Przechodzień" },
     "passerby-2": { "name": "Przechodzień" },
     "passerby-3": { "name": "Przechodzień" },
-    "passerby-4": { "name": "Przechodzień" }
+    "passerby-4": { "name": "Przechodzień" },
+    "resident-1": { "name": "Mieszkaniec" },
+    "resident-2": { "name": "Mieszkaniec" },
+    "resident-3": { "name": "Mieszkaniec" }
   },
   "tutorials": {
     "garlic": "dadi-garlic",
@@ -371,7 +374,8 @@
     "2-04": {
       "title": "Turysta z Północy",
       "steps": [
-        { "narration": "Mężczyzna z aparatem fotografuje rzekę. Odwraca się i robi zdjęcie Lomdi." },
+        { "narration": "Mężczyzna z aparatem fotografuje rzekę. Odwraca się." },
+        { "stage": "flash" },
         { "speaker": "wolodia", "text": "Privet! Przepraszam. Rzadko widuje się tu coś tak… monochromatycznego." },
         {
           "choice": "wolodia-hello",
@@ -403,6 +407,7 @@
         { "speaker": "lomdi", "text": "Znamy się od minuty, a ty już mi dajesz ksywki?" },
         { "speaker": "wolodia", "text": "U nas na Północy lato jest krótkie. Trzeba się spieszyć." },
         { "narration": "Lomdi robi krok w jego stronę. Wołodia cofa się o dwa." },
+        { "stage": "retreat", "actor": "wolodia" },
         { "speaker": "lomdi", "text": "Czemu się odsuwasz?" },
         { "speaker": "wolodia", "text": "Masz bardzo… mocne perfumy. Z charakterem." },
         { "speaker": "wolodia", "text": "Dokąd idziesz, Lisonok?" },
@@ -431,7 +436,9 @@
           ]
         },
         { "speaker": "wolodia", "text": "Nu… Uważaj na siebie. Nie powinnaś chodzić sama." },
-        { "narration": "Pstryk. Wołodia odchodzi." }
+        { "narration": "Pstryk." },
+        { "stage": "flash" },
+        { "stage": "leave", "actor": "wolodia" }
       ]
     },
     "2-05": {
@@ -464,8 +471,11 @@
           ]
         },
         { "speaker": "lomdi", "text": "Każdy kwiat zaczyna się od kropki. Postaw jedną. O tak." },
+        { "stage": "draw", "actor": "chotu" },
         { "speaker": "lomdi", "text": "Teraz płatki dookoła. Nie musi być równo. Ma być twoje." },
+        { "stage": "draw", "actor": "chotu" },
         { "narration": "Chotu rysuje. Rangoli rozkwita kolorem, a z nim Chotu." },
+        { "stage": "bloom", "actor": "chotu" },
         { "speaker": "chotu", "text": "Didi! Mam kolor! Patrz, mam kolor!" },
         { "speaker": "lomdi", "text": "Ja dalej jestem szara. Ale w środku zrobiło się cieplej.", "style": "thought" }
       ]
@@ -543,7 +553,10 @@
     "3-04": {
       "title": "Czosnek z nieba",
       "steps": [
-        { "narration": "Lomdi otoczona przez wampiry. Z góry spada czosnek. Wampiry się rozbiegają." },
+        { "stage": "ambush" },
+        { "narration": "Wampiry otaczają Lomdi." },
+        { "stage": "rescue" },
+        { "narration": "Z góry spada czosnek. Wampiry uciekają." },
         { "narration": "Na rusztowaniu stoi Bechehra." },
         {
           "choice": "bechehra-rescue",
@@ -566,7 +579,8 @@
         },
         { "narration": "Wskazuje Portal." },
         { "speaker": "lomdi", "text": "Czy my się… znamy?" },
-        { "narration": "Bechehra przechyla głowę. Znika." }
+        { "narration": "Bechehra przechyla głowę." },
+        { "stage": "vanish", "actor": "bechehra" }
       ]
     },
     "3-06": {

@@ -1,13 +1,12 @@
 import Phaser from 'phaser';
 import { VAMPIRE } from '../config/gameplay';
-import { animationKey } from '../core/assets';
 import { boxAt, overlaps, type Box } from '../core/box';
 import { Patrol } from '../core/patrol';
 import { VampireBrain } from '../core/vampireBrain';
 import { OBJECTS } from '../level/objects';
 import { areaSize, overlapsTerrain, standsOnTerrain } from '../level/terrain';
 import type { Area, Point, VampireObject } from '../level/types';
-import { Enemy, type EnemyContext } from './Enemy';
+import { Enemy, type EnemyContext, type EnemyPlace } from './Enemy';
 import { emitSound } from '../world/effects';
 
 /** Walks around its spot, then flies as a harmless bat to another landing point. */
@@ -19,10 +18,10 @@ export class Vampire extends Enemy {
   private readonly patrol = new Patrol(VAMPIRE.walk, Math.random);
   private landed = 0;
 
-  constructor(scene: Phaser.Scene, area: Area, { id, x, y, landingPoints }: VampireObject) {
-    super(scene, 'vampire', x, y, id);
-    this.area = area;
-    this.easels = area.objects
+  constructor(scene: Phaser.Scene, place: EnemyPlace, { id, x, y, landingPoints }: VampireObject) {
+    super(scene, place, 'vampire', x, y, id);
+    this.area = place.area;
+    this.easels = place.area.objects
       .filter(({ type }) => type === 'easel')
       .map((easel) => boxAt(easel.x, easel.y, OBJECTS.easel.width, OBJECTS.easel.height));
     this.patrol.start(x);
@@ -66,7 +65,7 @@ export class Vampire extends Enemy {
       this.setFlipX(walking ? this.patrol.direction < 0 : heroineX < this.x);
     }
     const animation = phase === 'flying' ? 'bat' : phase === 'warning' ? 'warning' : walking ? 'walk' : 'idle';
-    this.play(animationKey('vampire', animation), true);
+    this.animate(animation);
   }
 
   private canStand(x: number, y: number): boolean {

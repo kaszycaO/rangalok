@@ -3,7 +3,9 @@ import { Chronicle } from '../src/core/chronicle';
 import { newGame, parseSave } from '../src/core/save';
 import { createLevel } from '../src/editor/operations';
 import { validateLevel } from '../src/level/validate';
-import { relations, relationValue } from '../src/story/relations';
+import { Session } from '../src/core/session';
+import type { LevelObject } from '../src/level/types';
+import { coloredCharacters, likesHer, relations, relationValue } from '../src/story/relations';
 import { PAGE_SIZE, scenePages } from '../src/story/pages';
 import { StoryRunner } from '../src/story/runner';
 import type { Step, Story } from '../src/story/types';
@@ -148,5 +150,36 @@ describe('pages of the chronicle', () => {
   it('are checked with the story', () => {
     const chapters = [{ title: 'I', sections: [{ title: 'A', scenes: ['nope'] }] }];
     expect(validateStory({ ...story, chapters }).errors.join()).toContain('nope');
+  });
+});
+
+describe('what depends on relations and colours', () => {
+  const choices = (answer: string) => ({ c1: answer });
+
+  it('belongs to the level only when the character likes her', () => {
+    for (const [answer, expected] of [['kind', true], ['rude', false]] as const) {
+      const session = new Session({ ...newGame('easy', 'one'), choices: choices(answer) }, (id) => likesHer(story, choices(answer), id));
+      expect(session.allows({ liked: 'dadi' })).toBe(expected);
+      expect(session.allows({})).toBe(true);
+    }
+    expect(new Session(newGame('easy', 'one')).allows({ liked: 'dadi' })).toBe(false);
+  });
+
+  it('colours a character after the right scene', () => {
+    const regaining = { ...story, characters: { ...story.characters, chotu: { name: 'Chotu', regains: 's1' } } };
+    expect([...coloredCharacters(regaining, () => true)]).toEqual(['chotu']);
+    expect([...coloredCharacters(regaining, () => false)]).toEqual([]);
+  });
+
+  it('is checked', () => {
+    const level = createLevel();
+    const garlic = (liked: string): LevelObject => ({ id: 'g', type: 'garlic', x: 200, y: 200, liked });
+    const withGarlic = (liked: string) => ({ ...level, main: { ...level.main, objects: [...level.main.objects, garlic(liked)] } });
+    expect(validateLevel(withGarlic('dadi')).errors).toEqual([]);
+    expect(validateLevelStory(withGarlic('dadi'), story)).toEqual([]);
+    expect(validateLevelStory(withGarlic('lomdi'), story).join()).toContain('Relacji');
+    expect(validateLevel({ ...level, taunts: ['Masz minutkę?'] }).errors).toEqual([]);
+    expect(validateLevel({ ...level, taunts: [1] }).errors).not.toEqual([]);
+    expect(validateStory({ ...story, characters: { ...story.characters, chotu: { name: 'C', regains: 'nope' } } }).errors.join()).toContain('nope');
   });
 });

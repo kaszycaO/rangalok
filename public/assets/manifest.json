@@ -209,7 +209,67 @@
     "texture-door": { "file": "sprites/texture-door.png", "frameWidth": 16, "frameHeight": 16 },
     "texture-door-grey": { "file": "sprites/texture-door-grey.png", "frameWidth": 16, "frameHeight": 16 },
     "texture-opening": { "file": "sprites/texture-opening.png", "frameWidth": 16, "frameHeight": 16 },
-    "zapiekanka": { "file": "sprites/zapiekanka.png", "frameWidth": 24, "frameHeight": 16 }
+    "zapiekanka": { "file": "sprites/zapiekanka.png", "frameWidth": 24, "frameHeight": 16 },
+    "terrain-ghaty": { "file": "sprites/terrain-ghaty.png", "frameWidth": 16, "frameHeight": 16 },
+    "terrain-rangmahal": { "file": "sprites/terrain-rangmahal.png", "frameWidth": 16, "frameHeight": 16 },
+    "vampire-rangmahal": {
+      "file": "sprites/vampire-rangmahal.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": {
+        "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true },
+        "walk": { "frames": [5, 0, 6, 0], "frameRate": 6, "repeat": true },
+        "warning": { "frames": [2, 0], "frameRate": 10, "repeat": true },
+        "bat": { "frames": [3, 4], "frameRate": 8, "repeat": true }
+      }
+    },
+    "vampling-rangmahal": {
+      "file": "sprites/vampling-rangmahal.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": { "walk": { "frames": [0, 1], "frameRate": 6, "repeat": true } }
+    },
+    "npc-chotu-color": {
+      "file": "sprites/npc-chotu-color.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
+    },
+    "npc-resident-1": {
+      "file": "sprites/npc-resident-1.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
+    },
+    "npc-resident-2": {
+      "file": "sprites/npc-resident-2.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
+    },
+    "npc-resident-3": {
+      "file": "sprites/npc-resident-3.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
+    },
+    "portrait-chotu-color": { "file": "portraits/chotu-color.png", "frameWidth": 64, "frameHeight": 64 },
+    "decor-boat": { "file": "sprites/decor-boat.png", "frameWidth": 64, "frameHeight": 32 },
+    "decor-parasol": { "file": "sprites/decor-parasol.png", "frameWidth": 48, "frameHeight": 64 },
+    "decor-marigolds": { "file": "sprites/decor-marigolds.png", "frameWidth": 32, "frameHeight": 16 },
+    "decor-chhatri": { "file": "sprites/decor-chhatri.png", "frameWidth": 64, "frameHeight": 64 },
+    "decor-diyas": { "file": "sprites/decor-diyas.png", "frameWidth": 32, "frameHeight": 16 },
+    "decor-spotlight": { "file": "sprites/decor-spotlight.png", "frameWidth": 32, "frameHeight": 64 },
+    "decor-film-camera": { "file": "sprites/decor-film-camera.png", "frameWidth": 32, "frameHeight": 48 },
+    "decor-director-chair": { "file": "sprites/decor-director-chair.png", "frameWidth": 32, "frameHeight": 32 },
+    "decor-poster": { "file": "sprites/decor-poster.png", "frameWidth": 32, "frameHeight": 48 },
+    "decor-scaffold": { "file": "sprites/decor-scaffold.png", "frameWidth": 64, "frameHeight": 64 },
+    "decor-clapper": { "file": "sprites/decor-clapper.png", "frameWidth": 32, "frameHeight": 24 },
+    "decor-curtain": { "file": "sprites/decor-curtain.png", "frameWidth": 32, "frameHeight": 64 },
+    "decor-rangoli": { "file": "sprites/decor-rangoli.png", "frameWidth": 48, "frameHeight": 32 },
+    "decor-rangoli-done": { "file": "sprites/decor-rangoli-done.png", "frameWidth": 48, "frameHeight": 32 },
+    "decor-bechehra-point": { "file": "sprites/decor-bechehra-point.png", "frameWidth": 32, "frameHeight": 32 },
+    "texture-water": { "file": "sprites/texture-water.png", "frameWidth": 16, "frameHeight": 16 }
   },
   "backgrounds": {
     "main": {
@@ -238,7 +298,25 @@
         { "file": "backgrounds/bazar-stalls.png", "parallax": 0.4, "anchor": "bottom" }
       ]
     },
-    "bazar-room": { "color": "#4a2440", "layers": [{ "file": "backgrounds/bazar-room.png", "parallax": 0.5, "anchor": "bottom" }] }
+    "bazar-room": { "color": "#4a2440", "layers": [{ "file": "backgrounds/bazar-room.png", "parallax": 0.5, "anchor": "bottom" }] },
+    "ghaty": {
+      "color": "#ffdf9e",
+      "layers": [
+        { "file": "backgrounds/ghaty-sky.png", "parallax": 0, "anchor": "top" },
+        { "file": "backgrounds/ghaty-river.png", "parallax": 0.15, "anchor": "bottom" },
+        { "file": "backgrounds/ghaty-steps.png", "parallax": 0.4, "anchor": "bottom" }
+      ]
+    },
+    "ghaty-room": { "color": "#3a4a5c", "layers": [{ "file": "backgrounds/ghaty-room.png", "parallax": 0.5, "anchor": "bottom" }] },
+    "rangmahal": {
+      "color": "#6e3f74",
+      "layers": [
+        { "file": "backgrounds/rangmahal-sky.png", "parallax": 0, "anchor": "top" },
+        { "file": "backgrounds/rangmahal-halls.png", "parallax": 0.15, "anchor": "bottom" },
+        { "file": "backgrounds/rangmahal-sets.png", "parallax": 0.4, "anchor": "bottom" }
+      ]
+    },
+    "rangmahal-room": { "color": "#4a1f3a", "layers": [{ "file": "backgrounds/rangmahal-room.png", "parallax": 0.5, "anchor": "bottom" }] }
   },
   "sounds": {
     "jump": { "file": "sounds/jump.wav" },
@@ -258,12 +336,16 @@
     "spawn": { "file": "sounds/spawn.wav" },
     "button": { "file": "sounds/button.wav" },
     "slam": { "file": "sounds/slam.wav" },
-    "crunch": { "file": "sounds/crunch.wav" }
+    "crunch": { "file": "sounds/crunch.wav" },
+    "shutter": { "file": "sounds/shutter.wav" },
+    "bloom": { "file": "sounds/bloom.wav" }
   },
   "music": {
     "main": { "file": "sounds/music.wav" },
     "bazar": { "file": "sounds/music-bazar.wav" },
-    "krakow": { "file": "sounds/music-krakow.wav" }
+    "krakow": { "file": "sounds/music-krakow.wav" },
+    "ghaty": { "file": "sounds/music-ghaty.wav" },
+    "rangmahal": { "file": "sounds/music-rangmahal.wav" }
   },
   "textures": {
     "wall-brick": { "sheet": "texture-wall-brick", "label": "Cegła", "group": "Ściany" },
@@ -290,6 +372,9 @@
     "opening": { "sheet": "texture-opening", "label": "Przejście", "group": "Otwory", "inset": true },
     "ground-academy": { "sheet": "terrain", "label": "Grunt: akademia", "group": "Grunty" },
     "ground-bazar": { "sheet": "terrain-bazar", "label": "Grunt: bazar", "group": "Grunty" },
-    "ground-krakow": { "sheet": "terrain-krakow", "label": "Grunt: Kraków", "group": "Grunty" }
+    "ground-krakow": { "sheet": "terrain-krakow", "label": "Grunt: Kraków", "group": "Grunty" },
+    "ground-ghaty": { "sheet": "terrain-ghaty", "label": "Grunt: ghaty", "group": "Grunty" },
+    "ground-rangmahal": { "sheet": "terrain-rangmahal", "label": "Grunt: Rang Mahal", "group": "Grunty" },
+    "water": { "sheet": "texture-water", "label": "Woda", "group": "Inne" }
   }
 }

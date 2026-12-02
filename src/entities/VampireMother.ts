@@ -1,27 +1,28 @@
 import Phaser from 'phaser';
 import { VAMPIRE_MOTHER } from '../config/gameplay';
-import { animationKey } from '../core/assets';
 import { overlaps } from '../core/box';
 import { Spawner } from '../core/spawner';
 import { OBJECTS } from '../level/objects';
 import { areaSize, overlapsTerrain } from '../level/terrain';
 import type { Area, LevelObject } from '../level/types';
-import { Enemy, type EnemyContext } from './Enemy';
+import { Enemy, type EnemyContext, type EnemyPlace } from './Enemy';
 import { Vampling } from './Vampling';
 import { emitSound } from '../world/effects';
 
 /** Never moves; keeps producing vamplings while the heroine is near. */
 export class VampireMother extends Enemy {
+  private readonly place: EnemyPlace;
   private readonly area: Area;
   private readonly onSpawn: (vampling: Vampling) => void;
   private readonly spawner = new Spawner(Math.random);
   private children: Vampling[] = [];
 
-  constructor(scene: Phaser.Scene, area: Area, { id, x, y }: LevelObject, onSpawn: (vampling: Vampling) => void) {
-    super(scene, 'vampireMother', x, y, id);
-    this.area = area;
+  constructor(scene: Phaser.Scene, place: EnemyPlace, { id, x, y }: LevelObject, onSpawn: (vampling: Vampling) => void) {
+    super(scene, place, 'vampireMother', x, y, id);
+    this.place = place;
+    this.area = place.area;
     this.onSpawn = onSpawn;
-    this.play(animationKey('vampireMother', 'idle'));
+    this.animate('idle');
   }
 
   step({ deltaMs, heroineX, view }: EnemyContext): void {
@@ -34,7 +35,7 @@ export class VampireMother extends Enemy {
     });
     this.children = this.children.filter((child) => child.active);
     if (!this.spawner.update(deltaMs, active, this.children.length)) return;
-    const child = new Vampling(this.scene, this.area, this.spawnX(heroineX), this.y, null);
+    const child = new Vampling(this.scene, this.place, this.spawnX(heroineX), this.y, null);
     this.children.push(child);
     emitSound(this.scene, 'spawn');
     this.onSpawn(child);

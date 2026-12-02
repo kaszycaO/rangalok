@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { animationKey } from '../core/assets';
-import { npcSprite } from '../level/objects';
+import { coloredSprite, npcSprite } from '../level/objects';
 import type { NpcObject } from '../level/types';
 
 const MARK_HEIGHT = 34;
@@ -13,13 +13,12 @@ export class Npc {
   present = true;
   private readonly mark: Phaser.GameObjects.Sprite;
 
-  constructor(scene: Phaser.Scene, object: NpcObject) {
+  constructor(scene: Phaser.Scene, object: NpcObject, colored: boolean) {
     this.object = object;
     const { x, y, characterId } = object;
-    const key = npcSprite(characterId);
-    this.sprite = scene.add.sprite(x, y, key).setOrigin(0.5, 1);
-    const idle = animationKey(key, 'idle');
-    if (scene.anims.exists(idle)) this.sprite.play(idle);
+    this.sprite = scene.add.sprite(x, y, npcSprite(characterId)).setOrigin(0.5, 1);
+    this.dress(npcSprite(characterId));
+    if (colored) this.regainColor();
     this.mark = scene.add.sprite(x, y - MARK_HEIGHT, 'mark').setOrigin(0.5, 1);
     this.mark.play(animationKey('mark', 'loop'));
   }
@@ -27,6 +26,17 @@ export class Npc {
   step(heroineX: number, hasNews: boolean): void {
     this.sprite.setFlipX(heroineX < this.object.x);
     this.mark.setVisible(hasNews && this.sprite.visible);
+  }
+
+  regainColor(): void {
+    const key = coloredSprite(npcSprite(this.object.characterId));
+    if (this.sprite.scene.textures.exists(key)) this.dress(key);
+  }
+
+  private dress(key: string): void {
+    const { anims } = this.sprite.scene;
+    this.sprite.setTexture(key, 0);
+    if (anims.exists(animationKey(key, 'idle'))) this.sprite.play(animationKey(key, 'idle'));
   }
 
   destroy(): void {

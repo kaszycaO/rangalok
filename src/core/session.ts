@@ -17,8 +17,11 @@ export class Session {
   private readonly defeated = new Set<string>();
   private readonly stains = new Map<string, Stain[]>();
 
-  constructor(data: SaveData) {
+  private readonly likes: (characterId: string) => boolean;
+
+  constructor(data: SaveData, likes: (characterId: string) => boolean = () => false) {
     this.data = data;
+    this.likes = likes;
   }
 
   get lives(): number {
@@ -58,8 +61,12 @@ export class Session {
   }
 
   /** Whether something of the story belongs here now. */
-  allows({ after, until }: StoryConditions): boolean {
-    return (after === undefined || this.hasSeen(after)) && (until === undefined || !this.hasSeen(until));
+  allows({ after, until, liked }: StoryConditions): boolean {
+    return (
+      (after === undefined || this.hasSeen(after)) &&
+      (until === undefined || !this.hasSeen(until)) &&
+      (liked === undefined || this.likes(liked))
+    );
   }
 
   defeat(id: string): void {

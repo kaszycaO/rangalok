@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
+import { animationKey } from '../core/assets';
 import type { Box } from '../core/box';
 import { boxAt } from '../core/box';
 import { OBJECTS } from '../level/objects';
+import type { Area } from '../level/types';
 
 export interface EnemyContext {
   deltaMs: number;
@@ -10,6 +12,11 @@ export interface EnemyContext {
 }
 
 export type EnemyType = 'vampling' | 'vampire' | 'vampireMother';
+/** Where, and in which costume: the sprite of an enemy type. */
+export interface EnemyPlace {
+  area: Area;
+  costume: (type: EnemyType) => string;
+}
 
 /** A vampire of any kind. All of them die from one stomp or breath. */
 export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
@@ -17,8 +24,8 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   /** Id in the level file; spawned vamplings have none. */
   readonly levelId: string | null;
 
-  constructor(scene: Phaser.Scene, type: EnemyType, x: number, y: number, levelId: string | null) {
-    super(scene, x, y, OBJECTS[type].sprite!);
+  constructor(scene: Phaser.Scene, { costume }: EnemyPlace, type: EnemyType, x: number, y: number, levelId: string | null) {
+    super(scene, x, y, costume(type));
     this.enemyType = type;
     this.levelId = levelId;
     scene.add.existing(this);
@@ -33,6 +40,10 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   /** Whether touching it from the side hurts. */
   get harmful(): boolean {
     return true;
+  }
+
+  protected animate(name: string): void {
+    this.play(animationKey(this.texture.key, name), true);
   }
 
   abstract step(context: EnemyContext): void;

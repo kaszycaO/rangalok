@@ -1,11 +1,11 @@
-import type { LevelObject, ObjectType, Point } from '../level/types';
+import type { LevelObject, ObjectType, Point, StoryConditions } from '../level/types';
 import { LEVEL_ID, validateLevel } from '../level/validate';
 import type { AssetManifest } from '../core/assets';
 import { FULL_COLOR } from '../core/colorMask';
 import { EMPTY_STORY } from '../story/load';
 import type { Story } from '../story/types';
 import { validateLevelStory } from '../story/validate';
-import { decorSprite, OBJECTS } from '../level/objects';
+import { CONDITIONAL, decorSprite, OBJECTS } from '../level/objects';
 import { create } from '../ui/dom';
 import type { Editor, Tool } from './editor';
 import { LABELS } from './labels';
@@ -219,6 +219,10 @@ function renderInspector(editor: Editor): void {
     }),
     checkField('Dadi tłumaczy nowości', level.tutorials === true, (tutorials) => editor.apply({ ...editor.level, tutorials })),
     checkField('Wstęp (spacer bez skoku)', level.prologue === true, (prologue) => editor.apply({ ...editor.level, prologue })),
+    linesField('Okrzyki wampirów (jeden w wierszu)', level.taunts ?? [], (taunts) => {
+      const { taunts: _, ...rest } = editor.level;
+      editor.apply(taunts.length === 0 ? rest : { ...rest, taunts });
+    }),
     numberField('Barwy Lomdi (0–7)', level.heroineColor ?? FULL_COLOR, (value) =>
       editor.apply({ ...editor.level, heroineColor: Math.min(FULL_COLOR, Math.max(0, value)) }),
     ),
@@ -229,6 +233,12 @@ function renderInspector(editor: Editor): void {
   const focused = controls().indexOf(document.activeElement as HTMLElement);
   panel.replaceChildren(...parts);
   if (focused >= 0) controls()[focused]?.focus();
+}
+
+function linesField(label: string, lines: readonly string[], commit: (lines: string[]) => void): HTMLElement {
+  const text = create('textarea', { rows: 4, value: lines.join('\n') });
+  text.addEventListener('change', () => commit(text.value.split('\n').map((line) => line.trim()).filter((line) => line !== '')));
+  return create('label', {}, create('span', {}, label), text);
 }
 
 function checkField(label: string, checked: boolean, commit: (checked: boolean) => void): HTMLElement {
@@ -305,17 +315,18 @@ function objectExtras(editor: Editor, object: LevelObject): HTMLElement[] {
     parts.push(pick('Scenka', object.sceneId, scenes, (sceneId) => change({ sceneId })));
   }
   if (object.type === 'decor') parts.push(pick('Wygląd', object.decorId, decors(), (decorId) => change({ decorId })));
-  if (object.type === 'npc' || object.type === 'trigger' || object.type === 'bubble') {
+  if (CONDITIONAL.includes(object.type)) {
+    const { after = '', until = '', liked = '' } = object as StoryConditions;
+    const friends = Object.entries(story.characters).filter(([, { relation }]) => relation).map(([id, { name }]): [string, string] => [id, name]);
     const scenes = Object.entries(story.scenes).map(([id, { title }]): [string, string] => [id, `${id}: ${title}`]);
     parts.push(
-      pick('Dopiero po scence', object.after ?? '', [['', 'Od początku'], ...scenes], (after) => change({ after })),
-      pick('Znika po scence', object.until ?? '', [['', 'Nie znika'], ...scenes], (until) => change({ until })),
+      pick('Dopiero po scence', after, [['', 'Od początku'], ...scenes], (after) => change({ after })),
+      pick('Znika po scence', until, [['', 'Nie znika'], ...scenes], (until) => change({ until })),
+      pick('Tylko gdy lubi Lomdi', liked, [['', 'Zawsze'], ...friends], (liked) => change({ liked })),
     );
   }
   if (object.type === 'bubble') {
-    const text = create('textarea', { rows: 4, value: object.lines.join('\n') });
-    text.addEventListener('change', () => change({ lines: text.value.split('\n').map((line) => line.trim()).filter((line) => line !== '') }));
-    parts.push(create('label', {}, create('span', {}, 'Kwestie (jedna w wierszu, losowana)'), text));
+    parts.push(linesField('Kwestie (jedna w wierszu, losowana)', object.lines, (lines) => change({ lines })));
   }
   return parts;
 }
