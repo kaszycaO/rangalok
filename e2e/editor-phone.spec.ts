@@ -6,8 +6,8 @@ test('phones get a preview of the editor that fits the screen', async ({ page })
   await expect(page.locator('#palette')).toBeHidden();
   const { width } = page.viewportSize()!;
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-  await page.locator('#library').selectOption('poligon');
-  await expect(page.locator('#status')).toContainText('Otwarto poligon');
+  await page.locator('#library').selectOption('akademia');
+  await expect(page.locator('#status')).toContainText('Otwarto akademia');
   const before = await page.evaluate(() => JSON.stringify((window as any).garlicEditor.editor.level));
   await page.locator('#canvas').tap();
   expect(await page.evaluate(() => JSON.stringify((window as any).garlicEditor.editor.level))).toBe(before);

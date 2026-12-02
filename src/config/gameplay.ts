@@ -4,6 +4,9 @@ export const TILE = 16;
 /** Longest time simulated in one frame; after a longer stall the game slows instead of skipping ahead. */
 export const MAX_FRAME_TIME = 100;
 
+/** Longest physics step; a longer frame takes several, so fast falls cannot pass through terrain. */
+export const MAX_PHYSICS_STEP = 17;
+
 export const VIEW = {
   minHeight: 12 * TILE,
   minWidth: 20 * TILE,

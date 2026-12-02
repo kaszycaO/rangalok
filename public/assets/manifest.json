@@ -50,7 +50,14 @@
     "portal": {
       "file": "sprites/portal.png",
       "frameWidth": 32,
-      "frameHeight": 48
+      "frameHeight": 48,
+      "animations": {
+        "loop": {
+          "frames": [0, 1, 2, 3],
+          "frameRate": 6,
+          "repeat": true
+        }
+      }
     },
     "finish": {
       "file": "sprites/finish.png",
@@ -77,7 +84,14 @@
     "brush": {
       "file": "sprites/brush.png",
       "frameWidth": 16,
-      "frameHeight": 16
+      "frameHeight": 16,
+      "animations": {
+        "loop": {
+          "frames": [0, 0, 0, 0, 0, 0, 1, 2, 1],
+          "frameRate": 8,
+          "repeat": true
+        }
+      }
     },
     "garlic": {
       "file": "sprites/garlic.png",
@@ -169,5 +183,90 @@
         }
       }
     }
+  },
+  "backgrounds": {
+    "main": {
+      "color": "#ffc676",
+      "layers": [
+        {
+          "file": "backgrounds/sky.png",
+          "parallax": 0,
+          "anchor": "top"
+        },
+        {
+          "file": "backgrounds/palace.png",
+          "parallax": 0.15,
+          "anchor": "bottom"
+        },
+        {
+          "file": "backgrounds/academy.png",
+          "parallax": 0.4,
+          "anchor": "bottom"
+        }
+      ]
+    },
+    "hiddenRoom": {
+      "color": "#331a5c",
+      "layers": [
+        {
+          "file": "backgrounds/gallery.png",
+          "parallax": 0.5,
+          "anchor": "bottom"
+        }
+      ]
+    }
+  },
+  "sounds": {
+    "jump": {
+      "file": "sounds/jump.wav"
+    },
+    "stomp": {
+      "file": "sounds/stomp.wav"
+    },
+    "breath": {
+      "file": "sounds/breath.wav"
+    },
+    "brush": {
+      "file": "sounds/brush.wav"
+    },
+    "garlic": {
+      "file": "sounds/garlic.wav"
+    },
+    "onion": {
+      "file": "sounds/onion.wav"
+    },
+    "hurt": {
+      "file": "sounds/hurt.wav"
+    },
+    "bite": {
+      "file": "sounds/bite.wav"
+    },
+    "fall": {
+      "file": "sounds/fall.wav"
+    },
+    "checkpoint": {
+      "file": "sounds/checkpoint.wav"
+    },
+    "portal": {
+      "file": "sounds/portal.wav"
+    },
+    "finish": {
+      "file": "sounds/finish.wav"
+    },
+    "gameOver": {
+      "file": "sounds/gameOver.wav"
+    },
+    "bat": {
+      "file": "sounds/bat.wav"
+    },
+    "spawn": {
+      "file": "sounds/spawn.wav"
+    },
+    "button": {
+      "file": "sounds/button.wav"
+    }
+  },
+  "music": {
+    "file": "sounds/music.wav"
   }
 }

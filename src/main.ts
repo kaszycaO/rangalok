@@ -3,6 +3,8 @@ import '@fontsource/jersey-10/latin.css';
 import '@fontsource/jersey-10/latin-ext.css';
 import './style.css';
 import { App } from './app';
+import { AudioPlayer } from './core/audio';
+import type { AssetManifest } from './core/assets';
 import { InputState } from './core/input';
 import { SaveStore } from './core/save';
 import { parseSettings, type Settings } from './core/settings';
@@ -33,11 +35,15 @@ function loadSettings(): Settings {
 
 const settings = loadSettings();
 
+const audio = new AudioPlayer();
+audio.listen(window);
+
 function applySettings(): void {
   const { style, classList } = document.documentElement;
   style.setProperty('--button-scale', String(settings.buttonSize / 100));
   style.setProperty('--button-opacity', String(settings.buttonOpacity / 100));
   classList.toggle('left-handed', settings.leftHanded);
+  audio.setVolumes(settings);
 }
 
 function onSettingsChange(): void {
@@ -71,7 +77,9 @@ const game = new Phaser.Game({
   // Smoothing clamps slow frames after start and resume, which plays the game in slow motion at 30 FPS.
   fps: { smoothStep: false },
   scale: { mode: Phaser.Scale.NONE },
-  physics: { default: 'arcade', arcade: { debug: false, customUpdate: true } },
+  // Sound is played by AudioPlayer.
+  audio: { noAudio: true },
+  physics: { default: 'arcade', arcade: { debug: false, fixedStep: false, customUpdate: true } },
   input: { keyboard: false, mouse: false, touch: false },
   scene: [new BootScene(onAssetsReady), gameScene],
 });
@@ -95,7 +103,11 @@ function onAssetsReady(): void {
     pauseButton: element('pause'),
     menuOnly: element('menu-only'),
   });
-  gameScene.connect(hud, app);
+  gameScene.connect(hud, app, audio);
+  element('screen').addEventListener('click', ({ target }) => {
+    if (target instanceof Element && target.closest('button')) audio.play('button');
+  });
+  void audio.load(game.cache.json.get('asset-manifest') as AssetManifest, 'assets/');
 
   const pauseWhenUnplayable = (): void => {
     if (portrait.matches || document.hidden) app.pause();

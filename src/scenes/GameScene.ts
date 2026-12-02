@@ -1,8 +1,10 @@
 import Phaser from 'phaser';
-import { BITE, BREATH, CAMERA, MAX_FRAME_TIME, STOMP, TILE } from '../config/gameplay';
-import { animationKey } from '../core/assets';
+import { BITE, BREATH, CAMERA, MAX_FRAME_TIME, MAX_PHYSICS_STEP, STOMP, TILE } from '../config/gameplay';
+import type { SoundKey } from '../config/sounds';
+import { animationKey, type AssetManifest, type BackgroundKey } from '../core/assets';
 import { isStomp, overlaps, type Box } from '../core/box';
 import { BreathController } from '../core/breath';
+import { FollowAxis } from '../core/follow';
 import type { InputState } from '../core/input';
 import type { Session, DeathResult } from '../core/session';
 import type { Enemy } from '../entities/Enemy';
@@ -12,7 +14,8 @@ import type { Area, Level, LevelObject, Point, PortalObject } from '../level/typ
 import type { Hud } from '../ui/hud';
 import type { TouchControls } from '../ui/touchControls';
 import { AreaWorld } from '../world/AreaWorld';
-import { snapFangs } from '../world/effects';
+import { Background } from '../world/Background';
+import { SOUND_EVENT, snapFangs } from '../world/effects';
 
 const FADE_TIME = 250;
 const FINISH_TIME = 900;
@@ -24,6 +27,10 @@ export interface GameEvents {
   onDeath(): void;
   onGameOver(): void;
   onFinish(): void;
+}
+
+export interface Sounds {
+  play(key: SoundKey): void;
 }
 
 export interface GameStart {
@@ -40,9 +47,13 @@ export class GameScene extends Phaser.Scene {
   private heroine!: Heroine;
   private hud!: Hud;
   private app!: GameEvents;
+  private audio!: Sounds;
   private breath!: BreathController;
   private cloud!: Phaser.GameObjects.Sprite;
+  private background: Background | null = null;
   private inTransition = false;
+  private readonly followX = new FollowAxis(CAMERA.lerp);
+  private readonly followY = new FollowAxis(CAMERA.lerp);
 
   constructor(controls: InputState, touch: TouchControls) {
     super('game');
@@ -50,9 +61,10 @@ export class GameScene extends Phaser.Scene {
     this.touch = touch;
   }
 
-  connect(hud: Hud, app: GameEvents): void {
+  connect(hud: Hud, app: GameEvents, audio: Sounds): void {
     this.hud = hud;
     this.app = app;
+    this.audio = audio;
   }
 
   /** During a death, portal or finish the game cannot be paused. */
@@ -67,6 +79,7 @@ export class GameScene extends Phaser.Scene {
     this.inTransition = false;
     // Phaser has already destroyed the objects of a previous run.
     this.currentWorld = null;
+    this.background = null;
   }
 
   create(): void {
@@ -76,11 +89,13 @@ export class GameScene extends Phaser.Scene {
     this.heroine.setCollideWorldBounds(true);
     this.cloud = this.add.sprite(0, 0, 'breath').setDepth(2).setAlpha(0.85).setVisible(false);
     this.cloud.play(animationKey('breath', 'loop'));
-    this.cameras.main.startFollow(this.heroine, true, CAMERA.lerp, CAMERA.lerp);
+    this.cameras.main.setRoundPixels(true);
     this.enter(this.level.main, this.returnPoint);
 
+    this.events.on(SOUND_EVENT, this.playSound, this);
     this.scale.on(Phaser.Scale.Events.RESIZE, this.fitCamera, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.events.off(SOUND_EVENT, this.playSound, this);
       this.scale.off(Phaser.Scale.Events.RESIZE, this.fitCamera, this);
     });
   }
@@ -106,11 +121,11 @@ export class GameScene extends Phaser.Scene {
       heroineX: this.heroine.x,
       view: { left: worldView.left, right: worldView.right, top: worldView.top, bottom: worldView.bottom },
     });
-    this.physics.world.update(time, delta);
+    this.stepPhysics(time, delta);
     this.world.removeFallen();
-    this.cameras.main.setFollowOffset(-this.heroine.facing * CAMERA.lookAhead, 0);
+    this.followHeroine(delta);
 
-    this.world.collectItems(this.heroine.box);
+    for (const type of this.world.collectItems(this.heroine.box)) this.playSound(type);
     this.breatheOnEnemies();
     this.resolveContacts(previousBottom);
     if (!this.inTransition) this.reachMarkers();
@@ -145,6 +160,14 @@ export class GameScene extends Phaser.Scene {
     };
   }
 
+  private playSound(key: SoundKey): void {
+    this.audio.play(key);
+  }
+
+  private get manifest(): AssetManifest {
+    return this.cache.json.get('asset-manifest') as AssetManifest;
+  }
+
   private get world(): AreaWorld {
     return this.currentWorld!;
   }
@@ -163,10 +186,34 @@ export class GameScene extends Phaser.Scene {
     this.currentWorld?.destroy();
     this.heroine.respawn(x, y);
     this.currentWorld = new AreaWorld(this, area, this.session, this.heroine);
-    this.cameras.main.setBackgroundColor(area === this.level.main ? '#ffad70' : '#331a5c');
+    const key: BackgroundKey = area === this.level.main ? 'main' : 'hiddenRoom';
+    this.background?.destroy();
+    this.background = new Background(this, key, this.manifest.backgrounds[key]);
     this.fitCamera();
-    this.cameras.main.centerOn(x, y);
+    this.followX.snap(x);
+    this.followY.snap(y);
+    this.followHeroine(0);
     if (area === this.level.main) this.world.showCheckpoint(this.checkpoint?.id ?? null);
+  }
+
+  /** Every frame moves the world by its own length: a fixed rate would stutter on 75 Hz or 144 Hz screens. */
+  private stepPhysics(time: number, delta: number): void {
+    const steps = Math.ceil(delta / MAX_PHYSICS_STEP);
+    const step = delta / steps;
+    for (let index = 0; index < steps; index++) {
+      if (index === 0) this.physics.world.update(time, step);
+      else this.physics.world.step(step / 1000);
+    }
+  }
+
+  private followHeroine(delta: number): void {
+    const camera = this.cameras.main;
+    const { x, y } = this.heroine.feet;
+    camera.setScroll(
+      this.followX.update(x, this.heroine.facing * CAMERA.lookAhead, delta) - Math.floor(camera.width / 2),
+      this.followY.update(y, 0, delta) - Math.floor(camera.height / 2),
+    );
+    this.drawBackground();
   }
 
   private stopPlay(): void {
@@ -190,7 +237,7 @@ export class GameScene extends Phaser.Scene {
 
   private updateBreath(delta: number): void {
     this.breath.update(delta, this.session.hasGarlic);
-    if (this.controls.consume('breath')) this.breath.start(this.session.hasGarlic);
+    if (this.controls.consume('breath') && this.breath.start(this.session.hasGarlic)) this.playSound('breath');
     this.cloud.setVisible(this.breath.active);
   }
 
@@ -234,6 +281,7 @@ export class GameScene extends Phaser.Scene {
   private resolveContacts(previousBottom: number): void {
     const { box } = this.heroine;
     if (box.top > areaSize(this.world.area).height) {
+      this.playSound('fall');
       this.die(this.session.die(), 0);
       return;
     }
@@ -248,10 +296,12 @@ export class GameScene extends Phaser.Scene {
     const result = this.session.hit();
     if (result === 'ignored') return;
     if (result === 'garlicLost') {
+      this.playSound('hurt');
       this.app.onHurt(false);
       if (attacker) this.showFangs();
       return;
     }
+    this.playSound(attacker ? 'bite' : 'hurt');
     if (attacker) this.showBite(attacker);
     this.heroine.showBitten();
     this.die(result, BITE.duration);
@@ -265,7 +315,10 @@ export class GameScene extends Phaser.Scene {
     if (result === 'died') this.app.onDeath();
     this.time.delayedCall(delay, () => {
       if (result === 'died') this.transition(() => this.enter(this.level.main, this.returnPoint));
-      else this.app.onGameOver();
+      else {
+        this.playSound('gameOver');
+        this.app.onGameOver();
+      }
     });
   }
 
@@ -276,10 +329,12 @@ export class GameScene extends Phaser.Scene {
     if (checkpoint && checkpoint.x > (this.checkpoint?.x ?? -1)) {
       this.session.data.checkpointId = checkpoint.id;
       this.world.showCheckpoint(checkpoint.id);
+      this.playSound('checkpoint');
       this.app.onCheckpoint();
     }
     if (!this.world.touchesFinish(box)) return;
     this.stopPlay();
+    this.playSound('finish');
     this.heroine.showIdle();
     this.cameras.main.flash(FINISH_TIME / 2, 255, 241, 214);
     this.time.delayedCall(FINISH_TIME, () => this.app.onFinish());
@@ -318,8 +373,17 @@ export class GameScene extends Phaser.Scene {
   private usePortal({ targetPortalId }: PortalObject): void {
     for (const area of [this.level.main, ...this.level.hiddenRooms]) {
       const target = area.objects.find(({ id }) => id === targetPortalId);
-      if (target) this.transition(() => this.enter(area, target));
+      if (!target) continue;
+      this.playSound('portal');
+      this.transition(() => this.enter(area, target));
     }
+  }
+
+  private drawBackground(): void {
+    const camera = this.cameras.main;
+    const scrollY = camera.clampY(camera.scrollY);
+    const climb = areaSize(this.world.area).height - camera.height - scrollY;
+    this.background?.update(camera, camera.clampX(camera.scrollX), climb);
   }
 
   /** Keeps the view inside the area; a view larger than the area is centred and rests on its floor. */
@@ -328,6 +392,7 @@ export class GameScene extends Phaser.Scene {
     const { width, height } = areaSize(this.world.area);
     const viewWidth = Math.max(width, camera.width);
     const viewHeight = Math.max(height, camera.height);
-    camera.setBounds((width - viewWidth) / 2, height - viewHeight, viewWidth, viewHeight);
+    camera.setBounds(Math.floor((width - viewWidth) / 2), height - viewHeight, viewWidth, viewHeight);
+    this.drawBackground();
   }
 }

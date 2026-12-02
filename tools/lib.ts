@@ -2,6 +2,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { REQUIRED_ANIMATIONS } from '../src/config/animations.ts';
 import type { AssetManifest } from '../src/core/assets.ts';
+import { SOUND_KEYS } from '../src/config/sounds.ts';
+import { TERRAIN_FRAMES } from '../src/level/terrain.ts';
 import { OBJECTS } from '../src/level/objects.ts';
 import type { ChapterList } from '../src/level/types.ts';
 import { validateLevel } from '../src/level/validate.ts';
@@ -45,7 +47,24 @@ export function validateLevels(publicDir = PUBLIC_DIR): { errors: string[]; warn
 export function validateAssets(publicDir = PUBLIC_DIR): string[] {
   const errors: string[] = [];
   const directory = `${publicDir}assets/`;
-  const { spritesheets } = readJson(`${directory}manifest.json`) as AssetManifest;
+  const { spritesheets, backgrounds, sounds, music } = readJson(`${directory}manifest.json`) as AssetManifest;
+  const checkFile = (key: string, file: string | undefined): void => {
+    if (!file || !existsSync(directory + file)) errors.push(`${key}: brak pliku ${file ?? '(brak wpisu)'}.`);
+  };
+  for (const key of SOUND_KEYS) checkFile(`Dźwięk ${key}`, sounds?.[key]?.file);
+  for (const key of Object.keys(sounds ?? {})) {
+    if (!(SOUND_KEYS as readonly string[]).includes(key)) errors.push(`Dźwięk ${key}: gra go nie używa.`);
+  }
+  checkFile('Muzyka', music?.file);
+  for (const key of ['main', 'hiddenRoom'] as const) {
+    const spec = backgrounds?.[key];
+    if (!spec) errors.push(`Tło ${key}: brak wpisu.`);
+    for (const { file, parallax, anchor } of spec?.layers ?? []) {
+      checkFile(`Tło ${key}`, file);
+      if (!(parallax >= 0 && parallax <= 1)) errors.push(`Tło ${key}: parallax musi być z zakresu 0–1.`);
+      if (anchor !== 'top' && anchor !== 'bottom') errors.push(`Tło ${key}: anchor to "top" albo "bottom".`);
+    }
+  }
 
   for (const [key, sheet] of Object.entries(spritesheets)) {
     const path = directory + sheet.file;
@@ -66,6 +85,7 @@ export function validateAssets(publicDir = PUBLIC_DIR): string[] {
       continue;
     }
     const count = (width / frameWidth) * (height / frameHeight);
+    if (key === 'terrain' && count < TERRAIN_FRAMES) errors.push(`terrain: potrzeba ${TERRAIN_FRAMES} klatek.`);
     for (const [name, { frames, frameRate }] of Object.entries(animations)) {
       if (frames.length === 0 || frames.some((frame) => !Number.isInteger(frame) || frame < 0 || frame >= count)) {
         errors.push(`${key}.${name}: klatki muszą być z zakresu 0–${count - 1}.`);

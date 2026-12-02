@@ -5,6 +5,7 @@ import type { Box } from '../core/box';
 import type { InputState } from '../core/input';
 import { JumpController } from '../core/jump';
 import type { Point } from '../level/types';
+import { emitSound } from '../world/effects';
 
 export interface HeroineLook {
   breathing: boolean;
@@ -69,7 +70,10 @@ export class Heroine extends Phaser.Physics.Arcade.Sprite {
       velocityY: this.body.velocity.y,
       deltaMs,
     });
-    if (velocityY !== null) this.body.setVelocityY(velocityY);
+    if (velocityY !== null) {
+      this.body.setVelocityY(velocityY);
+      if (velocityY === -HEROINE.jumpSpeed) emitSound(this.scene, 'jump');
+    }
 
     let animation = direction !== 0 ? 'run' : breathing ? 'breath' : 'idle';
     if (!onGround) animation = stakes ? 'stomp' : this.body.velocity.y < 0 ? 'jump' : 'fall';

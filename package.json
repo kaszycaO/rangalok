@@ -11,6 +11,7 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "assets:placeholders": "node tools/generate-placeholders.mjs",
+    "assets:sounds": "node tools/generate-sounds.mjs",
     "deploy": "bash tools/deploy.sh",
     "validate": "node tools/validate.ts",
     "level:import": "node tools/import-level.ts"

@@ -8,6 +8,7 @@ import { areaSize, overlapsTerrain } from '../level/terrain';
 import type { Area, LevelObject } from '../level/types';
 import { Enemy, type EnemyContext } from './Enemy';
 import { Vampling } from './Vampling';
+import { emitSound } from '../world/effects';
 
 /** Never moves; keeps producing vamplings while the heroine is near. */
 export class VampireMother extends Enemy {
@@ -35,6 +36,7 @@ export class VampireMother extends Enemy {
     if (!this.spawner.update(deltaMs, active, this.children.length)) return;
     const child = new Vampling(this.scene, this.area, this.spawnX(heroineX), this.y, null);
     this.children.push(child);
+    emitSound(this.scene, 'spawn');
     this.onSpawn(child);
   }
 

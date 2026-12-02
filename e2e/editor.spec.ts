@@ -155,10 +155,10 @@ test('a wrong file changes nothing', async ({ page }) => {
 });
 
 test('levels of the game open in the editor without problems', async ({ page }) => {
-  await page.locator('#library').selectOption('poligon');
-  await expect(page.locator('#status')).toContainText('Otwarto poligon');
+  await page.locator('#library').selectOption('akademia');
+  await expect(page.locator('#status')).toContainText('Otwarto akademia');
   await expect(page.locator('#problems')).toContainText('poprawna');
-  expect((await level(page)).id).toBe('poligon');
+  expect((await level(page)).id).toBe('akademia');
 });
 
 test('testing plays the level without touching the save, and closes back', async ({ page, context }) => {

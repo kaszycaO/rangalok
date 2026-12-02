@@ -9,12 +9,10 @@ import { Vampire } from '../entities/Vampire';
 import { VampireMother } from '../entities/VampireMother';
 import { Vampling } from '../entities/Vampling';
 import { OBJECTS } from '../level/objects';
-import { areaSize, isSolid } from '../level/terrain';
+import { areaSize, isSolid, terrainFrame } from '../level/terrain';
 import type { Area, LevelObject, PortalObject } from '../level/types';
-import { pigmentBurst } from './effects';
+import { emitSound, pigmentBurst } from './effects';
 
-const TERRAIN_TOP = 0;
-const TERRAIN_FILL = 1;
 const PORTAL_RANGE = TILE;
 
 interface Item {
@@ -51,10 +49,7 @@ export class AreaWorld {
     scene.physics.world.setBounds(0, 0, width, height, true, true, false, false);
 
     const data = area.terrain.map((row, r) =>
-      [...row].map((_, c) => {
-        if (!isSolid(area, c, r)) return -1;
-        return isSolid(area, c, r - 1) ? TERRAIN_FILL : TERRAIN_TOP;
-      }),
+      [...row].map((_, c) => (isSolid(area, c, r) ? terrainFrame(area, c, r) : -1)),
     );
     this.map = scene.make.tilemap({ data, tileWidth: TILE, tileHeight: TILE });
     const tileset = this.map.addTilesetImage('terrain', 'terrain', TILE, TILE)!;
@@ -91,6 +86,7 @@ export class AreaWorld {
 
   defeat(enemy: Enemy): void {
     const { left, right, top, bottom } = enemy.hitbox;
+    emitSound(this.scene, 'stomp');
     pigmentBurst(this.scene, (left + right) / 2, (top + bottom) / 2);
     if (enemy.levelId !== null) this.session.defeat(enemy.levelId);
     this.removeEnemy(enemy);
@@ -160,6 +156,9 @@ export class AreaWorld {
 
     const sprite = this.scene.add.sprite(x, y, key).setOrigin(0.5, 1);
     this.sprites.push(sprite);
+    // Objects are alive when their asset has a looped animation.
+    const loop = animationKey(key, 'loop');
+    if (this.scene.anims.exists(loop)) sprite.play(loop);
     const box = boxAt(x, y, width, height);
     if (type === 'brush' || type === 'garlic' || type === 'onion') this.items.push({ id, type, box, sprite });
     else if (type === 'turpentine') this.puddles.push(box);

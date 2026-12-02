@@ -5,6 +5,7 @@ import { boxAt, overlaps, type Box } from '../core/box';
 import { VampireBrain } from '../core/vampireBrain';
 import type { Point, VampireObject } from '../level/types';
 import { Enemy, type EnemyContext } from './Enemy';
+import { emitSound } from '../world/effects';
 
 /** Stands still, then flies as a harmless bat to another landing point. */
 export class Vampire extends Enemy {
@@ -14,7 +15,7 @@ export class Vampire extends Enemy {
   constructor(scene: Phaser.Scene, { id, x, y, landingPoints }: VampireObject) {
     super(scene, 'vampire', x, y, id);
     this.spots = [{ x, y }, ...landingPoints];
-    this.brain = new VampireBrain(this.spots.length, Math.random);
+    this.brain = new VampireBrain(this.spots.length, Math.random, () => emitSound(scene, 'bat'));
   }
 
   get isBat(): boolean {

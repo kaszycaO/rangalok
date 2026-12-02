@@ -15,14 +15,23 @@ Platformówka 2D na przeglądarkę, projektowana najpierw na telefon w poziomie.
 | `npm run level:import -- plik.json` | sprawdza planszę i dodaje ją do gry; `--replace` podmienia istniejącą, `--chapter id` wybiera rozdział |
 | `npm run validate` | sprawdza wszystkie plansze i assety (także przy buildzie) |
 | `npm run assets:placeholders` | rysuje brakujące grafiki zastępcze; `-- --force` nadpisuje wszystkie |
+| `npm run assets:sounds` | generuje brakujące dźwięki i muzykę; `-- --force` nadpisuje wszystkie |
 
 ## Podmiana grafik
 
-Podmień plik PNG w `public/assets/sprites/`. Jeśli zmienia się rozmiar lub liczba klatek, popraw wpis w `public/assets/manifest.json`. Postacie mają klatki 32×32, Teren i drobne obiekty 16×16.
+Podmień plik PNG w `public/assets/sprites/`. Jeśli zmienia się rozmiar lub liczba klatek, popraw wpis w `public/assets/manifest.json`. Postacie mają klatki 32×32, Teren i drobne obiekty 16×16. Animacja o nazwie `loop` ożywia dowolny obiekt.
+
+`terrain.png` ma 16 kafelków, po jednym na zestaw odsłoniętych krawędzi. Numer klatki to suma: 1 góra, 2 prawo, 4 dół, 8 lewo.
+
+Tła są w `backgrounds`, od najdalszej warstwy. `parallax` 0 stoi, 1 porusza się z Terenem, a `anchor` to krawędź ekranu, do której warstwa przylega. Obrazy powtarzają się w poziomie.
+
+## Podmiana dźwięków
+
+Podmień plik w `public/assets/sounds/` albo wskaż inny w `sounds` i `music` w manifeście. Działają WAV, MP3 i M4A; muzyka w MP3 może mieć słyszalną przerwę w pętli. Lista dźwięków jest w `src/config/sounds.ts`.
 
 ## Plansze
 
-Pliki są w `public/levels/`, a kolejność w `chapters.json`. Adres `/garlic/?level=id` uruchamia wybraną planszę. Format opisują typy w `src/level/types.ts`, a reguły obiektów `src/level/objects.ts`. Przykład: `public/levels/poligon.json`.
+Pliki są w `public/levels/`, a kolejność w `chapters.json`. Adres `/garlic/?level=id` uruchamia wybraną planszę. Format opisują typy w `src/level/types.ts`, a reguły obiektów `src/level/objects.ts`. Poziom MVP to `akademia.json`. `poligon.json` jest planszą testową poza Rozdziałem.
 
 ## Edytor
 

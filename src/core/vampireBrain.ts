@@ -10,11 +10,13 @@ export class VampireBrain {
   target = 0;
   private readonly spotCount: number;
   private readonly random: Random;
+  private readonly onFlight: () => void;
   private left: number;
 
-  constructor(spotCount: number, random: Random) {
+  constructor(spotCount: number, random: Random, onFlight: () => void = () => undefined) {
     this.spotCount = spotCount;
     this.random = random;
+    this.onFlight = onFlight;
     this.left = between(random, VAMPIRE.standTime);
   }
 
@@ -33,6 +35,7 @@ export class VampireBrain {
       this.left = VAMPIRE.warningTime;
     } else if (this.phase === 'warning') {
       this.phase = 'flying';
+      this.onFlight();
       this.left = VAMPIRE.flightTime;
       const others = Array.from({ length: this.spotCount }, (_, index) => index).filter((index) => index !== this.spot);
       this.target = others[Math.floor(this.random() * others.length)] ?? this.spot;

@@ -51,6 +51,23 @@ class Bitmap {
     for (const [x, y] of edge) this.rect(color, x, y, 1, 1);
     return this;
   }
+  /** Light from the upper left: brightens the upper edges of a shape and darkens the lower right ones. */
+  shade() {
+    const source = Buffer.from(this.data);
+    const alpha = (x, y) => (x < 0 || y < 0 || x >= this.width || y >= this.height ? 0 : source[(y * this.width + x) * 4 + 3]);
+    for (let y = 0; y < this.height; y++) {
+      for (let x = 0; x < this.width; x++) {
+        if (!alpha(x, y)) continue;
+        const i = (y * this.width + x) * 4;
+        const same = (dx, dy) => alpha(x + dx, y + dy) && source.readUIntBE(((y + dy) * this.width + x + dx) * 4, 3) === source.readUIntBE(i, 3);
+        // Single pixels and thin lines are details, not volumes.
+        if (!(same(-1, 0) || same(1, 0)) || !(same(0, -1) || same(0, 1))) continue;
+        const factor = !alpha(x, y - 1) || !alpha(x - 1, y) ? 1.16 : !alpha(x + 1, y) || !alpha(x, y + 1) ? 0.78 : !same(0, 1) ? 0.88 : 1;
+        for (let k = 0; k < 3; k++) this.data[i + k] = Math.min(255, Math.round(source[i + k] * factor));
+      }
+    }
+    return this;
+  }
   paste(source, x, y, scale = 1) {
     for (let j = 0; j < source.height * scale; j++) {
       for (let i = 0; i < source.width * scale; i++) {
@@ -123,7 +140,7 @@ function heroine({ bob = 0, left = [0, 0], right = [0, 0], braid = 0, arm = 0, s
     b.rect('#8c1d3a', 17, 12 + y, 3, 2);
   }
   if (mouth) b.rect('#8c1d3a', 20, 11 + y, 2, 2);
-  return b.outline(OUTLINE);
+  return b.shade().outline(OUTLINE);
 }
 
 const frames = [
@@ -144,42 +161,77 @@ const heroineSheet = new Bitmap(32 * frames.length, 32);
 frames.forEach((frame, index) => heroineSheet.paste(frame, index * 32, 0));
 heroineSheet.save('assets/sprites/heroine.png');
 
-const terrain = new Bitmap(32, 16);
-for (const x of [0, 16]) {
-  terrain.rect('#b4513a', x, 0, 16, 16);
-  terrain.rect('#8d3a2c', x, 7, 16, 1);
-  terrain.rect('#8d3a2c', x, 15, 16, 1);
-  terrain.rect('#8d3a2c', x + 7, 0, 1, 7);
-  terrain.rect('#8d3a2c', x + 15, 8, 1, 7);
-  terrain.rect('#cf6c4c', x + 1, 8, 6, 1);
-}
-terrain.rect('#19a39a', 0, 0, 16, 5);
-terrain.rect('#5fd9c7', 0, 0, 16, 1);
-for (const x of [2, 10]) {
-  terrain.rect('#ffd469', x, 5, 5, 1);
-  terrain.rect('#ffd469', x + 1, 6, 3, 1);
-  terrain.rect('#ffd469', x + 2, 7, 1, 1);
+// One tile per set of exposed sides: 1 top, 2 right, 4 bottom, 8 left.
+const terrain = new Bitmap(16 * 16, 16);
+for (let mask = 0; mask < 16; mask++) {
+  const tile = new Bitmap(16, 16);
+  tile.rect('#b4513a', 0, 0, 16, 16);
+  tile.rect('#8d3a2c', 0, 7, 16, 1);
+  tile.rect('#8d3a2c', 0, 15, 16, 1);
+  tile.rect('#8d3a2c', 7, 0, 1, 7);
+  tile.rect('#8d3a2c', 15, 8, 1, 7);
+  tile.rect('#cf6c4c', 1, 8, 6, 1);
+  tile.rect('#c45f43', 9, 1, 5, 1);
+  tile.rect('#a34733', 1, 5, 4, 1);
+  tile.rect('#a34733', 10, 13, 4, 1);
+  if (mask & 4) {
+    tile.rect('#6f2a2b', 0, 12, 16, 3);
+    for (const x of [2, 7, 12]) tile.rect('#d98a1f', x, 13, 2, 1);
+    tile.rect(OUTLINE, 0, 15, 16, 1);
+  }
+  if (mask & 1) {
+    tile.rect('#19a39a', 0, 1, 16, 4);
+    tile.rect('#5fd9c7', 0, 1, 16, 1);
+    tile.rect('#0f7f7c', 0, 4, 16, 1);
+    tile.rect('#12908a', 4, 2, 1, 2);
+    tile.rect('#12908a', 12, 2, 1, 2);
+    for (const x of [2, 10]) {
+      tile.rect('#ffd469', x, 5, 5, 1);
+      tile.rect('#ffd469', x + 1, 6, 3, 1);
+      tile.rect('#e2246f', x + 2, 6, 1, 1);
+      tile.rect('#ffd469', x + 2, 7, 1, 1);
+    }
+    tile.rect(OUTLINE, 0, 0, 16, 1);
+  }
+  if (mask & 2) tile.rect(OUTLINE, 15, 0, 1, 16);
+  if (mask & 8) tile.rect(OUTLINE, 0, 0, 1, 16);
+  terrain.paste(tile, mask * 16, 0);
 }
 terrain.save('assets/sprites/terrain.png');
 
-const portal = new Bitmap(32, 48);
-portal.rect('#d98a1f', 2, 14, 28, 34);
-portal.rect('#d98a1f', 5, 7, 22, 8);
-portal.rect('#d98a1f', 11, 2, 10, 6);
-portal.rect('#3a1a8a', 6, 16, 20, 32);
-portal.rect('#3a1a8a', 10, 10, 12, 7);
-['#ff3d7a', '#ffb31a', '#19c2c2', '#fff1b0'].forEach((color, arm) => {
-  for (let t = 0; t < 7; t += 0.2) {
-    const angle = t + arm * 1.57;
-    portal.rect(color, Math.round(15 + Math.cos(angle) * (1 + t)), Math.round(29 + Math.sin(angle) * (1 + t * 1.6)), 1, 1);
+const PORTAL_FRAMES = 4;
+const portalSheet = new Bitmap(32 * PORTAL_FRAMES, 48);
+for (let index = 0; index < PORTAL_FRAMES; index++) {
+  const portal = new Bitmap(32, 48);
+  portal.rect('#d98a1f', 2, 14, 28, 34);
+  portal.rect('#d98a1f', 5, 7, 22, 8);
+  portal.rect('#d98a1f', 11, 2, 10, 6);
+  portal.rect('#ffc65c', 2, 14, 1, 34);
+  portal.rect('#ffc65c', 5, 7, 2, 1);
+  portal.rect('#ffc65c', 11, 2, 10, 1);
+  portal.rect('#9c5a14', 29, 14, 1, 34);
+  for (const y of [18, 26, 34, 42]) {
+    portal.rect('#e2246f', 3, y, 2, 2);
+    portal.rect('#19a39a', 27, y, 2, 2);
   }
-});
-portal.outline(OUTLINE).save('assets/sprites/portal.png');
+  portal.rect('#e2246f', 15, 4, 2, 2);
+  portal.rect('#3a1a8a', 6, 16, 20, 32);
+  portal.rect('#3a1a8a', 10, 10, 12, 7);
+  portal.rect('#28106a', 6, 16, 1, 32);
+  ['#ff3d7a', '#ffb31a', '#19c2c2', '#fff1b0'].forEach((color, arm) => {
+    for (let t = 0; t < 7; t += 0.2) {
+      const angle = t + (arm + index / PORTAL_FRAMES) * (Math.PI / 2);
+      portal.rect(color, Math.round(15 + Math.cos(angle) * (1 + t)), Math.round(29 + Math.sin(angle) * (1 + t * 1.6)), 1, 1);
+    }
+  });
+  portalSheet.paste(portal.outline(OUTLINE), index * 32, 0);
+}
+portalSheet.save('assets/sprites/portal.png');
 
 function save(name, width, height, draw) {
   const bitmap = new Bitmap(width, height);
   draw(bitmap);
-  bitmap.outline(OUTLINE).save(`assets/sprites/${name}.png`);
+  bitmap.shade().outline(OUTLINE).save(`assets/sprites/${name}.png`);
 }
 const rects = (bitmap, list) => {
   for (const [color, ...boxes] of list) {
@@ -187,7 +239,7 @@ const rects = (bitmap, list) => {
   }
 };
 const placeholders = {
-  brush: [16, 16, [['#ff3d7a', 7, 1, 2, 2, 6, 3, 4, 4], ['#ffa3c0', 6, 4, 1, 2], ['#e9e2d2', 6, 7, 4, 2], ['#b0622a', 7, 9, 2, 6]]],
+  brush: [16, 16, [['#ff3d7a', 7, 1, 3, 2, 6, 2, 5, 5], ['#ffa3c0', 6, 4, 1, 2], ['#e9e2d2', 6, 7, 5, 2], ['#b0622a', 7, 9, 3, 6]]],
   garlic: [16, 16, [['#fff8e6', 7, 1, 2, 4, 5, 5, 6, 2, 3, 7, 10, 6, 5, 13, 6, 2], ['#c79bc4', 6, 7, 1, 6, 9, 7, 1, 6]]],
   onion: [16, 16, [['#4d9a3a', 5, 1, 2, 3, 8, 1, 1, 4], ['#c8702a', 5, 4, 6, 2, 3, 6, 10, 7, 5, 13, 6, 2], ['#8a3f17', 6, 6, 1, 7, 10, 6, 1, 7]]],
   easel: [16, 32, [['#7a4420', 7, 1, 2, 30, 2, 18, 2, 13, 12, 18, 2, 13, 1, 20, 14, 2], ['#fff0d0', 1, 4, 14, 16], ['#f08a1d', 6, 7, 5, 5], ['#1c8f86', 2, 14, 12, 5]]],
@@ -202,7 +254,7 @@ function saveSheet(name, width, height, frameLists) {
   frameLists.forEach((list, index) => {
     const frame = new Bitmap(width, height);
     rects(frame, list);
-    sheet.paste(frame.outline(OUTLINE), index * width, 0);
+    sheet.paste(frame.shade().outline(OUTLINE), index * width, 0);
   });
   sheet.save(`assets/sprites/${name}.png`);
 }
@@ -250,6 +302,9 @@ const mother = (dy) => [
   ], dy),
 ];
 saveSheet('vampireMother', 48, 48, [mother(0), mother(1)]);
+const brush = placeholders.brush[2];
+saveSheet('brush', 16, 16, [brush, [...brush, ['#ffe3ec', 8, 3, 1, 3]], [...brush, ['#ffffff', 7, 4, 3, 1, 8, 3, 1, 3], ['#ffd54a', 8, 12, 1, 2]]]);
+delete placeholders.brush;
 delete placeholders.vampling;
 delete placeholders.vampire;
 
@@ -294,6 +349,139 @@ for (let index = 0; index < BREATH_FRAMES; index++) {
   breathSheet.paste(frame, index * 48, 0);
 }
 breathSheet.save('assets/sprites/breath.png');
+
+// ---- Backgrounds: each repeats sideways. ----
+
+const sky = new Bitmap(64, 270);
+['#ff8fa8', '#ff9d8a', '#ffad70', '#ffc676'].forEach((color, band, bands) => {
+  const top = band * 60;
+  sky.rect(color, 0, top, 64, 270 - top);
+  // A dithered edge softens the step between two bands.
+  if (band > 0) {
+    for (let x = 0; x < 64; x += 2) {
+      sky.rect(bands[band - 1], x, top, 1, 1);
+      sky.rect(color, x + 1, top - 1, 1, 1);
+      if (x % 4 === 0) sky.rect(bands[band - 1], x + 1, top + 2, 1, 1);
+    }
+  }
+});
+sky.save('assets/backgrounds/sky.png');
+
+/** An onion dome standing on (x, bottom), with a finial. */
+const dome = (bitmap, color, x, bottom, radius) => {
+  const height = Math.round(radius * 2.1);
+  for (let dy = 0; dy < height; dy++) {
+    const t = dy / height;
+    const half = t > 0.35 ? radius * Math.sin(Math.min(1, (1 - t) / 0.65) ** 0.8 * (Math.PI / 2)) : radius * (0.82 + 0.18 * Math.sin((t / 0.35) * (Math.PI / 2)));
+    bitmap.rect(color, Math.round(x - half), bottom - dy, Math.round(half) * 2 + 1, 1);
+  }
+  bitmap.rect(color, x, bottom - height - 5, 1, 7);
+  bitmap.rect(color, x - 1, bottom - height - 2, 3, 2);
+};
+/** A pointed arch opening. */
+const arch = (bitmap, color, x, top, width, bottom) => {
+  for (let y = top; y < bottom; y++) {
+    const half = Math.min(width / 2, 1 + Math.sqrt((y - top) / width) * (width / 1.5));
+    bitmap.rect(color, Math.round(x - half), y, Math.round(half * 2), 1);
+  }
+};
+
+/** Lifts a layer above the ground that hides its bottom. */
+const raise = (bitmap, by, color) => {
+  const out = new Bitmap(bitmap.width, bitmap.height + by);
+  out.rect(color, 0, bitmap.height, bitmap.width, by);
+  out.paste(bitmap, 0, 0);
+  return out;
+};
+
+const palace = new Bitmap(384, 170);
+{
+  const wall = '#f4877f';
+  const light = '#fba58a';
+  palace.rect(wall, 0, 120, 384, 50);
+  for (let x = 0; x < 384; x += 12) palace.rect(wall, x + 2, 115, 8, 5);
+  for (const [x, width, top, radius] of [[60, 62, 90, 24], [190, 90, 76, 36], [318, 62, 92, 23]]) {
+    palace.rect(wall, x - width / 2, top, width, 170 - top);
+    dome(palace, wall, x, top, radius);
+    palace.rect(light, x - width / 2, top, width, 2);
+    for (const offset of [-width / 2 + 11, 0, width / 2 - 11]) arch(palace, light, x + offset, top + 10, 12, 170);
+  }
+  for (const x of [18, 110, 258, 366]) {
+    palace.rect(wall, x - 4, 64, 9, 106);
+    palace.rect(light, x - 6, 78, 13, 2);
+    palace.rect(light, x - 6, 102, 13, 2);
+    dome(palace, wall, x, 64, 8);
+  }
+}
+raise(palace, 34, '#f4877f').save('assets/backgrounds/palace.png');
+
+const academy = new Bitmap(512, 120);
+{
+  const wall = '#d5707a';
+  const trim = '#e68a80';
+  const glass = '#ffd98a';
+  // Classical fronts of the academy with tall studio windows.
+  for (const [x, width, top] of [[10, 150, 50], [230, 190, 38]]) {
+    academy.rect(wall, x, top, width, 120 - top);
+    academy.rect(trim, x - 4, top, width + 8, 4);
+    for (let row = 0; row < 18; row++) academy.rect(wall, x + width / 2 - 2 * row - 2, top - 18 + row, 4 * row + 4, 1);
+    for (let column = x + 10; column + 14 <= x + width - 6; column += 28) {
+      arch(academy, glass, column + 8, top + 14, 14, top + 46);
+      academy.rect(wall, column + 8, top + 14, 1, 32);
+      academy.rect(wall, column + 1, top + 30, 14, 1);
+      academy.rect(trim, column - 1, top + 46, 18, 2);
+    }
+  }
+  // A palm, a chimney and a string of festive flags between the houses.
+  for (const x of [196, 462]) {
+    academy.rect('#8f3a55', x, 62, 4, 58);
+    for (const [dx, dy, w] of [[-16, 62, 16], [4, 62, 16], [-20, 66, 10], [14, 66, 10], [-10, 56, 12], [2, 56, 12]]) academy.rect('#1c8f86', x + dx, dy, w, 4);
+    academy.rect('#5fd9c7', x - 8, 56, 20, 1);
+  }
+  for (let x = 164, i = 0; x < 228; x += 8, i++) {
+    const sag = Math.round(Math.sin(((x - 164) / 64) * Math.PI) * 8);
+    academy.rect('#8f3a55', x, 54 + sag, 8, 1);
+    academy.rect(['#ffb31a', '#e2246f', '#19a39a'][i % 3], x + 2, 55 + sag, 4, 4);
+  }
+  academy.rect('#bd5f70', 0, 108, 512, 12);
+  for (let x = 0; x < 512; x += 16) academy.rect('#bd5f70', x + 4, 102, 8, 6);
+}
+raise(academy, 70, '#bd5f70').save('assets/backgrounds/academy.png');
+
+const gallery = new Bitmap(256, 270);
+{
+  gallery.rect('#331a5c', 0, 0, 256, 270);
+  for (let y = 0; y < 270; y += 18) {
+    for (let x = (y / 18) % 2 ? 8 : 0; x < 256; x += 16) {
+      gallery.rect('#3d2270', x + 3, y + 4, 1, 1);
+      gallery.rect('#3d2270', x + 2, y + 5, 3, 1);
+      gallery.rect('#3d2270', x + 3, y + 6, 1, 1);
+    }
+  }
+  const frame = (x, y, w, h) => {
+    gallery.rect('#a8701f', x, y, w, h);
+    gallery.rect('#d99a3a', x, y, w, 1);
+    gallery.rect('#241046', x + 3, y + 3, w - 6, h - 6);
+  };
+  frame(16, 108, 56, 46);
+  gallery.rect('#7a3b6b', 19, 111, 50, 24);
+  gallery.rect('#b8604f', 19, 127, 50, 24);
+  dome(gallery, '#542a66', 44, 142, 9);
+  gallery.rect('#542a66', 26, 142, 37, 9);
+  frame(96, 96, 40, 58);
+  gallery.rect('#1f6b74', 99, 99, 34, 52);
+  gallery.rect('#8a5a4a', 109, 111, 14, 16);
+  gallery.rect('#241420', 107, 107, 18, 6);
+  gallery.rect('#9c2a5c', 103, 127, 26, 24);
+  frame(160, 116, 70, 38);
+  for (const [color, x, y, w, h] of [['#9c2a5c', 168, 122, 14, 14], ['#b8872c', 186, 130, 20, 8], ['#1f6b74', 204, 124, 16, 20], ['#6b3aa0', 176, 138, 10, 8]]) gallery.rect(color, x, y, w, h);
+  for (const x of [84, 148, 244]) {
+    gallery.rect('#a8701f', x, 118, 3, 10);
+    gallery.rect('#ffb31a', x - 1, 112, 5, 5);
+    gallery.rect('#fff1b0', x, 113, 3, 2);
+  }
+}
+gallery.save('assets/backgrounds/gallery.png');
 
 for (const [name, [width, height, list]] of Object.entries(placeholders)) {
   save(name, width, height, (bitmap) => rects(bitmap, list));

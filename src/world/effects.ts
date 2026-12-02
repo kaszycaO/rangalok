@@ -1,7 +1,15 @@
 import type Phaser from 'phaser';
+import type { SoundKey } from '../config/sounds';
 import { animationKey } from '../core/assets';
 
 const PIGMENTS = [0xe2246f, 0xffb31a, 0x19a39a, 0x7a3bb8, 0xfff1d6];
+
+export const SOUND_EVENT = 'sound';
+
+/** Lets anything in the scene make a sound without knowing the player. */
+export const emitSound = (scene: Phaser.Scene, key: SoundKey): void => {
+  scene.events.emit(SOUND_EVENT, key);
+};
 
 /** A defeated vampire bursts into a cloud of paint. */
 export function pigmentBurst(scene: Phaser.Scene, x: number, y: number): void {

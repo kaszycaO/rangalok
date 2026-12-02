@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { animationKey, type AssetManifest } from '../core/assets';
+import { animationKey, backgroundTexture, type AssetManifest } from '../core/assets';
 
 /** Loads everything listed in public/assets/manifest.json and registers its animations. */
 export class BootScene extends Phaser.Scene {
@@ -16,6 +16,9 @@ export class BootScene extends Phaser.Scene {
     this.load.once('filecomplete-json-asset-manifest', (_key: string, _type: string, manifest: AssetManifest) => {
       for (const [key, { file, frameWidth, frameHeight }] of Object.entries(manifest.spritesheets)) {
         this.load.spritesheet(key, file, { frameWidth, frameHeight });
+      }
+      for (const [key, { layers }] of Object.entries(manifest.backgrounds)) {
+        layers.forEach(({ file }, index) => this.load.image(backgroundTexture(key, index), file));
       }
     });
   }

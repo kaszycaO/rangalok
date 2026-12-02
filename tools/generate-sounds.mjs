@@ -1,0 +1,139 @@
+// Synthesises the placeholder sounds and the music loop as WAV files without any audio library.
+// Existing files are kept, so replaced sounds are safe; pass --force to render everything again.
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+
+const force = process.argv.includes('--force');
+const RATE = 22050;
+const directory = new URL('../public/assets/sounds/', import.meta.url);
+mkdirSync(directory, { recursive: true });
+
+// Deterministic noise keeps the output identical between runs.
+let seed = 1;
+const noise = () => {
+  seed = (seed * 16807) % 2147483647;
+  return (seed / 2147483647) * 2 - 1;
+};
+const square = (phase, duty = 0.5) => (phase % 1 < duty ? 1 : -1);
+const triangle = (phase) => 4 * Math.abs((phase % 1) - 0.5) - 1;
+const saw = (phase) => 2 * (phase % 1) - 1;
+const sine = (phase) => Math.sin(phase * 2 * Math.PI);
+const WAVES = { square, triangle, saw, sine, thin: (phase) => square(phase, 0.2) };
+
+class Track {
+  constructor(seconds) {
+    this.data = new Float32Array(Math.round(seconds * RATE));
+  }
+  /** A note sliding from one frequency to another. Past the end it wraps, so loops have no seam. */
+  tone({ at = 0, length, from, to = from, wave = 'square', volume = 0.4, attack = 0.005, decay = 1, vibrato = 0 }) {
+    let phase = 0;
+    const count = Math.round(length * RATE);
+    for (let i = 0; i < count; i++) {
+      const t = i / count;
+      const seconds = i / RATE;
+      const pitch = from * (to / from) ** t * (1 + vibrato * Math.sin(seconds * 36));
+      phase += pitch / RATE;
+      const envelope = Math.min(1, seconds / attack) * (1 - t) ** decay;
+      this.data[(Math.round(at * RATE) + i) % this.data.length] += WAVES[wave](phase) * volume * envelope;
+    }
+    return this;
+  }
+  /** Noise through a simple low-pass; smooth closer to 0 is brighter. */
+  hiss({ at = 0, length, volume = 0.4, smooth = 0.5, attack = 0.005, decay = 1 }) {
+    let value = 0;
+    const count = Math.round(length * RATE);
+    for (let i = 0; i < count; i++) {
+      const t = i / count;
+      value = value * smooth + noise() * (1 - smooth);
+      const envelope = Math.min(1, i / RATE / attack) * (1 - t) ** decay;
+      this.data[(Math.round(at * RATE) + i) % this.data.length] += value * volume * envelope;
+    }
+    return this;
+  }
+  notes(list, step, options) {
+    list.forEach((frequency, index) => this.tone({ at: index * step, length: step * 1.6, from: frequency, ...options }));
+    return this;
+  }
+  save(name, peak = 0.8, bytes = 2) {
+    const url = new URL(`${name}.wav`, directory);
+    if (existsSync(url) && !force) return;
+    const loudest = this.data.reduce((max, value) => Math.max(max, Math.abs(value)), 0);
+    const size = this.data.length * bytes;
+    const out = Buffer.alloc(44 + size);
+    out.write('RIFF', 0);
+    out.writeUInt32LE(36 + size, 4);
+    out.write('WAVEfmt ', 8);
+    out.writeUInt32LE(16, 16);
+    out.writeUInt16LE(1, 20);
+    out.writeUInt16LE(1, 22);
+    out.writeUInt32LE(RATE, 24);
+    out.writeUInt32LE(RATE * bytes, 28);
+    out.writeUInt16LE(bytes, 32);
+    out.writeUInt16LE(bytes * 8, 34);
+    out.write('data', 36);
+    out.writeUInt32LE(size, 40);
+    this.data.forEach((value, i) => {
+      const sample = (value / loudest) * peak;
+      if (bytes === 2) out.writeInt16LE(Math.round(sample * 32767), 44 + i * 2);
+      else out.writeUInt8(Math.round(sample * 127) + 128, 44 + i);
+    });
+    writeFileSync(url, out);
+  }
+}
+
+const hz = (semitones) => 293.66 * 2 ** (semitones / 12); // from D4
+
+new Track(0.2).tone({ length: 0.18, from: 260, to: 620 }).save('jump', 0.4);
+new Track(0.3).tone({ length: 0.12, from: 320, to: 70, volume: 0.6 }).hiss({ at: 0.03, length: 0.25, volume: 0.9, smooth: 0.3, decay: 2 }).save('stomp', 0.7);
+new Track(1.6).hiss({ length: 1.5, volume: 1, smooth: 0.85, attack: 0.25 }).hiss({ length: 1.4, volume: 0.15, smooth: 0.2, attack: 0.4 }).save('breath', 0.6);
+new Track(0.22).notes([hz(21), hz(26)], 0.06, { wave: 'thin' }).save('brush', 0.45);
+new Track(0.6).notes([hz(0), hz(4), hz(7), hz(12)], 0.08, { wave: 'triangle' }).hiss({ at: 0.05, length: 0.08, smooth: 0.2, volume: 0.2 }).save('garlic', 0.7);
+new Track(0.8).notes([hz(7), hz(12), hz(16), hz(19), hz(24)], 0.09, { wave: 'thin', vibrato: 0.01 }).save('onion', 0.55);
+new Track(0.35).tone({ length: 0.3, from: 420, to: 130, wave: 'saw' }).save('hurt', 0.6);
+new Track(0.6).hiss({ at: 0.15, length: 0.06, smooth: 0.1, volume: 0.8 }).tone({ at: 0.17, length: 0.4, from: 220, to: 60, wave: 'saw', vibrato: 0.04 }).save('bite', 0.7);
+new Track(0.7).tone({ length: 0.65, from: 700, to: 90, wave: 'triangle' }).save('fall', 0.6);
+new Track(0.7).notes([hz(7), hz(11), hz(14), hz(19)], 0.1, { wave: 'triangle' }).notes([hz(19), hz(23), hz(26), hz(31)], 0.1, { wave: 'sine', volume: 0.15 }).save('checkpoint', 0.7);
+new Track(0.6).tone({ length: 0.55, from: 200, to: 900, wave: 'sine', vibrato: 0.06 }).tone({ length: 0.55, from: 300, to: 1350, wave: 'sine', vibrato: 0.06, volume: 0.25 }).save('portal', 0.6);
+new Track(1.6).notes([hz(0), hz(4), hz(7), hz(12), hz(13), hz(12), hz(16), hz(19)], 0.13, { wave: 'thin' }).notes([hz(-12), hz(-12), hz(-5), hz(-5), hz(-11), hz(-11), hz(-12), hz(-12)], 0.13, { wave: 'triangle', volume: 0.5 }).save('finish', 0.65);
+new Track(1.6).notes([hz(12), hz(11), hz(8), hz(7), hz(4), hz(1), hz(0)], 0.18, { wave: 'triangle', vibrato: 0.01 }).save('gameOver', 0.7);
+const bat = new Track(0.5);
+for (let flap = 0; flap < 5; flap++) bat.hiss({ at: flap * 0.09, length: 0.07, smooth: 0.75, volume: 0.8, attack: 0.02 });
+bat.tone({ length: 0.12, from: 1500, to: 2100, wave: 'sine', volume: 0.15 }).save('bat', 0.4);
+new Track(0.25).tone({ length: 0.22, from: 150, to: 420, wave: 'triangle', vibrato: 0.05 }).save('spawn', 0.4);
+new Track(0.08).tone({ length: 0.07, from: 520, to: 660 }).save('button', 0.3);
+
+// The music: a sitar-like lead in the Bhairav scale (D Eb F# G A Bb C#) over a drone, bass and tabla.
+const BEAT = 60 / 126;
+const BARS = 16;
+const song = new Track(BARS * 4 * BEAT);
+const A = [0, null, 4, 5, 7, null, 8, 7, 5, 4, 5, null, 4, 1, 0, null];
+const A_END = [0, null, 4, 5, 7, null, 11, 12, 13, 12, 11, 8, 7, null, 7, null];
+const B = [12, null, 12, 13, 16, null, 13, 12, 11, 12, 13, 11, 8, null, 7, null];
+const B_END = [8, null, 8, 7, 5, 7, 8, 5, 4, 5, 4, 1, 0, null, 0, null];
+[A, A_END, A, B_END, B, B, A_END, B_END].forEach((phrase, index) => {
+  phrase.forEach((note, eighth) => {
+    if (note === null) return;
+    const at = (index * 8 + eighth / 2) * BEAT;
+    const held = phrase[eighth + 1] === null;
+    const length = BEAT * (held ? 1.15 : 0.6);
+    // A short slide into the note, as a pulled sitar string.
+    song.tone({ at, length, from: hz(note) * 0.97, to: hz(note), wave: 'saw', volume: 0.2, decay: 1.6, vibrato: held ? 0.006 : 0 });
+    song.tone({ at, length: length * 0.6, from: hz(note + 12), wave: 'thin', volume: 0.07, decay: 3 });
+  });
+});
+const BASS = [0, 0, 5, 0, 0, 0, 8, 7, 0, 0, 5, 0, 1, 1, 0, 0];
+BASS.forEach((root, bar) => {
+  for (const [beat, offset] of [[0, 0], [1.5, 0], [2, 7], [3, 0]]) {
+    song.tone({ at: (bar * 4 + beat) * BEAT, length: BEAT * 0.8, from: hz(root + offset - 24), wave: 'triangle', volume: 0.34 });
+  }
+  for (const note of [-12, -5]) {
+    song.tone({ at: bar * 4 * BEAT, length: 4.4 * BEAT, from: hz(note), wave: 'saw', volume: 0.035, attack: 0.4, vibrato: 0.003 });
+  }
+  // Keherwa, an eight-beat folk rhythm: dha ge na ti na ka dhi na.
+  ['dha', 'ge', 'na', 'ti', 'na', 'ka', 'dha', 'na'].forEach((stroke, eighth) => {
+    const at = (bar * 4 + eighth / 2) * BEAT;
+    if (stroke === 'dha' || stroke === 'ge') song.tone({ at, length: 0.22, from: 130, to: 62, wave: 'sine', volume: 0.5, decay: 2 });
+    if (stroke === 'dha' || stroke === 'na') song.tone({ at, length: 0.09, from: 440, to: 390, wave: 'sine', volume: 0.24, decay: 2 });
+    if (stroke !== 'ge') song.hiss({ at, length: 0.035, smooth: 0.15, volume: stroke === 'ka' ? 0.3 : 0.16, decay: 2 });
+  });
+});
+song.save('music', 0.75, 1);

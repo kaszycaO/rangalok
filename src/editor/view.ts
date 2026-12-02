@@ -2,7 +2,7 @@ import { TILE } from '../config/gameplay';
 import type { AssetManifest } from '../core/assets';
 import { boxAt, type Box } from '../core/box';
 import { OBJECTS } from '../level/objects';
-import { areaSize, isSolid } from '../level/terrain';
+import { areaSize, isSolid, terrainFrame } from '../level/terrain';
 import type { Area, LevelObject, ObjectType, Point } from '../level/types';
 import { CHECKPOINT_HINTS } from '../level/validate';
 import { LABELS } from './labels';
@@ -169,7 +169,7 @@ export class View {
     for (let row = 0; row < area.terrain.length; row++) {
       for (let column = firstColumn; column <= lastColumn; column++) {
         if (!isSolid(area, column, row)) continue;
-        const frame = isSolid(area, column, row - 1) ? 1 : 0;
+        const frame = terrainFrame(area, column, row);
         if (sprite) c.drawImage(sprite.image, frame * TILE, 0, TILE, TILE, column * TILE, row * TILE, TILE, TILE);
         else {
           c.fillStyle = '#b4513a';

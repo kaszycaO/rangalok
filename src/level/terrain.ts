@@ -14,6 +14,22 @@ export const areaSize = ({ terrain }: Terrain): { width: number; height: number 
 export const isSolid = ({ terrain }: Terrain, column: number, row: number): boolean =>
   terrain[row]?.[column] === SOLID;
 
+/** Number of terrain tiles in the sheet, one for every set of exposed sides. */
+export const TERRAIN_FRAMES = 16;
+
+/** The tile to draw: 1 for an exposed top, 2 right, 4 bottom, 8 left. Terrain goes on past the sides and the bottom. */
+export function terrainFrame(area: Terrain, column: number, row: number): number {
+  const { terrain } = area;
+  const exposed = (c: number, r: number): boolean =>
+    c >= 0 && c < terrain[0]!.length && r < terrain.length && !isSolid(area, c, r);
+  return (
+    (exposed(column, row - 1) ? 1 : 0) +
+    (exposed(column + 1, row) ? 2 : 0) +
+    (exposed(column, row + 1) ? 4 : 0) +
+    (exposed(column - 1, row) ? 8 : 0)
+  );
+}
+
 /** Columns touched by a box centred on x. */
 function columns(x: number, width: number): number[] {
   const first = Math.floor((x - width / 2) / TILE);
