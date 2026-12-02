@@ -751,7 +751,7 @@
         { "narration": "Na skraju kadru stoi Bechehra. Kładzie rękę na sercu, kiwa głową i znika." },
         { "stage": "glimpse", "actor": "bechehra" },
         { "speaker": "lomdi", "text": "Dziękuję. Ktokolwiek jesteś.", "style": "thought" },
-        { "speaker": "izabela", "text": "Ciesz się, złotko. To dopiero pierwszy semestr." }
+        { "speaker": "izabela", "text": "Ciesz się, złotko. To nie jest Twój ostatni semestr." }
       ]
     },
     "B-08": {
@@ -767,7 +767,7 @@
         { "narration": "Na skraju kadru stoi Bechehra. Kiwa głową i znika." },
         { "stage": "glimpse", "actor": "bechehra" },
         { "speaker": "lomdi", "text": "Dziękuję. Ktokolwiek jesteś.", "style": "thought" },
-        { "speaker": "izabela", "text": "Ciesz się, złotko. To dopiero pierwszy semestr." }
+        { "speaker": "izabela", "text": "Ciesz się, złotko. To nie jest Twój ostatni semestr." }
       ]
     }
   },

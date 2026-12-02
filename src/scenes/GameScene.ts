@@ -749,9 +749,11 @@ export class GameScene extends Phaser.Scene {
   private prepareFight(): void {
     const { boss } = this.world;
     this.hud.showBoss(null);
+    this.fight?.destroy();
     this.fight = null;
     if (!boss) return;
     this.fight = new BossFight(this, this.world, boss, {
+      onBurst: () => this.view.shake(this, 200, 3),
       onFlash: () => this.seeFlash(boss),
       onAttack: () => this.hearBoss(boss, this.phaseOf(boss)?.lines ?? [], BOSS_TALK),
     });

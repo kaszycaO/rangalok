@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BOSS_PATTERNS, BossBrain, isWarning, type BossId, type BossMove } from '../src/core/bossBrain';
+import { touchesCircle } from '../src/core/box';
+import { shuffled } from '../src/core/random';
 import { newGame } from '../src/core/save';
 import { Session } from '../src/core/session';
 import { createLevel } from '../src/editor/operations';
@@ -41,9 +43,29 @@ describe('BossBrain', () => {
     expect(brain.move).toBe('rest');
     brain.hurt();
     expect(brain.shaken).toBe(true);
-    expect(watch(brain, 4)).toEqual(['hurt', 'escape', 'flashWarning', 'flash']);
+    expect(watch(brain, 4)).toEqual(['hurt', 'burstWarning', 'burst', 'escape']);
+    expect(brain.shaken).toBe(true);
+    expect(watch(brain, 3)).toEqual(['escape', 'flashWarning', 'flash']);
     expect(brain.shaken).toBe(false);
   });
+});
+
+it('a burst reaches only nearby', () => {
+  const box = { left: 70, right: 82, top: -26, bottom: 0 };
+  expect(touchesCircle(box, 0, -20, 71)).toBe(true);
+  expect(touchesCircle(box, 0, -20, 69)).toBe(false);
+});
+
+it('shuffling keeps everything and can put any answer first', () => {
+  const list = ['kind', 'neutral', 'rude'];
+  const first = new Set<string>();
+  for (const roll of [0, 0.4, 0.8]) {
+    const result = shuffled(() => roll, list);
+    expect([...result].sort()).toEqual([...list].sort());
+    first.add(result[0]!);
+  }
+  expect(first.size).toBeGreaterThan(1);
+  expect(list).toEqual(['kind', 'neutral', 'rude']);
 });
 
 it('an item can come back', () => {

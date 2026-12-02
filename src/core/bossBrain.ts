@@ -2,7 +2,7 @@ export type BossId = 'izabela' | 'vladimir';
 
 /** What a boss is doing. Everything dangerous comes after a `…Warning`: a gesture to read. */
 export type BossMove =
-  | 'rest' | 'hurt' | 'escape'
+  | 'rest' | 'hurt' | 'burstWarning' | 'burst' | 'escape'
   | 'glide' | 'throwWarning' | 'throw' | 'summonWarning' | 'summon'
   | 'dashWarning' | 'dash' | 'flashWarning' | 'flash' | 'flyWarning' | 'fly';
 
@@ -14,29 +14,30 @@ export const BOSS_PATTERNS: Record<BossId, readonly Beat[]> = {
     ['rest', 900],
     ['throwWarning', 750],
     ['throw', 1500],
-    ['rest', 2000],
+    ['rest', 1700],
     ['glide', 1300],
     ['summonWarning', 800],
     ['summon', 300],
-    ['rest', 2000],
+    ['rest', 1700],
     ['glide', 1300],
   ],
   vladimir: [
     ['rest', 900],
     ['dashWarning', 700],
     ['dash', 2600],
-    ['rest', 1800],
+    ['rest', 1500],
     ['flashWarning', 900],
     ['flash', 250],
     ['dashWarning', 700],
     ['dash', 2600],
-    ['rest', 1800],
+    ['rest', 1500],
     ['flyWarning', 500],
     ['fly', 2000],
-    ['rest', 1500],
+    ['rest', 1200],
   ],
 };
-const HURT: readonly Beat[] = [['hurt', 800], ['escape', 1300]];
+/** Answers a hit with a burst of short range, so that she must step back. */
+const HURT: readonly Beat[] = [['hurt', 400], ['burstWarning', 850], ['burst', 350], ['escape', 1300]];
 
 export const isWarning = (move: BossMove): boolean => move.endsWith('Warning');
 
@@ -65,7 +66,7 @@ export class BossBrain {
 
   /** Cannot be hit: it has just been. */
   get shaken(): boolean {
-    return this.move === 'hurt' || this.move === 'escape';
+    return this.queue.length > 0 || this.move === 'escape';
   }
 
   /** True when another move has just begun. */
@@ -87,7 +88,7 @@ export class BossBrain {
     this.begin(this.pattern[this.index]!);
   }
 
-  /** After a hit it moves away, then goes on with its next attack: being hit must not repeat the same one. */
+  /** After a hit it strikes back nearby, moves away, then goes on with its next attack: being hit must not repeat the same one. */
   hurt(): void {
     const count = this.pattern.length;
     for (let step = 1; step <= count; step++) {

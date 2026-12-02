@@ -18,6 +18,7 @@ export interface BossHost {
   onSummon(boss: Boss): void;
   onFlash(boss: Boss): void;
   onAttack(boss: Boss): void;
+  onBurst(): void;
 }
 
 /** The two bosses of the chapter, one after another, in one place. They do nothing before the fight begins. */
@@ -52,6 +53,10 @@ export class Boss extends Enemy implements Actor {
 
   get move(): BossMove {
     return this.brain.move;
+  }
+
+  get progress(): number {
+    return this.brain.progress;
   }
 
   get beaten(): boolean {
@@ -154,7 +159,7 @@ export class Boss extends Enemy implements Actor {
       default:
         this.setY(y);
     }
-    this.setAlpha(this.brain.shaken && this.scene.time.now % (2 * BLINK_TIME) < BLINK_TIME ? 0.35 : 1);
+    this.setAlpha((move === 'hurt' || move === 'escape') && this.scene.time.now % (2 * BLINK_TIME) < BLINK_TIME ? 0.35 : 1);
     this.show();
   }
 
@@ -170,7 +175,8 @@ export class Boss extends Enemy implements Actor {
   private begin(heroineX: number): void {
     const { move } = this.brain;
     this.fromX = this.x;
-    if (isWarning(move)) {
+    if (move === 'burst') this.host?.onBurst();
+    if (isWarning(move) && move !== 'burstWarning') {
       this.host?.onAttack(this);
       if (move === 'dashWarning') this.direction = heroineX < this.x ? -1 : 1;
     }
@@ -194,7 +200,8 @@ export class Boss extends Enemy implements Actor {
 
   private show(): void {
     const { move } = this.brain;
-    if (move === 'hurt') this.animate('hurt');
+    if (move === 'burstWarning' || move === 'burst') this.animate(this.bossId === 'izabela' ? 'summon' : 'crouch');
+    else if (move === 'hurt') this.animate('hurt');
     else if (this.flying) this.animate('bat');
     else if (move === 'throwWarning' || move === 'throw') this.animate('throw');
     else if (move === 'summonWarning' || move === 'summon') this.animate('summon');

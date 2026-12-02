@@ -1,5 +1,6 @@
 import { StoryRunner } from '../story/runner';
 import { HEROINE_ID, isChoice, isStage, type StageStep, type Choices, type ChoiceOption, type ChoiceStep, type Step, type Story } from '../story/types';
+import { shuffled } from '../core/random';
 import { create } from './dom';
 
 export interface DialogueRequest {
@@ -170,7 +171,8 @@ export class Dialogue {
   }
 
   private makeAnswers(step: ChoiceStep): HTMLElement[] {
-    return step.options.map((option) => {
+    // The kind one must not always be in the same place.
+    return shuffled(Math.random, step.options).map((option) => {
       const button = create('button', { type: 'button' }, option.text);
       button.addEventListener('click', (event) => {
         event.stopPropagation();

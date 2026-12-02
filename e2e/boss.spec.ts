@@ -161,3 +161,35 @@ test('a death in the fight begins the phase again', async ({ page }) => {
   await expect.poll(async () => (await state(page)).boss.hitsLeft).toBe(5);
   await expect.poll(async () => (await state(page)).x).toBeLessThan(100);
 });
+
+test('a hit is answered with a burst that hurts only nearby', async ({ page }) => {
+  test.setTimeout(60_000);
+  await open(page);
+  await enterArena(page);
+  await page.evaluate(() => {
+    const { gameScene } = (window as any).garlicGirl;
+    gameScene.session.data.hasGarlic = true;
+    gameScene.strike(gameScene.world.boss, false);
+  });
+  // Far away: nothing happens.
+  await page.waitForFunction(() => (window as any).garlicGirl.gameScene.world.boss.move === 'escape');
+  expect((await state(page)).hasGarlic).toBe(true);
+  await expect.poll(async () => (await state(page)).boss.move).not.toMatch(/burst|escape|hurt/);
+  await page.evaluate((floor) => {
+    const { gameScene } = (window as any).garlicGirl;
+    const { boss } = gameScene.world;
+    gameScene.strike(boss, false);
+    gameScene.heroine.respawn(boss.x - 40, floor);
+  }, FLOOR);
+  expect((await state(page)).hasGarlic).toBe(true);
+  await expect.poll(async () => (await state(page)).hasGarlic).toBe(false);
+  expect((await state(page)).lives).toBe(3);
+});
+
+test('three helpers come at once', async ({ page }) => {
+  await open(page);
+  await enterArena(page);
+  await protect(page);
+  await page.evaluate(() => (window as any).garlicGirl.gameScene.fight.onSummon((window as any).garlicGirl.gameScene.world.boss));
+  expect((await state(page)).enemies.filter(({ type }: any) => type === 'vampling')).toHaveLength(3);
+});

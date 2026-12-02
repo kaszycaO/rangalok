@@ -94,9 +94,16 @@ export const BOSS = {
   folders: 3,
   folderTime: 0.95,
   folderGravity: 520,
-  helpers: 2,
-  helperDistance: 40,
-  dashSpeed: 210,
+  /** How many come at once, and how many there may be. */
+  helpers: 3,
+  maxHelpers: 6,
+  /** Places where they come out, from the boss. */
+  helperPlaces: [-40, 40, -80, 80, -120, 120, -160, 160],
+  /** Never this close to the heroine. */
+  helperGap: 44,
+  /** Reach of the burst after a hit, and where its middle is above the floor. */
+  burst: { radius: 62, height: 20 },
+  dashSpeed: 230,
   flightArc: 56,
   /** A camera flash dazes her when she looks at it. */
   stunTime: 1100,
