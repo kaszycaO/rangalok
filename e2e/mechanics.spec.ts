@@ -189,7 +189,8 @@ test('a vampire becomes a harmless bat that can be killed', async ({ page }) => 
   await place(page, enemies[0].x, enemies[0].y + 10);
   expect((await state(page)).lives).toBe(3);
   await place(page, 40);
-  await expect.poll(async () => (await state(page)).enemies[0]?.x).toBe(320);
+  await expect.poll(async () => (await state(page)).enemies[0]).toMatchObject({ harmful: true, y: FLOOR });
+  expect(Math.abs((await state(page)).enemies[0].x - 320)).toBeLessThanOrEqual(40);
   await expect.poll(async () => (await state(page)).enemies[0]?.harmful, { intervals: [50], timeout: 12_000 }).toBe(false);
   const kill = await page.evaluate(
     () =>

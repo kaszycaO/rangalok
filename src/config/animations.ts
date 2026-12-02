@@ -2,7 +2,7 @@
 export const REQUIRED_ANIMATIONS: Record<string, readonly string[]> = {
   heroine: ['idle', 'run', 'jump', 'fall', 'stomp', 'breath', 'bitten'],
   vampling: ['walk'],
-  vampire: ['idle', 'warning', 'bat'],
+  vampire: ['idle', 'walk', 'warning', 'bat'],
   vampireMother: ['idle'],
   checkpoint: ['idle', 'reached'],
   breath: ['loop'],

@@ -279,6 +279,7 @@ saveSheet('vampire', 32, 32, [
   vampire.map(([color, ...boxes]) => [color === '#1f5f9e' || color === '#b3a6d6' ? '#ff8fd0' : color, ...boxes]),
   bat(10),
   bat(17),
+  ...[[10, 18, 6], [13, 18, 7]].map(([left, right, height]) => vampire.map((part, index) => (index === 2 ? ['#1d1730', left, 24, 3, 13 - height, right, 24, 3, height] : part))),
 ]);
 const mother = (dy) => [
   ['#a3123f', 12, 24, 24, 10, 7, 31, 34, 16],

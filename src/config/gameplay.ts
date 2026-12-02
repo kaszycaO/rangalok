@@ -63,6 +63,7 @@ export const STOMP = {
 export const VAMPLING = { speed: 28, turnEvery: [1000, 3000] } as const;
 
 export const VAMPIRE = {
+  walk: { speed: 22, range: 40, turnEvery: [1500, 3500] },
   standTime: [4000, 6000],
   warningTime: 500,
   flightTime: 2000,

@@ -135,6 +135,11 @@
           "frameRate": 2,
           "repeat": true
         },
+        "walk": {
+          "frames": [5, 0, 6, 0],
+          "frameRate": 6,
+          "repeat": true
+        },
         "warning": {
           "frames": [2, 0],
           "frameRate": 10,

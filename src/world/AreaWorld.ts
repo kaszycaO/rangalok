@@ -149,7 +149,7 @@ export class AreaWorld {
     if (key === null || this.session.isDefeated(id) || this.session.isCollected(id)) return;
 
     if (type === 'vampling') return this.addEnemy(new Vampling(this.scene, this.area, x, y, id));
-    if (type === 'vampire') return this.addEnemy(new Vampire(this.scene, object));
+    if (type === 'vampire') return this.addEnemy(new Vampire(this.scene, this.area, object));
     if (type === 'vampireMother') {
       return this.addEnemy(new VampireMother(this.scene, this.area, object, (child) => this.addEnemy(child)));
     }
