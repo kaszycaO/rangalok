@@ -68,12 +68,13 @@ test('a real tap on jump lifts the heroine', async ({ page }) => {
 
 test('interaction appears only at the portal', async ({ page }) => {
   const button = page.locator('[data-action="interact"]');
+  const place = (x: number) =>
+    page.evaluate((to) => (window as any).garlicGirl.gameScene.heroine.respawn(to, 272), x);
   await expect(button).toBeHidden();
-  await touch(page, '#dpad', 'pointerdown', 1, 'right');
-  // waitFor checks every frame; expect backs off and could miss the moment.
-  await button.waitFor({ state: 'visible', timeout: 10_000 });
-  await button.waitFor({ state: 'hidden', timeout: 10_000 });
-  await touch(page, '#dpad', 'pointerup', 1);
+  await place(144);
+  await expect(button).toBeVisible();
+  await place(190);
+  await expect(button).toBeHidden();
 });
 
 test('runs at full speed right after start, whatever the frame rate', async ({ page }) => {
