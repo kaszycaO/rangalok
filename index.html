@@ -31,16 +31,16 @@
         <button class="button" data-action="jump" aria-label="Skok">▲&#xFE0E;</button>
       </div>
     </div>
-    <button id="fullscreen" aria-label="Pełny ekran" hidden>⛶</button>
-    <div id="install-hint" hidden>
-      <span>Pełny ekran: Udostępnij, potem „Do ekranu początkowego”.</span>
-      <button aria-label="Zamknij">✕</button>
+    <button id="pause" class="corner" aria-label="Pauza" hidden>II</button>
+    <div id="toast" role="status" hidden></div>
+    <div id="screen" role="dialog" aria-labelledby="screen-title" hidden></div>
+    <button id="fullscreen" class="corner" aria-label="Pełny ekran" hidden>⛶</button>
+    <div id="menu-only" hidden>
+      <div id="install-hint" hidden>
+        <span>Pełny ekran: Udostępnij, potem „Do ekranu początkowego”.</span>
+        <button aria-label="Zamknij">✕</button>
+      </div>
     </div>
-    <div id="game-over" role="dialog" aria-labelledby="game-over-title" hidden>
-      <h1 id="game-over-title">Koniec żyć</h1>
-      <button>Zacznij od nowa</button>
-    </div>
-    <div id="error" role="alert" hidden><p>Nie udało się wczytać planszy</p><ul></ul></div>
     <div id="rotate">
       <div>
         <p>Obróć telefon, żeby zagrać</p>

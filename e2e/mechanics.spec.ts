@@ -31,7 +31,7 @@ async function play(page: Page, objects: object[], room: object[] = []): Promise
 const state = (page: Page): Promise<any> => page.evaluate(() => (window as any).garlicGirl.gameScene.heroineState);
 const place = (page: Page, x: number, y = FLOOR) =>
   page.evaluate(([px, py]) => (window as any).garlicGirl.gameScene.heroine.respawn(px, py), [x, y] as const);
-const give = (page: Page) => page.evaluate(() => void ((window as any).garlicGirl.gameScene.session.hasGarlic = true));
+const give = (page: Page) => page.evaluate(() => void ((window as any).garlicGirl.gameScene.session.data.hasGarlic = true));
 const types = async (page: Page): Promise<string[]> => (await state(page)).enemies.map((enemy: any) => enemy.type);
 const eventually = (page: Page, key: string) => expect.poll(async () => (await state(page))[key], { intervals: [50] });
 
@@ -163,21 +163,20 @@ test('game over keeps brushes, returns onions and resets lives', async ({ page }
   ]);
   await place(page, 204);
   await eventually(page, 'lives').toBe(4);
-  const overlay = page.locator('#game-over');
+  const overlay = page.locator('#screen[data-screen="game-over"]');
   for (const lives of [3, 2, 1, 0]) {
     await expect(overlay).toBeHidden();
     await place(page, 832, FLOOR + 40);
-    await eventually(page, 'lives').toBe(lives);
+    await expect(page.locator('[data-hud="lives"]')).toHaveText(String(lives));
     if (lives > 0) await eventually(page, 'x').toBeLessThan(60);
   }
   await expect(overlay).toBeVisible();
   await expect(page.locator('#controls')).toBeHidden();
-  await overlay.locator('button').tap();
+  await overlay.getByRole('button', { name: 'Zacznij od nowa' }).tap();
   await expect(overlay).toBeHidden();
   await expect(page.locator('#controls')).toBeVisible();
   await eventually(page, 'x').toBeLessThan(60);
   expect((await state(page)).lives).toBe(3);
-  await expect.poll(async () => page.evaluate(() => (window as any).garlicGirl.gameScene.inTransition)).toBe(false);
   await place(page, 204);
   await eventually(page, 'lives').toBe(4);
   expect((await state(page)).brushes).toBe(1);

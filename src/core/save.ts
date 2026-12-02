@@ -1,0 +1,106 @@
+import { STARTING_LIVES } from '../config/gameplay';
+import { LEVEL_ID } from '../level/validate';
+
+export const SAVE_VERSION = 1;
+export type Mode = 'easy' | 'classic';
+export type ItemType = 'brush' | 'garlic' | 'onion';
+
+/** The whole state of a game in progress. See docs/adr/0001. */
+export interface SaveData {
+  version: typeof SAVE_VERSION;
+  mode: Mode;
+  levelId: string;
+  /** null is the start of the level. */
+  checkpointId: string | null;
+  lives: number;
+  brushes: number;
+  hasGarlic: boolean;
+  /** Collected items by level id and item id. */
+  collected: Record<string, Record<string, ItemType>>;
+  completed: string[];
+}
+
+export const newGame = (mode: Mode, levelId: string): SaveData => ({
+  version: SAVE_VERSION,
+  mode,
+  levelId,
+  checkpointId: null,
+  lives: STARTING_LIVES,
+  brushes: 0,
+  hasGarlic: false,
+  collected: {},
+  completed: [],
+});
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+const isCount = (value: unknown, min: number): value is number => Number.isSafeInteger(value) && (value as number) >= min;
+const isItemType = (value: unknown): value is ItemType => value === 'brush' || value === 'garlic' || value === 'onion';
+const isLevelId = (value: unknown): value is string => typeof value === 'string' && LEVEL_ID.test(value);
+
+/** Accepts only a complete, correct save: storage may be damaged or edited. */
+export function parseSave(text: string | null): SaveData | null {
+  if (text === null) return null;
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!isRecord(value) || value['version'] !== SAVE_VERSION) return null;
+  const { mode, levelId, checkpointId, lives, brushes, hasGarlic, collected, completed } = value;
+  const valid =
+    (mode === 'easy' || mode === 'classic') &&
+    isLevelId(levelId) &&
+    (checkpointId === null || typeof checkpointId === 'string') &&
+    isCount(lives, 1) &&
+    isCount(brushes, 0) &&
+    typeof hasGarlic === 'boolean' &&
+    Array.isArray(completed) &&
+    completed.every(isLevelId) &&
+    isRecord(collected) &&
+    Object.entries(collected).every(
+      ([id, items]) => isLevelId(id) && isRecord(items) && Object.values(items).every(isItemType),
+    );
+  return valid ? (value as unknown as SaveData) : null;
+}
+
+type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem'>;
+
+/** Keeps the single save slot. Storage may be missing or refuse to work, e.g. in private mode. */
+export class SaveStore {
+  private readonly storage: KeyValueStorage | null;
+  private readonly key = 'garlic-girl:save';
+  private lastWritten: string | null = null;
+
+  constructor(storage: KeyValueStorage | null) {
+    this.storage = storage;
+  }
+
+  load(): SaveData | null {
+    try {
+      const text = this.storage?.getItem(this.key) ?? null;
+      const data = parseSave(text);
+      if (data) this.lastWritten = text;
+      return data;
+    } catch {
+      return null;
+    }
+  }
+
+  write(data: SaveData): boolean {
+    const text = JSON.stringify(data);
+    try {
+      if (!this.storage) return false;
+      this.storage.setItem(this.key, text);
+      this.lastWritten = text;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  isSaved(data: SaveData): boolean {
+    return JSON.stringify(data) === this.lastWritten;
+  }
+}

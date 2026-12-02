@@ -1,4 +1,4 @@
-import type { ChapterList, Level } from './types.ts';
+import type { Chapter, ChapterList, Level } from './types.ts';
 import { validateLevel } from './validate.ts';
 
 export class LevelError extends Error {
@@ -31,9 +31,10 @@ export async function loadLevel(id: string): Promise<Level> {
   return level;
 }
 
-export async function loadFirstLevelId(): Promise<string> {
+/** Chapters in play order, each with at least one level. */
+export async function loadChapters(): Promise<Chapter[]> {
   const { chapters } = (await fetchJson('levels/chapters.json')) as ChapterList;
-  const id = chapters[0]?.levels[0];
-  if (!id) throw new LevelError(['Rozdział nie ma jeszcze żadnego Poziomu.']);
-  return id;
+  const ready = chapters.filter(({ levels }) => levels.length > 0);
+  if (ready.length === 0) throw new LevelError(['Rozdział nie ma jeszcze żadnego Poziomu.']);
+  return ready;
 }

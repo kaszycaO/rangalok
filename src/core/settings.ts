@@ -1,0 +1,62 @@
+export interface Settings {
+  /** Percentages. */
+  music: number;
+  effects: number;
+  buttonSize: number;
+  buttonOpacity: number;
+  leftHanded: boolean;
+  vibration: boolean;
+}
+
+interface Range {
+  min: number;
+  max: number;
+  step: number;
+}
+
+export const SETTING_RANGES = {
+  music: { min: 0, max: 100, step: 10 },
+  effects: { min: 0, max: 100, step: 10 },
+  // Never below 100%: that is the smallest comfortable touch target.
+  buttonSize: { min: 100, max: 150, step: 10 },
+  buttonOpacity: { min: 30, max: 100, step: 10 },
+} as const satisfies Partial<Record<keyof Settings, Range>>;
+
+export type RangeSetting = keyof typeof SETTING_RANGES;
+export type ToggleSetting = 'leftHanded' | 'vibration';
+
+export const DEFAULT_SETTINGS: Settings = {
+  music: 70,
+  effects: 80,
+  buttonSize: 100,
+  buttonOpacity: 80,
+  leftHanded: false,
+  vibration: true,
+};
+
+export const stepSetting = (key: RangeSetting, value: number, direction: -1 | 1): number => {
+  const { min, max, step } = SETTING_RANGES[key];
+  return Math.min(max, Math.max(min, value + direction * step));
+};
+
+/** Takes what is usable from stored settings and fills the rest with defaults. */
+export function parseSettings(text: string | null): Settings {
+  const settings = { ...DEFAULT_SETTINGS };
+  let stored: Partial<Record<keyof Settings, unknown>> | null = null;
+  try {
+    stored = JSON.parse(text ?? 'null');
+  } catch {
+    // Damaged settings are replaced by defaults.
+  }
+  if (typeof stored !== 'object' || stored === null) return settings;
+  for (const key of Object.keys(SETTING_RANGES) as RangeSetting[]) {
+    const value = stored[key];
+    const { min, max } = SETTING_RANGES[key];
+    if (typeof value === 'number' && value >= min && value <= max) settings[key] = value;
+  }
+  for (const key of ['leftHanded', 'vibration'] as const) {
+    const value = stored[key];
+    if (typeof value === 'boolean') settings[key] = value;
+  }
+  return settings;
+}

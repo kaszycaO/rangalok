@@ -60,7 +60,19 @@
     "checkpoint": {
       "file": "sprites/checkpoint.png",
       "frameWidth": 16,
-      "frameHeight": 32
+      "frameHeight": 32,
+      "animations": {
+        "idle": {
+          "frames": [0],
+          "frameRate": 1,
+          "repeat": false
+        },
+        "reached": {
+          "frames": [1, 2],
+          "frameRate": 4,
+          "repeat": true
+        }
+      }
     },
     "brush": {
       "file": "sprites/brush.png",

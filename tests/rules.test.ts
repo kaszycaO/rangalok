@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { BREATH, INVULNERABLE_TIME, VAMPIRE, VAMPIRE_MOTHER } from '../src/config/gameplay';
 import { boxAt, isStomp, overlaps } from '../src/core/box';
 import { BreathController } from '../src/core/breath';
+import { newGame } from '../src/core/save';
 import { Session } from '../src/core/session';
 import { Spawner } from '../src/core/spawner';
 import { VampireBrain } from '../src/core/vampireBrain';
 
 describe('Session', () => {
   it('counts each item once', () => {
-    const session = new Session();
+    const session = new Session(newGame('easy', 'level-1'));
     session.collect('b', 'brush');
     session.collect('b', 'brush');
     session.collect('o', 'onion');
@@ -16,7 +17,7 @@ describe('Session', () => {
   });
 
   it('garlic absorbs one hit, then protection expires', () => {
-    const session = new Session();
+    const session = new Session(newGame('easy', 'level-1'));
     session.collect('g', 'garlic');
     expect(session.hit()).toBe('garlicLost');
     expect(session.hit()).toBe('ignored');
@@ -27,14 +28,14 @@ describe('Session', () => {
   });
 
   it('a hole kills despite garlic and protection', () => {
-    const session = new Session();
+    const session = new Session(newGame('easy', 'level-1'));
     session.collect('g', 'garlic');
     session.hit();
     expect(session.die()).toBe('died');
   });
 
   it('death returns garlic and monsters but not brushes and onions', () => {
-    const session = new Session();
+    const session = new Session(newGame('easy', 'level-1'));
     session.collect('g', 'garlic');
     session.collect('b', 'brush');
     session.collect('o', 'onion');
@@ -42,16 +43,6 @@ describe('Session', () => {
     session.die();
     expect(['g', 'b', 'o'].map((id) => session.isCollected(id))).toEqual([false, true, true]);
     expect([session.isDefeated('v'), session.hasGarlic]).toEqual([false, false]);
-  });
-
-  it('game over resets lives and returns onions, keeping brushes', () => {
-    const session = new Session();
-    session.collect('b', 'brush');
-    session.collect('o', 'onion');
-    expect([session.die(), session.die(), session.die(), session.die()]).toEqual(['died', 'died', 'died', 'gameOver']);
-    expect(session.lives).toBe(0);
-    session.restart();
-    expect([session.lives, session.brushes, session.isCollected('o'), session.isCollected('b')]).toEqual([3, 1, false, true]);
   });
 });
 

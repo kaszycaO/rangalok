@@ -27,7 +27,7 @@ const touch = (page: Page, selector: string, type: string, id = 1, side: 'left' 
 test.beforeEach(async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('/');
+  await page.goto('/?level=poligon');
   await expect.poll(async () => (await heroine(page).catch(() => null))?.onGround).toBe(true);
   expect(errors).toEqual([]);
 });
@@ -100,13 +100,14 @@ test('falling into a hole returns the heroine to the start', async ({ page }) =>
   await expect.poll(async () => (await heroine(page)).x).toBeLessThan(start.x + 60);
 });
 
-test('turning the phone upright pauses and returning resumes', async ({ page }) => {
+test('turning the phone upright pauses until the player resumes', async ({ page }) => {
   const size = page.viewportSize()!;
   await page.setViewportSize({ width: size.height, height: size.width });
   await expect(page.locator('#rotate')).toBeVisible();
   await expect.poll(() => page.evaluate(() => (window as unknown as TestWindow).garlicGirl.game.scene.isPaused('game'))).toBe(true);
   await page.setViewportSize(size);
   await expect(page.locator('#rotate')).toBeHidden();
+  await page.getByRole('button', { name: 'Wznów' }).tap();
   await expect.poll(() => page.evaluate(() => (window as unknown as TestWindow).garlicGirl.game.scene.isActive('game'))).toBe(true);
 });
 
@@ -135,15 +136,15 @@ test('rotate button locks landscape in fullscreen, and is hidden where unsupport
 
 test('a missing or broken level shows a message instead of a blank screen', async ({ page }) => {
   await page.goto('/?level=nope');
-  await expect(page.locator('#error')).toContainText('nope');
+  await expect(page.locator('#screen[data-screen="error"]')).toContainText('nope');
   await page.route('**/levels/broken.json', (route) => route.fulfill({ json: { formatVersion: 1, id: '<b>x' } }));
   await page.goto('/?level=broken');
-  await expect(page.locator('#error li').first()).toBeVisible();
+  await expect(page.locator('#screen li').first()).toBeVisible();
 });
 
 test('nothing at the top covers the HUD', async ({ page }) => {
   const hud = (await page.locator('#hud').boundingBox())!;
-  for (const other of ['#install-hint', '#fullscreen']) {
+  for (const other of ['#pause', '#fullscreen']) {
     const box = await page.locator(other).boundingBox();
     if (!box) continue;
     const apart = box.x >= hud.x + hud.width || box.y >= hud.y + hud.height;

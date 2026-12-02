@@ -4,7 +4,14 @@ export function blockBrowserGestures(): void {
   for (const type of ['gesturestart', 'gesturechange', 'dblclick', 'contextmenu', 'selectstart']) {
     document.addEventListener(type, prevent, { passive: false });
   }
-  document.addEventListener('touchmove', prevent, { passive: false });
+  document.addEventListener(
+    'touchmove',
+    (event) => {
+      // Menus may be longer than a small phone screen.
+      if (!(event.target as Element).closest('#screen')) event.preventDefault();
+    },
+    { passive: false },
+  );
 }
 
 // Not in TypeScript's DOM types: Safari does not implement it.
@@ -27,10 +34,19 @@ export function setupRotateButton(button: HTMLButtonElement): void {
   button.addEventListener('click', () => void enterLandscapeFullscreen());
 }
 
+/** Reading localStorage itself may throw when the browser blocks storage. */
+export function getStorage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
 const HINT_KEY = 'garlic-girl:install-hint-closed';
 
 /** Android gets a fullscreen button; iOS without fullscreen support gets a one-time install hint. */
-export function setupFullscreen(button: HTMLButtonElement, hint: HTMLElement): void {
+export function setupFullscreen(button: HTMLButtonElement, hint: HTMLElement, storage: Storage | null): void {
   const touch = matchMedia('(any-pointer: coarse)').matches;
   const installed =
     matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches ||
@@ -47,7 +63,7 @@ export function setupFullscreen(button: HTMLButtonElement, hint: HTMLElement): v
   }
   let closed = false;
   try {
-    closed = localStorage.getItem(HINT_KEY) === '1';
+    closed = storage?.getItem(HINT_KEY) === '1';
   } catch {
     // Private mode may forbid storage: show the hint every time.
   }
@@ -55,7 +71,7 @@ export function setupFullscreen(button: HTMLButtonElement, hint: HTMLElement): v
   hint.querySelector('button')!.addEventListener('click', () => {
     hint.hidden = true;
     try {
-      localStorage.setItem(HINT_KEY, '1');
+      storage?.setItem(HINT_KEY, '1');
     } catch {
       // Nothing to remember.
     }

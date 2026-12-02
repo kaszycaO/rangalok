@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { TILE } from '../config/gameplay';
+import { animationKey } from '../core/assets';
 import { boxAt, overlaps, type Box } from '../core/box';
 import type { ItemType, Session } from '../core/session';
 import type { Enemy, EnemyContext } from '../entities/Enemy';
@@ -36,6 +37,8 @@ export class AreaWorld {
   private readonly sprites: Phaser.GameObjects.Sprite[] = [];
   private readonly puddles: Box[] = [];
   private readonly portals: PortalObject[] = [];
+  private readonly checkpoints: { object: LevelObject; box: Box; sprite: Phaser.GameObjects.Sprite }[] = [];
+  private finish: Box | null = null;
   private items: Item[] = [];
 
   constructor(scene: Phaser.Scene, area: Area, session: Session, heroine: Heroine) {
@@ -97,6 +100,21 @@ export class AreaWorld {
     return this.puddles.some((puddle) => overlaps(puddle, heroine));
   }
 
+  checkpointAt(heroine: Box): LevelObject | undefined {
+    return this.checkpoints.find(({ box }) => overlaps(box, heroine))?.object;
+  }
+
+  /** Raises the flag of the active checkpoint only. */
+  showCheckpoint(id: string | null): void {
+    for (const { object, sprite } of this.checkpoints) {
+      sprite.play(animationKey('checkpoint', object.id === id ? 'reached' : 'idle'), true);
+    }
+  }
+
+  touchesFinish(heroine: Box): boolean {
+    return this.finish !== null && overlaps(this.finish, heroine);
+  }
+
   portalAt(x: number, y: number): PortalObject | undefined {
     return this.portals.find(
       (portal) => Math.abs(portal.x - x) < PORTAL_RANGE && Math.abs(portal.y - y) < PORTAL_RANGE,
@@ -146,6 +164,8 @@ export class AreaWorld {
     if (type === 'brush' || type === 'garlic' || type === 'onion') this.items.push({ id, type, box, sprite });
     else if (type === 'turpentine') this.puddles.push(box);
     else if (type === 'portal') this.portals.push(object);
+    else if (type === 'checkpoint') this.checkpoints.push({ object, box, sprite });
+    else if (type === 'finish') this.finish = box;
     else if (type === 'easel') this.obstacles.add(sprite);
   }
 }

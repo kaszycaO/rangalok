@@ -13,3 +13,5 @@ Zapis nie serializuje dokładnego stanu świata. Utrwala ostatni Checkpoint, bie
 - Po Game over z ID zebranych usuwane są Cebule. Nie jest to farmienie, bo liczba żyć wraca wtedy do trzech.
 - Potwory nie zostawiają przedmiotów, bo Wampirza Mama tworzy Wampirki bez końca.
 - Po każdej śmierci Bohaterka traci Czosnek, a zebrane Czosnki wracają na swoje miejsca. Czosnku nie da się gromadzić, więc nie jest to farmienie.
+- Śmierć i Game over zapisują się od razu. Inaczej odświeżenie strony oddawałoby stracone życie.
+- Plansza otwarta adresem `?level=` służy do testów i nigdy nie zmienia Zapisu.

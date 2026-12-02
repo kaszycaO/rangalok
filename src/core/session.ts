@@ -1,36 +1,50 @@
 import { INVULNERABLE_TIME, STARTING_LIVES } from '../config/gameplay';
+import type { ItemType, SaveData } from './save';
 
-export type ItemType = 'brush' | 'garlic' | 'onion';
+export type { ItemType } from './save';
 export type DeathResult = 'died' | 'gameOver';
 export type HitResult = 'ignored' | 'garlicLost' | DeathResult;
 
-/** What the heroine owns and what has changed in the level. */
+/** Rules of one visit to a level. Everything worth saving lives in the save data. */
 export class Session {
-  lives = STARTING_LIVES;
-  brushes = 0;
-  hasGarlic = false;
+  readonly data: SaveData;
   private invulnerableLeft = 0;
-  private readonly collected = new Map<string, ItemType>();
   private readonly defeated = new Set<string>();
 
-  update(deltaMs: number): void {
-    this.invulnerableLeft = Math.max(0, this.invulnerableLeft - deltaMs);
+  constructor(data: SaveData) {
+    this.data = data;
+  }
+
+  get lives(): number {
+    return this.data.lives;
+  }
+
+  get brushes(): number {
+    return this.data.brushes;
+  }
+
+  get hasGarlic(): boolean {
+    return this.data.hasGarlic;
   }
 
   get invulnerable(): boolean {
     return this.invulnerableLeft > 0;
   }
 
+  update(deltaMs: number): void {
+    this.invulnerableLeft = Math.max(0, this.invulnerableLeft - deltaMs);
+  }
+
   collect(id: string, type: ItemType): void {
-    if (this.collected.has(id)) return;
-    this.collected.set(id, type);
-    if (type === 'brush') this.brushes++;
-    else if (type === 'onion') this.lives++;
-    else this.hasGarlic = true;
+    if (this.isCollected(id)) return;
+    (this.data.collected[this.data.levelId] ??= {})[id] = type;
+    if (type === 'brush') this.data.brushes++;
+    else if (type === 'onion') this.data.lives++;
+    else this.data.hasGarlic = true;
   }
 
   isCollected(id: string): boolean {
-    return this.collected.has(id);
+    return Object.hasOwn(this.data.collected[this.data.levelId] ?? {}, id);
   }
 
   defeat(id: string): void {
@@ -44,31 +58,55 @@ export class Session {
   /** A vampire or turpentine touched the heroine. */
   hit(): HitResult {
     if (this.invulnerable) return 'ignored';
-    if (!this.hasGarlic) return this.die();
-    this.hasGarlic = false;
+    if (!this.data.hasGarlic) return this.die();
+    this.data.hasGarlic = false;
     this.invulnerableLeft = INVULNERABLE_TIME;
     return 'garlicLost';
   }
 
   /** Takes a life whatever the protection: a hit without garlic, or a hole. */
   die(): DeathResult {
-    this.lives--;
-    this.hasGarlic = false;
+    this.data.lives--;
+    this.data.hasGarlic = false;
     this.invulnerableLeft = INVULNERABLE_TIME;
     this.defeated.clear();
-    this.restore('garlic');
-    return this.lives > 0 ? 'died' : 'gameOver';
+    restore(this.data, [this.data.levelId], 'garlic');
+    return this.data.lives > 0 ? 'died' : 'gameOver';
   }
+}
 
-  /** Begins again after a game over. Returning onions is safe from farming: lives are reset too. */
-  restart(): void {
-    this.lives = STARTING_LIVES;
-    this.restore('onion');
-  }
-
-  private restore(type: ItemType): void {
-    for (const [id, collectedType] of this.collected) {
-      if (collectedType === type) this.collected.delete(id);
+function restore(data: SaveData, levelIds: readonly string[], type: ItemType): void {
+  for (const levelId of levelIds) {
+    const items = data.collected[levelId] ?? {};
+    for (const [id, itemType] of Object.entries(items)) {
+      if (itemType === type) delete items[id];
     }
   }
+}
+
+/** Goes to the beginning of a level. Its garlic is back; brushes and onions stay collected. */
+export function beginLevel(data: SaveData, levelId: string): void {
+  data.levelId = levelId;
+  data.checkpointId = null;
+  restore(data, [levelId], 'garlic');
+}
+
+/** Applies a game over. Returning onions is safe from farming: lives are reset too. */
+export function applyGameOver(data: SaveData, chapterLevels: readonly string[]): void {
+  data.lives = STARTING_LIVES;
+  data.hasGarlic = false;
+  if (data.mode === 'easy') {
+    restore(data, [data.levelId], 'onion');
+    beginLevel(data, data.levelId);
+    return;
+  }
+  restore(data, chapterLevels, 'onion');
+  data.completed = data.completed.filter((id) => !chapterLevels.includes(id));
+  beginLevel(data, chapterLevels[0] ?? data.levelId);
+}
+
+/** Marks the level as completed and moves on to the next one, if any. */
+export function applyFinish(data: SaveData, nextLevelId: string | null): void {
+  if (!data.completed.includes(data.levelId)) data.completed.push(data.levelId);
+  beginLevel(data, nextLevelId ?? data.levelId);
 }

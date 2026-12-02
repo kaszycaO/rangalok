@@ -4,41 +4,65 @@ import { animationKey } from '../core/assets';
 import { isStomp, overlaps, type Box } from '../core/box';
 import { BreathController } from '../core/breath';
 import type { InputState } from '../core/input';
-import { Session, type DeathResult } from '../core/session';
+import type { Session, DeathResult } from '../core/session';
 import type { Enemy } from '../entities/Enemy';
 import { Heroine } from '../entities/Heroine';
 import { areaSize, isSolid } from '../level/terrain';
-import type { Area, Level, Point, PortalObject } from '../level/types';
+import type { Area, Level, LevelObject, Point, PortalObject } from '../level/types';
 import type { Hud } from '../ui/hud';
 import type { TouchControls } from '../ui/touchControls';
 import { AreaWorld } from '../world/AreaWorld';
 import { snapFangs } from '../world/effects';
 
 const FADE_TIME = 250;
+const FINISH_TIME = 900;
+
+/** What the scene reports; the app decides about saving and screens. */
+export interface GameEvents {
+  onCheckpoint(): void;
+  onHurt(deadly: boolean): void;
+  onDeath(): void;
+  onGameOver(): void;
+  onFinish(): void;
+}
+
+export interface GameStart {
+  level: Level;
+  session: Session;
+}
 
 export class GameScene extends Phaser.Scene {
   session!: Session;
   private readonly controls: InputState;
   private readonly touch: TouchControls;
-  private readonly createHud: () => Hud;
   private level!: Level;
   private currentWorld: AreaWorld | null = null;
   private heroine!: Heroine;
   private hud!: Hud;
+  private app!: GameEvents;
   private breath!: BreathController;
   private cloud!: Phaser.GameObjects.Sprite;
   private inTransition = false;
 
-  constructor(controls: InputState, touch: TouchControls, createHud: () => Hud) {
+  constructor(controls: InputState, touch: TouchControls) {
     super('game');
     this.controls = controls;
     this.touch = touch;
-    this.createHud = createHud;
   }
 
-  init(level: Level): void {
+  connect(hud: Hud, app: GameEvents): void {
+    this.hud = hud;
+    this.app = app;
+  }
+
+  /** During a death, portal or finish the game cannot be paused. */
+  get busy(): boolean {
+    return this.inTransition;
+  }
+
+  init({ level, session }: GameStart): void {
     this.level = level;
-    this.session = new Session();
+    this.session = session;
     this.breath = new BreathController();
     this.inTransition = false;
     // Phaser has already destroyed the objects of a previous run.
@@ -46,14 +70,14 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.hud = this.createHud();
-    this.heroine = new Heroine(this, this.start.x, this.start.y);
+    const { x, y } = this.returnPoint;
+    this.heroine = new Heroine(this, x, y);
     this.heroine.setDepth(1);
     this.heroine.setCollideWorldBounds(true);
     this.cloud = this.add.sprite(0, 0, 'breath').setDepth(2).setAlpha(0.85).setVisible(false);
     this.cloud.play(animationKey('breath', 'loop'));
     this.cameras.main.startFollow(this.heroine, true, CAMERA.lerp, CAMERA.lerp);
-    this.enter(this.level.main, this.start);
+    this.enter(this.level.main, this.returnPoint);
 
     this.scale.on(Phaser.Scale.Events.RESIZE, this.fitCamera, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -89,6 +113,7 @@ export class GameScene extends Phaser.Scene {
     this.world.collectItems(this.heroine.box);
     this.breatheOnEnemies();
     this.resolveContacts(previousBottom);
+    if (!this.inTransition) this.reachMarkers();
     if (!this.inTransition) this.updatePortal();
 
     this.hud.update(this.session);
@@ -124,9 +149,14 @@ export class GameScene extends Phaser.Scene {
     return this.currentWorld!;
   }
 
-  private get start(): Point {
-    // Validation guarantees exactly one start.
-    return this.level.main.objects.find(({ type }) => type === 'start')!;
+  /** The last checkpoint, or the start when there is none (or it has been removed from the level). */
+  private get returnPoint(): Point {
+    return this.checkpoint ?? this.level.main.objects.find(({ type }) => type === 'start')!;
+  }
+
+  private get checkpoint(): LevelObject | undefined {
+    const { checkpointId } = this.session.data;
+    return this.level.main.objects.find(({ type, id }) => type === 'checkpoint' && id === checkpointId);
   }
 
   private enter(area: Area, { x, y }: Point): void {
@@ -136,6 +166,7 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(area === this.level.main ? '#ffad70' : '#331a5c');
     this.fitCamera();
     this.cameras.main.centerOn(x, y);
+    if (area === this.level.main) this.world.showCheckpoint(this.checkpoint?.id ?? null);
   }
 
   private stopPlay(): void {
@@ -152,6 +183,7 @@ export class GameScene extends Phaser.Scene {
       action();
       this.inTransition = false;
       camera.fadeIn(FADE_TIME);
+      this.events.emit('playable');
     });
     camera.fadeOut(FADE_TIME);
   }
@@ -216,6 +248,7 @@ export class GameScene extends Phaser.Scene {
     const result = this.session.hit();
     if (result === 'ignored') return;
     if (result === 'garlicLost') {
+      this.app.onHurt(false);
       if (attacker) this.showFangs();
       return;
     }
@@ -228,19 +261,28 @@ export class GameScene extends Phaser.Scene {
   private die(result: DeathResult, delay: number): void {
     this.stopPlay();
     this.hud.update(this.session);
-    const comeBack = (): void => this.transition(() => this.enter(this.level.main, this.start));
+    this.app.onHurt(true);
+    if (result === 'died') this.app.onDeath();
     this.time.delayedCall(delay, () => {
-      if (result === 'died') {
-        comeBack();
-        return;
-      }
-      this.touch.setVisible(false);
-      this.hud.showGameOver(() => {
-        this.touch.setVisible(true);
-        this.session.restart();
-        comeBack();
-      });
+      if (result === 'died') this.transition(() => this.enter(this.level.main, this.returnPoint));
+      else this.app.onGameOver();
     });
+  }
+
+  private reachMarkers(): void {
+    const { box } = this.heroine;
+    const checkpoint = this.world.checkpointAt(box);
+    // Only forward: walking back must not undo progress.
+    if (checkpoint && checkpoint.x > (this.checkpoint?.x ?? -1)) {
+      this.session.data.checkpointId = checkpoint.id;
+      this.world.showCheckpoint(checkpoint.id);
+      this.app.onCheckpoint();
+    }
+    if (!this.world.touchesFinish(box)) return;
+    this.stopPlay();
+    this.heroine.showIdle();
+    this.cameras.main.flash(FINISH_TIME / 2, 255, 241, 214);
+    this.time.delayedCall(FINISH_TIME, () => this.app.onFinish());
   }
 
   private showBite(attacker: Enemy): void {

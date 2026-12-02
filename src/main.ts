@@ -1,34 +1,65 @@
 import Phaser from 'phaser';
-import '@fontsource/press-start-2p/latin.css';
-import '@fontsource/press-start-2p/latin-ext.css';
+import '@fontsource/jersey-10/latin.css';
+import '@fontsource/jersey-10/latin-ext.css';
 import './style.css';
-import { LevelError, loadFirstLevelId, loadLevel } from './level/load';
+import { App } from './app';
 import { InputState } from './core/input';
+import { SaveStore } from './core/save';
+import { parseSettings, type Settings } from './core/settings';
 import { computeViewport } from './core/viewport';
 import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
-import { blockBrowserGestures, setupFullscreen, setupRotateButton } from './ui/browser';
+import { blockBrowserGestures, getStorage, setupFullscreen, setupRotateButton } from './ui/browser';
 import { createHud } from './ui/hud';
 import { bindKeyboard } from './ui/keyboard';
+import { Screens } from './ui/screens';
 import { createTouchControls } from './ui/touchControls';
 
 const element = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
 // Fetch the pixel font early, so the first screen that uses it does not flash another one.
-void document.fonts.load('16px "Press Start 2P"', 'Koniec żyć').catch(() => undefined);
+void document.fonts.load('16px "Jersey 10"', 'Koniec żyć').catch(() => undefined);
 
+const storage = getStorage();
+const SETTINGS_KEY = 'garlic-girl:settings';
+
+function loadSettings(): Settings {
+  try {
+    return parseSettings(storage?.getItem(SETTINGS_KEY) ?? null);
+  } catch {
+    return parseSettings(null);
+  }
+}
+
+const settings = loadSettings();
+
+function applySettings(): void {
+  const { style, classList } = document.documentElement;
+  style.setProperty('--button-scale', String(settings.buttonSize / 100));
+  style.setProperty('--button-opacity', String(settings.buttonOpacity / 100));
+  classList.toggle('left-handed', settings.leftHanded);
+}
+
+function onSettingsChange(): void {
+  applySettings();
+  try {
+    storage?.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch {
+    // The change still works until the page closes.
+  }
+}
+
+applySettings();
 const input = new InputState();
 const touch = createTouchControls(element('controls'), input);
 bindKeyboard(input);
 blockBrowserGestures();
-setupFullscreen(element<HTMLButtonElement>('fullscreen'), element('install-hint'));
+setupFullscreen(element<HTMLButtonElement>('fullscreen'), element('install-hint'), storage);
 setupRotateButton(document.querySelector<HTMLButtonElement>('#rotate button')!);
 
 const viewport = () => computeViewport(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
 const initial = viewport();
-const gameScene = new GameScene(input, touch, () =>
-  createHud(element('hud'), element('game-over'), (key) => game.textures.getBase64(key, 0)),
-);
+const gameScene = new GameScene(input, touch);
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -42,22 +73,42 @@ const game = new Phaser.Game({
   scale: { mode: Phaser.Scale.NONE },
   physics: { default: 'arcade', arcade: { debug: false, customUpdate: true } },
   input: { keyboard: false, mouse: false, touch: false },
-  scene: [new BootScene(() => void startLevel()), gameScene],
+  scene: [new BootScene(onAssetsReady), gameScene],
 });
 
-async function startLevel(): Promise<void> {
-  try {
-    const id = new URLSearchParams(location.search).get('level') ?? (await loadFirstLevelId());
-    game.scene.start('game', await loadLevel(id));
-  } catch (error) {
-    const details = error instanceof LevelError ? error.details : ['Nieoczekiwany błąd.'];
-    if (!(error instanceof LevelError)) console.error(error);
-    const box = element('error');
-    box.querySelector('ul')!.replaceChildren(
-      ...details.map((text) => Object.assign(document.createElement('li'), { textContent: text })),
-    );
-    box.hidden = false;
-  }
+const portrait = matchMedia('(orientation: portrait)');
+
+function onAssetsReady(): void {
+  const icon = (key: string): string => game.textures.getBase64(key, 0);
+  document.documentElement.style.setProperty('--heroine', `url(${icon('heroine')})`);
+  const hud = createHud(element('hud'), element('toast'), icon);
+  const app = new App({
+    game,
+    scene: gameScene,
+    input,
+    touch,
+    screens: new Screens(element('screen')),
+    hud,
+    store: new SaveStore(storage),
+    settings,
+    onSettingsChange,
+    pauseButton: element('pause'),
+    menuOnly: element('menu-only'),
+  });
+  gameScene.connect(hud, app);
+
+  const pauseWhenUnplayable = (): void => {
+    if (portrait.matches || document.hidden) app.pause();
+  };
+  portrait.addEventListener('change', pauseWhenUnplayable);
+  document.addEventListener('visibilitychange', pauseWhenUnplayable);
+  // A death or portal in progress cannot be paused at once; catch up when it ends.
+  gameScene.events.on('playable', pauseWhenUnplayable);
+  window.addEventListener('blur', () => {
+    touch.reset();
+    input.clear();
+  });
+  void app.start(new URLSearchParams(location.search).get('level'));
 }
 
 function resize(): void {
@@ -68,26 +119,5 @@ function resize(): void {
 window.addEventListener('resize', resize);
 window.visualViewport?.addEventListener('resize', resize);
 
-const portrait = matchMedia('(orientation: portrait)');
-function updatePause(): void {
-  const paused = portrait.matches || document.hidden;
-  if (paused) {
-    touch.reset();
-    input.clear();
-    if (game.scene.isActive('game')) game.scene.pause('game');
-  } else if (game.scene.isPaused('game')) {
-    game.scene.resume('game');
-  }
-}
-portrait.addEventListener('change', updatePause);
-document.addEventListener('visibilitychange', updatePause);
-window.addEventListener('blur', () => {
-  touch.reset();
-  input.clear();
-});
-game.events.once(Phaser.Core.Events.READY, () => {
-  // Loading may finish while the phone is upright.
-  gameScene.events.on(Phaser.Scenes.Events.CREATE, updatePause);
-});
-
+// Used by end-to-end tests.
 (window as unknown as { garlicGirl: unknown }).garlicGirl = { game, gameScene };
