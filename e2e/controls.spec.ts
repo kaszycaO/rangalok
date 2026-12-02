@@ -139,3 +139,13 @@ test('a missing or broken level shows a message instead of a blank screen', asyn
   await page.goto('/?level=broken');
   await expect(page.locator('#error li').first()).toBeVisible();
 });
+
+test('nothing at the top covers the HUD', async ({ page }) => {
+  const hud = (await page.locator('#hud').boundingBox())!;
+  for (const other of ['#install-hint', '#fullscreen']) {
+    const box = await page.locator(other).boundingBox();
+    if (!box) continue;
+    const apart = box.x >= hud.x + hud.width || box.y >= hud.y + hud.height;
+    expect(apart, other).toBe(true);
+  }
+});

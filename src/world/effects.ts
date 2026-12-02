@@ -1,0 +1,22 @@
+import type Phaser from 'phaser';
+
+const PIGMENTS = [0xe2246f, 0xffb31a, 0x19a39a, 0x7a3bb8, 0xfff1d6];
+
+/** A defeated vampire bursts into a cloud of paint. */
+export function pigmentBurst(scene: Phaser.Scene, x: number, y: number): void {
+  for (let i = 0; i < 18; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const distance = 8 + Math.random() * 20;
+    const size = 2 + Math.floor(Math.random() * 3);
+    const speck = scene.add.rectangle(x, y, size, size, PIGMENTS[i % PIGMENTS.length]);
+    scene.tweens.add({
+      targets: speck,
+      x: x + Math.cos(angle) * distance,
+      y: y + Math.sin(angle) * distance,
+      alpha: 0,
+      duration: 350 + Math.random() * 250,
+      ease: 'Quad.easeOut',
+      onComplete: () => speck.destroy(),
+    });
+  }
+}

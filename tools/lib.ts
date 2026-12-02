@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { REQUIRED_ANIMATIONS } from '../src/config/animations.ts';
 import type { AssetManifest } from '../src/core/assets.ts';
 import { OBJECTS } from '../src/level/objects.ts';
 import type { ChapterList } from '../src/level/types.ts';
@@ -70,6 +71,11 @@ export function validateAssets(publicDir = PUBLIC_DIR): string[] {
         errors.push(`${key}.${name}: klatki muszą być z zakresu 0–${count - 1}.`);
       }
       if (!(frameRate > 0)) errors.push(`${key}.${name}: frameRate musi być dodatni.`);
+    }
+  }
+  for (const [key, names] of Object.entries(REQUIRED_ANIMATIONS)) {
+    for (const name of names) {
+      if (!spritesheets[key]?.animations?.[name]) errors.push(`${key}: brak animacji "${name}".`);
     }
   }
   for (const [type, { sprite }] of Object.entries(OBJECTS)) {

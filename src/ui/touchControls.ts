@@ -2,6 +2,8 @@ import type { Action, InputState } from '../core/input';
 
 export interface TouchControls {
   setInteractVisible(visible: boolean): void;
+  /** cooldown: 1 right after a breath, 0 when ready. */
+  setBreath(available: boolean, cooldown: number): void;
   /** Drops every active touch, e.g. when the game pauses. */
   reset(): void;
 }
@@ -11,7 +13,10 @@ export function createTouchControls(root: HTMLElement, input: InputState): Touch
   root.hidden = !matchMedia('(any-pointer: coarse)').matches;
   const dpad = root.querySelector<HTMLElement>('#dpad')!;
   const interact = root.querySelector<HTMLButtonElement>('[data-action="interact"]')!;
+  const breath = root.querySelector<HTMLButtonElement>('[data-action="breath"]')!;
   const releases = new Set<() => void>();
+  const actionReleases = new Map<Action, () => void>();
+  let breathLook = '';
 
   // One surface for both arrows, so a sliding thumb changes direction without lifting.
   let dpadPointer: number | null = null;
@@ -55,6 +60,7 @@ export function createTouchControls(root: HTMLElement, input: InputState): Touch
       button.classList.remove('pressed');
     };
     releases.add(release);
+    actionReleases.set(action, release);
     button.addEventListener('pointerdown', (event) => {
       event.preventDefault();
       if (pointer !== null) return;
@@ -74,6 +80,16 @@ export function createTouchControls(root: HTMLElement, input: InputState): Touch
     setInteractVisible(visible) {
       if (interact.hidden === !visible) return;
       interact.hidden = !visible;
+      // A hidden button never hears the finger lift.
+      if (!visible) actionReleases.get('interact')!();
+    },
+    setBreath(available, cooldown) {
+      const look = `${available}/${Math.ceil(cooldown * 50)}`;
+      if (look === breathLook) return;
+      breathLook = look;
+      // Not the disabled attribute: it would swallow the event that releases a held button.
+      breath.setAttribute('aria-disabled', String(!available || cooldown > 0));
+      breath.style.setProperty('--cooldown', `${cooldown * 360}deg`);
     },
     reset() {
       for (const release of releases) release();

@@ -81,7 +81,7 @@ class Bitmap {
 const OUTLINE = '#1b0b1e';
 
 /** One 32x32 heroine frame facing right; feet on the bottom row. */
-function heroine({ bob = 0, left = [0, 0], right = [0, 0], braid = 0, arm = 0 }) {
+function heroine({ bob = 0, left = [0, 0], right = [0, 0], braid = 0, arm = 0, stakes = false, mouth = false }) {
   const b = new Bitmap(32, 32);
   const y = bob;
   b.rect('#2a1420', 8 - braid, 12 + y, 4, 10);
@@ -89,6 +89,10 @@ function heroine({ bob = 0, left = [0, 0], right = [0, 0], braid = 0, arm = 0 })
   for (const [[dx, dy], x] of [[left, 12], [right, 17]]) {
     b.rect('#1c8f86', x + dx, 23, 4, 6 + dy);
     b.rect('#7a3b1d', x + dx, 28 + dy, 5, 3);
+  }
+  if (stakes) {
+    b.rect('#d9b07a', 13 + left[0], 29, 2, 3);
+    b.rect('#d9b07a', 18 + right[0], 29, 2, 3);
   }
   b.rect('#e2246f', 11, 15 + y, 11, 7);
   b.rect('#e2246f', 10, 20 + y, 13, 4);
@@ -110,6 +114,7 @@ function heroine({ bob = 0, left = [0, 0], right = [0, 0], braid = 0, arm = 0 })
   b.rect(OUTLINE, 20, 8 + y, 1, 3);
   b.rect('#d3122f', 18, 7 + y, 1, 1);
   b.rect('#8c1d3a', 17, 12 + y, 3, 1);
+  if (mouth) b.rect('#8c1d3a', 18, 11 + y, 4, 3);
   return b.outline(OUTLINE);
 }
 
@@ -122,6 +127,8 @@ const frames = [
   heroine({ bob: 1, left: [0, -2], right: [0, 0] }),
   heroine({ left: [-1, -2], right: [2, -3], arm: -4 }),
   heroine({ left: [-3, -1], right: [3, -1], braid: -1, arm: -6 }),
+  heroine({ left: [0, -3], right: [0, -3], braid: -1, arm: -6, stakes: true }),
+  heroine({ mouth: true }),
 ];
 const heroineSheet = new Bitmap(32 * frames.length, 32);
 frames.forEach((frame, index) => heroineSheet.paste(frame, index * 32, 0));
@@ -179,8 +186,76 @@ const placeholders = {
   finish: [32, 48, [['#7a4420', 15, 1, 2, 46, 6, 26, 3, 21, 23, 26, 3, 21], ['#d98a1f', 2, 5, 28, 26], ['#8fd8ff', 4, 7, 24, 22], ['#ffd54a', 18, 10, 6, 6], ['#e2246f', 4, 22, 24, 7], ['#19a39a', 8, 18, 8, 5]]],
   vampling: [32, 32, [['#6b1436', 7, 21, 3, 8, 22, 21, 3, 8], ['#fff0cf', 12, 28, 3, 3, 17, 28, 3, 3], ['#f08a1d', 11, 21, 10, 8], ['#ffe08a', 15, 21, 2, 7], ['#a99ad0', 10, 13, 12, 9], ['#1f1430', 10, 11, 12, 3, 9, 12, 2, 5, 21, 12, 2, 5], ['#ffffff', 12, 16, 3, 3, 17, 16, 3, 3, 13, 21, 1, 1, 18, 21, 1, 1], ['#b3122f', 13, 17, 2, 2, 17, 17, 2, 2]]],
   vampire: [32, 32, [['#4a0f3a', 8, 12, 16, 10, 6, 18, 20, 11], ['#c2173f', 8, 8, 3, 5, 21, 8, 3, 5], ['#1d1730', 12, 24, 3, 7, 17, 24, 3, 7], ['#1f5f9e', 11, 13, 10, 12], ['#ffcc3d', 15, 13, 2, 11], ['#b3a6d6', 11, 4, 10, 9], ['#150d22', 10, 1, 12, 4, 10, 4, 2, 4, 20, 4, 2, 4, 12, 10, 8, 1], ['#c2173f', 13, 7, 2, 2, 17, 7, 2, 2], ['#ffffff', 13, 11, 1, 2, 18, 11, 1, 2]]],
-  vampireMother: [32, 32, [['#a3123f', 8, 15, 16, 8, 4, 20, 24, 11], ['#ffc02e', 4, 28, 24, 2], ['#128a82', 9, 15, 4, 5, 13, 19, 4, 5, 20, 25, 5, 5], ['#b8a9d9', 7, 21, 3, 3, 22, 21, 3, 3, 11, 6, 10, 9], ['#1a0f26', 9, 4, 14, 3, 9, 6, 3, 10, 20, 6, 3, 10, 12, 1, 8, 4], ['#ff9e12', 11, 3, 2, 2, 15, 3, 2, 2, 19, 3, 2, 2], ['#c2173f', 13, 9, 2, 2, 17, 9, 2, 2], ['#ffffff', 13, 13, 1, 2, 18, 13, 1, 2]]],
 };
+/** Draws several frames side by side, each outlined on its own. */
+function saveSheet(name, width, height, frameLists) {
+  const sheet = new Bitmap(width * frameLists.length, height);
+  frameLists.forEach((list, index) => {
+    const frame = new Bitmap(width, height);
+    rects(frame, list);
+    sheet.paste(frame.outline(OUTLINE), index * width, 0);
+  });
+  sheet.save(`assets/sprites/${name}.png`);
+}
+/** Moves boxes down, for a one-pixel breathing motion. */
+const shift = (list, dy) => list.map(([color, ...boxes]) => [color, ...boxes.map((value, i) => (i % 4 === 1 ? value + dy : value))]);
+
+const vampling = placeholders.vampling[2];
+saveSheet('vampling', 32, 32, [
+  vampling,
+  [vampling[0], ['#fff0cf', 11, 28, 3, 2, 18, 28, 3, 3], ...shift(vampling.slice(2), -1)],
+]);
+const vampire = placeholders.vampire[2];
+const bat = (wing) => [
+  ['#5d1c55', 2, wing, 8, 4, 22, wing, 8, 4, 8, 14, 6, 6, 18, 14, 6, 6, 11, 9, 3, 4, 18, 9, 3, 4],
+  ['#7a3a7a', 11, 12, 10, 9],
+  ['#ffd23d', 13, 14, 2, 2, 17, 14, 2, 2],
+  ['#ffffff', 13, 19, 1, 2, 18, 19, 1, 2],
+];
+saveSheet('vampire', 32, 32, [
+  vampire,
+  [...vampire.slice(0, 1), ...shift(vampire.slice(1, 2), 1), ...vampire.slice(2)],
+  vampire.map(([color, ...boxes]) => [color === '#1f5f9e' || color === '#b3a6d6' ? '#ff8fd0' : color, ...boxes]),
+  bat(10),
+  bat(17),
+]);
+const mother = (dy) => [
+  ['#a3123f', 12, 24, 24, 10, 7, 31, 34, 16],
+  ['#ffc02e', 7, 43, 34, 3],
+  ['#ffe08a', 8, 40, 32, 1],
+  ['#128a82', 13, 24, 6, 7, 18, 30, 7, 7, 28, 38, 7, 5],
+  ['#e8592b', 19, 33, 11, 9],
+  ['#ffd23d', 21, 35, 7, 1, 21, 39, 7, 1],
+  ['#b8a9d9', 13, 33, 5, 5, 31, 33, 5, 5],
+  ...shift([
+    ['#1a0f26', 14, 9, 20, 16, 19, 2, 10, 8],
+    ['#b8a9d9', 16, 11, 16, 14],
+    ['#1a0f26', 16, 9, 16, 3],
+    ['#ff9e12', 17, 7, 4, 3, 22, 7, 4, 3, 27, 7, 4, 3],
+    ['#c2173f', 19, 15, 3, 3, 26, 15, 3, 3],
+    ['#1a0f26', 18, 13, 4, 1, 26, 13, 4, 1],
+    ['#d3122f', 23, 12, 2, 2],
+    ['#8c1d3a', 21, 21, 6, 1],
+    ['#ffffff', 21, 22, 1, 2, 26, 22, 1, 2],
+    ['#ffc02e', 14, 20, 2, 3, 32, 20, 2, 3],
+  ], dy),
+];
+saveSheet('vampireMother', 48, 48, [mother(0), mother(1)]);
+delete placeholders.vampling;
+delete placeholders.vampire;
+
+const breathSheet = new Bitmap(48 * 3, 32);
+for (let frame = 0; frame < 3; frame++) {
+  for (let i = 0; i < 26; i++) {
+    const t = ((i * 7 + frame * 9) % 26) / 26;
+    const spread = Math.sin(i * 2.4 + frame) * (2 + t * 11);
+    const size = 2 + Math.floor(t * 6);
+    const color = ['#e9f2a0', '#c9dd6e', '#fdf7c8'][i % 3];
+    breathSheet.rect(color, frame * 48 + Math.floor(t * (46 - size)), Math.round(16 + spread - size / 2), size, size);
+  }
+}
+breathSheet.save('assets/sprites/breath.png');
+
 for (const [name, [width, height, list]] of Object.entries(placeholders)) {
   save(name, width, height, (bitmap) => rects(bitmap, list));
 }

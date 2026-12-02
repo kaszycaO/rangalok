@@ -12,3 +12,4 @@ Zapis nie serializuje dokładnego stanu świata. Utrwala ostatni Checkpoint, bie
 - Każdy przedmiot w pliku Poziomu ma stabilne ID, którego edytor nie zmienia przy edycji.
 - Po Game over z ID zebranych usuwane są Cebule. Nie jest to farmienie, bo liczba żyć wraca wtedy do trzech.
 - Potwory nie zostawiają przedmiotów, bo Wampirza Mama tworzy Wampirki bez końca.
+- Po każdej śmierci Bohaterka traci Czosnek, a zebrane Czosnki wracają na swoje miejsca. Czosnku nie da się gromadzić, więc nie jest to farmienie.

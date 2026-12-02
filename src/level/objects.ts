@@ -30,7 +30,7 @@ export const OBJECTS: Record<ObjectType, ObjectDefinition> = {
   portal: { ...grounded, sprite: 'portal', width: 32, height: 48 },
   vampling: { ...grounded, sprite: 'vampling', width: 14, height: 20 },
   vampire: { ...grounded, sprite: 'vampire', width: 16, height: 30 },
-  vampireMother: { ...grounded, sprite: 'vampireMother', width: 26, height: 30 },
+  vampireMother: { ...grounded, sprite: 'vampireMother', width: 36, height: 42 },
 };
 
 export const isObjectType = (value: unknown): value is ObjectType =>

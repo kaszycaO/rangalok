@@ -1,50 +1,58 @@
 import Phaser from 'phaser';
-import { CAMERA, MAX_FRAME_TIME, TILE } from '../config/gameplay';
+import { BREATH, CAMERA, MAX_FRAME_TIME, STOMP, TILE } from '../config/gameplay';
+import { animationKey } from '../core/assets';
+import { isStomp, overlaps, type Box } from '../core/box';
+import { BreathController } from '../core/breath';
 import type { InputState } from '../core/input';
+import { Session, type DeathResult } from '../core/session';
 import { Heroine } from '../entities/Heroine';
-import { OBJECTS } from '../level/objects';
 import { areaSize, isSolid } from '../level/terrain';
-import type { Area, Level, Point } from '../level/types';
+import type { Area, Level, Point, PortalObject } from '../level/types';
+import type { Hud } from '../ui/hud';
 import type { TouchControls } from '../ui/touchControls';
+import { AreaWorld } from '../world/AreaWorld';
 
-const TERRAIN_TOP = 0;
-const TERRAIN_FILL = 1;
+const FADE_TIME = 250;
 
 export class GameScene extends Phaser.Scene {
+  session!: Session;
   private readonly controls: InputState;
   private readonly touch: TouchControls;
+  private readonly createHud: () => Hud;
   private level!: Level;
-  private area!: Area;
+  private currentWorld: AreaWorld | null = null;
   private heroine!: Heroine;
-  private portals: Phaser.GameObjects.Sprite[] = [];
+  private hud!: Hud;
+  private breath!: BreathController;
+  private cloud!: Phaser.GameObjects.Sprite;
+  private inTransition = false;
 
-  constructor(controls: InputState, touch: TouchControls) {
+  constructor(controls: InputState, touch: TouchControls, createHud: () => Hud) {
     super('game');
     this.controls = controls;
     this.touch = touch;
+    this.createHud = createHud;
   }
 
   init(level: Level): void {
     this.level = level;
-    this.area = level.main;
-    this.portals = [];
+    this.session = new Session();
+    this.breath = new BreathController();
+    this.inTransition = false;
+    // Phaser has already destroyed the objects of a previous run.
+    this.currentWorld = null;
   }
 
   create(): void {
-    const terrain = this.createTerrain();
-    this.createObjects();
-    const { x, y } = this.start;
-    this.heroine = new Heroine(this, x, y);
-    this.physics.add.collider(this.heroine, terrain);
-
-    // The floor stays open: falling below the world is how a hole kills.
-    const { width, height } = areaSize(this.area);
-    this.physics.world.setBounds(0, 0, width, height, true, true, false, false);
+    this.hud = this.createHud();
+    this.heroine = new Heroine(this, this.start.x, this.start.y);
+    this.heroine.setDepth(1);
     this.heroine.setCollideWorldBounds(true);
-
-    this.cameras.main.setBackgroundColor('#ffad70');
+    this.cloud = this.add.sprite(0, 0, 'breath').setDepth(2).setVisible(false);
+    this.cloud.play(animationKey('breath', 'loop'));
     this.cameras.main.startFollow(this.heroine, true, CAMERA.lerp, CAMERA.lerp);
-    this.fitCamera();
+    this.enter(this.level.main, this.start);
+
     this.scale.on(Phaser.Scale.Events.RESIZE, this.fitCamera, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.fitCamera, this);
@@ -52,29 +60,66 @@ export class GameScene extends Phaser.Scene {
   }
 
   override update(time: number, rawDelta: number): void {
+    if (this.inTransition) {
+      this.controls.discardPresses();
+      return;
+    }
     const delta = Math.min(rawDelta, MAX_FRAME_TIME);
-    this.heroine.step(this.controls, delta);
+    this.session.update(delta);
+    this.updateBreath(delta);
+
+    const previousBottom = this.heroine.body.bottom;
+    this.heroine.step(this.controls, delta, {
+      breathing: this.breath.active,
+      stakes: this.enemyBelow(),
+      invulnerable: this.session.invulnerable,
+    });
+    const { worldView } = this.cameras.main;
+    this.world.step({
+      deltaMs: delta,
+      heroineX: this.heroine.x,
+      view: { left: worldView.left, right: worldView.right, top: worldView.top, bottom: worldView.bottom },
+    });
     this.physics.world.update(time, delta);
+    this.world.removeFallen();
     this.cameras.main.setFollowOffset(-this.heroine.facing * CAMERA.lookAhead, 0);
 
-    if (this.heroine.y > areaSize(this.area).height + this.heroine.height) {
-      this.heroine.respawn(this.start.x, this.start.y);
-    }
+    this.world.collectItems(this.heroine.box);
+    this.breatheOnEnemies();
+    this.resolveContacts(previousBottom);
+    if (!this.inTransition) this.updatePortal();
 
-    const portal = this.heroine.body.blocked.down
-      ? this.portals.find(({ x, y }) => Math.abs(this.heroine.x - x) < TILE && Math.abs(this.heroine.y - y) < TILE)
-      : undefined;
-    this.touch.setInteractVisible(portal !== undefined);
-    if (this.controls.consume('interact') && portal) {
-      this.tweens.add({ targets: portal, alpha: 0.2, duration: 120, yoyo: true, repeat: 2 });
-    }
-    this.controls.consume('breath');
+    this.hud.update(this.session);
+    this.touch.setBreath(this.session.hasGarlic && !this.breath.active, this.breath.cooldownFraction);
   }
 
   /** Read by end-to-end tests. */
-  get heroineState(): { x: number; y: number; velocityX: number; velocityY: number; onGround: boolean } {
+  get heroineState() {
     const { x, y, body } = this.heroine;
-    return { x, y, velocityX: body.velocity.x, velocityY: body.velocity.y, onGround: body.blocked.down };
+    return {
+      x,
+      y,
+      velocityX: body.velocity.x,
+      velocityY: body.velocity.y,
+      onGround: body.blocked.down,
+      area: this.world.area.id,
+      animation: this.heroine.anims.getName(),
+      breathing: this.breath.active,
+      invulnerable: this.session.invulnerable,
+      lives: this.session.lives,
+      brushes: this.session.brushes,
+      hasGarlic: this.session.hasGarlic,
+      enemies: this.world.enemies.map(({ enemyType, harmful, x: enemyX, y: enemyY }) => ({
+        type: enemyType,
+        harmful,
+        x: enemyX,
+        y: enemyY,
+      })),
+    };
+  }
+
+  private get world(): AreaWorld {
+    return this.currentWorld!;
   }
 
   private get start(): Point {
@@ -82,34 +127,116 @@ export class GameScene extends Phaser.Scene {
     return this.level.main.objects.find(({ type }) => type === 'start')!;
   }
 
-  private createTerrain(): Phaser.Tilemaps.TilemapLayer {
-    const data = this.area.terrain.map((row, r) =>
-      [...row].map((_, c) => {
-        if (!isSolid(this.area, c, r)) return -1;
-        return isSolid(this.area, c, r - 1) ? TERRAIN_FILL : TERRAIN_TOP;
-      }),
-    );
-    const map = this.make.tilemap({ data, tileWidth: TILE, tileHeight: TILE });
-    const tileset = map.addTilesetImage('terrain', 'terrain', TILE, TILE)!;
-    const layer = map.createLayer(0, tileset, 0, 0) as Phaser.Tilemaps.TilemapLayer;
-    layer.setCollisionByExclusion([-1]);
-    return layer;
+  private enter(area: Area, { x, y }: Point): void {
+    this.currentWorld?.destroy();
+    this.heroine.respawn(x, y);
+    this.currentWorld = new AreaWorld(this, area, this.session, this.heroine);
+    this.cameras.main.setBackgroundColor(area === this.level.main ? '#ffad70' : '#331a5c');
+    this.fitCamera();
+    this.cameras.main.centerOn(x, y);
   }
 
-  /** Objects are only drawn for now; stage 3 gives them behaviour. */
-  private createObjects(): void {
-    for (const { type, x, y } of this.area.objects) {
-      const { sprite } = OBJECTS[type];
-      if (sprite === null) continue;
-      const image = this.add.sprite(x, y, sprite).setOrigin(0.5, 1);
-      if (type === 'portal') this.portals.push(image);
+  private transition(action: () => void): void {
+    this.inTransition = true;
+    this.breath.reset();
+    this.cloud.setVisible(false);
+    this.touch.setInteractVisible(false);
+    const camera = this.cameras.main;
+    camera.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+      action();
+      this.inTransition = false;
+      camera.fadeIn(FADE_TIME);
+    });
+    camera.fadeOut(FADE_TIME);
+  }
+
+  private updateBreath(delta: number): void {
+    this.breath.update(delta, this.session.hasGarlic);
+    if (this.controls.consume('breath')) this.breath.start(this.session.hasGarlic);
+    this.cloud.setVisible(this.breath.active);
+  }
+
+  private breatheOnEnemies(): void {
+    if (!this.breath.active) return;
+    const { x, y } = this.heroine.feet;
+    const { facing } = this.heroine;
+    const mouthX = x + facing * 6;
+    const mouthY = y - BREATH.mouth;
+    const reach = this.breathReach(mouthX, mouthY, facing);
+    this.cloud
+      .setPosition(mouthX, mouthY)
+      .setOrigin(facing > 0 ? 0 : 1, 0.5)
+      .setFlipX(facing < 0)
+      .setScale(reach / this.cloud.width, 1);
+    const area: Box = {
+      left: facing > 0 ? mouthX : mouthX - reach,
+      right: facing > 0 ? mouthX + reach : mouthX,
+      top: mouthY - BREATH.height / 2,
+      bottom: mouthY + BREATH.height / 2,
+    };
+    for (const enemy of this.world.enemies.filter(({ hitbox }) => overlaps(hitbox, area))) this.world.defeat(enemy);
+  }
+
+  /** Walls stop the breath. */
+  private breathReach(x: number, y: number, facing: -1 | 1): number {
+    const row = Math.floor(y / TILE);
+    for (let distance = 0; distance < BREATH.reach; distance++) {
+      if (isSolid(this.world.area, Math.floor((x + facing * distance) / TILE), row)) return Math.max(1, distance);
+    }
+    return BREATH.reach;
+  }
+
+  private enemyBelow(): boolean {
+    const { box, body } = this.heroine;
+    if (body.blocked.down || body.velocity.y <= 0) return false;
+    const below = { ...box, bottom: box.bottom + STOMP.stakesRange };
+    return this.world.enemies.some(({ hitbox }) => hitbox.top >= box.top && overlaps(hitbox, below));
+  }
+
+  private resolveContacts(previousBottom: number): void {
+    const { box } = this.heroine;
+    if (box.top > areaSize(this.world.area).height) {
+      this.die(this.session.die());
+      return;
+    }
+    const stomped = this.world.enemies.filter(({ hitbox }) => isStomp(previousBottom, box, hitbox));
+    if (stomped.length > 0) {
+      for (const enemy of stomped) this.world.defeat(enemy);
+      this.heroine.bounce(this.controls.isHeld('jump') ? STOMP.highBounceSpeed : STOMP.bounceSpeed);
+      return;
+    }
+    const hurt =
+      this.world.touchesPuddle(box) ||
+      this.world.enemies.some((enemy) => enemy.harmful && overlaps(enemy.hitbox, box));
+    if (!hurt) return;
+    const result = this.session.hit();
+    if (result === 'died' || result === 'gameOver') this.die(result);
+  }
+
+  private die(result: DeathResult): void {
+    this.hud.update(this.session);
+    if (result === 'gameOver') this.hud.toast('Koniec żyć. Zaczynasz Poziom od nowa.');
+    this.transition(() => this.enter(this.level.main, this.start));
+  }
+
+  private updatePortal(): void {
+    const { x, y } = this.heroine.feet;
+    const portal = this.heroine.body.blocked.down ? this.world.portalAt(x, y) : undefined;
+    this.touch.setInteractVisible(portal !== undefined);
+    if (this.controls.consume('interact') && portal) this.usePortal(portal);
+  }
+
+  private usePortal({ targetPortalId }: PortalObject): void {
+    for (const area of [this.level.main, ...this.level.hiddenRooms]) {
+      const target = area.objects.find(({ id }) => id === targetPortalId);
+      if (target) this.transition(() => this.enter(area, target));
     }
   }
 
   /** Keeps the view inside the area; a view larger than the area is centred and rests on its floor. */
   private fitCamera(): void {
     const camera = this.cameras.main;
-    const { width, height } = areaSize(this.area);
+    const { width, height } = areaSize(this.world.area);
     const viewWidth = Math.max(width, camera.width);
     const viewHeight = Math.max(height, camera.height);
     camera.setBounds((width - viewWidth) / 2, height - viewHeight, viewWidth, viewHeight);

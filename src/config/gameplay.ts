@@ -25,3 +25,42 @@ export const HEROINE = {
 } as const;
 
 export const CAMERA = { lookAhead: 36, lerp: 0.12 } as const;
+
+export const STARTING_LIVES = 3;
+/** Protection after losing garlic or coming back to life. */
+export const INVULNERABLE_TIME = 1500;
+
+export const BREATH = {
+  duration: 2000,
+  /** Counted from the end of the breath. */
+  cooldown: 3000,
+  reach: 44,
+  height: 28,
+  /** Height of the mouth above the feet. */
+  mouth: 18,
+} as const;
+
+export const STOMP = {
+  bounceSpeed: 220,
+  /** Bounce with the jump button held. */
+  highBounceSpeed: 320,
+  /** How far below her feet an enemy makes the stakes slide out. */
+  stakesRange: 40,
+} as const;
+
+export const VAMPLING = { speed: 28, turnEvery: [1000, 3000] } as const;
+
+export const VAMPIRE = {
+  standTime: [4000, 6000],
+  warningTime: 500,
+  flightTime: 2000,
+  flightArc: 40,
+  bat: { width: 24, height: 12 },
+} as const;
+
+export const VAMPIRE_MOTHER = {
+  spawnEvery: [2000, 5000],
+  maxVamplings: 3,
+  /** Distance outside the view at which she still works. */
+  activeMargin: 64,
+} as const;

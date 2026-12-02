@@ -1,0 +1,151 @@
+import Phaser from 'phaser';
+import { TILE } from '../config/gameplay';
+import { boxAt, overlaps, type Box } from '../core/box';
+import type { ItemType, Session } from '../core/session';
+import type { Enemy, EnemyContext } from '../entities/Enemy';
+import type { Heroine } from '../entities/Heroine';
+import { Vampire } from '../entities/Vampire';
+import { VampireMother } from '../entities/VampireMother';
+import { Vampling } from '../entities/Vampling';
+import { OBJECTS } from '../level/objects';
+import { areaSize, isSolid } from '../level/terrain';
+import type { Area, LevelObject, PortalObject } from '../level/types';
+import { pigmentBurst } from './effects';
+
+const TERRAIN_TOP = 0;
+const TERRAIN_FILL = 1;
+const PORTAL_RANGE = TILE;
+
+interface Item {
+  id: string;
+  type: ItemType;
+  box: Box;
+  sprite: Phaser.GameObjects.Sprite;
+}
+
+/** Everything that exists in one area. Built on entry and destroyed on leaving. */
+export class AreaWorld {
+  readonly area: Area;
+  readonly enemies: Enemy[] = [];
+  private readonly scene: Phaser.Scene;
+  private readonly session: Session;
+  private readonly map: Phaser.Tilemaps.Tilemap;
+  private readonly terrain: Phaser.Tilemaps.TilemapLayer;
+  private readonly obstacles: Phaser.Physics.Arcade.StaticGroup;
+  private readonly colliders: Phaser.Physics.Arcade.Collider[] = [];
+  private readonly sprites: Phaser.GameObjects.Sprite[] = [];
+  private readonly puddles: Box[] = [];
+  private readonly portals: PortalObject[] = [];
+  private items: Item[] = [];
+
+  constructor(scene: Phaser.Scene, area: Area, session: Session, heroine: Heroine) {
+    this.scene = scene;
+    this.area = area;
+    this.session = session;
+
+    const { width, height } = areaSize(area);
+    // The floor stays open: falling below the world is how a hole kills.
+    scene.physics.world.setBounds(0, 0, width, height, true, true, false, false);
+
+    const data = area.terrain.map((row, r) =>
+      [...row].map((_, c) => {
+        if (!isSolid(area, c, r)) return -1;
+        return isSolid(area, c, r - 1) ? TERRAIN_FILL : TERRAIN_TOP;
+      }),
+    );
+    this.map = scene.make.tilemap({ data, tileWidth: TILE, tileHeight: TILE });
+    const tileset = this.map.addTilesetImage('terrain', 'terrain', TILE, TILE)!;
+    this.terrain = this.map.createLayer(0, tileset, 0, 0) as Phaser.Tilemaps.TilemapLayer;
+    this.terrain.setCollisionByExclusion([-1]);
+    this.obstacles = scene.physics.add.staticGroup();
+
+    this.collideWithWorld(heroine);
+    for (const object of area.objects) this.addObject(object);
+  }
+
+  step(context: EnemyContext): void {
+    // Mothers append to the list while it is walked; newcomers start moving next frame.
+    for (const enemy of [...this.enemies]) enemy.step(context);
+  }
+
+  /** Enemies that fell into a hole are gone for good. */
+  removeFallen(): void {
+    const limit = areaSize(this.area).height + TILE * 2;
+    for (const enemy of [...this.enemies]) {
+      if (enemy.hitbox.top > limit) this.removeEnemy(enemy);
+    }
+  }
+
+  collectItems(heroine: Box): ItemType[] {
+    const taken = this.items.filter(({ box }) => overlaps(box, heroine));
+    for (const { id, type, sprite } of taken) {
+      this.session.collect(id, type);
+      sprite.destroy();
+    }
+    if (taken.length > 0) this.items = this.items.filter((item) => !taken.includes(item));
+    return taken.map(({ type }) => type);
+  }
+
+  defeat(enemy: Enemy): void {
+    const { left, right, top, bottom } = enemy.hitbox;
+    pigmentBurst(this.scene, (left + right) / 2, (top + bottom) / 2);
+    if (enemy.levelId !== null) this.session.defeat(enemy.levelId);
+    this.removeEnemy(enemy);
+  }
+
+  touchesPuddle(heroine: Box): boolean {
+    return this.puddles.some((puddle) => overlaps(puddle, heroine));
+  }
+
+  portalAt(x: number, y: number): PortalObject | undefined {
+    return this.portals.find(
+      (portal) => Math.abs(portal.x - x) < PORTAL_RANGE && Math.abs(portal.y - y) < PORTAL_RANGE,
+    );
+  }
+
+  destroy(): void {
+    for (const collider of this.colliders) collider.destroy();
+    for (const enemy of this.enemies) enemy.destroy();
+    for (const sprite of this.sprites) sprite.destroy();
+    this.obstacles.destroy(true);
+    this.map.destroy();
+  }
+
+  private collideWithWorld(sprite: Phaser.Physics.Arcade.Sprite): void {
+    const { add } = this.scene.physics;
+    this.colliders.push(add.collider(sprite, this.terrain), add.collider(sprite, this.obstacles));
+  }
+
+  private addEnemy(enemy: Enemy): void {
+    this.enemies.push(enemy);
+    if (enemy instanceof Vampling) this.collideWithWorld(enemy);
+  }
+
+  private removeEnemy(enemy: Enemy): void {
+    this.enemies.splice(this.enemies.indexOf(enemy), 1);
+    for (let index = this.colliders.length - 1; index >= 0; index--) {
+      if (this.colliders[index]!.object1 === enemy) this.colliders.splice(index, 1)[0]!.destroy();
+    }
+    enemy.destroy();
+  }
+
+  private addObject(object: LevelObject): void {
+    const { id, type, x, y } = object;
+    const { sprite: key, width, height } = OBJECTS[type];
+    if (key === null || this.session.isDefeated(id) || this.session.isCollected(id)) return;
+
+    if (type === 'vampling') return this.addEnemy(new Vampling(this.scene, this.area, x, y, id));
+    if (type === 'vampire') return this.addEnemy(new Vampire(this.scene, object));
+    if (type === 'vampireMother') {
+      return this.addEnemy(new VampireMother(this.scene, this.area, object, (child) => this.addEnemy(child)));
+    }
+
+    const sprite = this.scene.add.sprite(x, y, key).setOrigin(0.5, 1);
+    this.sprites.push(sprite);
+    const box = boxAt(x, y, width, height);
+    if (type === 'brush' || type === 'garlic' || type === 'onion') this.items.push({ id, type, box, sprite });
+    else if (type === 'turpentine') this.puddles.push(box);
+    else if (type === 'portal') this.portals.push(object);
+    else if (type === 'easel') this.obstacles.add(sprite);
+  }
+}

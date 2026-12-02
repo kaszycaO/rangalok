@@ -15,6 +15,12 @@
   </head>
   <body>
     <div id="game"></div>
+    <div id="hud" hidden>
+      <span>♥&#xFE0E; <b data-hud="lives">3</b></span>
+      <span><img data-icon="brush" alt="Pędzle" /> <b data-hud="brushes">0</b></span>
+      <img data-icon="garlic" alt="Czosnek" class="missing" />
+    </div>
+    <div id="toast" role="status" hidden></div>
     <div id="controls" hidden>
       <div id="dpad">
         <div class="button" data-direction="left" aria-label="W lewo">◀&#xFE0E;</div>
@@ -22,7 +28,7 @@
       </div>
       <div id="actions">
         <button class="button" data-action="interact" aria-label="Interakcja" hidden>E</button>
-        <button class="button" data-action="breath" aria-label="Czosnkowy oddech" disabled>≋</button>
+        <button class="button" data-action="breath" aria-label="Czosnkowy oddech" aria-disabled="true">≋</button>
         <button class="button" data-action="jump" aria-label="Skok">▲&#xFE0E;</button>
       </div>
     </div>

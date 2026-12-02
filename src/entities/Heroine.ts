@@ -1,8 +1,18 @@
 import Phaser from 'phaser';
 import { HEROINE } from '../config/gameplay';
 import { animationKey } from '../core/assets';
+import type { Box } from '../core/box';
 import type { InputState } from '../core/input';
 import { JumpController } from '../core/jump';
+import type { Point } from '../level/types';
+
+export interface HeroineLook {
+  breathing: boolean;
+  stakes: boolean;
+  invulnerable: boolean;
+}
+
+const BLINK_TIME = 90;
 
 export class Heroine extends Phaser.Physics.Arcade.Sprite {
   declare body: Phaser.Physics.Arcade.Body;
@@ -25,7 +35,17 @@ export class Heroine extends Phaser.Physics.Arcade.Sprite {
     return this.flipX ? -1 : 1;
   }
 
-  step(input: InputState, deltaMs: number): void {
+  get box(): Box {
+    const { left, right, top, bottom } = this.body;
+    return { left, right, top, bottom };
+  }
+
+  /** The sprite follows the body only after the frame, so rules read the body. */
+  get feet(): Point {
+    return { x: this.body.center.x, y: this.body.bottom };
+  }
+
+  step(input: InputState, deltaMs: number, { breathing, stakes, invulnerable }: HeroineLook): void {
     const onGround = this.body.blocked.down;
     const direction = input.direction;
 
@@ -51,10 +71,16 @@ export class Heroine extends Phaser.Physics.Arcade.Sprite {
     });
     if (velocityY !== null) this.body.setVelocityY(velocityY);
 
-    const animation = !onGround
-      ? this.body.velocity.y < 0 ? 'jump' : 'fall'
-      : direction !== 0 ? 'run' : 'idle';
+    let animation = direction !== 0 ? 'run' : breathing ? 'breath' : 'idle';
+    if (!onGround) animation = stakes ? 'stomp' : this.body.velocity.y < 0 ? 'jump' : 'fall';
+    this.setAlpha(invulnerable && this.scene.time.now % (2 * BLINK_TIME) < BLINK_TIME ? 0.3 : 1);
     this.play(animationKey('heroine', animation), true);
+  }
+
+  /** Rebound after a stomp; releasing jump must not cut it. */
+  bounce(speed: number): void {
+    this.jump.reset();
+    this.body.setVelocityY(-speed);
   }
 
   respawn(x: number, y: number): void {

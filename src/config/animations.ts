@@ -1,0 +1,8 @@
+/** Animations the code plays; the build checks that the asset manifest has them all. */
+export const REQUIRED_ANIMATIONS: Record<string, readonly string[]> = {
+  heroine: ['idle', 'run', 'jump', 'fall', 'stomp', 'breath'],
+  vampling: ['walk'],
+  vampire: ['idle', 'warning', 'bat'],
+  vampireMother: ['idle'],
+  breath: ['loop'],
+};

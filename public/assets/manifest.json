@@ -24,6 +24,16 @@
           "frames": [7],
           "frameRate": 1,
           "repeat": false
+        },
+        "stomp": {
+          "frames": [8],
+          "frameRate": 1,
+          "repeat": false
+        },
+        "breath": {
+          "frames": [9],
+          "frameRate": 1,
+          "repeat": false
         }
       }
     },
@@ -75,17 +85,60 @@
     "vampling": {
       "file": "sprites/vampling.png",
       "frameWidth": 32,
-      "frameHeight": 32
+      "frameHeight": 32,
+      "animations": {
+        "walk": {
+          "frames": [0, 1],
+          "frameRate": 6,
+          "repeat": true
+        }
+      }
     },
     "vampire": {
       "file": "sprites/vampire.png",
       "frameWidth": 32,
-      "frameHeight": 32
+      "frameHeight": 32,
+      "animations": {
+        "idle": {
+          "frames": [0, 1],
+          "frameRate": 2,
+          "repeat": true
+        },
+        "warning": {
+          "frames": [2, 0],
+          "frameRate": 10,
+          "repeat": true
+        },
+        "bat": {
+          "frames": [3, 4],
+          "frameRate": 8,
+          "repeat": true
+        }
+      }
     },
     "vampireMother": {
       "file": "sprites/vampireMother.png",
-      "frameWidth": 32,
-      "frameHeight": 32
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "animations": {
+        "idle": {
+          "frames": [0, 1],
+          "frameRate": 2,
+          "repeat": true
+        }
+      }
+    },
+    "breath": {
+      "file": "sprites/breath.png",
+      "frameWidth": 48,
+      "frameHeight": 32,
+      "animations": {
+        "loop": {
+          "frames": [0, 1, 2],
+          "frameRate": 10,
+          "repeat": true
+        }
+      }
     }
   }
 }

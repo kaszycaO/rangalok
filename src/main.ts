@@ -6,6 +6,7 @@ import { computeViewport } from './core/viewport';
 import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
 import { blockBrowserGestures, setupFullscreen, setupRotateButton } from './ui/browser';
+import { createHud } from './ui/hud';
 import { bindKeyboard } from './ui/keyboard';
 import { createTouchControls } from './ui/touchControls';
 
@@ -20,7 +21,9 @@ setupRotateButton(document.querySelector<HTMLButtonElement>('#rotate button')!);
 
 const viewport = () => computeViewport(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
 const initial = viewport();
-const gameScene = new GameScene(input, touch);
+const gameScene = new GameScene(input, touch, () =>
+  createHud(element('hud'), element('toast'), (key) => game.textures.getBase64(key, 0)),
+);
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,

@@ -41,6 +41,11 @@ export class InputState {
     return this.pressed.delete(action);
   }
 
+  /** Forgets unused presses but keeps what is still held. */
+  discardPresses(): void {
+    this.pressed.clear();
+  }
+
   clear(): void {
     this.held.clear();
     this.pressed.clear();

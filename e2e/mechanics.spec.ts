@@ -1,0 +1,210 @@
+import { expect as baseExpect, test, type Page } from '@playwright/test';
+
+const expect = baseExpect.configure({ timeout: 10_000 });
+const FLOOR = 192;
+
+/** A flat level: each test adds only the objects it needs. */
+async function play(page: Page, objects: object[], room: object[] = []): Promise<void> {
+  const terrain = Array.from({ length: 16 }, (_, row) => (row >= 12 ? '#' : '.').repeat(60));
+  const hole = (row: string) => `${row.slice(0, 50)}....${row.slice(54)}`;
+  const level = {
+    formatVersion: 1,
+    id: 'e2e',
+    name: 'E2E',
+    main: {
+      id: 'main',
+      name: 'Main',
+      terrain: terrain.map(hole),
+      objects: [
+        { id: 'start', type: 'start', x: 40, y: FLOOR },
+        { id: 'finish', type: 'finish', x: 920, y: FLOOR },
+        ...objects,
+      ],
+    },
+    hiddenRooms: room.length > 0 ? [{ id: 'room', name: 'Room', terrain: terrain.map((row) => row.slice(0, 30)), objects: room }] : [],
+  };
+  await page.route('**/levels/e2e.json', (route) => route.fulfill({ json: level }));
+  await page.goto('/?level=e2e');
+  await expect.poll(async () => (await state(page).catch(() => null))?.onGround).toBe(true);
+}
+
+const state = (page: Page): Promise<any> => page.evaluate(() => (window as any).garlicGirl.gameScene.heroineState);
+const place = (page: Page, x: number, y = FLOOR) =>
+  page.evaluate(([px, py]) => (window as any).garlicGirl.gameScene.heroine.respawn(px, py), [x, y] as const);
+const give = (page: Page) => page.evaluate(() => void ((window as any).garlicGirl.gameScene.session.hasGarlic = true));
+const types = async (page: Page): Promise<string[]> => (await state(page)).enemies.map((enemy: any) => enemy.type);
+const eventually = (page: Page, key: string) => expect.poll(async () => (await state(page))[key], { intervals: [50] });
+
+test('items fill the HUD', async ({ page }) => {
+  await play(page, [
+    { id: 'b', type: 'brush', x: 200, y: FLOOR - 4 },
+    { id: 'o', type: 'onion', x: 204, y: FLOOR - 4 },
+    { id: 'g', type: 'garlic', x: 208, y: FLOOR - 4 },
+  ]);
+  await place(page, 204);
+  await eventually(page, 'brushes').toBe(1);
+  await expect(page.locator('[data-hud="lives"]')).toHaveText('4');
+  await expect(page.locator('[data-hud="brushes"]')).toHaveText('1');
+  await expect(page.locator('#hud img[data-icon="garlic"]')).not.toHaveClass(/missing/);
+});
+
+test('breath needs garlic, kills in front and cools down', async ({ page }) => {
+  await play(page, [{ id: 'm', type: 'vampireMother', x: 240, y: FLOOR }]);
+  const button = page.locator('[data-action="breath"]');
+  await place(page, 190);
+  await button.tap({ force: true });
+  expect((await state(page)).breathing).toBe(false);
+  await give(page);
+  await button.tap({ force: true });
+  await expect.poll(async () => (await types(page)).includes('vampireMother')).toBe(false);
+  await eventually(page, 'breathing').toBe(false);
+  await expect(button).toHaveAttribute('aria-disabled', 'true');
+  await expect(button).toHaveAttribute('aria-disabled', 'false');
+});
+
+test('a wall stops the breath', async ({ page }) => {
+  await play(page, [{ id: 'm', type: 'vampireMother', x: 280, y: FLOOR }]);
+  await page.evaluate(() => {
+    const { area } = (window as any).garlicGirl.gameScene.world;
+    area.terrain = area.terrain.map((row: string, r: number) => (r >= 8 && r < 12 ? `${row.slice(0, 15)}#${row.slice(16)}` : row));
+  });
+  await place(page, 225);
+  await give(page);
+  await page.locator('[data-action="breath"]').tap({ force: true });
+  await eventually(page, 'breathing').toBe(true);
+  await eventually(page, 'breathing').toBe(false);
+  expect(await types(page)).toContain('vampireMother');
+});
+
+test('landing on the head kills, bounces and shows the stakes', async ({ page }) => {
+  await play(page, [{ id: 'm', type: 'vampireMother', x: 240, y: FLOOR }]);
+  const seen = page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const { gameScene } = (window as any).garlicGirl;
+        let stakes = false;
+        const check = () => {
+          const now = gameScene.heroineState;
+          stakes ||= now.animation === 'heroine:stomp';
+          if (now.enemies.length === 0) resolve({ stakes, velocityY: now.velocityY, lives: now.lives });
+          else requestAnimationFrame(check);
+        };
+        check();
+      }),
+  );
+  await place(page, 240, 80);
+  const result = (await seen) as any;
+  expect(result).toMatchObject({ stakes: true, lives: 3 });
+  expect(result.velocityY).toBeLessThan(0);
+});
+
+test('a touch takes garlic first, then a life', async ({ page }) => {
+  await play(page, [{ id: 'm', type: 'vampireMother', x: 240, y: FLOOR }]);
+  await give(page);
+  await place(page, 240);
+  await eventually(page, 'hasGarlic').toBe(false);
+  expect(await state(page)).toMatchObject({ lives: 3, invulnerable: true });
+  await eventually(page, 'lives').toBe(2);
+  await eventually(page, 'x').toBeLessThan(60);
+});
+
+test('turpentine hurts and an easel blocks the way', async ({ page }) => {
+  await play(page, [
+    { id: 't', type: 'turpentine', x: 400, y: FLOOR },
+    { id: 'e', type: 'easel', x: 200, y: FLOOR },
+  ]);
+  await place(page, 400);
+  await eventually(page, 'lives').toBe(2);
+  await eventually(page, 'x').toBeLessThan(60);
+  await expect.poll(async () => page.evaluate(() => (window as any).garlicGirl.gameScene.inTransition)).toBe(false);
+  await page.keyboard.down('ArrowRight');
+  await page.waitForTimeout(3000);
+  await page.keyboard.up('ArrowRight');
+  expect((await state(page)).x).toBeCloseTo(186, 0);
+});
+
+test('a portal leads to the room and back, only on request', async ({ page }) => {
+  await play(
+    page,
+    [{ id: 'p1', type: 'portal', x: 120, y: FLOOR, targetPortalId: 'p2' }, { id: 'm', type: 'vampireMother', x: 600, y: FLOOR }],
+    [{ id: 'p2', type: 'portal', x: 200, y: FLOOR, targetPortalId: 'p1' }],
+  );
+  await place(page, 120);
+  const button = page.locator('[data-action="interact"]');
+  await expect(button).toBeVisible();
+  expect((await state(page)).area).toBe('main');
+  await button.tap();
+  await eventually(page, 'area').toBe('room');
+  expect(await types(page)).toEqual([]);
+  await expect(button).toBeVisible();
+  await button.tap();
+  await eventually(page, 'area').toBe('main');
+  expect((await state(page)).x).toBeCloseTo(120, 0);
+});
+
+test('dying in a hidden room returns to the main map', async ({ page }) => {
+  await play(
+    page,
+    [{ id: 'p1', type: 'portal', x: 120, y: FLOOR, targetPortalId: 'p2' }],
+    [{ id: 'p2', type: 'portal', x: 200, y: FLOOR, targetPortalId: 'p1' }, { id: 't', type: 'turpentine', x: 400, y: FLOOR }],
+  );
+  await place(page, 120);
+  await page.locator('[data-action="interact"]').tap();
+  await eventually(page, 'area').toBe('room');
+  await place(page, 400);
+  await eventually(page, 'area').toBe('main');
+  expect((await state(page)).lives).toBe(2);
+});
+
+test('game over keeps brushes, returns onions and resets lives', async ({ page }) => {
+  await play(page, [
+    { id: 'b', type: 'brush', x: 200, y: FLOOR - 4 },
+    { id: 'o', type: 'onion', x: 204, y: FLOOR - 4 },
+  ]);
+  await place(page, 204);
+  await eventually(page, 'lives').toBe(4);
+  for (const lives of [3, 2, 1, 3]) {
+    await place(page, 832, FLOOR + 40);
+    await eventually(page, 'lives').toBe(lives);
+    await eventually(page, 'x').toBeLessThan(60);
+  }
+  await expect(page.locator('#toast')).toBeVisible();
+  await place(page, 204);
+  await eventually(page, 'lives').toBe(4);
+  expect((await state(page)).brushes).toBe(1);
+});
+
+test('a vampire becomes a harmless bat that can be killed', async ({ page }) => {
+  await play(page, [{ id: 'v', type: 'vampire', x: 240, y: FLOOR, landingPoints: [{ x: 320, y: FLOOR }] }]);
+  await expect.poll(async () => (await state(page)).enemies[0]?.harmful, { intervals: [50] }).toBe(false);
+  const { enemies } = await state(page);
+  await place(page, enemies[0].x, enemies[0].y + 10);
+  expect((await state(page)).lives).toBe(3);
+  await place(page, 40);
+  await expect.poll(async () => (await state(page)).enemies[0]?.x).toBe(320);
+  await expect.poll(async () => (await state(page)).enemies[0]?.harmful, { intervals: [50], timeout: 12_000 }).toBe(false);
+  const kill = await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const { gameScene } = (window as any).garlicGirl;
+        const bat = gameScene.heroineState.enemies[0];
+        gameScene.heroine.respawn(bat.x, bat.y - 26);
+        setTimeout(() => resolve(gameScene.heroineState.enemies.length), 1200);
+      }),
+  );
+  expect(kill).toBe(0);
+});
+
+test('a mother keeps at most three vamplings, which stay on their floor', async ({ page }) => {
+  test.setTimeout(60_000);
+  await play(page, [{ id: 'm', type: 'vampireMother', x: 260, y: FLOOR }]);
+  await place(page, 40);
+  // Leave her alone: the heroine cannot be hurt while watching.
+  await page.evaluate(() => void ((window as any).garlicGirl.gameScene.session.invulnerableLeft = 1e9));
+  const vamplings = async () => (await state(page)).enemies.filter((enemy: any) => enemy.type === 'vampling');
+  await expect.poll(async () => (await vamplings()).length, { timeout: 25_000 }).toBe(3);
+  await page.waitForTimeout(6000);
+  const list = await vamplings();
+  expect(list).toHaveLength(3);
+  for (const { y } of list) expect(y).toBeCloseTo(FLOOR, 0);
+});
