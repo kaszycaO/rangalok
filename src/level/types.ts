@@ -36,8 +36,30 @@ export interface VampireObject extends BaseObject {
   landingPoints: Point[];
 }
 
+/** A character to talk to. */
+export interface NpcObject extends BaseObject {
+  type: 'npc';
+  characterId: string;
+  /** Empty when the character has nothing to say. */
+  sceneId: string;
+}
+
+/** Plays a scene once, when the heroine crosses its column. */
+export interface TriggerObject extends BaseObject {
+  type: 'trigger';
+  sceneId: string;
+}
+
+/** A speech bubble with one of the lines, shown once per visit when the heroine comes near. */
+export interface BubbleObject extends BaseObject {
+  type: 'bubble';
+  /** The heroine's bubble stays above her, any other above this point. */
+  characterId: string;
+  lines: string[];
+}
+
 /** x and y point at the bottom centre of the object, in pixels. */
-export type LevelObject = SimpleObject | PortalObject | VampireObject;
+export type LevelObject = SimpleObject | PortalObject | VampireObject | NpcObject | TriggerObject | BubbleObject;
 export type ObjectType = LevelObject['type'];
 
 /** One continuous space: the main map or a hidden room. */
@@ -53,6 +75,8 @@ export interface Level {
   formatVersion: typeof LEVEL_FORMAT_VERSION;
   id: string;
   name: string;
+  /** Whether Dadi explains new things here. */
+  tutorials?: boolean;
   main: Area;
   hiddenRooms: Area[];
 }

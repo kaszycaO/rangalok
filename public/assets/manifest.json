@@ -187,6 +187,147 @@
           "repeat": false
         }
       }
+    },
+    "portrait-lomdi": {
+      "file": "portraits/lomdi.png",
+      "frameWidth": 64,
+      "frameHeight": 64
+    },
+    "portrait-dadi": {
+      "file": "portraits/dadi.png",
+      "frameWidth": 64,
+      "frameHeight": 64
+    },
+    "portrait-chotu": {
+      "file": "portraits/chotu.png",
+      "frameWidth": 64,
+      "frameHeight": 64
+    },
+    "portrait-director": {
+      "file": "portraits/director.png",
+      "frameWidth": 64,
+      "frameHeight": 64
+    },
+    "portrait-wolodia": {
+      "file": "portraits/wolodia.png",
+      "frameWidth": 64,
+      "frameHeight": 64
+    },
+    "portrait-bechehra": {
+      "file": "portraits/bechehra.png",
+      "frameWidth": 64,
+      "frameHeight": 64
+    },
+    "portrait-vladimir": {
+      "file": "portraits/vladimir.png",
+      "frameWidth": 64,
+      "frameHeight": 64
+    },
+    "portrait-izabela": {
+      "file": "portraits/izabela.png",
+      "frameWidth": 64,
+      "frameHeight": 64
+    },
+    "portrait-vendor": {
+      "file": "portraits/vendor.png",
+      "frameWidth": 64,
+      "frameHeight": 64
+    },
+    "npc-dadi": {
+      "file": "sprites/npc-dadi.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": {
+        "idle": {
+          "frames": [0, 1],
+          "frameRate": 2,
+          "repeat": true
+        }
+      }
+    },
+    "npc-chotu": {
+      "file": "sprites/npc-chotu.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": {
+        "idle": {
+          "frames": [0, 1],
+          "frameRate": 2,
+          "repeat": true
+        }
+      }
+    },
+    "npc-director": {
+      "file": "sprites/npc-director.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": {
+        "idle": {
+          "frames": [0, 1],
+          "frameRate": 2,
+          "repeat": true
+        }
+      }
+    },
+    "npc-wolodia": {
+      "file": "sprites/npc-wolodia.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": {
+        "idle": {
+          "frames": [0, 1],
+          "frameRate": 2,
+          "repeat": true
+        }
+      }
+    },
+    "npc-bechehra": {
+      "file": "sprites/npc-bechehra.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": {
+        "idle": {
+          "frames": [0, 1],
+          "frameRate": 2,
+          "repeat": true
+        }
+      }
+    },
+    "npc-izabela": {
+      "file": "sprites/npc-izabela.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": {
+        "idle": {
+          "frames": [0, 1],
+          "frameRate": 2,
+          "repeat": true
+        }
+      }
+    },
+    "npc-vendor": {
+      "file": "sprites/npc-vendor.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": {
+        "idle": {
+          "frames": [0, 1],
+          "frameRate": 2,
+          "repeat": true
+        }
+      }
+    },
+    "mark": {
+      "file": "sprites/mark.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "animations": {
+        "loop": {
+          "frames": [0, 1],
+          "frameRate": 3,
+          "repeat": true
+        }
+      }
     }
   },
   "backgrounds": {

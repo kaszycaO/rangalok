@@ -33,6 +33,12 @@ Podmień plik w `public/assets/sounds/` albo wskaż inny w `sounds` i `music` w 
 
 Pliki są w `public/levels/`, a kolejność w `chapters.json`. Adres `/garlic/?level=id` uruchamia wybraną planszę. Format opisują typy w `src/level/types.ts`, a reguły obiektów `src/level/objects.ts`. Poziom MVP to `akademia.json`. `poligon.json` jest planszą testową poza Rozdziałem.
 
+## Fabuła
+
+Teksty są w `public/story/chapter-1.json`: `characters` (postacie), `tutorials` (co tłumaczy Dadi), `scenes` (scenki). Krok scenki to kwestia (`speaker`, `text`, opcjonalnie `style: "thought"`), opis (`narration`) albo wybór (`choice`, `character`, 2–3 `options` z `sentiment` -1, 0 lub 1). Kwestia ma do 100 znaków, Odpowiedź do 65. Nie zmieniaj id wyborów i Odpowiedzi: pamięta je Zapis. Ściąga: [docs/story/Wybory-Rozdzial-I.md](docs/story/Wybory-Rozdzial-I.md).
+
+W planszy służą do tego obiekty Postać, Scenka (rusza raz, gdy Bohaterka przekroczy jej kolumnę) i Dymek, a pole „Dadi tłumaczy nowości” włącza objaśnienia. Portrety są w `public/assets/portraits/` (64×64, twarzą w prawo), figurki w `sprites/npc-*.png`.
+
 ## Edytor
 
 Adres `/garlic/editor/` (lokalnie `npm run dev`, potem `/editor/`). Szkic zapisuje się w przeglądarce. „Testuj” uruchamia planszę w grze bez wpływu na Zapis, a „Eksportuj” pobiera plik dla `npm run level:import`.

@@ -1,4 +1,5 @@
 import { STARTING_LIVES } from '../config/gameplay';
+import type { Choices } from '../story/types';
 import { LEVEL_ID } from '../level/validate';
 
 export const SAVE_VERSION = 1;
@@ -18,6 +19,10 @@ export interface SaveData {
   /** Collected items by level id and item id. */
   collected: Record<string, Record<string, ItemType>>;
   completed: string[];
+  /** Scenes already seen in this game. */
+  scenes: string[];
+  /** Every answer by itself: the ending may depend on any of them. */
+  choices: Choices;
 }
 
 export const newGame = (mode: Mode, levelId: string): SaveData => ({
@@ -30,12 +35,15 @@ export const newGame = (mode: Mode, levelId: string): SaveData => ({
   hasGarlic: false,
   collected: {},
   completed: [],
+  scenes: [],
+  choices: {},
 });
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const isCount = (value: unknown, min: number): value is number => Number.isSafeInteger(value) && (value as number) >= min;
 const isItemType = (value: unknown): value is ItemType => value === 'brush' || value === 'garlic' || value === 'onion';
+const isText = (value: unknown): value is string => typeof value === 'string';
 const isLevelId = (value: unknown): value is string => typeof value === 'string' && LEVEL_ID.test(value);
 
 /** Accepts only a complete, correct save: storage may be damaged or edited. */
@@ -48,6 +56,10 @@ export function parseSave(text: string | null): SaveData | null {
     return null;
   }
   if (!isRecord(value) || value['version'] !== SAVE_VERSION) return null;
+  // Saves from before the story have neither.
+  value['scenes'] ??= [];
+  value['choices'] ??= {};
+  const { scenes, choices } = value;
   const { mode, levelId, checkpointId, lives, brushes, hasGarlic, collected, completed } = value;
   const valid =
     (mode === 'easy' || mode === 'classic') &&
@@ -58,6 +70,10 @@ export function parseSave(text: string | null): SaveData | null {
     typeof hasGarlic === 'boolean' &&
     Array.isArray(completed) &&
     completed.every(isLevelId) &&
+    Array.isArray(scenes) &&
+    scenes.every(isText) &&
+    isRecord(choices) &&
+    Object.values(choices).every(isText) &&
     isRecord(collected) &&
     Object.entries(collected).every(
       ([id, items]) => isLevelId(id) && isRecord(items) && Object.values(items).every(isItemType),
@@ -81,7 +97,7 @@ export class SaveStore {
     try {
       const text = this.storage?.getItem(this.key) ?? null;
       const data = parseSave(text);
-      if (data) this.lastWritten = text;
+      if (data) this.lastWritten = JSON.stringify(data);
       return data;
     } catch {
       return null;

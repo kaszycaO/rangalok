@@ -1,5 +1,8 @@
 import type { LevelObject, ObjectType, Point } from '../level/types';
 import { LEVEL_ID, validateLevel } from '../level/validate';
+import { EMPTY_STORY } from '../story/load';
+import type { Story } from '../story/types';
+import { validateLevelStory } from '../story/validate';
 import { OBJECTS } from '../level/objects';
 import { create } from '../ui/dom';
 import type { Editor, Tool } from './editor';
@@ -14,6 +17,7 @@ import {
   removeSelected,
   resizeArea,
   setPoint,
+  setStory,
   updateArea,
   type Selected,
 } from './operations';
@@ -24,6 +28,13 @@ const TOOLS: [Tool, string, string][] = [
   ['erase', 'Gumka', 'G'],
   ['rectangle', 'Prostokąt', 'R'],
 ];
+
+let story: Story = EMPTY_STORY;
+
+/** What levels may refer to. */
+export function setPanelStory(value: Story): void {
+  story = value;
+}
 
 const byId = (id: string): HTMLElement => document.getElementById(id)!;
 
@@ -149,13 +160,20 @@ function renderInspector(editor: Editor): void {
       editor.apply({ ...editor.level, name });
       return true;
     }),
+    tutorialsField(editor),
   );
   const panel = byId('inspector');
   // Keep the focus where it was, so Tab and arrow keys work across redraws.
-  const controls = (): HTMLElement[] => [...panel.querySelectorAll<HTMLElement>('input, select, button')];
+  const controls = (): HTMLElement[] => [...panel.querySelectorAll<HTMLElement>('input, select, textarea, button')];
   const focused = controls().indexOf(document.activeElement as HTMLElement);
   panel.replaceChildren(...parts);
   if (focused >= 0) controls()[focused]?.focus();
+}
+
+function tutorialsField(editor: Editor): HTMLElement {
+  const box = create('input', { type: 'checkbox', checked: editor.level.tutorials === true });
+  box.addEventListener('change', () => editor.apply({ ...editor.level, tutorials: box.checked }));
+  return create('label', {}, create('span', {}, 'Dadi tłumaczy nowości'), box);
 }
 
 function objectExtras(editor: Editor, object: LevelObject): HTMLElement[] {
@@ -193,11 +211,37 @@ function objectExtras(editor: Editor, object: LevelObject): HTMLElement[] {
       button('+ Punkt lądowania', () => editor.apply(addLandingPoint(editor.level, area.id, object.id))),
     ];
   }
-  return [];
+  const parts: HTMLElement[] = [];
+  const pick = (label: string, value: string, options: [string, string][], commit: (value: string) => void): HTMLElement => {
+    const select = create('select');
+    // A value missing from the story stays visible, so the problem can be seen.
+    const known = options.some(([id]) => id === value) ? options : [[value, value || 'Wybierz…'] as [string, string], ...options];
+    select.append(...known.map(([id, text]) => create('option', { value: id }, text)));
+    select.value = value;
+    select.addEventListener('change', () => commit(select.value));
+    return create('label', {}, create('span', {}, label), select);
+  };
+  const change = (part: Parameters<typeof setStory>[3]): void => editor.apply(setStory(editor.level, editor.area.id, object.id, part));
+  if (object.type === 'npc' || object.type === 'bubble') {
+    const characters = Object.entries(story.characters).map(([id, { name }]): [string, string] => [id, name]);
+    parts.push(pick('Postać', object.characterId, characters, (characterId) => change({ characterId })));
+  }
+  if (object.type === 'npc' || object.type === 'trigger') {
+    const scenes = Object.entries(story.scenes).map(([id, { title }]): [string, string] => [id, `${id}: ${title}`]);
+    if (object.type === 'npc') scenes.unshift(['', 'Nic nie mówi']);
+    parts.push(pick('Scenka', object.sceneId, scenes, (sceneId) => change({ sceneId })));
+  }
+  if (object.type === 'bubble') {
+    const text = create('textarea', { rows: 4, value: object.lines.join('\n') });
+    text.addEventListener('change', () => change({ lines: text.value.split('\n').map((line) => line.trim()).filter((line) => line !== '') }));
+    parts.push(create('label', {}, create('span', {}, 'Kwestie (jedna w wierszu, losowana)'), text));
+  }
+  return parts;
 }
 
 function renderProblems(editor: Editor): void {
-  const { errors, warnings } = validateLevel(editor.level);
+  const { level, errors, warnings } = validateLevel(editor.level);
+  if (level && story !== EMPTY_STORY) errors.push(...validateLevelStory(level, story));
   const item = (kind: string, message: string): HTMLElement => {
     const areas = allAreas(editor.level);
     const words = new Set(message.split(/[^A-Za-z0-9_-]+/));

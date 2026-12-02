@@ -15,6 +15,7 @@ export const LEVEL_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const ELEMENT_ID = /^[A-Za-z0-9_-]{1,64}$/;
 export const MAX_COLUMNS = 1000;
 export const MAX_ROWS = 200;
+export const MAX_BUBBLE = 120;
 const MAX_OBJECTS = 2000;
 export const CHECKPOINT_HINTS = [30, 60, 90];
 const CHECKPOINT_TOLERANCE = 8;
@@ -40,7 +41,8 @@ export function parseLevel(input: unknown): { level: Level | null; errors: strin
     errors.push(`formatVersion: oczekiwano ${LEVEL_FORMAT_VERSION}.`);
     return done();
   }
-  checkKeys(input, ['formatVersion', 'id', 'name', 'main', 'hiddenRooms'], 'plansza', errors);
+  checkKeys(input, ['formatVersion', 'id', 'name', 'tutorials', 'main', 'hiddenRooms'], 'plansza', errors);
+  if (input['tutorials'] !== undefined && typeof input['tutorials'] !== 'boolean') errors.push('tutorials: wymagane true albo false.');
   if (typeof input['id'] !== 'string' || !LEVEL_ID.test(input['id'])) {
     errors.push('id: tylko małe litery, cyfry i myślniki, np. "galeria-1".');
   }
@@ -66,6 +68,7 @@ export function validateLevel(input: unknown): ValidationResult {
   }
   checkCounts(level, errors);
   checkPortals(level, errors);
+  checkStory(level, errors);
   checkHints(level, warnings);
   return { level: errors.length === 0 ? level : null, errors, warnings };
 }
@@ -140,6 +143,21 @@ function checkObject(value: unknown, path: string, errors: string[]): void {
     keys.push('targetPortalId');
     if (typeof value['targetPortalId'] !== 'string') errors.push(`${path}.targetPortalId: wymagane id drugiego Portalu.`);
   }
+  if (type === 'npc' || type === 'bubble') {
+    keys.push('characterId');
+    if (typeof value['characterId'] !== 'string') errors.push(`${path}.characterId: wymagane id postaci.`);
+  }
+  if (type === 'npc' || type === 'trigger') {
+    keys.push('sceneId');
+    if (typeof value['sceneId'] !== 'string') errors.push(`${path}.sceneId: wymagane id scenki.`);
+  }
+  if (type === 'bubble') {
+    keys.push('lines');
+    const { lines } = value;
+    if (!Array.isArray(lines) || lines.some((line) => typeof line !== 'string' || line.length > MAX_BUBBLE)) {
+      errors.push(`${path}.lines: wymagana lista kwestii do ${MAX_BUBBLE} znaków.`);
+    }
+  }
   if (type === 'vampire') {
     keys.push('landingPoints');
     const points = value['landingPoints'];
@@ -203,6 +221,15 @@ function checkCounts(level: Level, errors: string[]): void {
       if (room.objects.some((object) => object.type === type)) {
         errors.push(`${room.id}: obiekt ${type} może być tylko na mapie głównej.`);
       }
+    }
+  }
+}
+
+function checkStory(level: Level, errors: string[]): void {
+  for (const { objects } of [level.main, ...level.hiddenRooms]) {
+    for (const object of objects) {
+      if (object.type === 'trigger' && object.sceneId === '') errors.push(`${object.id}: wybierz scenkę.`);
+      if (object.type === 'bubble' && !object.lines.some((line) => line.trim() !== '')) errors.push(`${object.id}: wpisz kwestię.`);
     }
   }
 }

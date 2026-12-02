@@ -5,12 +5,17 @@ import './style.css';
 import { App } from './app';
 import { AudioPlayer } from './core/audio';
 import type { AssetManifest } from './core/assets';
+import { Chronicle } from './core/chronicle';
 import { InputState } from './core/input';
 import { SaveStore } from './core/save';
 import { parseSettings, type Settings } from './core/settings';
 import { computeViewport } from './core/viewport';
 import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
+import { portraitSprite } from './level/objects';
+import { loadStory } from './story/load';
+import { SpeechBubble } from './ui/bubble';
+import { Dialogue } from './ui/dialogue';
 import { blockBrowserGestures, getStorage, setupFullscreen, setupRotateButton } from './ui/browser';
 import { createHud } from './ui/hud';
 import { bindKeyboard } from './ui/keyboard';
@@ -66,6 +71,7 @@ setupRotateButton(document.querySelector<HTMLButtonElement>('#rotate button')!);
 const viewport = () => computeViewport(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
 const initial = viewport();
 const gameScene = new GameScene(input, touch);
+const storyLoading = loadStory();
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -81,12 +87,13 @@ const game = new Phaser.Game({
   audio: { noAudio: true },
   physics: { default: 'arcade', arcade: { debug: false, fixedStep: false, customUpdate: true } },
   input: { keyboard: false, mouse: false, touch: false },
-  scene: [new BootScene(onAssetsReady), gameScene],
+  scene: [new BootScene(() => void onAssetsReady()), gameScene],
 });
 
 const portrait = matchMedia('(orientation: portrait)');
 
-function onAssetsReady(): void {
+async function onAssetsReady(): Promise<void> {
+  const story = await storyLoading;
   const icon = (key: string): string => game.textures.getBase64(key, 0);
   document.documentElement.style.setProperty('--heroine', `url(${icon('heroine')})`);
   const hud = createHud(element('hud'), element('toast'), icon);
@@ -97,13 +104,16 @@ function onAssetsReady(): void {
     touch,
     screens: new Screens(element('screen')),
     hud,
+    dialogue: new Dialogue(element('dialogue'), story, (id) => icon(portraitSprite(id))),
+    chronicle: new Chronicle(storage),
+    story,
     store: new SaveStore(storage),
     settings,
     onSettingsChange,
     pauseButton: element('pause'),
     menuOnly: element('menu-only'),
   });
-  gameScene.connect(hud, app, audio);
+  gameScene.connect(hud, app, audio, new SpeechBubble(element('bubble')), story);
   element('screen').addEventListener('click', ({ target }) => {
     if (target instanceof Element && target.closest('button')) audio.play('button');
   });

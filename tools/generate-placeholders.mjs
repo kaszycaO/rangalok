@@ -120,16 +120,23 @@ function heroine({ bob = 0, left = [0, 0], right = [0, 0], braid = 0, arm = 0, s
   b.rect('#ffb31a', 10, 14 + y, 12, 2);
   b.rect('#ffb31a', 6, 13 + y, 5, 2);
   b.rect('#e2246f', 21, 16 + y + arm, 3, 3);
-  b.rect('#c27e52', 24, 17 + y + arm, 2, 2);
-  b.rect('#c27e52', 11, 5 + y, 11, 9);
+  b.rect('#d9ab83', 24, 17 + y + arm, 2, 2);
+  b.rect('#d9ab83', 11, 5 + y, 11, 9);
   b.rect('#2a1420', 9, 4 + y, 13, 3);
   b.rect('#2a1420', 9, 5 + y, 4, 9);
   b.rect('#0f9d9a', 8, 2 + y, 15, 3);
   b.rect('#0f9d9a', 11, 1 + y, 9, 1);
   b.rect('#0a6f70', 8, 4 + y, 15, 1);
-  b.rect(OUTLINE, 16, 8 + y, 1, 3);
-  b.rect(OUTLINE, 20, 8 + y, 1, 3);
-  b.rect('#d3122f', 18, 7 + y, 1, 1);
+  // Dark brows, brown eyes and glasses.
+  b.rect('#2a1420', 15, 7 + y, 3, 1);
+  b.rect('#2a1420', 19, 7 + y, 3, 1);
+  b.rect('#f6ead8', 15, 8 + y, 2, 2);
+  b.rect('#f6ead8', 20, 8 + y, 1, 2);
+  b.rect('#4a2413', 16, 8 + y, 1, 2);
+  b.rect('#4a2413', 20, 8 + y, 1, 2);
+  for (const x of [15, 19]) b.rect('#6b5a55', x, 10 + y, 3, 1);
+  for (const x of [14, 18]) b.rect('#6b5a55', x, 8 + y, 1, 2);
+  b.rect('#d3122f', 18, 6 + y, 1, 1);
   b.rect('#8c1d3a', 17, 12 + y, 3, 1);
   if (pale) {
     // Drained face with crossed-out eyes.
@@ -350,6 +357,170 @@ for (let index = 0; index < BREATH_FRAMES; index++) {
   breathSheet.paste(frame, index * 48, 0);
 }
 breathSheet.save('assets/sprites/breath.png');
+
+// ---- Story characters: portraits 64x64 facing right and figures 32x32. ----
+
+const ellipse = (bitmap, color, x, y, rx, ry) => {
+  for (let dy = -ry; dy <= ry; dy++) {
+    const half = Math.round(rx * Math.sqrt(1 - (dy / ry) ** 2));
+    bitmap.rect(color, Math.round(x - half), Math.round(y + dy), half * 2, 1);
+  }
+};
+const CHARACTERS = {
+  lomdi: { skin: '#d9ab83', dark: '#b98660', hair: '#2a1420', top: '#c9263f', trim: '#ffc933', sash: '#2f6fb5', eye: '#4a2413', brow: '#1d0e14', hat: 'beret', hairStyle: 'long', glasses: true, bindi: true, mouth: '#a83a4a' },
+  dadi: { skin: '#a8714a', dark: '#85532f', hair: '#e6e0e0', top: '#8a3fa0', trim: '#ffb31a', sash: '#f08a1d', eye: '#2a1420', brow: '#cfc6c6', hairStyle: 'bun', old: true, bindi: true, earring: true, mouth: '#7a2d2d' },
+  chotu: { skin: '#b9b4b4', dark: '#948f8f', hair: '#4a4648', top: '#a39e9e', trim: '#c9c4c4', eye: '#2a2628', brow: '#4a4648', hairStyle: 'short', child: true, mouth: '#6b6567' },
+  director: { skin: '#b3adad', dark: '#8f8989', hair: '#6b6567', top: '#57525a', trim: '#8f8989', eye: '#2a2628', brow: '#57525a', hairStyle: 'short', moustache: '#57525a', hat: 'cap', old: true, mouth: '#6b6567', scarf: '#a39e9e' },
+  wolodia: { skin: '#e6d3cf', dark: '#c4aba8', hair: '#c9a45a', top: '#39446b', trim: '#8fa0d0', eye: '#4d79b8', brow: '#9a7a3c', hairStyle: 'slick', camera: true, scarf: '#d9dbe6', mouth: '#a84a55' },
+  vladimir: { skin: '#cfc3d9', dark: '#a597b5', hair: '#c9a45a', top: '#1d1730', trim: '#c2173f', eye: '#e0122f', brow: '#5d4522', hairStyle: 'slick', collar: '#c2173f', fangs: true, mouth: '#7a1030' },
+  izabela: { skin: '#e3cfd6', dark: '#c0a5b0', hair: '#1d0e1a', top: '#5d1040', trim: '#ffc933', eye: '#d3122f', brow: '#1d0e1a', hairStyle: 'bun', crown: true, fangs: true, collar: '#8c1d3a', earring: true, mouth: '#b3122f' },
+  bechehra: { skin: '#8d8494', dark: '#6f6678', hair: '#2d2833', top: '#3a3542', trim: '#57505f', hairStyle: 'short', hood: '#2b2632', faceless: true },
+  vendor: { skin: '#b5aba8', dark: '#938986', hair: '#5a5453', top: '#8f8a8c', trim: '#c9c4c4', eye: '#b3122f', brow: '#5a5453', hairStyle: 'short', hat: 'cap', mouth: '#6b6567' },
+};
+
+function portrait(c) {
+  const b = new Bitmap(64, 64);
+  const drop = c.child ? 8 : 0;
+  const y = drop;
+  if (c.hairStyle === 'long') {
+    b.rect(c.hair, 13, 22, 14, 34);
+    b.rect(c.hair, 11, 40, 8, 20);
+    b.rect('#ff9e12', 11, 52, 8, 2);
+  }
+  if (c.hood) ellipse(b, c.hood, 31, 26, 21, 24);
+  // Shoulders and neck.
+  ellipse(b, c.top, 32, 68, c.child ? 20 : 28, 20);
+  b.rect(c.dark, 26, 42, 11, 10);
+  if (c.collar) {
+    for (let i = 0; i < 14; i++) {
+      b.rect(c.collar, 10 + Math.round(i * 0.8), 40 + i, 8, 1);
+      b.rect(c.collar, 46 - Math.round(i * 0.8), 40 + i, 8, 1);
+    }
+  }
+  if (c.sash) for (let i = 0; i < 16; i++) b.rect(c.sash, 40 - i * 2, 49 + i, 12, 1);
+  if (c.trim) for (let i = 0; i < 14; i++) b.rect(c.trim, 27 + Math.round(i / 3), 50 + i, 3, 1);
+  if (c.scarf) {
+    ellipse(b, c.scarf, 32, 51, 12, 4);
+    b.rect(c.scarf, 36, 52, 6, 12);
+  }
+  if (c.camera) {
+    b.rect('#1b1b22', 24, 56, 18, 8);
+    ellipse(b, '#57607a', 33, 60, 4, 4);
+    ellipse(b, '#a9c9e6', 33, 60, 2, 2);
+    b.rect('#1b1b22', 22, 46, 1, 12);
+    b.rect('#1b1b22', 44, 46, 1, 12);
+  }
+  // Head.
+  if (c.hairStyle === 'bun') ellipse(b, c.hair, 22, 9, 9, 7);
+  ellipse(b, c.hair, 30, 24 + y, 17, 18);
+  ellipse(b, c.skin, 33, 29 + y, 14, 16);
+  ellipse(b, c.dark, 21, 31 + y, 3, 4);
+  if (c.earring) ellipse(b, '#ffc933', 20, 37 + y, 2, 3);
+  // Hair over the forehead.
+  if (c.hairStyle === 'slick') for (let i = 0; i < 8; i++) b.rect(c.hair, 20, 10 + i, 26 - i * 2, 1);
+  else for (let i = 0; i < 7; i++) b.rect(c.hair, 18, 13 + i + y, 28 - i * 3, 1);
+  if (c.hairStyle === 'bun') for (let i = 0; i < 4; i++) b.rect(c.hair, 34 + i * 2, 13 + i, 10 - i, 1);
+  if (c.faceless) {
+    ellipse(b, c.dark, 35, 30, 9, 12);
+    ellipse(b, c.skin, 34, 29, 9, 12);
+  } else {
+    for (const [x, w] of [[28, 6], [39, 5]]) {
+      b.rect(c.brow, x - 1, 23 + y, w + 1, 2);
+      b.rect('#ffffff', x, 27 + y, w, 5);
+      b.rect(c.eye, x + 2, 27 + y, 3, 5);
+      b.rect('#0f0710', x + 3, 28 + y, 1, 3);
+      b.rect('#ffffff', x + 2, 28 + y, 1, 1);
+      b.rect(c.dark, x, 26 + y, w, 1);
+      if (c.old) b.rect(c.dark, x, 34 + y, w - 1, 1);
+    }
+    if (c.glasses) {
+      for (const [x, w] of [[26, 10], [37, 9]]) {
+        b.rect('#1b0b1e', x, 25 + y, w, 1);
+        b.rect('#1b0b1e', x, 33 + y, w, 1);
+        b.rect('#1b0b1e', x, 25 + y, 1, 9);
+        b.rect('#1b0b1e', x + w - 1, 25 + y, 1, 9);
+        b.rect('#ffffff', x + w - 3, 26 + y, 1, 2);
+      }
+      b.rect('#1b0b1e', 36, 28 + y, 1, 1);
+      b.rect('#1b0b1e', 20, 28 + y, 6, 1);
+    }
+    b.rect(c.dark, 37, 33 + y, 2, 4);
+    b.rect(c.dark, 35, 37 + y, 4, 1);
+    b.rect(c.mouth, 31, 40 + y, 9, 2);
+    b.rect(c.mouth, 33, 42 + y, 5, 1);
+    if (c.fangs) {
+      b.rect('#ffffff', 32, 41 + y, 1, 3);
+      b.rect('#ffffff', 38, 41 + y, 1, 3);
+    }
+    if (c.moustache) b.rect(c.moustache, 29, 38 + y, 13, 2);
+    if (c.bindi) b.rect('#d3122f', 35, 20 + y, 2, 2);
+  }
+  if (c.hat === 'beret') {
+    ellipse(b, '#0f9d9a', 29, 12, 20, 8);
+    b.rect('#0a6f70', 13, 17, 33, 2);
+    b.rect('#0f9d9a', 28, 2, 2, 4);
+  }
+  if (c.hat === 'cap') {
+    ellipse(b, '#4a4648', 31, 13, 17, 8);
+    b.rect('#3a3638', 32, 18, 20, 3);
+  }
+  if (c.crown) {
+    b.rect('#ffc933', 18, 12, 26, 4);
+    for (const x of [18, 24, 30, 36, 42]) b.rect('#ffc933', x, 8, 3, 5);
+    for (const x of [24, 36]) b.rect('#e2246f', x, 13, 3, 2);
+  }
+  return b.shade().outline(OUTLINE);
+}
+
+function figure(c, bob) {
+  const b = new Bitmap(32, 32);
+  const y = bob + (c.child ? 7 : 0);
+  const body = c.child ? 23 : 16;
+  if (c.hood) b.rect(c.hood, 9, 2 + y, 14, 14);
+  b.rect('#4a2b20', 12, 28, 4, 3);
+  b.rect('#4a2b20', 17, 28, 4, 3);
+  b.rect(c.top, 10, body - (c.child ? 0 : 1) + bob, 12, 29 - body - bob);
+  b.rect(c.top, 8, body + 1 + bob, 16, 6);
+  if (c.trim) b.rect(c.trim, 15, body + bob, 2, 12 - (body - 16));
+  if (c.sash) for (let i = 0; i < 6; i++) b.rect(c.sash, 19 - i * 2, body + i + bob, 4, 2);
+  if (c.collar) {
+    b.rect(c.collar, 8, 11 + y, 3, 5);
+    b.rect(c.collar, 21, 11 + y, 3, 5);
+  }
+  if (c.scarf) b.rect(c.scarf, 11, 14 + y, 10, 2);
+  if (c.camera) {
+    b.rect('#1b1b22', 14, 19 + y, 7, 4);
+    b.rect('#a9c9e6', 17, 20 + y, 2, 2);
+  }
+  if (c.hairStyle === 'bun') b.rect(c.hair, 8, 1 + y, 6, 5);
+  b.rect(c.hair, 10, 3 + y, 12, 10);
+  b.rect(c.skin, 12, 6 + y, 10, 9);
+  b.rect(c.hair, 11, 4 + y, 10, 2);
+  if (c.faceless) b.rect(c.dark, 13, 8 + y, 8, 6);
+  else {
+    b.rect(c.eye, 15, 9 + y, 1, 2);
+    b.rect(c.eye, 19, 9 + y, 1, 2);
+    b.rect(c.mouth, 16, 13 + y, 4, 1);
+    if (c.bindi) b.rect('#d3122f', 17, 7 + y, 1, 1);
+    if (c.moustache) b.rect(c.moustache, 15, 12 + y, 6, 1);
+  }
+  if (c.hat === 'cap') {
+    b.rect('#4a4648', 10, 2 + y, 12, 4);
+    b.rect('#3a3638', 18, 5 + y, 6, 1);
+  }
+  if (c.crown) for (const x of [11, 15, 19]) b.rect('#ffc933', x, 1 + y, 2, 4);
+  return b.shade().outline(OUTLINE);
+}
+
+for (const [id, character] of Object.entries(CHARACTERS)) {
+  portrait(character).save(`assets/portraits/${id}.png`);
+  const sheet = new Bitmap(64, 32);
+  sheet.paste(figure(character, 0), 0, 0);
+  sheet.paste(figure(character, 1), 32, 0);
+  if (id !== 'lomdi' && id !== 'vladimir') sheet.save(`assets/sprites/npc-${id}.png`);
+}
+const markFrame = (dy) => [['#ffb31a', 6, 2 + dy, 4, 7, 6, 11 + dy, 4, 3], ['#fff1d6', 6, 2 + dy, 1, 6]];
+saveSheet('mark', 16, 16, [markFrame(0), markFrame(1)]);
 
 // ---- Backgrounds: each repeats sideways. ----
 

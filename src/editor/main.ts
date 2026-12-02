@@ -5,7 +5,8 @@ import { LEVEL_ID, parseLevel } from '../level/validate';
 import { create } from '../ui/dom';
 import { Editor, type Tool } from './editor';
 import { createLevel } from './operations';
-import { renderPanels } from './panels';
+import { loadStory } from '../story/load';
+import { renderPanels, setPanelStory } from './panels';
 import { View } from './view';
 
 const DRAFT_KEY = 'garlic-girl:editor-draft';
@@ -165,7 +166,7 @@ const NUDGES: Record<string, [number, number]> = {
 };
 
 window.addEventListener('keydown', (event) => {
-  if (readOnly || (event.target as Element).matches('input, select')) return;
+  if (readOnly || (event.target as Element).matches('input, select, textarea')) return;
   const { code, shiftKey } = event;
   const nudge = NUDGES[code];
   if (event.ctrlKey || event.metaKey) {
@@ -188,6 +189,10 @@ window.addEventListener('keydown', (event) => {
 
 editor.showArea(editor.level.main.id);
 void view.loadSprites('../assets/').catch(() => say('Nie udało się wczytać grafik.'));
+void loadStory('../').then((story) => {
+  setPanelStory(story);
+  queuePanels();
+});
 void loadChapters('../')
   .then((chapters) => {
     for (const { levels } of chapters) library.append(...levels.map((id) => create('option', { value: id }, id)));

@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest';
+import { Chronicle } from '../src/core/chronicle';
+import { newGame, parseSave } from '../src/core/save';
+import { createLevel } from '../src/editor/operations';
+import { validateLevel } from '../src/level/validate';
+import { relations, relationValue } from '../src/story/relations';
+import { StoryRunner } from '../src/story/runner';
+import type { Step, Story } from '../src/story/types';
+import { validateLevelStory, validateStory } from '../src/story/validate';
+import { readStory } from '../tools/lib';
+
+const line = (text: string, speaker = 'dadi') => ({ speaker, text });
+const steps: Step[] = [
+  line('one'),
+  {
+    choice: 'c1',
+    character: 'dadi',
+    options: [
+      { id: 'kind', text: 'kind!', sentiment: 1, reply: [line('thanks')] },
+      { id: 'rude', text: 'rude!', sentiment: -1, reply: [line('hmph')] },
+    ],
+  },
+  line('end'),
+];
+const story: Story = {
+  characters: { lomdi: { name: 'Lomdi' }, dadi: { name: 'Dadi', relation: true }, chotu: { name: 'Chotu', relation: true } },
+  tutorials: {},
+  scenes: { s1: { title: 'S1', steps } },
+};
+
+/** Reads everything spoken until the end or an open choice. */
+function read(runner: StoryRunner): string[] {
+  const texts: string[] = [];
+  for (let step = runner.current; step && 'text' in step; step = runner.current) {
+    texts.push(step.text);
+    runner.advance();
+  }
+  return texts;
+}
+
+describe('StoryRunner', () => {
+  it('speaks the chosen answer and its reply', () => {
+    const runner = new StoryRunner(steps, {});
+    expect(read(runner)).toEqual(['one']);
+    expect(runner.choose('nothing')).toBeNull();
+    runner.choose('rude');
+    expect(read(runner)).toEqual(['rude!', 'hmph', 'end']);
+    expect(runner.current).toBeNull();
+  });
+
+  it('never skips an open choice', () => {
+    const runner = new StoryRunner(steps, {});
+    runner.skip();
+    runner.skip();
+    runner.advance();
+    expect(runner.current).toMatchObject({ choice: 'c1' });
+  });
+
+  it('does not offer an answered choice again', () => {
+    expect(read(new StoryRunner(steps, { c1: 'kind' }))).toEqual(['one', 'kind!', 'thanks', 'end']);
+  });
+
+  it('leaves out open choices when only reading', () => {
+    expect(read(new StoryRunner(steps, {}, true))).toEqual(['one', 'end']);
+  });
+});
+
+it('relations come from the answers', () => {
+  expect(relationValue(story, { c1: 'rude' }, 'dadi')).toBe(-1);
+  expect(relationValue(story, { c1: 'gone' }, 'dadi')).toBe(0);
+  expect(relations(story, { c1: 'kind' }, ['s1'])).toEqual([
+    { characterId: 'dadi', name: 'Dadi', label: 'Życzliwa' },
+    { characterId: 'chotu', name: 'Chotu', label: null },
+  ]);
+});
+
+describe('story file', () => {
+  it('is correct and every relation can go both ways', () => {
+    const real = readStory();
+    expect(validateStory(real)).toEqual({ errors: [], warnings: [] });
+    for (const [id, { relation }] of Object.entries(real.characters)) {
+      if (!relation) continue;
+      const sentiments = Object.values(real.scenes).flatMap((scene) =>
+        scene.steps.flatMap((step) => ('choice' in step && step.character === id ? step.options.map(({ sentiment }) => sentiment) : [])),
+      );
+      expect(sentiments).toEqual(expect.arrayContaining([1, -1]));
+    }
+  });
+
+  it('reports broken references', () => {
+    const broken = structuredClone(story);
+    broken.scenes['s1']!.steps.push(line('x', 'nobody'), structuredClone(steps[1]!));
+    broken.tutorials = { garlic: 'none', banana: 's1' };
+    expect(validateStory(broken).errors).toHaveLength(4);
+    const level = createLevel();
+    level.main.objects.push({ id: 't', type: 'trigger', x: 100, y: 100, sceneId: 'none' });
+    expect(validateLevelStory(level, story)).toHaveLength(1);
+  });
+});
+
+it('levels need a scene in a trigger and a line in a bubble', () => {
+  const level = createLevel();
+  level.main.objects.push(
+    { id: 't', type: 'trigger', x: 100, y: 100, sceneId: '' },
+    { id: 'b', type: 'bubble', x: 100, y: 100, characterId: 'dadi', lines: [] },
+  );
+  expect(validateLevel(level).errors).toHaveLength(2);
+});
+
+it('saves from before the story still load', () => {
+  const { scenes, choices, ...old } = newGame('easy', 'level-1');
+  expect([scenes, choices]).toEqual([[], {}]);
+  expect(parseSave(JSON.stringify(old))).toMatchObject({ scenes: [], choices: {} });
+  expect(parseSave(JSON.stringify({ ...old, choices: { c: 1 } }))).toBeNull();
+});
+
+it('the chronicle outlives a reload and survives damage', () => {
+  const data = new Map<string, string>();
+  const storage = { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => void data.set(key, value) };
+  new Chronicle(storage).addScene('s1', { c1: 'kind' });
+  expect(new Chronicle(storage).choicesOf('s1')).toEqual({ c1: 'kind' });
+  data.set([...data.keys()][0]!, '{');
+  expect(new Chronicle(storage).hasScene('s1')).toBe(false);
+});

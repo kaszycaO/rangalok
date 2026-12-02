@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import type { Chronicle } from './core/chronicle';
 import type { InputState } from './core/input';
 import { newGame, type Mode, type SaveData, SaveStore } from './core/save';
 import { applyFinish, applyGameOver, beginLevel, Session } from './core/session';
@@ -6,6 +7,9 @@ import type { Settings } from './core/settings';
 import { LevelError, loadChapters, loadLevel, loadTestLevel, TEST_LEVEL } from './level/load';
 import type { Chapter, Level } from './level/types';
 import type { GameScene } from './scenes/GameScene';
+import { relations } from './story/relations';
+import type { Story } from './story/types';
+import type { Dialogue } from './ui/dialogue';
 import type { Hud } from './ui/hud';
 import { create } from './ui/dom';
 import type { ScreenButton, Screens } from './ui/screens';
@@ -18,6 +22,9 @@ export interface AppParts {
   input: InputState;
   touch: TouchControls;
   screens: Screens;
+  dialogue: Dialogue;
+  chronicle: Chronicle;
+  story: Story;
   hud: Hud;
   store: SaveStore;
   settings: Settings;
@@ -66,7 +73,7 @@ export class App {
 
   /** Stops play and offers the pause menu; does nothing while other screens are open. */
   pause(): void {
-    if (!this.playing || this.parts.screens.current !== null || this.parts.scene.busy) return;
+    if (!this.playing || this.parts.screens.current !== null || this.parts.dialogue.active || this.parts.scene.busy) return;
     this.freeze();
     this.showPause();
   }
@@ -75,6 +82,31 @@ export class App {
 
   onCheckpoint(): void {
     this.parts.hud.toast(this.save() || this.testing ? 'Checkpoint!' : 'Checkpoint! (zapis niemożliwy)');
+  }
+
+  onScenes(ids: string[]): void {
+    const { story, dialogue, chronicle } = this.parts;
+    const { data } = this.session!;
+    this.freeze();
+    dialogue.play({
+      steps: ids.flatMap((id) => story.scenes[id]?.steps ?? []),
+      choices: data.choices,
+      onChoose: (step, option) => {
+        data.choices[step.choice] = option.id;
+        // At once: neither death nor reloading takes an answer back.
+        this.save();
+      },
+      onEnd: () => {
+        for (const id of ids) {
+          if (!data.scenes.includes(id)) data.scenes.push(id);
+          if (!this.testing) chronicle.addScene(id, data.choices);
+        }
+        this.save();
+        this.resume();
+        // The phone may have been turned or the page hidden meanwhile.
+        this.parts.scene.events.emit('playable');
+      },
+    });
   }
 
   onHurt(deadly: boolean): void {
@@ -149,6 +181,7 @@ export class App {
           : []),
         { label: 'Nowa gra', onSelect: () => this.showNewGame(save !== null) },
         ...(save ? [{ label: 'Poziomy', onSelect: () => this.showLevels(save) }] : []),
+        { label: 'Kronika', onSelect: () => this.showChronicle(save, () => this.showMenu()) },
         { label: 'Ustawienia', onSelect: () => this.showSettings(() => this.showMenu()) },
         { label: 'Sklep', hint: 'Wkrótce', disabled: true },
       ],
@@ -237,6 +270,7 @@ export class App {
           disabled: this.testing,
           onSelect: () => this.showPause(this.save() ? 'Zapisano. Wrócisz do ostatniego Checkpointa.' : 'Nie udało się zapisać.'),
         },
+        { label: 'Kronika', onSelect: () => this.showChronicle(this.session!.data, () => this.showPause()) },
         { label: 'Ustawienia', onSelect: () => this.showSettings(() => this.showPause()) },
         { label: 'Menu', onSelect: () => this.quit() },
       ],
@@ -265,13 +299,74 @@ export class App {
     });
   }
 
+  private showChronicle(save: SaveData | null, back: () => void): void {
+    const again = (): void => this.showChronicle(save, back);
+    const { story, chronicle } = this.parts;
+    const ids = Object.keys(story.scenes);
+    this.parts.screens.show({
+      id: 'chronicle',
+      title: 'Kronika',
+      text: [`Scenki: ${ids.filter((id) => chronicle.hasScene(id)).length} z ${ids.length}`],
+      backdrop: this.backdrop,
+      onBack: back,
+      buttons: [
+        { label: 'Relacje', onSelect: () => this.showRelations(save, again) },
+        { label: 'Scenki', onSelect: () => this.showScenes(again) },
+        { label: 'Książki', hint: 'Wkrótce', disabled: true },
+        { label: 'Przepisy', hint: 'Wkrótce', disabled: true },
+        { label: 'Wróć', onSelect: back },
+      ],
+    });
+  }
+
+  private showRelations(save: SaveData | null, back: () => void): void {
+    const rows = relations(this.parts.story, save?.choices ?? {}, save?.scenes ?? []).map(({ name, label }) =>
+      create('div', { className: 'relation' }, create('span', {}, label === null ? '???' : name), create('b', {}, label ?? '???')),
+    );
+    this.parts.screens.show({
+      id: 'relations',
+      title: 'Relacje',
+      text: ['Zmieniają je Twoje odpowiedzi.'],
+      body: create('div', { className: 'relations' }, ...rows),
+      backdrop: this.backdrop,
+      onBack: back,
+      buttons: [{ label: 'Wróć', onSelect: back }],
+    });
+  }
+
+  private showScenes(back: () => void): void {
+    const { story, chronicle, dialogue, screens } = this.parts;
+    const again = (): void => this.showScenes(back);
+    screens.show({
+      id: 'scenes',
+      title: 'Scenki',
+      backdrop: this.backdrop,
+      onBack: back,
+      buttons: [
+        { label: 'Wróć', onSelect: back },
+        ...Object.entries(story.scenes).map(([id, { title, steps }]): ScreenButton => {
+          if (!chronicle.hasScene(id)) return { label: '???', disabled: true };
+          const read = (): void => {
+            screens.hide();
+            dialogue.play({ steps, choices: chronicle.choicesOf(id), readOnly: true, onEnd: again });
+          };
+          return { label: title, onSelect: read };
+        }),
+      ],
+    });
+  }
+
+  private get backdrop(): 'menu' | 'dim' {
+    return this.playing ? 'dim' : 'menu';
+  }
+
   private showSettings(back: () => void): void {
     const { screens, settings, onSettingsChange } = this.parts;
     screens.show({
       id: 'settings',
       title: 'Ustawienia',
       body: createSettingsForm(settings, onSettingsChange),
-      backdrop: this.playing ? 'dim' : 'menu',
+      backdrop: this.backdrop,
       onBack: back,
       buttons: [{ label: 'Wróć', onSelect: back }],
     });

@@ -1,0 +1,160 @@
+import { expect as baseExpect, test, type Page } from '@playwright/test';
+
+const expect = baseExpect.configure({ timeout: 10_000 });
+const FLOOR = 192;
+const line = (text: string, speaker = 'dadi') => ({ speaker, text });
+const story = {
+  characters: { lomdi: { name: 'Lomdi' }, dadi: { name: 'Dadi Lahsun', relation: true } },
+  tutorials: { brush: 'about-brush', stomp: 'about-stomp', pigment: 'about-pigment' },
+  scenes: {
+    talk: {
+      title: 'Rozmowa próbna',
+      steps: [
+        line('Pierwsza kwestia.'),
+        {
+          choice: 'c1',
+          character: 'dadi',
+          options: [
+            { id: 'kind', text: 'Dobra odpowiedź', sentiment: 1, reply: [line('Dziękuję, beti.')] },
+            { id: 'rude', text: 'Zła odpowiedź', sentiment: -1, reply: [line('Accha.')] },
+          ],
+        },
+        line('Koniec.'),
+      ],
+    },
+    'about-brush': { title: 'Pędzel', steps: [line('To pędzel.')] },
+    'about-stomp': { title: 'Kołki', steps: [line('To kołki.')] },
+    'about-pigment': { title: 'Pigment', steps: [line('To pigment.')] },
+  },
+};
+
+async function open(page: Page, objects: object[], tutorials = false): Promise<void> {
+  const level = {
+    formatVersion: 1,
+    id: 'one',
+    name: 'One',
+    tutorials,
+    hiddenRooms: [],
+    main: {
+      id: 'main',
+      name: 'Main',
+      terrain: Array.from({ length: 16 }, (_, row) => (row >= 12 ? '#' : '.').repeat(60)),
+      objects: [{ id: 'start', type: 'start', x: 40, y: FLOOR }, { id: 'finish', type: 'finish', x: 920, y: FLOOR }, ...objects],
+    },
+  };
+  await page.route('**/story/chapter-1.json', (route) => route.fulfill({ json: story }));
+  await page.route('**/levels/chapters.json', (route) => route.fulfill({ json: { chapters: [{ id: 'r', name: 'R', levels: ['one'] }] } }));
+  await page.route('**/levels/one.json', (route) => route.fulfill({ json: level }));
+  await page.goto('/');
+  await choose(page, 'Nowa gra');
+  await choose(page, 'Łatwy');
+  await expect.poll(async () => (await state(page).catch(() => null))?.onGround).toBe(true);
+}
+
+const state = (page: Page): Promise<any> => page.evaluate(() => (window as any).garlicGirl.gameScene.heroineState);
+const place = (page: Page, x: number, y = FLOOR) =>
+  page.evaluate(([px, py]) => (window as any).garlicGirl.gameScene.heroine.respawn(px, py), [x, y] as const);
+const choose = (page: Page, name: string) => page.locator('#screen').getByRole('button', { name }).tap();
+const saved = (page: Page): Promise<any> => page.evaluate(() => JSON.parse(localStorage.getItem('garlic-girl:save') ?? 'null'));
+const dialogue = (page: Page) => page.locator('#dialogue');
+const tap = (page: Page) => page.touchscreen.tap(page.viewportSize()!.width / 2, 100);
+
+/** Taps until the given text is on the screen. */
+async function tapTo(page: Page, text: string): Promise<void> {
+  await expect(async () => {
+    const shown = (await dialogue(page).textContent()) ?? '';
+    if (shown.includes(text)) return;
+    await tap(page);
+    throw new Error(`Still showing ${shown}`);
+  }).toPass({ timeout: 10_000, intervals: [700] });
+}
+
+async function finish(page: Page): Promise<void> {
+  await expect(async () => {
+    if (await dialogue(page).isHidden()) return;
+    await tap(page);
+    throw new Error('Still open');
+  }).toPass({ timeout: 10_000, intervals: [150] });
+}
+
+const trigger = { id: 't', type: 'trigger', x: 400, y: FLOOR, sceneId: 'talk' };
+
+test('a scene stops the game, keeps the answer at once and never returns', async ({ page }) => {
+  await open(page, [trigger]);
+  await place(page, 400);
+  await expect(dialogue(page)).toBeVisible();
+  await expect(page.locator('#controls')).toBeHidden();
+  await tapTo(page, 'Zła odpowiedź');
+  await page.waitForTimeout(400);
+  await dialogue(page).getByRole('button', { name: 'Zła odpowiedź' }).tap();
+  await expect(page.locator('.note')).toHaveText('Dadi Lahsun to zapamięta');
+  expect((await saved(page)).choices).toEqual({ c1: 'rude' });
+  await tapTo(page, 'Accha.');
+  await finish(page);
+  await expect(page.locator('#controls')).toBeVisible();
+  expect((await saved(page)).scenes).toEqual(['talk']);
+  await place(page, 300);
+  await place(page, 400);
+  await page.waitForTimeout(700);
+  await expect(dialogue(page)).toBeHidden();
+
+  await page.locator('#pause').tap();
+  await choose(page, 'Kronika');
+  await choose(page, 'Relacje');
+  await expect(page.locator('.relation')).toHaveText('Dadi LahsunNapięta');
+  await choose(page, 'Wróć');
+  await choose(page, 'Scenki');
+  await expect(page.locator('#screen').getByRole('button', { name: '???' })).toHaveCount(3);
+  await choose(page, 'Rozmowa próbna');
+  await tapTo(page, 'Zła odpowiedź');
+  await finish(page);
+  await expect(page.locator('#screen[data-screen="scenes"]')).toBeVisible();
+});
+
+test('skipping stops at a choice', async ({ page }) => {
+  await open(page, [trigger]);
+  await place(page, 400);
+  await expect(dialogue(page)).toBeVisible();
+  await page.waitForTimeout(400);
+  await page.locator('#dialogue .skip').tap();
+  await expect(dialogue(page).getByRole('button', { name: 'Dobra odpowiedź' })).toBeVisible();
+  await page.locator('#dialogue .skip').tap();
+  await expect(dialogue(page)).toBeVisible();
+  for (const button of await dialogue(page).locator('.answers button').all()) {
+    const box = (await button.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(48);
+    expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  }
+});
+
+test('talking to a character needs the interact button', async ({ page }) => {
+  await open(page, [{ id: 'n', type: 'npc', x: 300, y: FLOOR, characterId: 'dadi', sceneId: 'talk' }]);
+  await place(page, 300);
+  const button = page.locator('[data-action="interact"]');
+  await expect(button).toBeVisible();
+  await page.waitForTimeout(700);
+  await expect(dialogue(page)).toBeHidden();
+  await button.tap();
+  await expect(dialogue(page)).toBeVisible();
+});
+
+test('a bubble does not stop the game', async ({ page }) => {
+  await open(page, [{ id: 'b', type: 'bubble', x: 300, y: FLOOR, characterId: 'dadi', lines: ['Cześć!'] }]);
+  await place(page, 300);
+  await expect(page.locator('#bubble')).toBeVisible();
+  await expect(page.locator('#bubble')).toHaveText('Cześć!');
+  await expect(page.locator('#controls')).toBeVisible();
+  await expect(page.locator('#bubble')).toBeHidden();
+});
+
+test('new things are explained once, stakes and pigment together', async ({ page }) => {
+  await open(page, [{ id: 'b', type: 'brush', x: 300, y: FLOOR - 4 }, { id: 'v', type: 'vampireMother', x: 600, y: FLOOR }], true);
+  await place(page, 240);
+  await expect(dialogue(page)).toContainText('To pędzel.');
+  await finish(page);
+  await place(page, 600, 80);
+  await expect(dialogue(page)).toContainText('To kołki.');
+  await tapTo(page, 'To pigment.');
+  await finish(page);
+  expect((await saved(page)).scenes.sort()).toEqual(['about-brush', 'about-pigment', 'about-stomp']);
+});

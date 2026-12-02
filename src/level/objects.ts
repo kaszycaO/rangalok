@@ -1,7 +1,7 @@
 import type { ObjectType } from './types.ts';
 
 export interface ObjectDefinition {
-  /** Spritesheet key in the asset manifest; null is invisible in the game. */
+  /** Spritesheet key in the asset manifest; null is invisible in the game. For an NPC see npcSprite. */
   sprite: string | null;
   width: number;
   height: number;
@@ -30,8 +30,14 @@ export const OBJECTS: Record<ObjectType, ObjectDefinition> = {
   portal: { ...grounded, sprite: 'portal', width: 32, height: 48 },
   vampling: { ...grounded, sprite: 'vampling', width: 14, height: 20 },
   vampire: { ...grounded, sprite: 'vampire', width: 16, height: 30 },
+  npc: { ...grounded, sprite: 'npc', width: 16, height: 30 },
+  trigger: { ...item, sprite: null, width: 8, height: 32 },
+  bubble: { ...item, sprite: null },
   vampireMother: { ...grounded, sprite: 'vampireMother', width: 36, height: 42 },
 };
+
+export const npcSprite = (characterId: string): string => `npc-${characterId}`;
+export const portraitSprite = (characterId: string): string => `portrait-${characterId}`;
 
 export const isObjectType = (value: unknown): value is ObjectType =>
   typeof value === 'string' && Object.hasOwn(OBJECTS, value);

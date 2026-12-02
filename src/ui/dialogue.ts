@@ -1,0 +1,215 @@
+import { StoryRunner } from '../story/runner';
+import { HEROINE_ID, isChoice, type Choices, type ChoiceOption, type ChoiceStep, type Step, type Story } from '../story/types';
+import { create } from './dom';
+
+export interface DialogueRequest {
+  steps: readonly Step[];
+  choices: Choices;
+  /** Reading again in the chronicle: nothing can be chosen. */
+  readOnly?: boolean;
+  onChoose?: (step: ChoiceStep, option: ChoiceOption) => void;
+  onEnd: () => void;
+}
+
+/** Letters per second. */
+const TYPING_SPEED = 55;
+/** The player may still be hammering the jump button. */
+const GUARD_TIME = 350;
+const NOTE_TIME = 1800;
+
+/** A conversation: the heroine on the left, the other one on the right, between two bars. */
+export class Dialogue {
+  private readonly root: HTMLElement;
+  private readonly story: Story;
+  private readonly portrait: (characterId: string) => string;
+  private request: DialogueRequest | null = null;
+  private runner: StoryRunner | null = null;
+  private other: string | null = null;
+  private fullText = '';
+  private shown = 0;
+  private typing = 0;
+  private openedAt = 0;
+  private noteTimer = 0;
+  private readonly left = create('img', { className: 'portrait left', alt: '' });
+  private readonly right = create('img', { className: 'portrait right', alt: '' });
+  private readonly speaker = create('b');
+  private readonly text = create('p');
+  private readonly more = create('span', { className: 'more' }, '▼');
+  private readonly answers = create('div', { className: 'answers' });
+  private readonly note = create('div', { className: 'note', hidden: true });
+  private readonly skip = create('button', { type: 'button', className: 'skip' }, 'Pomiń');
+
+  constructor(root: HTMLElement, story: Story, portrait: (characterId: string) => string) {
+    this.root = root;
+    this.story = story;
+    this.portrait = portrait;
+    root.append(
+      create('div', { className: 'bar top' }),
+      this.left,
+      this.right,
+      create('div', { className: 'bar bottom' }, this.speaker, this.text, this.more),
+      this.answers,
+      this.note,
+      this.skip,
+    );
+    root.addEventListener('click', (event) => this.onClick(event));
+    this.skip.addEventListener('click', (event) => {
+      event.stopPropagation();
+      if (this.guarded) return;
+      this.runner?.skip();
+      this.render();
+    });
+    window.addEventListener('keydown', (event) => this.onKey(event), { capture: true });
+  }
+
+  get active(): boolean {
+    return this.request !== null;
+  }
+
+  play(request: DialogueRequest): void {
+    this.request = request;
+    this.runner = new StoryRunner(request.steps, request.choices, request.readOnly);
+    this.other = this.findOther(request.steps);
+    this.openedAt = performance.now();
+    this.note.hidden = true;
+    this.root.hidden = false;
+    this.render();
+  }
+
+  private get guarded(): boolean {
+    return performance.now() - this.openedAt < GUARD_TIME;
+  }
+
+  /** The first other person, so the place on the right is not empty while the heroine begins. */
+  private findOther(steps: readonly Step[]): string | null {
+    for (const step of steps) {
+      if ('speaker' in step && step.speaker !== HEROINE_ID) return step.speaker;
+      if (isChoice(step)) return step.character;
+    }
+    return null;
+  }
+
+  private render(): void {
+    const step = this.runner?.current;
+    if (!step) {
+      this.end();
+      return;
+    }
+    const choosing = isChoice(step);
+    this.answers.replaceChildren(...(choosing ? this.makeAnswers(step) : []));
+    this.root.classList.toggle('choosing', choosing);
+    const speakerId = choosing ? HEROINE_ID : 'speaker' in step ? step.speaker : null;
+    if (speakerId !== null && speakerId !== HEROINE_ID) this.other = speakerId;
+    this.showPortrait(this.left, HEROINE_ID, speakerId === HEROINE_ID);
+    this.showPortrait(this.right, this.other, speakerId !== null && speakerId !== HEROINE_ID);
+    this.speaker.textContent = speakerId === null ? '' : (this.story.characters[speakerId]?.name ?? speakerId);
+    this.root.dataset['side'] = speakerId === null ? 'none' : speakerId === HEROINE_ID ? 'left' : 'right';
+    this.text.className = 'narration' in step ? 'narration' : 'style' in step ? 'thought' : '';
+    if (choosing) {
+      this.type('');
+      this.answers.querySelector('button')?.focus({ preventScroll: true });
+    } else {
+      this.type('narration' in step ? step.narration : step.text);
+    }
+  }
+
+  private showPortrait(image: HTMLImageElement, characterId: string | null, speaking: boolean): void {
+    image.hidden = characterId === null;
+    if (characterId === null) return;
+    if (image.dataset['character'] !== characterId) {
+      image.dataset['character'] = characterId;
+      image.src = this.portrait(characterId);
+    }
+    image.classList.toggle('speaking', speaking);
+  }
+
+  private makeAnswers(step: ChoiceStep): HTMLElement[] {
+    return step.options.map((option) => {
+      const button = create('button', { type: 'button' }, option.text);
+      button.addEventListener('click', (event) => {
+        event.stopPropagation();
+        if (this.guarded) return;
+        this.openedAt = performance.now();
+        this.runner?.choose(option.id);
+        this.request?.onChoose?.(step, option);
+        if (option.sentiment !== 0) this.showNote(`${this.story.characters[step.character]?.name ?? ''} to zapamięta`);
+        this.render();
+      });
+      return button;
+    });
+  }
+
+  private type(text: string): void {
+    cancelAnimationFrame(this.typing);
+    this.fullText = text;
+    this.shown = 0;
+    this.text.textContent = '';
+    this.more.hidden = true;
+    const start = performance.now();
+    const step = (now: number): void => {
+      this.shown = Math.min(text.length, Math.floor(((now - start) * TYPING_SPEED) / 1000));
+      this.text.textContent = text.slice(0, this.shown);
+      if (this.shown < text.length) this.typing = requestAnimationFrame(step);
+      else this.more.hidden = text === '';
+    };
+    this.typing = requestAnimationFrame(step);
+  }
+
+  private next(): void {
+    const step = this.runner?.current;
+    if (!step || this.guarded || isChoice(step)) return;
+    if (this.shown < this.fullText.length) {
+      cancelAnimationFrame(this.typing);
+      this.shown = this.fullText.length;
+      this.text.textContent = this.fullText;
+      this.more.hidden = false;
+      return;
+    }
+    this.runner?.advance();
+    if (this.runner?.current && isChoice(this.runner.current)) this.openedAt = performance.now();
+    this.render();
+  }
+
+  private showNote(text: string): void {
+    this.note.textContent = text;
+    this.note.hidden = false;
+    clearTimeout(this.noteTimer);
+    this.noteTimer = window.setTimeout(() => (this.note.hidden = true), NOTE_TIME);
+  }
+
+  private end(): void {
+    cancelAnimationFrame(this.typing);
+    this.root.hidden = true;
+    const { onEnd } = this.request!;
+    this.request = null;
+    this.runner = null;
+    onEnd();
+  }
+
+  private onClick(event: Event): void {
+    event.stopPropagation();
+    this.next();
+  }
+
+  /** While a conversation lasts, keys belong to it. */
+  private onKey(event: KeyboardEvent): void {
+    if (!this.active) return;
+    event.stopPropagation();
+    const { code } = event;
+    const buttons = [...this.answers.querySelectorAll('button')];
+    if (code === 'ArrowDown' || code === 'ArrowUp') {
+      event.preventDefault();
+      const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+      buttons[(index + (code === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length]?.focus();
+      return;
+    }
+    if (code !== 'Space' && code !== 'Enter' && code !== 'KeyE' && code !== 'KeyX') return;
+    // The focused answer is pressed by the browser itself.
+    if (buttons.includes(document.activeElement as HTMLButtonElement) && (code === 'Space' || code === 'Enter')) {
+      if (event.repeat) event.preventDefault();
+      return;
+    }
+    event.preventDefault();
+    if (!event.repeat) this.next();
+  }
+}

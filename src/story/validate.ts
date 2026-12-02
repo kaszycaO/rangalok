@@ -1,0 +1,62 @@
+import { isObjectType } from '../level/objects.ts';
+import type { Level } from '../level/types.ts';
+import { isChoice, type Line, type Narration, type Story } from './types.ts';
+
+/** About two lines in the dialogue box. */
+export const MAX_LINE = 100;
+export const MAX_ANSWER = 65;
+
+/** Checks references and lengths. Messages are in Polish: the writer reads them. */
+export function validateStory(story: Story): { errors: string[]; warnings: string[] } {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const choiceIds = new Set<string>();
+  const checkLine = (label: string, line: Line | Narration): void => {
+    const text = 'narration' in line ? line.narration : line.text;
+    if (typeof text !== 'string' || text.trim() === '') errors.push(`${label}: pusta kwestia.`);
+    else if (text.length > MAX_LINE) warnings.push(`${label}: kwestia ma ${text.length} znaków (zalecane do ${MAX_LINE}).`);
+    if ('speaker' in line && !story.characters[line.speaker]) errors.push(`${label}: nieznana postać "${line.speaker}".`);
+  };
+  for (const [id, { title, steps }] of Object.entries(story.scenes)) {
+    if (!title || steps.length === 0) errors.push(`${id}: scenka wymaga tytułu i kwestii.`);
+    for (const step of steps) {
+      if (!isChoice(step)) {
+        checkLine(id, step);
+        continue;
+      }
+      const label = `${id}/${step.choice}`;
+      if (choiceIds.has(step.choice)) errors.push(`${label}: id wyboru się powtarza.`);
+      choiceIds.add(step.choice);
+      if (!story.characters[step.character]) errors.push(`${label}: nieznana postać "${step.character}".`);
+      if (step.options.length < 2 || step.options.length > 3) errors.push(`${label}: potrzebne 2 lub 3 Odpowiedzi.`);
+      if (new Set(step.options.map((option) => option.id)).size !== step.options.length) errors.push(`${label}: id Odpowiedzi się powtarzają.`);
+      for (const { text, sentiment, reply } of step.options) {
+        if (![-1, 0, 1].includes(sentiment)) errors.push(`${label}: Sentyment to -1, 0 albo 1.`);
+        if (!text) errors.push(`${label}: pusta Odpowiedź.`);
+        else if (text.length > MAX_ANSWER) warnings.push(`${label}: Odpowiedź ma ${text.length} znaków (zalecane do ${MAX_ANSWER}).`);
+        for (const line of reply) checkLine(label, line);
+      }
+    }
+  }
+  for (const [key, id] of Object.entries(story.tutorials)) {
+    if (!isObjectType(key) && key !== 'stomp' && key !== 'pigment') errors.push(`tutorials: nieznany element "${key}".`);
+    if (!story.scenes[id]) errors.push(`tutorials.${key}: nie ma scenki "${id}".`);
+  }
+  return { errors, warnings };
+}
+
+/** Checks that a level refers only to what the story has. */
+export function validateLevelStory(level: Level, story: Story): string[] {
+  const errors: string[] = [];
+  for (const { objects } of [level.main, ...level.hiddenRooms]) {
+    for (const object of objects) {
+      if ((object.type === 'npc' || object.type === 'trigger') && object.sceneId !== '' && !story.scenes[object.sceneId]) {
+        errors.push(`${object.id}: nie ma scenki "${object.sceneId}".`);
+      }
+      if ((object.type === 'npc' || object.type === 'bubble') && !story.characters[object.characterId]) {
+        errors.push(`${object.id}: nie ma postaci "${object.characterId}".`);
+      }
+    }
+  }
+  return errors;
+}

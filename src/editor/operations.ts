@@ -2,6 +2,7 @@ import { TILE, VIEW } from '../config/gameplay';
 import { OBJECTS } from '../level/objects';
 import { EMPTY, SOLID } from '../level/terrain';
 import type { Area, Level, LevelObject, ObjectType, Point, PortalObject } from '../level/types';
+import { HEROINE_ID } from '../story/types';
 import { MAX_COLUMNS, MAX_ROWS } from '../level/validate';
 
 /** Every operation returns a new level, or the same one when nothing changes. */
@@ -111,6 +112,9 @@ function makeObject(type: ObjectType, point: Point): LevelObject {
   const base = { id: newId(type), ...point };
   if (type === 'portal') return { ...base, type, targetPortalId: '' };
   if (type === 'vampire') return { ...base, type, landingPoints: [{ x: point.x + 4 * TILE, y: point.y }] };
+  if (type === 'npc') return { ...base, type, characterId: 'dadi', sceneId: '' };
+  if (type === 'trigger') return { ...base, type, sceneId: '' };
+  if (type === 'bubble') return { ...base, type, characterId: HEROINE_ID, lines: [] };
   return { ...base, type };
 }
 
@@ -120,6 +124,13 @@ export function addObject(level: Level, areaId: string, type: ObjectType, point:
   if (existing) return { level: setPoint(level, areaId, { objectId: existing.id, landing: null }, point), id: existing.id };
   const object = makeObject(type, point);
   return { level: updateObjects(level, areaId, (objects) => [...objects, object]), id: object.id };
+}
+
+/** Changes the story part of an NPC, a trigger or a bubble. */
+export function setStory(level: Level, areaId: string, objectId: string, change: { characterId?: string; sceneId?: string; lines?: string[] }): Level {
+  return updateObjects(level, areaId, (objects) =>
+    objects.map((object) => (object.id === objectId ? ({ ...object, ...change } as LevelObject) : object)),
+  );
 }
 
 export function pointOf(area: Area, { objectId, landing }: Selected): Point | null {

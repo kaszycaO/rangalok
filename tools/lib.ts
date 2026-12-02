@@ -4,13 +4,17 @@ import { REQUIRED_ANIMATIONS } from '../src/config/animations.ts';
 import type { AssetManifest } from '../src/core/assets.ts';
 import { SOUND_KEYS } from '../src/config/sounds.ts';
 import { TERRAIN_FRAMES } from '../src/level/terrain.ts';
-import { OBJECTS } from '../src/level/objects.ts';
-import type { ChapterList } from '../src/level/types.ts';
+import { npcSprite, OBJECTS, portraitSprite } from '../src/level/objects.ts';
+import type { ChapterList, Level } from '../src/level/types.ts';
+import type { Story } from '../src/story/types.ts';
+import { validateLevelStory, validateStory } from '../src/story/validate.ts';
 import { validateLevel } from '../src/level/validate.ts';
 
 export const PUBLIC_DIR = fileURLToPath(new URL('../public/', import.meta.url));
 
 export const readJson = (path: string): unknown => JSON.parse(readFileSync(path, 'utf8'));
+
+export const readStory = (publicDir = PUBLIC_DIR): Story => readJson(`${publicDir}story/chapter-1.json`) as Story;
 
 /** Checks every level file and the chapter list. */
 export function validateLevels(publicDir = PUBLIC_DIR): { errors: string[]; warnings: string[] } {
@@ -18,6 +22,7 @@ export function validateLevels(publicDir = PUBLIC_DIR): { errors: string[]; warn
   const warnings: string[] = [];
   const directory = `${publicDir}levels/`;
   const ids = new Set<string>();
+  const levels: Level[] = [];
   for (const file of readdirSync(directory)) {
     if (!file.endsWith('.json') || file === 'chapters.json') continue;
     const id = file.slice(0, -'.json'.length);
@@ -32,8 +37,14 @@ export function validateLevels(publicDir = PUBLIC_DIR): { errors: string[]; warn
     const result = validateLevel(input);
     errors.push(...result.errors.map((message) => `${file}: ${message}`));
     warnings.push(...result.warnings.map((message) => `${file}: ${message}`));
+    if (result.level) levels.push(result.level);
     if (result.level && result.level.id !== id) errors.push(`${file}: id planszy to "${result.level.id}".`);
   }
+  const story = readStory(publicDir);
+  const checked = validateStory(story);
+  errors.push(...checked.errors.map((message) => `fabuła: ${message}`));
+  warnings.push(...checked.warnings.map((message) => `fabuła: ${message}`));
+  for (const level of levels) errors.push(...validateLevelStory(level, story).map((message) => `${level.id}: ${message}`));
   const { chapters } = readJson(`${directory}chapters.json`) as ChapterList;
   for (const chapter of chapters) {
     for (const id of chapter.levels) {
@@ -99,7 +110,18 @@ export function validateAssets(publicDir = PUBLIC_DIR): string[] {
     }
   }
   for (const [type, { sprite }] of Object.entries(OBJECTS)) {
-    if (sprite !== null && !spritesheets[sprite]) errors.push(`Obiekt ${type} wymaga assetu "${sprite}".`);
+    if (sprite !== null && type !== 'npc' && !spritesheets[sprite]) errors.push(`Obiekt ${type} wymaga assetu "${sprite}".`);
+  }
+  const usedNpcs = new Set<string>();
+  for (const file of readdirSync(`${publicDir}levels/`)) {
+    const { main, hiddenRooms = [] } = readJson(`${publicDir}levels/${file}`) as Partial<Level>;
+    for (const area of main ? [main, ...hiddenRooms] : []) {
+      for (const object of area.objects) if (object.type === 'npc') usedNpcs.add(object.characterId);
+    }
+  }
+  for (const id of usedNpcs) if (!spritesheets[npcSprite(id)]) errors.push(`Postać ${id} wymaga assetu "${npcSprite(id)}".`);
+  for (const id of Object.keys(readStory(publicDir).characters)) {
+    if (!spritesheets[portraitSprite(id)]) errors.push(`Postać ${id} wymaga assetu "${portraitSprite(id)}".`);
   }
   return errors;
 }

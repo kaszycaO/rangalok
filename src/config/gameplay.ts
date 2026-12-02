@@ -29,6 +29,9 @@ export const HEROINE = {
 
 export const CAMERA = { lookAhead: 36, lerp: 0.12 } as const;
 
+/** How near the heroine must be. */
+export const STORY = { triggerRange: 12, bubbleRange: 72, talkRange: 22, sightX: 88, sightY: 64, settleTime: 350 } as const;
+
 export const STARTING_LIVES = 3;
 /** Protection after losing garlic or coming back to life. */
 export const INVULNERABLE_TIME = 1500;

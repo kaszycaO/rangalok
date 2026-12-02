@@ -125,9 +125,12 @@ Tekst znajdowany w Ukrytym pomieszczeniu.
 **Przepis**:
 Kartka, którą można znaleźć przy zebraniu Czosnku lub Cebuli.
 
-**Story book**:
-Zbiór poznanych Scenek, Książek i Przepisów, dostępny z menu.
-_Avoid_: Notatnik
+**Relacja**:
+Stosunek postaci do Bohaterki wynikający z Sentymentu Odpowiedzi; gracz widzi ją słownie, bez liczb.
+
+**Kronika**:
+Zbiór poznanych Scenek, Książek, Przepisów i Relacji, dostępny z menu.
+_Avoid_: Story book, notatnik
 
 **Boss**:
 Przeciwnik na końcu Rozdziału, którego ataki są powtarzalne i zapowiadane gestem.

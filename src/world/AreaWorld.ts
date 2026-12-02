@@ -1,16 +1,17 @@
 import Phaser from 'phaser';
-import { TILE } from '../config/gameplay';
+import { STORY, TILE } from '../config/gameplay';
 import { animationKey } from '../core/assets';
 import { boxAt, overlaps, type Box } from '../core/box';
 import type { ItemType, Session } from '../core/session';
 import type { Enemy, EnemyContext } from '../entities/Enemy';
 import type { Heroine } from '../entities/Heroine';
 import { Vampire } from '../entities/Vampire';
+import { Npc } from '../entities/Npc';
 import { VampireMother } from '../entities/VampireMother';
 import { Vampling } from '../entities/Vampling';
 import { OBJECTS } from '../level/objects';
 import { areaSize, isSolid, terrainFrame } from '../level/terrain';
-import type { Area, LevelObject, PortalObject } from '../level/types';
+import type { Area, BubbleObject, LevelObject, NpcObject, ObjectType, PortalObject, TriggerObject } from '../level/types';
 import { emitSound, pigmentBurst } from './effects';
 
 const PORTAL_RANGE = TILE;
@@ -36,6 +37,10 @@ export class AreaWorld {
   private readonly puddles: Box[] = [];
   private readonly portals: PortalObject[] = [];
   private readonly checkpoints: { object: LevelObject; box: Box; sprite: Phaser.GameObjects.Sprite }[] = [];
+  private readonly npcs: Npc[] = [];
+  private readonly triggers: TriggerObject[] = [];
+  private readonly bubbles: BubbleObject[] = [];
+  private readonly things: LevelObject[] = [];
   private finish: Box | null = null;
   private items: Item[] = [];
 
@@ -64,6 +69,10 @@ export class AreaWorld {
   step(context: EnemyContext): void {
     // Mothers append to the list while it is walked; newcomers start moving next frame.
     for (const enemy of [...this.enemies]) enemy.step(context);
+    for (const npc of this.npcs) {
+      const { sceneId } = npc.object;
+      npc.step(context.heroineX, sceneId !== '' && !this.session.hasSeen(sceneId));
+    }
   }
 
   /** Enemies that fell into a hole are gone for good. */
@@ -117,7 +126,37 @@ export class AreaWorld {
     );
   }
 
+  npcAt(x: number, y: number): NpcObject | undefined {
+    return this.npcs
+      .map(({ object }) => object)
+      .find((npc) => npc.sceneId !== '' && Math.abs(npc.x - x) < STORY.talkRange && Math.abs(npc.y - y) < TILE);
+  }
+
+  /** The scene whose column the heroine is crossing. */
+  triggerAt(x: number): TriggerObject | undefined {
+    return this.triggers.find((trigger) => Math.abs(trigger.x - x) < STORY.triggerRange && !this.session.hasSeen(trigger.sceneId));
+  }
+
+  /** Takes the nearby bubble: it is shown once per visit. */
+  takeBubble(x: number, y: number): BubbleObject | undefined {
+    const index = this.bubbles.findIndex(
+      (bubble) => Math.abs(bubble.x - x) < STORY.bubbleRange && Math.abs(bubble.y - y) < STORY.bubbleRange,
+    );
+    return index < 0 ? undefined : this.bubbles.splice(index, 1)[0];
+  }
+
+  /** Types of everything near the heroine. */
+  typesNear(x: number, y: number): Set<ObjectType> {
+    const near = (point: { x: number; y: number }): boolean =>
+      Math.abs(point.x - x) < STORY.sightX && Math.abs(point.y - y) < STORY.sightY;
+    return new Set<ObjectType>([
+      ...this.things.filter((thing) => near(thing) && !this.session.isCollected(thing.id)).map(({ type }) => type),
+      ...this.enemies.filter(near).map(({ enemyType }) => enemyType),
+    ]);
+  }
+
   destroy(): void {
+    for (const npc of this.npcs) npc.destroy();
     for (const collider of this.colliders) collider.destroy();
     for (const enemy of this.enemies) enemy.destroy();
     for (const sprite of this.sprites) sprite.destroy();
@@ -146,7 +185,10 @@ export class AreaWorld {
   private addObject(object: LevelObject): void {
     const { id, type, x, y } = object;
     const { sprite: key, width, height } = OBJECTS[type];
-    if (key === null || this.session.isDefeated(id) || this.session.isCollected(id)) return;
+    if (object.type === 'npc') this.npcs.push(new Npc(this.scene, object));
+    else if (object.type === 'trigger') this.triggers.push(object);
+    else if (object.type === 'bubble') this.bubbles.push(object);
+    if (key === null || type === 'npc' || this.session.isDefeated(id) || this.session.isCollected(id)) return;
 
     if (type === 'vampling') return this.addEnemy(new Vampling(this.scene, this.area, x, y, id));
     if (type === 'vampire') return this.addEnemy(new Vampire(this.scene, this.area, object));
@@ -156,6 +198,7 @@ export class AreaWorld {
 
     const sprite = this.scene.add.sprite(x, y, key).setOrigin(0.5, 1);
     this.sprites.push(sprite);
+    this.things.push(object);
     // Objects are alive when their asset has a looped animation.
     const loop = animationKey(key, 'loop');
     if (this.scene.anims.exists(loop)) sprite.play(loop);

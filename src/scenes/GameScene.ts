@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BITE, BREATH, CAMERA, MAX_FRAME_TIME, MAX_PHYSICS_STEP, STOMP, TILE } from '../config/gameplay';
+import { BITE, BREATH, CAMERA, HEROINE, MAX_FRAME_TIME, MAX_PHYSICS_STEP, STOMP, STORY, TILE } from '../config/gameplay';
 import type { SoundKey } from '../config/sounds';
 import { animationKey, type AssetManifest, type BackgroundKey } from '../core/assets';
 import { isStomp, overlaps, type Box } from '../core/box';
@@ -11,6 +11,8 @@ import type { Enemy } from '../entities/Enemy';
 import { Heroine } from '../entities/Heroine';
 import { areaSize, isSolid } from '../level/terrain';
 import type { Area, Level, LevelObject, Point, PortalObject } from '../level/types';
+import { HEROINE_ID, type Story } from '../story/types';
+import type { SpeechBubble } from '../ui/bubble';
 import type { Hud } from '../ui/hud';
 import type { TouchControls } from '../ui/touchControls';
 import { AreaWorld } from '../world/AreaWorld';
@@ -23,6 +25,8 @@ const FINISH_TIME = 900;
 /** What the scene reports; the app decides about saving and screens. */
 export interface GameEvents {
   onCheckpoint(): void;
+  /** Scenes to play one after another while the game stands still. */
+  onScenes(ids: string[]): void;
   onHurt(deadly: boolean): void;
   onDeath(): void;
   onGameOver(): void;
@@ -48,6 +52,14 @@ export class GameScene extends Phaser.Scene {
   private hud!: Hud;
   private app!: GameEvents;
   private audio!: Sounds;
+  private bubble!: SpeechBubble;
+  private story!: Story;
+  /** Where the bubble points; null is the heroine. */
+  private bubbleAt: Point | null = null;
+  /** Tutorials of things done, waiting for the heroine to land. */
+  private pendingTutorials: string[] = [];
+  /** A breath between arriving and the first scene. */
+  private settleLeft = 0;
   private breath!: BreathController;
   private cloud!: Phaser.GameObjects.Sprite;
   private background: Background | null = null;
@@ -61,7 +73,9 @@ export class GameScene extends Phaser.Scene {
     this.touch = touch;
   }
 
-  connect(hud: Hud, app: GameEvents, audio: Sounds): void {
+  connect(hud: Hud, app: GameEvents, audio: Sounds, bubble: SpeechBubble, story: Story): void {
+    this.bubble = bubble;
+    this.story = story;
     this.hud = hud;
     this.app = app;
     this.audio = audio;
@@ -80,6 +94,7 @@ export class GameScene extends Phaser.Scene {
     // Phaser has already destroyed the objects of a previous run.
     this.currentWorld = null;
     this.background = null;
+    this.pendingTutorials = [];
   }
 
   create(): void {
@@ -95,6 +110,7 @@ export class GameScene extends Phaser.Scene {
     this.events.on(SOUND_EVENT, this.playSound, this);
     this.scale.on(Phaser.Scale.Events.RESIZE, this.fitCamera, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.bubble.clear();
       this.events.off(SOUND_EVENT, this.playSound, this);
       this.scale.off(Phaser.Scale.Events.RESIZE, this.fitCamera, this);
     });
@@ -129,7 +145,10 @@ export class GameScene extends Phaser.Scene {
     this.breatheOnEnemies();
     this.resolveContacts(previousBottom);
     if (!this.inTransition) this.reachMarkers();
-    if (!this.inTransition) this.updatePortal();
+    if (!this.inTransition) this.updateInteraction();
+    this.settleLeft = Math.max(0, this.settleLeft - delta);
+    if (!this.inTransition && !this.sys.isPaused() && this.settleLeft === 0) this.updateStory();
+    this.updateBubble(delta);
 
     this.hud.update(this.session);
     this.touch.setBreath(this.session.hasGarlic && !this.breath.active, this.breath.cooldownFraction);
@@ -184,6 +203,8 @@ export class GameScene extends Phaser.Scene {
 
   private enter(area: Area, { x, y }: Point): void {
     this.currentWorld?.destroy();
+    this.settleLeft = STORY.settleTime;
+    this.bubble.clear();
     this.heroine.respawn(x, y);
     this.currentWorld = new AreaWorld(this, area, this.session, this.heroine);
     const key: BackgroundKey = area === this.level.main ? 'main' : 'hiddenRoom';
@@ -259,7 +280,10 @@ export class GameScene extends Phaser.Scene {
       top: mouthY - BREATH.height / 2,
       bottom: mouthY + BREATH.height / 2,
     };
-    for (const enemy of this.world.enemies.filter(({ hitbox }) => overlaps(hitbox, area))) this.world.defeat(enemy);
+    for (const enemy of this.world.enemies.filter(({ hitbox }) => overlaps(hitbox, area))) {
+      this.world.defeat(enemy);
+      this.pendingTutorials.push('pigment');
+    }
   }
 
   /** Walls stop the breath. */
@@ -288,6 +312,7 @@ export class GameScene extends Phaser.Scene {
     const stomped = this.world.enemies.filter(({ hitbox }) => isStomp(previousBottom, box, hitbox));
     if (stomped.length > 0) {
       for (const enemy of stomped) this.world.defeat(enemy);
+      this.pendingTutorials.push('stomp', 'pigment');
       this.heroine.bounce(this.controls.isHeld('jump') ? STOMP.highBounceSpeed : STOMP.bounceSpeed);
       return;
     }
@@ -363,11 +388,50 @@ export class GameScene extends Phaser.Scene {
     snapFangs(this, x, y - this.heroine.height / 2);
   }
 
-  private updatePortal(): void {
+  /** A moment on the ground, so that nobody is stopped in the middle of a jump. */
+  private updateStory(): void {
     const { x, y } = this.heroine.feet;
-    const portal = this.heroine.body.blocked.down ? this.world.portalAt(x, y) : undefined;
-    this.touch.setInteractVisible(portal !== undefined);
-    if (this.controls.consume('interact') && portal) this.usePortal(portal);
+    const bubble = this.bubble.visible ? undefined : this.world.takeBubble(x, y);
+    if (bubble) {
+      this.bubbleAt = bubble.characterId === HEROINE_ID ? null : { x: bubble.x, y: bubble.y };
+      this.bubble.say(bubble.lines[Math.floor(Math.random() * bubble.lines.length)]!);
+    }
+    if (!this.heroine.body.blocked.down) return;
+    const trigger = this.world.triggerAt(x);
+    if (trigger) {
+      this.app.onScenes([trigger.sceneId]);
+      return;
+    }
+    if (!this.level.tutorials) return;
+    const keys = [...this.pendingTutorials, ...this.world.typesNear(x, y)];
+    this.pendingTutorials = [];
+    const scenes = keys.map((key) => this.story.tutorials[key]).filter((id) => id !== undefined && !this.session.hasSeen(id));
+    // Things done are explained together, things seen one at a time.
+    const done = [this.story.tutorials['stomp'], this.story.tutorials['pigment']];
+    const together = scenes.filter((id) => done.includes(id));
+    const ids = together.length > 0 ? together : scenes.slice(0, 1);
+    if (ids.length > 0) this.app.onScenes([...new Set(ids)] as string[]);
+  }
+
+  private updateBubble(delta: number): void {
+    const { x, y } = this.bubbleAt ?? this.heroine.feet;
+    const camera = this.cameras.main;
+    const { zoom } = this.scale;
+    this.bubble.update(delta, {
+      x: (x - camera.clampX(camera.scrollX)) * zoom,
+      y: (y - HEROINE.body.height - 10 - camera.clampY(camera.scrollY)) * zoom,
+    });
+  }
+
+  private updateInteraction(): void {
+    const { x, y } = this.heroine.feet;
+    const onGround = this.heroine.body.blocked.down;
+    const npc = onGround ? this.world.npcAt(x, y) : undefined;
+    const portal = onGround ? this.world.portalAt(x, y) : undefined;
+    this.touch.setInteractVisible(npc !== undefined || portal !== undefined);
+    if (!this.controls.consume('interact')) return;
+    if (npc) this.app.onScenes([npc.sceneId]);
+    else if (portal) this.usePortal(portal);
   }
 
   private usePortal({ targetPortalId }: PortalObject): void {

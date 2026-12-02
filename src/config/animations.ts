@@ -6,5 +6,6 @@ export const REQUIRED_ANIMATIONS: Record<string, readonly string[]> = {
   vampireMother: ['idle'],
   checkpoint: ['idle', 'reached'],
   breath: ['loop'],
+  mark: ['loop'],
   bite: ['snap'],
 };

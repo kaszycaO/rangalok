@@ -2,7 +2,8 @@ import { existsSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import type { ChapterList } from '../src/level/types.ts';
 import { validateLevel } from '../src/level/validate.ts';
-import { PUBLIC_DIR, readJson } from './lib.ts';
+import { validateLevelStory } from '../src/story/validate.ts';
+import { PUBLIC_DIR, readJson, readStory } from './lib.ts';
 
 const USAGE = 'Użycie: npm run level:import -- plik.json [--replace] [--chapter id-rozdziału]';
 
@@ -38,6 +39,8 @@ try {
 const { level, errors, warnings } = validateLevel(input);
 for (const warning of warnings) console.warn(`uwaga: ${warning}`);
 if (!level) fail(...errors);
+const storyErrors = validateLevelStory(level, readStory());
+if (storyErrors.length > 0) fail(...storyErrors);
 if (level.id === 'chapters') fail('Id "chapters" jest zarezerwowane.');
 
 const target = `${levelsDir}${level.id}.json`;

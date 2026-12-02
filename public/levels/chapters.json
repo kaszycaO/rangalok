@@ -4,6 +4,7 @@
       "id": "rozdzial-1",
       "name": "Rozdział 1",
       "levels": [
+        "dialogi",
         "akademia"
       ]
     }

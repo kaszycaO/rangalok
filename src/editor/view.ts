@@ -1,7 +1,7 @@
 import { TILE } from '../config/gameplay';
 import type { AssetManifest } from '../core/assets';
 import { boxAt, type Box } from '../core/box';
-import { OBJECTS } from '../level/objects';
+import { npcSprite, OBJECTS } from '../level/objects';
 import { areaSize, isSolid, terrainFrame } from '../level/terrain';
 import type { Area, LevelObject, ObjectType, Point } from '../level/types';
 import { CHECKPOINT_HINTS } from '../level/validate';
@@ -213,7 +213,7 @@ export class View {
   private drawObject(object: LevelObject, selection: readonly Selected[]): void {
     const { context: c } = this;
     const selected = selection.filter(({ objectId }) => objectId === object.id);
-    this.drawSprite(object.type, object);
+    this.drawSprite(object.type, object, object.type === 'npc' ? npcSprite(object.characterId) : undefined);
     if (selected.some(({ landing }) => landing === null)) this.outline(objectBox(object), '#fff');
     if (object.type !== 'vampire') return;
     object.landingPoints.forEach((point, index) => {
@@ -233,9 +233,10 @@ export class View {
     });
   }
 
-  private drawSprite(type: ObjectType, { x, y }: Point): void {
+  private drawSprite(type: ObjectType, { x, y }: Point, npc?: string): void {
     const { context: c } = this;
-    const { sprite: key, width, height } = OBJECTS[type];
+    const { sprite: defaultKey, width, height } = OBJECTS[type];
+    const key = npc ?? defaultKey;
     const sprite = key === null ? undefined : this.sprites.get(key);
     if (sprite) {
       c.drawImage(sprite.image, 0, 0, sprite.width, sprite.height, x - sprite.width / 2, y - sprite.height, sprite.width, sprite.height);

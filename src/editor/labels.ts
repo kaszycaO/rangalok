@@ -12,5 +12,8 @@ export const LABELS: Record<ObjectType, string> = {
   portal: 'Portal',
   vampling: 'Wampirek',
   vampire: 'Wampir',
+  npc: 'Postać',
+  trigger: 'Scenka',
+  bubble: 'Dymek',
   vampireMother: 'Wampirza Mama',
 };

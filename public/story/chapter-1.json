@@ -1,0 +1,766 @@
+{
+  "characters": {
+    "lomdi": { "name": "Lomdi" },
+    "dadi": { "name": "Dadi Lahsun", "relation": true },
+    "chotu": { "name": "Chotu", "relation": true },
+    "director": { "name": "Reżyser", "relation": true },
+    "wolodia": { "name": "Wołodia", "relation": true },
+    "bechehra": { "name": "Bechehra", "relation": true },
+    "vladimir": { "name": "Vladimir" },
+    "izabela": { "name": "Rani Izabela" },
+    "vendor": { "name": "Sprzedawca" }
+  },
+  "tutorials": {
+    "garlic": "dadi-garlic",
+    "brush": "dadi-brush",
+    "vampling": "dadi-vampling",
+    "stomp": "dadi-stomp",
+    "pigment": "dadi-pigment",
+    "easel": "dadi-easel",
+    "checkpoint": "dadi-checkpoint",
+    "portal": "dadi-portal",
+    "onion": "dadi-onion",
+    "vampire": "dadi-vampire",
+    "turpentine": "dadi-turpentine",
+    "vampireMother": "dadi-vampireMother"
+  },
+  "scenes": {
+    "P-01": {
+      "title": "Ulica w Krakowie",
+      "steps": [
+        { "speaker": "lomdi", "text": "Trzy projekty, dwie zmiany w pracy, jedna Izabela. A jest dopiero wtorek.", "style": "thought" },
+        { "speaker": "lomdi", "text": "Kiedy ostatnio namalowałam coś dla siebie?", "style": "thought" }
+      ]
+    },
+    "P-03": {
+      "title": "Plac Nowy",
+      "steps": [
+        { "speaker": "vendor", "text": "Co podać?" },
+        { "speaker": "lomdi", "text": "Zapiekankę. Podwójny sos czosnkowy." },
+        { "speaker": "vendor", "text": "Podwójny? Nikt cię dziś nie pocałuje." },
+        { "speaker": "lomdi", "text": "I o to chodzi." }
+      ]
+    },
+    "P-05": {
+      "title": "Korytarz ASP",
+      "steps": [
+        { "speaker": "lomdi", "text": "Te obrazy… zawsze były takie szare?", "style": "thought" },
+        { "speaker": "lomdi", "text": "Czy to ja przestałam widzieć kolory?", "style": "thought" }
+      ]
+    },
+    "P-06": {
+      "title": "Gabinet Izabeli",
+      "steps": [
+        { "speaker": "izabela", "text": "O, jesteś, złotko! Mam dla ciebie tylko jedną malutką rzecz." },
+        { "speaker": "lomdi", "text": "Ostatnio też była malutka. Skończyłam o trzeciej w nocy." },
+        { "speaker": "izabela", "text": "No widzisz, jak świetnie ci poszło! Teraz katalog wystawy. Na jutro." },
+        { "speaker": "izabela", "text": "Albo na wczoraj. Na wczoraj byłoby idealnie." },
+        { "speaker": "lomdi", "text": "Nie." },
+        { "speaker": "izabela", "text": "Słucham?" },
+        { "speaker": "lomdi", "text": "Nie. Mam dość. Niech pani zrobi to sama." },
+        { "narration": "TRZASK DRZWIAMI" }
+      ]
+    },
+    "P-07": {
+      "title": "Ugryzienie",
+      "steps": [
+        { "speaker": "izabela", "text": "Nareszcie." },
+        { "speaker": "izabela", "text": "Tyle lat czekałam, aż zapłoniesz, złotko." },
+        { "narration": "Oczy Izabeli rozbłyskują czerwienią. Doskakuje do Lomdi." },
+        { "speaker": "izabela", "text": "Gniew to najpiękniejsza czerwień…" },
+        { "speaker": "izabela", "text": "…CZOSNEK?!" }
+      ]
+    },
+    "1-01": {
+      "title": "Przebudzenie",
+      "steps": [
+        { "speaker": "dadi", "text": "Arre! Żyje! A już miałam cię zamiatać." },
+        { "speaker": "lomdi", "text": "Gdzie ja… Co ja mam na sobie?" },
+        { "speaker": "dadi", "text": "Sari, beti. W tych szmatach z tamtego świata wywęszyliby cię w minutę." },
+        { "speaker": "lomdi", "text": "Z tamtego świata?" },
+        { "speaker": "dadi", "text": "Jesteś w Rangaloku. W Świecie Barw. A ty, beti, jesteś szara jak popiół." },
+        { "speaker": "dadi", "text": "I do tego gadasz. Szarzy u nas nie gadają. Siedzą." },
+        {
+          "choice": "dadi-awakening",
+          "character": "dadi",
+          "options": [
+            {
+              "id": "joke",
+              "text": "Szara, ale gadająca. Edycja limitowana!",
+              "sentiment": 1,
+              "reply": [
+                { "speaker": "dadi", "text": "Ha! Humor ci nie wyblakł. To dobrze, przyda się." }
+              ]
+            },
+            {
+              "id": "calm",
+              "text": "Siedzenie nigdy mi nie wychodziło.",
+              "sentiment": 0,
+              "reply": [
+                { "speaker": "dadi", "text": "To widać. Całą noc wierzgałaś przez sen." }
+              ]
+            },
+            {
+              "id": "rude",
+              "text": "Pani też dziś nie wygląda najlepiej.",
+              "sentiment": -1,
+              "reply": [
+                { "speaker": "dadi", "text": "Accha. Szara, gadająca i pyskata. Szczęście, że jestem cierpliwa." }
+              ]
+            }
+          ]
+        },
+        { "speaker": "lomdi", "text": "Ostatnie, co pamiętam, to Izabela. Ugryzła mnie." },
+        { "speaker": "dadi", "text": "Rani Izabela? Ciszej, beti. Tu nawet kury donoszą." },
+        { "speaker": "dadi", "text": "Po jej ugryzieniu albo się szarzeje i siedzi, albo dostaje się czerwone oczy." },
+        { "speaker": "dadi", "text": "Ty nie masz ani jednego, ani drugiego. Pierwszy raz coś takiego widzę." },
+        { "speaker": "lomdi", "text": "Może to przez zapiekankę z czosnkiem?" },
+        { "narration": "Dadi rozgląda się na boki." },
+        { "speaker": "dadi", "text": "Powiedziałaś… czosnek?" }
+      ]
+    },
+    "dadi-garlic": {
+      "title": "Dadi o Czosnku",
+      "steps": [
+        { "speaker": "dadi", "text": "Psst. Najlepszy towar na bazarze. Zakazany." },
+        { "speaker": "dadi", "text": "Zjedz. Chuchniesz na wampira, to się rozpadnie." },
+        { "speaker": "dadi", "text": "A jak cię coś trafi, czosnek przyjmie cios za ciebie. Raz." },
+        { "speaker": "lomdi", "text": "Babciu, ty jesteś dilerką czosnku?" },
+        { "speaker": "dadi", "text": "Przemytniczką, beti. Dilerka to brzydkie słowo." }
+      ]
+    },
+    "dadi-brush": {
+      "title": "Dadi o Pędzlach",
+      "steps": [
+        { "speaker": "dadi", "text": "Pędzel! Zbieraj. Pędzlem oddaje się kolor, a nic nie jest droższe od koloru." },
+        { "speaker": "lomdi", "text": "Na ASP pędzle też są na wagę złota." }
+      ]
+    },
+    "dadi-vampling": {
+      "title": "Dadi o Wampirkach",
+      "steps": [
+        { "speaker": "dadi", "text": "O, wampirek. Mały, głupi, łazi, gdzie popadnie. Wysysa kolory jak dziecko soczek." },
+        { "speaker": "dadi", "text": "Chuchnij na niego albo skocz mu na głowę." }
+      ]
+    },
+    "dadi-stomp": {
+      "title": "Dadi o Kołkach",
+      "steps": [
+        { "speaker": "dadi", "text": "Arre! Z butów wysunęły ci się kołki!" },
+        { "speaker": "lomdi", "text": "Też jestem w szoku. Ale wyglądają obłędnie." },
+        { "speaker": "dadi", "text": "Działa? To nie ruszaj." }
+      ]
+    },
+    "dadi-pigment": {
+      "title": "Dadi o Pigmencie",
+      "steps": [
+        { "speaker": "dadi", "text": "Patrz! Kolor wraca!" },
+        { "speaker": "lomdi", "text": "Dlaczego?" },
+        { "speaker": "dadi", "text": "Nie wiem, beti. Jestem przemytniczką, nie uczoną. Ale ładnie, prawda?" }
+      ]
+    },
+    "dadi-easel": {
+      "title": "Dadi o Sztalugach",
+      "steps": [
+        { "speaker": "dadi", "text": "Sztaluga na środku drogi. Obejść się nie da, przeskocz." },
+        { "speaker": "lomdi", "text": "Zwykle to sztalugi mnie przeskakiwały. Terminami." }
+      ]
+    },
+    "dadi-checkpoint": {
+      "title": "Dadi o lampkach",
+      "steps": [
+        { "speaker": "dadi", "text": "Zapal lampkę, beti. Jak coś pójdzie nie tak, wrócisz tutaj." }
+      ]
+    },
+    "dadi-portal": {
+      "title": "Dadi o Portalach",
+      "steps": [
+        { "speaker": "dadi", "text": "Hm. Portal. Ktoś je tu zostawia, nie wiem kto." },
+        {
+          "choice": "dadi-portal",
+          "character": "dadi",
+          "options": [
+            {
+              "id": "honest",
+              "text": "Trochę się boję.",
+              "sentiment": 1,
+              "reply": [
+                { "speaker": "dadi", "text": "To wejdź, bojąc się. Też działa." }
+              ]
+            },
+            {
+              "id": "brave",
+              "text": "Wchodzę. Co najgorszego może się stać?",
+              "sentiment": 0,
+              "reply": [
+                { "speaker": "dadi", "text": "Zła wróżba, beti. Ale lubię twój zapał." }
+              ]
+            },
+            {
+              "id": "distrust",
+              "text": "A może to ty je zostawiasz?",
+              "sentiment": -1,
+              "reply": [
+                { "speaker": "dadi", "text": "Ja? Ja zostawiam tylko rachunki. Wstydź się." }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "1-02": {
+      "title": "Bechehra na dachu",
+      "steps": [
+        {
+          "choice": "bechehra-roof",
+          "character": "bechehra",
+          "options": [
+            {
+              "id": "wave",
+              "text": "Hej! Ty tam! Zaczekaj, proszę!",
+              "sentiment": 1,
+              "reply": [
+                { "narration": "Postać zatrzymuje się na moment. Potem znika." }
+              ]
+            },
+            {
+              "id": "shout",
+              "text": "Hej! Ty tam!",
+              "sentiment": 0,
+              "reply": [
+                { "narration": "Postać znika." }
+              ]
+            },
+            {
+              "id": "threat",
+              "text": "Ej! Przestań mnie śledzić!",
+              "sentiment": -1,
+              "reply": [
+                { "narration": "Postać spuszcza głowę i znika." }
+              ]
+            }
+          ]
+        },
+        { "speaker": "lomdi", "text": "On nie miał… twarzy?", "style": "thought" }
+      ]
+    },
+    "1-03": {
+      "title": "Dadi o Bechehrze",
+      "steps": [
+        { "speaker": "lomdi", "text": "Widziałam na dachu człowieka bez twarzy." },
+        { "speaker": "dadi", "text": "Bechehra. Pojawił się niedawno. Nic nie mówi, nic nie kradnie." },
+        { "speaker": "dadi", "text": "Najdziwniejszy klient na bazarze. Nawet się nie targuje." },
+        {
+          "choice": "bechehra-gossip",
+          "character": "bechehra",
+          "options": [
+            {
+              "id": "care",
+              "text": "Może jest samotny.",
+              "sentiment": 1,
+              "reply": [
+                { "speaker": "dadi", "text": "Może. Ty jedna o tym pomyślałaś, beti." }
+              ]
+            },
+            {
+              "id": "neutral",
+              "text": "Dziwny. Ale kto tu nie jest?",
+              "sentiment": 0,
+              "reply": [
+                { "speaker": "dadi", "text": "Mów za siebie. Ja jestem zupełnie zwyczajna." }
+              ]
+            },
+            {
+              "id": "fear",
+              "text": "Wolę trzymać się od niego z daleka.",
+              "sentiment": -1,
+              "reply": [
+                { "speaker": "dadi", "text": "Jak chcesz. Bazar ma dużo rogów, ale on ma dużo cierpliwości." }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "1-05": {
+      "title": "W stronę rzeki",
+      "steps": [
+        { "speaker": "dadi", "text": "Idź nad rzekę, beti. Tam kiedyś świętowaliśmy Holi. Może ktoś wie więcej." },
+        { "speaker": "lomdi", "text": "A ty?" },
+        { "speaker": "dadi", "text": "Ja mam towar do rozprowadzenia. Chalo, chalo!" }
+      ]
+    },
+    "dadi-onion": {
+      "title": "Dadi o Cebuli",
+      "steps": [
+        { "speaker": "lomdi", "text": "Skąd ty się tu wzięłaś?" },
+        { "speaker": "dadi", "text": "Skrót przez bazar. Patrz, cebula! Dodatkowe życie. Też zakazana, oczywiście." },
+        { "speaker": "lomdi", "text": "Czy tu jest cokolwiek dozwolonego?" },
+        { "speaker": "dadi", "text": "Praca, beti. Dużo pracy." }
+      ]
+    },
+    "dadi-vampire": {
+      "title": "Dadi o Wampirach",
+      "steps": [
+        { "speaker": "dadi", "text": "To już dorosły wampir. Co chwilę zamienia się w nietoperza i fruwa gdzie indziej." },
+        { "speaker": "dadi", "text": "Nietoperz nie gryzie, ale możesz go strącić. Nie pozwól mu wylądować." }
+      ]
+    },
+    "dadi-turpentine": {
+      "title": "Dadi o Terpentynie",
+      "steps": [
+        { "speaker": "dadi", "text": "Nie wchodź w to! Terpentyna. Rozpuszcza kolor." },
+        {
+          "choice": "dadi-turpentine",
+          "character": "dadi",
+          "options": [
+            {
+              "id": "joke",
+              "text": "Wiem, babciu. Wąchałam ją przez całe studia.",
+              "sentiment": 1,
+              "reply": [
+                { "speaker": "dadi", "text": "To wyjaśnia twoje poczucie humoru." }
+              ]
+            },
+            {
+              "id": "thanks",
+              "text": "Dzięki, że mnie pilnujesz.",
+              "sentiment": 1,
+              "reply": [
+                { "speaker": "dadi", "text": "Ktoś musi, beti. Nogi masz szybsze od głowy." }
+              ]
+            },
+            {
+              "id": "rude",
+              "text": "Wiem, co to terpentyna. Nie jestem dzieckiem.",
+              "sentiment": -1,
+              "reply": [
+                { "speaker": "dadi", "text": "Dzieci przynajmniej słuchają." }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "2-04": {
+      "title": "Turysta z Północy",
+      "steps": [
+        { "narration": "Mężczyzna z aparatem fotografuje rzekę. Odwraca się i robi zdjęcie Lomdi." },
+        { "speaker": "wolodia", "text": "Privet! Przepraszam. Rzadko widuje się tu coś tak… monochromatycznego." },
+        {
+          "choice": "wolodia-hello",
+          "character": "wolodia",
+          "options": [
+            {
+              "id": "warm",
+              "text": "Dzięki. Pokażesz mi potem to zdjęcie?",
+              "sentiment": 1,
+              "reply": [
+                { "speaker": "wolodia", "text": "Tobie, Lisonok? Nawet w ramce." }
+              ]
+            },
+            {
+              "id": "neutral",
+              "text": "Dzięki. Chyba.",
+              "sentiment": 0,
+              "reply": [
+                { "speaker": "wolodia", "text": "To był komplement. Chyba." }
+              ]
+            },
+            {
+              "id": "cold",
+              "text": "Następnym razem najpierw zapytaj.",
+              "sentiment": -1,
+              "reply": [
+                { "speaker": "wolodia", "text": "Nu… słusznie. Zasłużyłem." }
+              ]
+            }
+          ]
+        },
+        { "speaker": "wolodia", "text": "Wołodia. Turysta. Z Północy. Apsik! Przepraszam. Alergia na tutejsze kwiaty." },
+        { "speaker": "lomdi", "text": "Lomdi." },
+        { "speaker": "wolodia", "text": "Lomdi. Po waszemu lisica, tak? To będę mówił Lisonok. Lisek." },
+        { "speaker": "lomdi", "text": "Znamy się od minuty, a ty już mi dajesz ksywki?" },
+        { "speaker": "wolodia", "text": "U nas na Północy lato jest krótkie. Trzeba się spieszyć." },
+        { "narration": "Lomdi robi krok w jego stronę. Wołodia cofa się o dwa." },
+        { "speaker": "lomdi", "text": "Czemu się odsuwasz?" },
+        { "speaker": "wolodia", "text": "Masz bardzo… mocne perfumy. Z charakterem." },
+        { "speaker": "wolodia", "text": "Dokąd idziesz, Lisonok?" },
+        {
+          "choice": "wolodia-trust",
+          "character": "wolodia",
+          "options": [
+            {
+              "id": "trust",
+              "text": "Szukam kogoś, kto wie, co mi się stało. Pomożesz?",
+              "sentiment": 1,
+              "reply": [
+                { "speaker": "wolodia", "text": "Chciałbym. Naprawdę bym chciał." }
+              ]
+            },
+            {
+              "id": "neutral",
+              "text": "Szukam kogoś, kto wie, co mi się stało.",
+              "sentiment": 0,
+              "reply": [
+                { "speaker": "wolodia", "text": "Rzeka dużo wie. Ale mało mówi." }
+              ]
+            },
+            {
+              "id": "secret",
+              "text": "Nie mówię obcym, dokąd idę.",
+              "sentiment": -1,
+              "reply": [
+                { "speaker": "wolodia", "text": "Mądra lisica." }
+              ]
+            }
+          ]
+        },
+        { "speaker": "wolodia", "text": "Nu… Uważaj na siebie. Nie powinnaś chodzić sama." },
+        { "narration": "Pstryk. Wołodia odchodzi." }
+      ]
+    },
+    "2-05": {
+      "title": "Chłopiec od rangoli",
+      "steps": [
+        { "speaker": "lomdi", "text": "Co rysujesz?" },
+        { "speaker": "chotu", "text": "Rangoli. Ale nie mam kolorów. I nie pamiętam, jak się rysuje kwiaty." },
+        {
+          "choice": "chotu-teach",
+          "character": "chotu",
+          "options": [
+            {
+              "id": "teach",
+              "text": "Pokażę ci. Uczę dzieci rysować. To znaczy… będę uczyć.",
+              "sentiment": 1,
+              "reply": [
+                { "speaker": "chotu", "text": "Naprawdę? Nikt tu już nikogo nie uczy." }
+              ]
+            },
+            {
+              "id": "quick",
+              "text": "Mogę ci pokazać. Szybko, bo się spieszę.",
+              "sentiment": 0,
+              "reply": [
+                { "speaker": "chotu", "text": "Ja rysuję powoli. Postaram się." }
+              ]
+            },
+            {
+              "id": "tease",
+              "text": "Kwiatów się nie zapomina. Trzeba było ćwiczyć.",
+              "sentiment": -1,
+              "reply": [
+                { "speaker": "chotu", "text": "Przepraszam, didi. Próbowałem." }
+              ]
+            }
+          ]
+        },
+        { "speaker": "lomdi", "text": "Każdy kwiat zaczyna się od kropki. Postaw jedną. O tak." },
+        { "speaker": "lomdi", "text": "Teraz płatki dookoła. Nie musi być równo. Ma być twoje." },
+        { "narration": "Chotu rysuje. Rangoli rozkwita kolorem, a z nim Chotu." },
+        { "speaker": "chotu", "text": "Didi! Mam kolor! Patrz, mam kolor!" },
+        { "speaker": "lomdi", "text": "Ja dalej jestem szara. Ale w środku zrobiło się cieplej.", "style": "thought" }
+      ]
+    },
+    "2-08": {
+      "title": "Droga do Rang Mahal",
+      "steps": [
+        { "speaker": "chotu", "text": "Didi, idź do Rang Mahal! Tam kręcili filmy o Holi." },
+        { "speaker": "chotu", "text": "Reżyser wszystko pamięta. No… jeśli jeszcze coś pamięta." },
+        {
+          "choice": "chotu-goodbye",
+          "character": "chotu",
+          "options": [
+            {
+              "id": "promise",
+              "text": "Wrócę i narysujemy razem największe rangoli w mieście.",
+              "sentiment": 1,
+              "reply": [
+                { "speaker": "chotu", "text": "Obiecujesz? To poćwiczę!" }
+              ]
+            },
+            {
+              "id": "movies",
+              "text": "Studio filmowe? Zawsze chciałam zobaczyć Bollywood od kuchni.",
+              "sentiment": 0,
+              "reply": [
+                { "speaker": "chotu", "text": "Kuchni tam nie ma, didi. Ale są światła!" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "dadi-vampireMother": {
+      "title": "Dadi o Wampirzej Mamie",
+      "steps": [
+        { "speaker": "lomdi", "text": "Dadi?! Tutaj?!" },
+        { "speaker": "dadi", "text": "Skrót przez bazar. Arre, patrz: Wampirza Mama. Rodzi wampirki jak króliki." },
+        { "speaker": "dadi", "text": "Dopóki ona stoi, będą się sypać." },
+        { "speaker": "dadi", "text": "I widzisz, jak szaro wokół niej? Ona wysysa najwięcej." }
+      ]
+    },
+    "3-03": {
+      "title": "Reżyser bez akcji",
+      "steps": [
+        { "speaker": "director", "text": "Akcja…? Nie. Nie mam siły na akcję." },
+        { "speaker": "lomdi", "text": "Kręcił pan tu filmy?" },
+        { "speaker": "director", "text": "Najpiękniejsze. Taniec w deszczu. Holi. Miłość od pierwszego wejrzenia…" },
+        { "speaker": "director", "text": "…a potem trzy godziny przeszkód i dwanaście piosenek." },
+        {
+          "choice": "director-films",
+          "character": "director",
+          "options": [
+            {
+              "id": "fan",
+              "text": "Klasyka! Babcia puszczała mi je w każdą niedzielę.",
+              "sentiment": 1,
+              "reply": [
+                { "speaker": "director", "text": "W niedzielę… Zawsze celowałem w niedzielę." }
+              ]
+            },
+            {
+              "id": "polite",
+              "text": "Klasyka!",
+              "sentiment": 0,
+              "reply": [
+                { "speaker": "director", "text": "Tak mówili krytycy. Po latach." }
+              ]
+            },
+            {
+              "id": "bored",
+              "text": "Trzy godziny? Ja bym zasnęła.",
+              "sentiment": -1,
+              "reply": [
+                { "speaker": "director", "text": "Wszyscy teraz śpią. Z otwartymi oczami." }
+              ]
+            }
+          ]
+        },
+        { "speaker": "director", "text": "Potem przyszła Rani. Powiedziała, że kolory są nieprofesjonalne." },
+        { "speaker": "director", "text": "Kazała kręcić filmy szkoleniowe. O wypełnianiu wniosków." },
+        { "speaker": "director", "text": "Pałac jest za ogrodami, za studiem. Ale nikt tam nie chodzi z własnej woli." }
+      ]
+    },
+    "3-04": {
+      "title": "Czosnek z nieba",
+      "steps": [
+        { "narration": "Lomdi otoczona przez wampiry. Z góry spada czosnek. Wampiry się rozbiegają." },
+        { "narration": "Na rusztowaniu stoi Bechehra." },
+        {
+          "choice": "bechehra-rescue",
+          "character": "bechehra",
+          "options": [
+            {
+              "id": "thanks",
+              "text": "Ty! Dziękuję. Naprawdę.",
+              "sentiment": 1,
+              "reply": [
+                { "narration": "Bechehra kładzie rękę na sercu." }
+              ]
+            },
+            {
+              "id": "why",
+              "text": "Ty! Dlaczego mi pomagasz?",
+              "sentiment": 0,
+              "reply": [
+                { "narration": "Bechehra milczy." }
+              ]
+            },
+            {
+              "id": "suspicious",
+              "text": "Ty! Czego ode mnie chcesz?",
+              "sentiment": -1,
+              "reply": [
+                { "narration": "Bechehra cofa się o krok." }
+              ]
+            }
+          ]
+        },
+        { "narration": "Wskazuje Portal." },
+        { "speaker": "lomdi", "text": "Czy my się… znamy?" },
+        { "narration": "Bechehra przechyla głowę. Znika." }
+      ]
+    },
+    "3-06": {
+      "title": "Obietnica Reżysera",
+      "steps": [
+        { "speaker": "director", "text": "Hej, ty! Szara dziewczyno!" },
+        { "speaker": "director", "text": "Jak wrócą kolory, nakręcę o tobie film. Trzy godziny. Dwanaście piosenek." },
+        {
+          "choice": "director-promise",
+          "character": "director",
+          "options": [
+            {
+              "id": "dance",
+              "text": "Tylko żeby był taniec w deszczu!",
+              "sentiment": 1,
+              "reply": [
+                { "speaker": "director", "text": "Deszcz! Tak! Załatwię deszcz!" }
+              ]
+            },
+            {
+              "id": "stunts",
+              "text": "A kaskaderskie sceny robię sama.",
+              "sentiment": 0,
+              "reply": [
+                { "speaker": "director", "text": "Widziałem. Ubezpieczyciel dostanie zawału." }
+              ]
+            },
+            {
+              "id": "doubt",
+              "text": "Najpierw niech pan wstanie z fotela.",
+              "sentiment": -1,
+              "reply": [
+                { "speaker": "director", "text": "…Ostra recenzja. Ale uczciwa." }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "4-03": {
+      "title": "Znowu Wołodia",
+      "steps": [
+        { "speaker": "wolodia", "text": "Lisonok! Co za przypadek." },
+        { "speaker": "lomdi", "text": "Drugi raz. Zaczynam myśleć, że mnie śledzisz." },
+        { "speaker": "wolodia", "text": "Ja? Jestem turystą. Turyści… zwiedzają." },
+        { "narration": "Pstryk." },
+        { "speaker": "wolodia", "text": "Dokąd idziesz, tak ładnie ubrana?" },
+        { "speaker": "lomdi", "text": "Do pałacu. Do Izabeli." },
+        { "speaker": "wolodia", "text": "Nu… odważnie." },
+        {
+          "choice": "wolodia-offer",
+          "character": "wolodia",
+          "options": [
+            {
+              "id": "invite",
+              "text": "Możesz iść ze mną. We dwoje raźniej.",
+              "sentiment": 1,
+              "reply": [
+                { "speaker": "wolodia", "text": "…Nie kuś, Lisonok. Nie wiesz, o co prosisz." }
+              ]
+            },
+            {
+              "id": "neutral",
+              "text": "Raczej głodna i zła.",
+              "sentiment": 0,
+              "reply": [
+                { "speaker": "wolodia", "text": "Najgroźniejsze połączenie." }
+              ]
+            },
+            {
+              "id": "accuse",
+              "text": "Coś ukrywasz, prawda?",
+              "sentiment": -1,
+              "reply": [
+                { "speaker": "wolodia", "text": "Każdy turysta wozi coś w walizce." }
+              ]
+            }
+          ]
+        },
+        { "narration": "Lomdi robi krok w jego stronę. Wołodia cofa się o dwa." },
+        { "speaker": "wolodia", "text": "Apsik! Te kwiaty w ogrodach… straszne." },
+        { "speaker": "lomdi", "text": "Wołodia. Tu nie ma żadnych kwiatów." },
+        { "speaker": "wolodia", "text": "No właśnie. Alergia na brak kwiatów. Rzadka choroba." },
+        { "speaker": "wolodia", "text": "Idź, Lisonok. Ale uważaj. Rani nie lubi, jak ktoś mówi „nie”." },
+        { "narration": "Odchodzi." }
+      ]
+    },
+    "4-05": {
+      "title": "Brama pałacu",
+      "steps": [
+        { "speaker": "dadi", "text": "Dalej nie pójdę, beti. Mój towar tam nie ma wstępu." },
+        { "speaker": "lomdi", "text": "Dziękuję, Dadi. Za wszystko." },
+        { "speaker": "dadi", "text": "Wróć kolorowa. I zjedz coś porządnego, jesteś chuda jak pędzel." }
+      ]
+    },
+    "B-01": {
+      "title": "Sala Tronowa",
+      "steps": [
+        { "narration": "Izabela na tronie, otoczona stosami papierów." },
+        { "speaker": "izabela", "text": "O, jesteś, złotko! Spóźniłaś się. Tydzień temu było na wczoraj." },
+        { "speaker": "lomdi", "text": "Co pani mi zrobiła?" },
+        { "speaker": "izabela", "text": "Ja? Nic takiego. Wzięłam tylko malutką rzecz. Twoją czerwień. I parę drobiazgów." },
+        { "speaker": "izabela", "text": "Tylko że śmierdziałaś czosnkiem i nie dałam rady jej przełknąć. Fuj." },
+        { "speaker": "lomdi", "text": "To niech mi ją pani odda." },
+        { "speaker": "izabela", "text": "Oddać? Złotko, u mnie nic się nie oddaje. Najwyżej poprawia. W trzecim terminie." },
+        { "speaker": "lomdi", "text": "To sama sobie wezmę." }
+      ]
+    },
+    "B-03": {
+      "title": "Egzaminator",
+      "steps": [
+        { "speaker": "izabela", "text": "Dość! Nie zaliczam." },
+        { "speaker": "izabela", "text": "Ale mam kogoś, kto cię przeegzaminuje. Vladimir!" },
+        { "narration": "Izabela ucieka." }
+      ]
+    },
+    "B-04": {
+      "title": "Strażnik czerwieni",
+      "steps": [
+        { "narration": "Z cienia wychodzi Wołodia. Odkłada aparat. Jego oczy płoną czerwienią." },
+        { "speaker": "wolodia", "text": "Privet, Lisonok. Mówiłem, że nie powinnaś chodzić sama." },
+        { "speaker": "lomdi", "text": "Wołodia?! A ja myślałam, że po prostu masz alergię." },
+        { "speaker": "wolodia", "text": "Mam. Na ciebie." },
+        { "narration": "Prostuje się, poprawia kołnierz płaszcza i kłania się dwornie." },
+        { "speaker": "vladimir", "text": "Wołodia to dla przyjaciół. Pozwól, że przedstawię się jak należy." },
+        { "speaker": "vladimir", "text": "Vladimir. Wysoki Wampir. Strażnik twojej czerwieni." },
+        {
+          "choice": "wolodia-reveal",
+          "character": "wolodia",
+          "options": [
+            {
+              "id": "hope",
+              "text": "Nie musisz tego robić. Wiem, że nie wszystko było grą.",
+              "sentiment": 1,
+              "reply": [
+                { "speaker": "vladimir", "text": "…Nie mów tak. Będzie mi trudniej." }
+              ]
+            },
+            {
+              "id": "joke",
+              "text": "Strażnik? Raczej paser.",
+              "sentiment": 0,
+              "reply": [
+                { "speaker": "vladimir", "text": "Elegancki paser, jeśli łaska." }
+              ]
+            },
+            {
+              "id": "hate",
+              "text": "Brzydzę się tobą.",
+              "sentiment": -1,
+              "reply": [
+                { "speaker": "vladimir", "text": "Nu. Tak jest łatwiej." }
+              ]
+            }
+          ]
+        },
+        { "speaker": "vladimir", "text": "Twoja czerwień jest piękna, wiesz? Szkoda ją oddawać." },
+        { "speaker": "lomdi", "text": "To nie trzeba było brać!" }
+      ]
+    },
+    "B-06": {
+      "title": "Czerwień wraca",
+      "steps": [
+        { "speaker": "vladimir", "text": "Nu… Ładnie pachniesz, Lisonok. Pierwszy raz mówię to szczerze." },
+        { "narration": "Vladimir rozpada się w ogromną chmurę czerwonego Pigmentu." },
+        { "narration": "Czerwień spływa na Lomdi." },
+        { "speaker": "lomdi", "text": "To moje. To jest moja czerwień.", "style": "thought" }
+      ]
+    },
+    "B-07": {
+      "title": "Holi",
+      "steps": [
+        { "narration": "Reszta Pigmentu wylewa się przez okna na miasto. Kolory wracają." },
+        { "speaker": "chotu", "text": "Didi! Holi! Wróciło Holi!" },
+        { "speaker": "lomdi", "text": "Dadi?! Jak ty…" },
+        { "speaker": "dadi", "text": "Skrót przez bazar. Chalo, beti, tańczymy!" },
+        { "speaker": "director", "text": "Akcja! AKCJA!" },
+        { "narration": "Na skraju kadru stoi Bechehra. Kiwa głową i znika." },
+        { "speaker": "lomdi", "text": "Dziękuję. Ktokolwiek jesteś.", "style": "thought" },
+        { "speaker": "izabela", "text": "Ciesz się, złotko. To dopiero pierwszy semestr." }
+      ]
+    }
+  }
+}

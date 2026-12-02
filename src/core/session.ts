@@ -47,6 +47,10 @@ export class Session {
     return Object.hasOwn(this.data.collected[this.data.levelId] ?? {}, id);
   }
 
+  hasSeen(sceneId: string): boolean {
+    return this.data.scenes.includes(sceneId);
+  }
+
   defeat(id: string): void {
     this.defeated.add(id);
   }
