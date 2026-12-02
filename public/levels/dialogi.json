@@ -2,6 +2,7 @@
   "formatVersion": 1,
   "id": "dialogi",
   "name": "Próba dialogów",
+  "heroineColor": 0,
   "tutorials": true,
   "main": {
     "id": "main",

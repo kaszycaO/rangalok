@@ -16,6 +16,8 @@ import type { SpeechBubble } from '../ui/bubble';
 import type { Hud } from '../ui/hud';
 import type { TouchControls } from '../ui/touchControls';
 import { AreaWorld } from '../world/AreaWorld';
+import { Cameras } from '../world/cameras';
+import { WorldColorFilter } from '../world/colorFilter';
 import { Background } from '../world/Background';
 import { SOUND_EVENT, snapFangs } from '../world/effects';
 
@@ -63,6 +65,8 @@ export class GameScene extends Phaser.Scene {
   private breath!: BreathController;
   private cloud!: Phaser.GameObjects.Sprite;
   private background: Background | null = null;
+  private view!: Cameras;
+  private colorFilter: WorldColorFilter | null = null;
   private inTransition = false;
   private readonly followX = new FollowAxis(CAMERA.lerp);
   private readonly followY = new FollowAxis(CAMERA.lerp);
@@ -104,7 +108,8 @@ export class GameScene extends Phaser.Scene {
     this.heroine.setCollideWorldBounds(true);
     this.cloud = this.add.sprite(0, 0, 'breath').setDepth(2).setAlpha(0.85).setVisible(false);
     this.cloud.play(animationKey('breath', 'loop'));
-    this.cameras.main.setRoundPixels(true);
+    this.view = new Cameras(this);
+    this.colorFilter = WorldColorFilter.add(this.view.back);
     this.enter(this.level.main, this.returnPoint);
 
     this.events.on(SOUND_EVENT, this.playSound, this);
@@ -206,10 +211,10 @@ export class GameScene extends Phaser.Scene {
     this.settleLeft = STORY.settleTime;
     this.bubble.clear();
     this.heroine.respawn(x, y);
-    this.currentWorld = new AreaWorld(this, area, this.session, this.heroine);
+    this.currentWorld = new AreaWorld(this, area, this.session, this.heroine, this.view);
     const key: BackgroundKey = area === this.level.main ? 'main' : 'hiddenRoom';
     this.background?.destroy();
-    this.background = new Background(this, key, this.manifest.backgrounds[key]);
+    this.background = new Background(this, this.view, key, this.manifest.backgrounds[key]);
     this.fitCamera();
     this.followX.snap(x);
     this.followY.snap(y);
@@ -228,7 +233,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private followHeroine(delta: number): void {
-    const camera = this.cameras.main;
+    const camera = this.view;
     const { x, y } = this.heroine.feet;
     camera.setScroll(
       this.followX.update(x, this.heroine.facing * CAMERA.lookAhead, delta) - Math.floor(camera.width / 2),
@@ -246,7 +251,7 @@ export class GameScene extends Phaser.Scene {
 
   private transition(action: () => void): void {
     this.stopPlay();
-    const camera = this.cameras.main;
+    const camera = this.view.front;
     camera.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       action();
       this.inTransition = false;
@@ -361,7 +366,7 @@ export class GameScene extends Phaser.Scene {
     this.stopPlay();
     this.playSound('finish');
     this.heroine.showIdle();
-    this.cameras.main.flash(FINISH_TIME / 2, 255, 241, 214);
+    this.view.front.flash(FINISH_TIME / 2, 255, 241, 214);
     this.time.delayedCall(FINISH_TIME, () => this.app.onFinish());
   }
 
@@ -378,7 +383,7 @@ export class GameScene extends Phaser.Scene {
       ease: 'Quad.easeIn',
       onComplete: () => {
         this.showFangs();
-        this.cameras.main.shake(150, 0.006);
+        this.view.shake(this, 150, 3);
       },
     });
   }
@@ -415,11 +420,11 @@ export class GameScene extends Phaser.Scene {
 
   private updateBubble(delta: number): void {
     const { x, y } = this.bubbleAt ?? this.heroine.feet;
-    const camera = this.cameras.main;
+    const camera = this.view;
     const { zoom } = this.scale;
     this.bubble.update(delta, {
-      x: (x - camera.clampX(camera.scrollX)) * zoom,
-      y: (y - HEROINE.body.height - 10 - camera.clampY(camera.scrollY)) * zoom,
+      x: (x - camera.scrollX) * zoom,
+      y: (y - HEROINE.body.height - 10 - camera.scrollY) * zoom,
     });
   }
 
@@ -444,15 +449,15 @@ export class GameScene extends Phaser.Scene {
   }
 
   private drawBackground(): void {
-    const camera = this.cameras.main;
-    const scrollY = camera.clampY(camera.scrollY);
-    const climb = areaSize(this.world.area).height - camera.height - scrollY;
-    this.background?.update(camera, camera.clampX(camera.scrollX), climb);
+    const camera = this.view;
+    const { width, height, scrollX, scrollY } = camera;
+    this.background?.update(camera, scrollX, areaSize(this.world.area).height - height - scrollY);
+    this.colorFilter?.update({ x: scrollX, y: scrollY, width, height }, this.world.zones, this.world.stains);
   }
 
   /** Keeps the view inside the area; a view larger than the area is centred and rests on its floor. */
   private fitCamera(): void {
-    const camera = this.cameras.main;
+    const camera = this.view;
     const { width, height } = areaSize(this.world.area);
     const viewWidth = Math.max(width, camera.width);
     const viewHeight = Math.max(height, camera.height);

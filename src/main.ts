@@ -71,6 +71,7 @@ setupRotateButton(document.querySelector<HTMLButtonElement>('#rotate button')!);
 const viewport = () => computeViewport(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
 const initial = viewport();
 const gameScene = new GameScene(input, touch);
+const bootScene = new BootScene(() => void onAssetsReady());
 const storyLoading = loadStory();
 
 const game = new Phaser.Game({
@@ -87,7 +88,7 @@ const game = new Phaser.Game({
   audio: { noAudio: true },
   physics: { default: 'arcade', arcade: { debug: false, fixedStep: false, customUpdate: true } },
   input: { keyboard: false, mouse: false, touch: false },
-  scene: [new BootScene(() => void onAssetsReady()), gameScene],
+  scene: [bootScene, gameScene],
 });
 
 const portrait = matchMedia('(orientation: portrait)');
@@ -107,6 +108,7 @@ async function onAssetsReady(): Promise<void> {
     dialogue: new Dialogue(element('dialogue'), story, (id) => icon(portraitSprite(id))),
     chronicle: new Chronicle(storage),
     story,
+    setHeroineColor: (step) => bootScene.setHeroineColor(step),
     store: new SaveStore(storage),
     settings,
     onSettingsChange,

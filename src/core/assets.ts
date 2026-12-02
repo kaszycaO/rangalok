@@ -8,6 +8,8 @@ export interface SpritesheetSpec {
   file: string;
   frameWidth: number;
   frameHeight: number;
+  /** Marks which colours come back when: see colorMask.ts. */
+  mask?: string;
   animations?: Record<string, AnimationSpec>;
 }
 
@@ -37,4 +39,6 @@ export interface AssetManifest {
 }
 
 export const animationKey = (sheet: string, animation: string): string => `${sheet}:${animation}`;
+export const maskSource = (key: string): string => `source:${key}`;
+export const maskTexture = (key: string): string => `mask:${key}`;
 export const backgroundTexture = (key: string, index: number): string => `background:${key}:${index}`;

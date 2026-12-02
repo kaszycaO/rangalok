@@ -1,3 +1,4 @@
+import { FULL_COLOR } from '../core/colorMask.ts';
 import { HEROINE, TILE, VIEW } from '../config/gameplay.ts';
 import { isObjectType, OBJECTS } from './objects.ts';
 import { areaSize, EMPTY, holes, overlapsTerrain, SOLID, standsOnTerrain } from './terrain.ts';
@@ -41,7 +42,11 @@ export function parseLevel(input: unknown): { level: Level | null; errors: strin
     errors.push(`formatVersion: oczekiwano ${LEVEL_FORMAT_VERSION}.`);
     return done();
   }
-  checkKeys(input, ['formatVersion', 'id', 'name', 'tutorials', 'main', 'hiddenRooms'], 'plansza', errors);
+  checkKeys(input, ['formatVersion', 'id', 'name', 'tutorials', 'heroineColor', 'main', 'hiddenRooms'], 'plansza', errors);
+  const color = input['heroineColor'];
+  if (color !== undefined && !(Number.isInteger(color) && (color as number) >= 0 && (color as number) <= FULL_COLOR)) {
+    errors.push(`heroineColor: wymagana liczba całkowita 0–${FULL_COLOR}.`);
+  }
   if (input['tutorials'] !== undefined && typeof input['tutorials'] !== 'boolean') errors.push('tutorials: wymagane true albo false.');
   if (typeof input['id'] !== 'string' || !LEVEL_ID.test(input['id'])) {
     errors.push('id: tylko małe litery, cyfry i myślniki, np. "galeria-1".');

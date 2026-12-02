@@ -1,7 +1,11 @@
 import { INVULNERABLE_TIME, STARTING_LIVES } from '../config/gameplay';
 import type { ItemType, SaveData } from './save';
+import type { Stain } from './zones';
 
 export type { ItemType } from './save';
+
+const MAX_STAINS = 40;
+
 export type DeathResult = 'died' | 'gameOver';
 export type HitResult = 'ignored' | 'garlicLost' | DeathResult;
 
@@ -10,6 +14,7 @@ export class Session {
   readonly data: SaveData;
   private invulnerableLeft = 0;
   private readonly defeated = new Set<string>();
+  private readonly stains = new Map<string, Stain[]>();
 
   constructor(data: SaveData) {
     this.data = data;
@@ -55,6 +60,17 @@ export class Session {
     this.defeated.add(id);
   }
 
+  /** Colour given back by a defeated vampire; it lasts until the vampires return. */
+  addStain(areaId: string, stain: Stain): void {
+    const stains = this.stainsIn(areaId);
+    if (stains.length >= MAX_STAINS) stains.shift();
+    this.stains.set(areaId, [...stains, stain]);
+  }
+
+  stainsIn(areaId: string): Stain[] {
+    return this.stains.get(areaId) ?? [];
+  }
+
   isDefeated(id: string): boolean {
     return this.defeated.has(id);
   }
@@ -74,6 +90,7 @@ export class Session {
     this.data.hasGarlic = false;
     this.invulnerableLeft = INVULNERABLE_TIME;
     this.defeated.clear();
+    this.stains.clear();
     restore(this.data, [this.data.levelId], 'garlic');
     return this.data.lives > 0 ? 'died' : 'gameOver';
   }

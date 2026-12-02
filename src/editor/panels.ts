@@ -1,5 +1,6 @@
 import type { LevelObject, ObjectType, Point } from '../level/types';
 import { LEVEL_ID, validateLevel } from '../level/validate';
+import { FULL_COLOR } from '../core/colorMask';
 import { EMPTY_STORY } from '../story/load';
 import type { Story } from '../story/types';
 import { validateLevelStory } from '../story/validate';
@@ -161,6 +162,9 @@ function renderInspector(editor: Editor): void {
       return true;
     }),
     tutorialsField(editor),
+    numberField('Barwy Lomdi (0–7)', level.heroineColor ?? FULL_COLOR, (value) =>
+      editor.apply({ ...editor.level, heroineColor: Math.min(FULL_COLOR, Math.max(0, value)) }),
+    ),
   );
   const panel = byId('inspector');
   // Keep the focus where it was, so Tab and arrow keys work across redraws.

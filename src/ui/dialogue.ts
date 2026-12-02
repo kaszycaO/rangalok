@@ -70,6 +70,8 @@ export class Dialogue {
     this.request = request;
     this.runner = new StoryRunner(request.steps, request.choices, request.readOnly);
     this.other = this.findOther(request.steps);
+    // The heroine may look different than in the last conversation.
+    delete this.left.dataset['character'];
     this.openedAt = performance.now();
     this.note.hidden = true;
     this.root.hidden = false;

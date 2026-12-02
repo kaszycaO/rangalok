@@ -135,6 +135,18 @@ _Avoid_: Story book, notatnik
 **Boss**:
 Przeciwnik na końcu Rozdziału, którego ataki są powtarzalne i zapowiadane gestem.
 
+### Kolor
+
+**Barwy**:
+Kolory Lomdi, które odzyskuje stopniowo w trakcie Rozdziału.
+
+**Szara strefa**:
+Obszar wokół wampira, w którym Teren i tło tracą kolor.
+
+**Plama**:
+Ślad Pigmentu po pokonanym wampirze, który barwi świat do czasu powrotu wampirów.
+_Avoid_: Kleks
+
 ### Postęp
 
 **Checkpoint**:

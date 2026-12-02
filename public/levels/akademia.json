@@ -2,6 +2,7 @@
   "formatVersion": 1,
   "id": "akademia",
   "name": "Akademia o zmierzchu",
+  "heroineColor": 3,
   "main": {
     "id": "main",
     "name": "Dziedziniec",

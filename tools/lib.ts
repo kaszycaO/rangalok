@@ -95,6 +95,11 @@ export function validateAssets(publicDir = PUBLIC_DIR): string[] {
       errors.push(`${key}: obraz ${width}×${height} nie dzieli się na klatki ${frameWidth}×${frameHeight}.`);
       continue;
     }
+    if (sheet.mask) {
+      const mask = existsSync(directory + sheet.mask) ? readFileSync(directory + sheet.mask) : null;
+      if (!mask || mask.length < 24) errors.push(`${key}: brak maski ${sheet.mask}.`);
+      else if (mask.readUInt32BE(16) !== width || mask.readUInt32BE(20) !== height) errors.push(`${key}: maska musi mieć ${width}×${height}.`);
+    }
     const count = (width / frameWidth) * (height / frameHeight);
     if (key === 'terrain' && count < TERRAIN_FRAMES) errors.push(`terrain: potrzeba ${TERRAIN_FRAMES} klatek.`);
     for (const [name, { frames, frameRate }] of Object.entries(animations)) {

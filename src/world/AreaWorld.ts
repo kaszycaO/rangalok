@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
-import { STORY, TILE } from '../config/gameplay';
+import { COLOR, STORY, TILE } from '../config/gameplay';
 import { animationKey } from '../core/assets';
+import type { Circle, Stain } from '../core/zones';
 import { boxAt, overlaps, type Box } from '../core/box';
 import type { ItemType, Session } from '../core/session';
 import type { Enemy, EnemyContext } from '../entities/Enemy';
@@ -12,7 +13,8 @@ import { Vampling } from '../entities/Vampling';
 import { OBJECTS } from '../level/objects';
 import { areaSize, isSolid, terrainFrame } from '../level/terrain';
 import type { Area, BubbleObject, LevelObject, NpcObject, ObjectType, PortalObject, TriggerObject } from '../level/types';
-import { emitSound, pigmentBurst } from './effects';
+import type { Cameras } from './cameras';
+import { emitSound, pigmentBurst, PIGMENTS } from './effects';
 
 const PORTAL_RANGE = TILE;
 
@@ -44,7 +46,7 @@ export class AreaWorld {
   private finish: Box | null = null;
   private items: Item[] = [];
 
-  constructor(scene: Phaser.Scene, area: Area, session: Session, heroine: Heroine) {
+  constructor(scene: Phaser.Scene, area: Area, session: Session, heroine: Heroine, cameras: Cameras) {
     this.scene = scene;
     this.area = area;
     this.session = session;
@@ -60,6 +62,7 @@ export class AreaWorld {
     const tileset = this.map.addTilesetImage('terrain', 'terrain', TILE, TILE)!;
     this.terrain = this.map.createLayer(0, tileset, 0, 0) as Phaser.Tilemaps.TilemapLayer;
     this.terrain.setCollisionByExclusion([-1]);
+    cameras.sendBack(this.terrain);
     this.obstacles = scene.physics.add.staticGroup();
 
     this.collideWithWorld(heroine);
@@ -98,7 +101,27 @@ export class AreaWorld {
     emitSound(this.scene, 'stomp');
     pigmentBurst(this.scene, (left + right) / 2, (top + bottom) / 2);
     if (enemy.levelId !== null) this.session.defeat(enemy.levelId);
+    this.addStain((left + right) / 2, (top + bottom) / 2);
     this.removeEnemy(enemy);
+  }
+
+  /** Circles without colour, around every vampire. */
+  get zones(): Circle[] {
+    return this.enemies.map(({ hitbox: { left, right, top, bottom }, enemyType }) => ({
+      x: (left + right) / 2,
+      y: (top + bottom) / 2,
+      radius: enemyType === 'vampireMother' ? COLOR.motherZone : COLOR.zone,
+    }));
+  }
+
+  get stains(): Stain[] {
+    return this.session.stainsIn(this.area.id);
+  }
+
+  private addStain(x: number, y: number): void {
+    const stain: Stain = { x, y, radius: 0, color: PIGMENTS[Math.floor(Math.random() * PIGMENTS.length)]! };
+    this.session.addStain(this.area.id, stain);
+    this.scene.tweens.add({ targets: stain, radius: COLOR.stain, duration: COLOR.growTime, ease: 'Back.easeOut' });
   }
 
   touchesPuddle(heroine: Box): boolean {

@@ -97,76 +97,101 @@ class Bitmap {
 
 const OUTLINE = '#1b0b1e';
 
+// The heroine is painted from a palette, so the same strokes also give the mask of her colours.
+const PAINT = {
+  nails: '#e0122f', lips: '#b8283f', hem: '#e8394f', red: '#c2203c', yellow: '#ffc233', blue: '#2a66b8', teal: '#0f9d9a', tealDark: '#0a6f70',
+  skin: '#d9ab83', skinDark: '#b98660', hair: '#2a1420', shoe: '#7a3b1d', lens: '#e9ccae', eye: '#4a2413', frame: '#5a4a48', wood: '#d9b07a', outline: OUTLINE,
+  pale: '#cfc3d9',
+};
+const MASK = { nails: '#ff0000', lips: '#00ff00', hem: '#0000ff', red: '#ffff00', yellow: '#ff00ff', blue: '#00ffff', teal: '#00ffff', tealDark: '#00ffff' };
+/** In the mask, black means: comes back with the last step. */
+const maskPalette = Object.fromEntries(Object.keys(PAINT).map((key) => [key, MASK[key] ?? '#000000']));
+
 /** One 32x32 heroine frame facing right; feet on the bottom row. */
-function heroine({ bob = 0, left = [0, 0], right = [0, 0], braid = 0, arm = 0, stakes = false, mouth = false, pale = false }) {
+function heroine(p, { bob = 0, left = [0, 0], right = [0, 0], braid = 0, arm = 0, stakes = false, mouth = false, pale = false }) {
   const b = new Bitmap(32, 32);
   const y = bob;
-  b.rect('#2a1420', 8 - braid, 12 + y, 4, 10);
-  b.rect('#ff9e12', 8 - braid, 17 + y, 3, 2);
+  // Braid with a ribbon.
+  b.rect(p.hair, 8 - braid, 12 + y, 4, 11);
+  b.rect(p.yellow, 8 - braid, 18 + y, 4, 2);
+  // Legs: blue trousers under a short sari, brown boots.
   for (const [[dx, dy], x] of [[left, 12], [right, 17]]) {
-    b.rect('#1c8f86', x + dx, 23, 4, 6 + dy);
-    b.rect('#7a3b1d', x + dx, 28 + dy, 5, 3);
+    b.rect(p.blue, x + dx, 24, 4, 5 + dy);
+    b.rect(p.shoe, x + dx, 28 + dy, 5, 3);
   }
   if (stakes) {
-    b.rect('#d9b07a', 13 + left[0], 29, 2, 3);
-    b.rect('#d9b07a', 18 + right[0], 29, 2, 3);
+    b.rect(p.wood, 13 + left[0], 29, 2, 3);
+    b.rect(p.wood, 18 + right[0], 29, 2, 3);
   }
-  b.rect('#e2246f', 11, 15 + y, 11, 7);
-  b.rect('#e2246f', 10, 20 + y, 13, 4);
-  b.rect('#ffc933', 10, 23 + y, 13, 1);
-  b.rect('#fbeccb', 16, 16 + y, 5, 6);
-  b.rect('#12a5c0', 17, 19 + y, 1, 1);
-  b.rect('#ffb31a', 19, 20 + y, 1, 1);
-  b.rect('#ffb31a', 10, 14 + y, 12, 2);
-  b.rect('#ffb31a', 6, 13 + y, 5, 2);
-  b.rect('#e2246f', 21, 16 + y + arm, 3, 3);
-  b.rect('#d9ab83', 24, 17 + y + arm, 2, 2);
-  b.rect('#d9ab83', 11, 5 + y, 11, 9);
-  b.rect('#2a1420', 9, 4 + y, 13, 3);
-  b.rect('#2a1420', 9, 5 + y, 4, 9);
-  b.rect('#0f9d9a', 8, 2 + y, 15, 3);
-  b.rect('#0f9d9a', 11, 1 + y, 9, 1);
-  b.rect('#0a6f70', 8, 4 + y, 15, 1);
-  // Dark brows, brown eyes and glasses.
-  b.rect('#2a1420', 15, 7 + y, 3, 1);
-  b.rect('#2a1420', 19, 7 + y, 3, 1);
-  b.rect('#f6ead8', 15, 8 + y, 2, 2);
-  b.rect('#f6ead8', 20, 8 + y, 1, 2);
-  b.rect('#4a2413', 16, 8 + y, 1, 2);
-  b.rect('#4a2413', 20, 8 + y, 1, 2);
-  for (const x of [15, 19]) b.rect('#6b5a55', x, 10 + y, 3, 1);
-  for (const x of [14, 18]) b.rect('#6b5a55', x, 8 + y, 1, 2);
-  b.rect('#d3122f', 18, 6 + y, 1, 1);
-  b.rect('#8c1d3a', 17, 12 + y, 3, 1);
+  // Blouse, then the red sari wrapped over it with a golden edge and a bright hem.
+  b.rect(p.blue, 11, 15 + y, 11, 5);
+  b.rect(p.red, 11, 18 + y, 11, 4);
+  b.rect(p.red, 10, 21 + y, 13, 4);
+  b.rect(p.hem, 10, 25 + y, 13, 1);
+  for (let i = 0; i < 7; i++) {
+    b.rect(p.red, 19 - i, 15 + i + y, 4, 1);
+    b.rect(p.yellow, 18 - i, 15 + i + y, 1, 1);
+  }
+  b.rect(p.yellow, 10, 24 + y, 13, 1);
+  // Arm and hand with painted nails.
+  b.rect(p.blue, 21, 16 + y + arm, 3, 3);
+  b.rect(p.skin, 24, 17 + y + arm, 2, 2);
+  b.rect(p.nails, 26, 17 + y + arm, 1, 2);
+  // Head.
+  b.rect(p.skin, 11, 5 + y, 11, 10);
+  b.rect(p.hair, 9, 4 + y, 13, 3);
+  b.rect(p.hair, 9, 5 + y, 4, 10);
+  b.rect(p.teal, 8, 2 + y, 15, 3);
+  b.rect(p.teal, 11, 1 + y, 9, 1);
+  b.rect(p.tealDark, 8, 4 + y, 15, 1);
+  b.rect(p.teal, 15, 0 + y, 1, 1);
   if (pale) {
     // Drained face with crossed-out eyes.
-    b.rect('#b9a6d0', 13, 7 + y, 9, 7);
-    for (const x of [15, 19]) {
-      for (const [dx, dy] of [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]]) b.rect(OUTLINE, x + dx, 8 + y + dy, 1, 1);
+    b.rect(p.pale, 13, 7 + y, 9, 8);
+    for (const x of [14, 19]) {
+      for (const [dx, dy] of [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]]) b.rect(p.outline, x + dx, 8 + y + dy, 1, 1);
     }
-    b.rect('#8c1d3a', 17, 12 + y, 3, 2);
+    b.rect(p.lips, 16, 13 + y, 4, 1);
+  } else {
+    // Dark brows, brown eyes behind round glasses.
+    for (const x of [14, 19]) {
+      b.rect(p.hair, x, 7 + y, 3, 1);
+      b.rect(p.frame, x - 1, 8 + y, 1, 2);
+      b.rect(p.lens, x, 8 + y, 3, 2);
+      b.rect(p.eye, x + 1, 8 + y, 1, 2);
+      b.rect(p.frame, x, 10 + y, 3, 1);
+    }
+    b.rect(p.red, 17, 6 + y, 1, 1);
+    b.rect(p.skinDark, 20, 11 + y, 1, 1);
+    if (mouth) b.rect(p.lips, 19, 12 + y, 3, 2);
+    else b.rect(p.lips, 16, 13 + y, 4, 1);
   }
-  if (mouth) b.rect('#8c1d3a', 20, 11 + y, 2, 2);
-  return b.shade().outline(OUTLINE);
+  return b;
 }
 
-const frames = [
-  heroine({}),
-  heroine({ bob: 1 }),
-  heroine({ left: [-3, -1], right: [3, 0], braid: 1 }),
-  heroine({ bob: 1, left: [0, 0], right: [0, -2] }),
-  heroine({ left: [3, 0], right: [-3, -1], braid: 1 }),
-  heroine({ bob: 1, left: [0, -2], right: [0, 0] }),
-  heroine({ left: [-1, -2], right: [2, -3], arm: -4 }),
-  heroine({ left: [-3, -1], right: [3, -1], braid: -1, arm: -6 }),
-  heroine({ left: [0, -3], right: [0, -3], braid: -1, arm: -6, stakes: true }),
-  heroine({ mouth: true }),
-  heroine({ pale: true, arm: -3, left: [-1, 0], right: [1, 0] }),
-  heroine({ pale: true, bob: 1, arm: -5, left: [-2, 0], right: [2, 0] }),
+const POSES = [
+  {},
+  { bob: 1 },
+  { left: [-3, -1], right: [3, 0], braid: 1 },
+  { bob: 1, left: [0, 0], right: [0, -2] },
+  { left: [3, 0], right: [-3, -1], braid: 1 },
+  { bob: 1, left: [0, -2], right: [0, 0] },
+  { left: [-1, -2], right: [2, -3], arm: -4 },
+  { left: [-3, -1], right: [3, -1], braid: -1, arm: -6 },
+  { left: [0, -3], right: [0, -3], braid: -1, arm: -6, stakes: true },
+  { mouth: true },
+  { pale: true, arm: -3, left: [-1, 0], right: [1, 0] },
+  { pale: true, bob: 1, arm: -5, left: [-2, 0], right: [2, 0] },
 ];
-const heroineSheet = new Bitmap(32 * frames.length, 32);
-frames.forEach((frame, index) => heroineSheet.paste(frame, index * 32, 0));
+const frames = POSES.map((pose) => heroine(PAINT, pose).shade().outline(OUTLINE));
+const heroineSheet = new Bitmap(32 * POSES.length, 32);
+const heroineMask = new Bitmap(32 * POSES.length, 32);
+POSES.forEach((pose, index) => {
+  heroineSheet.paste(frames[index], index * 32, 0);
+  heroineMask.paste(heroine(maskPalette, pose), index * 32, 0);
+});
 heroineSheet.save('assets/sprites/heroine.png');
+heroineMask.save('assets/sprites/heroine-mask.png');
 
 // One tile per set of exposed sides: 1 top, 2 right, 4 bottom, 8 left.
 const terrain = new Bitmap(16 * 16, 16);
@@ -367,7 +392,7 @@ const ellipse = (bitmap, color, x, y, rx, ry) => {
   }
 };
 const CHARACTERS = {
-  lomdi: { skin: '#d9ab83', dark: '#b98660', hair: '#2a1420', top: '#c9263f', trim: '#ffc933', sash: '#2f6fb5', eye: '#4a2413', brow: '#1d0e14', hat: 'beret', hairStyle: 'long', glasses: true, bindi: true, mouth: '#a83a4a' },
+  lomdi: { skin: '#d9ab83', dark: '#b98660', hair: '#2a1420', top: '#2a66b8', trim: '#ffc233', sash: '#c2203c', hem: '#e8394f', nails: '#e0122f', eye: '#4a2413', brow: '#1d0e14', hat: 'beret', hairStyle: 'long', ribbon: '#ff9e12', hatColor: '#0f9d9a', hatDark: '#0a6f70', bindiColor: '#d3122f', glasses: true, bindi: true, mouth: '#b8283f' },
   dadi: { skin: '#a8714a', dark: '#85532f', hair: '#e6e0e0', top: '#8a3fa0', trim: '#ffb31a', sash: '#f08a1d', eye: '#2a1420', brow: '#cfc6c6', hairStyle: 'bun', old: true, bindi: true, earring: true, mouth: '#7a2d2d' },
   chotu: { skin: '#b9b4b4', dark: '#948f8f', hair: '#4a4648', top: '#a39e9e', trim: '#c9c4c4', eye: '#2a2628', brow: '#4a4648', hairStyle: 'short', child: true, mouth: '#6b6567' },
   director: { skin: '#b3adad', dark: '#8f8989', hair: '#6b6567', top: '#57525a', trim: '#8f8989', eye: '#2a2628', brow: '#57525a', hairStyle: 'short', moustache: '#57525a', hat: 'cap', old: true, mouth: '#6b6567', scarf: '#a39e9e' },
@@ -378,14 +403,14 @@ const CHARACTERS = {
   vendor: { skin: '#b5aba8', dark: '#938986', hair: '#5a5453', top: '#8f8a8c', trim: '#c9c4c4', eye: '#b3122f', brow: '#5a5453', hairStyle: 'short', hat: 'cap', mouth: '#6b6567' },
 };
 
-function portrait(c) {
+function portrait(c, finish = true) {
   const b = new Bitmap(64, 64);
   const drop = c.child ? 8 : 0;
   const y = drop;
   if (c.hairStyle === 'long') {
     b.rect(c.hair, 13, 22, 14, 34);
     b.rect(c.hair, 11, 40, 8, 20);
-    b.rect('#ff9e12', 11, 52, 8, 2);
+    b.rect(c.ribbon, 11, 52, 8, 2);
   }
   if (c.hood) ellipse(b, c.hood, 31, 26, 21, 24);
   // Shoulders and neck.
@@ -397,7 +422,16 @@ function portrait(c) {
       b.rect(c.collar, 46 - Math.round(i * 0.8), 40 + i, 8, 1);
     }
   }
-  if (c.sash) for (let i = 0; i < 16; i++) b.rect(c.sash, 40 - i * 2, 49 + i, 12, 1);
+  if (c.sash) {
+    for (let i = 0; i < 16; i++) {
+      for (let x = 38 - i * 2; x < 40 - i * 2 + (c.hem ? 22 : 12); x++) {
+        // Only where the shoulders already are.
+        if (!b.filled(x, 49 + i)) continue;
+        if (x >= 40 - i * 2) b.rect(c.sash, x, 49 + i, 1, 1);
+        if (c.hem && x < 42 - i * 2) b.rect(c.hem, x, 49 + i, 1, 1);
+      }
+    }
+  }
   if (c.trim) for (let i = 0; i < 14; i++) b.rect(c.trim, 27 + Math.round(i / 3), 50 + i, 3, 1);
   if (c.scarf) {
     ellipse(b, c.scarf, 32, 51, 12, 4);
@@ -453,12 +487,12 @@ function portrait(c) {
       b.rect('#ffffff', 38, 41 + y, 1, 3);
     }
     if (c.moustache) b.rect(c.moustache, 29, 38 + y, 13, 2);
-    if (c.bindi) b.rect('#d3122f', 35, 20 + y, 2, 2);
+    if (c.bindi) b.rect(c.bindiColor ?? '#d3122f', 35, 20 + y, 2, 2);
   }
   if (c.hat === 'beret') {
-    ellipse(b, '#0f9d9a', 29, 12, 20, 8);
-    b.rect('#0a6f70', 13, 17, 33, 2);
-    b.rect('#0f9d9a', 28, 2, 2, 4);
+    ellipse(b, c.hatColor, 29, 12, 20, 8);
+    b.rect(c.hatDark, 13, 17, 33, 2);
+    b.rect(c.hatColor, 28, 2, 2, 4);
   }
   if (c.hat === 'cap') {
     ellipse(b, '#4a4648', 31, 13, 17, 8);
@@ -469,7 +503,17 @@ function portrait(c) {
     for (const x of [18, 24, 30, 36, 42]) b.rect('#ffc933', x, 8, 3, 5);
     for (const x of [24, 36]) b.rect('#e2246f', x, 13, 3, 2);
   }
-  return b.shade().outline(OUTLINE);
+  if (c.nails) {
+    // A hand holding the edge of the sari.
+    ellipse(b, c.hem, 45, 58, 5, 6);
+    ellipse(b, c.skin, 47, 56, 6, 5);
+    for (const y of [52, 55, 58]) {
+      b.rect(c.skin, 40, y, 8, 2);
+      b.rect(c.dark, 42, y + 2, 5, 1);
+      b.rect(c.nails, 39, y, 3, 2);
+    }
+  }
+  return finish ? b.shade().outline(OUTLINE) : b;
 }
 
 function figure(c, bob) {
@@ -514,6 +558,12 @@ function figure(c, bob) {
 
 for (const [id, character] of Object.entries(CHARACTERS)) {
   portrait(character).save(`assets/portraits/${id}.png`);
+  if (id === 'lomdi') {
+    const keys = { skin: 'skin', dark: 'skinDark', hair: 'hair', top: 'blue', trim: 'yellow', sash: 'red', hem: 'hem', nails: 'nails', eye: 'eye', brow: 'hair', ribbon: 'yellow', hatColor: 'teal', hatDark: 'tealDark', bindiColor: 'red', mouth: 'lips' };
+    const masked = { ...character };
+    for (const [part, paint] of Object.entries(keys)) masked[part] = maskPalette[paint];
+    portrait(masked, false).save('assets/portraits/lomdi-mask.png');
+  }
   const sheet = new Bitmap(64, 32);
   sheet.paste(figure(character, 0), 0, 0);
   sheet.paste(figure(character, 1), 32, 0);

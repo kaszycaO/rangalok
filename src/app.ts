@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import type { Chronicle } from './core/chronicle';
+import { FULL_COLOR } from './core/colorMask';
 import type { InputState } from './core/input';
 import { newGame, type Mode, type SaveData, SaveStore } from './core/save';
 import { applyFinish, applyGameOver, beginLevel, Session } from './core/session';
@@ -29,6 +30,7 @@ export interface AppParts {
   store: SaveStore;
   settings: Settings;
   onSettingsChange: () => void;
+  setHeroineColor: (step: number) => void;
   pauseButton: HTMLElement;
   /** Elements that make sense only in the main menu. */
   menuOnly: HTMLElement;
@@ -410,6 +412,7 @@ export class App {
     this.level = level;
     this.session = new Session(data);
     this.clearInput();
+    this.parts.setHeroineColor(level.heroineColor ?? FULL_COLOR);
     game.scene.start('game', { level, session: this.session });
     this.playing = true;
     menuOnly.hidden = true;

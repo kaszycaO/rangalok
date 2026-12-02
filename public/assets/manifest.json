@@ -40,7 +40,8 @@
           "frameRate": 8,
           "repeat": true
         }
-      }
+      },
+      "mask": "sprites/heroine-mask.png"
     },
     "terrain": {
       "file": "sprites/terrain.png",
@@ -191,7 +192,8 @@
     "portrait-lomdi": {
       "file": "portraits/lomdi.png",
       "frameWidth": 64,
-      "frameHeight": 64
+      "frameHeight": 64,
+      "mask": "portraits/lomdi-mask.png"
     },
     "portrait-dadi": {
       "file": "portraits/dadi.png",

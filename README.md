@@ -25,6 +25,10 @@ Podmień plik PNG w `public/assets/sprites/`. Jeśli zmienia się rozmiar lub li
 
 Tła są w `backgrounds`, od najdalszej warstwy. `parallax` 0 stoi, 1 porusza się z Terenem, a `anchor` to krawędź ekranu, do której warstwa przylega. Obrazy powtarzają się w poziomie.
 
+### Barwy Lomdi
+
+Grafika z polem `mask` w manifeście odzyskuje Barwy stopniowo. Maska to PNG tej samej wielkości, w którym kolor piksela oznacza stopień: 1 paznokcie `#ff0000`, 2 usta `#00ff00`, 3 brzeg sari `#0000ff`, 4 czerwień `#ffff00`, 5 żółć i pomarańcz `#ff00ff`, 6 błękit i zieleń `#00ffff`. Piksele bez maski (skóra, włosy) wracają w stopniu 7. Stopień ustawia pole „Barwy Lomdi” w edytorze; bez niego Lomdi jest w pełni barwna. Po podmianie `heroine.png` lub `portraits/lomdi.png` popraw też maskę. Wielkość Szarych stref i Plam jest w `src/config/gameplay.ts` (`COLOR`).
+
 ## Podmiana dźwięków
 
 Podmień plik w `public/assets/sounds/` albo wskaż inny w `sounds` i `music` w manifeście. Działają WAV, MP3 i M4A; muzyka w MP3 może mieć słyszalną przerwę w pętli. Lista dźwięków jest w `src/config/sounds.ts`.

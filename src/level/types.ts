@@ -77,6 +77,8 @@ export interface Level {
   name: string;
   /** Whether Dadi explains new things here. */
   tutorials?: boolean;
+  /** Colours the heroine has regained, 0 to 7; all of them when missing. See colorMask.ts. */
+  heroineColor?: number;
   main: Area;
   hiddenRooms: Area[];
 }
