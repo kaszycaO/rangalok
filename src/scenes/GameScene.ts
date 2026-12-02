@@ -50,7 +50,7 @@ export class GameScene extends Phaser.Scene {
     this.heroine = new Heroine(this, this.start.x, this.start.y);
     this.heroine.setDepth(1);
     this.heroine.setCollideWorldBounds(true);
-    this.cloud = this.add.sprite(0, 0, 'breath').setDepth(2).setVisible(false);
+    this.cloud = this.add.sprite(0, 0, 'breath').setDepth(2).setAlpha(0.85).setVisible(false);
     this.cloud.play(animationKey('breath', 'loop'));
     this.cameras.main.startFollow(this.heroine, true, CAMERA.lerp, CAMERA.lerp);
     this.enter(this.level.main, this.start);

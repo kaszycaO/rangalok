@@ -139,7 +139,7 @@
       "frameHeight": 32,
       "animations": {
         "loop": {
-          "frames": [0, 1, 2],
+          "frames": [0, 1, 2, 3],
           "frameRate": 10,
           "repeat": true
         }

@@ -46,7 +46,7 @@ export const BREATH = {
   reach: 44,
   height: 28,
   /** Height of the mouth above the feet. */
-  mouth: 18,
+  mouth: 20,
 } as const;
 
 export const STOMP = {

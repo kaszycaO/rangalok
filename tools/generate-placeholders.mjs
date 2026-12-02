@@ -122,7 +122,7 @@ function heroine({ bob = 0, left = [0, 0], right = [0, 0], braid = 0, arm = 0, s
     }
     b.rect('#8c1d3a', 17, 12 + y, 3, 2);
   }
-  if (mouth) b.rect('#8c1d3a', 18, 11 + y, 4, 3);
+  if (mouth) b.rect('#8c1d3a', 20, 11 + y, 2, 2);
   return b.outline(OUTLINE);
 }
 
@@ -260,15 +260,33 @@ saveSheet('bite', 32, 32, [10, 6, 2, 0].map((gap) => [
   ['#fff1d6', 11, 15 + gap, 3, 3, 18, 15 + gap, 3, 3],
 ]));
 
-const breathSheet = new Bitmap(48 * 3, 32);
-for (let frame = 0; frame < 3; frame++) {
-  for (let i = 0; i < 26; i++) {
-    const t = ((i * 7 + frame * 9) % 26) / 26;
-    const spread = Math.sin(i * 2.4 + frame) * (2 + t * 11);
-    const size = 2 + Math.floor(t * 6);
-    const color = ['#e9f2a0', '#c9dd6e', '#fdf7c8'][i % 3];
-    breathSheet.rect(color, frame * 48 + Math.floor(t * (46 - size)), Math.round(16 + spread - size / 2), size, size);
+// Puffs of garlic-coloured vapour: each drifts one place outward per loop, growing and then thinning out.
+const BREATH_FRAMES = 4;
+const PUFFS = 5;
+const breathSheet = new Bitmap(48 * BREATH_FRAMES, 32);
+const disc = (bitmap, color, x, y, radius) => {
+  for (let dy = -radius; dy <= radius; dy++) {
+    const half = Math.round(Math.sqrt(radius * radius - dy * dy));
+    bitmap.rect(color, Math.round(x - half), Math.round(y + dy), half * 2 + 1, 1);
   }
+};
+for (let index = 0; index < BREATH_FRAMES; index++) {
+  const frame = new Bitmap(48, 32);
+  for (let puff = PUFFS - 1; puff >= 0; puff--) {
+    const t = (puff + index / BREATH_FRAMES) / PUFFS;
+    const x = 3 + t * 36;
+    const y = 16 + Math.sin(t * 8) * t * 4 - t * 2;
+    const radius = t < 0.75 ? 1 + t * 8 : 7 - (t - 0.75) * 18;
+    if (t > 0.7) {
+      // Curls that break away from the fading puff.
+      disc(frame, '#efe6fb', x - 1, y - 8, 1);
+      disc(frame, '#efe6fb', x + 5, y - 5, 1);
+    }
+    disc(frame, '#a893d1', x, y, radius + 1);
+    disc(frame, '#dccff0', x, y, radius);
+    disc(frame, '#fffdf5', x - 0.5, y - 1, Math.max(1, radius - 2));
+  }
+  breathSheet.paste(frame, index * 48, 0);
 }
 breathSheet.save('assets/sprites/breath.png');
 
