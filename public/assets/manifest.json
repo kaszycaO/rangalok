@@ -295,7 +295,67 @@
     "decor-urn": { "file": "sprites/decor-urn.png", "frameWidth": 16, "frameHeight": 32 },
     "decor-papers": { "file": "sprites/decor-papers.png", "frameWidth": 32, "frameHeight": 24 },
     "decor-statue": { "file": "sprites/decor-statue.png", "frameWidth": 32, "frameHeight": 64 },
-    "decor-palace-gate": { "file": "sprites/decor-palace-gate.png", "frameWidth": 64, "frameHeight": 64 }
+    "decor-palace-gate": { "file": "sprites/decor-palace-gate.png", "frameWidth": 64, "frameHeight": 64 },
+    "terrain-tron": { "file": "sprites/terrain-tron.png", "frameWidth": 16, "frameHeight": 16 },
+    "boss-izabela": {
+      "file": "sprites/boss-izabela.png",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "animations": {
+        "idle": { "frames": [0, 1], "frameRate": 3, "repeat": true },
+        "throw": { "frames": [2, 3], "frameRate": 4, "repeat": true },
+        "summon": { "frames": [4], "frameRate": 4, "repeat": true },
+        "hurt": { "frames": [5], "frameRate": 4, "repeat": true }
+      }
+    },
+    "boss-vladimir": {
+      "file": "sprites/boss-vladimir.png",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "animations": {
+        "idle": { "frames": [0, 1], "frameRate": 3, "repeat": true },
+        "run": { "frames": [2, 3], "frameRate": 10, "repeat": true },
+        "crouch": { "frames": [4, 0], "frameRate": 10, "repeat": true },
+        "camera": { "frames": [5], "frameRate": 4, "repeat": true },
+        "bat": { "frames": [6, 7], "frameRate": 10, "repeat": true },
+        "hurt": { "frames": [8], "frameRate": 4, "repeat": true }
+      }
+    },
+    "folder": { "file": "sprites/folder.png", "frameWidth": 16, "frameHeight": 16 },
+    "npc-director-color": {
+      "file": "sprites/npc-director-color.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
+    },
+    "npc-resident-1-color": {
+      "file": "sprites/npc-resident-1-color.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
+    },
+    "npc-resident-2-color": {
+      "file": "sprites/npc-resident-2-color.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
+    },
+    "npc-resident-3-color": {
+      "file": "sprites/npc-resident-3-color.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
+    },
+    "portrait-director-color": { "file": "portraits/director-color.png", "frameWidth": 64, "frameHeight": 64 },
+    "decor-throne": { "file": "sprites/decor-throne.png", "frameWidth": 64, "frameHeight": 64 },
+    "decor-paper-tower": { "file": "sprites/decor-paper-tower.png", "frameWidth": 32, "frameHeight": 64 },
+    "decor-banner": { "file": "sprites/decor-banner.png", "frameWidth": 32, "frameHeight": 64 },
+    "vampling-tron": {
+      "file": "sprites/vampling-ogrody.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": { "walk": { "frames": [0, 1], "frameRate": 6, "repeat": true } }
+    }
   },
   "backgrounds": {
     "main": {
@@ -351,7 +411,14 @@
         { "file": "backgrounds/ogrody-hedges.png", "parallax": 0.4, "anchor": "bottom" }
       ]
     },
-    "ogrody-room": { "color": "#2f3346", "layers": [{ "file": "backgrounds/ogrody-room.png", "parallax": 0.5, "anchor": "bottom" }] }
+    "ogrody-room": { "color": "#2f3346", "layers": [{ "file": "backgrounds/ogrody-room.png", "parallax": 0.5, "anchor": "bottom" }] },
+    "tron": {
+      "color": "#2b1a38",
+      "layers": [
+        { "file": "backgrounds/tron-hall.png", "parallax": 0.2, "anchor": "bottom" },
+        { "file": "backgrounds/tron-cabinets.png", "parallax": 0.5, "anchor": "bottom" }
+      ]
+    }
   },
   "sounds": {
     "jump": { "file": "sounds/jump.wav" },
@@ -382,7 +449,9 @@
     "krakow": { "file": "sounds/music-krakow.wav" },
     "ghaty": { "file": "sounds/music-ghaty.wav" },
     "rangmahal": { "file": "sounds/music-rangmahal.wav" },
-    "ogrody": { "file": "sounds/music-ogrody.wav" }
+    "ogrody": { "file": "sounds/music-ogrody.wav" },
+    "tron": { "file": "sounds/music-tron.wav" },
+    "holi": { "file": "sounds/music-holi.wav" }
   },
   "textures": {
     "wall-brick": { "sheet": "texture-wall-brick", "label": "Cegła", "group": "Ściany" },
@@ -414,6 +483,7 @@
     "ground-rangmahal": { "sheet": "terrain-rangmahal", "label": "Grunt: Rang Mahal", "group": "Grunty" },
     "water": { "sheet": "texture-water", "label": "Woda", "group": "Inne" },
     "ground-ogrody": { "sheet": "terrain-ogrody", "label": "Grunt: ogrody", "group": "Grunty" },
-    "hedge": { "sheet": "texture-hedge", "label": "Żywopłot", "group": "Inne" }
+    "hedge": { "sheet": "texture-hedge", "label": "Żywopłot", "group": "Inne" },
+    "ground-tron": { "sheet": "terrain-tron", "label": "Grunt: Sala Tronowa", "group": "Grunty" }
   }
 }

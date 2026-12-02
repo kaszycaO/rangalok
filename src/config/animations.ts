@@ -5,6 +5,8 @@ export const REQUIRED_ANIMATIONS: Record<string, readonly string[]> = {
   vampling: ['walk'],
   vampire: ['idle', 'walk', 'warning', 'bat'],
   vampireMother: ['idle'],
+  'boss-izabela': ['idle', 'throw', 'summon', 'hurt'],
+  'boss-vladimir': ['idle', 'run', 'crouch', 'camera', 'bat', 'hurt'],
   checkpoint: ['idle', 'reached'],
   breath: ['loop'],
   mark: ['loop'],

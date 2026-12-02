@@ -60,6 +60,11 @@ export class Session {
     return true;
   }
 
+  /** An item that comes back. */
+  release(id: string): void {
+    delete this.data.collected[this.data.levelId]?.[id];
+  }
+
   isCollected(id: string): boolean {
     return Object.hasOwn(this.data.collected[this.data.levelId] ?? {}, id);
   }

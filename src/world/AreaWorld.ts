@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { COLOR, STORY, TILE } from '../config/gameplay';
+import { BOSS, COLOR, STORY, TILE } from '../config/gameplay';
 import { animationKey, type TextureSpec } from '../core/assets';
 import type { Circle, Stain } from '../core/zones';
 import { boxAt, overlaps, type Box } from '../core/box';
@@ -7,7 +7,8 @@ import type { ItemType, Session } from '../core/session';
 import type { Enemy, EnemyContext, EnemyPlace } from '../entities/Enemy';
 import type { Heroine } from '../entities/Heroine';
 import { Vampire } from '../entities/Vampire';
-import { Npc } from '../entities/Npc';
+import { Boss } from '../entities/Boss';
+import { Npc, type Actor } from '../entities/Npc';
 import { VampireMother } from '../entities/VampireMother';
 import { Vampling } from '../entities/Vampling';
 import { decorSprite, OBJECTS, RANGOLI } from '../level/objects';
@@ -67,6 +68,9 @@ export class AreaWorld {
   private readonly things: LevelObject[] = [];
   private finish: Box | null = null;
   private items: Item[] = [];
+  boss: Boss | null = null;
+  /** Garlic of the arena on its way back. */
+  private returning: { object: SimpleObject; left: number }[] = [];
 
   constructor(scene: Phaser.Scene, area: Area, session: Session, heroine: Heroine, cameras: Cameras, look: AreaLook) {
     this.scene = scene;
@@ -89,6 +93,9 @@ export class AreaWorld {
     this.obstacles = scene.physics.add.staticGroup();
 
     this.collideWithWorld(heroine);
+    if (area.objects.some(({ type }) => type === 'boss')) {
+      for (const { id, type } of area.objects) if (type === 'garlic') session.release(id);
+    }
     for (const object of area.objects) this.addObject(object);
     this.updateStory(heroine.x);
   }
@@ -97,6 +104,17 @@ export class AreaWorld {
     // Mothers append to the list while it is walked; newcomers start moving next frame.
     for (const enemy of [...this.enemies]) enemy.step(context);
     this.updateStory(context.heroineX);
+    this.returnGarlic(context.deltaMs);
+  }
+
+  private returnGarlic(deltaMs: number): void {
+    for (const item of [...this.returning]) {
+      item.left -= deltaMs;
+      if (item.left > 0) continue;
+      this.returning.splice(this.returning.indexOf(item), 1);
+      this.session.release(item.object.id);
+      this.addObject(item.object);
+    }
   }
 
   /** Shows what belongs to the story now. */
@@ -121,8 +139,9 @@ export class AreaWorld {
 
   collectItems(heroine: Box): { id: string; type: ItemType }[] {
     const taken = this.items.filter(({ object, box }) => overlaps(box, heroine) && this.session.allows(object));
-    for (const { id, type, sprite } of taken) {
+    for (const { id, type, sprite, object } of taken) {
       this.session.collect(id, type);
+      if (type === 'garlic' && this.boss) this.returning.push({ object, left: BOSS.garlicReturn });
       sprite.destroy();
     }
     if (taken.length > 0) this.items = this.items.filter((item) => !taken.includes(item));
@@ -138,12 +157,18 @@ export class AreaWorld {
     this.removeEnemy(enemy);
   }
 
+  spawnVampling(x: number, y: number): Vampling {
+    const vampling = new Vampling(this.scene, this.place, x, y, null);
+    this.addEnemy(vampling);
+    return vampling;
+  }
+
   /** Circles without colour, around every vampire. */
   get zones(): Circle[] {
-    return this.enemies.map(({ hitbox: { left, right, top, bottom }, enemyType }) => ({
+    return this.enemies.filter(({ visible }) => visible).map(({ hitbox: { left, right, top, bottom }, enemyType }) => ({
       x: (left + right) / 2,
       y: (top + bottom) / 2,
-      radius: enemyType === 'vampireMother' ? COLOR.motherZone : COLOR.zone,
+      radius: enemyType === 'vampireMother' || enemyType === 'boss' ? COLOR.motherZone : COLOR.zone,
     }));
   }
 
@@ -162,7 +187,7 @@ export class AreaWorld {
   /** Someone who has just noticed the heroine. */
   vampireNear(x: number, y: number): Enemy | undefined {
     return this.enemies.find(
-      (enemy) => enemy.enemyType !== 'vampireMother' && enemy.harmful && Math.abs(enemy.x - x) < STORY.tauntRange && Math.abs(enemy.y - y) < STORY.sightY,
+      (enemy) => enemy.enemyType !== 'vampireMother' && enemy.enemyType !== 'boss' && enemy.harmful && Math.abs(enemy.x - x) < STORY.tauntRange && Math.abs(enemy.y - y) < STORY.sightY,
     );
   }
 
@@ -238,9 +263,9 @@ export class AreaWorld {
     return index < 0 ? undefined : this.bubbles.splice(index, 1)[0];
   }
 
-  /** The visible character of that name, for scenes. */
-  actor(characterId: string): Npc | undefined {
-    return this.npcs.find(({ object, sprite }) => object.characterId === characterId && sprite.visible);
+  /** The visible character of that name, for scenes; the boss plays everyone else. */
+  actor(characterId: string): Actor | undefined {
+    return this.npcs.find(({ object, sprite }) => object.characterId === characterId && sprite.visible) ?? this.boss ?? undefined;
   }
 
   /** The look of a thing in this theme. */
@@ -340,6 +365,10 @@ export class AreaWorld {
     }
     if (key === null || type === 'npc' || this.session.isDefeated(id) || this.session.isCollected(id)) return;
 
+    if (object.type === 'boss') {
+      this.boss = new Boss(this.scene, this.place, object, areaSize(this.area).width);
+      return this.addEnemy(this.boss);
+    }
     if (type === 'vampling') return this.addEnemy(new Vampling(this.scene, this.place, x, y, id));
     if (type === 'vampire') return this.addEnemy(new Vampire(this.scene, this.place, object));
     if (type === 'vampireMother') {

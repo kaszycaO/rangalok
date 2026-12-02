@@ -318,6 +318,10 @@ function objectExtras(editor: Editor, object: LevelObject): HTMLElement[] {
     const books = Object.entries(story.books ?? {}).map(([id, { title }]): [string, string] => [id, title]);
     parts.push(pick('Książka', object.bookId, books, (bookId) => change({ bookId })));
   }
+  if (object.type === 'boss') {
+    const checkpoints = editor.level.main.objects.filter(({ type }) => type === 'checkpoint').map(({ id }): [string, string] => [id, id]);
+    parts.push(pick('Checkpoint między fazami', object.checkpointId, [['', 'Wybierz'], ...checkpoints], (checkpointId) => change({ checkpointId })));
+  }
   if (object.type === 'decor') parts.push(pick('Wygląd', object.decorId, decors(), (decorId) => change({ decorId })));
   if (CONDITIONAL.includes(object.type)) {
     const { after = '', until = '', liked = '' } = object as StoryConditions;

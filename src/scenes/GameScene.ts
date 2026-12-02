@@ -1,27 +1,31 @@
 import Phaser from 'phaser';
-import { BITE, BREATH, CAMERA, HEROINE, MAX_FRAME_TIME, MAX_PHYSICS_STEP, STOMP, STORY, TILE } from '../config/gameplay';
+import { BITE, BOSS, BREATH, CAMERA, HEROINE, MAX_FRAME_TIME, MAX_PHYSICS_STEP, STOMP, STORY, TILE } from '../config/gameplay';
 import type { SoundKey } from '../config/sounds';
 import { animationKey, backgroundKey, type AssetManifest } from '../core/assets';
 import { isStomp, overlaps, type Box } from '../core/box';
 import { BreathController } from '../core/breath';
 import { FollowAxis } from '../core/follow';
-import type { InputState } from '../core/input';
+import { InputState } from '../core/input';
 import type { Session, DeathResult } from '../core/session';
+import { Boss, BOSS_PHASES } from '../entities/Boss';
 import type { Enemy } from '../entities/Enemy';
 import { Heroine } from '../entities/Heroine';
 import { areaSize, isSolid } from '../level/terrain';
 import type { Area, Level, LevelObject, Point, PortalObject } from '../level/types';
-import { coloredCharacters } from '../story/relations';
+import { coloredCharacters, friendsOf } from '../story/relations';
 import { isRecipeItem } from '../story/recipes';
-import { HEROINE_ID, type RecipeItem, type StageStep, type Story } from '../story/types';
+import { HEROINE_ID, type BossPhase, type RecipeItem, type StageStep, type Story } from '../story/types';
 import type { SpeechBubble } from '../ui/bubble';
 import type { Hud } from '../ui/hud';
 import type { TouchControls } from '../ui/touchControls';
 import { AreaWorld } from '../world/AreaWorld';
+import { BossFight } from '../world/BossFight';
+import { DANCE_BEAT, Holi } from '../world/holi';
 import { Cameras } from '../world/cameras';
 import { WorldColorFilter } from '../world/colorFilter';
 import { Background } from '../world/Background';
-import { crumbs, pigmentBurst, SOUND_EVENT, snapFangs } from '../world/effects';
+import { npcSprite } from '../level/objects';
+import { crumbs, pigmentBurst, redRain, SOUND_EVENT, snapFangs } from '../world/effects';
 
 const FADE_TIME = 250;
 const FINISH_TIME = 900;
@@ -32,7 +36,14 @@ const LEAVE_TIME = 900;
 const LEAVE_DISTANCE = 120;
 const VANISH_TIME = 600;
 /** She stands and watches. */
-const STANDING: readonly StageStep['stage'][] = ['draw', 'bloom', 'flash', 'retreat', 'leave', 'vanish', 'ambush'];
+const STANDING: readonly StageStep['stage'][] = ['draw', 'bloom', 'flash', 'retreat', 'leave', 'vanish', 'ambush', 'appear', 'flee', 'burst', 'regain', 'holi', 'dance', 'glimpse'];
+/** Nothing is pressed. */
+const NO_INPUT = new InputState();
+const RED_STEP = 4;
+/** How often a boss says something when attacking. */
+const BOSS_TALK = 0.5;
+const HOLI_TIME = 2200;
+const DANCE_BEATS = 8;
 const RETREAT_DISTANCE = 22;
 const DRAW_TIME = 450;
 const AMBUSH_TIME = 1000;
@@ -51,6 +62,9 @@ export interface GameEvents {
   onDeath(): void;
   onGameOver(): void;
   onFinish(): void;
+  /** The heroine has regained colours. */
+  onColor(step: number): void;
+  onMusic(key: string): void;
 }
 
 export interface Sounds {
@@ -87,6 +101,9 @@ export class GameScene extends Phaser.Scene {
   /** A breath between arriving and the first scene. */
   private settleLeft = 0;
   private breath!: BreathController;
+  private fight: BossFight | null = null;
+  private stunLeft = 0;
+  private holi: Holi | null = null;
   private cloud!: Phaser.GameObjects.Sprite;
   private background: Background | null = null;
   private view!: Cameras;
@@ -131,6 +148,8 @@ export class GameScene extends Phaser.Scene {
     this.taunter = null;
     this.tauntLeft = 0;
     this.ambushers = [];
+    this.fight = null;
+    this.holi = null;
   }
 
   create(): void {
@@ -152,6 +171,7 @@ export class GameScene extends Phaser.Scene {
     this.scale.on(Phaser.Scale.Events.RESIZE, this.fitCamera, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.bubble.clear();
+      this.hud.showBoss(null);
       this.events.off(SOUND_EVENT, this.playSound, this);
       this.scale.off(Phaser.Scale.Events.RESIZE, this.fitCamera, this);
     });
@@ -164,10 +184,12 @@ export class GameScene extends Phaser.Scene {
     }
     const delta = Math.min(rawDelta, MAX_FRAME_TIME);
     this.session.update(delta);
+    this.stunLeft = Math.max(0, this.stunLeft - delta);
+    if (this.stunLeft > 0) this.controls.discardPresses();
     this.updateBreath(delta);
 
     const previousBottom = this.heroine.body.bottom;
-    this.heroine.step(this.controls, delta, {
+    this.heroine.step(this.stunLeft > 0 ? NO_INPUT : this.controls, delta, {
       breathing: this.breath.active,
       stakes: this.enemyBelow(),
       invulnerable: this.session.invulnerable,
@@ -178,6 +200,7 @@ export class GameScene extends Phaser.Scene {
       heroineX: this.heroine.x,
       view: { left: worldView.left, right: worldView.right, top: worldView.top, bottom: worldView.bottom },
     });
+    this.fight?.step(delta, this.heroine.feet);
     this.stepPhysics(time, delta);
     this.world.removeFallen();
     this.followHeroine(delta);
@@ -192,6 +215,7 @@ export class GameScene extends Phaser.Scene {
     if (!this.inTransition) this.updateInteraction();
     this.settleLeft = Math.max(0, this.settleLeft - delta);
     if (!this.inTransition && !this.sys.isPaused()) this.updateStory(this.settleLeft === 0);
+    if (!this.inTransition && !this.sys.isPaused() && this.settleLeft === 0) this.updateFight();
     this.updateBubble(delta);
 
     this.hud.update(this.session);
@@ -214,6 +238,8 @@ export class GameScene extends Phaser.Scene {
       lives: this.session.lives,
       brushes: this.session.brushes,
       hasGarlic: this.session.hasGarlic,
+      stunned: this.stunLeft > 0,
+      boss: this.world.boss && { id: this.world.boss.bossId, hitsLeft: this.world.boss.hitsLeft, fighting: this.world.boss.fighting, move: this.world.boss.move },
       enemies: this.world.enemies.map(({ enemyType, harmful, x: enemyX, y: enemyY }) => ({
         type: enemyType,
         harmful,
@@ -260,6 +286,9 @@ export class GameScene extends Phaser.Scene {
     const key = backgroundKey(this.manifest, this.level.theme, area !== this.level.main);
     this.background?.destroy();
     this.background = new Background(this, this.view, key, this.manifest.backgrounds[key]!);
+    this.stunLeft = 0;
+    this.heroine.clearTint();
+    this.prepareFight();
     this.fitCamera();
     this.followX.snap(x);
     this.followY.snap(y);
@@ -279,9 +308,12 @@ export class GameScene extends Phaser.Scene {
 
   private followHeroine(delta: number): void {
     const camera = this.view;
-    const { x, y } = this.heroine.feet;
+    const { x: heroineX, y } = this.heroine.feet;
+    const { boss } = this.world;
+    // Both must be seen.
+    const x = boss?.fighting ? Phaser.Math.Linear(heroineX, boss.x, BOSS.look) : heroineX;
     camera.setScroll(
-      this.followX.update(x, this.heroine.facing * CAMERA.lookAhead, delta) - Math.floor(camera.width / 2),
+      this.followX.update(x, boss?.fighting ? 0 : this.heroine.facing * CAMERA.lookAhead, delta) - Math.floor(camera.width / 2),
       this.followY.update(y, 0, delta) - Math.floor(camera.height / 2),
     );
     this.drawBackground();
@@ -317,7 +349,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private async playStage({ stage, actor, portal }: StageStep, skipped: boolean): Promise<void> {
+  private async playStage({ stage, actor, portal, grand = false }: StageStep, skipped: boolean): Promise<void> {
     const npc = actor === undefined ? undefined : this.world.actor(actor);
     if (STANDING.includes(stage)) this.heroine.showIdle();
     const { front } = this.view;
@@ -394,7 +426,7 @@ export class GameScene extends Phaser.Scene {
           await wait(DRAW_TIME);
         }
         if (npc) {
-          npc.regainColor();
+          npc.regainColor?.();
           if (!skipped) pigmentBurst(this, npc.sprite.x, npc.sprite.y - 14);
           this.world.addStain(npc.sprite.x, npc.sprite.y - 14);
         }
@@ -440,6 +472,88 @@ export class GameScene extends Phaser.Scene {
         front.fadeOut(skipped ? 1 : WHITE_TIME, 255, 255, 255);
         await wait(WHITE_TIME + 100);
         return;
+      case 'appear': {
+        const { boss } = this.world;
+        if (!boss || actor === undefined) return;
+        const hidden = !boss.visible || boss.alpha === 0;
+        // Hidden ones come out of the shadows, others change on the spot.
+        boss.dress(actor);
+        if (hidden) boss.appear(boss.object.x);
+        boss.setAlpha(hidden ? 0 : 1);
+        if (!hidden && !skipped) {
+          this.playSound('bat');
+          front.flash(300, 194, 23, 63);
+        }
+        await move({ alpha: 1 }, VANISH_TIME);
+        return;
+      }
+      case 'flee':
+        if (!skipped) this.playSound('bat');
+        npc?.sprite.setFlipX(false);
+        await move({ x: `+=${LEAVE_DISTANCE}`, alpha: { value: 0, ease: 'Quad.easeIn' } }, LEAVE_TIME);
+        npc?.sprite.setVisible(false);
+        return;
+      case 'burst': {
+        const { boss } = this.world;
+        if (!boss) return;
+        const { x, y } = boss;
+        boss.setVisible(false);
+        for (let i = 0; i < 8; i++) this.world.addStain(x + (Math.random() * 2 - 1) * 150, y - Math.random() * 100);
+        if (skipped) return;
+        this.playSound('stomp');
+        this.view.shake(this, 300, 4);
+        for (let i = 0; i < 7; i++) {
+          pigmentBurst(this, x + (Math.random() * 2 - 1) * 24, y - 8 - Math.random() * 34);
+          await wait(90);
+        }
+        await wait(300);
+        return;
+      }
+      case 'regain': {
+        const { x, y } = this.heroine.feet;
+        if (!skipped) {
+          this.playSound('bloom');
+          redRain(this, x, y - HEROINE.body.height / 2);
+          await wait(1100);
+          front.flash(400, 226, 36, 62);
+        }
+        this.app.onColor(RED_STEP);
+        await wait(700);
+        return;
+      }
+      case 'holi':
+        this.app.onMusic('holi');
+        this.startHoli(grand);
+        if (skipped) return;
+        this.playSound('bloom');
+        this.holi?.rain(this.view.back.worldView, HOLI_TIME, grand ? 60 : 25);
+        await wait(HOLI_TIME);
+        return;
+      case 'dance':
+        if (skipped) return;
+        this.startHoli(grand);
+        this.heroine.showIdle();
+        this.holi?.rain(this.view.back.worldView, DANCE_BEAT * DANCE_BEATS, grand ? 60 : 25);
+        this.holi?.dance(this.heroine, DANCE_BEATS);
+        await wait(DANCE_BEAT * (DANCE_BEATS + 1));
+        return;
+      case 'glimpse': {
+        if (skipped || actor === undefined) return;
+        const { left } = this.view.back.worldView;
+        const figure = this.add.sprite(left + 24, this.heroine.feet.y, npcSprite(actor)).setOrigin(0.5, 1).setAlpha(0);
+        const fade = (alpha: number): void => void this.tweens.add({ targets: figure, alpha, duration: VANISH_TIME });
+        fade(1);
+        await wait(VANISH_TIME + 300);
+        // A nod.
+        for (const dy of [2, -2]) {
+          figure.y += dy;
+          await wait(250);
+        }
+        fade(0);
+        await wait(VANISH_TIME);
+        figure.destroy();
+        return;
+      }
       case 'wait':
         await wait(800);
     }
@@ -541,9 +655,10 @@ export class GameScene extends Phaser.Scene {
       bottom: mouthY + BREATH.height / 2,
     };
     for (const enemy of this.world.enemies.filter(({ hitbox }) => overlaps(hitbox, area))) {
-      this.world.defeat(enemy);
+      this.strike(enemy, true);
       this.pendingTutorials.push('pigment');
     }
+    this.fight?.blow(area);
   }
 
   /** Walls stop the breath. */
@@ -569,15 +684,15 @@ export class GameScene extends Phaser.Scene {
       this.die(this.session.die(), 0);
       return;
     }
-    const stomped = this.world.enemies.filter(({ hitbox }) => isStomp(previousBottom, box, hitbox));
+    const stomped = this.world.enemies.filter((enemy) => enemy.solid && isStomp(previousBottom, box, enemy.hitbox));
     if (stomped.length > 0) {
-      for (const enemy of stomped) this.world.defeat(enemy);
+      for (const enemy of stomped) this.strike(enemy, false);
       this.pendingTutorials.push('stomp', 'pigment');
       this.heroine.bounce(this.controls.isHeld('jump') ? STOMP.highBounceSpeed : STOMP.bounceSpeed);
       return;
     }
     const attacker = this.world.enemies.find((enemy) => enemy.harmful && overlaps(enemy.hitbox, box));
-    if (!attacker && !this.world.touchesPuddle(box)) return;
+    if (!attacker && !this.world.touchesPuddle(box) && !this.fight?.touches(box)) return;
     const result = this.session.hit();
     if (result === 'ignored') return;
     if (result === 'garlicLost') {
@@ -611,18 +726,142 @@ export class GameScene extends Phaser.Scene {
     const { box } = this.heroine;
     const checkpoint = this.world.checkpointAt(box);
     // Only forward: walking back must not undo progress.
-    if (checkpoint && checkpoint.x > (this.checkpoint?.x ?? -1)) {
+    // The one between the phases of a boss is reached by winning.
+    if (checkpoint && checkpoint.id !== this.world.boss?.object.checkpointId && checkpoint.x > (this.checkpoint?.x ?? -1)) {
       this.session.data.checkpointId = checkpoint.id;
       this.world.showCheckpoint(checkpoint.id);
       this.playSound('checkpoint');
       this.app.onCheckpoint();
     }
-    if (!this.world.touchesFinish(box)) return;
+    if (this.world.touchesFinish(box)) this.finish();
+  }
+
+  private finish(): void {
     this.stopPlay();
     this.playSound('finish');
     this.heroine.showIdle();
     this.view.front.flash(FINISH_TIME / 2, 255, 241, 214);
     this.time.delayedCall(FINISH_TIME, () => this.app.onFinish());
+  }
+
+  // ---- Boss ----
+
+  private prepareFight(): void {
+    const { boss } = this.world;
+    this.hud.showBoss(null);
+    this.fight = null;
+    if (!boss) return;
+    this.fight = new BossFight(this, this.world, boss, {
+      onFlash: () => this.seeFlash(boss),
+      onAttack: () => this.hearBoss(boss, this.phaseOf(boss)?.lines ?? [], BOSS_TALK),
+    });
+    boss.startPhase(this.session.data.checkpointId === boss.object.checkpointId ? 1 : 0, this.patienceOf(1));
+  }
+
+  private phaseOf(boss: Boss): BossPhase | undefined {
+    return this.story.boss?.phases[boss.phase];
+  }
+
+  /** Wołodia warns for longer someone he likes. */
+  private patienceOf(phase: number): number {
+    return phase === 1 && this.session.allows({ liked: 'wolodia' }) ? BOSS.patience : 1;
+  }
+
+  private strike(enemy: Enemy, byBreath: boolean): void {
+    if (!(enemy instanceof Boss)) {
+      this.world.defeat(enemy);
+      return;
+    }
+    if (!enemy.strike()) return;
+    this.view.shake(this, 150, 2);
+    this.showBossBar(enemy);
+    if (byBreath) this.hearBoss(enemy, [this.phaseOf(enemy)?.breath ?? ''], 1);
+    if (enemy.beaten) this.fight?.clear();
+  }
+
+  private showBossBar(boss: Boss): void {
+    const { character = '' } = this.phaseOf(boss) ?? {};
+    this.hud.showBoss({ name: this.story.characters[character]?.name ?? '', left: boss.hitsLeft, all: BOSS.hits });
+  }
+
+  private hearBoss(boss: Boss, lines: readonly string[], chance: number): void {
+    const line = lines[Math.floor(Math.random() * lines.length)];
+    if (!line || (chance < 1 && this.bubble.visible) || Math.random() >= chance) return;
+    this.taunter = null;
+    // Above the crown.
+    this.bubbleAt = { get x() { return boss.x; }, get y() { return boss.y - BOSS.taller; } };
+    this.bubble.say(line);
+  }
+
+  /** Looking at the flash dazes; turning away does not. */
+  private seeFlash(boss: Boss): void {
+    this.playSound('shutter');
+    this.view.front.flash(250, 255, 255, 255);
+    const looks = this.heroine.facing === (boss.x < this.heroine.feet.x ? -1 : 1);
+    if (!looks || this.session.invulnerable) return;
+    this.stunLeft = BOSS.stunTime;
+    this.heroine.setTint(0xffe08a);
+  }
+
+  private updateFight(): void {
+    const { boss } = this.world;
+    if (!boss || !this.fight) return;
+    if (this.stunLeft === 0) this.heroine.clearTint();
+    const { x } = this.heroine.feet;
+    if (boss.beaten) {
+      if (this.heroine.body.blocked.down) this.endPhase(boss);
+      return;
+    }
+    if (boss.fighting || x < boss.arena.left + BOSS.entry || this.world.sceneWaitsAt(x)) return;
+    boss.fighting = true;
+    const { left, right } = boss.arena;
+    // No way back until it is over.
+    this.physics.world.setBounds(left, 0, right - left, areaSize(this.world.area).height, true, true, false, false);
+    this.showBossBar(boss);
+    this.playSound('slam');
+  }
+
+  /** Scenes first, one at a time, then the next phase or the end. */
+  private endPhase(boss: Boss): void {
+    this.hud.showBoss(null);
+    this.bubble.clear();
+    const last = boss.phase === BOSS_PHASES.length - 1;
+    const scenes = [...(this.phaseOf(boss)?.scenes ?? [])];
+    const finale = last ? this.story.boss?.finale : undefined;
+    const grand = finale !== undefined && friendsOf(this.story, (liked) => this.session.allows({ liked })) >= finale.friends;
+    if (finale) scenes.push(grand ? finale.grand : finale.modest);
+    const next = scenes.find((id) => this.story.scenes[id] && !this.session.hasSeen(id));
+    if (next !== undefined) {
+      this.app.onScenes([next]);
+      return;
+    }
+    if (!last) {
+      this.session.data.checkpointId = boss.object.checkpointId;
+      this.world.showCheckpoint(boss.object.checkpointId);
+      this.playSound('checkpoint');
+      this.app.onCheckpoint();
+      boss.startPhase(boss.phase + 1, this.patienceOf(boss.phase + 1));
+      return;
+    }
+    if (this.holi) {
+      this.finish();
+      return;
+    }
+    // Everything has been seen before: only the dance is repeated.
+    this.stopPlay();
+    this.controls.discardPresses();
+    void (async () => {
+      await this.perform({ stage: 'burst' }, !boss.visible);
+      await this.perform({ stage: 'holi', grand }, false);
+      await this.perform({ stage: 'dance', grand }, false);
+      this.finish();
+    })();
+  }
+
+  private startHoli(grand: boolean): void {
+    if (this.holi) return;
+    const { x, y } = this.heroine.feet;
+    this.holi = new Holi(this, x, y, grand, areaSize(this.world.area).width);
   }
 
   private showBite(attacker: Enemy): void {

@@ -70,6 +70,7 @@ export class Screens {
     setTimeout(() => {
       if (this.spec !== spec) return;
       spec.buttons.forEach(({ disabled }, index) => (buttons[index]!.disabled = Boolean(disabled)));
+      spec.footer?.forEach(({ disabled }, index) => (footer[index]!.disabled = Boolean(disabled)));
       this.focusFirst();
     }, GUARD_TIME);
   }

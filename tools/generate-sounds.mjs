@@ -284,3 +284,59 @@ function melody(track, beat, start, notes, options) {
   });
   track.save('music-ogrody', 0.7, 1);
 }
+
+// The throne room: a fast, insistent chase with a drone and drums.
+{
+  const beat = 60 / 138;
+  const bars = 16;
+  const track = new Track(bars * 4 * beat);
+  const one = [0, 0, 1, 0, 4, 1, 0, null, 0, 0, 1, 4, 5, 4, 1, 0];
+  const two = [7, 7, 8, 7, 5, 4, 5, null, 4, 5, 4, 1, 0, null, 1, null];
+  const three = [12, null, 11, 8, 7, null, 8, 7, 5, 4, 5, 7, 8, 7, 5, 4];
+  const four = [1, 4, 5, 4, 1, 0, 1, 4, 5, 7, 8, 11, 12, null, null, null];
+  [one, two, one, four, three, two, three, four].forEach((phrase, index) => {
+    const start = index * 8 * beat;
+    melody(track, beat, start, phrase, { wave: 'thin', volume: 0.12, decay: 2 });
+    melody(track, beat, start, phrase.map((note) => (note === null ? null : note - 12)), { wave: 'saw', volume: 0.1, decay: 1.5 });
+  });
+  for (let bar = 0; bar < bars; bar++) {
+    const at = bar * 4 * beat;
+    const root = [0, 0, 1, 0, 5, 4, 1, 0][bar % 8];
+    track.tone({ at, length: 4.2 * beat, from: hz(root - 24), wave: 'saw', volume: 0.1, attack: 0.1, decay: 0.4 });
+    for (let step = 0; step < 8; step++) {
+      const t = at + (step * beat) / 2;
+      track.tone({ at: t, length: 0.2, from: hz(root - 12), wave: 'triangle', volume: step % 2 ? 0.1 : 0.2, decay: 3 });
+      if (step % 4 === 0 || step === 3) track.tone({ at: t, length: 0.2, from: 110, to: 48, wave: 'sine', volume: 0.5, decay: 2 });
+      if (step % 4 === 2) track.hiss({ at: t, length: 0.12, smooth: 0.5, volume: 0.4, decay: 2 });
+      track.hiss({ at: t, length: 0.04, smooth: 0.2, volume: 0.14, decay: 2 });
+    }
+  }
+  track.save('music-tron', 0.7, 1);
+}
+
+// Holi: a joyful dance with claps.
+{
+  const beat = 60 / 128;
+  const bars = 16;
+  const track = new Track(bars * 4 * beat);
+  const one = [0, 4, 7, 4, 9, 7, 4, null, 5, 7, 9, 7, 4, 2, 0, null];
+  const two = [12, null, 9, 7, 9, 12, 9, 7, 5, 4, 5, 7, 4, null, 2, null];
+  const three = [4, 4, 7, 7, 9, 9, 12, null, 14, 12, 9, 7, 9, null, 7, null];
+  const four = [12, 14, 16, 14, 12, 9, 7, 9, 7, 5, 4, 2, 0, null, 0, null];
+  [one, two, one, four, three, two, three, four].forEach((phrase, index) => {
+    const start = index * 8 * beat;
+    melody(track, beat, start, phrase, { wave: 'triangle', volume: 0.3, decay: 1.8 });
+    melody(track, beat, start, phrase.map((note) => (note === null ? null : note + 12)), { wave: 'thin', volume: 0.09, decay: 2.5 });
+  });
+  [0, 0, 5, 0, 9, 5, 7, 7, 0, 9, 5, 7, 0, 9, 7, 0].forEach((root, bar) => {
+    const at = bar * 4 * beat;
+    for (const offset of [-24, -12, -8, -5]) track.tone({ at, length: 4.1 * beat, from: hz(root + offset), wave: 'saw', volume: offset === -24 ? 0.09 : 0.035, attack: 0.1, decay: 0.5 });
+    for (let step = 0; step < 8; step++) {
+      const t = at + (step * beat) / 2;
+      if ([0, 3, 4, 6].includes(step)) track.tone({ at: t, length: 0.22, from: step % 4 ? 170 : 110, to: step % 4 ? 90 : 52, wave: 'sine', volume: 0.5, decay: 2 });
+      if (step % 4 === 2) track.hiss({ at: t, length: 0.1, smooth: 0.45, volume: 0.45, decay: 2 });
+      if (step % 2) track.hiss({ at: t, length: 0.05, smooth: 0.15, volume: 0.2, decay: 2 });
+    }
+  });
+  track.save('music-holi', 0.7, 1);
+}

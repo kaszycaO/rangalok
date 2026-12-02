@@ -306,6 +306,7 @@ for (let index = 0; index < PORTAL_FRAMES; index++) {
 portalSheet.save('assets/sprites/portal.png');
 
 terrainSheet('ghaty', { base: '#c9a37e', joint: '#a07a5c', light: '#dfc09c', dark: '#b08a68', edge: OUTLINE, top: '#e6cfae', topLight: '#f6e6cc', topDark: '#b08f6e', drop: ['#ff9e12', '#e6cfae', '#ff9e12', '#e2246f'] });
+terrainSheet('tron', { base: '#4a2a4e', joint: '#351c3a', light: '#5f3a62', dark: '#3d2042', edge: OUTLINE, top: '#a8243f', topLight: '#d0455a', topDark: '#7a1730', drop: ['#ffc933', '#c08a2a', '#c08a2a', '#ffc933'] });
 terrainSheet('ogrody', { base: '#7d8a8c', joint: '#626f74', light: '#98a5a5', dark: '#6b787c', edge: OUTLINE, top: '#4f7a5c', topLight: '#6f9a74', topDark: '#3a5d48', drop: ['#3a5d48', '#4f7a5c', '#4f7a5c', '#3a5d48'] });
 terrainSheet('rangmahal', { base: '#5a3a5c', joint: '#43294a', light: '#6e4a70', dark: '#4a3050', edge: OUTLINE, top: '#a8703c', topLight: '#d09a5c', topDark: '#7a4c26', drop: ['#ffc233', '#8a5a30', '#8a5a30', '#8a5a30'] });
 function save(name, width, height, draw) {
@@ -477,6 +478,10 @@ const CHARACTERS = {
   'resident-2': { figureOnly: true, skin: '#9c9798', dark: '#7d7879', hair: '#4a4648', top: '#b5b0b2', trim: '#8e898c', eye: '#3a3638', brow: '#4a4648', hairStyle: 'short', moustache: '#4a4648', mouth: '#6b6567' },
   'resident-3': { figureOnly: true, skin: '#b5b0b1', dark: '#948f90', hair: '#39363a', top: '#6f6b70', trim: '#9c9798', scarf: '#c9c4c6', eye: '#3a3638', brow: '#39363a', hairStyle: 'long', mouth: '#6b6567' },
   director: { skin: '#b3adad', dark: '#8f8989', hair: '#6b6567', top: '#57525a', trim: '#8f8989', eye: '#2a2628', brow: '#57525a', hairStyle: 'short', moustache: '#57525a', hat: 'cap', old: true, mouth: '#6b6567', scarf: '#a39e9e' },
+  'director-color': { skin: '#c48a62', dark: '#a06c48', hair: '#3a2a26', top: '#1f7a8c', trim: '#ffc233', eye: '#2a1420', brow: '#3a2a26', hairStyle: 'short', moustache: '#3a2a26', hat: 'cap', old: true, mouth: '#a8323c', scarf: '#e2246f' },
+  'resident-1-color': { figureOnly: true, skin: '#a8714a', dark: '#85532f', hair: '#e6e0e0', top: '#19a39a', trim: '#ffc233', sash: '#e2246f', eye: '#2a1420', brow: '#cfc6c6', hairStyle: 'bun', mouth: '#7a2d2d' },
+  'resident-2-color': { figureOnly: true, skin: '#9c6238', dark: '#7a4a28', hair: '#1d1216', top: '#ffb31a', trim: '#e2246f', eye: '#2a1420', brow: '#1d1216', hairStyle: 'short', moustache: '#1d1216', mouth: '#8a3030' },
+  'resident-3-color': { figureOnly: true, skin: '#c08a5e', dark: '#9c6a42', hair: '#2a1420', top: '#7a3bb8', trim: '#ffe08a', scarf: '#19a39a', eye: '#2a1420', brow: '#2a1420', hairStyle: 'long', mouth: '#a8323c' },
   wolodia: { skin: '#e6d3cf', dark: '#c4aba8', hair: '#c9a45a', top: '#39446b', trim: '#8fa0d0', eye: '#4d79b8', brow: '#9a7a3c', hairStyle: 'slick', camera: true, scarf: '#d9dbe6', mouth: '#a84a55' },
   vladimir: { skin: '#cfc3d9', dark: '#a597b5', hair: '#c9a45a', top: '#1d1730', trim: '#c2173f', eye: '#e0122f', brow: '#5d4522', hairStyle: 'slick', collar: '#c2173f', fangs: true, mouth: '#7a1030' },
   izabela: { skin: '#e3cfd6', dark: '#c0a5b0', hair: '#1d0e1a', top: '#5d1040', trim: '#ffc933', eye: '#d3122f', brow: '#1d0e1a', hairStyle: 'bun', crown: true, fangs: true, collar: '#8c1d3a', earring: true, mouth: '#b3122f' },
@@ -655,6 +660,66 @@ for (const [id, character] of Object.entries(CHARACTERS)) {
   sheet.paste(figure(character, 1), 32, 0);
   if (id !== 'lomdi' && id !== 'vladimir' && !character.portraitOnly) sheet.save(`assets/sprites/npc-${id}.png`);
 }
+
+// ---- The bosses, in frames of 48x48. ----
+
+{
+  const at = (character, dx, dy, bob = 0) => {
+    const b = new Bitmap(48, 48);
+    b.paste(figure(character, bob), 8 + dx, dy);
+    return b;
+  };
+  const save = (name, frames) => {
+    const sheet = new Bitmap(48 * frames.length, 48);
+    frames.forEach((frame, index) => sheet.paste(frame, index * 48, 0));
+    sheet.save(`assets/sprites/${name}.png`);
+  };
+  const gown = '#5d1040';
+  const izabela = (bob, extra = []) => {
+    const b = new Bitmap(48, 48);
+    // She floats on a pile of applications.
+    rects(b, [['#b5adc0', 9, 40, 30, 8], ['#fff8e6', 7, 42, 34, 2, 11, 39, 26, 2, 8, 46, 32, 2], [gown, 13, 27 + bob, 22, 13], ['#ffc933', 13, 37 + bob, 22, 2], ['#8c1d3a', 16, 27 + bob, 3, 10, 29, 27 + bob, 3, 10], ...extra]);
+    const body = b.shade().outline(OUTLINE);
+    body.paste(figure(CHARACTERS.izabela, 0), 8, 6 + bob);
+    return body;
+  };
+  const arm = (x, y, w, h) => ['#e3cfd6', x, y, w, h];
+  save('boss-izabela', [
+    izabela(0),
+    izabela(1),
+    izabela(0, [arm(33, 8, 4, 20), ['#e0a83a', 31, 2, 12, 9], ['#fff8e6', 33, 4, 8, 2]]),
+    izabela(1, [arm(33, 16, 10, 4), ['#e0a83a', 40, 13, 7, 8]]),
+    izabela(0, [arm(2, 10, 4, 14), arm(42, 10, 4, 14), arm(4, 22, 10, 4), arm(34, 22, 10, 4), ['#c2173f', 2, 7, 4, 3, 42, 7, 4, 3]]),
+    izabela(3, [['#ff8fd0', 13, 29, 22, 8]]),
+  ]);
+  const cape = [['#2a1420', 11, 28, 26, 18], ['#8c1d3a', 13, 30, 2, 16, 33, 30, 2, 16]];
+  const vladimir = (bob, { extra = [], dx = 0, low = 0 } = {}) => {
+    const b = new Bitmap(48, 48);
+    rects(b, [...shift(cape, low), ...extra]);
+    const body = b.shade().outline(OUTLINE);
+    body.paste(figure(CHARACTERS.vladimir, bob), 8 + dx, 16 + low);
+    body.rect('#ff1a2e', 23 + dx, 25 + bob + low, 1, 2);
+    body.rect('#ff1a2e', 27 + dx, 25 + bob + low, 1, 2);
+    return body;
+  };
+  const bigBat = (wing) => {
+    const b = new Bitmap(48, 48);
+    rects(b, [['#3a0f35', 0, wing, 14, 6, 34, wing, 14, 6, 10, 28, 10, 8, 28, 28, 10, 8, 17, 21, 4, 6, 27, 21, 4, 6], ['#8c1d3a', 17, 25, 14, 14], ['#ff1a2e', 20, 28, 3, 3, 26, 28, 3, 3], ['#ffffff', 20, 35, 1, 3, 27, 35, 1, 3]]);
+    return b.shade().outline(OUTLINE);
+  };
+  save('boss-vladimir', [
+    vladimir(0),
+    vladimir(1),
+    vladimir(0, { dx: 3, extra: [['#2a1420', 2, 30, 12, 10]] }),
+    vladimir(1, { dx: 3, extra: [['#2a1420', 4, 32, 10, 10]] }),
+    vladimir(1, { low: 4, extra: [['#c2173f', 6, 34, 4, 8, 38, 34, 4, 8]] }),
+    (() => { const b = vladimir(0); rects(b, [['#1b1b22', 26, 22, 12, 8], ['#a9c9e6', 32, 24, 4, 4], ['#fff1a8', 26, 18, 5, 4]]); return b; })(),
+    bigBat(20),
+    bigBat(27),
+    vladimir(2, { low: 2, extra: [['#ff8fd0', 10, 30, 28, 14]] }),
+  ]);
+}
+save('folder', 16, 16, (bitmap) => rects(bitmap, [['#e0a83a', 2, 4, 12, 9, 2, 3, 6, 2], ['#fff8e6', 4, 6, 8, 2], ['#c2173f', 10, 9, 3, 3]]));
 const markFrame = (dy) => [['#ffb31a', 6, 2 + dy, 4, 7, 6, 11 + dy, 4, 3], ['#fff1d6', 6, 2 + dy, 1, 6]];
 saveSheet('mark', 16, 16, [markFrame(0), markFrame(1)]);
 
@@ -1054,6 +1119,39 @@ for (const x of [8, 136]) {
 }
 archive.save('assets/backgrounds/ogrody-room.png');
 
+// ---- The throne room: half a palace, half a dean's office. ----
+
+const hall = new Bitmap(256, 270);
+hall.rect('#2b1a38', 0, 0, 256, 270);
+for (const x of [0, 128]) {
+  hall.rect('#3a2448', x + 4, 0, 22, 270);
+  hall.rect('#4a3058', x + 8, 0, 4, 270);
+  hall.rect('#6b4a2a', x, 60, 30, 5);
+  arch(hall, '#4a3568', x + 78, 96, 64, 206);
+  arch(hall, '#6a4f8a', x + 78, 104, 50, 206);
+  for (let y = 120; y < 206; y += 18) hall.rect('#4a3568', x + 53, y, 50, 2);
+  hall.rect('#4a3568', x + 77, 108, 2, 98);
+  hall.rect('#7a1730', x + 44, 40, 12, 120);
+  hall.rect('#7a1730', x + 100, 40, 12, 120);
+  hall.rect('#c08a2a', x + 44, 158, 12, 3);
+  hall.rect('#c08a2a', x + 100, 158, 12, 3);
+}
+hall.save('assets/backgrounds/tron-hall.png');
+
+const cabinets = new Bitmap(256, 90);
+for (const x of [0, 64, 128, 192]) {
+  const height = 40 + ((x * 7) % 26);
+  cabinets.rect('#3d2c46', x + 4, 90 - height, 52, height);
+  for (let y = 90 - height + 5; y < 84; y += 14) {
+    cabinets.rect('#4f3a58', x + 8, y, 20, 11);
+    cabinets.rect('#4f3a58', x + 32, y, 20, 11);
+    cabinets.rect('#8a6a3a', x + 16, y + 4, 4, 2);
+    cabinets.rect('#8a6a3a', x + 40, y + 4, 4, 2);
+  }
+  for (let i = 0; i < 5; i++) cabinets.rect(i % 2 ? '#8f86a0' : '#a69db5', x + 10 + (i % 3), 90 - height - 3 - i * 3, 26, 3);
+}
+raise(cabinets, 60, '#3d2c46').save('assets/backgrounds/tron-cabinets.png');
+
 // ---- Textures for painting terrain and backdrops: sixteen tiles each, like the terrain. ----
 
 function texture(id, draw) {
@@ -1266,6 +1364,9 @@ decor('urn', 16, 32, [['#a8a5b8', 4, 12, 8, 12, 2, 10, 12, 3, 6, 24, 4, 3, 3, 27
 decor('papers', 32, 24, [['#fff8e6', 3, 12, 12, 11, 17, 6, 12, 17, 5, 8, 11, 4], ['#b5adc0', 3, 15, 12, 1, 3, 19, 12, 1, 17, 9, 12, 1, 17, 13, 12, 1, 17, 17, 12, 1], ['#c2173f', 21, 4, 4, 3]]);
 decor('statue', 32, 64, [['#8a8794', 6, 50, 20, 13, 4, 47, 24, 4], ['#a8a5b8', 11, 20, 10, 28, 8, 24, 16, 10, 12, 9, 8, 10, 11, 6, 10, 4], ['#c9c6d4', 12, 9, 4, 4, 21, 14, 3, 12]]);
 decor('palace-gate', 64, 64, [['#6f6788', 2, 8, 14, 55, 48, 8, 14, 55, 0, 4, 64, 6, 14, 0, 36, 5], ['#2f3346', 16, 12, 32, 51], ['#d9a03a', 18, 14, 2, 49, 24, 14, 2, 49, 30, 12, 4, 51, 38, 14, 2, 49, 44, 14, 2, 49, 16, 30, 32, 2], ['#c2173f', 28, 5, 8, 8]]);
+decor('throne', 64, 64, [['#c08a2a', 14, 6, 36, 57], ['#ffc933', 12, 2, 6, 60, 46, 2, 6, 60, 18, 4, 28, 4], ['#8c1d3a', 20, 12, 24, 28, 16, 42, 32, 8], ['#c2173f', 22, 14, 20, 3, 18, 42, 28, 2], ['#e2246f', 30, 5, 4, 4], ['#6b4a1a', 14, 56, 8, 7, 42, 56, 8, 7]]);
+decor('paper-tower', 32, 64, [['#fff8e6', 5, 8, 20, 55], ['#b5adc0', 5, 12, 20, 1, 5, 18, 20, 1, 5, 24, 20, 1, 5, 30, 20, 1, 5, 36, 20, 1, 5, 42, 20, 1, 5, 48, 20, 1, 5, 54, 20, 1], ['#e6dccf', 7, 2, 20, 8, 3, 34, 4, 6], ['#c2173f', 19, 1, 5, 4]]);
+decor('banner', 32, 64, [['#c08a2a', 2, 2, 28, 4], ['#8c1d3a', 5, 6, 22, 44, 8, 50, 16, 5, 12, 55, 8, 4], ['#ffc933', 13, 18, 6, 14, 9, 22, 14, 6]]);
 decor('kiosk', 64, 64, [['#8d6a3a', 4, 20, 56, 43], ['#5a4426', 8, 46, 48, 3], ['#3a2d22', 10, 24, 44, 20], ['#ffb31a', 2, 8, 60, 12], ['#c2203c', 2, 8, 8, 12, 18, 8, 8, 12, 34, 8, 8, 12, 50, 8, 8, 12], ['#fff1d6', 14, 50, 36, 10], ['#d9922e', 16, 53, 32, 4], ['#fff8e6', 18, 53, 4, 2, 28, 53, 5, 2, 40, 53, 4, 2]]);
 decor('lamp', 16, 64, [['#4a474d', 7, 10, 2, 53, 4, 60, 8, 3], ['#59565e', 4, 2, 8, 9], ['#c9c6ca', 6, 4, 4, 5]]);
 decor('bench', 32, 16, [['#59565e', 3, 6, 3, 9, 26, 6, 3, 9], ['#6d6a71', 1, 6, 30, 3, 1, 1, 30, 2]]);

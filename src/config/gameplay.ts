@@ -80,6 +80,36 @@ export const VAMPIRE = {
   bat: { width: 24, height: 12 },
 } as const;
 
+export const BOSS = {
+  /** Hits to take in each phase. */
+  hits: 5,
+  /** How far the arena reaches from the boss's place. */
+  arena: { left: 20 * TILE, right: 5 * TILE },
+  /** The fight begins this far into the arena. */
+  entry: 10,
+  margin: 20,
+  /** Where she glides, as parts of the arena. */
+  spots: [0.8, 0.5, 0.2],
+  glideArc: 14,
+  folders: 3,
+  folderTime: 0.95,
+  folderGravity: 520,
+  helpers: 2,
+  helperDistance: 40,
+  dashSpeed: 210,
+  flightArc: 56,
+  /** A camera flash dazes her when she looks at it. */
+  stunTime: 1100,
+  /** Garlic taken in the arena comes back. */
+  garlicReturn: 10_000,
+  /** How much longer the warnings are for someone he likes. */
+  patience: 1.5,
+  /** How much taller a boss is than the heroine. */
+  taller: 16,
+  /** Part of the way from the heroine to the boss the camera looks at. */
+  look: 0.4,
+} as const;
+
 export const VAMPIRE_MOTHER = {
   spawnEvery: [2000, 5000],
   maxVamplings: 3,

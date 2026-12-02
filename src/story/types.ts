@@ -11,7 +11,7 @@ export interface Narration {
   narration: string;
 }
 
-export const STAGE_ACTIONS = ['vanish', 'approach', 'leave', 'enter', 'slam', 'bite', 'eat', 'draw', 'bloom', 'flash', 'retreat', 'ambush', 'rescue', 'drain', 'white', 'wait'] as const;
+export const STAGE_ACTIONS = ['vanish', 'approach', 'leave', 'enter', 'slam', 'bite', 'eat', 'draw', 'bloom', 'flash', 'retreat', 'ambush', 'rescue', 'drain', 'white', 'wait', 'appear', 'flee', 'burst', 'regain', 'holi', 'dance', 'glimpse'] as const;
 
 /** Something that happens on the screen between lines. */
 export interface StageStep {
@@ -20,12 +20,16 @@ export interface StageStep {
    * retreat: the actor steps back; draw: the actor draws more of the rangoli; bloom: the rangoli and the actor regain
    * colours; flash: a photo is taken; ambush: vampires surround the heroine; rescue: garlic rains and drives them away;
    * enter: the heroine comes out of the portal `portal`; slam: a door; bite; eat: the actor hands her a zapiekanka; drain: all colours go out;
-   * white: everything turns white; wait.
+   * white: everything turns white; wait; appear: the boss comes out as the actor; flee: the boss runs away;
+   * burst: the boss bursts into pigment; regain: the red returns to the heroine; holi: friends come and powder rains;
+   * dance; glimpse: the actor is seen at the edge and gone.
    */
   stage: (typeof STAGE_ACTIONS)[number];
   /** Character id of an NPC in the same area. */
   actor?: string;
   portal?: string;
+  /** Holi with the whole city. */
+  grand?: boolean;
 }
 
 export interface ChoiceOption {
@@ -89,7 +93,25 @@ export interface Recipe {
   steps: string[];
 }
 
+/** One phase of the boss fight. */
+export interface BossPhase {
+  character: string;
+  /** Said when attacking. */
+  lines: string[];
+  /** Said when breathed at. */
+  breath: string;
+  /** Scenes after the phase. */
+  scenes: string[];
+}
+
+export interface BossStory {
+  phases: BossPhase[];
+  /** Last scene: the grand one when at least `friends` characters like the heroine. */
+  finale: { grand: string; modest: string; friends: number };
+}
+
 export interface Story {
+  boss?: BossStory;
   books?: Record<string, Book>;
   recipes?: Record<string, Recipe>;
   chapters?: StoryChapter[];

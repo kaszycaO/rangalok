@@ -75,6 +75,13 @@ export interface BookObject extends BaseObject {
   bookId: string;
 }
 
+/** Izabela and then Vladimir. The level has no finish: it ends when both are beaten. */
+export interface BossObject extends BaseObject {
+  type: 'boss';
+  /** Reached by winning the first phase; a fight resumed from it begins with the second. */
+  checkpointId: string;
+}
+
 /** Scenery behind the heroine. */
 export interface DecorObject extends BaseObject, StoryConditions {
   type: 'decor';
@@ -83,7 +90,7 @@ export interface DecorObject extends BaseObject, StoryConditions {
 }
 
 /** x and y point at the bottom centre of the object, in pixels. */
-export type LevelObject = SimpleObject | PortalObject | VampireObject | NpcObject | TriggerObject | BubbleObject | DecorObject | BookObject;
+export type LevelObject = SimpleObject | PortalObject | VampireObject | NpcObject | TriggerObject | BubbleObject | DecorObject | BookObject | BossObject;
 export type ObjectType = LevelObject['type'];
 
 /** One continuous space: the main map or a hidden room. */

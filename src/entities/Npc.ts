@@ -5,8 +5,15 @@ import type { NpcObject } from '../level/types';
 
 const MARK_HEIGHT = 34;
 
+/** Someone a scene can move. */
+export interface Actor {
+  readonly sprite: Phaser.GameObjects.Sprite;
+  present: boolean;
+  regainColor?(): void;
+}
+
 /** Someone to talk to. A mark hangs above those with something new to say. */
-export class Npc {
+export class Npc implements Actor {
   readonly object: NpcObject;
   readonly sprite: Phaser.GameObjects.Sprite;
   /** False once the character has left in a scene. */

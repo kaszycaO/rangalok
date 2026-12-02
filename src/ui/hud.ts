@@ -1,9 +1,12 @@
+import { create } from './dom';
 import type { Session } from '../core/session';
 
 export interface Hud {
   setVisible(visible: boolean): void;
   update(session: Session): void;
   toast(text: string, time?: number): void;
+  /** The hits a boss can still take; null hides them. */
+  showBoss(boss: { name: string; left: number; all: number } | null): void;
 }
 
 const TOAST_TIME = 1600;
@@ -15,6 +18,7 @@ export function createHud(root: HTMLElement, toast: HTMLElement, icon: (key: str
   const garlic = root.querySelector<HTMLImageElement>('img[data-icon="garlic"]')!;
   for (const image of root.querySelectorAll<HTMLImageElement>('img')) image.src = icon(image.dataset['icon']!);
 
+  const boss = root.querySelector<HTMLElement>('#boss')!;
   let timer = 0;
   let shown = '';
   return {
@@ -28,6 +32,12 @@ export function createHud(root: HTMLElement, toast: HTMLElement, icon: (key: str
       lives.textContent = String(session.lives);
       brushes.textContent = String(session.brushes);
       garlic.classList.toggle('missing', !session.hasGarlic);
+    },
+    showBoss(state) {
+      boss.hidden = state === null;
+      if (!state) return;
+      const pips = Array.from({ length: state.all }, (_, index) => create('i', { className: index < state.left ? 'full' : '' }));
+      boss.replaceChildren(create('b', {}, state.name), create('span', {}, ...pips));
     },
     toast(text, time = TOAST_TIME) {
       toast.textContent = text;

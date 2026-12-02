@@ -166,6 +166,7 @@ function makeObject(type: ObjectType, point: Point): LevelObject {
   if (type === 'trigger') return { ...base, type, sceneId: '' };
   if (type === 'bubble') return { ...base, type, characterId: HEROINE_ID, lines: [] };
   if (type === 'book') return { ...base, type, bookId: '' };
+  if (type === 'boss') return { ...base, type, checkpointId: '' };
   if (type === 'decor') return { ...base, type, decorId: 'lantern' };
   return { ...base, type };
 }
@@ -178,8 +179,8 @@ export function addObject(level: Level, areaId: string, type: ObjectType, point:
   return { level: updateObjects(level, areaId, (objects) => [...objects, object]), id: object.id };
 }
 
-/** Changes the story part of an NPC, a trigger or a bubble, or the picture of a decor. An empty condition is removed. */
-export function setStory(level: Level, areaId: string, objectId: string, change: { characterId?: string; sceneId?: string; lines?: string[]; after?: string; until?: string; liked?: string; bookId?: string; decorId?: string }): Level {
+/** Changes the story part of an NPC, a trigger or a bubble, the checkpoint of a boss or the picture of a decor. An empty condition is removed. */
+export function setStory(level: Level, areaId: string, objectId: string, change: { characterId?: string; sceneId?: string; lines?: string[]; after?: string; until?: string; liked?: string; bookId?: string; checkpointId?: string; decorId?: string }): Level {
   return updateObjects(level, areaId, (objects) =>
     objects.map((object) => {
       if (object.id !== objectId) return object;

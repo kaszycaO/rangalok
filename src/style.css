@@ -38,6 +38,17 @@ html, body {
 #hud span { display: flex; align-items: center; gap: 4px; }
 #hud img { width: 24px; height: 24px; image-rendering: pixelated; }
 #hud img.missing { opacity: 0.25; filter: grayscale(1); }
+#boss {
+  position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; translate: -50% 0; padding: 2px 14px 6px;
+  font: 24px/1.1 var(--pixel-font); text-align: center; color: #fff1d6; background: rgb(43 8 43 / 0.75); border: 3px solid #c2173f;
+}
+#boss[hidden] { display: none; }
+#boss b { display: block; font-weight: normal; }
+#boss span { justify-content: center; }
+#boss i { width: 18px; height: 10px; background: rgb(255 241 214 / 0.2); }
+#boss i.full { background: #e0122f; }
+/* Messages go below the boss. */
+#hud:has(#boss:not([hidden])) ~ #toast { top: calc(max(10px, env(safe-area-inset-top)) + 58px); }
 #toast {
   position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; translate: -50% 0; padding: 4px 16px; width: max-content; max-width: 80vw;
   font: 26px/1.2 var(--pixel-font); text-align: center; background: #2b082b; border: 4px solid #ffb31a; pointer-events: none;

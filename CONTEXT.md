@@ -135,6 +135,12 @@ _Avoid_: Story book, notatnik
 **Boss**:
 Przeciwnik na końcu Rozdziału, którego ataki są powtarzalne i zapowiadane gestem.
 
+**Faza**:
+Część walki z Bossem, zakończona pięcioma trafieniami; po pierwszej jest Checkpoint.
+
+**Holi**:
+Finał Rozdziału, wielki albo mały, zależnie od Relacji.
+
 **Motyw**:
 Wygląd i muzyka Poziomu, np. Bazar albo Kraków.
 

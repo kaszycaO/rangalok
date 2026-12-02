@@ -28,7 +28,7 @@ export function validateStory(story: Story): { errors: string[]; warnings: strin
       if (isStage(step)) {
         const { stage, actor, portal } = step;
         if (!STAGE_ACTIONS.includes(stage)) errors.push(`${id}: nieznana akcja "${stage}".`);
-        if (['vanish', 'approach', 'leave', 'eat', 'draw', 'bloom', 'retreat'].includes(stage) && !story.characters[actor ?? '']) errors.push(`${id}/${stage}: wskaż postać.`);
+        if (['vanish', 'approach', 'leave', 'eat', 'draw', 'bloom', 'retreat', 'appear', 'flee', 'burst', 'glimpse'].includes(stage) && !story.characters[actor ?? '']) errors.push(`${id}/${stage}: wskaż postać.`);
         if (stage === 'enter' && !portal) errors.push(`${id}/enter: wskaż Portal.`);
         continue;
       }
@@ -65,6 +65,15 @@ export function validateStory(story: Story): { errors: string[]; warnings: strin
       if (length > MAX_PAGE) warnings.push(`recipes.${id}: ${part} mają ${length} znaków (zalecane do ${MAX_PAGE}).`);
     }
   }
+  if (story.boss) {
+    const { phases, finale } = story.boss;
+    for (const { character, lines, breath, scenes } of phases) {
+      if (!story.characters[character]) errors.push(`boss: nieznana postać "${character}".`);
+      if (lines.length === 0 || [...lines, breath].some((text) => !text)) errors.push(`boss/${character}: brak okrzyków.`);
+      for (const id of scenes) if (!story.scenes[id]) errors.push(`boss/${character}: nie ma scenki "${id}".`);
+    }
+    for (const id of [finale.grand, finale.modest]) if (!story.scenes[id]) errors.push(`boss/finale: nie ma scenki "${id}".`);
+  }
   const placed = (story.chapters ?? []).flatMap(({ sections }) => sections.flatMap(({ scenes }) => scenes));
   for (const id of placed) if (!story.scenes[id]) errors.push(`chapters: nie ma scenki "${id}".`);
   for (const id of new Set(placed)) if (placed.filter((other) => other === id).length > 1) errors.push(`chapters: scenka "${id}" się powtarza.`);
@@ -90,6 +99,7 @@ export function validateLevelStory(level: Level, story: Story): string[] {
       for (const id of [after, until]) {
         if (id !== undefined && !story.scenes[id] && !story.books?.[id]) errors.push(`${object.id}: nie ma scenki ani Książki "${id}".`);
       }
+      if (object.type === 'boss' && story.boss?.phases.length !== 2) errors.push(`${object.id}: fabuła musi mieć dwie fazy Bossa (boss.phases).`);
       if (object.type === 'book' && !story.books?.[object.bookId]) errors.push(`${object.id}: nie ma Książki "${object.bookId}".`);
       if (liked !== undefined && !story.characters[liked]?.relation) errors.push(`${object.id}: "${liked}" nie ma Relacji.`);
       if ((object.type === 'npc' || object.type === 'bubble') && !story.characters[object.characterId]) {

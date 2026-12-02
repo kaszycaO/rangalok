@@ -38,7 +38,7 @@
         },
         {
           "title": "Sala Tronowa",
-          "scenes": ["B-01", "B-03", "B-04", "B-06", "B-07"]
+          "scenes": ["B-01", "B-03", "B-04", "B-06", "B-07", "B-08"]
         }
       ]
     }
@@ -47,7 +47,7 @@
     "lomdi": { "name": "Lomdi" },
     "dadi": { "name": "Dadi Lahsun", "relation": true },
     "chotu": { "name": "Chotu", "relation": true, "regains": "2-05" },
-    "director": { "name": "Reżyser", "relation": true },
+    "director": { "name": "Reżyser", "relation": true, "regains": "B-06" },
     "wolodia": { "name": "Wołodia", "relation": true },
     "bechehra": { "name": "Bechehra", "relation": true },
     "vladimir": { "name": "Vladimir" },
@@ -669,7 +669,7 @@
     "B-01": {
       "title": "Sala Tronowa",
       "steps": [
-        { "narration": "Izabela na tronie, otoczona stosami papierów." },
+        { "narration": "Izabela na tronie, otoczona stosami papierów. Pod sufitem fruwają podania." },
         { "speaker": "izabela", "text": "O, jesteś, złotko! Spóźniłaś się. Tydzień temu było na wczoraj." },
         { "speaker": "lomdi", "text": "Co pani mi zrobiła?" },
         { "speaker": "izabela", "text": "Ja? Nic takiego. Wzięłam tylko malutką rzecz. Twoją czerwień. I parę drobiazgów." },
@@ -684,17 +684,19 @@
       "steps": [
         { "speaker": "izabela", "text": "Dość! Nie zaliczam." },
         { "speaker": "izabela", "text": "Ale mam kogoś, kto cię przeegzaminuje. Vladimir!" },
-        { "narration": "Izabela ucieka." }
+        { "stage": "flee", "actor": "izabela" }
       ]
     },
     "B-04": {
       "title": "Strażnik czerwieni",
       "steps": [
+        { "stage": "appear", "actor": "wolodia" },
         { "narration": "Z cienia wychodzi Wołodia. Odkłada aparat. Jego oczy płoną czerwienią." },
         { "speaker": "wolodia", "text": "Privet, Lisonok. Mówiłem, że nie powinnaś chodzić sama." },
         { "speaker": "lomdi", "text": "Wołodia?! A ja myślałam, że po prostu masz alergię." },
         { "speaker": "wolodia", "text": "Mam. Na ciebie." },
         { "narration": "Prostuje się, poprawia kołnierz płaszcza i kłania się dwornie." },
+        { "stage": "appear", "actor": "vladimir" },
         { "speaker": "vladimir", "text": "Wołodia to dla przyjaciół. Pozwól, że przedstawię się jak należy." },
         { "speaker": "vladimir", "text": "Vladimir. Wysoki Wampir. Strażnik twojej czerwieni." },
         {
@@ -730,19 +732,40 @@
       "steps": [
         { "speaker": "vladimir", "text": "Nu… Ładnie pachniesz, Lisonok. Pierwszy raz mówię to szczerze." },
         { "narration": "Vladimir rozpada się w ogromną chmurę czerwonego Pigmentu." },
+        { "stage": "burst", "actor": "vladimir" },
         { "narration": "Czerwień spływa na Lomdi." },
+        { "stage": "regain" },
         { "speaker": "lomdi", "text": "To moje. To jest moja czerwień.", "style": "thought" }
       ]
     },
     "B-07": {
-      "title": "Holi",
+      "title": "Wielkie Holi",
       "steps": [
         { "narration": "Reszta Pigmentu wylewa się przez okna na miasto. Kolory wracają." },
+        { "stage": "holi", "grand": true },
         { "speaker": "chotu", "text": "Didi! Holi! Wróciło Holi!" },
         { "speaker": "lomdi", "text": "Dadi?! Jak ty…" },
-        { "speaker": "dadi", "text": "Skrót przez bazar. Chalo, beti, tańczymy!" },
+        { "speaker": "dadi", "text": "Skrót przez bazar. Przyprowadziłam wszystkich! Chalo, beti, tańczymy!" },
         { "speaker": "director", "text": "Akcja! AKCJA!" },
+        { "stage": "dance", "grand": true },
+        { "narration": "Na skraju kadru stoi Bechehra. Kładzie rękę na sercu, kiwa głową i znika." },
+        { "stage": "glimpse", "actor": "bechehra" },
+        { "speaker": "lomdi", "text": "Dziękuję. Ktokolwiek jesteś.", "style": "thought" },
+        { "speaker": "izabela", "text": "Ciesz się, złotko. To dopiero pierwszy semestr." }
+      ]
+    },
+    "B-08": {
+      "title": "Małe Holi",
+      "steps": [
+        { "narration": "Reszta Pigmentu wylewa się przez okna na miasto. Kolory wracają." },
+        { "stage": "holi" },
+        { "speaker": "chotu", "text": "Didi! Holi! Wróciło Holi!" },
+        { "speaker": "lomdi", "text": "Dadi?! Jak ty…" },
+        { "speaker": "dadi", "text": "Skrót przez bazar. Reszta jeszcze się wstydzi. Chalo, beti, choć jeden taniec." },
+        { "speaker": "director", "text": "Akcja. Kameralna, ale akcja!" },
+        { "stage": "dance" },
         { "narration": "Na skraju kadru stoi Bechehra. Kiwa głową i znika." },
+        { "stage": "glimpse", "actor": "bechehra" },
         { "speaker": "lomdi", "text": "Dziękuję. Ktokolwiek jesteś.", "style": "thought" },
         { "speaker": "izabela", "text": "Ciesz się, złotko. To dopiero pierwszy semestr." }
       ]
@@ -943,5 +966,22 @@
         "Zlep pierogi, gotuj 3 minuty. Podaj z resztą smażonej cebuli."
       ]
     }
+  },
+  "boss": {
+    "phases": [
+      {
+        "character": "izabela",
+        "lines": ["Malutka rzecz!", "Na wczoraj!", "Popraw!"],
+        "breath": "Co za… zapach!",
+        "scenes": ["B-03", "B-04"]
+      },
+      {
+        "character": "vladimir",
+        "lines": ["Uśmiech do zdjęcia!", "Nie uciekaj, Lisonok!"],
+        "breath": "Apsik!",
+        "scenes": ["B-06"]
+      }
+    ],
+    "finale": { "grand": "B-07", "modest": "B-08", "friends": 3 }
   }
 }

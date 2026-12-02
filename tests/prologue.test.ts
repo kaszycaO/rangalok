@@ -32,7 +32,7 @@ describe('stage steps', () => {
     const story: Story = {
       characters: { dadi: { name: 'Dadi' } },
       tutorials: {},
-      scenes: { s: { title: 'S', steps: [...steps, { stage: 'leave', actor: 'nobody' }, { stage: 'enter' }, { stage: 'dance' as 'wait' }] } },
+      scenes: { s: { title: 'S', steps: [...steps, { stage: 'leave', actor: 'nobody' }, { stage: 'enter' }, { stage: 'juggle' as 'wait' }] } },
     };
     expect(validateStory(story).errors).toHaveLength(3);
   });

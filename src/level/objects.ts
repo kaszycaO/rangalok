@@ -35,6 +35,7 @@ export const OBJECTS: Record<ObjectType, ObjectDefinition> = {
   bubble: { ...item, sprite: null },
   decor: { ...item, sprite: 'decor' },
   book: { ...grounded, sprite: 'book', width: 16, height: 12 },
+  boss: { ...marker, single: false, sprite: 'boss-izabela', width: 24, height: 40 },
   vampireMother: { ...grounded, sprite: 'vampireMother', width: 36, height: 42 },
 };
 

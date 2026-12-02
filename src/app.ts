@@ -153,7 +153,8 @@ export class App {
       this.save();
       this.resume();
       this.parts.scene.events.emit('playable');
-    });
+      // The finger that opened the book is still on the screen, perhaps above a button.
+    }, 0, true);
   }
 
   onSearch(item: RecipeItem): void {
@@ -216,6 +217,14 @@ export class App {
         { label: 'Menu', onSelect: () => this.showMenu() },
       ],
     });
+  }
+
+  onColor(step: number): void {
+    this.parts.setHeroineColor(step);
+  }
+
+  onMusic(key: string): void {
+    this.parts.playMusic(key);
   }
 
   /** Straight on, without a summary. */
@@ -497,10 +506,11 @@ export class App {
     });
   }
 
-  private showReading(reading: Reading, close: string, onClose: () => void, index = 0): void {
+  private showReading(reading: Reading, close: string, onClose: () => void, index = 0, guarded = false): void {
     const lines = (reading.pages[index] ?? '').split('\n').map((line) => create('p', {}, line));
     this.parts.screens.show({
       id: 'reading',
+      guarded,
       title: reading.title,
       body: create('div', { className: 'page' }, ...lines),
       backdrop: this.backdrop,

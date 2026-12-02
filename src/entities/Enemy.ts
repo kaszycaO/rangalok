@@ -11,7 +11,7 @@ export interface EnemyContext {
   view: Box;
 }
 
-export type EnemyType = 'vampling' | 'vampire' | 'vampireMother';
+export type EnemyType = 'vampling' | 'vampire' | 'vampireMother' | 'boss';
 /** Where, and in which costume: the sprite of an enemy type. */
 export interface EnemyPlace {
   area: Area;
@@ -39,6 +39,11 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
 
   /** Whether touching it from the side hurts. */
   get harmful(): boolean {
+    return true;
+  }
+
+  /** Whether she bounces off it. */
+  get solid(): boolean {
     return true;
   }
 

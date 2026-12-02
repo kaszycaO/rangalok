@@ -53,6 +53,8 @@ Teksty są w `public/story/chapter-1.json`: `characters` (postacie), `tutorials`
 
 `books` to Książki (`title`, `pages` – strony do 260 znaków, `\n` to nowy wiersz), a `recipes` to Przepisy (`title`, `item`: `garlic` lub `onion`, `dadi`, `ingredients`, `steps`; składniki i kroki razem do 260 znaków). Obiekt Książka wskazuje Książkę, którą czyta się Interakcją; jej id działa w warunkach `after` i `until` tak jak id scenki. Każdy Czosnek i każda Cebula raz w grze ma 40% szans na nieznany jeszcze Przepis. Książki i Przepisy zostają w Kronice po nowej grze.
 
+`boss` opisuje walkę: dwie `phases` (`character`, okrzyki `lines`, reakcja na oddech `breath`, `scenes` po fazie) i `finale` (`grand` przy co najmniej `friends` Relacjach od Życzliwej w górę, inaczej `modest`). Obiekt Boss stoi w planszy bez Końca; arena sięga 20 kratek w lewo i 5 w prawo od niego, a jego pole wskazuje Checkpoint zdobywany po pierwszej fazie. Czosnek w takiej planszy wraca po 10 s. Kolejność ataków: `src/core/bossBrain.ts`, liczby: `BOSS` w `src/config/gameplay.ts`. Grafiki: `boss-izabela`, `boss-vladimir`, `folder`. Akcje finału: `appear`, `flee`, `burst`, `regain`, `holi`, `dance` (oba z `grand`), `glimpse`.
+
 W planszy służą do tego obiekty Postać, Scenka (rusza raz, gdy Bohaterka przekroczy jej kolumnę) i Dymek, a pole „Dadi tłumaczy nowości” włącza objaśnienia. Postać, Scenka, Dymek, Ozdoba i przedmioty mogą mieć warunki „Dopiero po scence” (`after`), „Znika po scence” (`until`) i „Tylko gdy lubi Lomdi” (`liked`, Relacja co najmniej Życzliwa). „Okrzyki wampirów” (`taunts`) padają, gdy wampir zauważy Lomdi. Scenka działa też wtedy, gdy Bohaterka przeskoczy jej kolumnę. Portrety są w `public/assets/portraits/` (64×64, twarzą w prawo), figurki w `sprites/npc-*.png`.
 
 ## Edytor

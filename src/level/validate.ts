@@ -194,6 +194,10 @@ function checkObject(value: unknown, path: string, errors: string[]): void {
     keys.push('bookId');
     if (typeof value['bookId'] !== 'string') errors.push(`${path}.bookId: wymagane id Książki.`);
   }
+  if (type === 'boss') {
+    keys.push('checkpointId');
+    if (typeof value['checkpointId'] !== 'string') errors.push(`${path}.checkpointId: wymagane id Checkpointa.`);
+  }
   if (type === 'bubble') {
     keys.push('lines');
     const { lines } = value;
@@ -255,11 +259,14 @@ function checkPlacement(area: Area, object: LevelObject, errors: string[]): void
   }
 }
 
+const hasBoss = ({ main }: Level): boolean => main.objects.some(({ type }) => type === 'boss');
+
 function checkCounts(level: Level, errors: string[]): void {
   for (const [type, { single, mainOnly }] of Object.entries(OBJECTS)) {
     const count = level.main.objects.filter((object) => object.type === type).length;
-    // The prologue ends with a scene.
-    if (type === 'finish' && level.prologue && count === 0) continue;
+    // The prologue ends with a scene, a boss level with the boss.
+    if (type === 'finish' && (level.prologue || hasBoss(level)) && count === 0) continue;
+    if (type === 'boss' && count > 1) errors.push('Mapa główna może mieć jednego Bossa.');
     if (single && count !== 1) errors.push(`Mapa główna musi mieć dokładnie jeden obiekt ${type} (jest ${count}).`);
     if (!mainOnly) continue;
     for (const room of level.hiddenRooms) {
@@ -274,6 +281,9 @@ function checkStory(level: Level, errors: string[]): void {
   for (const { objects } of [level.main, ...level.hiddenRooms]) {
     for (const object of objects) {
       if (object.type === 'book' && object.bookId === '') errors.push(`${object.id}: wybierz Książkę.`);
+      if (object.type === 'boss' && !level.main.objects.some(({ type, id }) => type === 'checkpoint' && id === object.checkpointId)) {
+        errors.push(`${object.id}: wybierz Checkpoint między fazami.`);
+      }
       if (object.type === 'trigger' && object.sceneId === '') errors.push(`${object.id}: wybierz scenkę.`);
       if (object.type === 'bubble' && !object.lines.some((line) => line.trim() !== '')) errors.push(`${object.id}: wpisz kwestię.`);
     }
@@ -308,7 +318,7 @@ function checkHints(level: Level, warnings: string[]): void {
   const progress = main.objects
     .filter((object) => object.type === 'checkpoint')
     .map(({ x }) => (x / width) * 100);
-  for (const hint of level.prologue ? [] : CHECKPOINT_HINTS) {
+  for (const hint of level.prologue || hasBoss(level) ? [] : CHECKPOINT_HINTS) {
     if (!progress.some((value) => Math.abs(value - hint) <= CHECKPOINT_TOLERANCE)) {
       warnings.push(`Brak Checkpointa w okolicy ${hint}% planszy.`);
     }
