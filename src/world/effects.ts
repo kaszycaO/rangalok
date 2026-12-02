@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { animationKey } from '../core/assets';
 
 const PIGMENTS = [0xe2246f, 0xffb31a, 0x19a39a, 0x7a3bb8, 0xfff1d6];
 
@@ -19,4 +20,11 @@ export function pigmentBurst(scene: Phaser.Scene, x: number, y: number): void {
       onComplete: () => speck.destroy(),
     });
   }
+}
+
+/** Fangs snapping shut. */
+export function snapFangs(scene: Phaser.Scene, x: number, y: number): void {
+  const fangs = scene.add.sprite(x, y, 'bite').setDepth(3);
+  fangs.once('animationcomplete', () => fangs.destroy());
+  fangs.play(animationKey('bite', 'snap'));
 }

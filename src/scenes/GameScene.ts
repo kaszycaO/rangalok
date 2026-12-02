@@ -1,16 +1,18 @@
 import Phaser from 'phaser';
-import { BREATH, CAMERA, MAX_FRAME_TIME, STOMP, TILE } from '../config/gameplay';
+import { BITE, BREATH, CAMERA, MAX_FRAME_TIME, STOMP, TILE } from '../config/gameplay';
 import { animationKey } from '../core/assets';
 import { isStomp, overlaps, type Box } from '../core/box';
 import { BreathController } from '../core/breath';
 import type { InputState } from '../core/input';
 import { Session, type DeathResult } from '../core/session';
+import type { Enemy } from '../entities/Enemy';
 import { Heroine } from '../entities/Heroine';
 import { areaSize, isSolid } from '../level/terrain';
 import type { Area, Level, Point, PortalObject } from '../level/types';
 import type { Hud } from '../ui/hud';
 import type { TouchControls } from '../ui/touchControls';
 import { AreaWorld } from '../world/AreaWorld';
+import { snapFangs } from '../world/effects';
 
 const FADE_TIME = 250;
 
@@ -136,11 +138,15 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.centerOn(x, y);
   }
 
-  private transition(action: () => void): void {
+  private stopPlay(): void {
     this.inTransition = true;
     this.breath.reset();
     this.cloud.setVisible(false);
     this.touch.setInteractVisible(false);
+  }
+
+  private transition(action: () => void): void {
+    this.stopPlay();
     const camera = this.cameras.main;
     camera.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       action();
@@ -196,7 +202,7 @@ export class GameScene extends Phaser.Scene {
   private resolveContacts(previousBottom: number): void {
     const { box } = this.heroine;
     if (box.top > areaSize(this.world.area).height) {
-      this.die(this.session.die());
+      this.die(this.session.die(), 0);
       return;
     }
     const stomped = this.world.enemies.filter(({ hitbox }) => isStomp(previousBottom, box, hitbox));
@@ -205,18 +211,59 @@ export class GameScene extends Phaser.Scene {
       this.heroine.bounce(this.controls.isHeld('jump') ? STOMP.highBounceSpeed : STOMP.bounceSpeed);
       return;
     }
-    const hurt =
-      this.world.touchesPuddle(box) ||
-      this.world.enemies.some((enemy) => enemy.harmful && overlaps(enemy.hitbox, box));
-    if (!hurt) return;
+    const attacker = this.world.enemies.find((enemy) => enemy.harmful && overlaps(enemy.hitbox, box));
+    if (!attacker && !this.world.touchesPuddle(box)) return;
     const result = this.session.hit();
-    if (result === 'died' || result === 'gameOver') this.die(result);
+    if (result === 'ignored') return;
+    if (result === 'garlicLost') {
+      if (attacker) this.showFangs();
+      return;
+    }
+    if (attacker) this.showBite(attacker);
+    this.heroine.showBitten();
+    this.die(result, BITE.duration);
   }
 
-  private die(result: DeathResult): void {
+  /** The world stands still for the given time, then she returns or the game ends. */
+  private die(result: DeathResult, delay: number): void {
+    this.stopPlay();
     this.hud.update(this.session);
-    if (result === 'gameOver') this.hud.toast('Koniec żyć. Zaczynasz Poziom od nowa.');
-    this.transition(() => this.enter(this.level.main, this.start));
+    const comeBack = (): void => this.transition(() => this.enter(this.level.main, this.start));
+    this.time.delayedCall(delay, () => {
+      if (result === 'died') {
+        comeBack();
+        return;
+      }
+      this.touch.setVisible(false);
+      this.hud.showGameOver(() => {
+        this.touch.setVisible(true);
+        this.session.restart();
+        comeBack();
+      });
+    });
+  }
+
+  private showBite(attacker: Enemy): void {
+    const { x, y } = this.heroine.feet;
+    const side = attacker.x < x ? -1 : 1;
+    attacker.setFlipX(side > 0).setDepth(2);
+    // The mother never leaves her place.
+    const moves = attacker.enemyType !== 'vampireMother';
+    this.tweens.add({
+      targets: attacker,
+      ...(moves ? { x: x + side * BITE.distance, y } : { scaleX: 1.1 }),
+      duration: BITE.lungeTime,
+      ease: 'Quad.easeIn',
+      onComplete: () => {
+        this.showFangs();
+        this.cameras.main.shake(150, 0.006);
+      },
+    });
+  }
+
+  private showFangs(): void {
+    const { x, y } = this.heroine.feet;
+    snapFangs(this, x, y - this.heroine.height / 2);
   }
 
   private updatePortal(): void {

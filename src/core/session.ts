@@ -57,11 +57,13 @@ export class Session {
     this.invulnerableLeft = INVULNERABLE_TIME;
     this.defeated.clear();
     this.restore('garlic');
-    if (this.lives > 0) return 'died';
+    return this.lives > 0 ? 'died' : 'gameOver';
+  }
+
+  /** Begins again after a game over. Returning onions is safe from farming: lives are reset too. */
+  restart(): void {
     this.lives = STARTING_LIVES;
-    // Safe from farming: lives have just been reset.
     this.restore('onion');
-    return 'gameOver';
   }
 
   private restore(type: ItemType): void {

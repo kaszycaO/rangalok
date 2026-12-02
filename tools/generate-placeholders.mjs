@@ -81,7 +81,7 @@ class Bitmap {
 const OUTLINE = '#1b0b1e';
 
 /** One 32x32 heroine frame facing right; feet on the bottom row. */
-function heroine({ bob = 0, left = [0, 0], right = [0, 0], braid = 0, arm = 0, stakes = false, mouth = false }) {
+function heroine({ bob = 0, left = [0, 0], right = [0, 0], braid = 0, arm = 0, stakes = false, mouth = false, pale = false }) {
   const b = new Bitmap(32, 32);
   const y = bob;
   b.rect('#2a1420', 8 - braid, 12 + y, 4, 10);
@@ -114,6 +114,14 @@ function heroine({ bob = 0, left = [0, 0], right = [0, 0], braid = 0, arm = 0, s
   b.rect(OUTLINE, 20, 8 + y, 1, 3);
   b.rect('#d3122f', 18, 7 + y, 1, 1);
   b.rect('#8c1d3a', 17, 12 + y, 3, 1);
+  if (pale) {
+    // Drained face with crossed-out eyes.
+    b.rect('#b9a6d0', 13, 7 + y, 9, 7);
+    for (const x of [15, 19]) {
+      for (const [dx, dy] of [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]]) b.rect(OUTLINE, x + dx, 8 + y + dy, 1, 1);
+    }
+    b.rect('#8c1d3a', 17, 12 + y, 3, 2);
+  }
   if (mouth) b.rect('#8c1d3a', 18, 11 + y, 4, 3);
   return b.outline(OUTLINE);
 }
@@ -129,6 +137,8 @@ const frames = [
   heroine({ left: [-3, -1], right: [3, -1], braid: -1, arm: -6 }),
   heroine({ left: [0, -3], right: [0, -3], braid: -1, arm: -6, stakes: true }),
   heroine({ mouth: true }),
+  heroine({ pale: true, arm: -3, left: [-1, 0], right: [1, 0] }),
+  heroine({ pale: true, bob: 1, arm: -5, left: [-2, 0], right: [2, 0] }),
 ];
 const heroineSheet = new Bitmap(32 * frames.length, 32);
 frames.forEach((frame, index) => heroineSheet.paste(frame, index * 32, 0));
@@ -243,6 +253,12 @@ const mother = (dy) => [
 saveSheet('vampireMother', 48, 48, [mother(0), mother(1)]);
 delete placeholders.vampling;
 delete placeholders.vampire;
+
+saveSheet('bite', 32, 32, [10, 6, 2, 0].map((gap) => [
+  ['#8c1d3a', 5, 10 - gap, 22, 4, 5, 18 + gap, 22, 4],
+  ['#fff1d6', 7, 14 - gap, 4, 3, 21, 14 - gap, 4, 3, 13, 14 - gap, 6, 1, 8, 17 - gap, 2, 2, 22, 17 - gap, 2, 2],
+  ['#fff1d6', 11, 15 + gap, 3, 3, 18, 15 + gap, 3, 3],
+]));
 
 const breathSheet = new Bitmap(48 * 3, 32);
 for (let frame = 0; frame < 3; frame++) {

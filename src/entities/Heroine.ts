@@ -83,6 +83,11 @@ export class Heroine extends Phaser.Physics.Arcade.Sprite {
     this.body.setVelocityY(-speed);
   }
 
+  showBitten(): void {
+    this.setAlpha(1);
+    this.play(animationKey('heroine', 'bitten'));
+  }
+
   respawn(x: number, y: number): void {
     this.body.reset(x, y);
     this.body.setAccelerationX(0);

@@ -30,6 +30,15 @@ export const STARTING_LIVES = 3;
 /** Protection after losing garlic or coming back to life. */
 export const INVULNERABLE_TIME = 1500;
 
+/** The bite shown before the heroine returns to her checkpoint. */
+export const BITE = {
+  lungeTime: 180,
+  /** From the lunge to the fade out. */
+  duration: 1000,
+  /** Distance between the biting vampire and the heroine. */
+  distance: 9,
+} as const;
+
 export const BREATH = {
   duration: 2000,
   /** Counted from the end of the breath. */

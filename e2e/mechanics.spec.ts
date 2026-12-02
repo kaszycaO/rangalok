@@ -163,12 +163,21 @@ test('game over keeps brushes, returns onions and resets lives', async ({ page }
   ]);
   await place(page, 204);
   await eventually(page, 'lives').toBe(4);
-  for (const lives of [3, 2, 1, 3]) {
+  const overlay = page.locator('#game-over');
+  for (const lives of [3, 2, 1, 0]) {
+    await expect(overlay).toBeHidden();
     await place(page, 832, FLOOR + 40);
     await eventually(page, 'lives').toBe(lives);
-    await eventually(page, 'x').toBeLessThan(60);
+    if (lives > 0) await eventually(page, 'x').toBeLessThan(60);
   }
-  await expect(page.locator('#toast')).toBeVisible();
+  await expect(overlay).toBeVisible();
+  await expect(page.locator('#controls')).toBeHidden();
+  await overlay.locator('button').tap();
+  await expect(overlay).toBeHidden();
+  await expect(page.locator('#controls')).toBeVisible();
+  await eventually(page, 'x').toBeLessThan(60);
+  expect((await state(page)).lives).toBe(3);
+  await expect.poll(async () => page.evaluate(() => (window as any).garlicGirl.gameScene.inTransition)).toBe(false);
   await place(page, 204);
   await eventually(page, 'lives').toBe(4);
   expect((await state(page)).brushes).toBe(1);
@@ -207,4 +216,23 @@ test('a mother keeps at most three vamplings, which stay on their floor', async 
   const list = await vamplings();
   expect(list).toHaveLength(3);
   for (const { y } of list) expect(y).toBeCloseTo(FLOOR, 0);
+});
+
+test('a deadly touch shows the bite before the heroine returns', async ({ page }) => {
+  await play(page, [{ id: 'k', type: 'vampling', x: 400, y: FLOOR }]);
+  await place(page, 400);
+  await eventually(page, 'animation').toBe('heroine:bitten');
+  const bitten = await state(page);
+  expect(bitten.lives).toBe(2);
+  expect(bitten.x).toBeGreaterThan(300);
+  await eventually(page, 'x').toBeLessThan(60);
+  await eventually(page, 'animation').toBe('heroine:idle');
+});
+
+test('a bite that only takes garlic does not stop the game', async ({ page }) => {
+  await play(page, [{ id: 'm', type: 'vampireMother', x: 240, y: FLOOR }]);
+  await give(page);
+  await place(page, 240);
+  await eventually(page, 'hasGarlic').toBe(false);
+  expect(await page.evaluate(() => (window as any).garlicGirl.gameScene.inTransition)).toBe(false);
 });

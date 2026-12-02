@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import '@fontsource/press-start-2p/latin.css';
+import '@fontsource/press-start-2p/latin-ext.css';
 import './style.css';
 import { LevelError, loadFirstLevelId, loadLevel } from './level/load';
 import { InputState } from './core/input';
@@ -12,6 +14,9 @@ import { createTouchControls } from './ui/touchControls';
 
 const element = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
+// Fetch the pixel font early, so the first screen that uses it does not flash another one.
+void document.fonts.load('16px "Press Start 2P"', 'Koniec żyć').catch(() => undefined);
+
 const input = new InputState();
 const touch = createTouchControls(element('controls'), input);
 bindKeyboard(input);
@@ -22,7 +27,7 @@ setupRotateButton(document.querySelector<HTMLButtonElement>('#rotate button')!);
 const viewport = () => computeViewport(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
 const initial = viewport();
 const gameScene = new GameScene(input, touch, () =>
-  createHud(element('hud'), element('toast'), (key) => game.textures.getBase64(key, 0)),
+  createHud(element('hud'), element('game-over'), (key) => game.textures.getBase64(key, 0)),
 );
 
 const game = new Phaser.Game({

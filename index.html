@@ -20,7 +20,6 @@
       <span><img data-icon="brush" alt="Pędzle" /> <b data-hud="brushes">0</b></span>
       <img data-icon="garlic" alt="Czosnek" class="missing" />
     </div>
-    <div id="toast" role="status" hidden></div>
     <div id="controls" hidden>
       <div id="dpad">
         <div class="button" data-direction="left" aria-label="W lewo">◀&#xFE0E;</div>
@@ -36,6 +35,10 @@
     <div id="install-hint" hidden>
       <span>Pełny ekran: Udostępnij, potem „Do ekranu początkowego”.</span>
       <button aria-label="Zamknij">✕</button>
+    </div>
+    <div id="game-over" role="dialog" aria-labelledby="game-over-title" hidden>
+      <h1 id="game-over-title">Koniec żyć</h1>
+      <button>Zacznij od nowa</button>
     </div>
     <div id="error" role="alert" hidden><p>Nie udało się wczytać planszy</p><ul></ul></div>
     <div id="rotate">

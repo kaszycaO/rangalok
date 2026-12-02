@@ -49,6 +49,8 @@ describe('Session', () => {
     session.collect('b', 'brush');
     session.collect('o', 'onion');
     expect([session.die(), session.die(), session.die(), session.die()]).toEqual(['died', 'died', 'died', 'gameOver']);
+    expect(session.lives).toBe(0);
+    session.restart();
     expect([session.lives, session.brushes, session.isCollected('o'), session.isCollected('b')]).toEqual([3, 1, false, true]);
   });
 });

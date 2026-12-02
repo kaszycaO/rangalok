@@ -1,6 +1,7 @@
 import type { Action, InputState } from '../core/input';
 
 export interface TouchControls {
+  setVisible(visible: boolean): void;
   setInteractVisible(visible: boolean): void;
   /** cooldown: 1 right after a breath, 0 when ready. */
   setBreath(available: boolean, cooldown: number): void;
@@ -10,7 +11,8 @@ export interface TouchControls {
 
 /** DOM buttons over the canvas: they follow safe areas and stay sharp at any zoom. */
 export function createTouchControls(root: HTMLElement, input: InputState): TouchControls {
-  root.hidden = !matchMedia('(any-pointer: coarse)').matches;
+  const supported = matchMedia('(any-pointer: coarse)').matches;
+  root.hidden = !supported;
   const dpad = root.querySelector<HTMLElement>('#dpad')!;
   const interact = root.querySelector<HTMLButtonElement>('[data-action="interact"]')!;
   const breath = root.querySelector<HTMLButtonElement>('[data-action="breath"]')!;
@@ -77,6 +79,10 @@ export function createTouchControls(root: HTMLElement, input: InputState): Touch
   }
 
   return {
+    setVisible(visible) {
+      root.hidden = !supported || !visible;
+      if (!visible) for (const release of releases) release();
+    },
     setInteractVisible(visible) {
       if (interact.hidden === !visible) return;
       interact.hidden = !visible;
