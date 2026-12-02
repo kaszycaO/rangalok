@@ -1,0 +1,66 @@
+import Phaser from 'phaser';
+import { HEROINE } from '../config/gameplay';
+import { animationKey } from '../core/assets';
+import type { InputState } from '../core/input';
+import { JumpController } from '../core/jump';
+
+export class Heroine extends Phaser.Physics.Arcade.Sprite {
+  declare body: Phaser.Physics.Arcade.Body;
+  private readonly jump = new JumpController();
+
+  /** x and y point at the feet. */
+  constructor(scene: Phaser.Scene, x: number, y: number) {
+    super(scene, x, y, 'heroine');
+    scene.add.existing(this);
+    scene.physics.add.existing(this);
+    this.setOrigin(0.5, 1);
+    const { width, height } = HEROINE.body;
+    this.body.setSize(width, height, false);
+    this.body.setOffset((this.width - width) / 2, this.height - height);
+    this.body.setGravityY(HEROINE.gravity);
+    this.body.setMaxVelocity(HEROINE.runSpeed, HEROINE.maxFallSpeed);
+  }
+
+  get facing(): -1 | 1 {
+    return this.flipX ? -1 : 1;
+  }
+
+  step(input: InputState, deltaMs: number): void {
+    const onGround = this.body.blocked.down;
+    const direction = input.direction;
+
+    if (direction !== 0) {
+      this.setFlipX(direction < 0);
+      const turning = this.body.velocity.x * direction < 0;
+      const acceleration = turning
+        ? HEROINE.deceleration
+        : onGround ? HEROINE.groundAcceleration : HEROINE.airAcceleration;
+      this.body.setAccelerationX(direction * acceleration);
+      this.body.setDragX(0);
+    } else {
+      this.body.setAccelerationX(0);
+      this.body.setDragX(HEROINE.deceleration);
+    }
+
+    const velocityY = this.jump.update({
+      onGround,
+      pressed: input.consume('jump'),
+      held: input.isHeld('jump'),
+      velocityY: this.body.velocity.y,
+      deltaMs,
+    });
+    if (velocityY !== null) this.body.setVelocityY(velocityY);
+
+    const animation = !onGround
+      ? this.body.velocity.y < 0 ? 'jump' : 'fall'
+      : direction !== 0 ? 'run' : 'idle';
+    this.play(animationKey('heroine', animation), true);
+  }
+
+  respawn(x: number, y: number): void {
+    this.body.reset(x, y);
+    this.body.setAccelerationX(0);
+    this.jump.reset();
+    this.setFlipX(false);
+  }
+}

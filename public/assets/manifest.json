@@ -1,0 +1,17 @@
+{
+  "spritesheets": {
+    "heroine": {
+      "file": "sprites/heroine.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": {
+        "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true },
+        "run": { "frames": [2, 3, 4, 5], "frameRate": 10, "repeat": true },
+        "jump": { "frames": [6], "frameRate": 1, "repeat": false },
+        "fall": { "frames": [7], "frameRate": 1, "repeat": false }
+      }
+    },
+    "terrain": { "file": "sprites/terrain.png", "frameWidth": 16, "frameHeight": 16 },
+    "portal": { "file": "sprites/portal.png", "frameWidth": 32, "frameHeight": 48 }
+  }
+}

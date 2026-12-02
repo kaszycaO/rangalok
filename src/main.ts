@@ -1,0 +1,68 @@
+import Phaser from 'phaser';
+import './style.css';
+import { InputState } from './core/input';
+import { computeViewport } from './core/viewport';
+import { BootScene } from './scenes/BootScene';
+import { GameScene } from './scenes/GameScene';
+import { blockBrowserGestures, setupFullscreen } from './ui/browser';
+import { bindKeyboard } from './ui/keyboard';
+import { createTouchControls } from './ui/touchControls';
+
+const element = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
+
+const input = new InputState();
+const touch = createTouchControls(element('controls'), input);
+bindKeyboard(input);
+blockBrowserGestures();
+setupFullscreen(element<HTMLButtonElement>('fullscreen'), element('install-hint'));
+
+const viewport = () => computeViewport(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
+const initial = viewport();
+const gameScene = new GameScene(input, touch);
+
+const game = new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'game',
+  width: initial.width,
+  height: initial.height,
+  zoom: initial.zoom,
+  pixelArt: true,
+  // Smoothing clamps slow frames after start and resume, which plays the game in slow motion at 30 FPS.
+  fps: { smoothStep: false },
+  scale: { mode: Phaser.Scale.NONE },
+  physics: { default: 'arcade', arcade: { debug: false, customUpdate: true } },
+  input: { keyboard: false, mouse: false, touch: false },
+  scene: [new BootScene(), gameScene],
+});
+
+function resize(): void {
+  const { width, height, zoom } = viewport();
+  game.scale.setZoom(zoom);
+  game.scale.resize(width, height);
+}
+window.addEventListener('resize', resize);
+window.visualViewport?.addEventListener('resize', resize);
+
+const portrait = matchMedia('(orientation: portrait)');
+function updatePause(): void {
+  const paused = portrait.matches || document.hidden;
+  if (paused) {
+    touch.reset();
+    input.clear();
+    if (game.scene.isActive('game')) game.scene.pause('game');
+  } else if (game.scene.isPaused('game')) {
+    game.scene.resume('game');
+  }
+}
+portrait.addEventListener('change', updatePause);
+document.addEventListener('visibilitychange', updatePause);
+window.addEventListener('blur', () => {
+  touch.reset();
+  input.clear();
+});
+game.events.once(Phaser.Core.Events.READY, () => {
+  // Loading may finish while the phone is upright.
+  gameScene.events.on(Phaser.Scenes.Events.CREATE, updatePause);
+});
+
+(window as unknown as { garlicGirl: unknown }).garlicGirl = { game, gameScene };

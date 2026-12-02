@@ -1,0 +1,34 @@
+import Phaser from 'phaser';
+import { animationKey, type AssetManifest } from '../core/assets';
+
+/** Loads everything listed in public/assets/manifest.json and registers its animations. */
+export class BootScene extends Phaser.Scene {
+  constructor() {
+    super('boot');
+  }
+
+  preload(): void {
+    this.load.setPath('assets/');
+    this.load.json('asset-manifest', 'manifest.json');
+    this.load.once('filecomplete-json-asset-manifest', (_key: string, _type: string, manifest: AssetManifest) => {
+      for (const [key, { file, frameWidth, frameHeight }] of Object.entries(manifest.spritesheets)) {
+        this.load.spritesheet(key, file, { frameWidth, frameHeight });
+      }
+    });
+  }
+
+  create(): void {
+    const manifest = this.cache.json.get('asset-manifest') as AssetManifest;
+    for (const [sheet, { animations = {} }] of Object.entries(manifest.spritesheets)) {
+      for (const [name, { frames, frameRate, repeat }] of Object.entries(animations)) {
+        this.anims.create({
+          key: animationKey(sheet, name),
+          frames: this.anims.generateFrameNumbers(sheet, { frames }),
+          frameRate,
+          repeat: repeat ? -1 : 0,
+        });
+      }
+    }
+    this.scene.start('game');
+  }
+}

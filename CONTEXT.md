@@ -1,0 +1,119 @@
+# The Garlic Girl
+
+Dwuwymiarowa gra platformowa w klimacie ASP i Bollywood, w której bohaterka pokonuje wampiry czosnkowym oddechem i drewnianymi kołkami.
+
+## Language
+
+### Świat
+
+**Rozdział**:
+Uporządkowany ciąg Poziomów zakończony walką z bossem.
+_Avoid_: Chapter, świat
+
+**Poziom**:
+Pojedynczy etap Rozdziału, który gracz przechodzi od startu do końca.
+_Avoid_: Plansza, mapa, level
+
+**Teren**:
+Stała część Poziomu ułożona na siatce: ziemia i platformy.
+_Avoid_: Kafelki, podłoże
+
+**Dziura**:
+Brak Terenu w ziemi; wpadnięcie w nią zabija Bohaterkę.
+_Avoid_: Przepaść, pit
+
+**Portal**:
+Magiczne przejście między Poziomem a Ukrytym pomieszczeniem, używane tylko przez świadomą Interakcję.
+_Avoid_: Rura, teleport
+
+**Ukryte pomieszczenie**:
+Osobna bonusowa przestrzeń należąca do Poziomu, dostępna tylko przez Portal.
+_Avoid_: Podmapa, sekret
+
+**Przeszkoda**:
+Nieożywiony element Poziomu utrudniający przejście: Sztaluga albo Terpentyna.
+
+**Sztaluga**:
+Przeszkoda, która blokuje drogę i którą trzeba przeskoczyć.
+
+**Terpentyna**:
+Rozlana Przeszkoda, która rani jak dotyk wampira.
+
+### Bohaterka
+
+**Bohaterka**:
+Kobieca postać sterowana przez gracza.
+_Avoid_: Gracz, player
+
+**Czosnkowy oddech**:
+Krótkie, trwające chwilę zionięcie przed Bohaterką, dostępne bez limitu użyć, dopóki ma ona Czosnek.
+_Avoid_: Strzał, pocisk
+
+**Interakcja**:
+Świadome użycie obiektu, przy którym stoi Bohaterka, np. Portalu.
+_Avoid_: Akcja, użycie
+
+**Kołki**:
+Drewniane kołki wysuwające się z butów Bohaterki, gdy skacze wampirowi na głowę.
+_Avoid_: Stomp, kolce
+
+### Przedmioty
+
+**Pędzel**:
+Zbierana w Poziomach waluta gry.
+_Avoid_: Moneta, coin
+
+**Czosnek**:
+Przedmiot, którego zjedzenie daje Bohaterce Czosnkowy oddech i chroni przed jednym trafieniem, po którym Bohaterka go traci.
+_Avoid_: Grzyb, power-up
+
+**Cebula**:
+Przedmiot, który dodaje Bohaterce jedno życie.
+_Avoid_: 1-up, serce
+
+### Potwory
+
+**Wampirek**:
+Mały wampir bez specjalnych umiejętności, chodzący losowo.
+_Avoid_: Mały wampir, dziecko
+
+**Wampir**:
+Dorosły wampir, który potrafi przenieść się w inne miejsce jako Nietoperz.
+_Avoid_: Duży wampir
+
+**Nietoperz**:
+Postać Wampira w locie do Punktu lądowania; nie zadaje obrażeń, ale może zostać zabita.
+
+**Punkt lądowania**:
+Wyznaczone przez projektanta miejsce, do którego Wampir może przenieść się jako Nietoperz.
+
+**Wampirza Mama**:
+Statyczny wampir, który co 2–5 sekund tworzy Wampirka, dopóki nie ma trzech żywych.
+_Avoid_: Spawner
+
+**Pigment**:
+Chmura farby, w którą rozpada się pokonany wampir; nie zostawia przedmiotów.
+_Avoid_: Krew, zwłoki, loot
+
+### Postęp
+
+**Checkpoint**:
+Ręcznie wyznaczone przez projektanta miejsce wznowienia Poziomu, zwykle co około 30% jego długości; dotarcie do niego automatycznie tworzy Zapis.
+_Avoid_: Save point
+
+**Zapis**:
+Utrwalony stan gry, który wznawia Bohaterkę od ostatniego Checkpointa wraz z jej dorobkiem; zebrane wcześniej przedmioty nie wracają.
+_Avoid_: Save, stan
+
+**Game over**:
+Utrata ostatniego życia, po której gracz zaczyna ponownie z trzema życiami: Poziom albo Rozdział, zależnie od Trybu. Zdobyte Pędzle zostają i nie pojawiają się ponownie, a Cebule wracają na swoje miejsca.
+
+**Tryb**:
+Poziom trudności rozgrywki decydujący o skutku Game over: Łatwy albo Klasyczny. Wybierany przy nowej grze i niezmienny.
+_Avoid_: Trudność, difficulty
+
+**Łatwy**:
+Tryb, w którym Game over cofa do początku Poziomu.
+
+**Klasyczny**:
+Tryb, w którym Game over cofa do początku Rozdziału.

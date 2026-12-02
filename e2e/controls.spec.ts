@@ -1,0 +1,110 @@
+import { expect as baseExpect, test, type Page } from '@playwright/test';
+
+// Software rendering in CI is slow to start and to draw.
+const expect = baseExpect.configure({ timeout: 10_000 });
+
+interface HeroineState { x: number; y: number; velocityX: number; velocityY: number; onGround: boolean }
+type TestWindow = Window & { garlicGirl: { game: { scene: { isActive(k: string): boolean; isPaused(k: string): boolean } }; gameScene: { heroineState: HeroineState } } };
+
+const heroine = (page: Page) =>
+  page.evaluate(() => (window as unknown as TestWindow).garlicGirl.gameScene.heroineState);
+
+const touch = (page: Page, selector: string, type: string, id = 1, side: 'left' | 'center' | 'right' = 'center') =>
+  page.locator(selector).evaluate(
+    (node, args) => {
+      // Synthetic pointers cannot be captured by the browser.
+      (node as HTMLElement).setPointerCapture = () => undefined;
+      const box = node.getBoundingClientRect();
+      const part = { left: 0.25, center: 0.5, right: 0.75 }[args.side];
+      node.dispatchEvent(new PointerEvent(args.type, {
+        pointerId: args.id, pointerType: 'touch', bubbles: true, cancelable: true,
+        clientX: box.left + box.width * part, clientY: box.top + box.height / 2,
+      }));
+    },
+    { type, id, side },
+  );
+
+test.beforeEach(async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/');
+  await expect.poll(async () => (await heroine(page).catch(() => null))?.onGround).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('canvas fills the screen and controls stay inside it', async ({ page }) => {
+  const size = page.viewportSize()!;
+  const canvas = (await page.locator('canvas').boundingBox())!;
+  expect(canvas.width).toBeGreaterThanOrEqual(size.width - 1);
+  expect(canvas.height).toBeGreaterThanOrEqual(size.height - 1);
+  for (const name of ['#dpad', '[data-action="jump"]', '[data-action="breath"]']) {
+    const box = (await page.locator(name).boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(56);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+    expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+  }
+});
+
+test('runs and jumps at the same time, and turns when the thumb slides', async ({ page }) => {
+  const start = await heroine(page);
+  await touch(page, '#dpad', 'pointerdown', 1, 'right');
+  await expect.poll(async () => (await heroine(page)).x).toBeGreaterThan(start.x + 10);
+  await touch(page, '[data-action="jump"]', 'pointerdown', 2);
+  await expect.poll(async () => (await heroine(page)).y).toBeLessThan(start.y - 10);
+  expect((await heroine(page)).velocityX).toBeGreaterThan(0);
+  await touch(page, '[data-action="jump"]', 'pointerup', 2);
+  await touch(page, '#dpad', 'pointermove', 1, 'left');
+  await expect.poll(async () => (await heroine(page)).velocityX).toBeLessThan(0);
+  await touch(page, '#dpad', 'pointerup', 1);
+  await expect.poll(async () => (await heroine(page)).velocityX).toBe(0);
+});
+
+test('a real tap on jump lifts the heroine', async ({ page }) => {
+  const start = await heroine(page);
+  await page.locator('[data-action="jump"]').tap();
+  await expect.poll(async () => (await heroine(page)).y, { intervals: [30] }).toBeLessThan(start.y - 2);
+});
+
+test('interaction appears only at the portal', async ({ page }) => {
+  const button = page.locator('[data-action="interact"]');
+  await expect(button).toBeHidden();
+  await touch(page, '#dpad', 'pointerdown', 1, 'right');
+  // waitFor checks every frame; expect backs off and could miss the moment.
+  await button.waitFor({ state: 'visible', timeout: 10_000 });
+  await button.waitFor({ state: 'hidden', timeout: 10_000 });
+  await touch(page, '#dpad', 'pointerup', 1);
+});
+
+test('runs at full speed right after start, whatever the frame rate', async ({ page }) => {
+  await touch(page, '#dpad', 'pointerdown', 1, 'right');
+  await expect.poll(async () => (await heroine(page)).velocityX).toBe(130);
+  const speed = await page.evaluate(async () => {
+    const { gameScene } = (window as unknown as TestWindow).garlicGirl;
+    const from = gameScene.heroineState.x;
+    const started = performance.now();
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    await new Promise(requestAnimationFrame);
+    return ((gameScene.heroineState.x - from) * 1000) / (performance.now() - started);
+  });
+  expect(speed).toBeGreaterThan(105);
+  expect(speed).toBeLessThan(155);
+});
+
+test('falling into a hole returns the heroine to the start', async ({ page }) => {
+  const start = await heroine(page);
+  await touch(page, '#dpad', 'pointerdown', 1, 'right');
+  await expect.poll(async () => (await heroine(page)).y, { intervals: [30] }).toBeGreaterThan(start.y + 30);
+  await touch(page, '#dpad', 'pointerup', 1);
+  await expect.poll(async () => (await heroine(page)).x).toBeLessThan(start.x + 60);
+});
+
+test('turning the phone upright pauses and returning resumes', async ({ page }) => {
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: size.height, height: size.width });
+  await expect(page.locator('#rotate')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (window as unknown as TestWindow).garlicGirl.game.scene.isPaused('game'))).toBe(true);
+  await page.setViewportSize(size);
+  await expect(page.locator('#rotate')).toBeHidden();
+  await expect.poll(() => page.evaluate(() => (window as unknown as TestWindow).garlicGirl.game.scene.isActive('game'))).toBe(true);
+});

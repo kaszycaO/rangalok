@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#3a0f35" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Garlic Girl" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./icons/icon-180.png" />
+    <title>The Garlic Girl</title>
+  </head>
+  <body>
+    <div id="game"></div>
+    <div id="controls" hidden>
+      <div id="dpad">
+        <div class="button" data-direction="left" aria-label="W lewo">◀&#xFE0E;</div>
+        <div class="button" data-direction="right" aria-label="W prawo">▶&#xFE0E;</div>
+      </div>
+      <div id="actions">
+        <button class="button" data-action="interact" aria-label="Interakcja" hidden>E</button>
+        <button class="button" data-action="breath" aria-label="Czosnkowy oddech" disabled>≋</button>
+        <button class="button" data-action="jump" aria-label="Skok">▲&#xFE0E;</button>
+      </div>
+    </div>
+    <button id="fullscreen" aria-label="Pełny ekran" hidden>⛶</button>
+    <div id="install-hint" hidden>
+      <span>Pełny ekran: Udostępnij, potem „Do ekranu początkowego”.</span>
+      <button aria-label="Zamknij">✕</button>
+    </div>
+    <div id="rotate"><p>Obróć telefon, żeby zagrać</p></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
