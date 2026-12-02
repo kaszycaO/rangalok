@@ -1,5 +1,5 @@
 import { StoryRunner } from '../story/runner';
-import { HEROINE_ID, isChoice, type Choices, type ChoiceOption, type ChoiceStep, type Step, type Story } from '../story/types';
+import { HEROINE_ID, isChoice, isStage, type StageStep, type Choices, type ChoiceOption, type ChoiceStep, type Step, type Story } from '../story/types';
 import { create } from './dom';
 
 export interface DialogueRequest {
@@ -7,6 +7,10 @@ export interface DialogueRequest {
   choices: Choices;
   /** Reading again in the chronicle: nothing can be chosen. */
   readOnly?: boolean;
+  /** What she wears on her portrait. */
+  outfit?: string;
+  /** Plays what happens between lines, or only its result when skipped. */
+  onStage?: (step: StageStep, skipped: boolean) => Promise<void>;
   onChoose?: (step: ChoiceStep, option: ChoiceOption) => void;
   onEnd: () => void;
 }
@@ -21,7 +25,9 @@ const NOTE_TIME = 1800;
 export class Dialogue {
   private readonly root: HTMLElement;
   private readonly story: Story;
-  private readonly portrait: (characterId: string) => string;
+  private readonly portrait: (characterId: string, outfit?: string) => string;
+  /** Something is happening on the stage: nothing can be pressed. */
+  private staging = false;
   private request: DialogueRequest | null = null;
   private runner: StoryRunner | null = null;
   private other: string | null = null;
@@ -39,7 +45,7 @@ export class Dialogue {
   private readonly note = create('div', { className: 'note', hidden: true });
   private readonly skip = create('button', { type: 'button', className: 'skip' }, 'Pomiń');
 
-  constructor(root: HTMLElement, story: Story, portrait: (characterId: string) => string) {
+  constructor(root: HTMLElement, story: Story, portrait: (characterId: string, outfit?: string) => string) {
     this.root = root;
     this.story = story;
     this.portrait = portrait;
@@ -56,8 +62,7 @@ export class Dialogue {
     this.skip.addEventListener('click', (event) => {
       event.stopPropagation();
       if (this.guarded) return;
-      this.runner?.skip();
-      this.render();
+      void this.skipAhead();
     });
     window.addEventListener('keydown', (event) => this.onKey(event), { capture: true });
   }
@@ -72,6 +77,7 @@ export class Dialogue {
     this.other = this.findOther(request.steps);
     // The heroine may look different than in the last conversation.
     delete this.left.dataset['character'];
+    this.staging = false;
     this.openedAt = performance.now();
     this.note.hidden = true;
     this.root.hidden = false;
@@ -79,7 +85,7 @@ export class Dialogue {
   }
 
   private get guarded(): boolean {
-    return performance.now() - this.openedAt < GUARD_TIME;
+    return this.staging || performance.now() - this.openedAt < GUARD_TIME;
   }
 
   /** The first other person, so the place on the right is not empty while the heroine begins. */
@@ -95,6 +101,11 @@ export class Dialogue {
     const step = this.runner?.current;
     if (!step) {
       this.end();
+      return;
+    }
+    this.root.classList.toggle('staging', isStage(step));
+    if (isStage(step)) {
+      void this.perform(step);
       return;
     }
     const choosing = isChoice(step);
@@ -115,12 +126,31 @@ export class Dialogue {
     }
   }
 
+  private async perform(step: StageStep): Promise<void> {
+    this.type('');
+    this.speaker.textContent = '';
+    this.staging = true;
+    await this.request?.onStage?.(step, false);
+    this.staging = false;
+    this.openedAt = performance.now();
+    this.runner?.advance();
+    this.render();
+  }
+
+  private async skipAhead(): Promise<void> {
+    const skipped = this.runner?.skip() ?? [];
+    this.staging = true;
+    for (const step of skipped) await this.request?.onStage?.(step, true);
+    this.staging = false;
+    this.render();
+  }
+
   private showPortrait(image: HTMLImageElement, characterId: string | null, speaking: boolean): void {
     image.hidden = characterId === null;
     if (characterId === null) return;
     if (image.dataset['character'] !== characterId) {
       image.dataset['character'] = characterId;
-      image.src = this.portrait(characterId);
+      image.src = this.portrait(characterId, characterId === HEROINE_ID ? this.request?.outfit : undefined);
     }
     image.classList.toggle('speaking', speaking);
   }
@@ -160,6 +190,7 @@ export class Dialogue {
   private next(): void {
     const step = this.runner?.current;
     if (!step || this.guarded || isChoice(step)) return;
+    if (isStage(step)) return;
     if (this.shown < this.fullText.length) {
       cancelAnimationFrame(this.typing);
       this.shown = this.fullText.length;
@@ -182,6 +213,7 @@ export class Dialogue {
   private end(): void {
     cancelAnimationFrame(this.typing);
     this.root.hidden = true;
+    this.root.classList.remove('staging');
     const { onEnd } = this.request!;
     this.request = null;
     this.runner = null;

@@ -135,6 +135,12 @@ _Avoid_: Story book, notatnik
 **Boss**:
 Przeciwnik na końcu Rozdziału, którego ataki są powtarzalne i zapowiadane gestem.
 
+**Motyw**:
+Wygląd i muzyka Poziomu, np. Bazar albo Kraków.
+
+**Ozdoba**:
+Element tła Poziomu bez wpływu na grę.
+
 ### Kolor
 
 **Barwy**:
@@ -150,7 +156,7 @@ _Avoid_: Kleks
 ### Postęp
 
 **Checkpoint**:
-Ręcznie wyznaczone przez projektanta miejsce wznowienia Poziomu, zwykle co około 30% jego długości; dotarcie do niego automatycznie tworzy Zapis.
+Lampka diya, czyli ręcznie wyznaczone przez projektanta miejsce wznowienia Poziomu, zwykle co około 30% jego długości; dotarcie do niego automatycznie tworzy Zapis.
 _Avoid_: Save point
 
 **Zapis**:

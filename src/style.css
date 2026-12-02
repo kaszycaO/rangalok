@@ -114,7 +114,8 @@ html, body {
   border: 3px solid #1b0b1e; pointer-events: none;
 }
 #dialogue { --bar: 33vh; position: fixed; inset: 0; overflow: hidden; font-family: var(--pixel-font); cursor: pointer; background: rgb(16 4 18 / 0.35); touch-action: manipulation; }
-#dialogue .bar { position: absolute; left: 0; right: 0; background: #120414; }
+/* Not quite opaque: Chromium at 1x otherwise drops the part of the canvas opposite to what the bar hides. */
+#dialogue .bar { position: absolute; left: 0; right: 0; background: rgb(18 4 20 / 0.99); }
 #dialogue .bar.top { top: 0; height: 11vh; animation: bar-top 250ms ease-out; }
 #dialogue .bar.bottom {
   bottom: 0; height: var(--bar); border-top: 4px solid #ffb31a; animation: bar-bottom 250ms ease-out;
@@ -151,3 +152,13 @@ html, body {
 #screen:is([data-screen='menu'], [data-screen='pause'], [data-screen='chronicle'], [data-screen='scenes']) .actions { display: grid; grid-template-columns: 1fr 1fr; }
 #screen:is([data-screen='menu'], [data-screen='pause'], [data-screen='chronicle'], [data-screen='scenes']) .actions > button:first-child { grid-column: 1 / -1; }
 #dialogue.choosing .bar b { visibility: hidden; }
+#dialogue { transition: background 250ms; }
+#dialogue.staging { background: none; cursor: default; }
+#dialogue.staging :is(.portrait, .skip, .more) { visibility: hidden; }
+body.prologue :is([data-action='jump'], [data-action='breath']) { display: none; }
+/* Everything, the red eyes too. */
+body.drained :is(#game, #dialogue .portrait) { filter: grayscale(1); transition: filter 1200ms; }
+#game { transition: filter 1200ms; }
+#screen[data-backdrop='white'] { background: #fff; }
+#dialogue.staging .bar.bottom { height: 11vh; }
+body:has(#dialogue:not([hidden])) #fullscreen { display: none; }

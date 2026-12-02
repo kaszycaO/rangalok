@@ -42,11 +42,13 @@ export function parseLevel(input: unknown): { level: Level | null; errors: strin
     errors.push(`formatVersion: oczekiwano ${LEVEL_FORMAT_VERSION}.`);
     return done();
   }
-  checkKeys(input, ['formatVersion', 'id', 'name', 'tutorials', 'heroineColor', 'main', 'hiddenRooms'], 'plansza', errors);
+  checkKeys(input, ['formatVersion', 'id', 'name', 'tutorials', 'heroineColor', 'theme', 'prologue', 'main', 'hiddenRooms'], 'plansza', errors);
   const color = input['heroineColor'];
   if (color !== undefined && !(Number.isInteger(color) && (color as number) >= 0 && (color as number) <= FULL_COLOR)) {
     errors.push(`heroineColor: wymagana liczba całkowita 0–${FULL_COLOR}.`);
   }
+  if (input['theme'] !== undefined && !(typeof input['theme'] === 'string' && LEVEL_ID.test(input['theme']))) errors.push('theme: wymagana nazwa motywu.');
+  if (input['prologue'] !== undefined && typeof input['prologue'] !== 'boolean') errors.push('prologue: wymagane true albo false.');
   if (input['tutorials'] !== undefined && typeof input['tutorials'] !== 'boolean') errors.push('tutorials: wymagane true albo false.');
   if (typeof input['id'] !== 'string' || !LEVEL_ID.test(input['id'])) {
     errors.push('id: tylko małe litery, cyfry i myślniki, np. "galeria-1".');
@@ -156,6 +158,16 @@ function checkObject(value: unknown, path: string, errors: string[]): void {
     keys.push('sceneId');
     if (typeof value['sceneId'] !== 'string') errors.push(`${path}.sceneId: wymagane id scenki.`);
   }
+  if (type === 'npc' || type === 'trigger' || type === 'bubble') {
+    keys.push('after', 'until');
+    for (const key of ['after', 'until']) {
+      if (value[key] !== undefined && (typeof value[key] !== 'string' || value[key] === '')) errors.push(`${path}.${key}: wymagane id scenki.`);
+    }
+  }
+  if (type === 'decor') {
+    keys.push('decorId');
+    if (typeof value['decorId'] !== 'string' || !LEVEL_ID.test(value['decorId'])) errors.push(`${path}.decorId: wymagana nazwa ozdoby.`);
+  }
   if (type === 'bubble') {
     keys.push('lines');
     const { lines } = value;
@@ -220,6 +232,8 @@ function checkPlacement(area: Area, object: LevelObject, errors: string[]): void
 function checkCounts(level: Level, errors: string[]): void {
   for (const [type, { single, mainOnly }] of Object.entries(OBJECTS)) {
     const count = level.main.objects.filter((object) => object.type === type).length;
+    // The prologue ends with a scene.
+    if (type === 'finish' && level.prologue && count === 0) continue;
     if (single && count !== 1) errors.push(`Mapa główna musi mieć dokładnie jeden obiekt ${type} (jest ${count}).`);
     if (!mainOnly) continue;
     for (const room of level.hiddenRooms) {
@@ -252,8 +266,8 @@ function checkPortals(level: Level, errors: string[]): void {
       errors.push(target === '' ? `Portal ${id}: wybierz Portal docelowy.` : `Portal ${id}: nie istnieje Portal "${target}".`);
     } else if (other.target !== id) {
       errors.push(`Portal ${id}: Portal "${target}" musi prowadzić z powrotem do niego.`);
-    } else if ((area === level.main) === (other.area === level.main)) {
-      errors.push(`Portal ${id}: musi łączyć mapę główną z Ukrytym pomieszczeniem.`);
+    } else if (level.prologue ? area === other.area : (area === level.main) === (other.area === level.main)) {
+      errors.push(`Portal ${id}: musi łączyć ${level.prologue ? 'dwa różne miejsca' : 'mapę główną z Ukrytym pomieszczeniem'}.`);
     }
   }
   for (const room of level.hiddenRooms) {
@@ -267,7 +281,7 @@ function checkHints(level: Level, warnings: string[]): void {
   const progress = main.objects
     .filter((object) => object.type === 'checkpoint')
     .map(({ x }) => (x / width) * 100);
-  for (const hint of CHECKPOINT_HINTS) {
+  for (const hint of level.prologue ? [] : CHECKPOINT_HINTS) {
     if (!progress.some((value) => Math.abs(value - hint) <= CHECKPOINT_TOLERANCE)) {
       warnings.push(`Brak Checkpointa w okolicy ${hint}% planszy.`);
     }

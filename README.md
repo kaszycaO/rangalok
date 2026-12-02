@@ -25,6 +25,10 @@ Podmień plik PNG w `public/assets/sprites/`. Jeśli zmienia się rozmiar lub li
 
 Tła są w `backgrounds`, od najdalszej warstwy. `parallax` 0 stoi, 1 porusza się z Terenem, a `anchor` to krawędź ekranu, do której warstwa przylega. Obrazy powtarzają się w poziomie.
 
+### Motywy i ozdoby
+
+Pole „Motyw” planszy (`theme`) wybiera tło `backgrounds.<motyw>` i `backgrounds.<motyw>-room` (pomieszczenia), muzykę `music.<motyw>` oraz grafiki z dopiskiem motywu, np. `terrain-bazar` albo `portal-krakow`. Czego motyw nie ma, to bierze wspólne. Ozdoby to grafiki `decor-<nazwa>`: wystarczy dodać wpis w manifeście, a pojawią się w edytorze.
+
 ### Barwy Lomdi
 
 Grafika z polem `mask` w manifeście odzyskuje Barwy stopniowo. Maska to PNG tej samej wielkości, w którym kolor piksela oznacza stopień: 1 paznokcie `#ff0000`, 2 usta `#00ff00`, 3 brzeg sari `#0000ff`, 4 czerwień `#ffff00`, 5 żółć i pomarańcz `#ff00ff`, 6 błękit i zieleń `#00ffff`. Piksele bez maski (skóra, włosy) wracają w stopniu 7. Stopień ustawia pole „Barwy Lomdi” w edytorze; bez niego Lomdi jest w pełni barwna. Po podmianie `heroine.png` lub `portraits/lomdi.png` popraw też maskę. Wielkość Szarych stref i Plam jest w `src/config/gameplay.ts` (`COLOR`).
@@ -35,13 +39,13 @@ Podmień plik w `public/assets/sounds/` albo wskaż inny w `sounds` i `music` w 
 
 ## Plansze
 
-Pliki są w `public/levels/`, a kolejność w `chapters.json`. Adres `/garlic/?level=id` uruchamia wybraną planszę. Format opisują typy w `src/level/types.ts`, a reguły obiektów `src/level/objects.ts`. Poziom MVP to `akademia.json`. `poligon.json` jest planszą testową poza Rozdziałem.
+Pliki są w `public/levels/`, a kolejność w `chapters.json`. Adres `/garlic/?level=id` uruchamia wybraną planszę. Format opisują typy w `src/level/types.ts`, a reguły obiektów `src/level/objects.ts`. W `chapters.json` pole `prologue` to wstęp grany raz przed Poziomami, a `other` to plansze poza Rozdziałem (`akademia`, `poligon`).
 
 ## Fabuła
 
-Teksty są w `public/story/chapter-1.json`: `characters` (postacie), `tutorials` (co tłumaczy Dadi), `scenes` (scenki). Krok scenki to kwestia (`speaker`, `text`, opcjonalnie `style: "thought"`), opis (`narration`) albo wybór (`choice`, `character`, 2–3 `options` z `sentiment` -1, 0 lub 1). Kwestia ma do 100 znaków, Odpowiedź do 65. Nie zmieniaj id wyborów i Odpowiedzi: pamięta je Zapis. Ściąga: [docs/story/Wybory-Rozdzial-I.md](docs/story/Wybory-Rozdzial-I.md).
+Teksty są w `public/story/chapter-1.json`: `characters` (postacie), `tutorials` (co tłumaczy Dadi), `scenes` (scenki). Krok scenki to kwestia (`speaker`, `text`, opcjonalnie `style: "thought"`), opis (`narration`) albo wybór (`choice`, `character`, 2–3 `options` z `sentiment` -1, 0 lub 1). Krok może też być akcją (`stage`): `vanish`, `approach` i `leave` z polem `actor` (postać znika, doskakuje, odchodzi), `enter` z polem `portal` (Lomdi wychodzi z Portalu), `slam`, `bite`, `drain`, `white`, `wait`. Pole `outfit` scenki zmienia portret Lomdi, a `ends` kończy po niej planszę. Kwestia ma do 100 znaków, Odpowiedź do 65. Nie zmieniaj id wyborów i Odpowiedzi: pamięta je Zapis. Ściąga: [docs/story/Wybory-Rozdzial-I.md](docs/story/Wybory-Rozdzial-I.md).
 
-W planszy służą do tego obiekty Postać, Scenka (rusza raz, gdy Bohaterka przekroczy jej kolumnę) i Dymek, a pole „Dadi tłumaczy nowości” włącza objaśnienia. Portrety są w `public/assets/portraits/` (64×64, twarzą w prawo), figurki w `sprites/npc-*.png`.
+W planszy służą do tego obiekty Postać, Scenka (rusza raz, gdy Bohaterka przekroczy jej kolumnę) i Dymek, a pole „Dadi tłumaczy nowości” włącza objaśnienia. Postać, Scenka i Dymek mogą mieć warunki „Dopiero po scence” (`after`) i „Znika po scence” (`until`). Scenka działa też wtedy, gdy Bohaterka przeskoczy jej kolumnę. Portrety są w `public/assets/portraits/` (64×64, twarzą w prawo), figurki w `sprites/npc-*.png`.
 
 ## Edytor
 

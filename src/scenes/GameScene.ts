@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { BITE, BREATH, CAMERA, HEROINE, MAX_FRAME_TIME, MAX_PHYSICS_STEP, STOMP, STORY, TILE } from '../config/gameplay';
 import type { SoundKey } from '../config/sounds';
-import { animationKey, type AssetManifest, type BackgroundKey } from '../core/assets';
+import { animationKey, backgroundKey, type AssetManifest } from '../core/assets';
 import { isStomp, overlaps, type Box } from '../core/box';
 import { BreathController } from '../core/breath';
 import { FollowAxis } from '../core/follow';
@@ -11,7 +11,7 @@ import type { Enemy } from '../entities/Enemy';
 import { Heroine } from '../entities/Heroine';
 import { areaSize, isSolid } from '../level/terrain';
 import type { Area, Level, LevelObject, Point, PortalObject } from '../level/types';
-import { HEROINE_ID, type Story } from '../story/types';
+import { HEROINE_ID, type StageStep, type Story } from '../story/types';
 import type { SpeechBubble } from '../ui/bubble';
 import type { Hud } from '../ui/hud';
 import type { TouchControls } from '../ui/touchControls';
@@ -23,6 +23,12 @@ import { SOUND_EVENT, snapFangs } from '../world/effects';
 
 const FADE_TIME = 250;
 const FINISH_TIME = 900;
+const LEAP_TIME = 260;
+const LEAVE_TIME = 900;
+const LEAVE_DISTANCE = 120;
+const VANISH_TIME = 600;
+const DRAIN_TIME = 1200;
+const WHITE_TIME = 1200;
 
 /** What the scene reports; the app decides about saving and screens. */
 export interface GameEvents {
@@ -42,6 +48,8 @@ export interface Sounds {
 export interface GameStart {
   level: Level;
   session: Session;
+  /** Begins in a white light, as the prologue ended. */
+  fromWhite?: boolean;
 }
 
 export class GameScene extends Phaser.Scene {
@@ -68,6 +76,9 @@ export class GameScene extends Phaser.Scene {
   private view!: Cameras;
   private colorFilter: WorldColorFilter | null = null;
   private inTransition = false;
+  /** Something of a scene is being played. */
+  private staging = false;
+  private fromWhite = false;
   private readonly followX = new FollowAxis(CAMERA.lerp);
   private readonly followY = new FollowAxis(CAMERA.lerp);
 
@@ -90,7 +101,9 @@ export class GameScene extends Phaser.Scene {
     return this.inTransition;
   }
 
-  init({ level, session }: GameStart): void {
+  init({ level, session, fromWhite = false }: GameStart): void {
+    this.fromWhite = fromWhite;
+    this.staging = false;
     this.level = level;
     this.session = session;
     this.breath = new BreathController();
@@ -103,7 +116,7 @@ export class GameScene extends Phaser.Scene {
 
   create(): void {
     const { x, y } = this.returnPoint;
-    this.heroine = new Heroine(this, x, y);
+    this.heroine = new Heroine(this, x, y, this.level.prologue);
     this.heroine.setDepth(1);
     this.heroine.setCollideWorldBounds(true);
     this.cloud = this.add.sprite(0, 0, 'breath').setDepth(2).setAlpha(0.85).setVisible(false);
@@ -111,6 +124,10 @@ export class GameScene extends Phaser.Scene {
     this.view = new Cameras(this);
     this.colorFilter = WorldColorFilter.add(this.view.back);
     this.enter(this.level.main, this.returnPoint);
+    if (this.fromWhite) {
+      this.settleLeft = STORY.whiteTime;
+      this.view.front.fadeIn(STORY.whiteTime, 255, 255, 255);
+    }
 
     this.events.on(SOUND_EVENT, this.playSound, this);
     this.scale.on(Phaser.Scale.Events.RESIZE, this.fitCamera, this);
@@ -122,7 +139,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   override update(time: number, rawDelta: number): void {
-    if (this.inTransition) {
+    if (this.inTransition || this.staging) {
       this.controls.discardPresses();
       return;
     }
@@ -152,7 +169,7 @@ export class GameScene extends Phaser.Scene {
     if (!this.inTransition) this.reachMarkers();
     if (!this.inTransition) this.updateInteraction();
     this.settleLeft = Math.max(0, this.settleLeft - delta);
-    if (!this.inTransition && !this.sys.isPaused() && this.settleLeft === 0) this.updateStory();
+    if (!this.inTransition && !this.sys.isPaused()) this.updateStory(this.settleLeft === 0);
     this.updateBubble(delta);
 
     this.hud.update(this.session);
@@ -211,10 +228,10 @@ export class GameScene extends Phaser.Scene {
     this.settleLeft = STORY.settleTime;
     this.bubble.clear();
     this.heroine.respawn(x, y);
-    this.currentWorld = new AreaWorld(this, area, this.session, this.heroine, this.view);
-    const key: BackgroundKey = area === this.level.main ? 'main' : 'hiddenRoom';
+    this.currentWorld = new AreaWorld(this, area, this.session, this.heroine, this.view, this.level.theme);
+    const key = backgroundKey(this.manifest, this.level.theme, area !== this.level.main);
     this.background?.destroy();
-    this.background = new Background(this, this.view, key, this.manifest.backgrounds[key]);
+    this.background = new Background(this, this.view, key, this.manifest.backgrounds[key]!);
     this.fitCamera();
     this.followX.snap(x);
     this.followY.snap(y);
@@ -259,6 +276,92 @@ export class GameScene extends Phaser.Scene {
       this.events.emit('playable');
     });
     camera.fadeOut(FADE_TIME);
+  }
+
+  /** Plays a step of a scene; when skipped, only what is left after it. */
+  async perform(step: StageStep, skipped: boolean): Promise<void> {
+    this.staging = true;
+    this.touch.setInteractVisible(false);
+    try {
+      await this.playStage(step, skipped);
+    } finally {
+      this.staging = false;
+    }
+  }
+
+  private async playStage({ stage, actor, portal }: StageStep, skipped: boolean): Promise<void> {
+    const npc = actor === undefined ? undefined : this.world.actor(actor);
+    const { front } = this.view;
+    const wait = (time: number): Promise<void> => new Promise((resolve) => this.time.delayedCall(skipped ? 1 : time, resolve));
+    const move = (config: object, duration: number): Promise<void> =>
+      new Promise((resolve) => {
+        if (!npc) resolve();
+        else this.tweens.add({ targets: npc.sprite, ...config, duration: skipped ? 1 : duration, onComplete: () => resolve() });
+      });
+    switch (stage) {
+      case 'vanish':
+        await move({ alpha: 0 }, VANISH_TIME);
+        if (npc) npc.present = false;
+        npc?.sprite.setVisible(false);
+        return;
+      case 'leave': {
+        const away = npc && npc.sprite.x < this.heroine.x ? -1 : 1;
+        npc?.sprite.setFlipX(away < 0);
+        await move({ x: `+=${away * LEAVE_DISTANCE}`, alpha: { value: 0, ease: 'Quad.easeIn' } }, LEAVE_TIME);
+        if (npc) npc.present = false;
+        npc?.sprite.setVisible(false);
+        return;
+      }
+      case 'approach': {
+        const { x } = this.heroine.feet;
+        const side = npc && npc.sprite.x < x ? -1 : 1;
+        npc?.sprite.setFlipX(side > 0).setDepth(2);
+        await move({ x: x + side * BITE.distance, ease: 'Quad.easeIn' }, LEAP_TIME);
+        return;
+      }
+      case 'enter': {
+        const areas = [this.level.main, ...this.level.hiddenRooms];
+        const area = areas.find(({ objects }) => objects.some(({ id }) => id === portal));
+        const target = area?.objects.find(({ id }) => id === portal);
+        if (!area || !target) return;
+        if (!skipped) {
+          front.fadeOut(FADE_TIME);
+          await wait(FADE_TIME);
+        }
+        this.enter(area, target);
+        // She must not hang in the air while the scene goes on.
+        this.heroine.showIdle();
+        front.fadeIn(skipped ? 1 : FADE_TIME);
+        await wait(FADE_TIME);
+        return;
+      }
+      case 'slam':
+        if (!skipped) {
+          this.playSound('slam');
+          this.view.shake(this, 250, 4);
+        }
+        await wait(450);
+        return;
+      case 'bite':
+        this.heroine.showBitten();
+        if (!skipped) {
+          this.playSound('bite');
+          this.showFangs();
+          this.view.shake(this, 150, 3);
+        }
+        await wait(700);
+        return;
+      case 'drain':
+        document.body.classList.add('drained');
+        await wait(DRAIN_TIME);
+        return;
+      case 'white':
+        front.fadeOut(skipped ? 1 : WHITE_TIME, 255, 255, 255);
+        await wait(WHITE_TIME + 100);
+        return;
+      case 'wait':
+        await wait(800);
+    }
   }
 
   private updateBreath(delta: number): void {
@@ -394,15 +497,16 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** A moment on the ground, so that nobody is stopped in the middle of a jump. */
-  private updateStory(): void {
+  private updateStory(settled: boolean): void {
     const { x, y } = this.heroine.feet;
+    const trigger = this.world.reachTrigger(x, settled && this.heroine.body.blocked.down);
+    if (!settled) return;
     const bubble = this.bubble.visible ? undefined : this.world.takeBubble(x, y);
     if (bubble) {
       this.bubbleAt = bubble.characterId === HEROINE_ID ? null : { x: bubble.x, y: bubble.y };
       this.bubble.say(bubble.lines[Math.floor(Math.random() * bubble.lines.length)]!);
     }
     if (!this.heroine.body.blocked.down) return;
-    const trigger = this.world.triggerAt(x);
     if (trigger) {
       this.app.onScenes([trigger.sceneId]);
       return;
@@ -434,7 +538,8 @@ export class GameScene extends Phaser.Scene {
     const npc = onGround ? this.world.npcAt(x, y) : undefined;
     const portal = onGround ? this.world.portalAt(x, y) : undefined;
     this.touch.setInteractVisible(npc !== undefined || portal !== undefined);
-    if (!this.controls.consume('interact')) return;
+    // A scene waiting right here goes first.
+    if (!this.controls.consume('interact') || this.world.sceneWaitsAt(x)) return;
     if (npc) this.app.onScenes([npc.sceneId]);
     else if (portal) this.usePortal(portal);
   }

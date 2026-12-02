@@ -1,7 +1,7 @@
 import { TILE } from '../config/gameplay';
 import type { AssetManifest } from '../core/assets';
 import { boxAt, type Box } from '../core/box';
-import { npcSprite, OBJECTS } from '../level/objects';
+import { decorSprite, npcSprite, OBJECTS } from '../level/objects';
 import { areaSize, isSolid, terrainFrame } from '../level/terrain';
 import type { Area, LevelObject, ObjectType, Point } from '../level/types';
 import { CHECKPOINT_HINTS } from '../level/validate';
@@ -15,6 +15,7 @@ const LANDING_RADIUS = 6;
 export interface Scene {
   area: Area;
   isMain: boolean;
+  theme: string | undefined;
   selection: readonly Selected[];
   /** Marquee or rectangle being drawn. */
   frame: Box | null;
@@ -46,8 +47,9 @@ export class View {
   }
 
   /** A sprite that fails to load is drawn as a labelled box. */
-  async loadSprites(base: string): Promise<void> {
-    const { spritesheets } = (await (await fetch(`${base}manifest.json`)).json()) as AssetManifest;
+  async loadSprites(base: string): Promise<AssetManifest> {
+    const manifest = (await (await fetch(`${base}manifest.json`)).json()) as AssetManifest;
+    const { spritesheets } = manifest;
     await Promise.all(
       Object.entries(spritesheets).map(async ([key, { file, frameWidth, frameHeight }]) => {
         const image = new Image();
@@ -61,6 +63,7 @@ export class View {
       }),
     );
     this.invalidate();
+    return manifest;
   }
 
   show(scene: Scene): void {
@@ -147,7 +150,8 @@ export class View {
     this.drawTerrain(scene.area);
     this.drawGrid(size.width, size.height);
     if (scene.isMain) this.drawHints(size.width, size.height);
-    for (const object of scene.area.objects) this.drawObject(object, scene.selection);
+    // Scenery is behind everything, as in the game.
+    for (const object of inDrawOrder(scene.area.objects)) this.drawObject(object, scene.selection);
     if (scene.ghost) {
       c.globalAlpha = 0.6;
       this.drawSprite(scene.ghost.type, scene.ghost.point);
@@ -163,7 +167,7 @@ export class View {
 
   private drawTerrain(area: Area): void {
     const { context: c } = this;
-    const sprite = this.sprites.get('terrain');
+    const sprite = this.sprites.get(`terrain-${this.scene?.theme}`) ?? this.sprites.get('terrain');
     const firstColumn = Math.max(0, Math.floor(this.x / TILE));
     const lastColumn = Math.min(area.terrain[0]!.length - 1, Math.floor((this.x + this.canvas.clientWidth / this.zoom) / TILE));
     for (let row = 0; row < area.terrain.length; row++) {
@@ -213,7 +217,7 @@ export class View {
   private drawObject(object: LevelObject, selection: readonly Selected[]): void {
     const { context: c } = this;
     const selected = selection.filter(({ objectId }) => objectId === object.id);
-    this.drawSprite(object.type, object, object.type === 'npc' ? npcSprite(object.characterId) : undefined);
+    this.drawSprite(object.type, object, object.type === 'npc' ? npcSprite(object.characterId) : object.type === 'decor' ? decorSprite(object.decorId) : undefined);
     if (selected.some(({ landing }) => landing === null)) this.outline(objectBox(object), '#fff');
     if (object.type !== 'vampire') return;
     object.landingPoints.forEach((point, index) => {
@@ -233,11 +237,11 @@ export class View {
     });
   }
 
-  private drawSprite(type: ObjectType, { x, y }: Point, npc?: string): void {
+  private drawSprite(type: ObjectType, { x, y }: Point, own?: string): void {
     const { context: c } = this;
     const { sprite: defaultKey, width, height } = OBJECTS[type];
-    const key = npc ?? defaultKey;
-    const sprite = key === null ? undefined : this.sprites.get(key);
+    const key = own ?? defaultKey;
+    const sprite = key === null ? undefined : (this.sprites.get(`${key}-${this.scene?.theme}`) ?? this.sprites.get(key));
     if (sprite) {
       c.drawImage(sprite.image, 0, 0, sprite.width, sprite.height, x - sprite.width / 2, y - sprite.height, sprite.width, sprite.height);
       return;
@@ -259,6 +263,11 @@ export class View {
   }
 }
 
+const inDrawOrder = (objects: readonly LevelObject[]): LevelObject[] => [
+  ...objects.filter(({ type }) => type === 'decor'),
+  ...objects.filter(({ type }) => type !== 'decor'),
+];
+
 export const objectBox = ({ type, x, y }: LevelObject): Box => {
   const { width, height } = OBJECTS[type];
   return boxAt(x, y, Math.max(12, width), Math.max(12, height));
@@ -275,6 +284,6 @@ export function pick(area: Area, point: Point): Selected | null {
     );
     if (landing >= 0) return { objectId: object.id, landing };
   }
-  const object = [...area.objects].reverse().find((candidate) => contains(objectBox(candidate), point));
+  const object = inDrawOrder(area.objects).reverse().find((candidate) => contains(objectBox(candidate), point));
   return object ? { objectId: object.id, landing: null } : null;
 }

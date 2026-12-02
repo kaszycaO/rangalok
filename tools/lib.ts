@@ -4,9 +4,9 @@ import { REQUIRED_ANIMATIONS } from '../src/config/animations.ts';
 import type { AssetManifest } from '../src/core/assets.ts';
 import { SOUND_KEYS } from '../src/config/sounds.ts';
 import { TERRAIN_FRAMES } from '../src/level/terrain.ts';
-import { npcSprite, OBJECTS, portraitSprite } from '../src/level/objects.ts';
+import { decorSprite, npcSprite, OBJECTS, portraitSprite } from '../src/level/objects.ts';
 import type { ChapterList, Level } from '../src/level/types.ts';
-import type { Story } from '../src/story/types.ts';
+import { HEROINE_ID, isChoice, isStage, type Story } from '../src/story/types.ts';
 import { validateLevelStory, validateStory } from '../src/story/validate.ts';
 import { validateLevel } from '../src/level/validate.ts';
 
@@ -45,12 +45,13 @@ export function validateLevels(publicDir = PUBLIC_DIR): { errors: string[]; warn
   errors.push(...checked.errors.map((message) => `fabuła: ${message}`));
   warnings.push(...checked.warnings.map((message) => `fabuła: ${message}`));
   for (const level of levels) errors.push(...validateLevelStory(level, story).map((message) => `${level.id}: ${message}`));
-  const { chapters } = readJson(`${directory}chapters.json`) as ChapterList;
+  const { chapters, other = [] } = readJson(`${directory}chapters.json`) as ChapterList;
   for (const chapter of chapters) {
-    for (const id of chapter.levels) {
+    for (const id of [...(chapter.prologue ? [chapter.prologue] : []), ...chapter.levels]) {
       if (!ids.has(id)) errors.push(`chapters.json: rozdział ${chapter.id} wskazuje brakującą planszę "${id}".`);
     }
   }
+  for (const id of other) if (!ids.has(id)) errors.push(`chapters.json: brak planszy "${id}".`);
   return { errors, warnings };
 }
 
@@ -66,8 +67,8 @@ export function validateAssets(publicDir = PUBLIC_DIR): string[] {
   for (const key of Object.keys(sounds ?? {})) {
     if (!(SOUND_KEYS as readonly string[]).includes(key)) errors.push(`Dźwięk ${key}: gra go nie używa.`);
   }
-  checkFile('Muzyka', music?.file);
-  for (const key of ['main', 'hiddenRoom'] as const) {
+  for (const key of new Set(['main', ...Object.keys(music ?? {})])) checkFile(`Muzyka ${key}`, music?.[key]?.file);
+  for (const key of new Set(['main', 'hiddenRoom', ...Object.keys(backgrounds ?? {})])) {
     const spec = backgrounds?.[key];
     if (!spec) errors.push(`Tło ${key}: brak wpisu.`);
     for (const { file, parallax, anchor } of spec?.layers ?? []) {
@@ -101,7 +102,7 @@ export function validateAssets(publicDir = PUBLIC_DIR): string[] {
       else if (mask.readUInt32BE(16) !== width || mask.readUInt32BE(20) !== height) errors.push(`${key}: maska musi mieć ${width}×${height}.`);
     }
     const count = (width / frameWidth) * (height / frameHeight);
-    if (key === 'terrain' && count < TERRAIN_FRAMES) errors.push(`terrain: potrzeba ${TERRAIN_FRAMES} klatek.`);
+    if ((key === 'terrain' || key.startsWith('terrain-')) && count < TERRAIN_FRAMES) errors.push(`terrain: potrzeba ${TERRAIN_FRAMES} klatek.`);
     for (const [name, { frames, frameRate }] of Object.entries(animations)) {
       if (frames.length === 0 || frames.some((frame) => !Number.isInteger(frame) || frame < 0 || frame >= count)) {
         errors.push(`${key}.${name}: klatki muszą być z zakresu 0–${count - 1}.`);
@@ -115,17 +116,30 @@ export function validateAssets(publicDir = PUBLIC_DIR): string[] {
     }
   }
   for (const [type, { sprite }] of Object.entries(OBJECTS)) {
-    if (sprite !== null && type !== 'npc' && !spritesheets[sprite]) errors.push(`Obiekt ${type} wymaga assetu "${sprite}".`);
+    if (sprite !== null && type !== 'npc' && type !== 'decor' && !spritesheets[sprite]) errors.push(`Obiekt ${type} wymaga assetu "${sprite}".`);
   }
   const usedNpcs = new Set<string>();
+  const usedDecors = new Set<string>();
   for (const file of readdirSync(`${publicDir}levels/`)) {
-    const { main, hiddenRooms = [] } = readJson(`${publicDir}levels/${file}`) as Partial<Level>;
+    const { theme, main, hiddenRooms = [] } = readJson(`${publicDir}levels/${file}`) as Partial<Level>;
     for (const area of main ? [main, ...hiddenRooms] : []) {
-      for (const object of area.objects) if (object.type === 'npc') usedNpcs.add(object.characterId);
+      for (const object of area.objects) {
+        if (object.type === 'npc') usedNpcs.add(object.characterId);
+        if (object.type === 'decor') usedDecors.add(object.decorId);
+      }
     }
+    if (theme !== undefined && !backgrounds[theme]) errors.push(`${file}: motyw "${theme}" wymaga tła.`);
   }
   for (const id of usedNpcs) if (!spritesheets[npcSprite(id)]) errors.push(`Postać ${id} wymaga assetu "${npcSprite(id)}".`);
-  for (const id of Object.keys(readStory(publicDir).characters)) {
+  for (const id of usedDecors) if (!spritesheets[decorSprite(id)]) errors.push(`Ozdoba ${id} wymaga assetu "${decorSprite(id)}".`);
+  const speakers = new Set([HEROINE_ID]);
+  for (const { outfit, steps } of Object.values(readStory(publicDir).scenes)) {
+    if (outfit !== undefined) speakers.add(`${HEROINE_ID}-${outfit}`);
+    for (const step of steps.flatMap((one) => (isChoice(one) ? [...one.options.flatMap(({ reply }) => reply)] : isStage(one) ? [] : [one]))) {
+      if ('speaker' in step) speakers.add(step.speaker);
+    }
+  }
+  for (const id of speakers) {
     if (!spritesheets[portraitSprite(id)]) errors.push(`Postać ${id} wymaga assetu "${portraitSprite(id)}".`);
   }
   return errors;

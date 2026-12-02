@@ -11,6 +11,21 @@ export interface Narration {
   narration: string;
 }
 
+export const STAGE_ACTIONS = ['vanish', 'approach', 'leave', 'enter', 'slam', 'bite', 'drain', 'white', 'wait'] as const;
+
+/** Something that happens on the screen between lines. */
+export interface StageStep {
+  /**
+   * vanish: the actor disappears; approach: the actor leaps at the heroine; leave: the actor walks away;
+   * enter: the heroine comes out of the portal `portal`; slam: a door; bite; drain: all colours go out;
+   * white: everything turns white; wait.
+   */
+  stage: (typeof STAGE_ACTIONS)[number];
+  /** Character id of an NPC in the same area. */
+  actor?: string;
+  portal?: string;
+}
+
 export interface ChoiceOption {
   /** Stable: saves remember the chosen option by it. */
   id: string;
@@ -28,10 +43,14 @@ export interface ChoiceStep {
   options: ChoiceOption[];
 }
 
-export type Step = Line | Narration | ChoiceStep;
+export type Step = Line | Narration | ChoiceStep | StageStep;
 
 export interface StoryScene {
   title: string;
+  /** What the heroine wears on her portrait; the sari when missing. */
+  outfit?: string;
+  /** The level is over after it. */
+  ends?: boolean;
   steps: Step[];
 }
 
@@ -52,4 +71,5 @@ export interface Story {
 export type Choices = Record<string, string>;
 
 export const HEROINE_ID = 'lomdi';
+export const isStage = (step: Step): step is StageStep => 'stage' in step;
 export const isChoice = (step: Step): step is ChoiceStep => 'choice' in step;

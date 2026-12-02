@@ -5,416 +5,240 @@
       "frameWidth": 32,
       "frameHeight": 32,
       "animations": {
-        "idle": {
-          "frames": [0, 1],
-          "frameRate": 2,
-          "repeat": true
-        },
-        "run": {
-          "frames": [2, 3, 4, 5],
-          "frameRate": 10,
-          "repeat": true
-        },
-        "jump": {
-          "frames": [6],
-          "frameRate": 1,
-          "repeat": false
-        },
-        "fall": {
-          "frames": [7],
-          "frameRate": 1,
-          "repeat": false
-        },
-        "stomp": {
-          "frames": [8],
-          "frameRate": 1,
-          "repeat": false
-        },
-        "breath": {
-          "frames": [9],
-          "frameRate": 1,
-          "repeat": false
-        },
-        "bitten": {
-          "frames": [10, 11],
-          "frameRate": 8,
-          "repeat": true
-        }
+        "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true },
+        "run": { "frames": [2, 3, 4, 5], "frameRate": 10, "repeat": true },
+        "jump": { "frames": [6], "frameRate": 1, "repeat": false },
+        "fall": { "frames": [7], "frameRate": 1, "repeat": false },
+        "stomp": { "frames": [8], "frameRate": 1, "repeat": false },
+        "breath": { "frames": [9], "frameRate": 1, "repeat": false },
+        "bitten": { "frames": [10, 11], "frameRate": 8, "repeat": true }
       },
       "mask": "sprites/heroine-mask.png"
     },
-    "terrain": {
-      "file": "sprites/terrain.png",
-      "frameWidth": 16,
-      "frameHeight": 16
-    },
+    "terrain": { "file": "sprites/terrain.png", "frameWidth": 16, "frameHeight": 16 },
     "portal": {
       "file": "sprites/portal.png",
       "frameWidth": 32,
       "frameHeight": 48,
-      "animations": {
-        "loop": {
-          "frames": [0, 1, 2, 3],
-          "frameRate": 6,
-          "repeat": true
-        }
-      }
+      "animations": { "loop": { "frames": [0, 1, 2, 3], "frameRate": 6, "repeat": true } }
     },
-    "finish": {
-      "file": "sprites/finish.png",
-      "frameWidth": 32,
-      "frameHeight": 48
-    },
+    "finish": { "file": "sprites/finish.png", "frameWidth": 32, "frameHeight": 48 },
     "checkpoint": {
       "file": "sprites/checkpoint.png",
       "frameWidth": 16,
       "frameHeight": 32,
       "animations": {
-        "idle": {
-          "frames": [0],
-          "frameRate": 1,
-          "repeat": false
-        },
-        "reached": {
-          "frames": [1, 2],
-          "frameRate": 4,
-          "repeat": true
-        }
+        "idle": { "frames": [0], "frameRate": 1, "repeat": false },
+        "reached": { "frames": [1, 2], "frameRate": 4, "repeat": true }
       }
     },
     "brush": {
       "file": "sprites/brush.png",
       "frameWidth": 16,
       "frameHeight": 16,
-      "animations": {
-        "loop": {
-          "frames": [0, 0, 0, 0, 0, 0, 1, 2, 1],
-          "frameRate": 8,
-          "repeat": true
-        }
-      }
+      "animations": { "loop": { "frames": [0, 0, 0, 0, 0, 0, 1, 2, 1], "frameRate": 8, "repeat": true } }
     },
-    "garlic": {
-      "file": "sprites/garlic.png",
-      "frameWidth": 16,
-      "frameHeight": 16
-    },
-    "onion": {
-      "file": "sprites/onion.png",
-      "frameWidth": 16,
-      "frameHeight": 16
-    },
-    "easel": {
-      "file": "sprites/easel.png",
-      "frameWidth": 16,
-      "frameHeight": 32
-    },
-    "turpentine": {
-      "file": "sprites/turpentine.png",
-      "frameWidth": 16,
-      "frameHeight": 16
-    },
+    "garlic": { "file": "sprites/garlic.png", "frameWidth": 16, "frameHeight": 16 },
+    "onion": { "file": "sprites/onion.png", "frameWidth": 16, "frameHeight": 16 },
+    "easel": { "file": "sprites/easel.png", "frameWidth": 16, "frameHeight": 32 },
+    "turpentine": { "file": "sprites/turpentine.png", "frameWidth": 16, "frameHeight": 16 },
     "vampling": {
       "file": "sprites/vampling.png",
       "frameWidth": 32,
       "frameHeight": 32,
-      "animations": {
-        "walk": {
-          "frames": [0, 1],
-          "frameRate": 6,
-          "repeat": true
-        }
-      }
+      "animations": { "walk": { "frames": [0, 1], "frameRate": 6, "repeat": true } }
     },
     "vampire": {
       "file": "sprites/vampire.png",
       "frameWidth": 32,
       "frameHeight": 32,
       "animations": {
-        "idle": {
-          "frames": [0, 1],
-          "frameRate": 2,
-          "repeat": true
-        },
-        "walk": {
-          "frames": [5, 0, 6, 0],
-          "frameRate": 6,
-          "repeat": true
-        },
-        "warning": {
-          "frames": [2, 0],
-          "frameRate": 10,
-          "repeat": true
-        },
-        "bat": {
-          "frames": [3, 4],
-          "frameRate": 8,
-          "repeat": true
-        }
+        "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true },
+        "walk": { "frames": [5, 0, 6, 0], "frameRate": 6, "repeat": true },
+        "warning": { "frames": [2, 0], "frameRate": 10, "repeat": true },
+        "bat": { "frames": [3, 4], "frameRate": 8, "repeat": true }
       }
     },
     "vampireMother": {
       "file": "sprites/vampireMother.png",
       "frameWidth": 48,
       "frameHeight": 48,
-      "animations": {
-        "idle": {
-          "frames": [0, 1],
-          "frameRate": 2,
-          "repeat": true
-        }
-      }
+      "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
     },
     "breath": {
       "file": "sprites/breath.png",
       "frameWidth": 48,
       "frameHeight": 32,
-      "animations": {
-        "loop": {
-          "frames": [0, 1, 2, 3],
-          "frameRate": 10,
-          "repeat": true
-        }
-      }
+      "animations": { "loop": { "frames": [0, 1, 2, 3], "frameRate": 10, "repeat": true } }
     },
     "bite": {
       "file": "sprites/bite.png",
       "frameWidth": 32,
       "frameHeight": 32,
-      "animations": {
-        "snap": {
-          "frames": [0, 1, 2, 3, 2, 3],
-          "frameRate": 10,
-          "repeat": false
-        }
-      }
+      "animations": { "snap": { "frames": [0, 1, 2, 3, 2, 3], "frameRate": 10, "repeat": false } }
     },
-    "portrait-lomdi": {
-      "file": "portraits/lomdi.png",
-      "frameWidth": 64,
-      "frameHeight": 64,
-      "mask": "portraits/lomdi-mask.png"
-    },
-    "portrait-dadi": {
-      "file": "portraits/dadi.png",
-      "frameWidth": 64,
-      "frameHeight": 64
-    },
-    "portrait-chotu": {
-      "file": "portraits/chotu.png",
-      "frameWidth": 64,
-      "frameHeight": 64
-    },
-    "portrait-director": {
-      "file": "portraits/director.png",
-      "frameWidth": 64,
-      "frameHeight": 64
-    },
-    "portrait-wolodia": {
-      "file": "portraits/wolodia.png",
-      "frameWidth": 64,
-      "frameHeight": 64
-    },
-    "portrait-bechehra": {
-      "file": "portraits/bechehra.png",
-      "frameWidth": 64,
-      "frameHeight": 64
-    },
-    "portrait-vladimir": {
-      "file": "portraits/vladimir.png",
-      "frameWidth": 64,
-      "frameHeight": 64
-    },
-    "portrait-izabela": {
-      "file": "portraits/izabela.png",
-      "frameWidth": 64,
-      "frameHeight": 64
-    },
-    "portrait-vendor": {
-      "file": "portraits/vendor.png",
-      "frameWidth": 64,
-      "frameHeight": 64
-    },
+    "portrait-lomdi": { "file": "portraits/lomdi.png", "frameWidth": 64, "frameHeight": 64, "mask": "portraits/lomdi-mask.png" },
+    "portrait-dadi": { "file": "portraits/dadi.png", "frameWidth": 64, "frameHeight": 64 },
+    "portrait-chotu": { "file": "portraits/chotu.png", "frameWidth": 64, "frameHeight": 64 },
+    "portrait-director": { "file": "portraits/director.png", "frameWidth": 64, "frameHeight": 64 },
+    "portrait-wolodia": { "file": "portraits/wolodia.png", "frameWidth": 64, "frameHeight": 64 },
+    "portrait-bechehra": { "file": "portraits/bechehra.png", "frameWidth": 64, "frameHeight": 64 },
+    "portrait-vladimir": { "file": "portraits/vladimir.png", "frameWidth": 64, "frameHeight": 64 },
+    "portrait-izabela": { "file": "portraits/izabela.png", "frameWidth": 64, "frameHeight": 64 },
+    "portrait-vendor": { "file": "portraits/vendor.png", "frameWidth": 64, "frameHeight": 64 },
     "npc-dadi": {
       "file": "sprites/npc-dadi.png",
       "frameWidth": 32,
       "frameHeight": 32,
-      "animations": {
-        "idle": {
-          "frames": [0, 1],
-          "frameRate": 2,
-          "repeat": true
-        }
-      }
+      "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
     },
     "npc-chotu": {
       "file": "sprites/npc-chotu.png",
       "frameWidth": 32,
       "frameHeight": 32,
-      "animations": {
-        "idle": {
-          "frames": [0, 1],
-          "frameRate": 2,
-          "repeat": true
-        }
-      }
+      "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
     },
     "npc-director": {
       "file": "sprites/npc-director.png",
       "frameWidth": 32,
       "frameHeight": 32,
-      "animations": {
-        "idle": {
-          "frames": [0, 1],
-          "frameRate": 2,
-          "repeat": true
-        }
-      }
+      "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
     },
     "npc-wolodia": {
       "file": "sprites/npc-wolodia.png",
       "frameWidth": 32,
       "frameHeight": 32,
-      "animations": {
-        "idle": {
-          "frames": [0, 1],
-          "frameRate": 2,
-          "repeat": true
-        }
-      }
+      "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
     },
     "npc-bechehra": {
       "file": "sprites/npc-bechehra.png",
       "frameWidth": 32,
       "frameHeight": 32,
-      "animations": {
-        "idle": {
-          "frames": [0, 1],
-          "frameRate": 2,
-          "repeat": true
-        }
-      }
+      "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
     },
     "npc-izabela": {
       "file": "sprites/npc-izabela.png",
       "frameWidth": 32,
       "frameHeight": 32,
-      "animations": {
-        "idle": {
-          "frames": [0, 1],
-          "frameRate": 2,
-          "repeat": true
-        }
-      }
+      "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
     },
     "npc-vendor": {
       "file": "sprites/npc-vendor.png",
       "frameWidth": 32,
       "frameHeight": 32,
-      "animations": {
-        "idle": {
-          "frames": [0, 1],
-          "frameRate": 2,
-          "repeat": true
-        }
-      }
+      "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
     },
     "mark": {
       "file": "sprites/mark.png",
       "frameWidth": 16,
       "frameHeight": 16,
+      "animations": { "loop": { "frames": [0, 1], "frameRate": 3, "repeat": true } }
+    },
+    "heroine-modern": {
+      "file": "sprites/heroine-modern.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
       "animations": {
-        "loop": {
-          "frames": [0, 1],
-          "frameRate": 3,
-          "repeat": true
-        }
+        "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true },
+        "run": { "frames": [2, 3, 4, 5], "frameRate": 6, "repeat": true },
+        "jump": { "frames": [6], "frameRate": 1, "repeat": false },
+        "fall": { "frames": [7], "frameRate": 1, "repeat": false },
+        "stomp": { "frames": [8], "frameRate": 1, "repeat": false },
+        "breath": { "frames": [9], "frameRate": 1, "repeat": false },
+        "bitten": { "frames": [10, 11], "frameRate": 8, "repeat": true }
       }
-    }
+    },
+    "terrain-bazar": { "file": "sprites/terrain-bazar.png", "frameWidth": 16, "frameHeight": 16 },
+    "terrain-krakow": { "file": "sprites/terrain-krakow.png", "frameWidth": 16, "frameHeight": 16 },
+    "portal-krakow": { "file": "sprites/portal-krakow.png", "frameWidth": 32, "frameHeight": 48 },
+    "portrait-lomdi-modern": { "file": "portraits/lomdi-modern.png", "frameWidth": 64, "frameHeight": 64 },
+    "npc-passerby-1": {
+      "file": "sprites/npc-passerby-1.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
+    },
+    "npc-passerby-2": {
+      "file": "sprites/npc-passerby-2.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
+    },
+    "npc-passerby-3": {
+      "file": "sprites/npc-passerby-3.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
+    },
+    "npc-passerby-4": {
+      "file": "sprites/npc-passerby-4.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
+    },
+    "decor-stall-red": { "file": "sprites/decor-stall-red.png", "frameWidth": 64, "frameHeight": 64 },
+    "decor-stall-teal": { "file": "sprites/decor-stall-teal.png", "frameWidth": 64, "frameHeight": 64 },
+    "decor-spices": { "file": "sprites/decor-spices.png", "frameWidth": 48, "frameHeight": 24 },
+    "decor-pots": { "file": "sprites/decor-pots.png", "frameWidth": 32, "frameHeight": 24 },
+    "decor-charpai": { "file": "sprites/decor-charpai.png", "frameWidth": 48, "frameHeight": 24 },
+    "decor-lantern": { "file": "sprites/decor-lantern.png", "frameWidth": 16, "frameHeight": 32 },
+    "decor-kiosk": { "file": "sprites/decor-kiosk.png", "frameWidth": 64, "frameHeight": 64 },
+    "decor-lamp": { "file": "sprites/decor-lamp.png", "frameWidth": 16, "frameHeight": 64 },
+    "decor-bench": { "file": "sprites/decor-bench.png", "frameWidth": 32, "frameHeight": 16 },
+    "decor-painting": { "file": "sprites/decor-painting.png", "frameWidth": 32, "frameHeight": 32 },
+    "decor-desk": { "file": "sprites/decor-desk.png", "frameWidth": 48, "frameHeight": 32 }
   },
   "backgrounds": {
     "main": {
       "color": "#ffc676",
       "layers": [
-        {
-          "file": "backgrounds/sky.png",
-          "parallax": 0,
-          "anchor": "top"
-        },
-        {
-          "file": "backgrounds/palace.png",
-          "parallax": 0.15,
-          "anchor": "bottom"
-        },
-        {
-          "file": "backgrounds/academy.png",
-          "parallax": 0.4,
-          "anchor": "bottom"
-        }
+        { "file": "backgrounds/sky.png", "parallax": 0, "anchor": "top" },
+        { "file": "backgrounds/palace.png", "parallax": 0.15, "anchor": "bottom" },
+        { "file": "backgrounds/academy.png", "parallax": 0.4, "anchor": "bottom" }
       ]
     },
-    "hiddenRoom": {
-      "color": "#331a5c",
+    "hiddenRoom": { "color": "#331a5c", "layers": [{ "file": "backgrounds/gallery.png", "parallax": 0.5, "anchor": "bottom" }] },
+    "krakow": {
+      "color": "#bfbdc0",
       "layers": [
-        {
-          "file": "backgrounds/gallery.png",
-          "parallax": 0.5,
-          "anchor": "bottom"
-        }
+        { "file": "backgrounds/krakow-sky.png", "parallax": 0, "anchor": "top" },
+        { "file": "backgrounds/krakow-towers.png", "parallax": 0.15, "anchor": "bottom" },
+        { "file": "backgrounds/krakow-houses.png", "parallax": 0.4, "anchor": "bottom" }
       ]
-    }
+    },
+    "krakow-room": { "color": "#8d8990", "layers": [{ "file": "backgrounds/krakow-room.png", "parallax": 0.5, "anchor": "bottom" }] },
+    "bazar": {
+      "color": "#ffc45c",
+      "layers": [
+        { "file": "backgrounds/bazar-sky.png", "parallax": 0, "anchor": "top" },
+        { "file": "backgrounds/bazar-roofs.png", "parallax": 0.15, "anchor": "bottom" },
+        { "file": "backgrounds/bazar-stalls.png", "parallax": 0.4, "anchor": "bottom" }
+      ]
+    },
+    "bazar-room": { "color": "#4a2440", "layers": [{ "file": "backgrounds/bazar-room.png", "parallax": 0.5, "anchor": "bottom" }] }
   },
   "sounds": {
-    "jump": {
-      "file": "sounds/jump.wav"
-    },
-    "stomp": {
-      "file": "sounds/stomp.wav"
-    },
-    "breath": {
-      "file": "sounds/breath.wav"
-    },
-    "brush": {
-      "file": "sounds/brush.wav"
-    },
-    "garlic": {
-      "file": "sounds/garlic.wav"
-    },
-    "onion": {
-      "file": "sounds/onion.wav"
-    },
-    "hurt": {
-      "file": "sounds/hurt.wav"
-    },
-    "bite": {
-      "file": "sounds/bite.wav"
-    },
-    "fall": {
-      "file": "sounds/fall.wav"
-    },
-    "checkpoint": {
-      "file": "sounds/checkpoint.wav"
-    },
-    "portal": {
-      "file": "sounds/portal.wav"
-    },
-    "finish": {
-      "file": "sounds/finish.wav"
-    },
-    "gameOver": {
-      "file": "sounds/gameOver.wav"
-    },
-    "bat": {
-      "file": "sounds/bat.wav"
-    },
-    "spawn": {
-      "file": "sounds/spawn.wav"
-    },
-    "button": {
-      "file": "sounds/button.wav"
-    }
+    "jump": { "file": "sounds/jump.wav" },
+    "stomp": { "file": "sounds/stomp.wav" },
+    "breath": { "file": "sounds/breath.wav" },
+    "brush": { "file": "sounds/brush.wav" },
+    "garlic": { "file": "sounds/garlic.wav" },
+    "onion": { "file": "sounds/onion.wav" },
+    "hurt": { "file": "sounds/hurt.wav" },
+    "bite": { "file": "sounds/bite.wav" },
+    "fall": { "file": "sounds/fall.wav" },
+    "checkpoint": { "file": "sounds/checkpoint.wav" },
+    "portal": { "file": "sounds/portal.wav" },
+    "finish": { "file": "sounds/finish.wav" },
+    "gameOver": { "file": "sounds/gameOver.wav" },
+    "bat": { "file": "sounds/bat.wav" },
+    "spawn": { "file": "sounds/spawn.wav" },
+    "button": { "file": "sounds/button.wav" },
+    "slam": { "file": "sounds/slam.wav" }
   },
   "music": {
-    "file": "sounds/music.wav"
+    "main": { "file": "sounds/music.wav" },
+    "bazar": { "file": "sounds/music-bazar.wav" },
+    "krakow": { "file": "sounds/music-krakow.wav" }
   }
 }

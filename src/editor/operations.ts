@@ -115,6 +115,7 @@ function makeObject(type: ObjectType, point: Point): LevelObject {
   if (type === 'npc') return { ...base, type, characterId: 'dadi', sceneId: '' };
   if (type === 'trigger') return { ...base, type, sceneId: '' };
   if (type === 'bubble') return { ...base, type, characterId: HEROINE_ID, lines: [] };
+  if (type === 'decor') return { ...base, type, decorId: 'lantern' };
   return { ...base, type };
 }
 
@@ -126,10 +127,14 @@ export function addObject(level: Level, areaId: string, type: ObjectType, point:
   return { level: updateObjects(level, areaId, (objects) => [...objects, object]), id: object.id };
 }
 
-/** Changes the story part of an NPC, a trigger or a bubble. */
-export function setStory(level: Level, areaId: string, objectId: string, change: { characterId?: string; sceneId?: string; lines?: string[] }): Level {
+/** Changes the story part of an NPC, a trigger or a bubble, or the picture of a decor. An empty condition is removed. */
+export function setStory(level: Level, areaId: string, objectId: string, change: { characterId?: string; sceneId?: string; lines?: string[]; after?: string; until?: string; decorId?: string }): Level {
   return updateObjects(level, areaId, (objects) =>
-    objects.map((object) => (object.id === objectId ? ({ ...object, ...change } as LevelObject) : object)),
+    objects.map((object) => {
+      if (object.id !== objectId) return object;
+      const changed = Object.entries({ ...object, ...change }).filter(([key, value]) => !((key === 'after' || key === 'until') && value === ''));
+      return Object.fromEntries(changed) as unknown as LevelObject;
+    }),
   );
 }
 

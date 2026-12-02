@@ -101,9 +101,9 @@ const OUTLINE = '#1b0b1e';
 const PAINT = {
   nails: '#e0122f', lips: '#b8283f', hem: '#e8394f', red: '#c2203c', yellow: '#ffc233', blue: '#2a66b8', teal: '#0f9d9a', tealDark: '#0a6f70',
   skin: '#d9ab83', skinDark: '#b98660', hair: '#2a1420', shoe: '#7a3b1d', lens: '#e9ccae', eye: '#4a2413', frame: '#5a4a48', wood: '#d9b07a', outline: OUTLINE,
-  pale: '#cfc3d9',
+  pale: '#cfc3d9', bindi: '#c2203c',
 };
-const MASK = { nails: '#ff0000', lips: '#00ff00', hem: '#0000ff', red: '#ffff00', yellow: '#ff00ff', blue: '#00ffff', teal: '#00ffff', tealDark: '#00ffff' };
+const MASK = { nails: '#ff0000', lips: '#00ff00', hem: '#0000ff', red: '#ffff00', yellow: '#ff00ff', blue: '#00ffff', bindi: '#ffff00', teal: '#00ffff', tealDark: '#00ffff' };
 /** In the mask, black means: comes back with the last step. */
 const maskPalette = Object.fromEntries(Object.keys(PAINT).map((key) => [key, MASK[key] ?? '#000000']));
 
@@ -161,7 +161,7 @@ function heroine(p, { bob = 0, left = [0, 0], right = [0, 0], braid = 0, arm = 0
       b.rect(p.eye, x + 1, 8 + y, 1, 2);
       b.rect(p.frame, x, 10 + y, 3, 1);
     }
-    b.rect(p.red, 17, 6 + y, 1, 1);
+    b.rect(p.bindi, 17, 6 + y, 1, 1);
     b.rect(p.skinDark, 20, 11 + y, 1, 1);
     if (mouth) b.rect(p.lips, 19, 12 + y, 3, 2);
     else b.rect(p.lips, 16, 13 + y, 4, 1);
@@ -193,8 +193,53 @@ POSES.forEach((pose, index) => {
 heroineSheet.save('assets/sprites/heroine.png');
 heroineMask.save('assets/sprites/heroine-mask.png');
 
+// Her own, tired clothes in the prologue: a coat, jeans and no bindi.
+const MODERN = {
+  ...PAINT, nails: '#b08f8c', lips: '#93686c', hem: '#6d626c', red: '#6d626c', yellow: '#857a84', blue: '#465064', teal: '#5d7572', tealDark: '#465a58',
+  skin: '#cfae97', skinDark: '#ad8b76', shoe: '#4a3b38', bindi: '#cfae97',
+};
+const modernSheet = new Bitmap(32 * POSES.length, 32);
+POSES.forEach((pose, index) => modernSheet.paste(heroine(MODERN, pose).shade().outline(OUTLINE), index * 32, 0));
+modernSheet.save('assets/sprites/heroine-modern.png');
+
 // One tile per set of exposed sides: 1 top, 2 right, 4 bottom, 8 left.
 const terrain = new Bitmap(16 * 16, 16);
+/** The same sixteen tiles in other colours. */
+function terrainSheet(name, { base, joint, light, dark, edge, top, topLight, topDark, drop }) {
+  const sheet = new Bitmap(16 * 16, 16);
+  for (let mask = 0; mask < 16; mask++) {
+    const tile = new Bitmap(16, 16);
+    tile.rect(base, 0, 0, 16, 16);
+    for (const [x, y, w] of [[0, 7, 16], [0, 15, 16]]) tile.rect(joint, x, y, w, 1);
+    tile.rect(joint, 5, 0, 1, 7);
+    tile.rect(joint, 12, 8, 1, 7);
+    tile.rect(light, 6, 1, 8, 1);
+    tile.rect(light, 1, 9, 9, 1);
+    tile.rect(dark, 8, 5, 5, 1);
+    tile.rect(dark, 3, 13, 6, 1);
+    if (mask & 4) {
+      tile.rect(dark, 0, 12, 16, 3);
+      tile.rect(edge, 0, 15, 16, 1);
+    }
+    if (mask & 1) {
+      tile.rect(top, 0, 1, 16, 4);
+      tile.rect(topLight, 0, 1, 16, 1);
+      tile.rect(topDark, 0, 4, 16, 1);
+      drop.forEach((color, i) => {
+        tile.rect(color, i * 4 + 1, 5, 2, 2);
+        tile.rect(color, i * 4 + 1, 2, 2, 2);
+      });
+      tile.rect(edge, 0, 0, 16, 1);
+    }
+    if (mask & 2) tile.rect(edge, 15, 0, 1, 16);
+    if (mask & 8) tile.rect(edge, 0, 0, 1, 16);
+    sheet.paste(tile, mask * 16, 0);
+  }
+  sheet.save(`assets/sprites/terrain-${name}.png`);
+}
+terrainSheet('bazar', { base: '#d9a066', joint: '#b07a48', light: '#ecc08a', dark: '#c08850', edge: OUTLINE, top: '#c2203c', topLight: '#ec5a5f', topDark: '#8f1433', drop: ['#ffc233', '#19a39a', '#ffc233', '#ff7a3d'] });
+terrainSheet('krakow', { base: '#77737a', joint: '#636067', light: '#868289', dark: '#6c6970', edge: '#2d2a31', top: '#8f8b92', topLight: '#a19da4', topDark: '#757179', drop: ['#858188', '#858188', '#858188', '#858188'] });
+
 for (let mask = 0; mask < 16; mask++) {
   const tile = new Bitmap(16, 16);
   tile.rect('#b4513a', 0, 0, 16, 16);
@@ -341,12 +386,15 @@ delete placeholders.brush;
 delete placeholders.vampling;
 delete placeholders.vampire;
 
-const flag = (color, accent, wave) => [
-  ['#7a4420', 3, 1, 2, 31],
-  [color, 5, 3, 5, 9, 10, 3 + wave, 5, 9],
-  [accent, 7, 5, 5, 5],
+// A diya: an oil lamp on a small stand, lit when reached.
+const diya = (flame) => [
+  ['#8d5a2b', 6, 22, 4, 8, 3, 29, 10, 2],
+  ['#c9772e', 1, 17, 14, 3, 3, 20, 10, 2, 5, 22, 6, 1],
+  ['#ffc233', 2, 18, 2, 1, 6, 18, 2, 1, 10, 18, 2, 1],
+  ['#3a1f14', 7, 15, 2, 2],
+  ...(flame === null ? [] : [['#ff7a1a', 6 - flame, 9, 4, 6, 7, 6 + flame, 2, 3], ['#ffe08a', 7, 10, 2, 4], ['#fff8e0', 7, 12, 2, 2]]),
 ];
-saveSheet('checkpoint', 16, 32, [flag('#a89a9c', '#7d7073', 1), flag('#ffb31a', '#e2246f', 0), flag('#ffb31a', '#e2246f', 1)]);
+saveSheet('checkpoint', 16, 32, [diya(null), diya(0), diya(1)]);
 saveSheet('bite', 32, 32, [10, 6, 2, 0].map((gap) => [
   ['#8c1d3a', 5, 10 - gap, 22, 4, 5, 18 + gap, 22, 4],
   ['#fff1d6', 7, 14 - gap, 4, 3, 21, 14 - gap, 4, 3, 13, 14 - gap, 6, 1, 8, 17 - gap, 2, 2, 22, 17 - gap, 2, 2],
@@ -400,6 +448,11 @@ const CHARACTERS = {
   vladimir: { skin: '#cfc3d9', dark: '#a597b5', hair: '#c9a45a', top: '#1d1730', trim: '#c2173f', eye: '#e0122f', brow: '#5d4522', hairStyle: 'slick', collar: '#c2173f', fangs: true, mouth: '#7a1030' },
   izabela: { skin: '#e3cfd6', dark: '#c0a5b0', hair: '#1d0e1a', top: '#5d1040', trim: '#ffc933', eye: '#d3122f', brow: '#1d0e1a', hairStyle: 'bun', crown: true, fangs: true, collar: '#8c1d3a', earring: true, mouth: '#b3122f' },
   bechehra: { skin: '#8d8494', dark: '#6f6678', hair: '#2d2833', top: '#3a3542', trim: '#57505f', hairStyle: 'short', hood: '#2b2632', faceless: true },
+  'lomdi-modern': { skin: '#cfae97', dark: '#ad8b76', hair: '#2a1d22', top: '#6d626c', trim: '#857a84', eye: '#4a2413', brow: '#1d0e14', hat: 'beret', hairStyle: 'long', ribbon: '#5d565c', hatColor: '#5d7572', hatDark: '#465a58', glasses: true, mouth: '#93686c', portraitOnly: true },
+  'passerby-1': { figureOnly: true, skin: '#b5aba8', dark: '#938986', hair: '#4f4a4b', top: '#6a676c', trim: '#8a878c', eye: '#ff1a2e', brow: '#4f4a4b', hairStyle: 'bun', mouth: '#6b6567' },
+  'passerby-2': { figureOnly: true, skin: '#a39a97', dark: '#857c79', hair: '#39363a', top: '#57565e', scarf: '#8a878c', eye: '#ff1a2e', brow: '#39363a', hairStyle: 'short', mouth: '#6b6567' },
+  'passerby-3': { figureOnly: true, skin: '#c2b8b5', dark: '#a09693', hair: '#7a7477', top: '#7d7a80', trim: '#5d5a60', eye: '#ff1a2e', brow: '#5d585b', hairStyle: 'slick', mouth: '#7a7376' },
+  'passerby-4': { figureOnly: true, skin: '#aca29f', dark: '#8c827f', hair: '#5a5457', top: '#4d4b52', hat: 'cap', eye: '#ff1a2e', brow: '#4a4648', hairStyle: 'short', moustache: '#4a4648', mouth: '#6b6567' },
   vendor: { skin: '#b5aba8', dark: '#938986', hair: '#5a5453', top: '#8f8a8c', trim: '#c9c4c4', eye: '#b3122f', brow: '#5a5453', hairStyle: 'short', hat: 'cap', mouth: '#6b6567' },
 };
 
@@ -557,7 +610,7 @@ function figure(c, bob) {
 }
 
 for (const [id, character] of Object.entries(CHARACTERS)) {
-  portrait(character).save(`assets/portraits/${id}.png`);
+  if (!character.figureOnly) portrait(character).save(`assets/portraits/${id}.png`);
   if (id === 'lomdi') {
     const keys = { skin: 'skin', dark: 'skinDark', hair: 'hair', top: 'blue', trim: 'yellow', sash: 'red', hem: 'hem', nails: 'nails', eye: 'eye', brow: 'hair', ribbon: 'yellow', hatColor: 'teal', hatDark: 'tealDark', bindiColor: 'red', mouth: 'lips' };
     const masked = { ...character };
@@ -567,7 +620,7 @@ for (const [id, character] of Object.entries(CHARACTERS)) {
   const sheet = new Bitmap(64, 32);
   sheet.paste(figure(character, 0), 0, 0);
   sheet.paste(figure(character, 1), 32, 0);
-  if (id !== 'lomdi' && id !== 'vladimir') sheet.save(`assets/sprites/npc-${id}.png`);
+  if (id !== 'lomdi' && id !== 'vladimir' && !character.portraitOnly) sheet.save(`assets/sprites/npc-${id}.png`);
 }
 const markFrame = (dy) => [['#ffb31a', 6, 2 + dy, 4, 7, 6, 11 + dy, 4, 3], ['#fff1d6', 6, 2 + dy, 1, 6]];
 saveSheet('mark', 16, 16, [markFrame(0), markFrame(1)]);
@@ -704,6 +757,117 @@ const gallery = new Bitmap(256, 270);
   }
 }
 gallery.save('assets/backgrounds/gallery.png');
+
+// ---- Kraków: almost without colour. ----
+
+const greySky = new Bitmap(64, 270);
+['#9a979d', '#a6a3a8', '#b3b0b4', '#bfbdc0'].forEach((color, band) => greySky.rect(color, 0, band * 60, 64, 270));
+greySky.save('assets/backgrounds/krakow-sky.png');
+
+const towers = new Bitmap(384, 190);
+for (const [x, w, top] of [[0, 384, 130], [70, 26, 46], [118, 22, 70], [84, 46, 96], [270, 30, 84]]) towers.rect('#a19ea4', x, top, w, 190 - top);
+for (const [x, top, w] of [[83, 20, 34], [129, 48, 26], [285, 62, 36]]) for (let i = 0; i < 26; i++) towers.rect('#a19ea4', Math.round(x - (i / 26) * (w / 2)), top + i, Math.round((i / 26) * w) + 1, 1);
+raise(towers, 20, '#a19ea4').save('assets/backgrounds/krakow-towers.png');
+
+const houses = new Bitmap(512, 150);
+[[0, 96, 26, '#86828a'], [96, 80, 44, '#7d7a82'], [176, 112, 14, '#8b878d'], [288, 88, 36, '#807c84'], [376, 136, 22, '#88848b']].forEach(([x, w, top, color]) => {
+  houses.rect(color, x, top, w, 150 - top);
+  houses.rect('#6d6a71', x, top, w, 4);
+  houses.rect('#6d6a71', x, top + 4, 1, 150);
+  for (let wy = top + 14; wy < 110; wy += 30) {
+    for (let wx = x + 12; wx + 14 < x + w; wx += 24) {
+      houses.rect('#a8a5aa', wx - 2, wy - 2, 14, 2);
+      houses.rect('#59565e', wx, wy, 10, 16);
+      houses.rect('#6d6a71', wx + 4, wy, 1, 16);
+    }
+  }
+});
+raise(houses, 64, '#757179').save('assets/backgrounds/krakow-houses.png');
+
+const corridor = new Bitmap(256, 270);
+corridor.rect('#8d8990', 0, 0, 256, 270);
+corridor.rect('#7a767d', 0, 170, 256, 100);
+corridor.rect('#6a666d', 0, 168, 256, 3);
+for (let x = 0; x < 256; x += 64) {
+  corridor.rect('#99959c', x + 4, 20, 10, 250);
+  corridor.rect('#a5a1a8', x + 2, 20, 14, 5);
+  arch(corridor, '#9d99a0', x + 39, 46, 34, 168);
+}
+corridor.save('assets/backgrounds/krakow-room.png');
+
+// ---- The bazaar: as bright as it gets. ----
+
+const brightSky = new Bitmap(64, 270);
+['#38c6d9', '#6fdcd8', '#ffd98a', '#ffc45c'].forEach((color, band, bands) => {
+  brightSky.rect(color, 0, band * 60, 64, 270);
+  if (band > 0) for (let x = 0; x < 64; x += 2) {
+    brightSky.rect(bands[band - 1], x, band * 60, 1, 1);
+    brightSky.rect(color, x + 1, band * 60 - 1, 1, 1);
+  }
+});
+brightSky.save('assets/backgrounds/bazar-sky.png');
+
+const roofs = new Bitmap(384, 170);
+[[0, 70, 92, '#f2a65a'], [70, 54, 74, '#e8795a'], [124, 80, 104, '#f5b95f'], [204, 60, 66, '#e58a8a'], [264, 66, 96, '#efa050'], [330, 54, 82, '#e8795a']].forEach(([x, w, top, color]) => {
+  roofs.rect(color, x, top, w, 170 - top);
+  for (let i = x; i < x + w; i += 8) roofs.rect(color, i + 1, top - 4, 5, 4);
+  for (let wx = x + 10; wx + 12 < x + w; wx += 20) arch(roofs, '#b85a5f', wx + 5, top + 14, 10, top + 34);
+  roofs.rect('#ffd98a', x, top, w, 2);
+});
+dome(roofs, '#e0628a', 97, 74, 18);
+dome(roofs, '#2ba8a0', 234, 66, 22);
+raise(roofs, 44, '#e8935a').save('assets/backgrounds/bazar-roofs.png');
+
+const stalls = new Bitmap(512, 110);
+stalls.rect('#9c4a5a', 0, 60, 512, 50);
+for (let x = 0; x < 512; x += 64) arch(stalls, '#7a3450', x + 32, 62, 40, 110);
+[['#e2246f', '#fff1d6'], ['#19a39a', '#ffe08a'], ['#ff8a1a', '#fff1d6'], ['#6b3aa0', '#ffc233']].forEach(([color, stripe], i) => {
+  const x = i * 128 + 10;
+  for (let row = 0; row < 20; row++) stalls.rect(color, x + 10 - Math.round(row / 2), 34 + row, 76 + Math.round(row / 2) * 2, 1);
+  for (let s = 0; s < 5; s++) for (let row = 0; row < 20; row++) stalls.rect(stripe, x + 16 + s * 16 - Math.round(((2 - s) * row) / 8), 34 + row, 7, 1);
+  for (let s = 0; s < 12; s++) stalls.rect(s % 2 ? color : stripe, x + s * 8, 54, 7, 5);
+  stalls.rect('#5d2a2a', x + 4, 56, 3, 54);
+  stalls.rect('#5d2a2a', x + 88, 56, 3, 54);
+  for (let s = 0; s < 5; s++) disc(stalls, ['#ffc233', '#e2246f', '#7ad04a', '#ff7a3d', '#38c6d9'][(s + i) % 5], x + 16 + s * 16, 88, 6);
+  stalls.rect('#7a4420', x, 88, 96, 22);
+});
+for (let x = 0; x < 512; x += 8) stalls.rect(['#ffb31a', '#e2246f', '#19a39a', '#fff1d6'][(x / 8) % 4], x + 2, 14 + Math.round(Math.abs(Math.sin((x / 128) * Math.PI)) * 12), 4, 5);
+raise(stalls, 62, '#7a3450').save('assets/backgrounds/bazar-stalls.png');
+
+const cellar = new Bitmap(256, 270);
+cellar.rect('#4a2440', 0, 0, 256, 270);
+for (let y = 0; y < 270; y += 16) for (let x = (y / 16) % 2 ? 12 : 0; x < 256; x += 24) cellar.rect('#56304c', x, y, 22, 14);
+for (const x of [12, 140]) {
+  for (const y of [112, 150, 188]) {
+    cellar.rect('#8a5228', x, y, 100, 4);
+    for (let i = 0; i < 6; i++) {
+      disc(cellar, ['#d9772e', '#19838a', '#c2203c', '#e0a52a'][(i + y) % 4], x + 10 + i * 16, y - 8, 6);
+      cellar.rect('#2d1526', x + 7 + i * 16, y - 16, 6, 3);
+    }
+  }
+}
+cellar.save('assets/backgrounds/bazar-room.png');
+
+// ---- Decors: they stand on their bottom edge. ----
+
+const decor = (name, width, height, list) => save(`decor-${name}`, width, height, (bitmap) => rects(bitmap, list));
+const stallDecor = (color, stripe, goods) => [
+  ['#7a4420', 4, 18, 3, 45, 57, 18, 3, 45], ['#9c5a2a', 2, 42, 60, 20], ['#6f3a1c', 2, 50, 60, 2],
+  [color, 6, 4, 52, 4, 4, 8, 56, 5, 2, 13, 60, 4], [stripe, 14, 4, 8, 13, 30, 4, 8, 13, 46, 4, 8, 13, 2, 17, 6, 4, 14, 17, 6, 4, 26, 17, 6, 4, 38, 17, 6, 4, 50, 17, 6, 4],
+  ...goods.map((good, i) => [good, 6 + i * 11, 36, 9, 6, 8 + i * 11, 33, 5, 3]),
+];
+decor('stall-red', 64, 64, stallDecor('#e2246f', '#fff1d6', ['#ffc233', '#7ad04a', '#ff7a3d', '#e8e0c8', '#c2203c']));
+decor('stall-teal', 64, 64, stallDecor('#19a39a', '#ffe08a', ['#e2246f', '#ffc233', '#6b3aa0', '#ff7a3d', '#38c6d9']));
+decor('spices', 48, 24, [['#8a5228', 1, 14, 14, 9, 17, 14, 14, 9, 33, 14, 14, 9], ['#ffc233', 2, 10, 12, 4, 5, 7, 6, 3], ['#c2203c', 18, 10, 12, 4, 21, 7, 6, 3], ['#7aa03a', 34, 10, 12, 4, 37, 7, 6, 3]]);
+decor('pots', 32, 24, [['#c9772e', 2, 10, 12, 12, 5, 6, 6, 4], ['#19838a', 17, 13, 12, 9, 20, 10, 6, 3], ['#8f4a1c', 4, 14, 8, 1, 19, 17, 8, 1], ['#ffc233', 4, 5, 8, 1]]);
+decor('charpai', 48, 24, [['#7a4420', 2, 8, 3, 15, 43, 8, 3, 15, 2, 14, 44, 3], ['#e2246f', 4, 10, 40, 4], ['#ffc233', 8, 10, 3, 4, 18, 10, 3, 4, 28, 10, 3, 4, 38, 10, 3, 4], ['#fff1d6', 4, 7, 10, 3]]);
+decor('lantern', 16, 32, [['#5d2a2a', 7, 0, 2, 8], ['#ffc233', 4, 8, 8, 3, 5, 24, 6, 2], ['#ff7a3d', 3, 11, 10, 13], ['#ffe08a', 6, 14, 4, 7], ['#e2246f', 7, 26, 2, 5]]);
+decor('kiosk', 64, 64, [['#8d6a3a', 4, 20, 56, 43], ['#5a4426', 8, 46, 48, 3], ['#3a2d22', 10, 24, 44, 20], ['#ffb31a', 2, 8, 60, 12], ['#c2203c', 2, 8, 8, 12, 18, 8, 8, 12, 34, 8, 8, 12, 50, 8, 8, 12], ['#fff1d6', 14, 50, 36, 10], ['#d9922e', 16, 53, 32, 4], ['#fff8e6', 18, 53, 4, 2, 28, 53, 5, 2, 40, 53, 4, 2]]);
+decor('lamp', 16, 64, [['#4a474d', 7, 10, 2, 53, 4, 60, 8, 3], ['#59565e', 4, 2, 8, 9], ['#c9c6ca', 6, 4, 4, 5]]);
+decor('bench', 32, 16, [['#59565e', 3, 6, 3, 9, 26, 6, 3, 9], ['#6d6a71', 1, 6, 30, 3, 1, 1, 30, 2]]);
+decor('painting', 32, 32, [['#57545a', 1, 1, 30, 26], ['#a8a5aa', 4, 4, 24, 20], ['#8a878c', 4, 15, 24, 9, 8, 9, 7, 6], ['#c0bdc1', 18, 7, 5, 5]]);
+decor('desk', 48, 32, [['#4d4246', 2, 14, 44, 4, 4, 18, 4, 13, 40, 18, 4, 13, 26, 18, 14, 10], ['#cfcccf', 8, 6, 14, 8, 10, 2, 11, 4], ['#b5b2b6', 8, 8, 14, 1, 8, 11, 14, 1], ['#c2203c', 32, 9, 4, 5]]);
+save('portal-krakow', 32, 48, (bitmap) => rects(bitmap, [['#57545a', 3, 2, 26, 46], ['#79757c', 6, 5, 20, 43], ['#68656b', 9, 9, 6, 14, 17, 9, 6, 14, 9, 27, 6, 16, 17, 27, 6, 16], ['#c9c6ca', 22, 26, 2, 3]]));
 
 for (const [name, [width, height, list]] of Object.entries(placeholders)) {
   save(name, width, height, (bitmap) => rects(bitmap, list));

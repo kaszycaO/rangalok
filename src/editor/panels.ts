@@ -1,10 +1,11 @@
 import type { LevelObject, ObjectType, Point } from '../level/types';
 import { LEVEL_ID, validateLevel } from '../level/validate';
+import type { AssetManifest } from '../core/assets';
 import { FULL_COLOR } from '../core/colorMask';
 import { EMPTY_STORY } from '../story/load';
 import type { Story } from '../story/types';
 import { validateLevelStory } from '../story/validate';
-import { OBJECTS } from '../level/objects';
+import { decorSprite, OBJECTS } from '../level/objects';
 import { create } from '../ui/dom';
 import type { Editor, Tool } from './editor';
 import { LABELS } from './labels';
@@ -29,6 +30,13 @@ const TOOLS: [Tool, string, string][] = [
   ['erase', 'Gumka', 'G'],
   ['rectangle', 'Prostokąt', 'R'],
 ];
+
+let assets: AssetManifest | null = null;
+
+/** What themes and decors there are. */
+export function setPanelAssets(value: AssetManifest): void {
+  assets = value;
+}
 
 let story: Story = EMPTY_STORY;
 
@@ -161,7 +169,12 @@ function renderInspector(editor: Editor): void {
       editor.apply({ ...editor.level, name });
       return true;
     }),
-    tutorialsField(editor),
+    pick('Motyw', level.theme ?? '', [['', 'akademia'], ...themes()], (theme) => {
+      const { theme: _, ...rest } = editor.level;
+      editor.apply(theme === '' ? rest : { ...rest, theme });
+    }),
+    checkField('Dadi tłumaczy nowości', level.tutorials === true, (tutorials) => editor.apply({ ...editor.level, tutorials })),
+    checkField('Wstęp (spacer bez skoku)', level.prologue === true, (prologue) => editor.apply({ ...editor.level, prologue })),
     numberField('Barwy Lomdi (0–7)', level.heroineColor ?? FULL_COLOR, (value) =>
       editor.apply({ ...editor.level, heroineColor: Math.min(FULL_COLOR, Math.max(0, value)) }),
     ),
@@ -174,16 +187,37 @@ function renderInspector(editor: Editor): void {
   if (focused >= 0) controls()[focused]?.focus();
 }
 
-function tutorialsField(editor: Editor): HTMLElement {
-  const box = create('input', { type: 'checkbox', checked: editor.level.tutorials === true });
-  box.addEventListener('change', () => editor.apply({ ...editor.level, tutorials: box.checked }));
-  return create('label', {}, create('span', {}, 'Dadi tłumaczy nowości'), box);
+function checkField(label: string, checked: boolean, commit: (checked: boolean) => void): HTMLElement {
+  const box = create('input', { type: 'checkbox', checked });
+  box.addEventListener('change', () => commit(box.checked));
+  return create('label', {}, create('span', {}, label), box);
 }
+
+function pick(label: string, value: string, options: [string, string][], commit: (value: string) => void): HTMLElement {
+  const select = create('select');
+  // A value missing from the list stays visible, so the problem can be seen.
+  const known = options.some(([id]) => id === value) ? options : [[value, value || 'Wybierz…'] as [string, string], ...options];
+  select.append(...known.map(([id, text]) => create('option', { value: id }, text)));
+  select.value = value;
+  select.addEventListener('change', () => commit(select.value));
+  return create('label', {}, create('span', {}, label), select);
+}
+
+const themes = (): [string, string][] =>
+  Object.keys(assets?.backgrounds ?? {})
+    .filter((key) => key !== 'main' && key !== 'hiddenRoom' && !key.endsWith('-room'))
+    .map((key) => [key, key]);
+
+const decors = (): [string, string][] =>
+  Object.keys(assets?.spritesheets ?? {})
+    .filter((key) => key.startsWith(decorSprite('')))
+    .map((key) => key.slice(decorSprite('').length))
+    .map((id) => [id, id]);
 
 function objectExtras(editor: Editor, object: LevelObject): HTMLElement[] {
   const { level, area } = editor;
   if (object.type === 'portal') {
-    const others = editor.isMain ? level.hiddenRooms : [level.main];
+    const others = level.prologue ? allAreas(level).filter(({ id }) => id !== area.id) : editor.isMain ? level.hiddenRooms : [level.main];
     const select = create('select');
     select.append(create('option', { value: '' }, 'Wybierz…'));
     for (const { name, objects } of others) {
@@ -195,7 +229,7 @@ function objectExtras(editor: Editor, object: LevelObject): HTMLElement[] {
     select.addEventListener('change', () => {
       if (select.value !== '') editor.apply(linkPortals(editor.level, object.id, select.value));
     });
-    const hint = editor.isMain ? 'Portal w pomieszczeniu dodasz w jego zakładce.' : 'Cel musi być Portalem na mapie głównej.';
+    const hint = level.prologue ? 'Cel może być w dowolnym innym miejscu.' : editor.isMain ? 'Portal w pomieszczeniu dodasz w jego zakładce.' : 'Cel musi być Portalem na mapie głównej.';
     return [create('label', {}, create('span', {}, 'Prowadzi do'), select), create('p', {}, hint)];
   }
   if (object.type === 'vampire') {
@@ -216,15 +250,6 @@ function objectExtras(editor: Editor, object: LevelObject): HTMLElement[] {
     ];
   }
   const parts: HTMLElement[] = [];
-  const pick = (label: string, value: string, options: [string, string][], commit: (value: string) => void): HTMLElement => {
-    const select = create('select');
-    // A value missing from the story stays visible, so the problem can be seen.
-    const known = options.some(([id]) => id === value) ? options : [[value, value || 'Wybierz…'] as [string, string], ...options];
-    select.append(...known.map(([id, text]) => create('option', { value: id }, text)));
-    select.value = value;
-    select.addEventListener('change', () => commit(select.value));
-    return create('label', {}, create('span', {}, label), select);
-  };
   const change = (part: Parameters<typeof setStory>[3]): void => editor.apply(setStory(editor.level, editor.area.id, object.id, part));
   if (object.type === 'npc' || object.type === 'bubble') {
     const characters = Object.entries(story.characters).map(([id, { name }]): [string, string] => [id, name]);
@@ -234,6 +259,14 @@ function objectExtras(editor: Editor, object: LevelObject): HTMLElement[] {
     const scenes = Object.entries(story.scenes).map(([id, { title }]): [string, string] => [id, `${id}: ${title}`]);
     if (object.type === 'npc') scenes.unshift(['', 'Nic nie mówi']);
     parts.push(pick('Scenka', object.sceneId, scenes, (sceneId) => change({ sceneId })));
+  }
+  if (object.type === 'decor') parts.push(pick('Wygląd', object.decorId, decors(), (decorId) => change({ decorId })));
+  if (object.type === 'npc' || object.type === 'trigger' || object.type === 'bubble') {
+    const scenes = Object.entries(story.scenes).map(([id, { title }]): [string, string] => [id, `${id}: ${title}`]);
+    parts.push(
+      pick('Dopiero po scence', object.after ?? '', [['', 'Od początku'], ...scenes], (after) => change({ after })),
+      pick('Znika po scence', object.until ?? '', [['', 'Nie znika'], ...scenes], (until) => change({ until })),
+    );
   }
   if (object.type === 'bubble') {
     const text = create('textarea', { rows: 4, value: object.lines.join('\n') });

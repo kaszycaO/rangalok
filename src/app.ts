@@ -9,7 +9,7 @@ import { LevelError, loadChapters, loadLevel, loadTestLevel, TEST_LEVEL } from '
 import type { Chapter, Level } from './level/types';
 import type { GameScene } from './scenes/GameScene';
 import { relations } from './story/relations';
-import type { Story } from './story/types';
+import type { Story, StoryScene } from './story/types';
 import type { Dialogue } from './ui/dialogue';
 import type { Hud } from './ui/hud';
 import { create } from './ui/dom';
@@ -30,6 +30,7 @@ export interface AppParts {
   store: SaveStore;
   settings: Settings;
   onSettingsChange: () => void;
+  playMusic: (theme?: string) => void;
   setHeroineColor: (step: number) => void;
   pauseButton: HTMLElement;
   /** Elements that make sense only in the main menu. */
@@ -40,6 +41,8 @@ const MODES: { mode: Mode; label: string; hint: string }[] = [
   { mode: 'easy', label: 'Łatwy', hint: 'Koniec żyć cofa do początku Poziomu' },
   { mode: 'classic', label: 'Klasyczny', hint: 'Koniec żyć cofa do początku Rozdziału' },
 ];
+
+const outfitOf = (scene: StoryScene | undefined): { outfit?: string } => (scene?.outfit === undefined ? {} : { outfit: scene.outfit });
 
 /** Moves between the menu, the game and its screens, and decides when to save. */
 export class App {
@@ -87,12 +90,19 @@ export class App {
   }
 
   onScenes(ids: string[]): void {
-    const { story, dialogue, chronicle } = this.parts;
+    const { story, dialogue, chronicle, scene, game } = this.parts;
     const { data } = this.session!;
+    const scenes = ids.map((id) => story.scenes[id]).filter((found) => found !== undefined);
     this.freeze();
     dialogue.play({
-      steps: ids.flatMap((id) => story.scenes[id]?.steps ?? []),
+      steps: scenes.flatMap(({ steps }) => steps),
+      ...outfitOf(scenes[0]),
       choices: data.choices,
+      onStage: async (step, skipped) => {
+        game.scene.resume('game');
+        await scene.perform(step, skipped);
+        game.scene.pause('game');
+      },
       onChoose: (step, option) => {
         data.choices[step.choice] = option.id;
         // At once: neither death nor reloading takes an answer back.
@@ -104,6 +114,10 @@ export class App {
           if (!this.testing) chronicle.addScene(id, data.choices);
         }
         this.save();
+        if (scenes.some(({ ends }) => ends)) {
+          this.onFinish();
+          return;
+        }
         this.resume();
         // The phone may have been turned or the page hidden meanwhile.
         this.parts.scene.events.emit('playable');
@@ -144,6 +158,10 @@ export class App {
     const brushes = all.filter(({ type }) => type === 'brush');
     const found = brushes.filter(({ id }) => this.session!.isCollected(id)).length;
     const next = this.nextLevel(level.id);
+    if (level.prologue && next !== null) {
+      this.finishPrologue(data, next, true);
+      return;
+    }
     applyFinish(data, next);
     this.save();
     this.freeze();
@@ -157,6 +175,13 @@ export class App {
         { label: 'Menu', onSelect: () => this.showMenu() },
       ],
     });
+  }
+
+  /** Straight on, without a summary. */
+  private finishPrologue(data: SaveData, next: string, fromWhite: boolean): void {
+    applyFinish(data, next);
+    if (!this.testing) this.parts.store.write(data);
+    this.playSafely(data, fromWhite);
   }
 
   // ---- Screens ----
@@ -182,7 +207,7 @@ export class App {
             ]
           : []),
         { label: 'Nowa gra', onSelect: () => this.showNewGame(save !== null) },
-        ...(save ? [{ label: 'Poziomy', onSelect: () => this.showLevels(save) }] : []),
+        ...(save && !this.isPrologue(save.levelId) ? [{ label: 'Poziomy', onSelect: () => this.showLevels(save) }] : []),
         { label: 'Kronika', onSelect: () => this.showChronicle(save, () => this.showMenu()) },
         { label: 'Ustawienia', onSelect: () => this.showSettings(() => this.showMenu()) },
         { label: 'Sklep', hint: 'Wkrótce', disabled: true },
@@ -201,9 +226,11 @@ export class App {
     const back = (): void => this.showMenu();
     const choose = (mode: Mode): void => {
       const begin = (): void => {
-        const data = newGame(mode, this.chapters[0]!.levels[0]!);
+        const { prologue, levels } = this.chapters[0]!;
+        const data = newGame(mode, prologue ?? levels[0]!);
         this.parts.store.write(data);
-        this.playSafely(data);
+        if (prologue === undefined || !this.knowsPrologue) this.playSafely(data);
+        else this.offerPrologue(data);
       };
       if (!overwrites) {
         begin();
@@ -222,6 +249,32 @@ export class App {
         { label: 'Wróć', onSelect: back },
       ],
     });
+  }
+
+  /** Its last scene has been seen in an earlier game. */
+  private get knowsPrologue(): boolean {
+    const { story, chronicle } = this.parts;
+    return Object.entries(story.scenes).some(([id, { ends }]) => ends && chronicle.hasScene(id));
+  }
+
+  private offerPrologue(data: SaveData): void {
+    this.parts.screens.show({
+      id: 'prologue',
+      title: 'Wstęp',
+      text: ['Znasz już początek tej historii.'],
+      backdrop: 'menu',
+      onBack: () => this.showMenu(),
+      buttons: [
+        { label: 'Pomiń wstęp', onSelect: () => this.skipPrologue(data) },
+        { label: 'Zagraj wstęp', onSelect: () => this.playSafely(data) },
+        { label: 'Wróć', onSelect: () => this.showMenu() },
+      ],
+    });
+  }
+
+  private skipPrologue(data: SaveData): void {
+    const next = this.nextLevel(data.levelId);
+    if (next !== null) this.finishPrologue(data, next, false);
   }
 
   private showLevels(save: SaveData): void {
@@ -267,6 +320,9 @@ export class App {
       onBack: resume,
       buttons: [
         { label: 'Wznów', onSelect: resume },
+        ...(this.level?.prologue && !this.testing && this.knowsPrologue
+          ? [{ label: 'Pomiń wstęp', onSelect: () => this.skipPrologue(this.session!.data) }]
+          : []),
         {
           label: 'Zapisz',
           disabled: this.testing,
@@ -346,11 +402,12 @@ export class App {
       onBack: back,
       buttons: [
         { label: 'Wróć', onSelect: back },
-        ...Object.entries(story.scenes).map(([id, { title, steps }]): ScreenButton => {
+        ...Object.entries(story.scenes).map(([id, scene]): ScreenButton => {
+          const { title, steps } = scene;
           if (!chronicle.hasScene(id)) return { label: '???', disabled: true };
           const read = (): void => {
             screens.hide();
-            dialogue.play({ steps, choices: chronicle.choicesOf(id), readOnly: true, onEnd: again });
+            dialogue.play({ steps, ...outfitOf(scene), choices: chronicle.choicesOf(id), readOnly: true, onEnd: again });
           };
           return { label: title, onSelect: read };
         }),
@@ -400,27 +457,35 @@ export class App {
 
   // ---- Play ----
 
-  private playSafely(data: SaveData): void {
-    void this.guard(() => this.play(data));
+  private playSafely(data: SaveData, fromWhite = false): void {
+    void this.guard(() => this.play(data, fromWhite));
   }
 
-  private async play(data: SaveData): Promise<void> {
+  private async play(data: SaveData, fromWhite = false): Promise<void> {
     const { game, hud, touch, screens, pauseButton, menuOnly } = this.parts;
     // Another level may be loading only from a screen, so no second start can slip in.
-    screens.show({ id: 'loading', title: 'Wczytywanie', buttons: [], backdrop: 'menu' });
+    screens.show({ id: 'loading', title: fromWhite ? '' : 'Wczytywanie', buttons: [], backdrop: fromWhite ? 'white' : 'menu' });
     const level = this.fromEditor ? loadTestLevel() : await loadLevel(data.levelId);
     this.level = level;
     this.session = new Session(data);
     this.clearInput();
     this.parts.setHeroineColor(level.heroineColor ?? FULL_COLOR);
-    game.scene.start('game', { level, session: this.session });
+    this.setLook(level.prologue === true);
+    this.parts.playMusic(level.theme);
+    game.scene.start('game', { level, session: this.session, fromWhite });
     this.playing = true;
     menuOnly.hidden = true;
-    hud.setVisible(true);
+    hud.setVisible(!level.prologue);
     hud.update(this.session);
     touch.setVisible(true);
     pauseButton.hidden = false;
     screens.hide();
+  }
+
+  /** The prologue needs no buttons for jumping and breath. */
+  private setLook(prologue: boolean): void {
+    document.body.classList.remove('drained');
+    document.body.classList.toggle('prologue', prologue);
   }
 
   private resume(): void {
@@ -444,6 +509,8 @@ export class App {
     const { hud, touch, pauseButton } = this.parts;
     this.playing = false;
     this.session = null;
+    this.setLook(false);
+    this.parts.playMusic();
     hud.setVisible(false);
     touch.setVisible(false);
     pauseButton.hidden = true;
@@ -466,11 +533,16 @@ export class App {
   }
 
   private chapterOf(levelId: string): Chapter | undefined {
-    return this.chapters.find(({ levels }) => levels.includes(levelId));
+    return this.chapters.find(({ prologue, levels }) => prologue === levelId || levels.includes(levelId));
+  }
+
+  private isPrologue(levelId: string): boolean {
+    return this.chapters.some(({ prologue }) => prologue === levelId);
   }
 
   private nextLevel(levelId: string): string | null {
     const levels = this.chapterOf(levelId)?.levels ?? [];
+    // A prologue is not among the levels, so the first one follows it.
     return levels[levels.indexOf(levelId) + 1] ?? null;
   }
 

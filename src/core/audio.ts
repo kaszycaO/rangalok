@@ -5,15 +5,22 @@ import type { Settings } from './settings';
 /** Percent to gain. Squared, because loudness is not heard linearly. */
 export const toGain = (percent: number): number => (percent / 100) ** 2;
 
+/** Seconds. */
+const CROSSFADE = 1;
+
 type Volumes = Pick<Settings, 'music' | 'effects'>;
 
-/** Plays effects and one looping music track. Without Web Audio the game is simply silent. */
+/** Plays effects and one looping music track at a time. Without Web Audio the game is simply silent. */
 export class AudioPlayer {
   private readonly context: AudioContext | null;
   private readonly effects: GainNode | null = null;
   private readonly music: GainNode | null = null;
   private readonly buffers = new Map<string, AudioBuffer>();
   private hidden = false;
+  private tracks: AssetManifest['music'] | null = null;
+  private base = '';
+  private wanted = 'main';
+  private playing: { key: string; source: AudioBufferSourceNode; gain: GainNode } | null = null;
 
   constructor() {
     this.context = typeof AudioContext === 'function' ? new AudioContext() : null;
@@ -46,19 +53,51 @@ export class AudioPlayer {
   async load({ sounds, music }: AssetManifest, base: string): Promise<void> {
     const { context } = this;
     if (!context) return;
+    this.tracks = music;
+    this.base = base;
     await Promise.all(
       Object.entries(sounds).map(async ([key, { file }]) => {
         const buffer = await this.fetchBuffer(context, base + file);
         if (buffer) this.buffers.set(key, buffer);
       }),
     );
-    const track = await this.fetchBuffer(context, base + music.file);
-    if (!track || !this.music) return;
+    await this.changeTrack();
+  }
+
+  /** Themes without their own track keep the main one. */
+  playMusic(theme = 'main'): void {
+    this.wanted = theme;
+    void this.changeTrack();
+  }
+
+  private async changeTrack(): Promise<void> {
+    const { context, tracks, music } = this;
+    if (!context || !tracks || !music) return;
+    const key = tracks[this.wanted] ? this.wanted : 'main';
+    if (this.playing?.key === key) return;
+    const name = `music:${key}`;
+    const buffer = this.buffers.get(name) ?? (await this.fetchBuffer(context, this.base + tracks[key]!.file));
+    if (!buffer) return;
+    this.buffers.set(name, buffer);
+    // Something else may be wanted by now, or the same started meanwhile.
+    if (key !== (tracks[this.wanted] ? this.wanted : 'main') || this.playing?.key === key) return;
+    const now = context.currentTime;
+    if (this.playing) {
+      const { source, gain } = this.playing;
+      gain.gain.setValueAtTime(1, now);
+      gain.gain.linearRampToValueAtTime(0, now + CROSSFADE);
+      source.stop(now + CROSSFADE);
+    }
+    const gain = context.createGain();
+    gain.gain.setValueAtTime(this.playing ? 0 : 1, now);
+    gain.gain.linearRampToValueAtTime(1, now + CROSSFADE);
+    gain.connect(music);
     const source = context.createBufferSource();
-    source.buffer = track;
+    source.buffer = buffer;
     source.loop = true;
-    source.connect(this.music);
+    source.connect(gain);
     source.start();
+    this.playing = { key, source, gain };
   }
 
   play(key: SoundKey): void {

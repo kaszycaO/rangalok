@@ -49,6 +49,12 @@ export async function loadLevel(id: string): Promise<Level> {
   return level;
 }
 
+/** Every level in the game, for the editor. */
+export async function loadLevelIds(base = ''): Promise<string[]> {
+  const { chapters, other = [] } = (await fetchJson(`${base}levels/chapters.json`)) as ChapterList;
+  return [...chapters.flatMap(({ prologue, levels }) => [...(prologue ? [prologue] : []), ...levels]), ...other];
+}
+
 /** Chapters in play order, each with at least one level. */
 export async function loadChapters(base = ''): Promise<Chapter[]> {
   const { chapters } = (await fetchJson(`${base}levels/chapters.json`)) as ChapterList;

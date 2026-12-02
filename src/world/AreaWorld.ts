@@ -10,7 +10,7 @@ import { Vampire } from '../entities/Vampire';
 import { Npc } from '../entities/Npc';
 import { VampireMother } from '../entities/VampireMother';
 import { Vampling } from '../entities/Vampling';
-import { OBJECTS } from '../level/objects';
+import { decorSprite, OBJECTS } from '../level/objects';
 import { areaSize, isSolid, terrainFrame } from '../level/terrain';
 import type { Area, BubbleObject, LevelObject, NpcObject, ObjectType, PortalObject, TriggerObject } from '../level/types';
 import type { Cameras } from './cameras';
@@ -32,6 +32,8 @@ export class AreaWorld {
   private readonly scene: Phaser.Scene;
   private readonly session: Session;
   private readonly map: Phaser.Tilemaps.Tilemap;
+  private readonly cameras: Cameras;
+  private readonly theme: string | undefined;
   private readonly terrain: Phaser.Tilemaps.TilemapLayer;
   private readonly obstacles: Phaser.Physics.Arcade.StaticGroup;
   private readonly colliders: Phaser.Physics.Arcade.Collider[] = [];
@@ -41,15 +43,19 @@ export class AreaWorld {
   private readonly checkpoints: { object: LevelObject; box: Box; sprite: Phaser.GameObjects.Sprite }[] = [];
   private readonly npcs: Npc[] = [];
   private readonly triggers: TriggerObject[] = [];
+  private readonly reached = new Set<TriggerObject>();
+  private lastX: number | null = null;
   private readonly bubbles: BubbleObject[] = [];
   private readonly things: LevelObject[] = [];
   private finish: Box | null = null;
   private items: Item[] = [];
 
-  constructor(scene: Phaser.Scene, area: Area, session: Session, heroine: Heroine, cameras: Cameras) {
+  constructor(scene: Phaser.Scene, area: Area, session: Session, heroine: Heroine, cameras: Cameras, theme?: string) {
     this.scene = scene;
     this.area = area;
     this.session = session;
+    this.cameras = cameras;
+    this.theme = theme;
 
     const { width, height } = areaSize(area);
     // The floor stays open: falling below the world is how a hole kills.
@@ -59,7 +65,7 @@ export class AreaWorld {
       [...row].map((_, c) => (isSolid(area, c, r) ? terrainFrame(area, c, r) : -1)),
     );
     this.map = scene.make.tilemap({ data, tileWidth: TILE, tileHeight: TILE });
-    const tileset = this.map.addTilesetImage('terrain', 'terrain', TILE, TILE)!;
+    const tileset = this.map.addTilesetImage('terrain', this.themed('terrain'), TILE, TILE)!;
     this.terrain = this.map.createLayer(0, tileset, 0, 0) as Phaser.Tilemaps.TilemapLayer;
     this.terrain.setCollisionByExclusion([-1]);
     cameras.sendBack(this.terrain);
@@ -67,14 +73,20 @@ export class AreaWorld {
 
     this.collideWithWorld(heroine);
     for (const object of area.objects) this.addObject(object);
+    this.updateNpcs(heroine.x);
   }
 
   step(context: EnemyContext): void {
     // Mothers append to the list while it is walked; newcomers start moving next frame.
     for (const enemy of [...this.enemies]) enemy.step(context);
+    this.updateNpcs(context.heroineX);
+  }
+
+  private updateNpcs(heroineX: number): void {
     for (const npc of this.npcs) {
+      npc.sprite.setVisible(npc.present && this.session.allows(npc.object));
       const { sceneId } = npc.object;
-      npc.step(context.heroineX, sceneId !== '' && !this.session.hasSeen(sceneId));
+      npc.step(heroineX, sceneId !== '' && !this.session.hasSeen(sceneId));
     }
   }
 
@@ -135,7 +147,7 @@ export class AreaWorld {
   /** Raises the flag of the active checkpoint only. */
   showCheckpoint(id: string | null): void {
     for (const { object, sprite } of this.checkpoints) {
-      sprite.play(animationKey('checkpoint', object.id === id ? 'reached' : 'idle'), true);
+      sprite.play(animationKey(sprite.texture.key, object.id === id ? 'reached' : 'idle'), true);
     }
   }
 
@@ -151,21 +163,50 @@ export class AreaWorld {
 
   npcAt(x: number, y: number): NpcObject | undefined {
     return this.npcs
+      .filter(({ sprite }) => sprite.visible)
       .map(({ object }) => object)
       .find((npc) => npc.sceneId !== '' && Math.abs(npc.x - x) < STORY.talkRange && Math.abs(npc.y - y) < TILE);
   }
 
-  /** The scene whose column the heroine is crossing. */
-  triggerAt(x: number): TriggerObject | undefined {
-    return this.triggers.find((trigger) => Math.abs(trigger.x - x) < STORY.triggerRange && !this.session.hasSeen(trigger.sceneId));
+  /** The scene whose column the heroine has reached, even if she jumped over it and has only landed now. */
+  reachTrigger(x: number, landed: boolean): TriggerObject | undefined {
+    const from = Math.min(x, this.lastX ?? x) - STORY.triggerRange;
+    const to = Math.max(x, this.lastX ?? x) + STORY.triggerRange;
+    this.lastX = x;
+    for (const trigger of this.triggers) {
+      if (trigger.x > from && trigger.x < to && this.isOpen(trigger)) this.reached.add(trigger);
+    }
+    if (!landed) return undefined;
+    const next = [...this.reached].find(({ sceneId }) => !this.session.hasSeen(sceneId));
+    if (next) this.reached.delete(next);
+    return next;
+  }
+
+  sceneWaitsAt(x: number): boolean {
+    return this.triggers.some((trigger) => Math.abs(trigger.x - x) < STORY.triggerRange && this.isOpen(trigger));
+  }
+
+  private isOpen(trigger: TriggerObject): boolean {
+    return !this.session.hasSeen(trigger.sceneId) && this.session.allows(trigger);
   }
 
   /** Takes the nearby bubble: it is shown once per visit. */
   takeBubble(x: number, y: number): BubbleObject | undefined {
     const index = this.bubbles.findIndex(
-      (bubble) => Math.abs(bubble.x - x) < STORY.bubbleRange && Math.abs(bubble.y - y) < STORY.bubbleRange,
+      (bubble) => this.session.allows(bubble) && Math.abs(bubble.x - x) < STORY.bubbleRange && Math.abs(bubble.y - y) < STORY.bubbleRange,
     );
     return index < 0 ? undefined : this.bubbles.splice(index, 1)[0];
+  }
+
+  /** The visible character of that name, for scenes. */
+  actor(characterId: string): Npc | undefined {
+    return this.npcs.find(({ object, sprite }) => object.characterId === characterId && sprite.visible);
+  }
+
+  /** The look of a thing in this theme. */
+  private themed(key: string): string {
+    const own = `${key}-${this.theme}`;
+    return this.scene.textures.exists(own) ? own : key;
   }
 
   /** Types of everything near the heroine. */
@@ -207,10 +248,19 @@ export class AreaWorld {
 
   private addObject(object: LevelObject): void {
     const { id, type, x, y } = object;
-    const { sprite: key, width, height } = OBJECTS[type];
+    const { sprite: plainKey, width, height } = OBJECTS[type];
+    const key = plainKey === null ? null : this.themed(plainKey);
     if (object.type === 'npc') this.npcs.push(new Npc(this.scene, object));
     else if (object.type === 'trigger') this.triggers.push(object);
     else if (object.type === 'bubble') this.bubbles.push(object);
+    if (object.type === 'decor') {
+      const decor = this.scene.add.sprite(x, y, decorSprite(object.decorId)).setOrigin(0.5, 1).setDepth(-0.5);
+      const alive = animationKey(decor.texture.key, 'loop');
+      if (this.scene.anims.exists(alive)) decor.play(alive);
+      this.cameras.sendBack(decor);
+      this.sprites.push(decor);
+      return;
+    }
     if (key === null || type === 'npc' || this.session.isDefeated(id) || this.session.isCollected(id)) return;
 
     if (type === 'vampling') return this.addEnemy(new Vampling(this.scene, this.area, x, y, id));

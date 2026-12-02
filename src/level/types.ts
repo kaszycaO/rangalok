@@ -22,6 +22,14 @@ export type SimpleObjectType =
   | 'vampling'
   | 'vampireMother';
 
+/** When something belongs to the story only for a while. */
+export interface StoryConditions {
+  /** Appears once this scene has been seen. */
+  after?: string;
+  /** Is gone once this scene has been seen. */
+  until?: string;
+}
+
 export interface SimpleObject extends BaseObject {
   type: SimpleObjectType;
 }
@@ -37,7 +45,7 @@ export interface VampireObject extends BaseObject {
 }
 
 /** A character to talk to. */
-export interface NpcObject extends BaseObject {
+export interface NpcObject extends BaseObject, StoryConditions {
   type: 'npc';
   characterId: string;
   /** Empty when the character has nothing to say. */
@@ -45,21 +53,28 @@ export interface NpcObject extends BaseObject {
 }
 
 /** Plays a scene once, when the heroine crosses its column. */
-export interface TriggerObject extends BaseObject {
+export interface TriggerObject extends BaseObject, StoryConditions {
   type: 'trigger';
   sceneId: string;
 }
 
 /** A speech bubble with one of the lines, shown once per visit when the heroine comes near. */
-export interface BubbleObject extends BaseObject {
+export interface BubbleObject extends BaseObject, StoryConditions {
   type: 'bubble';
   /** The heroine's bubble stays above her, any other above this point. */
   characterId: string;
   lines: string[];
 }
 
+/** Scenery behind the heroine. */
+export interface DecorObject extends BaseObject {
+  type: 'decor';
+  /** Which picture: see decorSprite. */
+  decorId: string;
+}
+
 /** x and y point at the bottom centre of the object, in pixels. */
-export type LevelObject = SimpleObject | PortalObject | VampireObject | NpcObject | TriggerObject | BubbleObject;
+export type LevelObject = SimpleObject | PortalObject | VampireObject | NpcObject | TriggerObject | BubbleObject | DecorObject;
 export type ObjectType = LevelObject['type'];
 
 /** One continuous space: the main map or a hidden room. */
@@ -79,6 +94,10 @@ export interface Level {
   tutorials?: boolean;
   /** Colours the heroine has regained, 0 to 7; all of them when missing. See colorMask.ts. */
   heroineColor?: number;
+  /** Background, music and the look of things; see the asset manifest. */
+  theme?: string;
+  /** A calm walk: no jumping, no breath, no death. It ends with a scene instead of a finish. */
+  prologue?: boolean;
   main: Area;
   hiddenRooms: Area[];
 }
@@ -86,10 +105,14 @@ export interface Level {
 export interface Chapter {
   id: string;
   name: string;
+  /** A level played once before the others. */
+  prologue?: string;
   /** Level ids in play order. */
   levels: string[];
 }
 
 export interface ChapterList {
   chapters: Chapter[];
+  /** Level ids outside chapters, e.g. for tests. */
+  other?: string[];
 }

@@ -8,7 +8,11 @@
     "bechehra": { "name": "Bechehra", "relation": true },
     "vladimir": { "name": "Vladimir" },
     "izabela": { "name": "Rani Izabela" },
-    "vendor": { "name": "Sprzedawca" }
+    "vendor": { "name": "Sprzedawca" },
+    "passerby-1": { "name": "Przechodzień" },
+    "passerby-2": { "name": "Przechodzień" },
+    "passerby-3": { "name": "Przechodzień" },
+    "passerby-4": { "name": "Przechodzień" }
   },
   "tutorials": {
     "garlic": "dadi-garlic",
@@ -27,6 +31,7 @@
   "scenes": {
     "P-01": {
       "title": "Ulica w Krakowie",
+      "outfit": "modern",
       "steps": [
         { "speaker": "lomdi", "text": "Trzy projekty, dwie zmiany w pracy, jedna Izabela. A jest dopiero wtorek.", "style": "thought" },
         { "speaker": "lomdi", "text": "Kiedy ostatnio namalowałam coś dla siebie?", "style": "thought" }
@@ -34,6 +39,7 @@
     },
     "P-03": {
       "title": "Plac Nowy",
+      "outfit": "modern",
       "steps": [
         { "speaker": "vendor", "text": "Co podać?" },
         { "speaker": "lomdi", "text": "Zapiekankę. Podwójny sos czosnkowy." },
@@ -43,6 +49,7 @@
     },
     "P-05": {
       "title": "Korytarz ASP",
+      "outfit": "modern",
       "steps": [
         { "speaker": "lomdi", "text": "Te obrazy… zawsze były takie szare?", "style": "thought" },
         { "speaker": "lomdi", "text": "Czy to ja przestałam widzieć kolory?", "style": "thought" }
@@ -50,6 +57,7 @@
     },
     "P-06": {
       "title": "Gabinet Izabeli",
+      "outfit": "modern",
       "steps": [
         { "speaker": "izabela", "text": "O, jesteś, złotko! Mam dla ciebie tylko jedną malutką rzecz." },
         { "speaker": "lomdi", "text": "Ostatnio też była malutka. Skończyłam o trzeciej w nocy." },
@@ -58,18 +66,26 @@
         { "speaker": "lomdi", "text": "Nie." },
         { "speaker": "izabela", "text": "Słucham?" },
         { "speaker": "lomdi", "text": "Nie. Mam dość. Niech pani zrobi to sama." },
+        { "stage": "enter", "portal": "corridor-door" },
+        { "stage": "slam" },
         { "narration": "TRZASK DRZWIAMI" }
       ]
     },
     "P-07": {
       "title": "Ugryzienie",
+      "outfit": "modern",
       "steps": [
         { "speaker": "izabela", "text": "Nareszcie." },
         { "speaker": "izabela", "text": "Tyle lat czekałam, aż zapłoniesz, złotko." },
         { "narration": "Oczy Izabeli rozbłyskują czerwienią. Doskakuje do Lomdi." },
+        { "stage": "approach", "actor": "izabela" },
         { "speaker": "izabela", "text": "Gniew to najpiękniejsza czerwień…" },
-        { "speaker": "izabela", "text": "…CZOSNEK?!" }
-      ]
+        { "stage": "bite" },
+        { "speaker": "izabela", "text": "…CZOSNEK?!" },
+        { "stage": "drain" },
+        { "stage": "white" }
+      ],
+      "ends": true
     },
     "1-01": {
       "title": "Przebudzenie",
@@ -88,25 +104,19 @@
               "id": "joke",
               "text": "Szara, ale gadająca. Edycja limitowana!",
               "sentiment": 1,
-              "reply": [
-                { "speaker": "dadi", "text": "Ha! Humor ci nie wyblakł. To dobrze, przyda się." }
-              ]
+              "reply": [{ "speaker": "dadi", "text": "Ha! Humor ci nie wyblakł. To dobrze, przyda się." }]
             },
             {
               "id": "calm",
               "text": "Siedzenie nigdy mi nie wychodziło.",
               "sentiment": 0,
-              "reply": [
-                { "speaker": "dadi", "text": "To widać. Całą noc wierzgałaś przez sen." }
-              ]
+              "reply": [{ "speaker": "dadi", "text": "To widać. Całą noc wierzgałaś przez sen." }]
             },
             {
               "id": "rude",
               "text": "Pani też dziś nie wygląda najlepiej.",
               "sentiment": -1,
-              "reply": [
-                { "speaker": "dadi", "text": "Accha. Szara, gadająca i pyskata. Szczęście, że jestem cierpliwa." }
-              ]
+              "reply": [{ "speaker": "dadi", "text": "Accha. Szara, gadająca i pyskata. Szczęście, że jestem cierpliwa." }]
             }
           ]
         },
@@ -168,9 +178,7 @@
     },
     "dadi-checkpoint": {
       "title": "Dadi o lampkach",
-      "steps": [
-        { "speaker": "dadi", "text": "Zapal lampkę, beti. Jak coś pójdzie nie tak, wrócisz tutaj." }
-      ]
+      "steps": [{ "speaker": "dadi", "text": "Zapal lampkę, beti. Jak coś pójdzie nie tak, wrócisz tutaj." }]
     },
     "dadi-portal": {
       "title": "Dadi o Portalach",
@@ -184,25 +192,19 @@
               "id": "honest",
               "text": "Trochę się boję.",
               "sentiment": 1,
-              "reply": [
-                { "speaker": "dadi", "text": "To wejdź, bojąc się. Też działa." }
-              ]
+              "reply": [{ "speaker": "dadi", "text": "To wejdź, bojąc się. Też działa." }]
             },
             {
               "id": "brave",
               "text": "Wchodzę. Co najgorszego może się stać?",
               "sentiment": 0,
-              "reply": [
-                { "speaker": "dadi", "text": "Zła wróżba, beti. Ale lubię twój zapał." }
-              ]
+              "reply": [{ "speaker": "dadi", "text": "Zła wróżba, beti. Ale lubię twój zapał." }]
             },
             {
               "id": "distrust",
               "text": "A może to ty je zostawiasz?",
               "sentiment": -1,
-              "reply": [
-                { "speaker": "dadi", "text": "Ja? Ja zostawiam tylko rachunki. Wstydź się." }
-              ]
+              "reply": [{ "speaker": "dadi", "text": "Ja? Ja zostawiam tylko rachunki. Wstydź się." }]
             }
           ]
         }
@@ -219,28 +221,18 @@
               "id": "wave",
               "text": "Hej! Ty tam! Zaczekaj, proszę!",
               "sentiment": 1,
-              "reply": [
-                { "narration": "Postać zatrzymuje się na moment. Potem znika." }
-              ]
+              "reply": [{ "narration": "Postać zatrzymuje się na moment. Potem znika." }]
             },
-            {
-              "id": "shout",
-              "text": "Hej! Ty tam!",
-              "sentiment": 0,
-              "reply": [
-                { "narration": "Postać znika." }
-              ]
-            },
+            { "id": "shout", "text": "Hej! Ty tam!", "sentiment": 0, "reply": [{ "narration": "Postać znika." }] },
             {
               "id": "threat",
               "text": "Ej! Przestań mnie śledzić!",
               "sentiment": -1,
-              "reply": [
-                { "narration": "Postać spuszcza głowę i znika." }
-              ]
+              "reply": [{ "narration": "Postać spuszcza głowę i znika." }]
             }
           ]
         },
+        { "stage": "vanish", "actor": "bechehra" },
         { "speaker": "lomdi", "text": "On nie miał… twarzy?", "style": "thought" }
       ]
     },
@@ -258,25 +250,19 @@
               "id": "care",
               "text": "Może jest samotny.",
               "sentiment": 1,
-              "reply": [
-                { "speaker": "dadi", "text": "Może. Ty jedna o tym pomyślałaś, beti." }
-              ]
+              "reply": [{ "speaker": "dadi", "text": "Może. Ty jedna o tym pomyślałaś, beti." }]
             },
             {
               "id": "neutral",
               "text": "Dziwny. Ale kto tu nie jest?",
               "sentiment": 0,
-              "reply": [
-                { "speaker": "dadi", "text": "Mów za siebie. Ja jestem zupełnie zwyczajna." }
-              ]
+              "reply": [{ "speaker": "dadi", "text": "Mów za siebie. Ja jestem zupełnie zwyczajna." }]
             },
             {
               "id": "fear",
               "text": "Wolę trzymać się od niego z daleka.",
               "sentiment": -1,
-              "reply": [
-                { "speaker": "dadi", "text": "Jak chcesz. Bazar ma dużo rogów, ale on ma dużo cierpliwości." }
-              ]
+              "reply": [{ "speaker": "dadi", "text": "Jak chcesz. Bazar ma dużo rogów, ale on ma dużo cierpliwości." }]
             }
           ]
         }
@@ -287,7 +273,8 @@
       "steps": [
         { "speaker": "dadi", "text": "Idź nad rzekę, beti. Tam kiedyś świętowaliśmy Holi. Może ktoś wie więcej." },
         { "speaker": "lomdi", "text": "A ty?" },
-        { "speaker": "dadi", "text": "Ja mam towar do rozprowadzenia. Chalo, chalo!" }
+        { "speaker": "dadi", "text": "Ja mam towar do rozprowadzenia. Chalo, chalo!" },
+        { "stage": "leave", "actor": "dadi" }
       ]
     },
     "dadi-onion": {
@@ -318,25 +305,19 @@
               "id": "joke",
               "text": "Wiem, babciu. Wąchałam ją przez całe studia.",
               "sentiment": 1,
-              "reply": [
-                { "speaker": "dadi", "text": "To wyjaśnia twoje poczucie humoru." }
-              ]
+              "reply": [{ "speaker": "dadi", "text": "To wyjaśnia twoje poczucie humoru." }]
             },
             {
               "id": "thanks",
               "text": "Dzięki, że mnie pilnujesz.",
               "sentiment": 1,
-              "reply": [
-                { "speaker": "dadi", "text": "Ktoś musi, beti. Nogi masz szybsze od głowy." }
-              ]
+              "reply": [{ "speaker": "dadi", "text": "Ktoś musi, beti. Nogi masz szybsze od głowy." }]
             },
             {
               "id": "rude",
               "text": "Wiem, co to terpentyna. Nie jestem dzieckiem.",
               "sentiment": -1,
-              "reply": [
-                { "speaker": "dadi", "text": "Dzieci przynajmniej słuchają." }
-              ]
+              "reply": [{ "speaker": "dadi", "text": "Dzieci przynajmniej słuchają." }]
             }
           ]
         }
@@ -355,25 +336,19 @@
               "id": "warm",
               "text": "Dzięki. Pokażesz mi potem to zdjęcie?",
               "sentiment": 1,
-              "reply": [
-                { "speaker": "wolodia", "text": "Tobie, Lisonok? Nawet w ramce." }
-              ]
+              "reply": [{ "speaker": "wolodia", "text": "Tobie, Lisonok? Nawet w ramce." }]
             },
             {
               "id": "neutral",
               "text": "Dzięki. Chyba.",
               "sentiment": 0,
-              "reply": [
-                { "speaker": "wolodia", "text": "To był komplement. Chyba." }
-              ]
+              "reply": [{ "speaker": "wolodia", "text": "To był komplement. Chyba." }]
             },
             {
               "id": "cold",
               "text": "Następnym razem najpierw zapytaj.",
               "sentiment": -1,
-              "reply": [
-                { "speaker": "wolodia", "text": "Nu… słusznie. Zasłużyłem." }
-              ]
+              "reply": [{ "speaker": "wolodia", "text": "Nu… słusznie. Zasłużyłem." }]
             }
           ]
         },
@@ -394,25 +369,19 @@
               "id": "trust",
               "text": "Szukam kogoś, kto wie, co mi się stało. Pomożesz?",
               "sentiment": 1,
-              "reply": [
-                { "speaker": "wolodia", "text": "Chciałbym. Naprawdę bym chciał." }
-              ]
+              "reply": [{ "speaker": "wolodia", "text": "Chciałbym. Naprawdę bym chciał." }]
             },
             {
               "id": "neutral",
               "text": "Szukam kogoś, kto wie, co mi się stało.",
               "sentiment": 0,
-              "reply": [
-                { "speaker": "wolodia", "text": "Rzeka dużo wie. Ale mało mówi." }
-              ]
+              "reply": [{ "speaker": "wolodia", "text": "Rzeka dużo wie. Ale mało mówi." }]
             },
             {
               "id": "secret",
               "text": "Nie mówię obcym, dokąd idę.",
               "sentiment": -1,
-              "reply": [
-                { "speaker": "wolodia", "text": "Mądra lisica." }
-              ]
+              "reply": [{ "speaker": "wolodia", "text": "Mądra lisica." }]
             }
           ]
         },
@@ -433,25 +402,19 @@
               "id": "teach",
               "text": "Pokażę ci. Uczę dzieci rysować. To znaczy… będę uczyć.",
               "sentiment": 1,
-              "reply": [
-                { "speaker": "chotu", "text": "Naprawdę? Nikt tu już nikogo nie uczy." }
-              ]
+              "reply": [{ "speaker": "chotu", "text": "Naprawdę? Nikt tu już nikogo nie uczy." }]
             },
             {
               "id": "quick",
               "text": "Mogę ci pokazać. Szybko, bo się spieszę.",
               "sentiment": 0,
-              "reply": [
-                { "speaker": "chotu", "text": "Ja rysuję powoli. Postaram się." }
-              ]
+              "reply": [{ "speaker": "chotu", "text": "Ja rysuję powoli. Postaram się." }]
             },
             {
               "id": "tease",
               "text": "Kwiatów się nie zapomina. Trzeba było ćwiczyć.",
               "sentiment": -1,
-              "reply": [
-                { "speaker": "chotu", "text": "Przepraszam, didi. Próbowałem." }
-              ]
+              "reply": [{ "speaker": "chotu", "text": "Przepraszam, didi. Próbowałem." }]
             }
           ]
         },
@@ -475,17 +438,13 @@
               "id": "promise",
               "text": "Wrócę i narysujemy razem największe rangoli w mieście.",
               "sentiment": 1,
-              "reply": [
-                { "speaker": "chotu", "text": "Obiecujesz? To poćwiczę!" }
-              ]
+              "reply": [{ "speaker": "chotu", "text": "Obiecujesz? To poćwiczę!" }]
             },
             {
               "id": "movies",
               "text": "Studio filmowe? Zawsze chciałam zobaczyć Bollywood od kuchni.",
               "sentiment": 0,
-              "reply": [
-                { "speaker": "chotu", "text": "Kuchni tam nie ma, didi. Ale są światła!" }
-              ]
+              "reply": [{ "speaker": "chotu", "text": "Kuchni tam nie ma, didi. Ale są światła!" }]
             }
           ]
         }
@@ -515,25 +474,19 @@
               "id": "fan",
               "text": "Klasyka! Babcia puszczała mi je w każdą niedzielę.",
               "sentiment": 1,
-              "reply": [
-                { "speaker": "director", "text": "W niedzielę… Zawsze celowałem w niedzielę." }
-              ]
+              "reply": [{ "speaker": "director", "text": "W niedzielę… Zawsze celowałem w niedzielę." }]
             },
             {
               "id": "polite",
               "text": "Klasyka!",
               "sentiment": 0,
-              "reply": [
-                { "speaker": "director", "text": "Tak mówili krytycy. Po latach." }
-              ]
+              "reply": [{ "speaker": "director", "text": "Tak mówili krytycy. Po latach." }]
             },
             {
               "id": "bored",
               "text": "Trzy godziny? Ja bym zasnęła.",
               "sentiment": -1,
-              "reply": [
-                { "speaker": "director", "text": "Wszyscy teraz śpią. Z otwartymi oczami." }
-              ]
+              "reply": [{ "speaker": "director", "text": "Wszyscy teraz śpią. Z otwartymi oczami." }]
             }
           ]
         },
@@ -555,25 +508,14 @@
               "id": "thanks",
               "text": "Ty! Dziękuję. Naprawdę.",
               "sentiment": 1,
-              "reply": [
-                { "narration": "Bechehra kładzie rękę na sercu." }
-              ]
+              "reply": [{ "narration": "Bechehra kładzie rękę na sercu." }]
             },
-            {
-              "id": "why",
-              "text": "Ty! Dlaczego mi pomagasz?",
-              "sentiment": 0,
-              "reply": [
-                { "narration": "Bechehra milczy." }
-              ]
-            },
+            { "id": "why", "text": "Ty! Dlaczego mi pomagasz?", "sentiment": 0, "reply": [{ "narration": "Bechehra milczy." }] },
             {
               "id": "suspicious",
               "text": "Ty! Czego ode mnie chcesz?",
               "sentiment": -1,
-              "reply": [
-                { "narration": "Bechehra cofa się o krok." }
-              ]
+              "reply": [{ "narration": "Bechehra cofa się o krok." }]
             }
           ]
         },
@@ -595,25 +537,19 @@
               "id": "dance",
               "text": "Tylko żeby był taniec w deszczu!",
               "sentiment": 1,
-              "reply": [
-                { "speaker": "director", "text": "Deszcz! Tak! Załatwię deszcz!" }
-              ]
+              "reply": [{ "speaker": "director", "text": "Deszcz! Tak! Załatwię deszcz!" }]
             },
             {
               "id": "stunts",
               "text": "A kaskaderskie sceny robię sama.",
               "sentiment": 0,
-              "reply": [
-                { "speaker": "director", "text": "Widziałem. Ubezpieczyciel dostanie zawału." }
-              ]
+              "reply": [{ "speaker": "director", "text": "Widziałem. Ubezpieczyciel dostanie zawału." }]
             },
             {
               "id": "doubt",
               "text": "Najpierw niech pan wstanie z fotela.",
               "sentiment": -1,
-              "reply": [
-                { "speaker": "director", "text": "…Ostra recenzja. Ale uczciwa." }
-              ]
+              "reply": [{ "speaker": "director", "text": "…Ostra recenzja. Ale uczciwa." }]
             }
           ]
         }
@@ -637,25 +573,19 @@
               "id": "invite",
               "text": "Możesz iść ze mną. We dwoje raźniej.",
               "sentiment": 1,
-              "reply": [
-                { "speaker": "wolodia", "text": "…Nie kuś, Lisonok. Nie wiesz, o co prosisz." }
-              ]
+              "reply": [{ "speaker": "wolodia", "text": "…Nie kuś, Lisonok. Nie wiesz, o co prosisz." }]
             },
             {
               "id": "neutral",
               "text": "Raczej głodna i zła.",
               "sentiment": 0,
-              "reply": [
-                { "speaker": "wolodia", "text": "Najgroźniejsze połączenie." }
-              ]
+              "reply": [{ "speaker": "wolodia", "text": "Najgroźniejsze połączenie." }]
             },
             {
               "id": "accuse",
               "text": "Coś ukrywasz, prawda?",
               "sentiment": -1,
-              "reply": [
-                { "speaker": "wolodia", "text": "Każdy turysta wozi coś w walizce." }
-              ]
+              "reply": [{ "speaker": "wolodia", "text": "Każdy turysta wozi coś w walizce." }]
             }
           ]
         },
@@ -714,25 +644,19 @@
               "id": "hope",
               "text": "Nie musisz tego robić. Wiem, że nie wszystko było grą.",
               "sentiment": 1,
-              "reply": [
-                { "speaker": "vladimir", "text": "…Nie mów tak. Będzie mi trudniej." }
-              ]
+              "reply": [{ "speaker": "vladimir", "text": "…Nie mów tak. Będzie mi trudniej." }]
             },
             {
               "id": "joke",
               "text": "Strażnik? Raczej paser.",
               "sentiment": 0,
-              "reply": [
-                { "speaker": "vladimir", "text": "Elegancki paser, jeśli łaska." }
-              ]
+              "reply": [{ "speaker": "vladimir", "text": "Elegancki paser, jeśli łaska." }]
             },
             {
               "id": "hate",
               "text": "Brzydzę się tobą.",
               "sentiment": -1,
-              "reply": [
-                { "speaker": "vladimir", "text": "Nu. Tak jest łatwiej." }
-              ]
+              "reply": [{ "speaker": "vladimir", "text": "Nu. Tak jest łatwiej." }]
             }
           ]
         },

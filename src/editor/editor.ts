@@ -158,6 +158,7 @@ export class Editor {
     this.view.show({
       area: this.area,
       isMain: this.isMain,
+      theme: this.level.theme,
       selection: this.selection,
       frame: this.frame,
       ghost: type && this.ghost ? { type, point: this.ghost } : null,

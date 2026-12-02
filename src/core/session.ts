@@ -1,5 +1,6 @@
 import { INVULNERABLE_TIME, STARTING_LIVES } from '../config/gameplay';
 import type { ItemType, SaveData } from './save';
+import type { StoryConditions } from '../level/types';
 import type { Stain } from './zones';
 
 export type { ItemType } from './save';
@@ -54,6 +55,11 @@ export class Session {
 
   hasSeen(sceneId: string): boolean {
     return this.data.scenes.includes(sceneId);
+  }
+
+  /** Whether something of the story belongs here now. */
+  allows({ after, until }: StoryConditions): boolean {
+    return (after === undefined || this.hasSeen(after)) && (until === undefined || !this.hasSeen(until));
   }
 
   defeat(id: string): void {

@@ -1,6 +1,6 @@
 import { isObjectType } from '../level/objects.ts';
 import type { Level } from '../level/types.ts';
-import { isChoice, type Line, type Narration, type Story } from './types.ts';
+import { isChoice, isStage, STAGE_ACTIONS, type Line, type Narration, type Story } from './types.ts';
 
 /** About two lines in the dialogue box. */
 export const MAX_LINE = 100;
@@ -20,6 +20,13 @@ export function validateStory(story: Story): { errors: string[]; warnings: strin
   for (const [id, { title, steps }] of Object.entries(story.scenes)) {
     if (!title || steps.length === 0) errors.push(`${id}: scenka wymaga tytułu i kwestii.`);
     for (const step of steps) {
+      if (isStage(step)) {
+        const { stage, actor, portal } = step;
+        if (!STAGE_ACTIONS.includes(stage)) errors.push(`${id}: nieznana akcja "${stage}".`);
+        if (['vanish', 'approach', 'leave'].includes(stage) && !story.characters[actor ?? '']) errors.push(`${id}/${stage}: wskaż postać.`);
+        if (stage === 'enter' && !portal) errors.push(`${id}/enter: wskaż Portal.`);
+        continue;
+      }
       if (!isChoice(step)) {
         checkLine(id, step);
         continue;
@@ -52,6 +59,11 @@ export function validateLevelStory(level: Level, story: Story): string[] {
     for (const object of objects) {
       if ((object.type === 'npc' || object.type === 'trigger') && object.sceneId !== '' && !story.scenes[object.sceneId]) {
         errors.push(`${object.id}: nie ma scenki "${object.sceneId}".`);
+      }
+      if (object.type === 'npc' || object.type === 'trigger' || object.type === 'bubble') {
+        for (const id of [object.after, object.until]) {
+          if (id !== undefined && !story.scenes[id]) errors.push(`${object.id}: nie ma scenki "${id}".`);
+        }
       }
       if ((object.type === 'npc' || object.type === 'bubble') && !story.characters[object.characterId]) {
         errors.push(`${object.id}: nie ma postaci "${object.characterId}".`);

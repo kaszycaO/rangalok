@@ -15,7 +15,7 @@ export interface ScreenSpec {
   body?: HTMLElement;
   buttons: ScreenButton[];
   /** The main menu has its own background; other screens dim the game. */
-  backdrop?: 'menu' | 'dim';
+  backdrop?: 'menu' | 'dim' | 'white';
   /** Ignore input at first: the player may still be hammering the jump button. */
   guarded?: boolean;
   /** Escape key. */

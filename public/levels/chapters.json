@@ -3,10 +3,14 @@
     {
       "id": "rozdzial-1",
       "name": "Rozdział 1",
+      "prologue": "pilot",
       "levels": [
-        "dialogi",
-        "akademia"
+        "bazar"
       ]
     }
+  ],
+  "other": [
+    "akademia",
+    "poligon"
   ]
 }

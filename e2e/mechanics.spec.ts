@@ -220,7 +220,11 @@ test('a mother keeps at most three vamplings, which stay on their floor', async 
 
 test('a deadly touch shows the bite before the heroine returns', async ({ page }) => {
   await play(page, [{ id: 'k', type: 'vampling', x: 400, y: FLOOR }]);
-  await place(page, 400);
+  // It has been wandering since the level began.
+  await page.evaluate((y) => {
+    const { gameScene } = (window as any).garlicGirl;
+    gameScene.heroine.respawn(gameScene.world.enemies[0].x, y);
+  }, FLOOR);
   await eventually(page, 'animation').toBe('heroine:bitten');
   const bitten = await state(page);
   expect(bitten.lives).toBe(2);

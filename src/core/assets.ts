@@ -13,7 +13,8 @@ export interface SpritesheetSpec {
   animations?: Record<string, AnimationSpec>;
 }
 
-export type BackgroundKey = 'main' | 'hiddenRoom';
+/** 'main' and 'hiddenRoom', or a theme and the same with '-room'. */
+export type BackgroundKey = string;
 
 export interface BackgroundLayer {
   file: string;
@@ -34,8 +35,14 @@ export interface AssetManifest {
   spritesheets: Record<string, SpritesheetSpec>;
   backgrounds: Record<BackgroundKey, BackgroundSpec>;
   sounds: Record<string, { file: string }>;
-  /** One track, looped for the whole game. */
-  music: { file: string };
+  /** Looped tracks: 'main', used in the menu too, and one for each theme that has its own. */
+  music: Record<string, { file: string }> & { main: { file: string } };
+}
+
+/** The background of an area, or the common one when the theme has none. */
+export function backgroundKey({ backgrounds }: AssetManifest, theme: string | undefined, room: boolean): BackgroundKey {
+  const own = `${theme}${room ? '-room' : ''}`;
+  return backgrounds[own] ? own : room ? 'hiddenRoom' : 'main';
 }
 
 export const animationKey = (sheet: string, animation: string): string => `${sheet}:${animation}`;

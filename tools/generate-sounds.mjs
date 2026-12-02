@@ -99,6 +99,7 @@ const bat = new Track(0.5);
 for (let flap = 0; flap < 5; flap++) bat.hiss({ at: flap * 0.09, length: 0.07, smooth: 0.75, volume: 0.8, attack: 0.02 });
 bat.tone({ length: 0.12, from: 1500, to: 2100, wave: 'sine', volume: 0.15 }).save('bat', 0.4);
 new Track(0.25).tone({ length: 0.22, from: 150, to: 420, wave: 'triangle', vibrato: 0.05 }).save('spawn', 0.4);
+new Track(0.5).hiss({ length: 0.3, volume: 1, smooth: 0.6, decay: 2 }).tone({ length: 0.4, from: 95, to: 45, wave: 'triangle', volume: 0.9, decay: 2 }).save('slam', 0.9);
 new Track(0.08).tone({ length: 0.07, from: 520, to: 660 }).save('button', 0.3);
 
 // The music: a sitar-like lead in the Bhairav scale (D Eb F# G A Bb C#) over a drone, bass and tabla.
@@ -137,3 +138,65 @@ BASS.forEach((root, bar) => {
   });
 });
 song.save('music', 0.75, 1);
+
+/** Plays lists of eighth notes, eight to a bar; null is silence or a held note. */
+function melody(track, beat, start, notes, options) {
+  notes.forEach((note, eighth) => {
+    if (note === null) return;
+    const held = notes[eighth + 1] === null;
+    track.tone({ at: start + (eighth / 2) * beat, length: beat * (held ? 1.2 : 0.6), from: hz(note), ...options });
+  });
+}
+
+// The bazaar: quick and bright, in Kafi (D E F G A B C) with a bansuri-like flute over a dholak.
+{
+  const beat = 60 / 138;
+  const bars = 16;
+  const track = new Track(bars * 4 * beat);
+  const one = [7, null, 9, 10, 9, 7, 5, 7, 3, null, 5, 7, 5, 3, 2, 0];
+  const two = [0, 2, 3, 5, 7, null, 7, 9, 10, 9, 7, 5, 7, null, null, null];
+  const three = [12, null, 14, 15, 14, 12, 10, 12, 9, 10, 9, 7, 9, null, 7, null];
+  const four = [5, 7, 5, 3, 2, 3, 2, 0, -2, 0, 2, 3, 0, null, null, null];
+  [one, two, one, four, three, four, three, two].forEach((phrase, index) => {
+    const start = index * 8 * beat;
+    melody(track, beat, start, phrase, { wave: 'sine', volume: 0.3, decay: 1.1, vibrato: 0.006 });
+    melody(track, beat, start, phrase.map((note) => (note === null ? null : note + 12)), { wave: 'thin', volume: 0.05, decay: 2 });
+  });
+  [0, 0, 5, 0, 3, 5, 7, 0, 10, 5, 10, 5, 3, 5, 7, 0].forEach((root, bar) => {
+    const at = bar * 4 * beat;
+    for (const [eighth, offset] of [[0, 0], [3, 7], [4, 0], [6, 7]]) track.tone({ at: at + (eighth / 2) * beat, length: beat * 0.7, from: hz(root + offset - 24), wave: 'triangle', volume: 0.34 });
+    for (const eighth of [2, 5, 7]) track.tone({ at: at + (eighth / 2) * beat, length: 0.16, from: hz(root + 7), wave: 'saw', volume: 0.07, decay: 2 });
+    'b.sbs.bs'.split('').forEach((stroke, eighth) => {
+      const t = at + (eighth / 2) * beat;
+      if (stroke === 'b') track.tone({ at: t, length: 0.2, from: 140, to: 58, wave: 'sine', volume: 0.55, decay: 2 });
+      if (stroke === 's') track.hiss({ at: t, length: 0.05, smooth: 0.2, volume: 0.35, decay: 2 }).tone({ at: t, length: 0.07, from: 520, to: 420, wave: 'sine', volume: 0.16, decay: 2 });
+      track.hiss({ at: t, length: 0.025, smooth: 0.05, volume: 0.1, decay: 2 });
+    });
+  });
+  track.save('music-bazar', 0.75, 1);
+}
+
+// Kraków: slow and tired, a few low piano-like notes over a drone.
+{
+  const beat = 60 / 72;
+  const bars = 8;
+  const track = new Track(bars * 4 * beat);
+  const lines = [
+    [0, null, null, null, 3, null, 2, null, 0, null, null, null, -5, null, null, null],
+    [-4, null, null, null, 0, null, -2, null, -5, null, null, null, null, null, null, null],
+    [0, null, null, null, 3, null, 7, null, 5, null, 3, null, 2, null, null, null],
+    [-4, null, 0, null, -2, null, -5, null, 0, null, null, null, null, null, null, null],
+  ];
+  lines.forEach((notes, index) => {
+    notes.forEach((note, eighth) => {
+      if (note === null) return;
+      const at = (index * 8 + eighth / 2) * beat;
+      track.tone({ at, length: 2.2, from: hz(note), wave: 'triangle', volume: 0.3, decay: 2.5 });
+      track.tone({ at, length: 1.2, from: hz(note + 12), wave: 'sine', volume: 0.08, decay: 3 });
+    });
+  });
+  [0, -5, -4, -5, 0, -2, -4, 0].forEach((root, bar) => {
+    for (const offset of [-24, -17, -12]) track.tone({ at: bar * 4 * beat, length: 4.4 * beat, from: hz(root + offset), wave: 'triangle', volume: 0.12, attack: 0.5, decay: 0.6 });
+  });
+  track.save('music-krakow', 0.6, 1);
+}

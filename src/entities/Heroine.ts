@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { HEROINE } from '../config/gameplay';
+import { HEROINE, WALK } from '../config/gameplay';
 import { animationKey } from '../core/assets';
 import type { Box } from '../core/box';
 import type { InputState } from '../core/input';
@@ -17,11 +17,14 @@ const BLINK_TIME = 90;
 
 export class Heroine extends Phaser.Physics.Arcade.Sprite {
   declare body: Phaser.Physics.Arcade.Body;
+  /** Walks in her own clothes: the prologue. */
+  private readonly calm: boolean;
   private readonly jump = new JumpController();
 
   /** x and y point at the feet. */
-  constructor(scene: Phaser.Scene, x: number, y: number) {
-    super(scene, x, y, 'heroine');
+  constructor(scene: Phaser.Scene, x: number, y: number, calm = false) {
+    super(scene, x, y, calm ? 'heroine-modern' : 'heroine');
+    this.calm = calm;
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.setOrigin(0.5, 1);
@@ -29,7 +32,7 @@ export class Heroine extends Phaser.Physics.Arcade.Sprite {
     this.body.setSize(width, height, false);
     this.body.setOffset((this.width - width) / 2, this.height - height);
     this.body.setGravityY(HEROINE.gravity);
-    this.body.setMaxVelocity(HEROINE.runSpeed, HEROINE.maxFallSpeed);
+    this.body.setMaxVelocity(calm ? WALK.speed : HEROINE.runSpeed, HEROINE.maxFallSpeed);
   }
 
   get facing(): -1 | 1 {
@@ -65,7 +68,8 @@ export class Heroine extends Phaser.Physics.Arcade.Sprite {
 
     const velocityY = this.jump.update({
       onGround,
-      pressed: input.consume('jump'),
+      // Consumed even when not used, so it does not wait for later.
+      pressed: input.consume('jump') && !this.calm,
       held: input.isHeld('jump'),
       velocityY: this.body.velocity.y,
       deltaMs,
@@ -76,9 +80,9 @@ export class Heroine extends Phaser.Physics.Arcade.Sprite {
     }
 
     let animation = direction !== 0 ? 'run' : breathing ? 'breath' : 'idle';
-    if (!onGround) animation = stakes ? 'stomp' : this.body.velocity.y < 0 ? 'jump' : 'fall';
+    if (!onGround && !this.calm) animation = stakes ? 'stomp' : this.body.velocity.y < 0 ? 'jump' : 'fall';
     this.setAlpha(invulnerable && this.scene.time.now % (2 * BLINK_TIME) < BLINK_TIME ? 0.3 : 1);
-    this.play(animationKey('heroine', animation), true);
+    this.play(animationKey(this.texture.key, animation), true);
   }
 
   /** Rebound after a stomp; releasing jump must not cut it. */
@@ -89,12 +93,12 @@ export class Heroine extends Phaser.Physics.Arcade.Sprite {
 
   showIdle(): void {
     this.setAlpha(1);
-    this.play(animationKey('heroine', 'idle'));
+    this.play(animationKey(this.texture.key, 'idle'));
   }
 
   showBitten(): void {
     this.setAlpha(1);
-    this.play(animationKey('heroine', 'bitten'));
+    this.play(animationKey(this.texture.key, 'bitten'));
   }
 
   respawn(x: number, y: number): void {

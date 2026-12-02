@@ -1,12 +1,12 @@
 import './editor.css';
-import { loadChapters, TEST_LEVEL, TEST_LEVEL_KEY } from '../level/load';
+import { loadLevelIds, TEST_LEVEL, TEST_LEVEL_KEY } from '../level/load';
 import type { Level } from '../level/types';
 import { LEVEL_ID, parseLevel } from '../level/validate';
 import { create } from '../ui/dom';
 import { Editor, type Tool } from './editor';
 import { createLevel } from './operations';
 import { loadStory } from '../story/load';
-import { renderPanels, setPanelStory } from './panels';
+import { renderPanels, setPanelAssets, setPanelStory } from './panels';
 import { View } from './view';
 
 const DRAFT_KEY = 'garlic-girl:editor-draft';
@@ -188,14 +188,17 @@ window.addEventListener('keydown', (event) => {
 });
 
 editor.showArea(editor.level.main.id);
-void view.loadSprites('../assets/').catch(() => say('Nie udało się wczytać grafik.'));
+void view.loadSprites('../assets/').then((manifest) => {
+  setPanelAssets(manifest);
+  queuePanels();
+}).catch(() => say('Nie udało się wczytać grafik.'));
 void loadStory('../').then((story) => {
   setPanelStory(story);
   queuePanels();
 });
-void loadChapters('../')
-  .then((chapters) => {
-    for (const { levels } of chapters) library.append(...levels.map((id) => create('option', { value: id }, id)));
+void loadLevelIds('../')
+  .then((ids) => {
+    library.append(...ids.map((id) => create('option', { value: id }, id)));
   })
   .catch(() => say('Nie udało się wczytać listy plansz.'));
 

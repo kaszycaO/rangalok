@@ -1,8 +1,8 @@
-import { HEROINE_ID, isChoice, type ChoiceOption, type Choices, type ChoiceStep, type Line, type Narration, type Step } from './types.ts';
+import { HEROINE_ID, isChoice, isStage, type StageStep, type ChoiceOption, type Choices, type ChoiceStep, type Line, type Narration, type Step } from './types.ts';
 
 /**
  * Walks through a conversation. A choice made before is not offered again: its answer is simply spoken.
- * When only reading, choices never made are left out.
+ * When only reading, choices never made and what happens on the stage are left out.
  */
 export class StoryRunner {
   private readonly queue: Step[];
@@ -27,9 +27,14 @@ export class StoryRunner {
     this.settle();
   }
 
-  /** Jumps to the next open choice or to the end: an answer is never skipped. */
-  skip(): void {
-    while (this.current && !isChoice(this.current)) this.advance();
+  /** Jumps to the next open choice or to the end: an answer is never skipped. Returns what was to happen on the stage. */
+  skip(): StageStep[] {
+    const skipped: StageStep[] = [];
+    while (this.current && !isChoice(this.current)) {
+      if (isStage(this.current)) skipped.push(this.current);
+      this.advance();
+    }
+    return skipped;
   }
 
   choose(optionId: string): ChoiceOption | null {
@@ -43,7 +48,12 @@ export class StoryRunner {
   }
 
   private settle(): void {
-    for (let step = this.current; step && isChoice(step); step = this.current) {
+    for (let step = this.current; step; step = this.current) {
+      if (isStage(step) && this.readOnly) {
+        this.queue.shift();
+        continue;
+      }
+      if (!isChoice(step)) return;
       const option = findChosen(step, this.choices);
       if (!option && !this.readOnly) return;
       this.queue.shift();
