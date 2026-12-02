@@ -1,4 +1,4 @@
-# The Garlic Girl
+# Rangalok
 
 Dwuwymiarowa gra platformowa w klimacie ASP i Bollywood, w której bohaterka pokonuje wampiry czosnkowym oddechem i drewnianymi kołkami.
 

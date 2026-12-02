@@ -305,7 +305,7 @@ export class App {
     const save = this.loadSave();
     screens.show({
       id: 'menu',
-      title: 'The Garlic Girl',
+      title: 'Rangalok',
       backdrop: 'menu',
       buttons: [
         ...(save

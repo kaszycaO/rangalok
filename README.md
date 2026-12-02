@@ -1,4 +1,4 @@
-# The Garlic Girl
+# Rangalok
 
 Platformówka 2D na przeglądarkę, projektowana najpierw na telefon w poziomie. Słownik pojęć: [CONTEXT.md](CONTEXT.md), decyzje: [docs/adr](docs/adr).
 
