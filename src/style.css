@@ -39,4 +39,5 @@ html, body {
 }
 #install-hint button { width: 44px; height: 44px; border: 0; background: none; color: inherit; font-size: 18px; }
 #rotate { position: fixed; inset: 0; display: none; place-items: center; background: #3a0f35; font-size: 24px; text-align: center; }
+#rotate button { min-height: 56px; padding: 0 28px; font: inherit; color: #3a0f35; background: #ffb31a; border: 3px solid #fff1d6; }
 @media (orientation: portrait) { #rotate { display: grid; } }

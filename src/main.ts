@@ -4,7 +4,7 @@ import { InputState } from './core/input';
 import { computeViewport } from './core/viewport';
 import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
-import { blockBrowserGestures, setupFullscreen } from './ui/browser';
+import { blockBrowserGestures, setupFullscreen, setupRotateButton } from './ui/browser';
 import { bindKeyboard } from './ui/keyboard';
 import { createTouchControls } from './ui/touchControls';
 
@@ -15,6 +15,7 @@ const touch = createTouchControls(element('controls'), input);
 bindKeyboard(input);
 blockBrowserGestures();
 setupFullscreen(element<HTMLButtonElement>('fullscreen'), element('install-hint'));
+setupRotateButton(document.querySelector<HTMLButtonElement>('#rotate button')!);
 
 const viewport = () => computeViewport(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
 const initial = viewport();

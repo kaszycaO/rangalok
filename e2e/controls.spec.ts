@@ -108,3 +108,26 @@ test('turning the phone upright pauses and returning resumes', async ({ page }) 
   await expect(page.locator('#rotate')).toBeHidden();
   await expect.poll(() => page.evaluate(() => (window as unknown as TestWindow).garlicGirl.game.scene.isActive('game'))).toBe(true);
 });
+
+test('rotate button locks landscape in fullscreen, and is hidden where unsupported', async ({ page, browserName }) => {
+  await page.addInitScript(() => {
+    const calls: string[] = [];
+    Object.assign(window, { rotateCalls: calls });
+    Element.prototype.requestFullscreen = async () => void calls.push('fullscreen');
+    const orientation = screen.orientation as unknown as Record<string, unknown> | undefined;
+    if (orientation && 'lock' in orientation) orientation['lock'] = async (to: string) => void calls.push(to);
+  });
+  await page.reload();
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: size.height, height: size.width });
+  await expect(page.locator('#rotate')).toBeVisible();
+  const button = page.locator('#rotate button');
+  if (browserName === 'webkit') {
+    await expect(button).toBeHidden();
+    return;
+  }
+  await button.tap();
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { rotateCalls: string[] }).rotateCalls))
+    .toEqual(['fullscreen', 'landscape']);
+});
