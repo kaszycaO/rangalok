@@ -190,6 +190,10 @@ function checkObject(value: unknown, path: string, errors: string[]): void {
     keys.push('decorId');
     if (typeof value['decorId'] !== 'string' || !LEVEL_ID.test(value['decorId'])) errors.push(`${path}.decorId: wymagana nazwa ozdoby.`);
   }
+  if (type === 'book') {
+    keys.push('bookId');
+    if (typeof value['bookId'] !== 'string') errors.push(`${path}.bookId: wymagane id Książki.`);
+  }
   if (type === 'bubble') {
     keys.push('lines');
     const { lines } = value;
@@ -269,6 +273,7 @@ function checkCounts(level: Level, errors: string[]): void {
 function checkStory(level: Level, errors: string[]): void {
   for (const { objects } of [level.main, ...level.hiddenRooms]) {
     for (const object of objects) {
+      if (object.type === 'book' && object.bookId === '') errors.push(`${object.id}: wybierz Książkę.`);
       if (object.type === 'trigger' && object.sceneId === '') errors.push(`${object.id}: wybierz scenkę.`);
       if (object.type === 'bubble' && !object.lines.some((line) => line.trim() !== '')) errors.push(`${object.id}: wpisz kwestię.`);
     }

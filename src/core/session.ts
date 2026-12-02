@@ -52,6 +52,14 @@ export class Session {
     else this.data.hasGarlic = true;
   }
 
+  /** True the first time only: an item that comes back hides nothing more. */
+  search(id: string): boolean {
+    const key = `${this.data.levelId}/${id}`;
+    if (this.data.searched.includes(key)) return false;
+    this.data.searched.push(key);
+    return true;
+  }
+
   isCollected(id: string): boolean {
     return Object.hasOwn(this.data.collected[this.data.levelId] ?? {}, id);
   }

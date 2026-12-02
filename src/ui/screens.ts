@@ -16,6 +16,8 @@ export interface ScreenSpec {
   buttons: ScreenButton[];
   /** Always visible at the bottom. */
   footer?: ScreenButton[];
+  /** Where the keyboard begins; the first button when missing. */
+  focusFooter?: 'last';
   /** The main menu has its own background; other screens dim the game. */
   backdrop?: 'menu' | 'dim' | 'white';
   /** Ignore input at first: the player may still be hammering the jump button. */
@@ -84,7 +86,8 @@ export class Screens {
   }
 
   private focusFirst(): void {
-    this.focusable()[0]?.focus({ preventScroll: true });
+    const items = this.focusable();
+    (this.spec?.focusFooter === 'last' ? items.at(-1) : items[0])?.focus({ preventScroll: true });
   }
 
   private onKey(event: KeyboardEvent): void {
@@ -92,11 +95,11 @@ export class Screens {
     event.stopPropagation();
     if (event.code === 'Escape') {
       this.spec?.onBack?.();
-    } else if (event.code === 'ArrowDown' || event.code === 'ArrowUp') {
+    } else if (event.code === 'ArrowDown' || event.code === 'ArrowUp' || event.code === 'ArrowRight' || event.code === 'ArrowLeft') {
       event.preventDefault();
       const items = this.focusable();
       const index = items.indexOf(document.activeElement as HTMLButtonElement);
-      items[(index + (event.code === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+      items[(index + (event.code === 'ArrowDown' || event.code === 'ArrowRight' ? 1 : -1) + items.length) % items.length]?.focus();
     } else if (event.repeat) {
       event.preventDefault();
     }

@@ -103,6 +103,7 @@ async function onAssetsReady(): Promise<void> {
     scene: gameScene,
     input,
     touch,
+    playSound: (key) => audio.play(key),
     playMusic: (theme) => audio.playMusic(theme),
     screens: new Screens(element('screen')),
     hud,

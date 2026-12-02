@@ -913,6 +913,35 @@
           "x": 496,
           "y": 176,
           "decorId": "clapper"
+        },
+        {
+          "id": "studio-room-book-1",
+          "type": "book",
+          "x": 568,
+          "y": 176,
+          "bookId": "book-student"
+        },
+        {
+          "id": "studio-room-bubble-1",
+          "type": "bubble",
+          "x": 568,
+          "y": 176,
+          "characterId": "lomdi",
+          "lines": [
+            "„Najpierw zabrała mi czerwień…”"
+          ],
+          "after": "book-student"
+        },
+        {
+          "id": "studio-room-bubble-2",
+          "type": "bubble",
+          "x": 584,
+          "y": 176,
+          "characterId": "lomdi",
+          "lines": [
+            "Czyli kolory zabiera się po kolei. To może… po kolei da się je odzyskać."
+          ],
+          "after": "book-student"
         }
       ]
     }

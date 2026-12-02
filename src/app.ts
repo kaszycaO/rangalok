@@ -8,9 +8,11 @@ import type { Settings } from './core/settings';
 import { LevelError, loadChapters, loadLevel, loadTestLevel, TEST_LEVEL } from './level/load';
 import type { Chapter, Level } from './level/types';
 import type { GameScene } from './scenes/GameScene';
-import { scenePages } from './story/pages';
+import { recipePages, scenePages, type Reading } from './story/pages';
+import { recipesOf, rollRecipe } from './story/recipes';
+import type { SoundKey } from './config/sounds';
 import { coloredCharacters, likesHer, relations } from './story/relations';
-import type { Story, StoryScene } from './story/types';
+import { RECIPE_ITEMS, type Story, type StoryScene, type RecipeItem } from './story/types';
 import type { Dialogue } from './ui/dialogue';
 import type { Hud } from './ui/hud';
 import { create } from './ui/dom';
@@ -31,6 +33,7 @@ export interface AppParts {
   store: SaveStore;
   settings: Settings;
   onSettingsChange: () => void;
+  playSound: (key: SoundKey) => void;
   playMusic: (theme?: string) => void;
   setHeroineColor: (step: number) => void;
   pauseButton: HTMLElement;
@@ -41,6 +44,17 @@ export interface AppParts {
 const MODES: { mode: Mode; label: string; hint: string }[] = [
   { mode: 'easy', label: 'Łatwy', hint: 'Koniec żyć cofa do początku Poziomu' },
   { mode: 'classic', label: 'Klasyczny', hint: 'Koniec żyć cofa do początku Rozdziału' },
+];
+
+const RECIPE_TOAST = 3000;
+const countOf = (ids: readonly string[], has: (id: string) => boolean): string => `${ids.filter(has).length} z ${ids.length}`;
+
+/** Buttons turning pages. */
+const pager = (close: string, onClose: () => void, index: number, count: number, turn: (to: number) => void): ScreenButton[] => [
+  { label: close, onSelect: onClose },
+  { label: 'Poprzednia', disabled: index === 0, onSelect: () => turn(index - 1) },
+  { label: `${index + 1} / ${Math.max(1, count)}`, disabled: true },
+  { label: 'Następna', disabled: index >= count - 1, onSelect: () => turn(index + 1) },
 ];
 
 const outfitOf = (scene: StoryScene | undefined): { outfit?: string } => (scene?.outfit === undefined ? {} : { outfit: scene.outfit });
@@ -125,6 +139,31 @@ export class App {
         this.parts.scene.events.emit('playable');
       },
     });
+  }
+
+  onBook(id: string): void {
+    const { story, chronicle } = this.parts;
+    const book = story.books?.[id];
+    if (!book) return;
+    this.freeze();
+    this.showReading(book, 'Odłóż', () => {
+      const { data } = this.session!;
+      if (!data.scenes.includes(id)) data.scenes.push(id);
+      if (!this.testing) chronicle.addBook(id);
+      this.save();
+      this.resume();
+      this.parts.scene.events.emit('playable');
+    });
+  }
+
+  onSearch(item: RecipeItem): void {
+    const { story, chronicle, hud, playSound } = this.parts;
+    const id = rollRecipe(story, item, (found) => chronicle.hasRecipe(found), Math.random);
+    const recipe = id === null ? undefined : story.recipes?.[id];
+    if (id === null || !recipe) return;
+    if (!this.testing) chronicle.addRecipe(id);
+    playSound('page');
+    hud.toast(`Przepis: ${recipe.title}`, RECIPE_TOAST);
   }
 
   onHurt(deadly: boolean): void {
@@ -364,17 +403,19 @@ export class App {
     const again = (): void => this.showChronicle(save, back);
     const { story, chronicle } = this.parts;
     const ids = Object.keys(story.scenes);
+    const books = Object.keys(story.books ?? {});
+    const recipes = Object.keys(story.recipes ?? {});
     this.parts.screens.show({
       id: 'chronicle',
       title: 'Kronika',
-      text: [`Scenki: ${ids.filter((id) => chronicle.hasScene(id)).length} z ${ids.length}`],
+      text: [`Scenki: ${countOf(ids, (id) => chronicle.hasScene(id))}`, `Książki: ${countOf(books, (id) => chronicle.hasBook(id))}`, `Przepisy: ${countOf(recipes, (id) => chronicle.hasRecipe(id))}`],
       backdrop: this.backdrop,
       onBack: back,
       buttons: [
         { label: 'Relacje', onSelect: () => this.showRelations(save, again) },
         { label: 'Scenki', onSelect: () => this.showScenes(again) },
-        { label: 'Książki', hint: 'Wkrótce', disabled: true },
-        { label: 'Przepisy', hint: 'Wkrótce', disabled: true },
+        { label: 'Książki', onSelect: () => this.showBooks(again) },
+        { label: 'Przepisy', onSelect: () => this.showRecipes(again) },
         { label: 'Wróć', onSelect: back },
       ],
     });
@@ -420,12 +461,56 @@ export class App {
         };
         return { label: scene.title, onSelect: read };
       }),
-      footer: [
-        { label: 'Wróć', onSelect: back },
-        { label: 'Poprzednia', disabled: index === 0, onSelect: () => turn(index - 1) },
-        { label: `${index + 1} / ${Math.max(1, pages.length)}`, disabled: true },
-        { label: 'Następna', disabled: index >= pages.length - 1, onSelect: () => turn(index + 1) },
-      ],
+      footer: pager('Wróć', back, index, pages.length, turn),
+    });
+  }
+
+  private showBooks(back: () => void): void {
+    const { story, chronicle, screens } = this.parts;
+    screens.show({
+      id: 'collection',
+      title: 'Książki',
+      text: ['Leżą w Ukrytych pomieszczeniach.'],
+      backdrop: this.backdrop,
+      onBack: back,
+      buttons: Object.entries(story.books ?? {}).map(([id, book]): ScreenButton =>
+        chronicle.hasBook(id) ? { label: book.title, onSelect: () => this.showReading(book, 'Wróć', () => this.showBooks(back)) } : { label: '???', disabled: true },
+      ),
+      footer: [{ label: 'Wróć', onSelect: back }],
+    });
+  }
+
+  private showRecipes(back: () => void, index = 0): void {
+    const { story, chronicle, screens } = this.parts;
+    const item = RECIPE_ITEMS[index]!;
+    const turn = (to: number): void => this.showRecipes(back, to);
+    screens.show({
+      id: 'collection',
+      title: 'Przepisy',
+      text: [item === 'garlic' ? 'Ukryte w Czosnku' : 'Ukryte w Cebuli'],
+      backdrop: this.backdrop,
+      onBack: back,
+      buttons: recipesOf(story, item).map(([id, recipe]): ScreenButton =>
+        chronicle.hasRecipe(id) ? { label: recipe.title, onSelect: () => this.showReading(recipePages(recipe), 'Wróć', () => turn(index)) } : { label: '???', disabled: true },
+      ),
+      footer: pager('Wróć', back, index, RECIPE_ITEMS.length, turn),
+    });
+  }
+
+  private showReading(reading: Reading, close: string, onClose: () => void, index = 0): void {
+    const lines = (reading.pages[index] ?? '').split('\n').map((line) => create('p', {}, line));
+    this.parts.screens.show({
+      id: 'reading',
+      title: reading.title,
+      body: create('div', { className: 'page' }, ...lines),
+      backdrop: this.backdrop,
+      onBack: onClose,
+      buttons: [],
+      footer: pager(close, onClose, index, reading.pages.length, (to) => {
+        this.parts.playSound('page');
+        this.showReading(reading, close, onClose, to);
+      }),
+      focusFooter: 'last',
     });
   }
 

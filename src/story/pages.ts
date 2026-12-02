@@ -1,4 +1,4 @@
-import type { Story } from './types.ts';
+import type { Recipe, Story } from './types.ts';
 
 export const PAGE_SIZE = 6;
 
@@ -29,4 +29,21 @@ export function scenePages({ chapters = [], scenes }: Pick<Story, 'chapters' | '
       scenes: ids.slice(index * PAGE_SIZE, (index + 1) * PAGE_SIZE),
     }));
   });
+}
+
+/** One thing to read: a book or a recipe. */
+export interface Reading {
+  title: string;
+  pages: string[];
+}
+
+/** Dadi and the ingredients first, then what to do. */
+export function recipePages({ title, dadi, ingredients, steps }: Recipe): Reading {
+  return {
+    title,
+    pages: [
+      `„${dadi}”\n${ingredients.map((one) => `• ${one}`).join('\n')}`,
+      steps.map((step, index) => `${index + 1}. ${step}`).join('\n'),
+    ],
+  };
 }

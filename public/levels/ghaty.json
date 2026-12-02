@@ -979,6 +979,35 @@
           "x": 480,
           "y": 176,
           "decorId": "marigolds"
+        },
+        {
+          "id": "ghat-room-book-1",
+          "type": "book",
+          "x": 536,
+          "y": 176,
+          "bookId": "book-holi"
+        },
+        {
+          "id": "ghat-room-bubble-1",
+          "type": "bubble",
+          "x": 536,
+          "y": 176,
+          "characterId": "lomdi",
+          "lines": [
+            "Kolejna książka. Ktoś bardzo chce, żebym czytała."
+          ],
+          "until": "book-holi"
+        },
+        {
+          "id": "ghat-room-bubble-2",
+          "type": "bubble",
+          "x": 536,
+          "y": 176,
+          "characterId": "lomdi",
+          "lines": [
+            "Wampir jak dzban na cudze kolory. Czyli każdy, którego pokonam, coś komuś oddaje."
+          ],
+          "after": "book-holi"
         }
       ]
     }

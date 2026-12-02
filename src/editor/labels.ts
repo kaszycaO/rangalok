@@ -16,5 +16,6 @@ export const LABELS: Record<ObjectType, string> = {
   trigger: 'Scenka',
   bubble: 'Dymek',
   decor: 'Ozdoba',
+  book: 'Książka',
   vampireMother: 'Wampirza Mama',
 };

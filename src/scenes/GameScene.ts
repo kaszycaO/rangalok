@@ -12,7 +12,8 @@ import { Heroine } from '../entities/Heroine';
 import { areaSize, isSolid } from '../level/terrain';
 import type { Area, Level, LevelObject, Point, PortalObject } from '../level/types';
 import { coloredCharacters } from '../story/relations';
-import { HEROINE_ID, type StageStep, type Story } from '../story/types';
+import { isRecipeItem } from '../story/recipes';
+import { HEROINE_ID, type RecipeItem, type StageStep, type Story } from '../story/types';
 import type { SpeechBubble } from '../ui/bubble';
 import type { Hud } from '../ui/hud';
 import type { TouchControls } from '../ui/touchControls';
@@ -43,6 +44,9 @@ export interface GameEvents {
   onCheckpoint(): void;
   /** Scenes to play one after another while the game stands still. */
   onScenes(ids: string[]): void;
+  onBook(id: string): void;
+  /** An item that may hide a recipe has been taken for the first time. */
+  onSearch(item: RecipeItem): void;
   onHurt(deadly: boolean): void;
   onDeath(): void;
   onGameOver(): void;
@@ -178,7 +182,10 @@ export class GameScene extends Phaser.Scene {
     this.world.removeFallen();
     this.followHeroine(delta);
 
-    for (const type of this.world.collectItems(this.heroine.box)) this.playSound(type);
+    for (const { id, type } of this.world.collectItems(this.heroine.box)) {
+      this.playSound(type);
+      if (isRecipeItem(type) && this.session.search(id)) this.app.onSearch(type);
+    }
     this.breatheOnEnemies();
     this.resolveContacts(previousBottom);
     if (!this.inTransition) this.reachMarkers();
@@ -700,11 +707,13 @@ export class GameScene extends Phaser.Scene {
     const { x, y } = this.heroine.feet;
     const onGround = this.heroine.body.blocked.down;
     const npc = onGround ? this.world.npcAt(x, y) : undefined;
+    const book = onGround ? this.world.bookAt(x, y) : undefined;
     const portal = onGround ? this.world.portalAt(x, y) : undefined;
-    this.touch.setInteractVisible(npc !== undefined || portal !== undefined);
+    this.touch.setInteractVisible(npc !== undefined || book !== undefined || portal !== undefined);
     // A scene waiting right here goes first.
     if (!this.controls.consume('interact') || this.world.sceneWaitsAt(x)) return;
     if (npc) this.app.onScenes([npc.sceneId]);
+    else if (book) this.app.onBook(book.bookId);
     else if (portal) this.usePortal(portal);
   }
 

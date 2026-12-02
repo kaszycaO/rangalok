@@ -34,6 +34,7 @@ export const OBJECTS: Record<ObjectType, ObjectDefinition> = {
   trigger: { ...item, sprite: null, width: 8, height: 32 },
   bubble: { ...item, sprite: null },
   decor: { ...item, sprite: 'decor' },
+  book: { ...grounded, sprite: 'book', width: 16, height: 12 },
   vampireMother: { ...grounded, sprite: 'vampireMother', width: 36, height: 42 },
 };
 

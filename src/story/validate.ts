@@ -1,10 +1,12 @@
 import { isObjectType } from '../level/objects.ts';
 import type { Level, StoryConditions } from '../level/types.ts';
-import { isChoice, isStage, STAGE_ACTIONS, type Line, type Narration, type Story } from './types.ts';
+import { isChoice, isStage, RECIPE_ITEMS, STAGE_ACTIONS, type Line, type Narration, type Story } from './types.ts';
 
 /** About two lines in the dialogue box. */
 export const MAX_LINE = 100;
 export const MAX_ANSWER = 65;
+/** What fits on a page on a small phone. */
+export const MAX_PAGE = 260;
 
 /** Checks references and lengths. Messages are in Polish: the writer reads them. */
 export function validateStory(story: Story): { errors: string[]; warnings: string[] } {
@@ -48,6 +50,21 @@ export function validateStory(story: Story): { errors: string[]; warnings: strin
       }
     }
   }
+  for (const [id, { title, pages }] of Object.entries(story.books ?? {})) {
+    if (story.scenes[id]) errors.push(`books.${id}: tak samo nazywa się scenka.`);
+    if (!title || pages.length === 0 || pages.some((page) => page.trim() === '')) errors.push(`books.${id}: Książka wymaga tytułu i stron.`);
+    pages.forEach((page, index) => {
+      if (page.length > MAX_PAGE) warnings.push(`books.${id}: strona ${index + 1} ma ${page.length} znaków (zalecane do ${MAX_PAGE}).`);
+    });
+  }
+  for (const [id, { title, item, dadi, ingredients, steps }] of Object.entries(story.recipes ?? {})) {
+    if (!title || !dadi || ingredients.length === 0 || steps.length === 0) errors.push(`recipes.${id}: Przepis wymaga nazwy, zdania Dadi, składników i kroków.`);
+    if (!RECIPE_ITEMS.includes(item)) errors.push(`recipes.${id}: item to "garlic" albo "onion".`);
+    const lengths = { składniki: ingredients.join('\n').length + dadi.length, kroki: steps.join('\n').length };
+    for (const [part, length] of Object.entries(lengths)) {
+      if (length > MAX_PAGE) warnings.push(`recipes.${id}: ${part} mają ${length} znaków (zalecane do ${MAX_PAGE}).`);
+    }
+  }
   const placed = (story.chapters ?? []).flatMap(({ sections }) => sections.flatMap(({ scenes }) => scenes));
   for (const id of placed) if (!story.scenes[id]) errors.push(`chapters: nie ma scenki "${id}".`);
   for (const id of new Set(placed)) if (placed.filter((other) => other === id).length > 1) errors.push(`chapters: scenka "${id}" się powtarza.`);
@@ -71,8 +88,9 @@ export function validateLevelStory(level: Level, story: Story): string[] {
       }
       const { after, until, liked } = object as StoryConditions;
       for (const id of [after, until]) {
-        if (id !== undefined && !story.scenes[id]) errors.push(`${object.id}: nie ma scenki "${id}".`);
+        if (id !== undefined && !story.scenes[id] && !story.books?.[id]) errors.push(`${object.id}: nie ma scenki ani Książki "${id}".`);
       }
+      if (object.type === 'book' && !story.books?.[object.bookId]) errors.push(`${object.id}: nie ma Książki "${object.bookId}".`);
       if (liked !== undefined && !story.characters[liked]?.relation) errors.push(`${object.id}: "${liked}" nie ma Relacji.`);
       if ((object.type === 'npc' || object.type === 'bubble') && !story.characters[object.characterId]) {
         errors.push(`${object.id}: nie ma postaci "${object.characterId}".`);

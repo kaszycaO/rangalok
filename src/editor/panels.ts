@@ -314,11 +314,15 @@ function objectExtras(editor: Editor, object: LevelObject): HTMLElement[] {
     if (object.type === 'npc') scenes.unshift(['', 'Nic nie mówi']);
     parts.push(pick('Scenka', object.sceneId, scenes, (sceneId) => change({ sceneId })));
   }
+  if (object.type === 'book') {
+    const books = Object.entries(story.books ?? {}).map(([id, { title }]): [string, string] => [id, title]);
+    parts.push(pick('Książka', object.bookId, books, (bookId) => change({ bookId })));
+  }
   if (object.type === 'decor') parts.push(pick('Wygląd', object.decorId, decors(), (decorId) => change({ decorId })));
   if (CONDITIONAL.includes(object.type)) {
     const { after = '', until = '', liked = '' } = object as StoryConditions;
     const friends = Object.entries(story.characters).filter(([, { relation }]) => relation).map(([id, { name }]): [string, string] => [id, name]);
-    const scenes = Object.entries(story.scenes).map(([id, { title }]): [string, string] => [id, `${id}: ${title}`]);
+    const scenes = [...Object.entries(story.scenes), ...Object.entries(story.books ?? {})].map(([id, { title }]): [string, string] => [id, `${id}: ${title}`]);
     parts.push(
       pick('Dopiero po scence', after, [['', 'Od początku'], ...scenes], (after) => change({ after })),
       pick('Znika po scence', until, [['', 'Nie znika'], ...scenes], (until) => change({ until })),

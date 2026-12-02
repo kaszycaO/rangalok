@@ -19,8 +19,10 @@ export interface SaveData {
   /** Collected items by level id and item id. */
   collected: Record<string, Record<string, ItemType>>;
   completed: string[];
-  /** Scenes already seen in this game. */
+  /** Scenes already seen and books read in this game. */
   scenes: string[];
+  /** Items that could have hidden a recipe, as `level/item`: each is tried once. */
+  searched: string[];
   /** Every answer by itself: the ending may depend on any of them. */
   choices: Choices;
 }
@@ -36,6 +38,7 @@ export const newGame = (mode: Mode, levelId: string): SaveData => ({
   collected: {},
   completed: [],
   scenes: [],
+  searched: [],
   choices: {},
 });
 
@@ -56,10 +59,11 @@ export function parseSave(text: string | null): SaveData | null {
     return null;
   }
   if (!isRecord(value) || value['version'] !== SAVE_VERSION) return null;
-  // Saves from before the story have neither.
+  // Older saves do not have them.
   value['scenes'] ??= [];
+  value['searched'] ??= [];
   value['choices'] ??= {};
-  const { scenes, choices } = value;
+  const { scenes, searched, choices } = value;
   const { mode, levelId, checkpointId, lives, brushes, hasGarlic, collected, completed } = value;
   const valid =
     (mode === 'easy' || mode === 'classic') &&
@@ -72,6 +76,8 @@ export function parseSave(text: string | null): SaveData | null {
     completed.every(isLevelId) &&
     Array.isArray(scenes) &&
     scenes.every(isText) &&
+    Array.isArray(searched) &&
+    searched.every(isText) &&
     isRecord(choices) &&
     Object.values(choices).every(isText) &&
     isRecord(collected) &&

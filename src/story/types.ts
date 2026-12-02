@@ -70,7 +70,28 @@ export interface StoryChapter {
   sections: { title: string; scenes: string[] }[];
 }
 
+/** Found in a hidden room. Its id shares the space of scene ids: conditions refer to both. */
+export interface Book {
+  title: string;
+  pages: string[];
+}
+
+export const RECIPE_ITEMS = ['garlic', 'onion'] as const;
+export type RecipeItem = (typeof RECIPE_ITEMS)[number];
+
+/** Sometimes hidden in an item. */
+export interface Recipe {
+  title: string;
+  item: RecipeItem;
+  /** What Dadi says about it. */
+  dadi: string;
+  ingredients: string[];
+  steps: string[];
+}
+
 export interface Story {
+  books?: Record<string, Book>;
+  recipes?: Record<string, Recipe>;
   chapters?: StoryChapter[];
   characters: Record<string, Character>;
   /** Scenes shown at the first sight of something, by object type; also "stomp" and "pigment". */

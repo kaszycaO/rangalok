@@ -306,6 +306,7 @@ for (let index = 0; index < PORTAL_FRAMES; index++) {
 portalSheet.save('assets/sprites/portal.png');
 
 terrainSheet('ghaty', { base: '#c9a37e', joint: '#a07a5c', light: '#dfc09c', dark: '#b08a68', edge: OUTLINE, top: '#e6cfae', topLight: '#f6e6cc', topDark: '#b08f6e', drop: ['#ff9e12', '#e6cfae', '#ff9e12', '#e2246f'] });
+terrainSheet('ogrody', { base: '#7d8a8c', joint: '#626f74', light: '#98a5a5', dark: '#6b787c', edge: OUTLINE, top: '#4f7a5c', topLight: '#6f9a74', topDark: '#3a5d48', drop: ['#3a5d48', '#4f7a5c', '#4f7a5c', '#3a5d48'] });
 terrainSheet('rangmahal', { base: '#5a3a5c', joint: '#43294a', light: '#6e4a70', dark: '#4a3050', edge: OUTLINE, top: '#a8703c', topLight: '#d09a5c', topDark: '#7a4c26', drop: ['#ffc233', '#8a5a30', '#8a5a30', '#8a5a30'] });
 function save(name, width, height, draw) {
   const bitmap = new Bitmap(width, height);
@@ -373,6 +374,18 @@ saveSheet('vampire-rangmahal', 32, 32, [
   bat(10),
   bat(17),
   ...[[10, 18, 6], [13, 18, 7]].map(([left, right, height]) => extra.map((part, index) => (index === 2 ? ['#1d1730', left, 24, 3, 13 - height, right, 24, 3, height] : part))),
+]);
+// Assistants of the palace: white shirts, ties and papers.
+const assistantVampling = [...recolor(vampling, { '#f08a1d': '#e8e4ec', '#ffe08a': '#c2173f', '#6b1436': '#3a3f5a', '#fff0cf': '#2a2436' }), ['#1f1430', 10, 10, 12, 3], ['#fff8e6', 5, 22, 5, 6], ['#8f8aa0', 6, 24, 3, 1, 6, 26, 3, 1]];
+saveSheet('vampling-ogrody', 32, 32, [assistantVampling, shift(assistantVampling, -1)]);
+const assistant = [...recolor(vampire, { '#4a0f3a': '#3a3f5a', '#1f5f9e': '#e8e4ec', '#ffcc3d': '#c2173f' }), ['#fff8e6', 20, 17, 7, 9], ['#8f8aa0', 21, 19, 5, 1, 21, 21, 5, 1, 21, 23, 3, 1], ['#ffd54a', 12, 7, 4, 1, 16, 7, 4, 1]];
+saveSheet('vampire-ogrody', 32, 32, [
+  assistant,
+  [...assistant.slice(0, 1), ...shift(assistant.slice(1, 2), 1), ...assistant.slice(2)],
+  recolor(assistant, { '#e8e4ec': '#ff8fd0', '#b3a6d6': '#ff8fd0' }),
+  bat(10),
+  bat(17),
+  ...[[10, 18, 6], [13, 18, 7]].map(([left, right, height]) => assistant.map((part, index) => (index === 2 ? ['#1d1730', left, 24, 3, 13 - height, right, 24, 3, height] : part))),
 ]);
 const mother = (dy) => [
   ['#a3123f', 12, 24, 24, 10, 7, 31, 34, 16],
@@ -974,6 +987,73 @@ for (const y of [120]) {
 }
 wardrobe.save('assets/backgrounds/rangmahal-room.png');
 
+// ---- The palace gardens: clipped, symmetrical and without a single flower. ----
+
+const evening = new Bitmap(64, 270);
+['#4a5a8a', '#7a7fa8', '#b09ab0', '#d8b8b0'].forEach((color, band, bands) => {
+  evening.rect(color, 0, band * 55, 64, 270);
+  if (band > 0) for (let x = 0; x < 64; x += 2) {
+    evening.rect(bands[band - 1], x, band * 55, 1, 1);
+    evening.rect(color, x + 1, band * 55 - 1, 1, 1);
+  }
+});
+evening.save('assets/backgrounds/ogrody-sky.png');
+
+// Half a mogul palace, half an academy.
+const court = new Bitmap(512, 190);
+{
+  const wall = '#8f86a2';
+  const trim = '#a89cb4';
+  const dark = '#6f6788';
+  court.rect(wall, 60, 100, 392, 90);
+  court.rect(trim, 56, 98, 400, 4);
+  for (let x = 72; x < 450; x += 26) {
+    arch(court, dark, x + 7, 112, 14, 146);
+    arch(court, dark, x + 7, 152, 14, 190);
+  }
+  court.rect(wall, 196, 72, 120, 118);
+  for (let row = 0; row < 24; row++) court.rect(trim, 256 - row * 3 - 3, 48 + row, row * 6 + 6, 1);
+  arch(court, dark, 256, 108, 40, 190);
+  dome(court, trim, 100, 98, 22);
+  dome(court, trim, 412, 98, 22);
+  for (const x of [58, 454]) {
+    court.rect(wall, x - 8, 62, 16, 128);
+    court.rect(trim, x - 10, 60, 20, 4);
+    dome(court, trim, x, 60, 10);
+  }
+}
+raise(court, 34, '#8f86a2').save('assets/backgrounds/ogrody-palace.png');
+
+const hedges = new Bitmap(512, 110);
+hedges.rect('#50685f', 0, 62, 512, 48);
+for (let x = 0; x < 512; x += 128) {
+  for (const [dx, radius] of [[16, 14], [112, 14]]) for (let i = 0; i < 46; i++) hedges.rect('#465c56', x + dx - Math.round((i / 46) * radius), 18 + i, Math.round((i / 46) * radius) * 2 + 1, 1);
+  disc(hedges, '#5a7468', x + 64, 40, 13);
+  hedges.rect('#5d4f4a', x + 62, 50, 4, 14);
+  hedges.rect('#465c56', x + 34, 52, 60, 14);
+  hedges.rect('#647f70', x + 34, 52, 60, 2);
+}
+for (let x = 0; x < 512; x += 32) {
+  hedges.rect('#5a7468', x, 70, 28, 14);
+  hedges.rect('#3f544e', x, 84, 28, 3);
+  hedges.rect('#8a9a98', x, 92, 32, 5);
+}
+raise(hedges, 60, '#465c56').save('assets/backgrounds/ogrody-hedges.png');
+
+const archive = new Bitmap(256, 270);
+archive.rect('#2f3346', 0, 0, 256, 270);
+for (const x of [8, 136]) {
+  archive.rect('#4a3a3a', x, 60, 112, 180);
+  for (let y = 66; y < 230; y += 28) {
+    archive.rect('#262a3a', x + 4, y, 104, 24);
+    for (let i = 0; i < 20; i++) {
+      const height = 12 + ((i * 7 + y) % 9);
+      archive.rect(['#8f8aa0', '#6f6788', '#b5adc0', '#7a4a5a'][(i + y) % 4], x + 6 + i * 5, y + 24 - height, 4, height);
+    }
+  }
+}
+archive.save('assets/backgrounds/ogrody-room.png');
+
 // ---- Textures for painting terrain and backdrops: sixteen tiles each, like the terrain. ----
 
 function texture(id, draw) {
@@ -1101,6 +1181,18 @@ texture('window-lit', pane('#ffd469', '#fff1b0', '#8a5228', '#5a3018'));
 texture('window-grey', pane('#59565e', '#75727a', '#a8a5aa', '#45424a'));
 texture('door', gate('#8a5228', '#a86c3c', '#4d2a14'));
 texture('door-grey', gate('#68656b', '#7f7c82', '#45424a'));
+texture('hedge', (tile, { top, right, bottom, left }) => {
+  tile.rect('#47704f', 0, 0, 16, 16);
+  for (const [x, y] of [[1, 2], [6, 1], [11, 3], [3, 6], [9, 7], [14, 8], [0, 10], [5, 11], [12, 12], [8, 14], [2, 14]]) {
+    tile.rect('#5f8c60', x, y, 2, 1);
+    tile.rect('#365a42', x, y + 1, 2, 1);
+  }
+  if (top) tile.rect('#7aa874', 0, 1, 16, 2);
+  if (top) tile.rect('#2b1326', 0, 0, 16, 1);
+  if (bottom) tile.rect('#2b1326', 0, 15, 16, 1);
+  if (right) tile.rect('#2b1326', 15, 0, 1, 16);
+  if (left) tile.rect('#2b1326', 0, 0, 1, 16);
+});
 texture('water', (tile, { top }) => {
   tile.rect('#3f8ea0', 0, 0, 16, 16);
   for (const [x, y, w] of [[1, 4, 6], [10, 7, 5], [4, 11, 7], [12, 14, 4], [0, 14, 2]]) tile.rect('#63b0ba', x, y, w, 1);
@@ -1167,6 +1259,13 @@ const rangoliSheet = (name, stages) => {
 rangoliSheet('rangoli', [0, 1, 2, 3, 4, 5, 6]);
 rangoliSheet('rangoli-done', [6]);
 decor('bechehra-point', 32, 32, [['#4a2b20', 10, 28, 4, 3, 15, 28, 4, 3], ['#2b2632', 7, 2, 14, 14], ['#3a3542', 8, 15, 12, 14, 6, 17, 16, 5, 20, 17, 9, 3], ['#57505f', 13, 16, 2, 12], ['#8d8494', 10, 6, 10, 9, 28, 17, 3, 3], ['#6f6678', 11, 8, 8, 6]]);
+save('book', 16, 16, (bitmap) => rects(bitmap, [['#7a1f3a', 2, 5, 12, 9], ['#a8324f', 3, 5, 10, 7], ['#fff1d6', 3, 12, 11, 2], ['#ffd54a', 5, 7, 6, 1, 7, 9, 2, 1], ['#fff8e6', 11, 10, 2, 5], ['#c79bc4', 11, 13, 2, 1]]));
+decor('fountain', 64, 48, [['#a8a5b8', 4, 36, 56, 11, 26, 18, 12, 20, 14, 16, 36, 5, 28, 6, 8, 11], ['#c9c6d4', 4, 36, 56, 2, 14, 16, 36, 2], ['#86c8cc', 8, 34, 48, 2, 31, 1, 2, 6, 18, 14, 28, 2, 16, 21, 2, 13, 46, 21, 2, 13]]);
+decor('topiary', 32, 48, [['#8a8794', 9, 38, 14, 9, 7, 36, 18, 3], ['#5d4433', 14, 28, 4, 8], ['#47704f', 8, 12, 16, 17, 6, 15, 20, 11, 11, 3, 10, 10], ['#6f9a74', 9, 13, 6, 3, 12, 4, 4, 2]]);
+decor('urn', 16, 32, [['#a8a5b8', 4, 12, 8, 12, 2, 10, 12, 3, 6, 24, 4, 3, 3, 27, 10, 4], ['#6f6788', 4, 9, 8, 2]]);
+decor('papers', 32, 24, [['#fff8e6', 3, 12, 12, 11, 17, 6, 12, 17, 5, 8, 11, 4], ['#b5adc0', 3, 15, 12, 1, 3, 19, 12, 1, 17, 9, 12, 1, 17, 13, 12, 1, 17, 17, 12, 1], ['#c2173f', 21, 4, 4, 3]]);
+decor('statue', 32, 64, [['#8a8794', 6, 50, 20, 13, 4, 47, 24, 4], ['#a8a5b8', 11, 20, 10, 28, 8, 24, 16, 10, 12, 9, 8, 10, 11, 6, 10, 4], ['#c9c6d4', 12, 9, 4, 4, 21, 14, 3, 12]]);
+decor('palace-gate', 64, 64, [['#6f6788', 2, 8, 14, 55, 48, 8, 14, 55, 0, 4, 64, 6, 14, 0, 36, 5], ['#2f3346', 16, 12, 32, 51], ['#d9a03a', 18, 14, 2, 49, 24, 14, 2, 49, 30, 12, 4, 51, 38, 14, 2, 49, 44, 14, 2, 49, 16, 30, 32, 2], ['#c2173f', 28, 5, 8, 8]]);
 decor('kiosk', 64, 64, [['#8d6a3a', 4, 20, 56, 43], ['#5a4426', 8, 46, 48, 3], ['#3a2d22', 10, 24, 44, 20], ['#ffb31a', 2, 8, 60, 12], ['#c2203c', 2, 8, 8, 12, 18, 8, 8, 12, 34, 8, 8, 12, 50, 8, 8, 12], ['#fff1d6', 14, 50, 36, 10], ['#d9922e', 16, 53, 32, 4], ['#fff8e6', 18, 53, 4, 2, 28, 53, 5, 2, 40, 53, 4, 2]]);
 decor('lamp', 16, 64, [['#4a474d', 7, 10, 2, 53, 4, 60, 8, 3], ['#59565e', 4, 2, 8, 9], ['#c9c6ca', 6, 4, 4, 5]]);
 decor('bench', 32, 16, [['#59565e', 3, 6, 3, 9, 26, 6, 3, 9], ['#6d6a71', 1, 6, 30, 3, 1, 1, 30, 2]]);

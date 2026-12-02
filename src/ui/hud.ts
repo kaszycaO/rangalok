@@ -3,7 +3,7 @@ import type { Session } from '../core/session';
 export interface Hud {
   setVisible(visible: boolean): void;
   update(session: Session): void;
-  toast(text: string): void;
+  toast(text: string, time?: number): void;
 }
 
 const TOAST_TIME = 1600;
@@ -29,11 +29,11 @@ export function createHud(root: HTMLElement, toast: HTMLElement, icon: (key: str
       brushes.textContent = String(session.brushes);
       garlic.classList.toggle('missing', !session.hasGarlic);
     },
-    toast(text) {
+    toast(text, time = TOAST_TIME) {
       toast.textContent = text;
       toast.hidden = false;
       clearTimeout(timer);
-      timer = window.setTimeout(() => (toast.hidden = true), TOAST_TIME);
+      timer = window.setTimeout(() => (toast.hidden = true), time);
     },
   };
 }

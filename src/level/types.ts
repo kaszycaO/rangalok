@@ -24,9 +24,9 @@ export type SimpleObjectType =
 
 /** When something belongs to the story only for a while. */
 export interface StoryConditions {
-  /** Appears once this scene has been seen. */
+  /** Appears once this scene has been seen or this book read. */
   after?: string;
-  /** Is gone once this scene has been seen. */
+  /** Is gone once this scene has been seen or this book read. */
   until?: string;
   /** Only when this character likes the heroine. */
   liked?: string;
@@ -69,6 +69,12 @@ export interface BubbleObject extends BaseObject, StoryConditions {
   lines: string[];
 }
 
+/** Read by an interaction; it stays in its place. */
+export interface BookObject extends BaseObject {
+  type: 'book';
+  bookId: string;
+}
+
 /** Scenery behind the heroine. */
 export interface DecorObject extends BaseObject, StoryConditions {
   type: 'decor';
@@ -77,7 +83,7 @@ export interface DecorObject extends BaseObject, StoryConditions {
 }
 
 /** x and y point at the bottom centre of the object, in pixels. */
-export type LevelObject = SimpleObject | PortalObject | VampireObject | NpcObject | TriggerObject | BubbleObject | DecorObject;
+export type LevelObject = SimpleObject | PortalObject | VampireObject | NpcObject | TriggerObject | BubbleObject | DecorObject | BookObject;
 export type ObjectType = LevelObject['type'];
 
 /** One continuous space: the main map or a hidden room. */

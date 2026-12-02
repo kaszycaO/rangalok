@@ -1,12 +1,14 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Chronicle } from '../src/core/chronicle';
 import { newGame, parseSave } from '../src/core/save';
 import { createLevel } from '../src/editor/operations';
 import { validateLevel } from '../src/level/validate';
 import { Session } from '../src/core/session';
-import type { LevelObject } from '../src/level/types';
+import type { Level, LevelObject } from '../src/level/types';
 import { coloredCharacters, likesHer, relations, relationValue } from '../src/story/relations';
 import { PAGE_SIZE, scenePages } from '../src/story/pages';
+import { recipesOf, rollRecipe } from '../src/story/recipes';
 import { StoryRunner } from '../src/story/runner';
 import type { Step, Story } from '../src/story/types';
 import { validateLevelStory, validateStory } from '../src/story/validate';
@@ -111,9 +113,9 @@ it('levels need a scene in a trigger and a line in a bubble', () => {
 });
 
 it('saves from before the story still load', () => {
-  const { scenes, choices, ...old } = newGame('easy', 'level-1');
-  expect([scenes, choices]).toEqual([[], {}]);
-  expect(parseSave(JSON.stringify(old))).toMatchObject({ scenes: [], choices: {} });
+  const { scenes, choices, searched, ...old } = newGame('easy', 'level-1');
+  expect([scenes, choices, searched]).toEqual([[], {}, []]);
+  expect(parseSave(JSON.stringify(old))).toMatchObject({ scenes: [], choices: {}, searched: [] });
   expect(parseSave(JSON.stringify({ ...old, choices: { c: 1 } }))).toBeNull();
 });
 
@@ -121,7 +123,11 @@ it('the chronicle outlives a reload and survives damage', () => {
   const data = new Map<string, string>();
   const storage = { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => void data.set(key, value) };
   new Chronicle(storage).addScene('s1', { c1: 'kind' });
-  expect(new Chronicle(storage).choicesOf('s1')).toEqual({ c1: 'kind' });
+  new Chronicle(storage).addBook('b1');
+  new Chronicle(storage).addRecipe('r1');
+  const chronicle = new Chronicle(storage);
+  expect(chronicle.choicesOf('s1')).toEqual({ c1: 'kind' });
+  expect([chronicle.hasBook('b1'), chronicle.hasRecipe('r1'), chronicle.hasBook('r1')]).toEqual([true, true, false]);
   data.set([...data.keys()][0]!, '{');
   expect(new Chronicle(storage).hasScene('s1')).toBe(false);
 });
@@ -181,5 +187,54 @@ describe('what depends on relations and colours', () => {
     expect(validateLevel({ ...level, taunts: ['Masz minutkę?'] }).errors).toEqual([]);
     expect(validateLevel({ ...level, taunts: [1] }).errors).not.toEqual([]);
     expect(validateStory({ ...story, characters: { ...story.characters, chotu: { name: 'C', regains: 'nope' } } }).errors.join()).toContain('nope');
+  });
+});
+
+describe('books and recipes', () => {
+  const recipe = { title: 'R', item: 'garlic' as const, dadi: 'D.', ingredients: ['a'], steps: ['b'] };
+  const recipes = { one: recipe, two: recipe, three: { ...recipe, item: 'onion' as const } };
+  const withBook: Story = { ...story, books: { b1: { title: 'B', pages: ['Strona.'] } }, recipes };
+  const rolls = (...values: number[]) => () => values.shift()!;
+
+  it('the game has four books, each lying in one place, and six recipes of each kind', () => {
+    const real = readStory();
+    expect(recipesOf(real, 'garlic')).toHaveLength(6);
+    expect(recipesOf(real, 'onion')).toHaveLength(6);
+    const placed = ['bazar', 'ghaty', 'rangmahal', 'ogrody'].map((id) => {
+      const level: Level = JSON.parse(readFileSync(`public/levels/${id}.json`, 'utf8'));
+      return level.hiddenRooms.flatMap(({ objects }) => objects.flatMap((object) => (object.type === 'book' ? [object.bookId] : [])));
+    });
+    expect(placed).toEqual(Object.keys(real.books!).map((id) => [id]));
+  });
+
+  it('a recipe is rolled only among those not found, of the same kind', () => {
+    const roll = (random: () => number, ...found: string[]) => rollRecipe({ recipes }, 'garlic', (id) => found.includes(id), random);
+    expect(roll(rolls(0.4))).toBeNull();
+    expect(roll(rolls(0.39, 0))).toBe('one');
+    expect(roll(rolls(0, 0.99))).toBe('two');
+    expect(roll(rolls(0, 0.99), 'two')).toBe('one');
+    expect(roll(rolls(0, 0), 'one', 'two')).toBeNull();
+  });
+
+  it('an item is searched once in a level', () => {
+    const session = new Session(newGame('easy', 'level-1'));
+    expect([session.search('g'), session.search('g'), session.search('h')]).toEqual([true, false, true]);
+    session.data.levelId = 'level-2';
+    expect(session.search('g')).toBe(true);
+  });
+
+  it('are checked', () => {
+    expect(validateStory(withBook)).toEqual({ errors: [], warnings: [] });
+    const broken = structuredClone(withBook);
+    broken.books = { s1: { title: 'B', pages: ['x'] }, b2: { title: '', pages: [] }, b3: { title: 'B', pages: ['x'.repeat(261)] } };
+    broken.recipes = { r: { ...recipe, steps: [] } };
+    const { errors, warnings } = validateStory(broken);
+    expect([errors.length, warnings.length]).toEqual([3, 1]);
+    const level = createLevel();
+    level.main.objects.push({ id: 'k', type: 'book', x: 100, y: 192, bookId: '' });
+    expect(validateLevel(level).errors.join()).toContain('wybierz Książkę');
+    level.main.objects.push({ id: 'b', type: 'bubble', x: 100, y: 100, characterId: 'dadi', lines: ['x'], after: 'b1' });
+    expect(validateLevelStory(level, withBook)).toHaveLength(1);
+    expect(validateLevelStory(level, story)).toHaveLength(2);
   });
 });

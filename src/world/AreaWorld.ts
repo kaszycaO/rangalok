@@ -12,12 +12,13 @@ import { VampireMother } from '../entities/VampireMother';
 import { Vampling } from '../entities/Vampling';
 import { decorSprite, OBJECTS, RANGOLI } from '../level/objects';
 import { areaSize, isSolid, TERRAIN_FRAMES, terrainFrame } from '../level/terrain';
-import type { Area, BubbleObject, DecorObject, LevelObject, NpcObject, ObjectType, PortalObject, SimpleObject, TriggerObject } from '../level/types';
+import type { Area, BookObject, BubbleObject, DecorObject, LevelObject, NpcObject, ObjectType, PortalObject, SimpleObject, TriggerObject } from '../level/types';
 import { backdropFrame, textureAt } from '../level/textures';
 import type { Cameras } from './cameras';
 import { emitSound, pigmentBurst, PIGMENTS } from './effects';
 
 const PORTAL_RANGE = TILE;
+const BOOK_MARK_HEIGHT = 18;
 const BACKDROP_TINT = 0xcfc6d2;
 
 export interface AreaLook {
@@ -62,6 +63,7 @@ export class AreaWorld {
   private readonly reached = new Set<TriggerObject>();
   private lastX: number | null = null;
   private readonly bubbles: BubbleObject[] = [];
+  private readonly books: { object: BookObject; mark: Phaser.GameObjects.Sprite }[] = [];
   private readonly things: LevelObject[] = [];
   private finish: Box | null = null;
   private items: Item[] = [];
@@ -99,6 +101,7 @@ export class AreaWorld {
 
   /** Shows what belongs to the story now. */
   private updateStory(heroineX: number): void {
+    for (const { object, mark } of this.books) mark.setVisible(!this.session.hasSeen(object.bookId));
     for (const { object, sprite } of this.decors) sprite.setVisible(this.session.allows(object));
     for (const { object, sprite } of this.items) sprite.setVisible(this.session.allows(object));
     for (const npc of this.npcs) {
@@ -116,14 +119,14 @@ export class AreaWorld {
     }
   }
 
-  collectItems(heroine: Box): ItemType[] {
+  collectItems(heroine: Box): { id: string; type: ItemType }[] {
     const taken = this.items.filter(({ object, box }) => overlaps(box, heroine) && this.session.allows(object));
     for (const { id, type, sprite } of taken) {
       this.session.collect(id, type);
       sprite.destroy();
     }
     if (taken.length > 0) this.items = this.items.filter((item) => !taken.includes(item));
-    return taken.map(({ type }) => type);
+    return taken.map(({ id, type }) => ({ id, type }));
   }
 
   defeat(enemy: Enemy): void {
@@ -192,6 +195,10 @@ export class AreaWorld {
     return this.portals.find(
       (portal) => Math.abs(portal.x - x) < PORTAL_RANGE && Math.abs(portal.y - y) < PORTAL_RANGE,
     );
+  }
+
+  bookAt(x: number, y: number): BookObject | undefined {
+    return this.books.map(({ object }) => object).find((book) => Math.abs(book.x - x) < STORY.talkRange && Math.abs(book.y - y) < TILE);
   }
 
   npcAt(x: number, y: number): NpcObject | undefined {
@@ -347,7 +354,12 @@ export class AreaWorld {
     if (this.scene.anims.exists(loop)) sprite.play(loop);
     const box = boxAt(x, y, width, height);
     if (type === 'brush' || type === 'garlic' || type === 'onion') this.items.push({ id, type, object: object as SimpleObject, box, sprite });
-    else if (type === 'turpentine') this.puddles.push(box);
+    else if (object.type === 'book') {
+      const mark = this.scene.add.sprite(x, y - BOOK_MARK_HEIGHT, 'mark').setOrigin(0.5, 1);
+      mark.play(animationKey('mark', 'loop'));
+      this.sprites.push(mark);
+      this.books.push({ object, mark });
+    } else if (type === 'turpentine') this.puddles.push(box);
     else if (type === 'portal') this.portals.push(object);
     else if (type === 'checkpoint') this.checkpoints.push({ object, box, sprite });
     else if (type === 'finish') this.finish = box;

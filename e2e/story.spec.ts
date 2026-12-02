@@ -28,7 +28,7 @@ const story = {
   },
 };
 
-async function open(page: Page, objects: object[], tutorials = false): Promise<void> {
+async function open(page: Page, objects: object[], tutorials = false, ownStory = true): Promise<void> {
   const level = {
     formatVersion: 1,
     id: 'one',
@@ -42,7 +42,7 @@ async function open(page: Page, objects: object[], tutorials = false): Promise<v
       objects: [{ id: 'start', type: 'start', x: 40, y: FLOOR }, { id: 'finish', type: 'finish', x: 920, y: FLOOR }, ...objects],
     },
   };
-  await page.route('**/story/chapter-1.json', (route) => route.fulfill({ json: story }));
+  if (ownStory) await page.route('**/story/chapter-1.json', (route) => route.fulfill({ json: story }));
   await page.route('**/levels/chapters.json', (route) => route.fulfill({ json: { chapters: [{ id: 'r', name: 'R', levels: ['one'] }] } }));
   await page.route('**/levels/one.json', (route) => route.fulfill({ json: level }));
   await page.goto('/');
@@ -233,4 +233,92 @@ test('a kind answer brings garlic and a rangoli drawn in a scene brings colours'
   await finish(page);
   await expect.poll(async () => (await state(page)).hasGarlic).toBe(true);
   expect(errors).toEqual([]);
+});
+
+const book = { title: 'Dziennik', pages: ['Strona pierwsza.', 'Strona druga.'] };
+const recipe = { title: 'Dal tadka', item: 'garlic', dadi: 'Gotuj.', ingredients: ['soczewica'], steps: ['Ugotuj.'] };
+async function openWithBooks(page: Page, objects: object[]): Promise<void> {
+  await page.addInitScript(() => (Math.random = () => 0.1));
+  await page.route('**/story/chapter-1.json', (route) => route.fulfill({ json: { ...story, books: { b1: book }, recipes: { r1: recipe } } }));
+  await open(page, objects, false, false);
+}
+
+test('a book is read by interaction, unlocks what comes after it and stays in the chronicle', async ({ page }) => {
+  await openWithBooks(page, [
+    { id: 'k', type: 'book', x: 300, y: FLOOR, bookId: 'b1' },
+    { id: 'u', type: 'bubble', x: 300, y: FLOOR, characterId: 'dadi', lines: ['Książka?'], until: 'b1' },
+    { id: 'a', type: 'bubble', x: 300, y: FLOOR, characterId: 'dadi', lines: ['Aha!'], after: 'b1' },
+  ]);
+  await place(page, 300);
+  await expect(page.locator('#bubble')).toHaveText('Książka?');
+  await page.locator('[data-action="interact"]').tap();
+  const screen = page.locator('#screen[data-screen="reading"]');
+  await expect(screen).toContainText('Strona pierwsza.');
+  await choose(page, 'Następna');
+  await expect(screen).toContainText('Strona druga.');
+  await choose(page, 'Odłóż');
+  await expect(screen).toBeHidden();
+  await expect(page.locator('#bubble')).toHaveText('Aha!');
+  expect((await saved(page)).scenes).toEqual(['b1']);
+  await page.locator('#pause').tap();
+  await choose(page, 'Kronika');
+  await expect(page.locator('#screen')).toContainText('Książki: 1 z 1');
+  await choose(page, 'Książki');
+  await choose(page, 'Dziennik');
+  await expect(screen).toContainText('Strona pierwsza.');
+});
+
+test('garlic may hide a recipe', async ({ page }) => {
+  await openWithBooks(page, [{ id: 'g', type: 'garlic', x: 300, y: FLOOR }]);
+  await place(page, 300);
+  await expect(page.getByText('Przepis: Dal tadka')).toBeVisible();
+  await page.locator('#pause').tap();
+  await choose(page, 'Kronika');
+  await choose(page, 'Przepisy');
+  await choose(page, 'Dal tadka');
+  await expect(page.locator('#screen')).toContainText('soczewica');
+  await choose(page, 'Następna');
+  await expect(page.locator('#screen')).toContainText('1. Ugotuj.');
+  await choose(page, 'Wróć');
+  await expect(page.locator('#screen')).toContainText('Ukryte w Czosnku');
+});
+
+test('books and recipes fit a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  const real = await (await page.request.get('/story/chapter-1.json')).json();
+  await page.addInitScript(
+    ([books, recipes]) => localStorage.setItem('garlic-girl:chronicle', JSON.stringify({ scenes: {}, books, recipes })),
+    [Object.keys(real.books), Object.keys(real.recipes)] as const,
+  );
+  await page.goto('/');
+  const fits = async () => {
+    const over = await page.evaluate(() => {
+      const bottom = document.querySelector('#screen .footer')!.getBoundingClientRect().top;
+      const top = document.querySelector('#screen .intro')!.getBoundingClientRect().bottom;
+      return [...document.querySelectorAll('#screen .actions button, #screen .page p')].filter((node) => {
+        const box = node.getBoundingClientRect();
+        return box.top < top - 1 || box.bottom > bottom + 1;
+      }).map(({ textContent }) => textContent);
+    });
+    expect(over).toEqual([]);
+  };
+  const read = async (title: string, pages: number) => {
+    await choose(page, title);
+    for (let left = pages; left > 0; left--) {
+      await fits();
+      if (left > 1) await choose(page, 'Następna');
+    }
+    await choose(page, 'Wróć');
+  };
+  await choose(page, 'Kronika');
+  await choose(page, 'Książki');
+  await fits();
+  for (const { title, pages } of Object.values<any>(real.books)) await read(title, pages.length);
+  await choose(page, 'Wróć');
+  await choose(page, 'Przepisy');
+  for (const item of ['garlic', 'onion']) {
+    await fits();
+    for (const { title } of Object.values<any>(real.recipes).filter((one) => one.item === item)) await read(title, 2);
+    if (item === 'garlic') await choose(page, 'Następna');
+  }
 });

@@ -621,6 +621,7 @@
         { "speaker": "lomdi", "text": "Drugi raz. Zaczynam myśleć, że mnie śledzisz." },
         { "speaker": "wolodia", "text": "Ja? Jestem turystą. Turyści… zwiedzają." },
         { "narration": "Pstryk." },
+        { "stage": "flash" },
         { "speaker": "wolodia", "text": "Dokąd idziesz, tak ładnie ubrana?" },
         { "speaker": "lomdi", "text": "Do pałacu. Do Izabeli." },
         { "speaker": "wolodia", "text": "Nu… odważnie." },
@@ -649,11 +650,12 @@
           ]
         },
         { "narration": "Lomdi robi krok w jego stronę. Wołodia cofa się o dwa." },
+        { "stage": "retreat", "actor": "wolodia" },
         { "speaker": "wolodia", "text": "Apsik! Te kwiaty w ogrodach… straszne." },
         { "speaker": "lomdi", "text": "Wołodia. Tu nie ma żadnych kwiatów." },
         { "speaker": "wolodia", "text": "No właśnie. Alergia na brak kwiatów. Rzadka choroba." },
         { "speaker": "wolodia", "text": "Idź, Lisonok. Ale uważaj. Rani nie lubi, jak ktoś mówi „nie”." },
-        { "narration": "Odchodzi." }
+        { "stage": "leave", "actor": "wolodia" }
       ]
     },
     "4-05": {
@@ -743,6 +745,202 @@
         { "narration": "Na skraju kadru stoi Bechehra. Kiwa głową i znika." },
         { "speaker": "lomdi", "text": "Dziękuję. Ktokolwiek jesteś.", "style": "thought" },
         { "speaker": "izabela", "text": "Ciesz się, złotko. To dopiero pierwszy semestr." }
+      ]
+    }
+  },
+  "books": {
+    "book-rangalok": {
+      "title": "Rangalok dla przyjezdnych",
+      "pages": [
+        "Witaj, przyjezdny! Jeśli to czytasz, to znaczy, że nie jesteś już tam, skąd przyszedłeś.\nNie panikuj. Panika zużywa kolor.",
+        "Rangalok to Świat Barw. Wszystko, co tu widzisz, pomalowała energia ludzi z tamtej strony: ich śmiech, upór, muzyka i niedzielne obiady.",
+        "Gdy ktoś u was tańczy w deszczu, tu kwitnie drzewo. Gdy ktoś mówi „nie mam już siły”, gaśnie jedna ściana.",
+        "Trafiają tu ci, z których wyjęto barwę. Niektórzy przychodzą z pragnienia, żeby kogoś odnaleźć. Tych jest mało i nikt ich nie rozumie.",
+        "Wyssany człowiek siedzi i patrzy przed siebie. Nie budź go krzykiem. Daj mu coś do zrobienia, co nie ma terminu.",
+        "Na marginesie, ołówkiem:\n„Ona chodzi i mówi. Więc jest nadzieja.”"
+      ]
+    },
+    "book-holi": {
+      "title": "Kronika ostatniego Holi",
+      "pages": [
+        "Ostatnie Holi trwało trzy dni. Rzeka płynęła różowa, a dziadkowie rzucali proszkiem celniej niż wnuki.",
+        "Czwartego dnia przyszła Izabela. Prosiła grzecznie: tylko o jedną malutką rzecz. Potem o jeszcze jedną. Nikt nie umiał odmówić.",
+        "Gdy miasto zszarzało, ogłosiła się Rani. Pierwszym dekretem zakazała czosnku. Drugim – dekretów, których nie podpisała.",
+        "Myśleliśmy, że wampiry żywią się kolorem. Nieprawda. Koloru nie da się strawić. Można go tylko przetrzymywać.",
+        "Wampir jest jak dzban na cudze barwy. Im więcej w nim barw, tym bardziej szaro dookoła.",
+        "Rozbij dzban, a barwa wraca. Nazywamy to Pigmentem.\nDlatego tak się boją, gdy ktoś depcze im po głowach."
+      ]
+    },
+    "book-student": {
+      "title": "Dziennik studentki",
+      "pages": [
+        "Październik. Pani Izabela mówi, że jestem najzdolniejsza na roku. Poprosiła o pomoc przy wystawie. Tylko jedna malutka rzecz!",
+        "Grudzień. Śpię na korytarzu pod obrazami. Dziwne, kiedyś były bardziej czerwone. A może to ja?",
+        "Najpierw zabrała mi czerwień. Przestałam się złościć. Wszyscy mówili, że wreszcie jestem miła.",
+        "Potem żółć. Przestałam się śmiać z żartów, nawet z własnych. Na końcu wzięła błękit i przestałam tęsknić.",
+        "Barwę zabiera się po kolei, zaczynając od podstawowych. Z trzech da się złożyć wszystkie inne. Uczą tego na pierwszym roku.",
+        "Skoro zabiera się po kolei, to po kolei można oddać.\nJeśli to znajdziesz: zacznij od czerwieni. Najpierw się zezłość."
+      ]
+    },
+    "book-garlic": {
+      "title": "O tych, co pachną czosnkiem",
+      "pages": [
+        "Była kucharka, która co rano jadła główkę czosnku. Gdy ugryzł ją wampir, zrobił minę, jakiej nikt u wampira nie widział.",
+        "Kucharka nie zmieniła się w wampira. Zszarzała tylko, wzruszyła ramionami i dokończyła gotować zupę.",
+        "Bo barwy kogoś, kto pachnie czosnkiem, nie da się przełknąć. Parzy w gardło i w dumę. Nie da się jej też wypluć.",
+        "Wampir musi ją wtedy rozdzielić na barwy podstawowe: czerwoną, żółtą i niebieską. I każdą oddać komuś na przechowanie.",
+        "Oddaje je najwierniejszym sługom. Ten, kto trzyma czerwień, ma ciepłe dłonie i zimne serce. I kicha w złym towarzystwie.",
+        "Kucharka poszła po swoje barwy z wałkiem.\nLegenda nie mówi, ilu ich było. Mówi tylko, że zupa nie wystygła."
+      ]
+    }
+  },
+  "recipes": {
+    "lahsun-chutney": {
+      "title": "Lahsun chutney",
+      "item": "garlic",
+      "dadi": "Jedna łyżeczka i wampir zmienia dzielnicę.",
+      "ingredients": ["10 ząbków czosnku", "4 suszone chilli", "2 łyżki wiórków kokosa", "sok z ½ limonki, sól"],
+      "steps": [
+        "Namocz chilli w gorącej wodzie 15 minut.",
+        "Podpraż czosnek i kokos 3 minuty na odrobinie oleju.",
+        "Zmiksuj wszystko z limonką i solą."
+      ]
+    },
+    "garlic-naan": {
+      "title": "Naan czosnkowy",
+      "item": "garlic",
+      "dadi": "Chleb, który broni się sam.",
+      "ingredients": [
+        "300 g mąki, 5 g suchych drożdży",
+        "150 ml ciepłej wody, 3 łyżki jogurtu",
+        "1 łyżeczka soli",
+        "3 ząbki czosnku, 40 g masła"
+      ],
+      "steps": [
+        "Zagnieć ciasto, odstaw na godzinę.",
+        "Podziel na 6 placków, smaż na bardzo gorącej patelni po 2 minuty z każdej strony.",
+        "Posmaruj masłem z roztartym czosnkiem."
+      ]
+    },
+    "dal-tadka": {
+      "title": "Dal tadka",
+      "item": "garlic",
+      "dadi": "Gdy nie wiesz, co robić, ugotuj dal.",
+      "ingredients": [
+        "200 g czerwonej soczewicy",
+        "½ łyżeczki kurkumy, sól",
+        "4 ząbki czosnku, 1 łyżeczka kminu",
+        "1 chilli, 2 łyżki masła ghee"
+      ],
+      "steps": [
+        "Gotuj soczewicę z kurkumą w 700 ml wody 20 minut.",
+        "Na ghee zrumień kmin, plasterki czosnku i chilli.",
+        "Wlej skwierczące ghee do soczewicy, posól."
+      ]
+    },
+    "garlic-soup": {
+      "title": "Zupa czosnkowa w chlebie",
+      "item": "garlic",
+      "dadi": "Miska do zjedzenia, zero zmywania.",
+      "ingredients": [
+        "10 ząbków czosnku, 1 cebula",
+        "500 g ziemniaków, 1 l bulionu",
+        "100 ml śmietanki, majeranek",
+        "4 małe okrągłe chleby"
+      ],
+      "steps": [
+        "Zeszklij cebulę z czosnkiem, dodaj ziemniaki i bulion.",
+        "Gotuj 20 minut, zmiksuj ze śmietanką i majerankiem.",
+        "Wydrąż chleby, podpiecz 5 minut i nalej zupę."
+      ]
+    },
+    "zapiekanka": {
+      "title": "Zapiekanka z Placu Nowego",
+      "item": "garlic",
+      "dadi": "Z tamtego świata. Pachnie jak broń.",
+      "ingredients": ["1 bagietka, 300 g pieczarek", "1 cebula, 150 g sera", "4 łyżki majonezu i 2 jogurtu", "3 ząbki czosnku"],
+      "steps": [
+        "Usmaż pieczarki z cebulą, aż odparują.",
+        "Nałóż na bagietkę, posyp serem, piecz 10 minut w 200°C.",
+        "Wymieszaj majonez, jogurt i czosnek. Sosu podwójnie."
+      ]
+    },
+    "roast-garlic": {
+      "title": "Pieczona główka czosnku",
+      "item": "garlic",
+      "dadi": "Najprostsze jest najgroźniejsze.",
+      "ingredients": ["2 główki czosnku", "2 łyżki oliwy", "sól, tymianek", "pieczywo do podania"],
+      "steps": [
+        "Zetnij czubki główek, polej oliwą, posyp solą i tymiankiem.",
+        "Zawiń w folię, piecz 40 minut w 200°C.",
+        "Wyciskaj miękkie ząbki na chleb."
+      ]
+    },
+    "onion-bhaji": {
+      "title": "Onion bhaji",
+      "item": "onion",
+      "dadi": "Chrupie głośniej niż plotki.",
+      "ingredients": ["2 cebule, 100 g mąki z ciecierzycy", "½ łyżeczki kurkumy i kminu", "chilli, sól, kolendra", "ok. 80 ml wody, olej"],
+      "steps": [
+        "Pokrój cebulę w piórka, posól, odczekaj 10 minut.",
+        "Dodaj mąkę, przyprawy i wodę: ciasto ma być gęste.",
+        "Smaż łyżką małe porcje, aż będą złote."
+      ]
+    },
+    "pyaaz-kachori": {
+      "title": "Pyaaz kachori",
+      "item": "onion",
+      "dadi": "W środku tajemnica. I trochę chilli.",
+      "ingredients": [
+        "250 g mąki, 4 łyżki ghee",
+        "3 cebule, 1 łyżeczka kopru włoskiego",
+        "1 łyżeczka garam masala, chilli",
+        "sól, woda, olej"
+      ],
+      "steps": [
+        "Zagnieć mąkę z ghee, solą i wodą, odstaw na 30 minut.",
+        "Podsmaż cebulę z przyprawami, wystudź.",
+        "Nadziewaj kulki, spłaszcz i smaż powoli, 10 minut."
+      ]
+    },
+    "kachumber": {
+      "title": "Kachumber",
+      "item": "onion",
+      "dadi": "Dla tych, co nie mają czasu. Czyli wszystkich.",
+      "ingredients": ["1 czerwona cebula, 2 pomidory", "1 ogórek", "sok z 1 limonki, kolendra", "szczypta kminu, sól"],
+      "steps": ["Pokrój wszystko w małą kostkę.", "Wymieszaj z limonką, kminem i solą.", "Podawaj od razu."]
+    },
+    "cebularz": {
+      "title": "Cebularz lubelski",
+      "item": "onion",
+      "dadi": "Okrągły jak słońce. I też zakazany.",
+      "ingredients": ["500 g mąki, 25 g drożdży", "250 ml mleka, 1 jajko, 50 g masła", "4 cebule, 3 łyżki maku", "olej, sól"],
+      "steps": [
+        "Sparz pokrojoną cebulę, wymieszaj z makiem, olejem i solą. Odstaw na noc.",
+        "Zagnieć ciasto, odstaw na godzinę, zrób placki.",
+        "Nałóż farsz, piecz 15 minut w 220°C."
+      ]
+    },
+    "onion-soup": {
+      "title": "Francuska zupa cebulowa",
+      "item": "onion",
+      "dadi": "Płacz przy krojeniu, nie przy szefowej.",
+      "ingredients": ["6 cebul, 50 g masła", "1 l bulionu, 100 ml białego wina", "4 grzanki", "100 g sera gruyère"],
+      "steps": [
+        "Duś cebulę na maśle 40 minut, aż zbrązowieje.",
+        "Wlej wino i bulion, gotuj 20 minut.",
+        "Przykryj grzanką z serem i zapiecz."
+      ]
+    },
+    "pierogi": {
+      "title": "Pierogi z cebulką",
+      "item": "onion",
+      "dadi": "Mały dzban. Ale dobry dzban.",
+      "ingredients": ["400 g mąki, 200 ml gorącej wody", "500 g ziemniaków, 250 g twarogu", "3 cebule, masło", "sól, pieprz"],
+      "steps": [
+        "Zagnieć mąkę z wodą i solą, odstaw na 30 minut.",
+        "Wymieszaj ugniecione ziemniaki, twaróg i 1 smażoną cebulę.",
+        "Zlep pierogi, gotuj 3 minuty. Podaj z resztą smażonej cebuli."
       ]
     }
   }

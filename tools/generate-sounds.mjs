@@ -102,6 +102,7 @@ new Track(0.25).tone({ length: 0.22, from: 150, to: 420, wave: 'triangle', vibra
 new Track(0.5).hiss({ length: 0.3, volume: 1, smooth: 0.6, decay: 2 }).tone({ length: 0.4, from: 95, to: 45, wave: 'triangle', volume: 0.9, decay: 2 }).save('slam', 0.9);
 new Track(0.25).hiss({ length: 0.04, volume: 0.8, smooth: 0.1, decay: 2 }).hiss({ at: 0.09, length: 0.06, volume: 0.6, smooth: 0.3, decay: 2 }).save('shutter', 0.5);
 new Track(1.6).notes([hz(0), hz(4), hz(7), hz(11), hz(12), hz(16), hz(19), hz(24)], 0.12, { wave: 'sine', vibrato: 0.004 }).notes([hz(12), hz(16), hz(19), hz(24)], 0.2, { wave: 'thin', volume: 0.06 }).save('bloom', 0.65);
+new Track(0.25).hiss({ length: 0.2, volume: 0.8, smooth: 0.35, attack: 0.08 }).save('page', 0.45);
 const crunch = new Track(0.3);
 for (const at of [0, 0.05, 0.11]) crunch.hiss({ at, length: 0.06, smooth: 0.25, volume: 1 - at * 4, decay: 1.5 });
 crunch.save('crunch', 0.5);
@@ -255,4 +256,31 @@ function melody(track, beat, start, notes, options) {
     }
   });
   track.save('music-rangmahal', 0.72, 1);
+}
+
+// The palace gardens: a stately, uneasy march in a minor mode, with a harmonium and plucked strings.
+{
+  const beat = 60 / 96;
+  const bars = 16;
+  const track = new Track(bars * 4 * beat);
+  const one = [0, null, null, 0, 3, null, 2, 0, -1, null, null, 0, 2, null, null, null];
+  const two = [3, null, null, 3, 7, null, 5, 3, 2, null, 3, 5, 3, null, 2, null];
+  const three = [8, null, 7, null, 5, null, 3, 2, 3, null, 5, 3, 2, null, null, null];
+  const four = [7, null, 5, 3, 2, null, 0, null, -1, null, 2, -1, 0, null, null, null];
+  [one, two, one, four, three, two, three, four].forEach((phrase, index) => {
+    const start = index * 8 * beat;
+    melody(track, beat, start, phrase, { wave: 'triangle', volume: 0.3, decay: 1.6 });
+    if (index > 1) melody(track, beat, start, phrase.map((note) => (note === null ? null : note + 12)), { wave: 'thin', volume: 0.07, decay: 2.5 });
+  });
+  [0, 0, 8, 7, 0, 5, 7, 0, 8, 3, 5, 7, 8, 5, 7, 0].forEach((root, bar) => {
+    const at = bar * 4 * beat;
+    for (const offset of [-24, -12, -5]) track.tone({ at, length: 4.3 * beat, from: hz(root + offset), wave: 'saw', volume: offset === -24 ? 0.1 : 0.045, attack: 0.25, decay: 0.5, vibrato: 0.002 });
+    for (let step = 0; step < 4; step++) {
+      const t = at + step * beat;
+      track.tone({ at: t, length: 0.5, from: hz(root + [-12, -5, 0, -5][step]), wave: 'triangle', volume: 0.16, decay: 2.5 });
+      if (step % 2 === 0) track.tone({ at: t, length: 0.22, from: 100, to: 52, wave: 'sine', volume: 0.4, decay: 2 });
+      if (step === 3) for (const extra of [0, 0.25, 0.5]) track.hiss({ at: t + extra * beat, length: 0.06, smooth: 0.35, volume: 0.22, decay: 2 });
+    }
+  });
+  track.save('music-ogrody', 0.7, 1);
 }

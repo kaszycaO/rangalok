@@ -269,7 +269,33 @@
     "decor-rangoli": { "file": "sprites/decor-rangoli.png", "frameWidth": 48, "frameHeight": 32 },
     "decor-rangoli-done": { "file": "sprites/decor-rangoli-done.png", "frameWidth": 48, "frameHeight": 32 },
     "decor-bechehra-point": { "file": "sprites/decor-bechehra-point.png", "frameWidth": 32, "frameHeight": 32 },
-    "texture-water": { "file": "sprites/texture-water.png", "frameWidth": 16, "frameHeight": 16 }
+    "texture-water": { "file": "sprites/texture-water.png", "frameWidth": 16, "frameHeight": 16 },
+    "terrain-ogrody": { "file": "sprites/terrain-ogrody.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-hedge": { "file": "sprites/texture-hedge.png", "frameWidth": 16, "frameHeight": 16 },
+    "vampire-ogrody": {
+      "file": "sprites/vampire-ogrody.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": {
+        "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true },
+        "walk": { "frames": [5, 0, 6, 0], "frameRate": 6, "repeat": true },
+        "warning": { "frames": [2, 0], "frameRate": 10, "repeat": true },
+        "bat": { "frames": [3, 4], "frameRate": 8, "repeat": true }
+      }
+    },
+    "vampling-ogrody": {
+      "file": "sprites/vampling-ogrody.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": { "walk": { "frames": [0, 1], "frameRate": 6, "repeat": true } }
+    },
+    "book": { "file": "sprites/book.png", "frameWidth": 16, "frameHeight": 16 },
+    "decor-fountain": { "file": "sprites/decor-fountain.png", "frameWidth": 64, "frameHeight": 48 },
+    "decor-topiary": { "file": "sprites/decor-topiary.png", "frameWidth": 32, "frameHeight": 48 },
+    "decor-urn": { "file": "sprites/decor-urn.png", "frameWidth": 16, "frameHeight": 32 },
+    "decor-papers": { "file": "sprites/decor-papers.png", "frameWidth": 32, "frameHeight": 24 },
+    "decor-statue": { "file": "sprites/decor-statue.png", "frameWidth": 32, "frameHeight": 64 },
+    "decor-palace-gate": { "file": "sprites/decor-palace-gate.png", "frameWidth": 64, "frameHeight": 64 }
   },
   "backgrounds": {
     "main": {
@@ -316,7 +342,16 @@
         { "file": "backgrounds/rangmahal-sets.png", "parallax": 0.4, "anchor": "bottom" }
       ]
     },
-    "rangmahal-room": { "color": "#4a1f3a", "layers": [{ "file": "backgrounds/rangmahal-room.png", "parallax": 0.5, "anchor": "bottom" }] }
+    "rangmahal-room": { "color": "#4a1f3a", "layers": [{ "file": "backgrounds/rangmahal-room.png", "parallax": 0.5, "anchor": "bottom" }] },
+    "ogrody": {
+      "color": "#d8b8b0",
+      "layers": [
+        { "file": "backgrounds/ogrody-sky.png", "parallax": 0, "anchor": "top" },
+        { "file": "backgrounds/ogrody-palace.png", "parallax": 0.1, "anchor": "bottom" },
+        { "file": "backgrounds/ogrody-hedges.png", "parallax": 0.4, "anchor": "bottom" }
+      ]
+    },
+    "ogrody-room": { "color": "#2f3346", "layers": [{ "file": "backgrounds/ogrody-room.png", "parallax": 0.5, "anchor": "bottom" }] }
   },
   "sounds": {
     "jump": { "file": "sounds/jump.wav" },
@@ -338,14 +373,16 @@
     "slam": { "file": "sounds/slam.wav" },
     "crunch": { "file": "sounds/crunch.wav" },
     "shutter": { "file": "sounds/shutter.wav" },
-    "bloom": { "file": "sounds/bloom.wav" }
+    "bloom": { "file": "sounds/bloom.wav" },
+    "page": { "file": "sounds/page.wav" }
   },
   "music": {
     "main": { "file": "sounds/music.wav" },
     "bazar": { "file": "sounds/music-bazar.wav" },
     "krakow": { "file": "sounds/music-krakow.wav" },
     "ghaty": { "file": "sounds/music-ghaty.wav" },
-    "rangmahal": { "file": "sounds/music-rangmahal.wav" }
+    "rangmahal": { "file": "sounds/music-rangmahal.wav" },
+    "ogrody": { "file": "sounds/music-ogrody.wav" }
   },
   "textures": {
     "wall-brick": { "sheet": "texture-wall-brick", "label": "Cegła", "group": "Ściany" },
@@ -375,6 +412,8 @@
     "ground-krakow": { "sheet": "terrain-krakow", "label": "Grunt: Kraków", "group": "Grunty" },
     "ground-ghaty": { "sheet": "terrain-ghaty", "label": "Grunt: ghaty", "group": "Grunty" },
     "ground-rangmahal": { "sheet": "terrain-rangmahal", "label": "Grunt: Rang Mahal", "group": "Grunty" },
-    "water": { "sheet": "texture-water", "label": "Woda", "group": "Inne" }
+    "water": { "sheet": "texture-water", "label": "Woda", "group": "Inne" },
+    "ground-ogrody": { "sheet": "terrain-ogrody", "label": "Grunt: ogrody", "group": "Grunty" },
+    "hedge": { "sheet": "texture-hedge", "label": "Żywopłot", "group": "Inne" }
   }
 }

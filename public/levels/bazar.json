@@ -771,6 +771,24 @@
           "x": 528,
           "y": 176,
           "decorId": "pots"
+        },
+        {
+          "id": "cellar-book-1",
+          "type": "book",
+          "x": 440,
+          "y": 176,
+          "bookId": "book-rangalok"
+        },
+        {
+          "id": "cellar-bubble-1",
+          "type": "bubble",
+          "x": 440,
+          "y": 176,
+          "characterId": "lomdi",
+          "lines": [
+            "Książka? Z zakładką w kształcie… czosnku?"
+          ],
+          "until": "book-rangalok"
         }
       ]
     }
