@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "api": "node server/main.ts",
+    "invite": "node server/invite.ts",
     "build": "npm run validate && npm run typecheck && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",

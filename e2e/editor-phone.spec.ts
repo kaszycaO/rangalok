@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 test('phones get a preview of the editor that fits the screen', async ({ page }) => {
   await page.goto('/editor/');

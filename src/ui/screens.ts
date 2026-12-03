@@ -94,8 +94,11 @@ export class Screens {
   private onKey(event: KeyboardEvent): void {
     // Keys pressed in a menu never reach the game.
     event.stopPropagation();
+    const typing = event.target instanceof HTMLInputElement;
     if (event.code === 'Escape') {
       this.spec?.onBack?.();
+    } else if (typing) {
+      return;
     } else if (event.code === 'ArrowDown' || event.code === 'ArrowUp' || event.code === 'ArrowRight' || event.code === 'ArrowLeft') {
       event.preventDefault();
       const items = this.focusable();

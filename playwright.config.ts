@@ -1,15 +1,22 @@
 import { defineConfig, devices } from '@playwright/test';
 
+/** The server of accounts used by account.spec.ts. */
+export const API_ENV = { DB_PATH: 'test-api.db', PORT: '4180' };
+
 // iPhone/iPad projects run on WebKit, which needs the container: see tools/e2e-webkit.sh.
 export default defineConfig({
   testDir: './e2e',
   timeout: 30_000,
   workers: 2,
   use: { baseURL: 'http://127.0.0.1:4179', trace: 'retain-on-failure' },
-  webServer: {
-    command: 'npx vite preview --host 127.0.0.1 --port 4179 --strictPort',
-    url: 'http://127.0.0.1:4179',
-  },
+  webServer: [
+    { command: 'npx vite preview --host 127.0.0.1 --port 4179 --strictPort', url: 'http://127.0.0.1:4179' },
+    {
+      command: 'rm -f "$DB_PATH"* && node server/main.ts',
+      url: 'http://127.0.0.1:4180/api/health',
+      env: API_ENV,
+    },
+  ],
   projects: [
     { name: 'desktop', testMatch: 'editor.spec.ts', use: { ...devices['Desktop Chrome'], viewport: { width: 1400, height: 800 } } },
     { name: 'android', testIgnore: 'editor.spec.ts', use: { ...devices['Pixel 7 landscape'] } },

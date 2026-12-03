@@ -1,6 +1,9 @@
 /** Stops iOS gestures that would interrupt play: pinch, double-tap zoom, loupe and the context menu. */
 export function blockBrowserGestures(): void {
-  const prevent = (event: Event): void => event.preventDefault();
+  const prevent = (event: Event): void => {
+    // Text fields need them to paste a code or a password.
+    if (!(event.target instanceof HTMLInputElement)) event.preventDefault();
+  };
   for (const type of ['gesturestart', 'gesturechange', 'dblclick', 'contextmenu', 'selectstart']) {
     document.addEventListener(type, prevent, { passive: false });
   }

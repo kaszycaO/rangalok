@@ -2,6 +2,9 @@ import Phaser from 'phaser';
 import '@fontsource/jersey-10/latin.css';
 import '@fontsource/jersey-10/latin-ext.css';
 import './style.css';
+import { chooseState, showAccount, signIn } from './account/accountScreens';
+import { createApi } from './account/api';
+import { CloudStorage } from './account/cloudStorage';
 import { App } from './app';
 import { AudioPlayer } from './core/audio';
 import type { AssetManifest } from './core/assets';
@@ -75,6 +78,7 @@ const initial = viewport();
 const gameScene = new GameScene(input, touch);
 const bootScene = new BootScene(() => void onAssetsReady());
 const storyLoading = loadStory();
+const send = createApi('api/');
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -97,6 +101,20 @@ const portrait = matchMedia('(orientation: portrait)');
 
 async function onAssetsReady(): Promise<void> {
   const story = await storyLoading;
+  const testLevelId = new URLSearchParams(location.search).get('level');
+  const screens = new Screens(element('screen'));
+  const profile = await signIn(screens, send);
+  const cloud = new CloudStorage(storage, send, profile);
+  // A test neither changes the save nor asks about it.
+  if (testLevelId === null) {
+    if ((await cloud.open()) === 'conflict') await ((await chooseState(screens)) === 'local' ? cloud.useLocal() : cloud.useServer());
+    const push = (): void => void cloud.push();
+    window.addEventListener('online', push);
+    window.addEventListener('pagehide', push);
+    document.addEventListener('visibilitychange', push);
+  }
+  screens.hide();
+  const gameStorage = testLevelId === null ? cloud : storage;
   const icon = (key: string): string => game.textures.getBase64(key, 0);
   document.documentElement.style.setProperty('--heroine', `url(${icon('heroine')})`);
   const hud = createHud(element('hud'), element('toast'), icon);
@@ -107,17 +125,21 @@ async function onAssetsReady(): Promise<void> {
     touch,
     playSound: (key) => audio.play(key),
     playMusic: (theme) => audio.playMusic(theme),
-    screens: new Screens(element('screen')),
+    screens,
     hud,
     dialogue: new Dialogue(element('dialogue'), story, (id, look) => icon(portraitSprite(look === undefined ? id : `${id}-${look}`))),
-    chronicle: new Chronicle(storage),
-    achievements: new Achievements(storage),
+    chronicle: new Chronicle(gameStorage),
+    achievements: new Achievements(gameStorage),
     awards: new Awards(element('award')),
     story,
     setHeroineColor: (step) => bootScene.setHeroineColor(step),
-    store: new SaveStore(storage),
+    store: new SaveStore(gameStorage),
     settings,
     onSettingsChange,
+    account: {
+      isOutdated: () => cloud.outdated,
+      show: (back) => showAccount({ screens, send, profile, flush: () => cloud.flush() }, back),
+    },
     pauseButton: element('pause'),
     menuOnly: element('menu-only'),
   });
@@ -138,7 +160,7 @@ async function onAssetsReady(): Promise<void> {
     touch.reset();
     input.clear();
   });
-  void app.start(new URLSearchParams(location.search).get('level'));
+  void app.start(testLevelId);
 }
 
 function resize(): void {

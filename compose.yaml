@@ -1,0 +1,15 @@
+name: garlic
+services:
+  api:
+    build: server
+    restart: unless-stopped
+    init: true
+    # Only nginx talks to it.
+    ports: ["127.0.0.1:8090:8090"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8090/api/health"]
+      interval: 10s
+      timeout: 3s
+    volumes: ["data:/data"]
+volumes:
+  data:

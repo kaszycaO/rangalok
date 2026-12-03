@@ -1,4 +1,4 @@
-import { expect as baseExpect, test, type Page } from '@playwright/test';
+import { expect as baseExpect, test, type Page } from './fixtures';
 
 /** The real story and levels. */
 const expect = baseExpect.configure({ timeout: 10_000 });

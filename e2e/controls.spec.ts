@@ -1,4 +1,4 @@
-import { expect as baseExpect, test, type Page } from '@playwright/test';
+import { expect as baseExpect, test, type Page } from './fixtures';
 
 // Software rendering in CI is slow to start and to draw.
 const expect = baseExpect.configure({ timeout: 10_000 });

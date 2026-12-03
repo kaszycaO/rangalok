@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 
 /** Counts what the game really starts playing. */
 async function spy(page: Page): Promise<void> {

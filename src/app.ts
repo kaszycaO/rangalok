@@ -37,6 +37,11 @@ export interface AppParts {
   store: SaveStore;
   settings: Settings;
   onSettingsChange: () => void;
+  account: {
+    /** The state or the session has changed elsewhere: the page must sign in again. */
+    isOutdated: () => boolean;
+    show: (back: () => void) => void;
+  };
   playSound: (key: SoundKey) => void;
   playMusic: (theme?: string) => void;
   setHeroineColor: (step: number) => void;
@@ -297,7 +302,11 @@ export class App {
       this.leaveTest();
       return;
     }
-    const { game, screens, menuOnly } = this.parts;
+    const { game, screens, menuOnly, account } = this.parts;
+    if (account.isOutdated()) {
+      location.reload();
+      return;
+    }
     this.leaveGame();
     game.scene.stop('game');
     menuOnly.hidden = false;
@@ -317,6 +326,7 @@ export class App {
         ...(save && !this.isPrologue(save.levelId) ? [{ label: 'Poziomy', onSelect: () => this.showLevels(save) }] : []),
         { label: 'Kronika', onSelect: () => this.showChronicle(save, () => this.showMenu()) },
         { label: 'Ustawienia', onSelect: () => this.showSettings(() => this.showMenu()) },
+        { label: 'Konto', onSelect: () => account.show(() => this.showMenu()) },
         { label: 'Sklep', hint: 'Wkrótce', disabled: true },
       ],
     });

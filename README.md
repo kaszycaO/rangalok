@@ -7,15 +7,25 @@ Platformówka 2D na przeglądarkę, projektowana najpierw na telefon w poziomie.
 | Komenda | Działanie |
 | --- | --- |
 | `npm run dev` | serwer deweloperski |
+| `npm run api` | serwer kont dla `npm run dev`, baza w `garlic.db` |
+| `npm run invite -- --admin` | kod zaproszenia w lokalnej bazie |
 | `npm run build` | sprawdzenie typów i build do `dist/` |
 | `npm test` | testy logiki |
 | `npm run e2e -- --project=android` | testy w Chromium (wymaga builda) |
 | `tools/e2e-webkit.sh` | testy iPhone i iPad w WebKit, w kontenerze (wymaga builda) |
-| `npm run deploy` | testy, build i kopia do `/var/www/garlic` |
+| `npm run deploy` | testy, build, serwer kont w Dockerze i kopia do `/var/www/garlic` |
 | `npm run level:import -- plik.json` | sprawdza planszę i dodaje ją do gry; `--replace` podmienia istniejącą, `--chapter id` wybiera rozdział |
 | `npm run validate` | sprawdza wszystkie plansze i assety (także przy buildzie) |
 | `npm run assets:placeholders` | rysuje brakujące grafiki zastępcze; `-- --force` nadpisuje wszystkie |
 | `npm run assets:sounds` | generuje brakujące dźwięki i muzykę; `-- --force` nadpisuje wszystkie |
+
+## Konta
+
+Gra wymaga logowania, a konto zakłada się kodem zaproszenia (działa raz). Serwer (`server/`) to Node i SQLite bez zależności. Zapis, Kronika i Osiągnięcia są na koncie, ustawienia na urządzeniu; synchronizuje je `src/account/cloudStorage.ts`. Decyzje: [docs/adr/0004](docs/adr/0004-konta-i-zapis-na-serwerze.md).
+
+Panel admina: `/garlic/admin/` (konta, zaproszenia, scenariusze testowe). Pierwszy kod dla admina na serwerze: `docker compose exec api node server/invite.ts --admin`. Baza jest w wolumenie `garlic_data`, a kopie z 14 dni w `/data/backups`.
+
+Lokalnie: `npm run api`, w drugim terminalu `npm run dev`, kod z `npm run invite -- --admin`.
 
 ## Podmiana grafik
 
