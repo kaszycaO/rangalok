@@ -7,6 +7,7 @@ export const CLOUD_KEYS = {
   save: 'garlic-girl:save',
   chronicle: 'garlic-girl:chronicle',
   achievements: 'garlic-girl:achievements',
+  room: 'garlic-girl:room',
 } as const;
 
 const META_KEY = 'garlic-girl:cloud';

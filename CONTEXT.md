@@ -136,6 +136,14 @@ _Avoid_: Story book, notatnik
 Złe zakończenie fabuły, po którym gra zaczyna się od nowa; pamięta je tylko Kronika.
 _Avoid_: Game over
 
+**Pokój**:
+Krakowski pokój Lomdi widoczny w menu, który gracz urządza. Należy do konta i zostaje po nowej grze.
+_Avoid_: Galeria, dom
+
+**Wystrój**:
+Rzeczy do Pokoju kupowane za Pędzle, każda raz.
+_Avoid_: Meble
+
 **Osiągnięcie**:
 Nagroda za wyczyn, która zostaje po nowej grze.
 _Avoid_: Achievement

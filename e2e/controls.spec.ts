@@ -34,7 +34,7 @@ test.beforeEach(async ({ page }) => {
 
 test('canvas fills the screen and controls stay inside it', async ({ page }) => {
   const size = page.viewportSize()!;
-  const canvas = (await page.locator('canvas').boundingBox())!;
+  const canvas = (await page.locator('#game canvas').boundingBox())!;
   expect(canvas.width).toBeGreaterThanOrEqual(size.width - 1);
   expect(canvas.height).toBeGreaterThanOrEqual(size.height - 1);
   for (const name of ['#dpad', '[data-action="jump"]', '[data-action="breath"]']) {

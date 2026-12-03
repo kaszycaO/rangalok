@@ -6,6 +6,8 @@ export interface ScreenButton {
   /** Smaller text under the label. */
   hint?: string;
   disabled?: boolean;
+  /** Shown before the label. */
+  icon?: HTMLElement;
 }
 
 export interface ScreenSpec {
@@ -44,8 +46,9 @@ export class Screens {
 
   show(spec: ScreenSpec): void {
     this.spec = spec;
-    const make = (list: readonly ScreenButton[]): HTMLButtonElement[] => list.map(({ label, hint, disabled, onSelect }) => {
+    const make = (list: readonly ScreenButton[]): HTMLButtonElement[] => list.map(({ label, hint, disabled, icon, onSelect }) => {
       const button = create('button', { type: 'button', disabled: Boolean(disabled || spec.guarded) }, label);
+      if (icon) button.prepend(icon);
       if (hint) button.append(create('small', {}, hint));
       if (onSelect) button.addEventListener('click', onSelect);
       return button;

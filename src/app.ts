@@ -37,6 +37,8 @@ export interface AppParts {
   store: SaveStore;
   settings: Settings;
   onSettingsChange: () => void;
+  showRoom: (back: () => void) => void;
+  showShop: (save: SaveData, back: () => void) => void;
   account: {
     /** The state or the session has changed elsewhere: the page must sign in again. */
     isOutdated: () => boolean;
@@ -302,7 +304,7 @@ export class App {
       this.leaveTest();
       return;
     }
-    const { game, screens, menuOnly, account } = this.parts;
+    const { game, screens, menuOnly, account, showRoom, showShop } = this.parts;
     if (account.isOutdated()) {
       location.reload();
       return;
@@ -325,9 +327,10 @@ export class App {
         { label: 'Nowa gra', onSelect: () => this.showNewGame(save !== null) },
         ...(save && !this.isPrologue(save.levelId) ? [{ label: 'Poziomy', onSelect: () => this.showLevels(save) }] : []),
         { label: 'Kronika', onSelect: () => this.showChronicle(save, () => this.showMenu()) },
+        { label: 'Mój pokój', onSelect: () => showRoom(() => this.showMenu()) },
+        save ? { label: 'Sklep', onSelect: () => showShop(save, () => this.showMenu()) } : { label: 'Sklep', hint: 'Najpierw zacznij grę', disabled: true },
         { label: 'Ustawienia', onSelect: () => this.showSettings(() => this.showMenu()) },
         { label: 'Konto', onSelect: () => account.show(() => this.showMenu()) },
-        { label: 'Sklep', hint: 'Wkrótce', disabled: true },
       ],
     });
   }

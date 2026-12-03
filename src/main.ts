@@ -13,6 +13,8 @@ import { InputState } from './core/input';
 import { SaveStore } from './core/save';
 import { parseSettings, type Settings } from './core/settings';
 import { computeViewport } from './core/viewport';
+import { RoomStore } from './room/store';
+import { RoomView } from './room/view';
 import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
 import { portraitSprite } from './level/objects';
@@ -22,6 +24,8 @@ import { Dialogue } from './ui/dialogue';
 import { blockBrowserGestures, getStorage, setupFullscreen, setupRotateButton } from './ui/browser';
 import { Achievements } from './core/achievements';
 import { Awards } from './ui/awards';
+import { showShop } from './ui/shopScreen';
+import { showRoom } from './ui/roomScreen';
 import { createHud } from './ui/hud';
 import { bindKeyboard } from './ui/keyboard';
 import { Screens } from './ui/screens';
@@ -103,6 +107,9 @@ async function onAssetsReady(): Promise<void> {
   const story = await storyLoading;
   const testLevelId = new URLSearchParams(location.search).get('level');
   const screens = new Screens(element('screen'));
+  // Empty until it is known whose room it is.
+  const roomView = new RoomView(element<HTMLCanvasElement>('room'), new RoomStore(null).room);
+  roomView.show(new RoomStore(null).room);
   const profile = await signIn(screens, send);
   const cloud = new CloudStorage(storage, send, profile);
   // A test neither changes the save nor asks about it.
@@ -118,6 +125,9 @@ async function onAssetsReady(): Promise<void> {
   const icon = (key: string): string => game.textures.getBase64(key, 0);
   document.documentElement.style.setProperty('--heroine', `url(${icon('heroine')})`);
   const hud = createHud(element('hud'), element('toast'), icon);
+  const room = new RoomStore(gameStorage);
+  roomView.show(room.room);
+  const store = new SaveStore(gameStorage);
   const app = new App({
     game,
     scene: gameScene,
@@ -133,9 +143,12 @@ async function onAssetsReady(): Promise<void> {
     awards: new Awards(element('award')),
     story,
     setHeroineColor: (step) => bootScene.setHeroineColor(step),
-    store: new SaveStore(gameStorage),
+    store,
     settings,
     onSettingsChange,
+    showRoom: (back) => showRoom({ screens, store: room, view: roomView }, back),
+    showShop: (save, back) =>
+      showShop({ screens, room, save, write: (data) => store.write(data), onBought: () => roomView.show(room.room) }, back),
     account: {
       isOutdated: () => cloud.outdated,
       show: (back) => showAccount({ screens, send, profile, flush: () => cloud.flush() }, back),
