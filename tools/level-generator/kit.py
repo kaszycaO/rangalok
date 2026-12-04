@@ -1,11 +1,13 @@
 """Tiny level builder for Rangalok levels (format 1).
 
 A level is built over its old version in base/: objects of the story keep their ids and data and only move.
+Textures are named as in the asset manifest; the builder gives them letters.
 """
 import json, math, copy, os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LEVELS = os.path.join(HERE, '..', '..', 'public', 'levels')
+LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
 
 TILE = 16
 SIZES = {
@@ -28,7 +30,7 @@ def xof(kind, c):
 
 
 class Level:
-    def __init__(self, level_id, cols, rows, ground=5):
+    def __init__(self, level_id, cols, rows, ground=5, textures=()):
         self.path = os.path.join(LEVELS, f'{level_id}.json')
         self.base = json.load(open(os.path.join(HERE, 'base', f'{level_id}.json')))
         self.W, self.H = cols, rows
@@ -36,22 +38,41 @@ class Level:
         self.t = [['.'] * cols for _ in range(rows)]
         self.skin = [['.'] * cols for _ in range(rows)]
         self.back = [['.'] * cols for _ in range(rows)]
+        # the old textures keep their letters, so the hidden rooms look as before
+        self.textures = list(self.base.get('textures', []))
+        for name in textures:
+            self.tex(name)
         self.old = {o['id']: o for o in self.base['main']['objects']}
         self.objs = []
         self.used = set()
         self.counter = {}
 
+    def tex(self, name):
+        if name is None:
+            return None
+        if name not in self.textures:
+            self.textures.append(name)
+        return LETTERS[self.textures.index(name)]
+
     # terrain
     def solid(self, c0, c1, r0, r1, skin=None):
+        letter = self.tex(skin)
         for r in range(max(r0, 0), min(r1, self.H)):
             for c in range(max(c0, 0), min(c1, self.W)):
                 self.t[r][c] = '#'
-                if skin:
-                    self.skin[r][c] = skin
+                self.skin[r][c] = letter or '.'
+
+    def paint(self, c0, c1, r0, r1, skin):
+        """Changes the skin of terrain already there."""
+        letter = self.tex(skin)
+        for r in range(max(r0, 0), min(r1, self.H)):
+            for c in range(max(c0, 0), min(c1, self.W)):
+                if self.t[r][c] == '#':
+                    self.skin[r][c] = letter
 
     def clear(self, c0, c1, r0=0, r1=None):
-        for r in range(r0, self.H if r1 is None else r1):
-            for c in range(c0, c1):
+        for r in range(max(r0, 0), self.H if r1 is None else min(r1, self.H)):
+            for c in range(max(c0, 0), min(c1, self.W)):
                 self.t[r][c] = '.'
                 self.skin[r][c] = '.'
 
@@ -66,17 +87,47 @@ class Level:
     def plat(self, c, r, w, skin=None):
         self.solid(c, c + w, r, r + 1, skin)
 
-    def backdrop(self, c0, c1, r0, r1, letter):
+    def backdrop(self, c0, c1, r0, r1, name):
+        letter = self.tex(name) if name else '.'
         for r in range(max(r0, 0), min(r1, self.H)):
             for c in range(max(c0, 0), min(c1, self.W)):
                 self.back[r][c] = letter
 
-    def top(self, c, below=0):
-        """First solid row in column c at or below row `below`."""
-        for r in range(below, self.H):
-            if self.t[r][c] == '#':
-                return r
-        return None
+    # pieces of scenery
+    def house(self, c0, w, top, wall, roof=None, window='window', door=None, base=None, step=4, first=1):
+        """A building painted behind: wall, a roof one tile wider on each side, rows of 2x2 windows, a door."""
+        base = self.G if base is None else base
+        self.backdrop(c0, c0 + w, top, base, wall)
+        if roof:
+            self.backdrop(c0 - 1, c0 + w + 1, top - 1, top, roof)
+        if window:
+            for r in range(top + first, base - 3, step):
+                for c in range(c0 + 1, c0 + w - 2, 4):
+                    self.backdrop(c, c + 2, r, r + 2, window)
+        if door:
+            d = c0 + w // 2 - 1
+            self.backdrop(d, d + 2, base - 3, base, door)
+
+    def block(self, c0, w, top, wall, roof=None, window=None, base=None):
+        """A building to stand on: solid from its roof down to `base`."""
+        base = self.G if base is None else base
+        self.solid(c0, c0 + w, top, base, wall)
+        if roof:
+            self.paint(c0, c0 + w, top, top + 1, roof)
+        if window:
+            for r in range(top + 2, base - 2, 4):
+                for c in range(c0 + 1, c0 + w - 2, 4):
+                    self.paint(c, c + 2, r, r + 2, window)
+
+    def trench(self, c0, c1, floor_skin=None, back=None):
+        """A sunken floor below the road. Whoever falls in walks back to the stairs at its left end."""
+        floor = self.H - 1
+        self.clear(c0, c1, self.G, floor)
+        self.solid(c0, c1, floor, self.H, floor_skin)
+        self.solid(c0, c0 + 2, floor - 2, floor, floor_skin)  # the way back up, at the start
+        if back:
+            self.backdrop(c0 + 2, c1, self.G, floor, back)
+        return floor
 
     # objects
     def _id(self, kind):
@@ -109,6 +160,16 @@ class Level:
         self.objs.append(o)
         return o
 
+    def deco(self, name, c, r, dx=0, **extra):
+        return self.add('decor', c, r, dx=dx, decorId=name, **extra)
+
+    def person(self, character, c, r, line=None, **extra):
+        """A character standing about, with a line in a bubble when she comes near."""
+        npc = self.add('npc', c, r, characterId=character, sceneId='', **extra)
+        if line:
+            self.add('bubble', c, r, characterId=character, lines=[line], **extra)
+        return npc
+
     def vampire(self, c, r, spots, oid=None):
         pts = [{'x': xof('vampire', sc), 'y': sr * TILE} for sc, sr in spots]
         if oid:
@@ -138,6 +199,7 @@ class Level:
         lvl['main']['skin'] = [''.join(r) for r in self.skin]
         lvl['main']['backdrop'] = [''.join(r) for r in self.back]
         lvl['main']['objects'] = self.objs
+        lvl['textures'] = self.textures
         with open(self.path, 'w') as f:
             json.dump(lvl, f, ensure_ascii=False, indent=2)
             f.write('\n')
@@ -200,34 +262,44 @@ class Level:
         y = o['y'] + (2 if o['type'] in ITEMS else 0)
         return (int(o['x'] // TILE), int(y // TILE))
 
-    def check(self, climb_targets=()):
+    def check(self, targets=()):
+        """Problems: the finish or a target out of reach, places where she gets stuck, surfaces nobody reaches."""
         full = self.graph()
-        easy = self.graph(highest=2, slack=1)
         start = self.spot_of('main-start-1')
         finish = self.spot_of('main-finish-1')
-        r_full = self.reached(full, start)
-        r_easy = self.reached(easy, start)
+        reached = self.reached(full, start)
         problems = []
-        if finish not in r_easy:
-            problems.append(f'finish {finish} not reachable with easy jumps')
-        for oid in climb_targets:
-            if self.spot_of(oid) not in r_full:
-                problems.append(f'{oid} {self.spot_of(oid)} not reachable at all')
-        # nobody gets stuck: from every reachable spot the finish can be reached (or she can fall to death)
+        if finish not in reached:
+            problems.append(f'finish {finish} out of reach')
+        for oid in targets:
+            if self.spot_of(oid) not in reached:
+                problems.append(f'{oid} {self.spot_of(oid)} out of reach')
         rev = {s: [] for s in full}
         for s, ns in full.items():
             for n in ns:
                 rev[n].append(s)
         back = self.reached(rev, finish)
-        stuck = sorted(s for s in r_full if s not in back)
+        stuck = sorted(s for s in reached if s not in back)
         if stuck:
             problems.append(f'stuck spots: {stuck[:20]}')
-        unreached = sorted(s for s in self.spots() if s not in r_full)
-        # only left ends matter, like the game test
-        unreached = [s for s in unreached if (s[0] - 1, s[1]) not in self.spots()]
+        spots = self.spots()
+        unreached = [s for s in sorted(spots - reached) if (s[0] - 1, s[1]) not in spots]
         if unreached:
             problems.append(f'unreachable surfaces: {unreached[:20]}')
+        for o in self.objs:
+            if o['type'] in ('npc', 'cook', 'artist', 'gallerist', 'checkpoint', 'trigger'):
+                s = (int(o['x'] // TILE), int(o['y'] // TILE))
+                if s in spots and s not in reached:
+                    problems.append(f'{o["id"]} stands out of reach at {s}')
         return problems
+
+    def stats(self):
+        kinds = {}
+        for o in self.objs:
+            kinds[o['type']] = kinds.get(o['type'], 0) + 1
+        room = sum(1 for a in self.base['hiddenRooms'] for o in a['objects'] if o['type'] == 'brush')
+        return f"{self.W}x{self.H} brushes {kinds.get('brush', 0)}+{room} decor {kinds.get('decor', 0)} npc {kinds.get('npc', 0)} " \
+               f"checkpoints {kinds.get('checkpoint', 0)} enemies {sum(kinds.get(k, 0) for k in ('vampire', 'vampling', 'vampireMother'))}"
 
     def ascii(self, c0=0, c1=None, marks=True):
         c1 = c1 or self.W
@@ -235,18 +307,27 @@ class Level:
         if marks:
             sym = {'start': 'S', 'finish': 'F', 'checkpoint': 'C', 'portal': 'P', 'vampire': 'V', 'vampling': 'v',
                    'vampireMother': 'M', 'turpentine': 't', 'easel': 'E', 'garlic': 'g', 'onion': 'o', 'brush': '*',
-                   'npc': 'n', 'trigger': '!', 'cook': 'H', 'artist': 'A', 'gallerist': 'G'}
+                   'npc': 'n', 'trigger': '!', 'cook': 'H', 'artist': 'A', 'gallerist': 'G', 'decor': '~'}
             for o in self.objs:
                 s = sym.get(o['type'])
                 if not s:
                     continue
                 c = int(o['x'] // TILE)
                 r = int((o['y'] - 1) // TILE)
-                if 0 <= r < self.H and 0 <= c < self.W and grid[r][c] in '.*':
+                if 0 <= r < self.H and 0 <= c < self.W and grid[r][c] in '.~*':
                     grid[r][c] = s
-        lines = []
-        ruler = ''.join(str((c // 10) % 10) if c % 10 == 0 else ' ' for c in range(c0, c1))
-        lines.append(ruler)
+        lines = [''.join(str((c // 10) % 10) if c % 10 == 0 else ' ' for c in range(c0, c1))]
         for r, row in enumerate(grid):
             lines.append(''.join(row[c0:c1]) + f' {r}')
         return '\n'.join(lines)
+
+    def run(self, targets=()):
+        """Saves, prints the numbers and any problem; with -v also the map."""
+        import sys
+        self.save()
+        print(self.base['id'], self.stats())
+        for p in self.check(targets):
+            print('PROBLEM', p)
+        if '-v' in sys.argv:
+            for a in range(0, self.W, 180):
+                print(self.ascii(a, min(a + 180, self.W)))
