@@ -5,7 +5,7 @@ import { decorSprite, npcSprite, OBJECTS } from '../level/objects';
 import { areaSize, EMPTY, isSolid, terrainFrame } from '../level/terrain';
 import { backdropFrame, textureAt } from '../level/textures';
 import type { Area, LevelObject, ObjectType, Point } from '../level/types';
-import { CHECKPOINT_HINTS } from '../level/validate';
+import { CHECKPOINT_GAP, checkpointHints } from '../level/validate';
 import { LABELS } from './labels';
 import type { Cell, Layer, Selected } from './operations';
 
@@ -158,7 +158,7 @@ export class View {
     this.drawTerrain(scene);
     c.globalAlpha = 1;
     this.drawGrid(size.width, size.height);
-    if (scene.isMain) this.drawHints(size.width, size.height);
+    if (scene.isMain) this.drawHints(scene.area, size.height);
     // Scenery is behind everything, as in the game.
     for (const object of inDrawOrder(scene.area.objects)) this.drawObject(object, scene.selection);
     if (scene.ghost) {
@@ -226,11 +226,11 @@ export class View {
     c.stroke();
   }
 
-  /** Checkpoints are placed by hand; these lines only suggest where. */
-  private drawHints(width: number, height: number): void {
+  /** Checkpoints are placed by hand; these lines only suggest where: every CHECKPOINT_GAP columns from the start. */
+  private drawHints(area: Area, height: number): void {
     const { context: c } = this;
-    for (const hint of CHECKPOINT_HINTS) {
-      const x = (width * hint) / 100;
+    checkpointHints(area).forEach((x, index) => {
+      const hint = `${(index + 1) * CHECKPOINT_GAP} kol.`;
       c.strokeStyle = '#c2173f';
       c.setLineDash([4, 4]);
       c.beginPath();
@@ -238,8 +238,8 @@ export class View {
       c.lineTo(x, height);
       c.stroke();
       c.setLineDash([]);
-      this.text(`${hint}%`, x + 3, 12, '#7a0b2d');
-    }
+      this.text(hint, x + 3, 12, '#7a0b2d');
+    });
   }
 
   private drawObject(object: LevelObject, selection: readonly Selected[]): void {

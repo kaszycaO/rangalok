@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { holes, overlapsTerrain, standsOnTerrain } from '../src/level/terrain';
 import type { Area, Level, LevelObject } from '../src/level/types';
-import { validateLevel } from '../src/level/validate';
+import { checkpointHints, validateLevel } from '../src/level/validate';
 import { validateAssets, validateLevels } from '../tools/lib';
 
 const terrain = (columns = 40): string[] =>
@@ -102,11 +102,22 @@ describe('validateLevel', () => {
 
   it('warns about missing checkpoints and holes too wide to jump', () => {
     const level = makeLevel();
-    level.main.objects = level.main.objects.filter(({ id }) => id !== 'c2');
-    level.main.terrain = level.main.terrain.map((row) => `${row.slice(0, 26)}.......${row.slice(33)}`);
+    level.main.terrain = terrain(400).map((row) => `${row.slice(0, 26)}.......${row.slice(33)}`);
+    find(level.main, 'finish').x = 390 * 16;
     const { errors, warnings } = validateLevel(level);
     expect(errors).toEqual([]);
-    expect(warnings.join('\n')).toMatch(/60%[\s\S]*kolumny 26 ma 7/);
+    expect(warnings.join('\n')).toMatch(/kolumny 35 przez 355 kolumn[\s\S]*kolumny 26 ma 7/);
+  });
+
+  it('counts the road from the start to the finish, not a detour behind the start', () => {
+    const level = makeLevel();
+    level.main.terrain = terrain(400);
+    const objects = level.main.objects.filter(({ type }) => type !== 'checkpoint');
+    find({ objects } as Area, 'start').x = 200 * 16;
+    find({ objects } as Area, 'finish').x = 390 * 16;
+    level.main.objects = [...objects, { id: 'c', type: 'checkpoint', x: 320 * 16, y: FLOOR }];
+    expect(validateLevel(level).warnings).toEqual([]);
+    expect(checkpointHints(level.main)).toEqual([350 * 16]);
   });
 });
 

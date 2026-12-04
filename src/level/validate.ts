@@ -19,8 +19,8 @@ export const MAX_COLUMNS = 1000;
 export const MAX_ROWS = 200;
 export const MAX_BUBBLE = 120;
 const MAX_OBJECTS = 2000;
-export const CHECKPOINT_HINTS = [30, 60, 90];
-const CHECKPOINT_TOLERANCE = 8;
+/** Most columns of the road from the start to the finish without a Checkpoint. */
+export const CHECKPOINT_GAP = 150;
 
 type Json = Record<string, unknown>;
 const isRecord = (value: unknown): value is Json =>
@@ -312,15 +312,39 @@ function checkPortals(level: Level, errors: string[]): void {
   }
 }
 
+/** Start, the Checkpoints on the way and the finish, in the order she meets them. A detour behind the start does not count. */
+function roadStops(area: Area): number[] {
+  const start = area.objects.find(({ type }) => type === 'start');
+  const finish = area.objects.find(({ type }) => type === 'finish');
+  if (!start || !finish) return [];
+  const [low, high] = [Math.min(start.x, finish.x), Math.max(start.x, finish.x)];
+  const checkpoints = area.objects.filter(({ type, x }) => type === 'checkpoint' && x > low && x < high).map(({ x }) => x);
+  const direction = finish.x >= start.x ? 1 : -1;
+  return [start.x, ...checkpoints.sort((a, b) => (a - b) * direction), finish.x];
+}
+
+/** Where Checkpoints are due: every CHECKPOINT_GAP columns of the road from the start. */
+export function checkpointHints(area: Area): number[] {
+  const road = roadStops(area);
+  if (road.length === 0) return [];
+  const start = road[0]!;
+  const finish = road[road.length - 1]!;
+  const step = CHECKPOINT_GAP * TILE * Math.sign(finish - start);
+  const hints: number[] = [];
+  for (let x = start + step; step !== 0 && Math.abs(x - start) < Math.abs(finish - start); x += step) hints.push(x);
+  return hints;
+}
+
 function checkHints(level: Level, warnings: string[]): void {
   const { main } = level;
-  const { width } = areaSize(main);
-  const progress = main.objects
-    .filter((object) => object.type === 'checkpoint')
-    .map(({ x }) => (x / width) * 100);
-  for (const hint of level.prologue || hasBoss(level) ? [] : CHECKPOINT_HINTS) {
-    if (!progress.some((value) => Math.abs(value - hint) <= CHECKPOINT_TOLERANCE)) {
-      warnings.push(`Brak Checkpointa w okolicy ${hint}% planszy.`);
+  if (!level.prologue && !hasBoss(level)) {
+    const road = roadStops(main);
+    for (let index = 1; index < road.length; index++) {
+      const gap = Math.round(Math.abs(road[index]! - road[index - 1]!) / TILE);
+      if (gap > CHECKPOINT_GAP) {
+        const from = Math.floor(road[index - 1]! / TILE);
+        warnings.push(`Od kolumny ${from} przez ${gap} kolumn drogi nie ma Checkpointa (najwyżej ${CHECKPOINT_GAP}).`);
+      }
     }
   }
   const reach = jumpTiles();
