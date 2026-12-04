@@ -264,4 +264,50 @@ L.move('main-decor-16', 694, G)
 L.deco('lamp', 699, G)
 L.move('main-finish-1', 704, G)
 
+# --- the chamber under the temple: canals with boats, and the onion up the shelves ---
+R = L.room('ghat-room', 64, 18, ground=5)
+g = R.G  # 13; the canals are 3 deep, wade out at either end
+R.ground(0, R.W, skin=SAND)
+R.solid(0, 2, 0, R.H, SAND)
+R.solid(62, 64, 0, R.H, SAND)
+R.solid(0, 64, 0, 2, SAND)
+R.backdrop(2, 62, 2, g, SAND)
+R.backdrop(2, 62, 2, 3, RED)                                  # a festoon under the vault
+for c in range(4, 60, 8):
+    R.backdrop(c, c + 3, g - 5, g, OPEN)                      # niches for lamps
+R.move('portal-ghat-back', 4, g)
+R.move('ghat-room-decor-1', 8, g)
+R.pool(11, 24, depth=3)
+R.plat(15, g, 4, WATER)
+R.deco('boat', 17, g)
+R.brushes(15, g, 4, lift=4)
+R.plat(27, 10, 3, PLANK)                                      # shelves of offerings up to the onion
+R.plat(31, 7, 3, PLANK)
+R.plat(26, 4, 4, PLANK)
+for c, r in [(27, 10), (31, 7)]:
+    R.backdrop(c + 1, c + 2, r + 1, g, PLANK)
+    R.brushes(c, r, 3, lift=4)
+R.move('onion-ghat', 28, 4)
+R.deco('pots', 26, 4)
+R.pool(35, 50, depth=3)
+for c in (38, 44):
+    R.plat(c, g, 4, WATER)
+    R.deco('boat', c + 2, g)
+R.arc(42, g, 2, 3)
+R.arc(48, g, 2, 3)
+R.brushes(38, g, 3, step=1, lift=40)
+R.move('ghat-room-decor-3', 52, g)
+R.move('ghat-room-book-1', 56, g)
+R.move('ghat-room-bubble-1', 56, g)
+R.move('ghat-room-bubble-2', 56, g)
+R.move('ghat-room-decor-2', 58, g)
+for c in (10, 22, 36, 54):
+    R.deco('lantern', c, 7)
+R.deco('marigolds', 32, g)
+R.deco('pots', 60, g)
+R.arc(20, g, 4, 2)
+R.arc(11, g, 4, 2)
+R.arc(35, g, 3, 2)
+R.targets = ['onion-ghat', 'ghat-room-book-1']
+
 L.run(['portal-ghat', 'hulia', 'artist', 'onion-first'])

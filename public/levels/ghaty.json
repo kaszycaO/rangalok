@@ -1408,212 +1408,195 @@
       "id": "ghat-room",
       "name": "Komnata pod świątynią",
       "terrain": [
-        "....................................",
-        "....................................",
-        "....................................",
-        "....................................",
-        "....................................",
-        ".....................####...........",
-        "....................................",
-        "...............####.................",
-        "...........................####.....",
-        ".........####.......................",
-        "....................................",
-        "####################################",
-        "####################################",
-        "####################################"
+        "################################################################",
+        "################################################################",
+        "##............................................................##",
+        "##............................................................##",
+        "##........................####................................##",
+        "##............................................................##",
+        "##............................................................##",
+        "##.............................###............................##",
+        "##............................................................##",
+        "##............................................................##",
+        "##.........................###................................##",
+        "##............................................................##",
+        "##............................................................##",
+        "###########....####.....###########...####..####..##############",
+        "###########.............###########...............##############",
+        "###########.............###########...............##############",
+        "################################################################",
+        "################################################################"
       ],
       "objects": [
         {
           "id": "portal-ghat-back",
           "type": "portal",
-          "x": 56,
-          "y": 176,
+          "x": 64,
+          "y": 208,
           "targetPortalId": "portal-ghat"
-        },
-        {
-          "id": "ghat-room-brush-1",
-          "type": "brush",
-          "x": 152,
-          "y": 140
-        },
-        {
-          "id": "ghat-room-brush-2",
-          "type": "brush",
-          "x": 168,
-          "y": 140
-        },
-        {
-          "id": "ghat-room-brush-3",
-          "type": "brush",
-          "x": 184,
-          "y": 140
-        },
-        {
-          "id": "ghat-room-brush-4",
-          "type": "brush",
-          "x": 200,
-          "y": 140
-        },
-        {
-          "id": "ghat-room-brush-5",
-          "type": "brush",
-          "x": 248,
-          "y": 108
-        },
-        {
-          "id": "ghat-room-brush-6",
-          "type": "brush",
-          "x": 264,
-          "y": 108
-        },
-        {
-          "id": "ghat-room-brush-7",
-          "type": "brush",
-          "x": 280,
-          "y": 108
-        },
-        {
-          "id": "ghat-room-brush-8",
-          "type": "brush",
-          "x": 296,
-          "y": 108
-        },
-        {
-          "id": "ghat-room-brush-9",
-          "type": "brush",
-          "x": 344,
-          "y": 76
-        },
-        {
-          "id": "ghat-room-brush-10",
-          "type": "brush",
-          "x": 360,
-          "y": 76
-        },
-        {
-          "id": "ghat-room-brush-11",
-          "type": "brush",
-          "x": 376,
-          "y": 76
-        },
-        {
-          "id": "ghat-room-brush-12",
-          "type": "brush",
-          "x": 392,
-          "y": 76
-        },
-        {
-          "id": "ghat-room-brush-13",
-          "type": "brush",
-          "x": 440,
-          "y": 124
-        },
-        {
-          "id": "ghat-room-brush-14",
-          "type": "brush",
-          "x": 456,
-          "y": 124
-        },
-        {
-          "id": "ghat-room-brush-15",
-          "type": "brush",
-          "x": 472,
-          "y": 124
-        },
-        {
-          "id": "ghat-room-brush-16",
-          "type": "brush",
-          "x": 488,
-          "y": 124
-        },
-        {
-          "id": "onion-ghat",
-          "type": "onion",
-          "x": 360,
-          "y": 78
-        },
-        {
-          "id": "ghat-room-brush-17",
-          "type": "brush",
-          "x": 216,
-          "y": 172
-        },
-        {
-          "id": "ghat-room-brush-18",
-          "type": "brush",
-          "x": 232,
-          "y": 172
-        },
-        {
-          "id": "ghat-room-brush-19",
-          "type": "brush",
-          "x": 248,
-          "y": 172
-        },
-        {
-          "id": "ghat-room-brush-20",
-          "type": "brush",
-          "x": 264,
-          "y": 172
-        },
-        {
-          "id": "ghat-room-brush-21",
-          "type": "brush",
-          "x": 280,
-          "y": 172
-        },
-        {
-          "id": "ghat-room-brush-22",
-          "type": "brush",
-          "x": 296,
-          "y": 172
-        },
-        {
-          "id": "ghat-room-brush-23",
-          "type": "brush",
-          "x": 312,
-          "y": 172
-        },
-        {
-          "id": "ghat-room-brush-24",
-          "type": "brush",
-          "x": 328,
-          "y": 172
         },
         {
           "id": "ghat-room-decor-1",
           "type": "decor",
-          "x": 112,
-          "y": 176,
+          "x": 136,
+          "y": 208,
           "decorId": "diyas"
         },
         {
-          "id": "ghat-room-decor-2",
+          "id": "ghat-room-decor-4",
           "type": "decor",
-          "x": 512,
-          "y": 176,
-          "decorId": "diyas"
+          "x": 280,
+          "y": 208,
+          "decorId": "boat"
+        },
+        {
+          "id": "ghat-room-brush-25",
+          "type": "brush",
+          "x": 248,
+          "y": 202
+        },
+        {
+          "id": "ghat-room-brush-26",
+          "type": "brush",
+          "x": 264,
+          "y": 202
+        },
+        {
+          "id": "ghat-room-brush-27",
+          "type": "brush",
+          "x": 280,
+          "y": 202
+        },
+        {
+          "id": "ghat-room-brush-28",
+          "type": "brush",
+          "x": 296,
+          "y": 202
+        },
+        {
+          "id": "ghat-room-brush-29",
+          "type": "brush",
+          "x": 440,
+          "y": 154
+        },
+        {
+          "id": "ghat-room-brush-30",
+          "type": "brush",
+          "x": 456,
+          "y": 154
+        },
+        {
+          "id": "ghat-room-brush-31",
+          "type": "brush",
+          "x": 472,
+          "y": 154
+        },
+        {
+          "id": "ghat-room-brush-32",
+          "type": "brush",
+          "x": 504,
+          "y": 106
+        },
+        {
+          "id": "ghat-room-brush-33",
+          "type": "brush",
+          "x": 520,
+          "y": 106
+        },
+        {
+          "id": "ghat-room-brush-34",
+          "type": "brush",
+          "x": 536,
+          "y": 106
+        },
+        {
+          "id": "onion-ghat",
+          "type": "onion",
+          "x": 456,
+          "y": 62
+        },
+        {
+          "id": "ghat-room-decor-5",
+          "type": "decor",
+          "x": 424,
+          "y": 64,
+          "decorId": "pots"
+        },
+        {
+          "id": "ghat-room-decor-6",
+          "type": "decor",
+          "x": 648,
+          "y": 208,
+          "decorId": "boat"
+        },
+        {
+          "id": "ghat-room-decor-7",
+          "type": "decor",
+          "x": 744,
+          "y": 208,
+          "decorId": "boat"
+        },
+        {
+          "id": "ghat-room-brush-35",
+          "type": "brush",
+          "x": 680,
+          "y": 200
+        },
+        {
+          "id": "ghat-room-brush-36",
+          "type": "brush",
+          "x": 696,
+          "y": 200
+        },
+        {
+          "id": "ghat-room-brush-37",
+          "type": "brush",
+          "x": 776,
+          "y": 200
+        },
+        {
+          "id": "ghat-room-brush-38",
+          "type": "brush",
+          "x": 792,
+          "y": 200
+        },
+        {
+          "id": "ghat-room-brush-39",
+          "type": "brush",
+          "x": 616,
+          "y": 166
+        },
+        {
+          "id": "ghat-room-brush-40",
+          "type": "brush",
+          "x": 632,
+          "y": 166
+        },
+        {
+          "id": "ghat-room-brush-41",
+          "type": "brush",
+          "x": 648,
+          "y": 166
         },
         {
           "id": "ghat-room-decor-3",
           "type": "decor",
-          "x": 480,
-          "y": 176,
+          "x": 840,
+          "y": 208,
           "decorId": "marigolds"
         },
         {
           "id": "ghat-room-book-1",
           "type": "book",
-          "x": 536,
-          "y": 176,
+          "x": 904,
+          "y": 208,
           "bookId": "book-holi"
         },
         {
           "id": "ghat-room-bubble-1",
           "type": "bubble",
-          "x": 536,
-          "y": 176,
+          "x": 904,
+          "y": 208,
           "characterId": "lomdi",
           "lines": [
             "Kolejna książka. Ktoś bardzo chce, żebym czytała."
@@ -1623,14 +1606,169 @@
         {
           "id": "ghat-room-bubble-2",
           "type": "bubble",
-          "x": 536,
-          "y": 176,
+          "x": 904,
+          "y": 208,
           "characterId": "lomdi",
           "lines": [
             "Wampir jak dzban na cudze kolory. Czyli każdy, którego pokonam, coś komuś oddaje."
           ],
           "after": "book-holi"
+        },
+        {
+          "id": "ghat-room-decor-2",
+          "type": "decor",
+          "x": 936,
+          "y": 208,
+          "decorId": "diyas"
+        },
+        {
+          "id": "ghat-room-decor-8",
+          "type": "decor",
+          "x": 168,
+          "y": 112,
+          "decorId": "lantern"
+        },
+        {
+          "id": "ghat-room-decor-9",
+          "type": "decor",
+          "x": 360,
+          "y": 112,
+          "decorId": "lantern"
+        },
+        {
+          "id": "ghat-room-decor-10",
+          "type": "decor",
+          "x": 584,
+          "y": 112,
+          "decorId": "lantern"
+        },
+        {
+          "id": "ghat-room-decor-11",
+          "type": "decor",
+          "x": 872,
+          "y": 112,
+          "decorId": "lantern"
+        },
+        {
+          "id": "ghat-room-decor-12",
+          "type": "decor",
+          "x": 520,
+          "y": 208,
+          "decorId": "marigolds"
+        },
+        {
+          "id": "ghat-room-decor-13",
+          "type": "decor",
+          "x": 968,
+          "y": 208,
+          "decorId": "pots"
+        },
+        {
+          "id": "ghat-room-brush-42",
+          "type": "brush",
+          "x": 328,
+          "y": 200
+        },
+        {
+          "id": "ghat-room-brush-43",
+          "type": "brush",
+          "x": 344,
+          "y": 172
+        },
+        {
+          "id": "ghat-room-brush-44",
+          "type": "brush",
+          "x": 360,
+          "y": 172
+        },
+        {
+          "id": "ghat-room-brush-45",
+          "type": "brush",
+          "x": 376,
+          "y": 200
+        },
+        {
+          "id": "ghat-room-brush-46",
+          "type": "brush",
+          "x": 184,
+          "y": 200
+        },
+        {
+          "id": "ghat-room-brush-47",
+          "type": "brush",
+          "x": 200,
+          "y": 172
+        },
+        {
+          "id": "ghat-room-brush-48",
+          "type": "brush",
+          "x": 216,
+          "y": 172
+        },
+        {
+          "id": "ghat-room-brush-49",
+          "type": "brush",
+          "x": 232,
+          "y": 200
+        },
+        {
+          "id": "ghat-room-brush-50",
+          "type": "brush",
+          "x": 568,
+          "y": 200
+        },
+        {
+          "id": "ghat-room-brush-51",
+          "type": "brush",
+          "x": 584,
+          "y": 168
+        },
+        {
+          "id": "ghat-room-brush-52",
+          "type": "brush",
+          "x": 600,
+          "y": 200
         }
+      ],
+      "skin": [
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "cc............................................................cc",
+        "cc............................................................cc",
+        "cc........................aaaa................................cc",
+        "cc............................................................cc",
+        "cc............................................................cc",
+        "cc.............................aaa............................cc",
+        "cc............................................................cc",
+        "cc............................................................cc",
+        "cc.........................aaa................................cc",
+        "cc............................................................cc",
+        "cc............................................................cc",
+        "ccccccccccc....bbbb.....ccccccccccc...bbbb..bbbb..cccccccccccccc",
+        "ccccccccccc.............ccccccccccc...............cccccccccccccc",
+        "ccccccccccc.............ccccccccccc...............cccccccccccccc",
+        "cccccccccccbbbbbbbbbbbbbcccccccccccbbbbbbbbbbbbbbbcccccccccccccc",
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      ],
+      "backdrop": [
+        "................................................................",
+        "................................................................",
+        "..kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk..",
+        "..cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc..",
+        "..cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc..",
+        "..cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc..",
+        "..cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc..",
+        "..cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc..",
+        "..ccdddcccccdddcccccdddcccccdddcacccdddcccccdddcccccdddccccccc..",
+        "..ccdddcccccdddcccccdddcccccdddcacccdddcccccdddcccccdddccccccc..",
+        "..ccdddcccccdddcccccdddcccccdddcacccdddcccccdddcccccdddccccccc..",
+        "..ccdddcccccdddcccccdddcccccaddcacccdddcccccdddcccccdddccccccc..",
+        "..ccdddcccccdddcccccdddcccccaddcacccdddcccccdddcccccdddccccccc..",
+        "...........bbbbbbbbbbbbb...........bbbbbbbbbbbbbbb..............",
+        "...........bbbbbbbbbbbbb...........bbbbbbbbbbbbbbb..............",
+        "...........bbbbbbbbbbbbb...........bbbbbbbbbbbbbbb..............",
+        "................................................................",
+        "................................................................"
       ]
     }
   ]
