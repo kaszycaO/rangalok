@@ -12,6 +12,7 @@ import { Chronicle } from './core/chronicle';
 import { InputState } from './core/input';
 import { SaveStore } from './core/save';
 import { parseSettings, type Settings } from './core/settings';
+import { fetchBuild, UpdateWatch } from './core/updates';
 import { computeViewport } from './core/viewport';
 import { RoomStore } from './room/store';
 import { RoomView } from './room/view';
@@ -32,6 +33,8 @@ import { Screens } from './ui/screens';
 import { createTouchControls } from './ui/touchControls';
 
 const element = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
+
+console.info(`Rangalok ${__BUILD__}`);
 
 // Fetch the pixel font early, so the first screen that uses it does not flash another one.
 void document.fonts.load('16px "Jersey 10"', 'Koniec żyć').catch(() => undefined);
@@ -128,6 +131,7 @@ async function onAssetsReady(): Promise<void> {
   const room = new RoomStore(gameStorage);
   roomView.show(room.room);
   const store = new SaveStore(gameStorage);
+  const watch = new UpdateWatch(__BUILD__, () => fetchBuild(), () => app.onUpdate());
   const app = new App({
     game,
     scene: gameScene,
@@ -155,6 +159,15 @@ async function onAssetsReady(): Promise<void> {
       isOutdated: () => cloud.outdated,
       show: (back) => showAccount({ screens, send, profile, flush: () => cloud.flush() }, back),
     },
+    update: {
+      ready: () => watch.ready,
+      install: async () => {
+        // Unsent changes stay unsent while offline: the old version keeps running until the next chance.
+        if (!(await cloud.flush())) return false;
+        location.reload();
+        return true;
+      },
+    },
     pauseButton: element('pause'),
     menuOnly: element('menu-only'),
   });
@@ -175,6 +188,8 @@ async function onAssetsReady(): Promise<void> {
     touch.reset();
     input.clear();
   });
+  // Pages from the dev server are kept fresh by Vite; a test opened by the editor must not reload.
+  if (!import.meta.env.DEV && testLevelId === null) watch.start();
   void app.start(testLevelId);
 }
 

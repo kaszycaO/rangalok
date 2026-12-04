@@ -21,6 +21,7 @@ import type { Hud } from './ui/hud';
 import { create } from './ui/dom';
 import type { ScreenButton, Screens } from './ui/screens';
 import { createSettingsForm } from './ui/settingsForm';
+import { describeBuild } from './core/updates';
 import { ARTIST_GREETINGS, ARTIST_NAME, buyPainting, paintingOf, prepareOffer } from './room/artist';
 import { QUALITIES, type Painting } from './room/paintings';
 import type { RoomStore } from './room/store';
@@ -51,6 +52,12 @@ export interface AppParts {
     isOutdated: () => boolean;
     show: (back: () => void) => void;
   };
+  update: {
+    /** A newer version of the game has been published. */
+    ready: () => boolean;
+    /** Sends what is not saved yet and loads the newer version; false when it cannot now. */
+    install: () => Promise<boolean>;
+  };
   playSound: (key: SoundKey) => void;
   playMusic: (theme?: string) => void;
   setHeroineColor: (step: number) => void;
@@ -65,6 +72,27 @@ const MODES: { mode: Mode; label: string; hint: string }[] = [
 ];
 
 const AWARDS_ON_PAGE = 6;
+/** Survives the reload into a newer version, which starts the level the player chose. */
+const RESUME_KEY = 'garlic-girl:resume';
+
+function takeResume(): { fromWhite: boolean } | null {
+  try {
+    const text = sessionStorage.getItem(RESUME_KEY);
+    sessionStorage.removeItem(RESUME_KEY);
+    return text === null ? null : { fromWhite: text === 'white' };
+  } catch {
+    return null;
+  }
+}
+
+function keepResume(fromWhite: boolean | null): void {
+  try {
+    if (fromWhite === null) sessionStorage.removeItem(RESUME_KEY);
+    else sessionStorage.setItem(RESUME_KEY, fromWhite ? 'white' : 'menu');
+  } catch {
+    // The player starts the level again from the menu.
+  }
+}
 const countOf = (ids: readonly string[], has: (id: string) => boolean): string => `${ids.filter(has).length} z ${ids.length}`;
 
 /** Buttons turning pages. */
@@ -105,8 +133,16 @@ export class App {
         return;
       }
       this.chapters = await loadChapters();
-      this.showMenu();
+      const resume = takeResume();
+      const save = resume && this.loadSave();
+      if (resume && save) await this.play(save, resume.fromWhite);
+      else this.showMenu();
     });
+  }
+
+  /** A newer version is out: the menu loads it at once, play waits for the next menu or level. */
+  onUpdate(): void {
+    if (this.parts.screens.current === 'menu') void this.installUpdate(null);
   }
 
   /** Stops play and offers the pause menu; does nothing while other screens are open. */
@@ -453,6 +489,7 @@ export class App {
     menuOnly.hidden = false;
     this.earn();
     const save = this.loadSave();
+    void this.installUpdate(null);
     screens.show({
       id: 'menu',
       title: 'Rangalok',
@@ -764,7 +801,7 @@ export class App {
     screens.show({
       id: 'settings',
       title: 'Ustawienia',
-      body: createSettingsForm(settings, onSettingsChange),
+      body: create('div', {}, createSettingsForm(settings, onSettingsChange), create('span', { className: 'build' }, `Wersja ${describeBuild(__BUILD__)}`)),
       backdrop: this.backdrop,
       onBack: back,
       buttons: [{ label: 'Wróć', onSelect: back }],
@@ -797,8 +834,24 @@ export class App {
 
   // ---- Play ----
 
+  /** `data` is saved already, so after a reload into a newer version the level starts from the save. */
   private playSafely(data: SaveData, fromWhite = false): void {
-    void this.guard(() => this.play(data, fromWhite));
+    void this.guard(async () => {
+      if (this.parts.update.ready() && !this.testing) {
+        this.parts.screens.show({ id: 'loading', title: fromWhite ? '' : 'Wczytywanie', buttons: [], backdrop: fromWhite ? 'white' : 'menu' });
+        if (await this.installUpdate(fromWhite)) return;
+      }
+      await this.play(data, fromWhite);
+    });
+  }
+
+  /** Only between levels: nothing since the last save is lost. `resume` starts the level after the reload. */
+  private async installUpdate(resume: boolean | null): Promise<boolean> {
+    if (this.testing || !this.parts.update.ready()) return false;
+    keepResume(resume);
+    if (await this.parts.update.install()) return true;
+    keepResume(null);
+    return false;
   }
 
   private async play(data: SaveData, fromWhite = false): Promise<void> {

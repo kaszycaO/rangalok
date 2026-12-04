@@ -88,6 +88,11 @@ html, body {
 #screen small { display: block; font-size: 18px; }
 #screen[data-screen='settings'] .panel { grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: center; }
 #screen[data-screen='settings'] h1 { font-size: 40px; }
+/* Tells whether this page runs the latest version; left of the corner buttons. */
+#screen .build {
+  position: fixed; top: calc(max(10px, env(safe-area-inset-top)) + 14px); right: calc(max(10px, env(safe-area-inset-right)) + 116px);
+  font-size: 18px; color: #fff1d6; opacity: 0.8; pointer-events: none;
+}
 .settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
 @media (max-height: 420px) {
   #screen[data-screen='menu'] .intro { align-self: start; }

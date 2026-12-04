@@ -27,6 +27,15 @@ Panel admina: `/garlic/admin/` (konta, zaproszenia, scenariusze testowe). Pierws
 
 Lokalnie: `npm run api`, w drugim terminalu `npm run dev`, kod z `npm run invite -- --admin`.
 
+Konto testowe z pełnym postępem gry (wszystkie Poziomy ukończone, wszystkie sceny obejrzane, pełna Kronika, Osiągnięcia i Pokój): `tools/full-progress.ts` składa stan z `public/levels` i fabuły, a `server/tester.ts` zakłada konto albo przywraca mu ten stan. Hasło dostajesz przy zakładaniu konta albo z `--password`. Uruchom to ponownie po zmianach w Poziomach lub fabule.
+
+- lokalnie: `npm run tester -- [nick] [--password]`
+- na serwerze: `node tools/full-progress.ts | docker compose exec -T api node server/tester.ts tester`
+
+## Nowe wersje
+
+Build zapisuje swój identyfikator (commit, `+` przy niezacommitowanych zmianach, i czas) w `dist/version.json` i w kodzie gry; widać go w konsoli przeglądarki i w prawym górnym rogu Ustawień. Otwarta gra sprawdza ten plik co minutę i po powrocie do karty. Gdy pojawi się nowa wersja, przeładowuje się dopiero w bezpiecznym momencie, czyli w menu albo przy starcie Poziomu (wtedy po przeładowaniu ten Poziom rusza sam). W trakcie gry nic się nie dzieje. Przed przeładowaniem zapis trafia na serwer; bez połączenia gra zostaje przy starej wersji. Działa tylko na buildzie, nie w `npm run dev`.
+
 ## Podmiana grafik
 
 Podmień plik PNG w `public/assets/sprites/`. Jeśli zmienia się rozmiar lub liczba klatek, popraw wpis w `public/assets/manifest.json`. Postacie mają klatki 32×32, Teren i drobne obiekty 16×16. Animacja o nazwie `loop` ożywia dowolny obiekt.
