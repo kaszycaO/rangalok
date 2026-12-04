@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { HEROINE, TILE, VAMPLING } from '../config/gameplay';
+import { BREATH, HEROINE, TILE, VAMPLING } from '../config/gameplay';
 import type { Box } from '../core/box';
 import { between } from '../core/random';
 import { OBJECTS } from '../level/objects';
@@ -7,16 +7,19 @@ import { isSolid } from '../level/terrain';
 import type { Area } from '../level/types';
 import { Enemy, type EnemyContext, type EnemyPlace } from './Enemy';
 
-/** Wanders at random, turning at walls and edges. */
+/** Wanders at random, turning at walls and edges, and runs from the breath unless it is fearless. */
 export class Vampling extends Enemy {
   declare body: Phaser.Physics.Arcade.Body;
   private readonly area: Area;
+  private readonly fearless: boolean;
   private direction: -1 | 1;
   private turnLeft: number;
+  private fleeLeft = 0;
 
-  constructor(scene: Phaser.Scene, place: EnemyPlace, x: number, y: number, levelId: string | null) {
+  constructor(scene: Phaser.Scene, place: EnemyPlace, x: number, y: number, levelId: string | null, fearless = false) {
     super(scene, place, 'vampling', x, y, levelId);
     this.area = place.area;
+    this.fearless = fearless;
     this.direction = Math.random() < 0.5 ? -1 : 1;
     this.turnLeft = between(Math.random, VAMPLING.turnEvery);
     scene.physics.add.existing(this);
@@ -35,7 +38,18 @@ export class Vampling extends Enemy {
     return { left, right, top, bottom };
   }
 
+  override scare(fromX: number): void {
+    if (this.fearless) return;
+    this.direction = this.x < fromX ? -1 : 1;
+    this.fleeLeft = BREATH.duration;
+  }
+
   step({ deltaMs }: EnemyContext): void {
+    if (this.fleeLeft > 0) {
+      this.fleeLeft -= deltaMs;
+      this.flee();
+      return;
+    }
     this.turnLeft -= deltaMs;
     if (this.turnLeft <= 0) {
       this.turnLeft = between(Math.random, VAMPLING.turnEvery);
@@ -46,6 +60,14 @@ export class Vampling extends Enemy {
     else if (this.body.blocked.down && this.atEdge()) this.direction = this.direction === 1 ? -1 : 1;
     this.setFlipX(this.direction < 0);
     this.body.setVelocityX(this.direction * VAMPLING.speed);
+  }
+
+  /** Runs straight away; at a wall or an edge it cowers instead of turning back. */
+  private flee(): void {
+    const cornered =
+      (this.direction < 0 ? this.body.blocked.left : this.body.blocked.right) || (this.body.blocked.down && this.atEdge());
+    this.setFlipX(this.direction < 0);
+    this.body.setVelocityX(cornered ? 0 : this.direction * VAMPLING.speed * VAMPLING.fleeFactor);
   }
 
   private atEdge(): boolean {

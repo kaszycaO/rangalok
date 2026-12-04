@@ -34,15 +34,24 @@ export class VampireBrain {
       this.phase = 'warning';
       this.left = VAMPIRE.warningTime;
     } else if (this.phase === 'warning') {
-      this.phase = 'flying';
-      this.onFlight();
-      this.left = VAMPIRE.flightTime;
-      const others = Array.from({ length: this.spotCount }, (_, index) => index).filter((index) => index !== this.spot);
-      this.target = others[Math.floor(this.random() * others.length)] ?? this.spot;
+      this.takeOff();
     } else {
       this.phase = 'standing';
       this.spot = this.target;
       this.left = between(this.random, VAMPIRE.standTime);
     }
+  }
+
+  /** Scared by the breath: a bat at once, without the warning. */
+  flee(): void {
+    if (this.phase !== 'flying') this.takeOff();
+  }
+
+  private takeOff(): void {
+    this.phase = 'flying';
+    this.onFlight();
+    this.left = VAMPIRE.flightTime;
+    const others = Array.from({ length: this.spotCount }, (_, index) => index).filter((index) => index !== this.spot);
+    this.target = others[Math.floor(this.random() * others.length)] ?? this.spot;
   }
 }

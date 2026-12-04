@@ -175,8 +175,9 @@ export class AreaWorld {
     this.removeEnemy(enemy);
   }
 
+  /** A boss's helper: it does not run from the breath. */
   spawnVampling(x: number, y: number): Vampling {
-    const vampling = new Vampling(this.scene, this.place, x, y, null);
+    const vampling = new Vampling(this.scene, this.place, x, y, null, true);
     this.addEnemy(vampling);
     return vampling;
   }

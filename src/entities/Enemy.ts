@@ -47,6 +47,9 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
     return true;
   }
 
+  /** Sees the breath begin at this x. Most vampires do not care. */
+  scare(_fromX: number): void {}
+
   protected animate(name: string): void {
     this.play(animationKey(this.texture.key, name), true);
   }

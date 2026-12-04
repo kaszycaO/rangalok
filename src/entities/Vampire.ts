@@ -43,6 +43,10 @@ export class Vampire extends Enemy {
     return !this.isBat;
   }
 
+  override scare(): void {
+    this.brain.flee();
+  }
+
   step({ deltaMs, heroineX, view }: EnemyContext): void {
     this.brain.update(deltaMs, overlaps(this.hitbox, view));
     const { phase, spot, target, flightProgress } = this.brain;

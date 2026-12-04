@@ -5,6 +5,7 @@ import { BreathController } from '../src/core/breath';
 import { newGame } from '../src/core/save';
 import { Session } from '../src/core/session';
 import { Spawner } from '../src/core/spawner';
+import { seesBreath } from '../src/core/scare';
 import { VampireBrain } from '../src/core/vampireBrain';
 
 describe('Session', () => {
@@ -51,7 +52,8 @@ describe('BreathController', () => {
     expect(new BreathController().start(false)).toBe(false);
   });
 
-  it('lasts 2 s and then cools down for 3 s', () => {
+  it('lasts 1 s and then cools down for 3 s', () => {
+    expect([BREATH.duration, BREATH.cooldown]).toEqual([1000, 3000]);
     const breath = new BreathController();
     expect(breath.start(true)).toBe(true);
     breath.update(BREATH.duration - 1, true);
@@ -93,6 +95,23 @@ describe('VampireBrain', () => {
     expect([brain.phase, brain.spot]).toEqual(['standing', 1]);
   });
 
+  it('flees from the breath as a bat at once, also while warning', () => {
+    for (const before of [0, VAMPIRE.standTime[0]]) {
+      const brain = new VampireBrain(2, () => 0);
+      run(brain, before);
+      brain.flee();
+      expect([brain.phase, brain.target]).toEqual(['flying', 1]);
+    }
+  });
+
+  it('keeps its flight when scared in the air', () => {
+    const brain = new VampireBrain(3, () => 0);
+    brain.flee();
+    run(brain, VAMPIRE.flightTime / 2);
+    brain.flee();
+    expect(brain.flightProgress).toBeCloseTo(0.5);
+  });
+
   it('never chooses the spot it stands on', () => {
     for (const value of [0, 0.5, 0.999]) {
       const brain = new VampireBrain(3, () => value);
@@ -112,6 +131,27 @@ describe('Spawner', () => {
     expect(spawner.update(wait - 1, true, 0)).toBe(false);
     expect(spawner.update(1, true, 0)).toBe(true);
     expect(spawner.update(1, true, 1)).toBe(false);
+  });
+});
+
+describe('Spawner rhythm', () => {
+  it('a mother brings a vampling every 1–3 s, up to four', () => {
+    expect(VAMPIRE_MOTHER.spawnEvery).toEqual([1000, 3000]);
+    expect(VAMPIRE_MOTHER.maxVamplings).toBe(4);
+  });
+});
+
+describe('seesBreath', () => {
+  const mouth = { x: 100, y: 80 };
+  const at = (x: number, y = 100) => boxAt(x, y, 14, 20);
+  it('sees a breath begin in front of her mouth, near enough', () => {
+    expect(seesBreath(mouth, 1, at(150))).toBe(true);
+    expect(seesBreath(mouth, -1, at(30))).toBe(true);
+  });
+  it('misses it behind her, too far, or far above', () => {
+    expect(seesBreath(mouth, 1, at(60))).toBe(false);
+    expect(seesBreath(mouth, 1, at(100 + BREATH.scare.x + 10))).toBe(false);
+    expect(seesBreath(mouth, 1, at(150, 100 - BREATH.scare.y - 20))).toBe(false);
   });
 });
 

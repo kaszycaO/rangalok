@@ -26,6 +26,14 @@ _Avoid_: Przepaść, pit
 Magiczne przejście między Poziomem a Ukrytym pomieszczeniem, używane tylko przez świadomą Interakcję.
 _Avoid_: Rura, teleport
 
+**Wspinaczka**:
+Opcjonalny ciąg trudniejszych skoków prowadzący do Portalu; upadek z niej sprowadza z powrotem na zwykłą drogę, bez utraty życia.
+_Avoid_: Parkour, sekretna ścieżka
+
+**Zasadzka**:
+Wyznaczone przez projektanta miejsce Poziomu z trudniejszą walką: kilka wampirów naraz, trudny Teren albo brak Czosnku przed nią.
+_Avoid_: Arena, fala
+
 **Ukryte pomieszczenie**:
 Osobna bonusowa przestrzeń należąca do Poziomu, dostępna tylko przez Portal.
 _Avoid_: Podmapa, sekret
@@ -74,11 +82,11 @@ _Avoid_: 1-up, serce
 ### Potwory
 
 **Wampirek**:
-Mały wampir bez specjalnych umiejętności, chodzący losowo.
+Mały wampir bez specjalnych umiejętności, chodzący losowo; ucieka biegiem przed Czosnkowym oddechem.
 _Avoid_: Mały wampir, dziecko
 
 **Wampir**:
-Dorosły wampir, który potrafi przenieść się w inne miejsce jako Nietoperz.
+Dorosły wampir, który potrafi przenieść się w inne miejsce jako Nietoperz; przed Czosnkowym oddechem robi to od razu.
 _Avoid_: Duży wampir
 
 **Nietoperz**:
@@ -88,7 +96,7 @@ Postać Wampira w locie do Punktu lądowania; nie zadaje obrażeń, ale może zo
 Wyznaczone przez projektanta miejsce, do którego Wampir może przenieść się jako Nietoperz.
 
 **Wampirza Mama**:
-Statyczny wampir, który co 2–5 sekund tworzy Wampirka, dopóki nie ma trzech żywych.
+Statyczny wampir, który co 1–3 sekundy tworzy Wampirka, dopóki nie ma czterech żywych.
 _Avoid_: Spawner
 
 **Pigment**:
@@ -211,7 +219,7 @@ _Avoid_: Kleks
 ### Postęp
 
 **Checkpoint**:
-Lampka diya, czyli ręcznie wyznaczone przez projektanta miejsce wznowienia Poziomu, zwykle co około 30% jego długości; dotarcie do niego automatycznie tworzy Zapis.
+Lampka diya, czyli ręcznie wyznaczone przez projektanta miejsce wznowienia Poziomu, zwykle co około 120–150 kolumn głównej drogi licząc od startu; dotarcie do niego automatycznie tworzy Zapis.
 _Avoid_: Save point
 
 **Zapis**:

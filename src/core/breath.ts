@@ -1,6 +1,6 @@
 import { BREATH } from '../config/gameplay';
 
-/** Timing of the garlic breath: two seconds of breathing, then a cooldown. */
+/** Timing of the garlic breath: a second of breathing, then a cooldown. */
 export class BreathController {
   private activeLeft = 0;
   private cooldownLeft = 0;

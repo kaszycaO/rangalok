@@ -204,18 +204,37 @@ test('a vampire becomes a harmless bat that can be killed', async ({ page }) => 
   expect(kill).toBe(0);
 });
 
-test('a mother keeps at most three vamplings, which stay on their floor', async ({ page }) => {
+test('a mother keeps at most four vamplings, which stay on their floor', async ({ page }) => {
   test.setTimeout(60_000);
   await play(page, [{ id: 'm', type: 'vampireMother', x: 260, y: FLOOR }]);
   await place(page, 40);
   // Leave her alone: the heroine cannot be hurt while watching.
   await page.evaluate(() => void ((window as any).garlicGirl.gameScene.session.invulnerableLeft = 1e9));
   const vamplings = async () => (await state(page)).enemies.filter((enemy: any) => enemy.type === 'vampling');
-  await expect.poll(async () => (await vamplings()).length, { timeout: 25_000 }).toBe(3);
+  await expect.poll(async () => (await vamplings()).length, { timeout: 25_000 }).toBe(4);
   await page.waitForTimeout(6000);
   const list = await vamplings();
-  expect(list).toHaveLength(3);
+  expect(list).toHaveLength(4);
   for (const { y } of list) expect(y).toBeCloseTo(FLOOR, 0);
+});
+
+test('a vampling that sees the breath begin runs away from it', async ({ page }) => {
+  await play(page, [{ id: 'k', type: 'vampling', x: 400, y: FLOOR }]);
+  await give(page);
+  await page.evaluate(() => void ((window as any).garlicGirl.gameScene.session.invulnerableLeft = 1e9));
+  // Out of the cloud's reach, but in sight, with her facing it.
+  const before: number = await page.evaluate((y) => {
+    const { gameScene } = (window as any).garlicGirl;
+    const vampling = gameScene.world.enemies[0];
+    gameScene.heroine.respawn(vampling.x - 70, y);
+    gameScene.heroine.setFlipX(false);
+    return vampling.x;
+  }, FLOOR);
+  await page.locator('[data-action="breath"]').tap({ force: true });
+  await eventually(page, 'breathing').toBe(false);
+  const after = (await state(page)).enemies[0];
+  expect(after.type).toBe('vampling');
+  expect(after.x).toBeGreaterThan(before + 30);
 });
 
 test('a deadly touch shows the bite before the heroine returns', async ({ page }) => {

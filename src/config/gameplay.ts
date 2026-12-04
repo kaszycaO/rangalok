@@ -52,13 +52,15 @@ export const BITE = {
 } as const;
 
 export const BREATH = {
-  duration: 2000,
+  duration: 1000,
   /** Counted from the end of the breath. */
   cooldown: 3000,
   reach: 44,
   height: 28,
   /** Height of the mouth above the feet. */
   mouth: 20,
+  /** How far in front of her a vampire sees the breath begin and runs away. */
+  scare: { x: 88, y: 64 },
 } as const;
 
 export const STOMP = {
@@ -69,7 +71,12 @@ export const STOMP = {
   stakesRange: 40,
 } as const;
 
-export const VAMPLING = { speed: 28, turnEvery: [1000, 3000] } as const;
+export const VAMPLING = {
+  speed: 28,
+  turnEvery: [1000, 3000],
+  /** Running away from the breath, as many times faster. */
+  fleeFactor: 2,
+} as const;
 
 export const VAMPIRE = {
   walk: { speed: 22, range: 40, turnEvery: [1500, 3500] },
@@ -120,8 +127,8 @@ export const BOSS = {
 } as const;
 
 export const VAMPIRE_MOTHER = {
-  spawnEvery: [2000, 5000],
-  maxVamplings: 3,
+  spawnEvery: [1000, 3000],
+  maxVamplings: 4,
   /** Distance outside the view at which she still works. */
   activeMargin: 64,
 } as const;

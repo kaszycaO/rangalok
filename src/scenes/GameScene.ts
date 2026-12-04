@@ -4,6 +4,7 @@ import type { SoundKey } from '../config/sounds';
 import { animationKey, backgroundKey, type AssetManifest } from '../core/assets';
 import { isStomp, overlaps, type Box } from '../core/box';
 import { BreathController } from '../core/breath';
+import { seesBreath } from '../core/scare';
 import { FollowAxis } from '../core/follow';
 import { InputState } from '../core/input';
 import type { Session, DeathResult } from '../core/session';
@@ -703,8 +704,17 @@ export class GameScene extends Phaser.Scene {
     if (this.controls.consume('breath') && this.breath.start(this.session.hasGarlic)) {
       this.blownNow = 0;
       this.playSound('breath');
+      this.scareEnemies();
     }
     this.cloud.setVisible(this.breath.active);
+  }
+
+  /** Vampires in front of her see the cloud begin and run. */
+  private scareEnemies(): void {
+    const { x, y } = this.heroine.feet;
+    const { facing } = this.heroine;
+    const mouth = { x: x + facing * 6, y: y - BREATH.mouth };
+    for (const enemy of this.world.enemies.filter(({ hitbox }) => seesBreath(mouth, facing, hitbox))) enemy.scare(x);
   }
 
   private breatheOnEnemies(): void {
