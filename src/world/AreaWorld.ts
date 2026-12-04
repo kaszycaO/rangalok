@@ -11,12 +11,16 @@ import { Boss } from '../entities/Boss';
 import { Npc, type Actor } from '../entities/Npc';
 import { VampireMother } from '../entities/VampireMother';
 import { Vampling } from '../entities/Vampling';
+import { Gallerist } from '../entities/Gallerist';
+import { drawingForEasel, EASEL_CANVAS, type Drawing } from '../paint/drawing';
+import { hasCommission } from '../paint/gallerist';
 import { decorSprite, OBJECTS, RANGOLI } from '../level/objects';
 import { areaSize, isSolid, TERRAIN_FRAMES, terrainFrame } from '../level/terrain';
 import type { Area, BookObject, BubbleObject, DecorObject, LevelObject, NpcObject, ObjectType, PortalObject, SimpleObject, TriggerObject } from '../level/types';
 import { backdropFrame, textureAt } from '../level/textures';
 import type { Cameras } from './cameras';
 import { emitSound, pigmentBurst, PIGMENTS } from './effects';
+import { drawingTexture } from './easels';
 
 const PORTAL_RANGE = TILE;
 const BOOK_MARK_HEIGHT = 18;
@@ -29,6 +33,9 @@ export interface AreaLook {
   specs: Record<string, TextureSpec>;
   /** Characters who have regained colours. */
   colored: ReadonlySet<string>;
+  levelId: string;
+  /** Lomdi's paintings, shown on the easels. */
+  drawings: readonly Drawing[];
 }
 
 interface Item {
@@ -71,6 +78,10 @@ export class AreaWorld {
   private finish: Box | null = null;
   private items: Item[] = [];
   boss: Boss | null = null;
+  /** Safed, while she waits for a painting here. */
+  gallerist: Gallerist | null = null;
+  private readonly levelId: string;
+  private readonly drawings: readonly Drawing[];
   /** Garlic of the arena on its way back. */
   private returning: { object: SimpleObject; left: number }[] = [];
 
@@ -81,6 +92,8 @@ export class AreaWorld {
     this.cameras = cameras;
     this.theme = look.theme;
     this.colored = look.colored;
+    this.levelId = look.levelId;
+    this.drawings = look.drawings;
     this.place = { area, costume: (type) => this.themed(OBJECTS[type].sprite!) };
 
     const { width, height } = areaSize(area);
@@ -106,6 +119,7 @@ export class AreaWorld {
     // Mothers append to the list while it is walked; newcomers start moving next frame.
     for (const enemy of [...this.enemies]) enemy.step(context);
     this.updateStory(context.heroineX);
+    this.gallerist?.step(context.deltaMs, context.heroineX);
     this.returnGarlic(context.deltaMs);
   }
 
@@ -238,6 +252,17 @@ export class AreaWorld {
     return this.vendors.map(({ object }) => object).find((artist) => Math.abs(artist.x - x) < STORY.tauntRange && Math.abs(artist.y - y) < STORY.sightY);
   }
 
+  galleristAt(x: number, y: number): Gallerist | undefined {
+    const { gallerist } = this;
+    return gallerist?.present && Math.abs(gallerist.x - x) < STORY.talkRange && Math.abs(gallerist.y - y) < TILE ? gallerist : undefined;
+  }
+
+  /** Safed, near enough to call out to the heroine. */
+  galleristNear(x: number, y: number): Gallerist | undefined {
+    const { gallerist } = this;
+    return gallerist?.present && Math.abs(gallerist.x - x) < STORY.tauntRange && Math.abs(gallerist.y - y) < STORY.sightY ? gallerist : undefined;
+  }
+
   npcAt(x: number, y: number): NpcObject | undefined {
     return this.npcs
       .filter(({ sprite }) => sprite.visible)
@@ -298,6 +323,7 @@ export class AreaWorld {
 
   destroy(): void {
     for (const npc of this.npcs) npc.destroy();
+    this.gallerist?.destroy();
     for (const collider of this.colliders) collider.destroy();
     for (const enemy of this.enemies) enemy.destroy();
     for (const sprite of this.sprites) sprite.destroy();
@@ -376,6 +402,11 @@ export class AreaWorld {
       return;
     }
     if (key === null || type === 'npc' || this.session.isDefeated(id) || this.session.isCollected(id)) return;
+    if (object.type === 'gallerist') {
+      // One per level; she does not come back once she has her painting.
+      if (!this.gallerist && hasCommission(this.session.data, this.levelId)) this.gallerist = new Gallerist(this.scene, this.area, object);
+      return;
+    }
 
     if (object.type === 'boss') {
       this.boss = new Boss(this.scene, this.place, object, areaSize(this.area).width);
@@ -408,6 +439,19 @@ export class AreaWorld {
     else if (type === 'portal') this.portals.push(object);
     else if (type === 'checkpoint') this.checkpoints.push({ object, box, sprite });
     else if (type === 'finish') this.finish = box;
-    else if (type === 'easel') this.obstacles.add(sprite);
+    else if (type === 'easel') {
+      this.obstacles.add(sprite);
+      this.paintEasel(object, sprite);
+    }
+  }
+
+  /** One of Lomdi's paintings on the canvas of the easel. */
+  private paintEasel({ id }: LevelObject, easel: Phaser.GameObjects.Sprite): void {
+    const index = drawingForEasel(this.drawings.length, this.levelId, `${this.area.id}/${id}`);
+    if (index === null) return;
+    const key = drawingTexture(this.scene.textures, this.drawings[index]!);
+    const left = easel.x - easel.width / 2 + EASEL_CANVAS.x;
+    const top = easel.y - easel.height + EASEL_CANVAS.y;
+    this.sprites.push(this.scene.add.sprite(left, top, key).setOrigin(0, 0).setDepth(easel.depth));
   }
 }

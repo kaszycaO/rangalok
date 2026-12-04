@@ -64,6 +64,12 @@ Wystrój jest w `src/room/catalog.ts` (nie zmieniaj id: pamięta je konto), a je
 
 Obrazy sprzedaje tylko Uliczny artysta (obiekt „Uliczny artysta” w edytorze, `artist` w planszy). Lista, jakości, szanse i ceny: `src/room/paintings.ts`, grafiki w `public/assets/room/paintings/` (z ramą). Artysta pokazuje 3 wylosowane obrazy; trójka jest w Zapisie (`offers`, osobno dla Poziomu) i losuje się od nowa dopiero po zakupie. Kupione wypadają z losowania, a szansa jakości bez obrazów przechodzi na pozostałe. Jego zaczepki i powitania: `src/room/artist.ts`, co ile woła: `STORY.callEvery`. W teście z edytora można oglądać, ale nie kupować.
 
+## Malunki dla Safed
+
+Safed, wędrowna galerzystka (obiekt „Safed” w edytorze, `gallerist` w planszy), spaceruje wokół swojego miejsca i prosi Lomdi o obraz na losowy temat. Płótno ma 28×32 pola, jest 8 kolorów, 4 grubości pędzla, a „Mieszaj” dolewa kolejny kolor do bieżącego tak jak farbę (żółty z niebieskim daje zieleń). Mieszanki zostają pod ręką, po 8 ostatnich. Nagroda to 5 Pędzli za obraz, do +10 za pokrycie płótna (całe przy 90%) i +1 za każdy kolor po pierwszym (do +5). Kolor liczy się od 6 pól, a poniżej 5% pokrycia Safed obrazu nie przyjmie. W jednej grze w każdym Poziomie jest jedno zlecenie: po nim Safed odchodzi, a Poziom trafia do Zapisu (`commissions`). Niedokończony obraz czeka, aż Lomdi wróci do niej w tym samym Poziomie. Teksty i tematy: `src/paint/gallerist.ts`, płótno, mieszanie i nagroda: `src/paint/drawing.ts`, ekran: `src/ui/paintScreen.ts`.
+
+Malunki należą do konta (`garlic-girl:drawings`, ok. 1 KB każdy, zostaje 24 najnowszych) i po nowej grze nadal wiszą na Sztalugach: każda Sztaluga pokazuje jeden z nich zawsze ten sam, zmniejszony o połowę na jej płótno 14×16. W teście z edytora można malować, ale nic się nie zapisuje.
+
 ## Podmiana dźwięków
 
 Podmień plik w `public/assets/sounds/` albo wskaż inny w `sounds` i `music` w manifeście. Działają WAV, MP3 i M4A; muzyka w MP3 może mieć słyszalną przerwę w pętli. Lista dźwięków jest w `src/config/sounds.ts`.

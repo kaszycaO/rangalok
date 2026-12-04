@@ -26,6 +26,8 @@ import { Background } from '../world/Background';
 import { npcSprite } from '../level/objects';
 import { ARTIST_CALLS } from '../room/artist';
 import { COOK_CALLS } from '../story/cook';
+import { GALLERIST_CALLS } from '../paint/gallerist';
+import type { Drawing } from '../paint/drawing';
 import { crumbs, pigmentBurst, redRain, SOUND_EVENT, snapFangs } from '../world/effects';
 
 const FADE_TIME = 250;
@@ -67,6 +69,8 @@ export interface GameEvents {
   onArtist(): void;
   /** The heroine has come to Hulia. */
   onCook(): void;
+  /** The heroine has come to Safed, who wants a painting. */
+  onGallerist(): void;
   /** Two vampires in one jump or in one breath. */
   onFeat(feat: 'combo' | 'breath'): void;
   onHurt(deadly: boolean): void;
@@ -101,6 +105,7 @@ export class GameScene extends Phaser.Scene {
   private audio!: Sounds;
   private bubble!: SpeechBubble;
   private story!: Story;
+  private drawings!: { readonly all: readonly Drawing[] };
   /** Where the bubble points; null is the heroine. */
   private bubbleAt: Point | null = null;
   private taunter: Enemy | null = null;
@@ -139,7 +144,13 @@ export class GameScene extends Phaser.Scene {
     this.touch = touch;
   }
 
-  connect(hud: Hud, app: GameEvents, audio: Sounds, bubble: SpeechBubble, story: Story): void {
+  /** Safed has her painting and goes on. */
+  galleristLeaves(): void {
+    this.currentWorld?.gallerist?.leave();
+  }
+
+  connect(hud: Hud, app: GameEvents, audio: Sounds, bubble: SpeechBubble, story: Story, drawings: { readonly all: readonly Drawing[] }): void {
+    this.drawings = drawings;
     this.bubble = bubble;
     this.story = story;
     this.hud = hud;
@@ -301,6 +312,8 @@ export class GameScene extends Phaser.Scene {
       textures: this.level.textures ?? [],
       specs: this.manifest.textures,
       colored: coloredCharacters(this.story, (id) => this.session.hasSeen(id)),
+      levelId: this.session.data.levelId,
+      drawings: this.drawings.all,
     });
     const key = backgroundKey(this.manifest, this.level.theme, area !== this.level.main);
     this.background?.destroy();
@@ -980,14 +993,17 @@ export class GameScene extends Phaser.Scene {
     if (ids.length > 0) this.app.onScenes([...new Set(ids)] as string[]);
   }
 
-  /** The artist and Hulia let nobody pass in silence. */
+  /** The artist, Hulia and Safed let nobody pass in silence. */
   private hearVendor(x: number, y: number): boolean {
-    const vendor = this.callLeft === 0 ? this.world.vendorNear(x, y) : undefined;
-    if (!vendor) return false;
-    const calls = vendor.type === 'cook' ? COOK_CALLS : ARTIST_CALLS;
+    if (this.callLeft > 0) return false;
+    const vendor = this.world.vendorNear(x, y);
+    const gallerist = vendor ? undefined : this.world.galleristNear(x, y);
+    if (!vendor && !gallerist) return false;
+    const calls = gallerist ? GALLERIST_CALLS : vendor!.type === 'cook' ? COOK_CALLS : ARTIST_CALLS;
     this.callLeft = STORY.callEvery;
     this.taunter = null;
-    this.bubbleAt = { x: vendor.x, y: vendor.y };
+    // She walks, so the bubble follows her.
+    this.bubbleAt = gallerist ?? { x: vendor!.x, y: vendor!.y };
     this.bubble.say(calls[Math.floor(Math.random() * calls.length)]!);
     return true;
   }
@@ -1026,8 +1042,9 @@ export class GameScene extends Phaser.Scene {
     const npc = onGround ? this.world.npcAt(x, y) : undefined;
     const book = onGround ? this.world.bookAt(x, y) : undefined;
     const vendor = onGround ? this.world.vendorAt(x, y) : undefined;
+    const gallerist = onGround ? this.world.galleristAt(x, y) : undefined;
     const portal = onGround ? this.world.portalAt(x, y) : undefined;
-    this.touch.setInteractVisible(npc !== undefined || book !== undefined || vendor !== undefined || portal !== undefined);
+    this.touch.setInteractVisible(npc !== undefined || book !== undefined || vendor !== undefined || gallerist !== undefined || portal !== undefined);
     // A scene waiting right here goes first.
     if (!this.controls.consume('interact') || this.world.sceneWaitsAt(x)) return;
     if (npc) this.app.onScenes([npc.sceneId]);
@@ -1036,6 +1053,9 @@ export class GameScene extends Phaser.Scene {
       this.bubble.clear();
       if (vendor.type === 'cook') this.app.onCook();
       else this.app.onArtist();
+    } else if (gallerist) {
+      this.bubble.clear();
+      this.app.onGallerist();
     }
     else if (portal) this.usePortal(portal);
   }

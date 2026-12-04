@@ -34,7 +34,7 @@ _Avoid_: Podmapa, sekret
 Nieożywiony element Poziomu utrudniający przejście: Sztaluga albo Terpentyna.
 
 **Sztaluga**:
-Przeszkoda, która blokuje drogę i którą trzeba przeskoczyć.
+Przeszkoda, która blokuje drogę i którą trzeba przeskoczyć; na jej płótnie wisi jeden z Malunków, gdy jakieś są.
 
 **Terpentyna**:
 Rozlana Przeszkoda, która rani jak dotyk wampira.
@@ -158,6 +158,14 @@ _Avoid_: Sprzedawca, handlarz
 **Obraz**:
 Wystrój kupowany tylko u Ulicznego artysty: parodia znanego dzieła z wampirami i czosnkiem, o jednej z czterech jakości.
 _Avoid_: Plakat, karta
+
+**Safed**:
+Wędrowna galerzystka z Krakowa, która w Poziomach prosi Lomdi o Malunek i płaci za niego Pędzlami; w jednej grze odwiedza każdy Poziom raz.
+_Avoid_: Kolekcjonerka, zleceniodawczyni
+
+**Malunek**:
+Obraz namalowany przez gracza dla Safed; należy do konta i pojawia się na Sztalugach.
+_Avoid_: Rysunek, szkic, Obraz
 
 **Osiągnięcie**:
 Nagroda za wyczyn, która zostaje po nowej grze.

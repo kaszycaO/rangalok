@@ -26,6 +26,10 @@ import { ARTIST_GREETINGS, ARTIST_NAME, buyPainting, paintingOf, prepareOffer } 
 import { QUALITIES, type Painting } from './room/paintings';
 import type { RoomStore } from './room/store';
 import type { TouchControls } from './ui/touchControls';
+import { encode, rewardFor } from './paint/drawing';
+import { GALLERIST_ASK, GALLERIST_LINES, GALLERIST_NAME, hasCommission, SUBJECTS } from './paint/gallerist';
+import type { DrawingStore } from './paint/store';
+import { newPaintState, showPaint, type PaintState } from './ui/paintScreen';
 
 export interface AppParts {
   game: Phaser.Game;
@@ -45,6 +49,8 @@ export interface AppParts {
   showRoom: (back: () => void) => void;
   showShop: (save: SaveData, back: () => void) => void;
   room: RoomStore;
+  /** Lomdi's paintings for Safed, shown on the easels. */
+  drawings: DrawingStore;
   /** Something new is in the room. */
   onRoomChange: () => void;
   account: {
@@ -115,6 +121,8 @@ export class App {
   private testing = false;
   private fromEditor = false;
   private playing = false;
+  /** The painting for Safed, kept while Lomdi walks away from her within the level. */
+  private easel: { levelId: string; subject: string; state: PaintState } | null = null;
 
   constructor(parts: AppParts) {
     this.parts = parts;
@@ -359,6 +367,90 @@ export class App {
       backdrop: 'dim',
       onBack: leave,
       buttons: [...recipes.map((recipe): ScreenButton => ({ label: recipe.title, hint: 'Nowy Przepis', onSelect: () => this.showReading(recipePages(recipe), 'Wróć', again) })), { label: 'Dalej', onSelect: leave }],
+    });
+  }
+
+  onGallerist(): void {
+    const { levelId } = this.session!.data;
+    if (!hasCommission(this.session!.data, levelId)) return;
+    this.freeze();
+    if (this.easel?.levelId !== levelId) {
+      this.easel = { levelId, subject: SUBJECTS[Math.floor(Math.random() * SUBJECTS.length)]!, state: newPaintState() };
+    }
+    const { subject, state } = this.easel;
+    const leave = (): void => {
+      this.resume();
+      this.parts.scene.events.emit('playable');
+    };
+    const begun = state.cells.some((cell) => cell !== null);
+    this.parts.screens.show({
+      id: 'gallerist',
+      guarded: true,
+      title: GALLERIST_NAME,
+      text: begun ? ['No i jak tam, kochana? Obraz już prawie gotowy?', `Temat: ${subject}.`] : [`${GALLERIST_ASK}${subject}.`, 'Zapłacę od 5 do 20 Pędzli, zależnie od tego, ile w nim pracy.'],
+      body: create('img', { className: 'portrait', src: 'assets/portraits/safed.png', alt: '' }),
+      backdrop: 'dim',
+      onBack: leave,
+      buttons: [
+        { label: begun ? 'Maluję dalej' : 'Namaluję!', onSelect: () => this.paint(leave) },
+        { label: 'Nie teraz', onSelect: leave },
+      ],
+    });
+  }
+
+  private paint(leave: () => void): void {
+    const { subject, state } = this.easel!;
+    showPaint(this.parts.screens, state, {
+      title: GALLERIST_NAME,
+      subject,
+      onLeave: leave,
+      onDone: () => this.handOver(leave),
+    });
+  }
+
+  /** The drawing goes to the account, the brushes and her leaving to the save; together, or not at all. */
+  private handOver(leave: () => void): void {
+    const { drawings, hud, playSound, scene } = this.parts;
+    const { data } = this.session!;
+    const { subject, state } = this.easel!;
+    const back = (): void => this.paint(leave);
+    const reward = rewardFor(state.cells);
+    if (reward === 0) {
+      this.showGalleristMessage(GALLERIST_LINES.empty, back);
+      return;
+    }
+    if (!this.testing) {
+      data.brushes += reward;
+      data.commissions.push(data.levelId);
+      if (!this.save() || !drawings.add(encode(state.cells, subject))) {
+        data.brushes -= reward;
+        data.commissions.pop();
+        this.save();
+        this.showGalleristMessage(GALLERIST_LINES.failed, back);
+        return;
+      }
+    } else {
+      // A test keeps nothing; she leaves all the same.
+      data.brushes += reward;
+      data.commissions.push(data.levelId);
+    }
+    this.easel = null;
+    hud.update(this.session!);
+    playSound('page');
+    scene.galleristLeaves();
+    this.showGalleristMessage(`${GALLERIST_LINES.thanks} Masz ${reward} Pędzli.`, leave);
+  }
+
+  private showGalleristMessage(text: string, onClose: () => void): void {
+    this.parts.screens.show({
+      id: 'gallerist-message',
+      guarded: true,
+      title: GALLERIST_NAME,
+      text: [text],
+      body: create('img', { className: 'portrait', src: 'assets/portraits/safed.png', alt: '' }),
+      backdrop: 'dim',
+      onBack: onClose,
+      buttons: [{ label: 'Dalej', onSelect: onClose }],
     });
   }
 

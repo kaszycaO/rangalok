@@ -15,6 +15,7 @@ import { parseSettings, type Settings } from './core/settings';
 import { fetchBuild, UpdateWatch } from './core/updates';
 import { computeViewport } from './core/viewport';
 import { RoomStore } from './room/store';
+import { DrawingStore } from './paint/store';
 import { RoomView } from './room/view';
 import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
@@ -131,6 +132,7 @@ async function onAssetsReady(): Promise<void> {
   const room = new RoomStore(gameStorage);
   roomView.show(room.room);
   const store = new SaveStore(gameStorage);
+  const drawings = new DrawingStore(gameStorage);
   const watch = new UpdateWatch(__BUILD__, () => fetchBuild(), () => app.onUpdate());
   const app = new App({
     game,
@@ -154,6 +156,7 @@ async function onAssetsReady(): Promise<void> {
     showShop: (save, back) =>
       showShop({ screens, room, save, write: (data) => store.write(data), onBought: () => roomView.show(room.room) }, back),
     room,
+    drawings,
     onRoomChange: () => roomView.show(room.room),
     account: {
       isOutdated: () => cloud.outdated,
@@ -171,7 +174,7 @@ async function onAssetsReady(): Promise<void> {
     pauseButton: element('pause'),
     menuOnly: element('menu-only'),
   });
-  gameScene.connect(hud, app, audio, new SpeechBubble(element('bubble')), story);
+  gameScene.connect(hud, app, audio, new SpeechBubble(element('bubble')), story, drawings);
   element('screen').addEventListener('click', ({ target }) => {
     if (target instanceof Element && target.closest('button')) audio.play('button');
   });

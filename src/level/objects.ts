@@ -41,6 +41,8 @@ export const OBJECTS: Record<ObjectType, ObjectDefinition> = {
   artist: { ...grounded, sprite: 'npc-artist', width: 16, height: 30 },
   /** Hulia, who gives recipes for onions. */
   cook: { ...grounded, sprite: 'npc-hulia', width: 16, height: 30 },
+  /** Safed, who walks around and asks for a painting. */
+  gallerist: { ...grounded, sprite: 'npc-safed', width: 16, height: 30 },
 };
 
 /** Objects that may belong to the story only for a while. */

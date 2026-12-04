@@ -45,6 +45,8 @@ export function fullProgress(chapters: readonly Chapter[], story: Story): Record
     choices: Object.assign({}, ...Object.values(sceneChoices)) as Choices,
     flawless: true,
     offers: {},
+    // Safed waits in every level, for testing her.
+    commissions: [],
   };
   const room: RoomData = { owned: [...ROOM_ITEMS.keys()], placed: [], wallpaper: null, flooring: null };
   return {

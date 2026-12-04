@@ -493,6 +493,7 @@ const CHARACTERS = {
   'passerby-4': { figureOnly: true, skin: '#aca29f', dark: '#8c827f', hair: '#5a5457', top: '#4d4b52', hat: 'cap', eye: '#ff1a2e', brow: '#4a4648', hairStyle: 'short', moustache: '#4a4648', mouth: '#6b6567' },
   hulia: { skin: '#9c6238', dark: '#7a4a28', hair: '#2a1420', top: '#e2246f', trim: '#ffc233', eye: '#2a1420', brow: '#1d1216', hairStyle: 'bun', hat: 'toque', apron: true, earring: true, bindi: true, mouth: '#b8283f', ladle: true },
   artist: { skin: '#b07a4e', dark: '#8c5a36', hair: '#1d1216', top: '#efe2c8', trim: '#c9b48e', scarf: '#ff8a1a', eye: '#2a1420', brow: '#1d1216', hairStyle: 'short', moustache: '#1d1216', hat: 'beret', hatColor: '#c2173f', hatDark: '#8c1d3a', mouth: '#8a3030', splats: true, palette: true },
+  safed: { skin: '#c9926a', dark: '#a5734e', hair: '#e4e0e8', top: '#f4f1ea', trim: '#c9c2b8', scarf: '#d3122f', eye: '#2a1420', brow: '#9a94a0', hairStyle: 'bun', earring: true, glasses: true, mouth: '#c2173f' },
   vendor: { skin: '#b5aba8', dark: '#938986', hair: '#5a5453', top: '#8f8a8c', trim: '#c9c4c4', eye: '#b3122f', brow: '#5a5453', hairStyle: 'short', hat: 'cap', mouth: '#6b6567' },
 };
 

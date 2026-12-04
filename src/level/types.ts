@@ -22,7 +22,8 @@ export type SimpleObjectType =
   | 'vampling'
   | 'vampireMother'
   | 'artist'
-  | 'cook';
+  | 'cook'
+  | 'gallerist';
 
 /** When something belongs to the story only for a while. */
 export interface StoryConditions {

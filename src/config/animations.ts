@@ -6,6 +6,7 @@ export const REQUIRED_ANIMATIONS: Record<string, readonly string[]> = {
   vampire: ['idle', 'walk', 'warning', 'bat'],
   vampireMother: ['idle'],
   'npc-artist': ['idle'],
+  'npc-safed': ['idle'],
   'npc-hulia': ['idle'],
   'boss-izabela': ['idle', 'throw', 'summon', 'hurt'],
   'boss-vladimir': ['idle', 'run', 'crouch', 'camera', 'bat', 'hurt'],

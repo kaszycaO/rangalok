@@ -270,3 +270,43 @@ body:not(:has(#screen[data-backdrop='menu']:not([hidden]))) #room { display: non
 #screen .painting { display: block; height: min(40vh, 160px); margin: 0 auto; image-rendering: pixelated; }
 #screen[data-screen='shop'] .intro { justify-content: flex-start; }
 body:has(#screen[data-backdrop='menu']:not([hidden])) #controls { display: none; }
+
+/* Painting for Safed: the canvas on the left, the paints on the right. */
+#screen[data-screen='paint'] { overflow: hidden; }
+/* The corners are needed for the title and the subject. */
+body:has(#screen[data-screen='paint']) :is(#hud, #fullscreen) { visibility: hidden; }
+#screen[data-screen='paint'] .panel { height: 100%; min-height: 0; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: 6px; }
+#screen[data-screen='paint'] .intro { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 24px; }
+#screen[data-screen='paint'] h1 { font-size: 36px; }
+#screen[data-screen='paint'] .intro p { margin: 0; font-size: 22px; }
+#screen[data-screen='paint'] .actions { display: block; height: 100%; min-height: 0; padding: 4px; }
+#screen[data-screen='paint'] .footer { grid-template-columns: 1fr 1fr; }
+#screen .easel-work { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; height: 100%; min-height: 0; justify-content: center; }
+#screen .easel-work .canvas {
+  height: 100%; max-height: 100%; aspect-ratio: 28 / 32; justify-self: end; border: 4px solid #1b0b1e; box-shadow: 0 0 0 4px #8d5a32;
+  image-rendering: pixelated; touch-action: none; cursor: crosshair; background: #fff0d0;
+}
+#screen .easel-work .tools { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; max-width: 360px; }
+#screen .easel-work .reward { margin: 0; font-size: 22px; color: #ffe08a; }
+#screen .easel-work .swatches { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+#screen .easel-work .swatch, #screen .easel-work .slot { aspect-ratio: 1; min-height: 0; padding: 0; border: 3px solid #1b0b1e; box-shadow: none; }
+#screen .easel-work .slot { border-style: dashed; border-color: #5d4a5c; }
+#screen .easel-work .swatch[aria-pressed='true'] { outline: 3px solid #fff1d6; outline-offset: 1px; }
+#screen .easel-work .row { display: flex; gap: 10px; align-items: center; }
+#screen .easel-work .row button { flex: 1; min-height: 40px; font-size: 22px; padding: 2px 8px; }
+#screen .easel-work .current { width: 40px; height: 40px; flex: none; border: 4px solid #1b0b1e; box-shadow: 0 0 0 3px #fff1d6; }
+#screen .easel-work .toggle[aria-pressed='true'] { background: #19a39a; color: #fff1d6; }
+#screen .easel-work .sizes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+#screen .easel-work .size { min-height: 40px; padding: 0; display: grid; place-items: center; }
+#screen .easel-work .size[aria-pressed='true'] { background: #19a39a; }
+#screen .easel-work .dot { width: calc(var(--size) * 5px); height: calc(var(--size) * 5px); border-radius: 50%; background: #1b0b1e; }
+@media (max-height: 420px) {
+  #screen[data-screen='paint'] h1 { font-size: 28px; }
+  #screen[data-screen='paint'] .intro p { font-size: 19px; }
+  #screen[data-screen='paint'] .footer button { min-height: 40px; }
+  #screen .easel-work .tools { gap: 5px; }
+  #screen .easel-work .reward { font-size: 19px; }
+  #screen .easel-work .row button, #screen .easel-work .size { min-height: 34px; font-size: 19px; }
+  #screen .easel-work .current { width: 32px; height: 32px; }
+  #screen .easel-work .swatches { gap: 4px; }
+}

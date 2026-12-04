@@ -125,3 +125,6 @@ export const VAMPIRE_MOTHER = {
   /** Distance outside the view at which she still works. */
   activeMargin: 64,
 } as const;
+
+/** Safed strolls around her spot and waits when the heroine comes near. */
+export const GALLERIST = { walk: { speed: 16, range: 48, turnEvery: [1500, 4000] }, waitRange: 40, leaveTime: 600 } as const;

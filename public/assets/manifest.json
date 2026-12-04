@@ -140,6 +140,12 @@
       "frameHeight": 32,
       "animations": { "idle": { "frames": [0, 1], "frameRate": 3, "repeat": true } }
     },
+    "npc-safed": {
+      "file": "sprites/npc-safed.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": { "idle": { "frames": [0, 1], "frameRate": 3, "repeat": true } }
+    },
     "mark": {
       "file": "sprites/mark.png",
       "frameWidth": 16,
