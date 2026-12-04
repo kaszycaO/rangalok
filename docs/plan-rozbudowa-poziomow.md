@@ -2,6 +2,14 @@
 
 Claude rozbudowuje Ghaty, Rang Mahal i Ogrody; potem autor poprawia je w edytorze. Bazar (samouczek), Pilot i Sala Tronowa zostają bez zmian.
 
+Stan: balans i walidator gotowe; pierwsze wersje Poziomów gotowe, czekają na poprawki w edytorze.
+
+| Poziom | Rozmiar | Zasadzki | Wspinaczka do Portalu | Pędzle (mapa + pomieszczenie) |
+| --- | --- | --- | --- | --- |
+| Ghaty | 712 × 22 | Mama na wielkim ghacie, 2 Wampiry na schodach | wieża przy ghacie, 13 kratek w górę | 74 + 24 |
+| Rang Mahal | 608 × 36 | plan zalany Terpentyną z Wampirkami na rekwizytach; podium z Mamą i zapadniami | rusztowanie Bechehry, 23 kratki w górę | 71 + 25 |
+| Ogrody | 704 × 28 | dziedziniec z 3 Wampirami; labirynt żywopłotów nad stawem i Mama; pergola bez Czosnku | żywopłoty na lewo od startu, 14 kratek w górę | 64 + 24 |
+
 ## Poziomy
 
 1. **Długość**: 500–1000 kolumn.
