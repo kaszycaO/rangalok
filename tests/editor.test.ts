@@ -7,6 +7,7 @@ import {
   createLevel,
   duplicate,
   erase,
+  growArea,
   lineCells,
   linkPortals,
   paint,
@@ -18,6 +19,8 @@ import {
   setPoint,
   snap,
 } from '../src/editor/operations';
+import { captureStamp, placeStamp } from '../src/editor/stamps';
+import { decorKey } from '../src/level/objects';
 import { isSolid, standsOnTerrain } from '../src/level/terrain';
 import { backdropFrame } from '../src/level/textures';
 import type { Level, PortalObject } from '../src/level/types';
@@ -204,5 +207,60 @@ describe('textures', () => {
     expect(backdropFrame(rows, 1, 1, false)).toBe(1 + 8);
     expect(backdropFrame(rows, 2, 2, false)).toBe(2);
     expect(backdropFrame(rows, 2, 2, true)).toBe(1 + 2 + 8);
+  });
+});
+
+describe('growing an area and saved pieces', () => {
+  it('grow on the left, moving objects with the terrain and continuing the floor', () => {
+    const level = createLevel();
+    const grown = growArea(level, 'main', { left: 5, bottom: 2 });
+    expect(grown.main.terrain[0]).toHaveLength(105);
+    expect(grown.main.terrain).toHaveLength(22);
+    expect(grown.main.terrain.at(-1)).toBe('#'.repeat(105));
+    expect(grown.main.terrain[0]!.slice(0, 5)).toBe('.....');
+    expect(grown.main.objects.map(({ x }) => x)).toEqual(level.main.objects.map(({ x }) => x + 80));
+    expect(validateLevel(grown).errors).toEqual([]);
+    const cut = growArea(grown, 'main', { left: -5, bottom: -2 });
+    expect(cut.main).toEqual(level.main);
+    expect(growArea(level, 'main', { left: -95 })).toBe(level);
+  });
+
+  it('grow the textures and the backdrop with the terrain', () => {
+    let level = paintTexture(createLevel(), 'main', 'terrain', [{ column: 0, row: 19 }], 'wall-marble');
+    level = paintTexture(level, 'main', 'backdrop', [{ column: 0, row: 3 }], 'window');
+    const grown = growArea(level, 'main', { left: 2 });
+    expect(grown.main.skin![19]!.slice(0, 3)).toBe('aaa');
+    expect(grown.main.backdrop![3]!.slice(0, 3)).toBe('..b');
+  });
+
+  it('save a piece and place it elsewhere with new ids', () => {
+    let level = paintTexture(createLevel(), 'main', 'terrain', rectangleCells({ column: 10, row: 10 }, { column: 12, row: 10 }), 'wall-marble');
+    level = addObject(level, 'main', 'brush', { x: 11 * 16 + 8, y: 9 * 16 + 8 }).level;
+    const stamp = captureStamp(level, 'main', { column: 10, row: 8 }, { column: 12, row: 10 }, 'Półka')!;
+    expect(stamp.terrain).toEqual(['...', '...', '###']);
+    expect(stamp.objects).toMatchObject([{ type: 'brush', x: 24, y: 24 }]);
+    const { level: placed, ids } = placeStamp(level, 'main', stamp, { column: 40, row: 8 });
+    expect(placed.main.terrain[10]!.slice(40, 43)).toBe('###');
+    expect(placed.main.skin![10]!.slice(40, 43)).toBe('aaa');
+    expect(ids).toHaveLength(1);
+    expect(objects(placed, 'brush').map(({ x }) => x)).toEqual([184, 664]);
+    expect(validateLevel(placed).errors).toEqual([]);
+    expect(captureStamp(createLevel(), 'main', { column: 10, row: 0 }, { column: 12, row: 2 }, 'Nic')).toBeNull();
+  });
+
+  it('leave out what the area cannot have', () => {
+    const level = createLevel();
+    const stamp = captureStamp(level, 'main', { column: 0, row: 0 }, { column: 99, row: 19 }, 'Wszystko')!;
+    expect(stamp.objects.map(({ type }) => type)).toEqual(['checkpoint', 'checkpoint', 'checkpoint']);
+    const { level: withRoom, id } = addRoom(level);
+    expect(placeStamp(withRoom, id, stamp, { column: 0, row: 0 }).ids).toEqual([]);
+  });
+});
+
+describe('decor pictures', () => {
+  it('use decor sheets first and any other sheet by its name', () => {
+    const sheets = new Set(['decor-lantern', 'npc-dadi', 'lantern']);
+    expect(decorKey('lantern', (key) => sheets.has(key))).toBe('decor-lantern');
+    expect(decorKey('npc-dadi', (key) => sheets.has(key))).toBe('npc-dadi');
   });
 });

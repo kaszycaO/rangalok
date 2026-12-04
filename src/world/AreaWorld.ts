@@ -14,7 +14,7 @@ import { Vampling } from '../entities/Vampling';
 import { Gallerist } from '../entities/Gallerist';
 import { drawingForEasel, EASEL_CANVAS, type Drawing } from '../paint/drawing';
 import { hasCommission } from '../paint/gallerist';
-import { decorSprite, OBJECTS, RANGOLI } from '../level/objects';
+import { decorKey, OBJECTS, RANGOLI } from '../level/objects';
 import { areaSize, isSolid, TERRAIN_FRAMES, terrainFrame } from '../level/terrain';
 import type { Area, BookObject, BubbleObject, DecorObject, LevelObject, NpcObject, ObjectType, PortalObject, SimpleObject, TriggerObject } from '../level/types';
 import { backdropFrame, textureAt } from '../level/textures';
@@ -395,7 +395,7 @@ export class AreaWorld {
     else if (object.type === 'trigger') this.triggers.push(object);
     else if (object.type === 'bubble') this.bubbles.push(object);
     if (object.type === 'decor') {
-      const decor = this.scene.add.sprite(x, y, decorSprite(object.decorId)).setOrigin(0.5, 1).setDepth(-0.5);
+      const decor = this.scene.add.sprite(x, y, decorKey(object.decorId, (key) => this.scene.textures.exists(key))).setOrigin(0.5, 1).setDepth(-0.5);
       const alive = animationKey(decor.texture.key, 'loop');
       if (this.scene.anims.exists(alive)) decor.play(alive);
       this.cameras.sendBack(decor);

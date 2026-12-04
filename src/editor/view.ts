@@ -1,7 +1,7 @@
 import { TILE } from '../config/gameplay';
 import type { AssetManifest, TextureSpec } from '../core/assets';
 import { boxAt, type Box } from '../core/box';
-import { decorSprite, npcSprite, OBJECTS } from '../level/objects';
+import { decorKey, npcSprite, OBJECTS } from '../level/objects';
 import { areaSize, EMPTY, isSolid, terrainFrame } from '../level/terrain';
 import { backdropFrame, textureAt } from '../level/textures';
 import type { Area, LevelObject, ObjectType, Point } from '../level/types';
@@ -22,8 +22,10 @@ export interface Scene {
   selection: readonly Selected[];
   /** Marquee or rectangle being drawn. */
   frame: Box | null;
-  /** Object about to be placed. */
-  ghost: { type: ObjectType; point: Point } | null;
+  /** Object about to be placed, with its own picture for a character or a decor. */
+  ghost: { type: ObjectType; point: Point; sprite?: string } | null;
+  /** Saved piece about to be placed, at its top left corner. */
+  stampGhost: { area: Area; textures: readonly string[]; at: Point } | null;
 }
 
 interface Sprite {
@@ -35,7 +37,7 @@ interface Sprite {
 /** Draws an area on a canvas and converts between screen and level coordinates. */
 export class View {
   readonly canvas: HTMLCanvasElement;
-  private readonly context: CanvasRenderingContext2D;
+  private context: CanvasRenderingContext2D;
   private readonly sprites = new Map<string, Sprite>();
   private specs: Record<string, TextureSpec> = {};
   private x = 0;
@@ -70,6 +72,79 @@ export class View {
     this.invalidate();
     return manifest;
   }
+
+  /** Screen pixels per level pixel. */
+  get scale(): number {
+    return this.zoom;
+  }
+
+  hasSprite(key: string): boolean {
+    return this.sprites.has(key);
+  }
+
+  /** The picture of an object as placed in the level. */
+  spriteOf(object: LevelObject): string | null {
+    if (object.type === 'npc') return npcSprite(object.characterId);
+    if (object.type === 'decor') return decorKey(object.decorId, (key) => this.sprites.has(key));
+    return OBJECTS[object.type].sprite;
+  }
+
+  /** What the pointer can grab: the picture of a character or a decor, the rules' size of anything else. */
+  boxOf = (object: LevelObject): Box => {
+    const sprite = object.type === 'npc' || object.type === 'decor' ? this.sprites.get(this.spriteOf(object) ?? '') : undefined;
+    return sprite ? boxAt(object.x, object.y, sprite.width, sprite.height) : objectBox(object);
+  };
+
+  private readonly thumbnails = new Map<string, string>();
+
+  /** The first frame of a sheet fitted into a square, as a data URL; null until it has loaded. */
+  thumbnail(key: string, size = 40): string | null {
+    const cached = this.thumbnails.get(key);
+    if (cached) return cached;
+    const sprite = this.sprites.get(key);
+    if (!sprite) return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    const c = canvas.getContext('2d')!;
+    c.imageSmoothingEnabled = false;
+    const scale = Math.min(size / sprite.width, size / sprite.height);
+    const width = sprite.width * scale;
+    const height = sprite.height * scale;
+    c.drawImage(sprite.image, 0, 0, sprite.width, sprite.height, (size - width) / 2, (size - height) / 2, width, height);
+    const url = canvas.toDataURL();
+    this.thumbnails.set(key, url);
+    return url;
+  }
+
+  /** A whole area drawn small, for the picture of a saved piece. */
+  snapshot(area: Area, theme: string | undefined, textures: readonly string[], size = 80): string {
+    const { width, height } = areaSize(area);
+    const scale = Math.min(size / width, size / height, 2);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    const saved = { context: this.context, x: this.x, y: this.y, zoom: this.zoom, cull: this.cull };
+    this.context = canvas.getContext('2d')!;
+    this.x = 0;
+    this.y = 0;
+    this.zoom = scale;
+    this.cull = width;
+    try {
+      const c = this.context;
+      c.setTransform(scale, 0, 0, scale, 0, 0);
+      c.imageSmoothingEnabled = false;
+      const scene: Scene = { area, isMain: false, theme, textures, layer: 'terrain', selection: [], frame: null, ghost: null, stampGhost: null };
+      this.drawBackdrop(scene);
+      this.drawTerrain(scene);
+      for (const object of inDrawOrder(area.objects)) this.drawObject(object, []);
+    } finally {
+      Object.assign(this, saved);
+    }
+    return canvas.toDataURL();
+  }
+
+  /** Width of the level seen, in pixels; terrain beyond it is not drawn. */
+  private cull: number | null = null;
 
   show(scene: Scene): void {
     this.scene = scene;
@@ -163,15 +238,33 @@ export class View {
     for (const object of inDrawOrder(scene.area.objects)) this.drawObject(object, scene.selection);
     if (scene.ghost) {
       c.globalAlpha = 0.6;
-      this.drawSprite(scene.ghost.type, scene.ghost.point);
+      this.drawSprite(scene.ghost.type, scene.ghost.point, scene.ghost.sprite);
       c.globalAlpha = 1;
     }
+    if (scene.stampGhost) this.drawStampGhost(scene, scene.stampGhost);
     if (scene.frame) {
       const { left, top, right, bottom } = scene.frame;
       c.fillStyle = 'rgb(255 255 255 / 0.2)';
       c.fillRect(left, top, right - left, bottom - top);
       this.outline(scene.frame, '#fff');
     }
+  }
+
+  private drawStampGhost(scene: Scene, { area, textures, at }: NonNullable<Scene['stampGhost']>): void {
+    const { context: c } = this;
+    c.save();
+    c.translate(at.x, at.y);
+    c.globalAlpha = 0.65;
+    const own: Scene = { ...scene, area, textures };
+    this.drawBackdrop(own);
+    this.drawTerrain(own, true);
+    for (const object of inDrawOrder(area.objects)) this.drawObject(object, []);
+    c.globalAlpha = 1;
+    c.restore();
+    const { width, height } = areaSize(area);
+    c.setLineDash([3, 3]);
+    this.outline({ left: at.x, top: at.y, right: at.x + width, bottom: at.y + height }, '#fff');
+    c.setLineDash([]);
   }
 
   private drawBackdrop({ area: { backdrop }, textures }: Scene): void {
@@ -191,11 +284,12 @@ export class View {
     });
   }
 
-  private drawTerrain({ area, textures, theme }: Scene): void {
+  private drawTerrain({ area, textures, theme }: Scene, whole = false): void {
     const { context: c } = this;
     const plain = this.sprites.get(`terrain-${theme}`) ?? this.sprites.get('terrain');
-    const firstColumn = Math.max(0, Math.floor(this.x / TILE));
-    const lastColumn = Math.min(area.terrain[0]!.length - 1, Math.floor((this.x + this.canvas.clientWidth / this.zoom) / TILE));
+    const seen = this.cull ?? this.canvas.clientWidth / this.zoom;
+    const firstColumn = whole ? 0 : Math.max(0, Math.floor(this.x / TILE));
+    const lastColumn = whole ? area.terrain[0]!.length - 1 : Math.min(area.terrain[0]!.length - 1, Math.floor((this.x + seen) / TILE));
     for (let row = 0; row < area.terrain.length; row++) {
       for (let column = firstColumn; column <= lastColumn; column++) {
         if (!isSolid(area, column, row)) continue;
@@ -245,8 +339,8 @@ export class View {
   private drawObject(object: LevelObject, selection: readonly Selected[]): void {
     const { context: c } = this;
     const selected = selection.filter(({ objectId }) => objectId === object.id);
-    this.drawSprite(object.type, object, object.type === 'npc' ? npcSprite(object.characterId) : object.type === 'decor' ? decorSprite(object.decorId) : undefined);
-    if (selected.some(({ landing }) => landing === null)) this.outline(objectBox(object), '#fff');
+    this.drawSprite(object.type, object, this.spriteOf(object) ?? undefined);
+    if (selected.some(({ landing }) => landing === null)) this.outline(this.boxOf(object), '#fff');
     if (object.type !== 'vampire') return;
     object.landingPoints.forEach((point, index) => {
       const chosen = selected.some(({ landing }) => landing === index);
@@ -304,7 +398,7 @@ export const objectBox = ({ type, x, y }: LevelObject): Box => {
 const contains = (box: Box, { x, y }: Point): boolean => x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
 
 /** The topmost thing under the point. */
-export function pick(area: Area, point: Point): Selected | null {
+export function pick(area: Area, point: Point, boxOf: (object: LevelObject) => Box = objectBox): Selected | null {
   for (const object of [...area.objects].reverse()) {
     if (object.type !== 'vampire') continue;
     const landing = object.landingPoints.findIndex(
@@ -312,6 +406,6 @@ export function pick(area: Area, point: Point): Selected | null {
     );
     if (landing >= 0) return { objectId: object.id, landing };
   }
-  const object = inDrawOrder(area.objects).reverse().find((candidate) => contains(objectBox(candidate), point));
+  const object = inDrawOrder(area.objects).reverse().find((candidate) => contains(boxOf(candidate), point));
   return object ? { objectId: object.id, landing: null } : null;
 }

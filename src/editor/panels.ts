@@ -1,14 +1,15 @@
-import type { LevelObject, ObjectType, Point, StoryConditions } from '../level/types';
+import type { LevelObject, Point, StoryConditions } from '../level/types';
 import { LEVEL_ID, validateLevel } from '../level/validate';
 import type { AssetManifest } from '../core/assets';
 import { FULL_COLOR } from '../core/colorMask';
 import { EMPTY_STORY } from '../story/load';
-import type { Story } from '../story/types';
+import { isStage, type Step, type Story } from '../story/types';
 import { answerKeys, validateLevelStory } from '../story/validate';
-import { CONDITIONAL, decorSprite, OBJECTS } from '../level/objects';
+import { CONDITIONAL } from '../level/objects';
 import { create } from '../ui/dom';
+import { LAYER_NAMES, portraitOf, renderCatalog } from './catalog';
 import type { Editor, Tool } from './editor';
-import { LABELS } from './labels';
+import { BEHAVIOUR, LABELS } from './labels';
 import {
   addLandingPoint,
   addRoom,
@@ -24,6 +25,8 @@ import {
   type Layer,
   type Selected,
 } from './operations';
+import type { Stamp } from './stamps';
+import type { View } from './view';
 
 const TOOLS: [Tool, string, string][] = [
   ['select', 'Zaznacz', 'V'],
@@ -31,11 +34,12 @@ const TOOLS: [Tool, string, string][] = [
   ['erase', 'Gumka', 'G'],
   ['rectangle', 'Prostokąt', 'R'],
   ['pick', 'Pobierz teksturę', 'I'],
+  ['capture', 'Zapisz jako obiekt', 'O'],
 ];
 
 let assets: AssetManifest | null = null;
 
-/** What themes and decors there are. */
+/** What themes, decors and textures there are. */
 export function setPanelAssets(value: AssetManifest): void {
   assets = value;
 }
@@ -47,7 +51,23 @@ export function setPanelStory(value: Story): void {
   story = value;
 }
 
-const SWATCH = 28;
+interface PanelContext {
+  view: View;
+  stamps: () => readonly Stamp[];
+  onRemoveStamp: (stamp: Stamp) => void;
+  onRenameStamp: (stamp: Stamp) => void;
+}
+
+let context: PanelContext | null = null;
+
+export function setPanelContext(value: PanelContext): void {
+  context = value;
+}
+
+/** Sections of the inspector closed by the designer stay closed across redraws. */
+const closed = new Set<string>();
+/** How many tiles the grow buttons add. */
+let growBy = 10;
 
 const byId = (id: string): HTMLElement => document.getElementById(id)!;
 
@@ -74,6 +94,15 @@ const numberField = (label: string, value: number, commit: (value: number) => vo
     return true;
   });
 
+function section(title: string, children: HTMLElement[], summary = ''): HTMLElement {
+  const details = create('details', { open: !closed.has(title) });
+  details.addEventListener('toggle', () => (details.open ? closed.delete(title) : closed.add(title)));
+  const head = create('summary', {}, create('span', { className: 'title' }, title));
+  if (summary) head.append(create('span', { className: 'summary' }, summary));
+  details.append(head, ...children);
+  return details;
+}
+
 // Handlers read editor.level when they run: it may have changed since the panel was drawn.
 function movePoint(editor: Editor, selected: Selected, change: Partial<Point>): void {
   const point = pointOf(editor.area, selected);
@@ -82,66 +111,43 @@ function movePoint(editor: Editor, selected: Selected, change: Partial<Point>): 
 
 /** Draws the panels around the canvas from the editor's state. */
 export function renderPanels(editor: Editor): void {
-  renderPalette(editor);
+  renderTools(editor);
+  if (context) {
+    const { view, stamps, onRemoveStamp, onRenameStamp } = context;
+    renderCatalog(editor, view, { assets, story, stamps: stamps(), onRemoveStamp, onRenameStamp });
+  }
   renderTabs(editor);
   renderInspector(editor);
   renderProblems(editor);
 }
 
-function renderPalette(editor: Editor): void {
-  const tool = (value: Tool, label: string, hint = ''): HTMLButtonElement => {
-    const node = button(label, () => editor.setTool(value), { title: hint ? `${label} (${hint})` : label });
-    node.dataset['tool'] = value;
-    node.setAttribute('aria-pressed', String(editor.tool === value));
-    node.disabled = value in OBJECTS && !editor.isAllowed(value as ObjectType);
-    return node;
-  };
-  byId('palette').replaceChildren(
-    create('h2', {}, 'Narzędzia'),
-    ...TOOLS.map(([value, label, hint]) => tool(value, label, hint)),
-    ...textureSwatches(editor),
-    create('h2', {}, 'Obiekty'),
-    ...(Object.keys(OBJECTS) as ObjectType[]).map((type) => tool(type, LABELS[type])),
-  );
-}
-
-/** Textures of this level first, so that it stays consistent; then all the others, in groups. */
-function textureSwatches(editor: Editor): HTMLElement[] {
-  const { layer, level } = editor;
-  const specs = assets?.textures ?? {};
-  const layers: [Layer, string][] = [['terrain', 'Teren'], ['backdrop', 'Tło']];
-  const tabs = layers.map(([value, label]) => {
-    const node = button(label, () => editor.setLayer(value));
-    node.setAttribute('aria-pressed', String(layer === value));
-    return node;
-  });
-  const swatch = (id: string | null, sheet: string, label: string, inset: boolean): HTMLElement => {
-    const node = button('', () => editor.setTexture(id), { className: 'swatch', title: label });
-    node.setAttribute('aria-label', label);
-    node.setAttribute('aria-pressed', String(editor.textures[layer] === id));
-    const file = assets?.spritesheets[sheet]?.file;
-    if (file) node.style.backgroundImage = `url(../assets/${file})`;
-    // The frame with every edge shows a window or a door whole; a wall is best seen from the inside.
-    node.style.backgroundPosition = `${inset ? -15 * SWATCH : 0}px 0`;
-    return node;
-  };
-  const known = (ids: string[]): HTMLElement[] =>
-    ids.flatMap((id) => {
-      const spec = specs[id];
-      return spec ? [swatch(id, spec.sheet, spec.label, spec.inset === true)] : [];
-    });
-  const row = (title: string, nodes: HTMLElement[]): HTMLElement[] =>
-    nodes.length === 0 ? [] : [create('h3', {}, title), create('div', { className: 'swatches' }, ...nodes)];
-  const themed = level.theme !== undefined && assets?.spritesheets[`terrain-${level.theme}`] ? `terrain-${level.theme}` : 'terrain';
-  const groups = [...new Set(Object.values(specs).map(({ group }) => group))];
-  const chosen = editor.textures[layer];
-  return [
-    create('h2', {}, 'Tekstura'),
-    create('div', { className: 'pair' }, ...tabs),
-    create('p', { className: 'chosen' }, chosen === null ? 'Motyw planszy' : (specs[chosen]?.label ?? chosen)),
-    ...row('W tej planszy', [...(layer === 'terrain' ? [swatch(null, themed, 'Motyw planszy', false)] : []), ...known(level.textures ?? [])]),
-    ...groups.flatMap((group) => row(group, known(Object.keys(specs).filter((id) => specs[id]!.group === group)))),
-  ];
+function renderTools(editor: Editor): void {
+  const holder = byId('tool-buttons');
+  if (holder.childElementCount === 0) {
+    holder.append(
+      ...TOOLS.map(([value, label, key]) => {
+        const node = button(label, () => editor.setTool(value), { title: `${label} (${key})` });
+        node.dataset['tool'] = value;
+        return node;
+      }),
+    );
+    const layers = byId('layer-buttons');
+    layers.append(
+      ...(Object.keys(LAYER_NAMES) as Layer[]).map((layer) => {
+        const node = button(LAYER_NAMES[layer], () => editor.setLayer(layer), { title: `Maluj: ${LAYER_NAMES[layer]}` });
+        node.dataset['layer'] = layer;
+        return node;
+      }),
+    );
+  }
+  for (const node of holder.querySelectorAll<HTMLElement>('button')) node.setAttribute('aria-pressed', String(node.dataset['tool'] === editor.tool));
+  for (const node of byId('layer-buttons').querySelectorAll<HTMLElement>('button')) {
+    node.setAttribute('aria-pressed', String(node.dataset['layer'] === editor.layer));
+  }
+  const texture = editor.textures[editor.layer];
+  byId('chosen-texture').textContent = texture === null ? (editor.layer === 'terrain' ? 'Motyw planszy' : 'Brak') : (assets?.textures[texture]?.label ?? texture);
+  const placing = editor.tool === 'stamp' ? editor.stamp?.name : editor.tool in LABELS ? LABELS[editor.tool as keyof typeof LABELS] : '';
+  byId('placing').textContent = placing ? `Wstawiasz: ${placing}` : '';
 }
 
 function renderTabs(editor: Editor): void {
@@ -163,7 +169,7 @@ function renderTabs(editor: Editor): void {
 }
 
 function renderInspector(editor: Editor): void {
-  const { level, area, selection } = editor;
+  const { area, selection } = editor;
   const parts: HTMLElement[] = [];
   const only = selection.length === 1 ? selection[0]! : null;
   const object = only ? area.objects.find(({ id }) => id === only.objectId) : undefined;
@@ -171,38 +177,87 @@ function renderInspector(editor: Editor): void {
   if (only && object) {
     const point = pointOf(area, only)!;
     const suffix = only.landing === null ? '' : `: Punkt lądowania ${only.landing + 1}`;
+    const behaviour = only.landing === null ? BEHAVIOUR[object.type] : undefined;
     parts.push(
       create('h2', {}, LABELS[object.type] + suffix),
-      create('p', { className: 'id' }, object.id),
-      numberField('X', point.x, (x) => movePoint(editor, only, { x })),
-      numberField('Y', point.y, (y) => movePoint(editor, only, { y })),
+      ...(behaviour ? [create('p', { className: 'behaviour' }, behaviour)] : []),
       ...objectExtras(editor, object),
+      section('Położenie', [
+        create('p', { className: 'id' }, object.id),
+        create('div', { className: 'pair' }, numberField('X', point.x, (x) => movePoint(editor, only, { x })), numberField('Y', point.y, (y) => movePoint(editor, only, { y }))),
+      ], `${point.x}, ${point.y}`),
     );
   } else if (selection.length > 1) {
     parts.push(create('h2', {}, `Zaznaczono: ${selection.length}`));
+  } else {
+    parts.push(create('p', { className: 'hint' }, 'Wybierz coś z katalogu po lewej i kliknij na planszy. Zaznaczony obiekt pokaże tu swoje ustawienia.'));
   }
   if (selection.length > 0) {
     parts.push(
-      button('Powiel (Ctrl+D)', () => editor.duplicateSelection()),
-      button('Usuń (Delete)', () => editor.removeSelection()),
+      create(
+        'div',
+        { className: 'pair' },
+        button('Powiel (Ctrl+D)', () => editor.duplicateSelection()),
+        button('Usuń (Delete)', () => editor.removeSelection()),
+      ),
     );
   }
 
+  parts.push(areaSection(editor), levelSection(editor));
+  const panel = byId('inspector');
+  // Keep the focus where it was, so Tab and arrow keys work across redraws.
+  const controls = (): HTMLElement[] => [...panel.querySelectorAll<HTMLElement>('input, select, textarea, button, summary')];
+  const focused = controls().indexOf(document.activeElement as HTMLElement);
+  const scroll = panel.scrollTop;
+  panel.replaceChildren(...parts);
+  panel.scrollTop = scroll;
+  if (focused >= 0) controls()[focused]?.focus();
+}
+
+function areaSection(editor: Editor): HTMLElement {
+  const { area } = editor;
   const columns = area.terrain[0]!.length;
   const rows = area.terrain.length;
-  parts.push(
-    create('h2', {}, editor.isMain ? 'Mapa główna' : 'Ukryte pomieszczenie'),
+  const grow = (label: string, title: string, side: 'left' | 'right' | 'top' | 'bottom', sign: 1 | -1): HTMLButtonElement =>
+    button(label, () => editor.grow({ [side]: sign * growBy }), { title, className: `grow-${side}` });
+  const amount = create('input', { type: 'number', min: '1', max: '200', value: String(growBy) });
+  amount.addEventListener('change', () => {
+    const value = Math.round(Number(amount.value));
+    if (Number.isFinite(value) && value >= 1) growBy = Math.min(200, value);
+    amount.value = String(growBy);
+  });
+  const parts: HTMLElement[] = [
     field('Nazwa', area.name, (name) => {
       if (name === '' || name.length > 80) return false;
       editor.apply(updateArea(editor.level, area.id, (current) => ({ ...current, name })));
       return true;
     }),
-    numberField('Kolumny', columns, (value) => editor.apply(resizeArea(editor.level, area.id, value, editor.area.terrain.length))),
-    numberField('Wiersze', rows, (value) => editor.apply(resizeArea(editor.level, area.id, editor.area.terrain[0]!.length, value))),
-  );
+    create('div', { className: 'pair' },
+      numberField('Kolumny', columns, (value) => editor.apply(resizeArea(editor.level, area.id, value, editor.area.terrain.length))),
+      numberField('Wiersze', rows, (value) => editor.apply(resizeArea(editor.level, area.id, editor.area.terrain[0]!.length, value))),
+    ),
+    create('h3', {}, 'Dodaj albo utnij z boku'),
+    create('label', {}, create('span', {}, 'Kratek'), amount),
+    create(
+      'div',
+      { className: 'grow' },
+      grow('+ Góra', 'Dodaj wiersze u góry', 'top', 1),
+      grow('− Góra', 'Utnij wiersze u góry', 'top', -1),
+      grow('+ Lewo', 'Dodaj kolumny z lewej: obiekty przesuną się razem z Terenem', 'left', 1),
+      grow('− Lewo', 'Utnij kolumny z lewej', 'left', -1),
+      grow('+ Prawo', 'Dodaj kolumny z prawej', 'right', 1),
+      grow('− Prawo', 'Utnij kolumny z prawej', 'right', -1),
+      grow('+ Dół', 'Dodaj wiersze na dole: ziemia ciągnie się w dół', 'bottom', 1),
+      grow('− Dół', 'Utnij wiersze na dole', 'bottom', -1),
+    ),
+  ];
   if (!editor.isMain) parts.push(button('Usuń pomieszczenie', () => editor.apply(removeRoom(editor.level, area.id))));
-  parts.push(
-    create('h2', {}, 'Poziom'),
+  return section(editor.isMain ? 'Mapa główna' : 'Ukryte pomieszczenie', parts, `${columns}×${rows}`);
+}
+
+function levelSection(editor: Editor): HTMLElement {
+  const { level } = editor;
+  return section('Poziom', [
     field('Id', level.id, (id) => {
       if (!LEVEL_ID.test(id)) return false;
       editor.apply({ ...editor.level, id });
@@ -226,19 +281,13 @@ function renderInspector(editor: Editor): void {
     numberField('Barwy Lomdi (0–7)', level.heroineColor ?? FULL_COLOR, (value) =>
       editor.apply({ ...editor.level, heroineColor: Math.min(FULL_COLOR, Math.max(0, value)) }),
     ),
-  );
-  const panel = byId('inspector');
-  // Keep the focus where it was, so Tab and arrow keys work across redraws.
-  const controls = (): HTMLElement[] => [...panel.querySelectorAll<HTMLElement>('input, select, textarea, button')];
-  const focused = controls().indexOf(document.activeElement as HTMLElement);
-  panel.replaceChildren(...parts);
-  if (focused >= 0) controls()[focused]?.focus();
+  ], level.id);
 }
 
 function linesField(label: string, lines: readonly string[], commit: (lines: string[]) => void): HTMLElement {
   const text = create('textarea', { rows: 4, value: lines.join('\n') });
   text.addEventListener('change', () => commit(text.value.split('\n').map((line) => line.trim()).filter((line) => line !== '')));
-  return create('label', {}, create('span', {}, label), text);
+  return create('label', { className: 'tall' }, create('span', {}, label), text);
 }
 
 function checkField(label: string, checked: boolean, commit: (checked: boolean) => void): HTMLElement {
@@ -247,26 +296,115 @@ function checkField(label: string, checked: boolean, commit: (checked: boolean) 
   return create('label', {}, create('span', {}, label), box);
 }
 
-function pick(label: string, value: string, options: [string, string][], commit: (value: string) => void): HTMLElement {
+/** An option: its value, its text and, optionally, the group it is listed under. */
+type Option = [value: string, text: string, group?: string];
+
+function pick(label: string, value: string, options: Option[], commit: (value: string) => void): HTMLElement {
   const select = create('select');
   // A value missing from the list stays visible, so the problem can be seen.
-  const known = options.some(([id]) => id === value) ? options : [[value, value || 'Wybierz…'] as [string, string], ...options];
-  select.append(...known.map(([id, text]) => create('option', { value: id }, text)));
+  const known: Option[] = options.some(([id]) => id === value) ? options : [[value, value || 'Wybierz…'], ...options];
+  const groups = new Map<string, HTMLOptGroupElement>();
+  for (const [id, text, group] of known) {
+    const option = create('option', { value: id }, text);
+    if (!group) {
+      select.append(option);
+      continue;
+    }
+    if (!groups.has(group)) {
+      const node = create('optgroup', { label: group });
+      groups.set(group, node);
+      select.append(node);
+    }
+    groups.get(group)!.append(option);
+  }
   select.value = value;
   select.addEventListener('change', () => commit(select.value));
   return create('label', {}, create('span', {}, label), select);
 }
 
-const themes = (): [string, string][] =>
+const themes = (): Option[] =>
   Object.keys(assets?.backgrounds ?? {})
     .filter((key) => key !== 'main' && key !== 'hiddenRoom' && !key.endsWith('-room'))
     .map((key) => [key, key]);
 
-const decors = (): [string, string][] =>
-  Object.keys(assets?.spritesheets ?? {})
-    .filter((key) => key.startsWith(decorSprite('')))
-    .map((key) => key.slice(decorSprite('').length))
-    .map((id) => [id, id]);
+/** Scenes in the order of the story's chapters, Dadi's hints apart. */
+function sceneOptions(): Option[] {
+  const listed = new Set<string>();
+  const options: Option[] = [];
+  for (const { title: chapter, sections } of story.chapters ?? []) {
+    for (const { title, scenes } of sections) {
+      for (const id of scenes) {
+        const scene = story.scenes[id];
+        if (!scene || listed.has(id)) continue;
+        listed.add(id);
+        options.push([id, `${id}: ${scene.title}`, `${chapter} · ${title}`]);
+      }
+    }
+  }
+  for (const [id, { title }] of Object.entries(story.scenes)) {
+    if (!listed.has(id)) options.push([id, `${id}: ${title}`, id.startsWith('dadi-') ? 'Podpowiedzi Dadi' : 'Inne scenki']);
+  }
+  return options;
+}
+
+const bookOptions = (): Option[] => Object.entries(story.books ?? {}).map(([id, { title }]): Option => [id, `${id}: ${title}`, 'Książki']);
+
+const nameOf = (id: string): string => story.characters[id]?.name ?? id;
+
+const quote = (text: string, length = 60): string => `„${text.length > length ? `${text.slice(0, length - 1)}…` : text}”`;
+
+/** The first lines of a scene, so that it can be told apart without opening the story. */
+function scenePreview(sceneId: string): HTMLElement | null {
+  const scene = story.scenes[sceneId];
+  if (!scene) return null;
+  const line = (step: Step): string => {
+    if ('speaker' in step) return `${nameOf(step.speaker)}: ${quote(step.text)}`;
+    if ('narration' in step) return `(${step.narration})`;
+    if ('choice' in step) return `Wybór Lomdi: ${step.options.length} odpowiedzi, Relacja z ${nameOf(step.character)}`;
+    if (isStage(step)) return `[${step.stage}${step.actor ? `: ${nameOf(step.actor)}` : ''}]`;
+    return '';
+  };
+  const shown = scene.steps.slice(0, 4).map(line);
+  const more = scene.steps.length - shown.length;
+  const flags = [scene.ends ? 'kończy Poziom' : '', scene.over ? 'kończy grę' : ''].filter(Boolean).join(', ');
+  return create(
+    'div',
+    { className: 'preview' },
+    create('strong', {}, scene.title + (flags ? ` (${flags})` : '')),
+    ...shown.map((text) => create('p', {}, text)),
+    ...(more > 0 ? [create('p', { className: 'more' }, `…i jeszcze ${more}`)] : []),
+  );
+}
+
+/** Other objects of the level that play the same scene: it is shown only once. */
+function sharedScene(editor: Editor, object: LevelObject, sceneId: string): HTMLElement[] {
+  if (sceneId === '') return [];
+  const others = allAreas(editor.level).flatMap((area) =>
+    area.objects
+      .filter((other) => other.id !== object.id && 'sceneId' in other && other.sceneId === sceneId)
+      .map((other) => button(`${LABELS[other.type]} ${other.id}`, () => editor.reveal(area.id, other.id), { className: 'link' })),
+  );
+  return others.length === 0 ? [] : [create('p', { className: 'uwaga' }, 'Ta scenka jest też w:'), ...others];
+}
+
+/** Says in words when the object is there. */
+function conditionSummary({ after, until, liked, answered }: StoryConditions): string {
+  const title = (id: string): string => story.scenes[id]?.title ?? story.books?.[id]?.title ?? id;
+  const parts = [
+    after ? `po „${title(after)}”` : '',
+    until ? `do „${title(until)}”` : '',
+    liked ? `gdy ${nameOf(liked)} lubi Lomdi` : '',
+    answered ? `po odpowiedzi ${quote(answerKeys(story).find(([key]) => key === answered)?.[1] ?? answered, 30)}` : '',
+  ].filter(Boolean);
+  return parts.length === 0 ? 'zawsze' : parts.join(', ');
+}
+
+function characterPicture(characterId: string): HTMLElement {
+  const url = context ? portraitOf(context.view, characterId) : null;
+  const node = create('span', { className: 'portrait' });
+  if (url) node.style.backgroundImage = `url(${url})`;
+  return node;
+}
 
 function objectExtras(editor: Editor, object: LevelObject): HTMLElement[] {
   const { level, area } = editor;
@@ -284,58 +422,77 @@ function objectExtras(editor: Editor, object: LevelObject): HTMLElement[] {
       if (select.value !== '') editor.apply(linkPortals(editor.level, object.id, select.value));
     });
     const hint = level.prologue ? 'Cel może być w dowolnym innym miejscu.' : editor.isMain ? 'Portal w pomieszczeniu dodasz w jego zakładce.' : 'Cel musi być Portalem na mapie głównej.';
-    return [create('label', {}, create('span', {}, 'Prowadzi do'), select), create('p', {}, hint)];
+    return [create('label', {}, create('span', {}, 'Prowadzi do'), select), create('p', { className: 'hint' }, hint)];
   }
   if (object.type === 'vampire') {
     return [
-      ...object.landingPoints.map((_, index) => {
-        const landing = { objectId: object.id, landing: index };
-        return create(
-          'div',
-          { className: 'row' },
-          button(`Punkt lądowania ${index + 1}`, () => editor.select([landing])),
-          button('✕', () => editor.apply(removeSelected(editor.level, area.id, [landing])), {
-            title: 'Usuń punkt',
-            disabled: object.landingPoints.length === 1,
-          }),
-        );
-      }),
-      button('+ Punkt lądowania', () => editor.apply(addLandingPoint(editor.level, area.id, object.id))),
+      section('Punkty lądowania', [
+        ...object.landingPoints.map((_, index) => {
+          const landing = { objectId: object.id, landing: index };
+          return create(
+            'div',
+            { className: 'row' },
+            button(`Punkt lądowania ${index + 1}`, () => editor.select([landing])),
+            button('✕', () => editor.apply(removeSelected(editor.level, area.id, [landing])), {
+              title: 'Usuń punkt',
+              disabled: object.landingPoints.length === 1,
+            }),
+          );
+        }),
+        button('+ Punkt lądowania', () => editor.apply(addLandingPoint(editor.level, area.id, object.id))),
+      ], String(object.landingPoints.length)),
     ];
   }
   const parts: HTMLElement[] = [];
   const change = (part: Parameters<typeof setStory>[3]): void => editor.apply(setStory(editor.level, editor.area.id, object.id, part));
   if (object.type === 'npc' || object.type === 'bubble') {
-    const characters = Object.entries(story.characters).map(([id, { name }]): [string, string] => [id, name]);
-    parts.push(pick('Postać', object.characterId, characters, (characterId) => change({ characterId })));
+    const characters = Object.entries(story.characters).map(([id, { name }]): Option => [id, `${name} (${id})`]);
+    parts.push(create('div', { className: 'who' }, characterPicture(object.characterId), pick('Postać', object.characterId, characters, (characterId) => change({ characterId }))));
   }
   if (object.type === 'npc' || object.type === 'trigger') {
-    const scenes = Object.entries(story.scenes).map(([id, { title }]): [string, string] => [id, `${id}: ${title}`]);
+    const scenes = sceneOptions();
     if (object.type === 'npc') scenes.unshift(['', 'Nic nie mówi']);
-    parts.push(pick('Scenka', object.sceneId, scenes, (sceneId) => change({ sceneId })));
-  }
-  if (object.type === 'book') {
-    const books = Object.entries(story.books ?? {}).map(([id, { title }]): [string, string] => [id, title]);
-    parts.push(pick('Książka', object.bookId, books, (bookId) => change({ bookId })));
-  }
-  if (object.type === 'boss') {
-    const checkpoints = editor.level.main.objects.filter(({ type }) => type === 'checkpoint').map(({ id }): [string, string] => [id, id]);
-    parts.push(pick('Checkpoint między fazami', object.checkpointId, [['', 'Wybierz'], ...checkpoints], (checkpointId) => change({ checkpointId })));
-  }
-  if (object.type === 'decor') parts.push(pick('Wygląd', object.decorId, decors(), (decorId) => change({ decorId })));
-  if (CONDITIONAL.includes(object.type)) {
-    const { after = '', until = '', liked = '', answered = '' } = object as StoryConditions;
-    const friends = Object.entries(story.characters).filter(([, { relation }]) => relation !== undefined).map(([id, { name }]): [string, string] => [id, name]);
-    const scenes = [...Object.entries(story.scenes), ...Object.entries(story.books ?? {})].map(([id, { title }]): [string, string] => [id, `${id}: ${title}`]);
+    const preview = scenePreview(object.sceneId);
     parts.push(
-      pick('Dopiero po scence', after, [['', 'Od początku'], ...scenes], (after) => change({ after })),
-      pick('Znika po scence', until, [['', 'Nie znika'], ...scenes], (until) => change({ until })),
-      pick('Tylko gdy lubi Lomdi', liked, [['', 'Zawsze'], ...friends], (liked) => change({ liked })),
-      pick('Tylko po Odpowiedzi', answered, [['', 'Każdej'], ...answerKeys(story)], (answered) => change({ answered })),
+      section(object.type === 'npc' ? 'Rozmowa' : 'Scenka', [
+        pick('Scenka', object.sceneId, scenes, (sceneId) => change({ sceneId })),
+        ...(preview ? [preview] : []),
+        ...sharedScene(editor, object, object.sceneId),
+      ], object.sceneId === '' ? 'brak' : object.sceneId),
     );
   }
   if (object.type === 'bubble') {
-    parts.push(linesField('Kwestie (jedna w wierszu, losowana)', object.lines, (lines) => change({ lines })));
+    parts.push(section('Kwestie', [linesField('Jedna w wierszu, losowana', object.lines, (lines) => change({ lines }))], String(object.lines.length)));
+  }
+  if (object.type === 'book') {
+    const books = Object.entries(story.books ?? {}).map(([id, { title }]): Option => [id, title]);
+    parts.push(pick('Książka', object.bookId, books, (bookId) => change({ bookId })));
+  }
+  if (object.type === 'boss') {
+    const checkpoints = editor.level.main.objects.filter(({ type }) => type === 'checkpoint').map(({ id }): Option => [id, id]);
+    parts.push(pick('Checkpoint między fazami', object.checkpointId, [['', 'Wybierz'], ...checkpoints], (checkpointId) => change({ checkpointId })));
+  }
+  if (object.type === 'decor') {
+    const pictures = Object.keys(assets?.spritesheets ?? {})
+      .filter((key) => LEVEL_ID.test(key) && key !== 'terrain' && !key.startsWith('terrain-') && !key.startsWith('texture-'))
+      .map((key): Option => (key.startsWith('decor-') ? [key.slice('decor-'.length), key.slice('decor-'.length), 'Ozdoby'] : [key, key, 'Inne grafiki']));
+    parts.push(pick('Wygląd', object.decorId, pictures, (decorId) => change({ decorId })));
+  }
+  if (CONDITIONAL.includes(object.type)) {
+    const conditions = object as StoryConditions;
+    const { after = '', until = '', liked = '', answered = '' } = conditions;
+    const friends = Object.entries(story.characters).filter(([, { relation }]) => relation !== undefined).map(([id, { name }]): Option => [id, name]);
+    const scenes = [...sceneOptions(), ...bookOptions()];
+    const answers = answerKeys(story).map(([key, text]): Option => [key, `${key}: ${quote(text, 40)}`]);
+    parts.push(
+      section('Kiedy widoczna', [
+        pick('Pojawia się po', after, [['', 'Od początku'], ...scenes], (after) => change({ after })),
+        pick('Znika po', until, [['', 'Nie znika'], ...scenes], (until) => change({ until })),
+        pick('Gdy lubi Lomdi', liked, [['', 'Zawsze'], ...friends], (liked) => change({ liked })),
+        pick('Po Odpowiedzi', answered, [['', 'Każdej'], ...answers], (answered) => change({ answered })),
+        create('p', { className: 'hint' }, '„Lubi” to Relacja co najmniej Życzliwa. Wszystkie warunki muszą być spełnione naraz.'),
+      ], conditionSummary(conditions)),
+    );
   }
   return parts;
 }

@@ -1,6 +1,6 @@
 import { TILE } from '../config/gameplay';
 import { overlaps, type Box } from '../core/box';
-import { OBJECTS } from '../level/objects';
+import { npcSprite, OBJECTS } from '../level/objects';
 import { isSolid } from '../level/terrain';
 import { textureAt } from '../level/textures';
 import type { Area, Level, ObjectType, Point } from '../level/types';
@@ -10,6 +10,7 @@ import {
   duplicate,
   erase,
   findArea,
+  growArea,
   lineCells,
   paintTexture,
   pointOf,
@@ -18,17 +19,22 @@ import {
   setPoint,
   snap,
   type Cell,
+  type Growth,
   type Layer,
+  type Preset,
   type Selected,
 } from './operations';
-import { objectBox, pick, type View } from './view';
+import { placeStamp, stampArea, stampSize, type Stamp } from './stamps';
+import { pick, type View } from './view';
 
-export type Tool = 'select' | 'paint' | 'erase' | 'rectangle' | 'pick' | ObjectType;
+/** capture saves a rectangle as a stamp; stamp places the chosen one. */
+export type Tool = 'select' | 'paint' | 'erase' | 'rectangle' | 'pick' | 'capture' | 'stamp' | ObjectType;
 
 type Drag =
   | { kind: 'pan' }
   | { kind: 'paint'; solid: boolean; last: Cell; gesture: symbol }
   | { kind: 'rectangle'; from: Cell; solid: boolean }
+  | { kind: 'capture'; from: Cell }
   | { kind: 'marquee'; from: Point; base: readonly Selected[] }
   | { kind: 'move'; from: Point; origins: [Selected, Point][]; gesture: symbol };
 
@@ -43,6 +49,12 @@ export class Editor {
   readonly textures: Record<Layer, string | null> = { terrain: null, backdrop: 'wall-brick' };
   snapping = true;
   selection: readonly Selected[] = [];
+  /** Who a placed character is, or what a placed decor shows. */
+  preset: Preset = {};
+  /** The saved piece placed by the stamp tool. */
+  stamp: Stamp | null = null;
+  /** Called with the rectangle drawn by the capture tool. */
+  onCapture: (from: Cell, to: Cell) => void = () => {};
   private readonly view: View;
   private readonly history: History<Level>;
   private readonly onChange: () => void;
@@ -114,10 +126,23 @@ export class Editor {
     return this.isMain || !OBJECTS[type].mainOnly;
   }
 
-  setTool(tool: Tool): void {
+  setTool(tool: Tool, preset: Preset = {}): void {
     this.tool = tool;
+    this.preset = preset;
     this.ghost = null;
     this.refresh();
+  }
+
+  useStamp(stamp: Stamp): void {
+    this.stamp = stamp;
+    this.setTool('stamp');
+  }
+
+  /** Grows or cuts the area; what was on the screen stays there. */
+  grow(growth: Growth): void {
+    const before = this.level;
+    this.apply(growArea(this.level, this.area.id, growth));
+    if (this.level !== before) this.view.pan(-(growth.left ?? 0) * TILE * this.view.scale, -(growth.top ?? 0) * TILE * this.view.scale);
   }
 
   setLayer(layer: Layer): void {
@@ -194,6 +219,11 @@ export class Editor {
 
   private draw(): void {
     const type = this.objectTool;
+    const { stamp } = this;
+    const stampGhost =
+      this.tool === 'stamp' && stamp && this.ghost
+        ? { ...stampArea(stamp), at: { x: this.stampCorner(this.ghost).column * TILE, y: this.stampCorner(this.ghost).row * TILE } }
+        : null;
     this.view.show({
       area: this.area,
       isMain: this.isMain,
@@ -202,8 +232,22 @@ export class Editor {
       layer: this.layer,
       selection: this.selection,
       frame: this.frame,
-      ghost: type && this.ghost ? { type, point: this.ghost } : null,
+      ghost: type && this.ghost ? { type, point: this.ghost, ...this.presetSprite(type) } : null,
+      stampGhost,
     });
+  }
+
+  private presetSprite(type: ObjectType): { sprite?: string } {
+    const { characterId, decorId } = this.preset;
+    if (type === 'npc') return { sprite: npcSprite(characterId ?? 'dadi') };
+    if (type === 'decor' && decorId) return { sprite: this.view.spriteOf({ id: '', type, x: 0, y: 0, decorId }) ?? undefined };
+    return {};
+  }
+
+  /** The stamp is centred on the pointer. */
+  private stampCorner(point: Point): Cell {
+    const { columns, rows } = stampSize(this.stamp!);
+    return { column: Math.floor(point.x / TILE) - Math.floor(columns / 2), row: Math.floor(point.y / TILE) - Math.floor(rows / 2) };
   }
 
   private get objectTool(): ObjectType | null {
@@ -219,6 +263,7 @@ export class Editor {
     canvas.addEventListener('pointerup', (event) => this.onUp(event));
     canvas.addEventListener('pointercancel', (event) => this.onUp(event));
     canvas.addEventListener('pointerleave', () => {
+      if (this.pointers.size > 0) return;
       this.ghost = null;
       this.draw();
     });
@@ -263,11 +308,23 @@ export class Editor {
       this.frame = cellFrame(cell, cell);
       return { kind: 'rectangle', from: cell, solid: !event.altKey };
     }
+    if (tool === 'capture') {
+      this.frame = cellFrame(cell, cell);
+      return { kind: 'capture', from: cell };
+    }
+    if (tool === 'stamp') {
+      if (this.stamp) {
+        const { level, ids } = placeStamp(this.level, this.area.id, this.stamp, this.stampCorner(point));
+        this.apply(level);
+        this.select(ids.map((objectId) => ({ objectId, landing: null })));
+      }
+      return null;
+    }
     if (tool !== 'select') {
       this.place(tool, point);
       return null;
     }
-    const hit = pick(this.area, point);
+    const hit = pick(this.area, point, this.view.boxOf);
     if (!hit) {
       const base = event.shiftKey ? this.selection : [];
       this.select(base);
@@ -291,9 +348,11 @@ export class Editor {
     const now = { x: event.clientX, y: event.clientY };
     const point = this.view.toLevel(now.x, now.y);
     if (!before) {
+      if (this.readOnly) return;
       const type = this.objectTool;
-      if (!type || this.readOnly) return;
-      this.ghost = this.isAllowed(type) ? snap(type, point, this.isSnapping(event)) : null;
+      if (this.tool === 'stamp') this.ghost = point;
+      else if (type) this.ghost = this.isAllowed(type) ? snap(type, point, this.isSnapping(event)) : null;
+      else return;
       this.draw();
       return;
     }
@@ -311,13 +370,13 @@ export class Editor {
       this.view.pan((now.x - before.x) * share, (now.y - before.y) * share);
     } else if (drag.kind === 'paint') {
       this.paintTo(drag, this.view.toCell(now.x, now.y));
-    } else if (drag.kind === 'rectangle') {
+    } else if (drag.kind === 'rectangle' || drag.kind === 'capture') {
       this.frame = cellFrame(drag.from, this.view.toCell(now.x, now.y));
       this.draw();
     } else if (drag.kind === 'marquee') {
       this.frame = frameOf(drag.from, point);
       const inside = this.area.objects
-        .filter((object) => overlaps(objectBox(object), this.frame!))
+        .filter((object) => overlaps(this.view.boxOf(object), this.frame!))
         .map(({ id }): Selected => ({ objectId: id, landing: null }))
         .filter((selected) => !drag.base.some((chosen) => sameSelected(chosen, selected)));
       this.select([...drag.base, ...inside]);
@@ -336,6 +395,9 @@ export class Editor {
       const cells = rectangleCells(this.clampCell(drag.from), this.clampCell(this.view.toCell(event.clientX, event.clientY)));
       this.fill(cells, drag.solid);
     }
+    if (drag?.kind === 'capture' && event.type === 'pointerup') {
+      this.onCapture(this.clampCell(drag.from), this.clampCell(this.view.toCell(event.clientX, event.clientY)));
+    }
     this.draw();
   }
 
@@ -350,7 +412,7 @@ export class Editor {
 
   private place(type: ObjectType, point: Point): void {
     if (!this.isAllowed(type)) return;
-    const { level, id } = addObject(this.level, this.area.id, type, snap(type, point, this.snapping));
+    const { level, id } = addObject(this.level, this.area.id, type, snap(type, point, this.snapping), this.preset);
     this.apply(level);
     this.select([{ objectId: id, landing: null }]);
   }

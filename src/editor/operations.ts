@@ -158,24 +158,30 @@ export function snap(type: ObjectType, { x, y }: Point, enabled: boolean): Point
   };
 }
 
-function makeObject(type: ObjectType, point: Point): LevelObject {
+/** What the catalog chooses beside the type: who a character is, what a decor shows. */
+export interface Preset {
+  characterId?: string;
+  decorId?: string;
+}
+
+function makeObject(type: ObjectType, point: Point, preset: Preset = {}): LevelObject {
   const base = { id: newId(type), ...point };
   if (type === 'portal') return { ...base, type, targetPortalId: '' };
   if (type === 'vampire') return { ...base, type, landingPoints: [{ x: point.x + 4 * TILE, y: point.y }] };
-  if (type === 'npc') return { ...base, type, characterId: 'dadi', sceneId: '' };
+  if (type === 'npc') return { ...base, type, characterId: preset.characterId ?? 'dadi', sceneId: '' };
   if (type === 'trigger') return { ...base, type, sceneId: '' };
-  if (type === 'bubble') return { ...base, type, characterId: HEROINE_ID, lines: [] };
+  if (type === 'bubble') return { ...base, type, characterId: preset.characterId ?? HEROINE_ID, lines: [] };
   if (type === 'book') return { ...base, type, bookId: '' };
   if (type === 'boss') return { ...base, type, checkpointId: '' };
-  if (type === 'decor') return { ...base, type, decorId: 'lantern' };
+  if (type === 'decor') return { ...base, type, decorId: preset.decorId ?? 'lantern' };
   return { ...base, type };
 }
 
 /** A start or finish that already exists is moved instead of doubled. */
-export function addObject(level: Level, areaId: string, type: ObjectType, point: Point): { level: Level; id: string } {
+export function addObject(level: Level, areaId: string, type: ObjectType, point: Point, preset: Preset = {}): { level: Level; id: string } {
   const existing = OBJECTS[type].single ? level.main.objects.find((object) => object.type === type) : undefined;
   if (existing) return { level: setPoint(level, areaId, { objectId: existing.id, landing: null }, point), id: existing.id };
-  const object = makeObject(type, point);
+  const object = makeObject(type, point, preset);
   return { level: updateObjects(level, areaId, (objects) => [...objects, object]), id: object.id };
 }
 
@@ -283,34 +289,56 @@ export function linkPortals(level: Level, firstId: string, secondId: string): Le
   );
 }
 
-/** Columns change on the right, rows at the top: the floor stays where it was. */
-export function resizeArea(level: Level, areaId: string, columns: number, rows: number): Level {
-  const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, Math.round(value)));
-  const width = clamp(columns, VIEW.minWidth / TILE, MAX_COLUMNS);
-  const height = clamp(rows, VIEW.minHeight / TILE, MAX_ROWS);
-  return updateArea(level, areaId, (area) => {
-    const shift = height - area.terrain.length;
-    if (shift === 0 && width === area.terrain[0]!.length) return area;
-    const kept = shift < 0 ? area.terrain.slice(-shift) : area.terrain;
-    const terrain = [...Array.from({ length: Math.max(0, shift) }, () => ''), ...kept].map((row) =>
-      // New columns continue the last one, so the floor goes on.
-      row.slice(0, width).padEnd(width, row.at(-1) ?? EMPTY),
-    );
-    const resizeLayer = (rows: string[] | undefined, continued: boolean): string[] | undefined => {
-      if (!rows) return undefined;
-      const left = shift < 0 ? rows.slice(-shift) : rows;
-      const all = [...Array.from({ length: Math.max(0, shift) }, () => ''), ...left];
-      return all.map((row) => row.slice(0, width).padEnd(width, continued ? (row.at(-1) ?? EMPTY) : EMPTY));
-    };
-    const skin = resizeLayer(area.skin, true);
-    const backdrop = resizeLayer(area.backdrop, false);
-    const move = ({ x, y }: Point): Point => ({ x, y: y + shift * TILE });
-    const objects = area.objects.map((object): LevelObject =>
+/** Tiles added on each side of an area; a negative number cuts them off. */
+export interface Growth {
+  left?: number;
+  right?: number;
+  top?: number;
+  bottom?: number;
+}
+
+/**
+ * Adds or cuts tiles on any side. Terrain and its textures go on from the edge, so floors and walls continue; the backdrop
+ * and the sky above do not. Objects keep their place on the terrain. A size outside the limits changes nothing.
+ */
+export function growArea(level: Level, areaId: string, { left = 0, right = 0, top = 0, bottom = 0 }: Growth): Level {
+  const area = findArea(level, areaId);
+  const columns = area.terrain[0]!.length + left + right;
+  const rows = area.terrain.length + top + bottom;
+  const fits = columns >= VIEW.minWidth / TILE && columns <= MAX_COLUMNS && rows >= VIEW.minHeight / TILE && rows <= MAX_ROWS;
+  if (!fits || (left === 0 && right === 0 && top === 0 && bottom === 0)) return level;
+  const grow = (layer: readonly string[], continued: boolean): string[] => {
+    const sideways = layer.map((row) => {
+      const start = left >= 0 ? (continued ? row[0]! : EMPTY).repeat(left) + row : row.slice(-left);
+      return right >= 0 ? start + (continued ? row.at(-1)! : EMPTY).repeat(right) : start.slice(0, start.length + right);
+    });
+    const above = top >= 0 ? [...Array.from({ length: top }, () => EMPTY.repeat(columns)), ...sideways] : sideways.slice(-top);
+    const last = above.at(-1)!;
+    return bottom >= 0
+      ? [...above, ...Array.from({ length: bottom }, () => (continued ? last : EMPTY.repeat(columns)))]
+      : above.slice(0, above.length + bottom);
+  };
+  const move = ({ x, y }: Point): Point => ({ x: x + left * TILE, y: y + top * TILE });
+  return updateArea(level, areaId, (current) => ({
+    ...current,
+    terrain: grow(current.terrain, true),
+    ...(current.skin ? { skin: grow(current.skin, true) } : {}),
+    ...(current.backdrop ? { backdrop: grow(current.backdrop, false) } : {}),
+    objects: current.objects.map((object): LevelObject =>
       object.type === 'vampire'
         ? { ...object, ...move(object), landingPoints: object.landingPoints.map(move) }
         : { ...object, ...move(object) },
-    );
-    return { ...area, terrain, objects, ...(skin ? { skin } : {}), ...(backdrop ? { backdrop } : {}) };
+    ),
+  }));
+}
+
+/** Columns change on the right, rows at the top: the floor stays where it was. */
+export function resizeArea(level: Level, areaId: string, columns: number, rows: number): Level {
+  const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, Math.round(value)));
+  const { terrain } = findArea(level, areaId);
+  return growArea(level, areaId, {
+    right: clamp(columns, VIEW.minWidth / TILE, MAX_COLUMNS) - terrain[0]!.length,
+    top: clamp(rows, VIEW.minHeight / TILE, MAX_ROWS) - terrain.length,
   });
 }
 

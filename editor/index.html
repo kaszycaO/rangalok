@@ -9,21 +9,33 @@
   </head>
   <body>
     <header>
-      <h1>Edytor plansz</h1>
-      <button id="new" type="button">Nowa</button>
-      <button id="open" type="button">Otwórz plik</button>
-      <input id="file" type="file" accept=".json,application/json" hidden />
-      <select id="library" aria-label="Otwórz planszę z gry"><option value="">Otwórz z gry…</option></select>
-      <button id="undo" type="button" title="Ctrl+Z">Cofnij</button>
-      <button id="redo" type="button" title="Ctrl+Shift+Z">Ponów</button>
-      <label id="snap-label" title="Alt przy przeciąganiu odwraca to ustawienie"><input id="snap" type="checkbox" checked /> Przyciąganie</label>
-      <button id="export" type="button">Eksportuj</button>
-      <button id="test" type="button">Testuj</button>
-      <span id="read-only-note">Na telefonie tylko podgląd. Edycja wymaga myszy.</span>
-      <span id="status" role="status"></span>
+      <div class="bar">
+        <h1>Edytor plansz</h1>
+        <button id="new" type="button">Nowa</button>
+        <button id="saved" type="button">Zapisane…</button>
+        <select id="library" aria-label="Otwórz planszę z gry"><option value="">Otwórz z gry…</option></select>
+        <button id="open" type="button">Otwórz plik</button>
+        <input id="file" type="file" accept=".json,application/json" hidden />
+        <button id="save" type="button" title="Zapisz w edytorze (Ctrl+S)">Zapisz</button>
+        <span id="save-state"></span>
+        <span id="status" role="status"></span>
+        <span id="read-only-note">Na telefonie tylko podgląd. Edycja wymaga myszy.</span>
+        <button id="export" type="button" title="Pobierz plik do dodania do gry">Eksportuj</button>
+        <button id="test" type="button">Testuj</button>
+      </div>
+      <div class="bar" id="tools" role="toolbar" aria-label="Narzędzia">
+        <span id="tool-buttons" class="group"></span>
+        <span class="group"><span class="caption">Warstwa</span><span id="layer-buttons" class="group"></span><span id="chosen-texture" class="chosen" title="Tekstura, którą malujesz; wybierz ją w katalogu"></span></span>
+        <span class="group">
+          <button id="undo" type="button" title="Ctrl+Z">Cofnij</button>
+          <button id="redo" type="button" title="Ctrl+Shift+Z">Ponów</button>
+        </span>
+        <label id="snap-label" title="Alt przy przeciąganiu odwraca to ustawienie"><input id="snap" type="checkbox" checked /> Przyciąganie</label>
+        <span id="placing"></span>
+      </div>
     </header>
     <nav id="tabs" aria-label="Obszary"></nav>
-    <aside id="palette"></aside>
+    <aside id="palette" aria-label="Katalog"></aside>
     <canvas id="canvas"></canvas>
     <section id="problems" aria-label="Problemy"></section>
     <aside id="inspector"></aside>
@@ -35,6 +47,23 @@
         <button id="test-anyway" type="button">Testuj mimo to</button>
         <button id="test-close" type="button">Wróć do edycji</button>
       </div>
+    </dialog>
+    <dialog id="stamp-dialog" aria-labelledby="stamp-title">
+      <form method="dialog">
+        <h2 id="stamp-title">Zapisz jako obiekt</h2>
+        <p id="stamp-hint"></p>
+        <label><span>Nazwa</span><input id="stamp-name" required maxlength="40" /></label>
+        <div class="pair">
+          <button id="stamp-save" type="submit" value="save">Zapisz</button>
+          <button type="submit" value="cancel" formnovalidate>Anuluj</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="saved-dialog" aria-labelledby="saved-title">
+      <h2 id="saved-title">Plansze zapisane w edytorze</h2>
+      <p class="hint">Są w tej przeglądarce. Do gry trafiają dopiero przez Eksportuj.</p>
+      <ul id="saved-list"></ul>
+      <div class="pair"><button id="saved-close" type="button">Zamknij</button></div>
     </dialog>
     <script type="module" src="/src/editor/main.ts"></script>
   </body>

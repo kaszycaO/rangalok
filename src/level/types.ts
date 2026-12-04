@@ -90,7 +90,7 @@ export interface BossObject extends BaseObject {
 /** Scenery behind the heroine. */
 export interface DecorObject extends BaseObject, StoryConditions {
   type: 'decor';
-  /** Which picture: see decorSprite. */
+  /** Which picture: see decorKey. */
   decorId: string;
 }
 

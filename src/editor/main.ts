@@ -6,7 +6,9 @@ import { create } from '../ui/dom';
 import { Editor, type Tool } from './editor';
 import { createLevel } from './operations';
 import { loadStory } from '../story/load';
-import { findProblems, renderPanels, setPanelAssets, setPanelStory } from './panels';
+import { findProblems, renderPanels, setPanelAssets, setPanelContext, setPanelStory } from './panels';
+import { listSaved, loadSaved, removeSaved, saveLevel } from './saved';
+import { captureStamp, loadStamps, stampArea, storeStamps, type Stamp } from './stamps';
 import { View } from './view';
 
 const DRAFT_KEY = 'garlic-girl:editor-draft';
@@ -45,10 +47,81 @@ let drafted: Level | null = null;
 
 const saveDraft = (): void => {
   clearTimeout(draftTimer);
+  showSaveState();
   if (readOnly || drafted === editor.level) return;
   if (store(DRAFT_KEY, editor.level)) drafted = editor.level;
   else say('Nie można zapisać szkicu w przeglądarce. Eksportuj planszę, żeby jej nie stracić.');
 };
+
+// ---- Levels saved in the editor ----
+
+/** The level as last saved or opened from the saved ones: what the current one is compared with. */
+let savedText: string | null = null;
+let savedId: string | null = null;
+let savedAt: number | null = null;
+
+function showSaveState(): void {
+  const text = JSON.stringify(editor.level);
+  const clean = savedText === text;
+  byId('save').classList.toggle('dirty', !clean);
+  const time = savedAt === null ? '' : new Date(savedAt).toLocaleTimeString('pl', { hour: '2-digit', minute: '2-digit' });
+  byId('save-state').textContent = clean ? `Zapisano ${time}` : savedId === null ? 'Niezapisana' : 'Niezapisane zmiany';
+}
+
+function remember(id: string | null, at: number | null): void {
+  savedId = id;
+  savedAt = at;
+  savedText = id === null ? null : JSON.stringify(editor.level);
+  showSaveState();
+}
+
+function saveInEditor(): void {
+  const { level } = editor;
+  const other = listSaved().find(({ id }) => id === level.id);
+  if (other && savedId !== level.id && !confirm(`W edytorze jest już zapisana plansza „${level.id}” (${other.name}). Zastąpić ją?`)) return;
+  const now = Date.now();
+  if (!saveLevel(level, now)) {
+    say('Przeglądarka nie ma miejsca na zapis. Eksportuj planszę albo usuń stare zapisy.');
+    return;
+  }
+  remember(level.id, now);
+  say(`Zapisano „${level.name}” w edytorze.`);
+}
+
+const savedDialog = byId<HTMLDialogElement>('saved-dialog');
+
+function showSavedList(): void {
+  const saved = listSaved();
+  const items = saved.map(({ id, name, savedAt: at }) => {
+    const open = create('button', { type: 'button' }, 'Otwórz');
+    open.addEventListener('click', () => {
+      const level = loadSaved(id);
+      savedDialog.close();
+      if (!level) {
+        say(`Nie udało się wczytać zapisu ${id}.`);
+        return;
+      }
+      editor.open(level);
+      remember(id, at);
+      say(`Otwarto zapis ${id}.`);
+    });
+    const remove = create('button', { type: 'button', title: `Usuń zapis ${id}` }, 'Usuń');
+    remove.addEventListener('click', () => {
+      if (!confirm(`Usunąć zapis „${name}” (${id})? Tego nie da się cofnąć.`)) return;
+      removeSaved(id);
+      if (savedId === id) remember(null, null);
+      showSavedList();
+    });
+    const when = new Date(at).toLocaleString('pl', { dateStyle: 'short', timeStyle: 'short' });
+    return create('li', {}, create('span', {}, name, create('small', {}, `${id} · ${when}`)), open, remove);
+  });
+  byId('saved-list').replaceChildren(...(items.length > 0 ? items : [create('li', {}, 'Nic tu jeszcze nie ma. Zapisz planszę przyciskiem Zapisz albo Ctrl+S.')]));
+  if (!savedDialog.open) savedDialog.showModal();
+}
+
+byId('save').addEventListener('click', saveInEditor);
+byId('saved').addEventListener('click', showSavedList);
+byId('saved-close').addEventListener('click', () => savedDialog.close());
 
 // Panels are rebuilt at most once per frame, and never under a pressed button: it would lose its click.
 let panelsQueued = false;
@@ -102,11 +175,13 @@ function openText(text: string, name: string): void {
     return;
   }
   editor.open(level);
+  remember(null, null);
   say(`Otwarto ${name}.`);
 }
 
 byId('new').addEventListener('click', () => {
   editor.open(createLevel());
+  remember(null, null);
   say('Nowa plansza. Poprzednią przywrócisz przez Cofnij.');
 });
 
@@ -181,7 +256,7 @@ snapping.addEventListener('change', () => {
   editor.snapping = snapping.checked;
 });
 
-const TOOL_KEYS: Record<string, Tool> = { KeyV: 'select', KeyB: 'paint', KeyG: 'erase', KeyR: 'rectangle', KeyI: 'pick', Escape: 'select' };
+const TOOL_KEYS: Record<string, Tool> = { KeyV: 'select', KeyB: 'paint', KeyG: 'erase', KeyR: 'rectangle', KeyI: 'pick', KeyO: 'capture', Escape: 'select' };
 const NUDGES: Record<string, [number, number]> = {
   ArrowLeft: [-1, 0],
   ArrowRight: [1, 0],
@@ -190,8 +265,16 @@ const NUDGES: Record<string, [number, number]> = {
 };
 
 window.addEventListener('keydown', (event) => {
-  if (readOnly || (event.target as Element).matches('input, select, textarea, dialog, dialog *')) return;
+  if (readOnly) return;
   const { code, shiftKey } = event;
+  if ((event.ctrlKey || event.metaKey) && code === 'KeyS' && !document.querySelector('dialog[open]')) {
+    // Saves also from a field: leaving it commits the value first.
+    (document.activeElement as HTMLElement | null)?.blur();
+    event.preventDefault();
+    saveInEditor();
+    return;
+  }
+  if ((event.target as Element).matches('input, select, textarea, dialog, dialog *')) return;
   const nudge = NUDGES[code];
   if (event.ctrlKey || event.metaKey) {
     if (code === 'KeyZ') (shiftKey ? editor.redo() : editor.undo());
@@ -211,7 +294,70 @@ window.addEventListener('keydown', (event) => {
   event.preventDefault();
 });
 
+// ---- Own objects ----
+
+let stamps: Stamp[] = loadStamps();
+
+function keepStamps(next: Stamp[]): boolean {
+  if (!storeStamps(next)) {
+    say('Przeglądarka nie ma miejsca na zapis obiektu.');
+    return false;
+  }
+  stamps = next;
+  queuePanels();
+  return true;
+}
+
+const stampDialog = byId<HTMLDialogElement>('stamp-dialog');
+const stampName = byId<HTMLInputElement>('stamp-name');
+let captured: Stamp | null = null;
+
+editor.onCapture = (from, to) => {
+  captured = captureStamp(editor.level, editor.area.id, from, to, '');
+  if (!captured) {
+    say('W tym prostokącie nic nie ma: ani Terenu, ani Tła, ani obiektów.');
+    return;
+  }
+  const { terrain, objects } = captured;
+  byId('stamp-hint').textContent = `${terrain[0]!.length}×${terrain.length} kratek, obiektów: ${objects.length}. Puste kratki będą przezroczyste.`;
+  stampName.value = '';
+  stampDialog.showModal();
+};
+stampDialog.addEventListener('close', () => {
+  const name = stampName.value.trim();
+  if (stampDialog.returnValue !== 'save' || !captured || name === '') return;
+  const { area, textures } = stampArea(captured);
+  const stamp: Stamp = { ...captured, name, picture: view.snapshot(area, editor.level.theme, textures) };
+  captured = null;
+  if (!keepStamps([...stamps, stamp])) return;
+  editor.useStamp(stamp);
+  say(`Zapisano obiekt „${name}”. Jest w katalogu w Moich obiektach; kliknij na planszy, żeby go wstawić.`);
+});
+
+setPanelContext({
+  view,
+  stamps: () => stamps,
+  onRemoveStamp: (stamp) => {
+    if (!confirm(`Usunąć obiekt „${stamp.name}” z katalogu? Wstawione już kopie zostaną.`)) return;
+    if (keepStamps(stamps.filter(({ id }) => id !== stamp.id)) && editor.stamp?.id === stamp.id) editor.setTool('select');
+  },
+  onRenameStamp: (stamp) => {
+    const name = prompt('Nowa nazwa obiektu', stamp.name)?.trim().slice(0, 40);
+    if (name) keepStamps(stamps.map((other) => (other.id === stamp.id ? { ...other, name } : other)));
+  },
+});
+
 editor.showArea(editor.level.main.id);
+// The draft is compared with its save, if it has one.
+{
+  const saved = listSaved().find(({ id }) => id === editor.level.id);
+  if (saved) {
+    savedId = saved.id;
+    savedAt = saved.savedAt;
+    savedText = JSON.stringify(loadSaved(saved.id));
+  }
+  showSaveState();
+}
 void view.loadSprites('../assets/').then((manifest) => {
   setPanelAssets(manifest);
   queuePanels();

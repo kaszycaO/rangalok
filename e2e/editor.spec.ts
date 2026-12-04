@@ -18,7 +18,7 @@ const drag = async (page: Page, from: [number, number], to: [number, number]) =>
   await page.mouse.move(b.x, b.y, { steps: 4 });
   await page.mouse.up();
 };
-const tool = (page: Page, name: string) => page.locator('#palette').getByRole('button', { name, exact: true }).click();
+const tool = (page: Page, name: string) => page.locator('#tools, #palette').getByRole('button', { name, exact: true }).click();
 const ofType = async (page: Page, type: string) => (await level(page)).main.objects.filter((object: any) => object.type === type);
 
 test.beforeEach(async ({ page }) => {
@@ -68,7 +68,7 @@ test('problems appear live and lead to the object', async ({ page }) => {
   const problem = page.locator('#problems button.błąd');
   await expect(problem).toContainText('musi w całości stać');
   await tool(page, 'Zaznacz');
-  await click(page, 500, 60);
+  await click(page, 400, 60);
   await problem.click();
   await expect(page.locator('#inspector')).toContainText('Wampirek');
   await page.getByLabel('Y', { exact: true }).fill(String(FLOOR));
@@ -80,7 +80,7 @@ test('a hidden room is added and linked', async ({ page }) => {
   await tool(page, 'Portal');
   await click(page, 300, FLOOR);
   await page.getByRole('button', { name: '+ Pomieszczenie' }).click();
-  await expect(page.locator('#palette').getByRole('button', { name: 'Checkpoint' })).toBeDisabled();
+  await expect(page.locator('#palette').getByRole('button', { name: 'Checkpoint', exact: true })).toBeDisabled();
   await tool(page, 'Zaznacz');
   await click(page, 48, 11 * 16 - 20);
   await page.getByLabel('Prowadzi do').selectOption({ index: 1 });
@@ -187,7 +187,7 @@ test('a building is painted behind the game with textures shared by every level'
 
   await page.keyboard.press('i');
   await click(page, 120, 120);
-  await expect(page.locator('#palette .chosen')).toHaveText('Tynk żółty');
+  await expect(page.locator('#chosen-texture')).toHaveText('Tynk żółty');
   await tool(page, 'Gumka');
   await click(page, 136, 136);
   expect(await cell(8, 8)).toBe('.');
@@ -222,4 +222,62 @@ test('dragging far outside the area stays fast and safe', async ({ page }) => {
   await drag(page, [8, 8], [9000, 9000]);
   const { main } = await level(page);
   expect(main.terrain.every((row: string) => row === '#'.repeat(100))).toBe(true);
+});
+
+test('the tools stay at the top and the catalog finds characters and decors', async ({ page }) => {
+  await expect(page.locator('#tools').getByRole('button', { name: 'Zaznacz', exact: true })).toBeVisible();
+  await page.getByLabel('Szukaj w katalogu').fill('bez twarzy');
+  await tool(page, 'Bechehra');
+  await click(page, 300, FLOOR);
+  expect(await ofType(page, 'npc')).toMatchObject([{ characterId: 'bechehra', x: 304, y: FLOOR }]);
+  await expect(page.locator('#inspector')).toContainText('Rozmowa');
+  await expect(page.locator('#inspector')).toContainText('Kiedy widoczna');
+  await page.getByLabel('Szukaj w katalogu').fill('fontanna');
+  await tool(page, 'Fontanna');
+  await click(page, 400, 100);
+  await page.getByLabel('Szukaj w katalogu').fill('zapiekanka');
+  await tool(page, 'zapiekanka (ozdoba)');
+  await click(page, 450, 100);
+  expect((await ofType(page, 'decor')).map((decor: any) => decor.decorId)).toEqual(['fountain', 'zapiekanka']);
+  await expect(page.locator('#problems')).toContainText('poprawna');
+});
+
+test('the area grows on the left and its objects move with it', async ({ page }) => {
+  const before = (await ofType(page, 'start'))[0].x;
+  await page.locator('#inspector').getByRole('button', { name: '+ Lewo' }).click();
+  const { main } = await level(page);
+  expect(main.terrain[0]).toHaveLength(110);
+  expect((await ofType(page, 'start'))[0].x).toBe(before + 160);
+  await expect(page.locator('#problems')).not.toContainText('błąd');
+});
+
+test('a piece saved as an object is in the catalog after a reload and can be placed', async ({ page }) => {
+  await tool(page, 'Prostokąt');
+  await drag(page, [168, 104], [200, 104]);
+  await tool(page, 'Pędzel');
+  await click(page, 184, 88);
+  await page.keyboard.press('o');
+  await drag(page, [168, 72], [200, 104]);
+  await page.getByLabel('Nazwa', { exact: true }).last().fill('Półka z pędzlem');
+  await page.locator('#stamp-save').click();
+  await page.reload();
+  await tool(page, 'Półka z pędzlem');
+  await click(page, 400, 100);
+  const { main } = await level(page);
+  expect(main.terrain[7].slice(24, 27)).toBe('###');
+  expect(await ofType(page, 'brush')).toHaveLength(2);
+});
+
+test('a level is saved in the editor and opened again', async ({ page }) => {
+  await tool(page, 'Cebula');
+  await click(page, 200, 96);
+  await expect(page.locator('#save-state')).toHaveText('Niezapisana');
+  await page.keyboard.press('Control+s');
+  await expect(page.locator('#save-state')).toContainText('Zapisano');
+  await page.locator('#new').click();
+  expect(await ofType(page, 'onion')).toHaveLength(0);
+  await page.locator('#saved').click();
+  await page.locator('#saved-list').getByRole('button', { name: 'Otwórz' }).click();
+  expect(await ofType(page, 'onion')).toHaveLength(1);
+  await expect(page.locator('#save-state')).toContainText('Zapisano');
 });

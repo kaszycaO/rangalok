@@ -1,0 +1,302 @@
+import type { AssetManifest } from '../core/assets';
+import { decorSprite, npcSprite, OBJECTS, portraitSprite } from '../level/objects';
+import type { ObjectType } from '../level/types';
+import { LEVEL_ID } from '../level/validate';
+import type { Story } from '../story/types';
+import { create } from '../ui/dom';
+import type { Editor } from './editor';
+import { CHARACTER_NOTES, DECOR_LABELS, LABELS } from './labels';
+import type { Layer } from './operations';
+import type { Stamp } from './stamps';
+import type { View } from './view';
+
+/** The left panel: everything that can be put into a level, to search and choose from. */
+
+type Group = 'objects' | 'characters' | 'decor' | 'pictures' | 'textures' | 'stamps';
+
+const GROUPS: [Group | 'all', string][] = [
+  ['all', 'Wszystko'],
+  ['objects', 'Obiekty'],
+  ['characters', 'Postacie'],
+  ['decor', 'Ozdoby'],
+  ['textures', 'Tekstury'],
+  ['stamps', 'Moje obiekty'],
+];
+
+const TITLES: Record<Group, string> = {
+  objects: 'Obiekty gry',
+  characters: 'Postacie',
+  decor: 'Ozdoby',
+  pictures: 'Inne grafiki jako ozdoby',
+  textures: 'Tekstury',
+  stamps: 'Moje obiekty',
+};
+
+interface Entry {
+  key: string;
+  group: Group;
+  label: string;
+  note?: string;
+  /** A sprite key, a data URL or a short sign. */
+  picture: { sprite: string } | { url: string } | { sign: string };
+  /** Small texture swatches are square tiles. */
+  swatch?: { sheet: string; inset: boolean };
+  /** Why it cannot be used here, when it cannot. */
+  blocked?: string;
+  choose: () => void;
+  chosen: () => boolean;
+  remove?: () => void;
+  rename?: () => void;
+}
+
+export interface CatalogSources {
+  assets: AssetManifest | null;
+  story: Story;
+  stamps: readonly Stamp[];
+  onRemoveStamp: (stamp: Stamp) => void;
+  onRenameStamp: (stamp: Stamp) => void;
+}
+
+/** Objects with their own entries elsewhere: every character and every decor. */
+const GENERIC: ObjectType[] = ['npc', 'decor'];
+const SIGNS: Partial<Record<ObjectType, string>> = { start: '▶', trigger: '🎬', bubble: '💬' };
+const OBJECT_PICTURES: Partial<Record<ObjectType, string>> = { start: 'heroine' };
+
+let filter: Group | 'all' = 'all';
+let query = '';
+let built = '';
+let entries: Entry[] = [];
+/** What the last call was given: the search and the filters redraw with it. */
+let latest: { editor: Editor; view: View; sources: CatalogSources } | null = null;
+
+const redraw = (): void => {
+  built = '';
+  if (latest) renderCatalog(latest.editor, latest.view, latest.sources);
+};
+
+const normal = (text: string): string => text.toLocaleLowerCase('pl').normalize('NFD').replace(/\p{M}/gu, '');
+
+function entriesFor(editor: Editor, { assets, story, stamps, onRemoveStamp, onRenameStamp }: CatalogSources): Entry[] {
+  const list: Entry[] = [];
+  const sheets = assets?.spritesheets ?? {};
+  const place = (type: ObjectType, preset = {}) => () => editor.setTool(type, preset);
+  const blocked = (type: ObjectType): string | undefined => (editor.isAllowed(type) ? undefined : 'Tylko na mapie głównej');
+
+  for (const type of Object.keys(OBJECTS) as ObjectType[]) {
+    if (GENERIC.includes(type)) continue;
+    const sprite = OBJECT_PICTURES[type] ?? OBJECTS[type].sprite;
+    list.push({
+      key: `object:${type}`,
+      group: 'objects',
+      label: LABELS[type],
+      note: type,
+      picture: sprite ? { sprite } : { sign: SIGNS[type] ?? '?' },
+      blocked: blocked(type),
+      choose: place(type),
+      chosen: () => editor.tool === type,
+    });
+  }
+
+  // Everyone the story knows and the game can draw; a level may not name anyone else.
+  const characters = new Map(Object.entries(story.characters).map(([id, { name }]) => [id, name]));
+  const named = new Map<string, number>();
+  for (const name of characters.values()) named.set(name, (named.get(name) ?? 0) + 1);
+  for (const [id, name] of characters) {
+    if (!sheets[npcSprite(id)]) continue;
+    const number = /-(\d+)$/.exec(id)?.[1];
+    const label = (named.get(name) ?? 0) > 1 && number ? `${name} ${number}` : name;
+    list.push({
+      key: `character:${id}`,
+      group: 'characters',
+      label,
+      note: [id, CHARACTER_NOTES[id]].filter(Boolean).join(' · '),
+      picture: { sprite: npcSprite(id) },
+      choose: place('npc', { characterId: id }),
+      chosen: () => editor.tool === 'npc' && editor.preset.characterId === id,
+    });
+  }
+
+  const decor = (decorId: string, label: string, sprite: string, group: Group): Entry => ({
+    key: `decor:${decorId}`,
+    group,
+    label,
+    note: decorId,
+    picture: { sprite },
+    choose: place('decor', { decorId }),
+    chosen: () => editor.tool === 'decor' && editor.preset.decorId === decorId,
+  });
+  const prefix = decorSprite('');
+  for (const key of Object.keys(sheets).filter((sheet) => sheet.startsWith(prefix))) {
+    const id = key.slice(prefix.length);
+    list.push(decor(id, DECOR_LABELS[id] ?? id, key, 'decor'));
+  }
+  // Any other picture can stand in the scenery too; tile sheets are painted instead.
+  const pictureLabel = (key: string): string => {
+    const object = (Object.keys(OBJECTS) as ObjectType[]).find((type) => OBJECTS[type].sprite === key);
+    if (object) return LABELS[object];
+    const character = /^(npc|portrait)-(.+?)(-color)?$/.exec(key);
+    if (character) {
+      const name = story.characters[character[2]!]?.name ?? character[2]!;
+      return `${character[1] === 'portrait' ? 'Portret: ' : ''}${name}${character[3] ? ' (w kolorze)' : ''}`;
+    }
+    return key;
+  };
+  for (const key of Object.keys(sheets)) {
+    const tiles = key === 'terrain' || key.startsWith('terrain-') || key.startsWith('texture-');
+    if (tiles || key.startsWith(prefix) || !LEVEL_ID.test(key) || sheets[decorSprite(key)]) continue;
+    list.push(decor(key, `${pictureLabel(key)} (ozdoba)`, key, 'pictures'));
+  }
+
+  list.push(...textureEntries(editor, assets));
+
+  for (const stamp of stamps) {
+    list.push({
+      key: `stamp:${stamp.id}`,
+      group: 'stamps',
+      label: stamp.name,
+      note: `${stamp.terrain[0]?.length ?? 0}×${stamp.terrain.length}`,
+      picture: stamp.picture ? { url: stamp.picture } : { sign: '▦' },
+      choose: () => editor.useStamp(stamp),
+      chosen: () => editor.tool === 'stamp' && editor.stamp?.id === stamp.id,
+      remove: () => onRemoveStamp(stamp),
+      rename: () => onRenameStamp(stamp),
+    });
+  }
+  return list;
+}
+
+/** Textures of this level first, so that it stays consistent; then all the others. */
+function textureEntries(editor: Editor, assets: AssetManifest | null): Entry[] {
+  const { layer, level } = editor;
+  const specs = assets?.textures ?? {};
+  const theme = level.theme !== undefined && assets?.spritesheets[`terrain-${level.theme}`] ? `terrain-${level.theme}` : 'terrain';
+  const entry = (id: string | null, sheet: string, label: string, note: string, inset: boolean): Entry => ({
+    key: `texture:${layer}:${id ?? ''}`,
+    group: 'textures',
+    label,
+    note,
+    picture: { sprite: sheet },
+    swatch: { sheet, inset },
+    choose: () => editor.setTexture(id),
+    chosen: () => editor.textures[layer] === id && ['paint', 'rectangle', 'erase'].includes(editor.tool),
+  });
+  const used = new Set(level.textures ?? []);
+  const known = Object.keys(specs).sort((a, b) => Number(used.has(b)) - Number(used.has(a)));
+  return [
+    ...(layer === 'terrain' ? [entry(null, theme, 'Motyw planszy', 'w tej planszy', false)] : []),
+    ...known.map((id) => entry(id, specs[id]!.sheet, specs[id]!.label, used.has(id) ? `w tej planszy · ${specs[id]!.group}` : specs[id]!.group, specs[id]!.inset === true)),
+  ];
+}
+
+const SWATCH = 40;
+
+function tile(entry: Entry, view: View, assets: AssetManifest | null): HTMLElement {
+  const picture = create('span', { className: 'picture' });
+  const { picture: source } = entry;
+  if (entry.swatch) {
+    // The frame with every edge shows a window or a door whole; a wall is best seen from the inside.
+    const file = assets?.spritesheets[entry.swatch.sheet]?.file;
+    picture.classList.add('swatch');
+    if (file) picture.style.backgroundImage = `url(../assets/${file})`;
+    picture.style.backgroundPosition = `${entry.swatch.inset ? -15 * SWATCH : 0}px 0`;
+  } else if ('sprite' in source) {
+    const url = view.thumbnail(source.sprite, SWATCH);
+    if (url) picture.style.backgroundImage = `url(${url})`;
+    else picture.textContent = '…';
+  } else if ('url' in source) {
+    picture.style.backgroundImage = `url(${source.url})`;
+  } else {
+    picture.textContent = source.sign;
+  }
+  const choose = create('button', { type: 'button', className: 'entry', title: entry.blocked ?? [entry.label, entry.note].filter(Boolean).join(' · '), disabled: entry.blocked !== undefined });
+  choose.setAttribute('aria-label', entry.label);
+  choose.dataset['key'] = entry.key;
+  choose.append(picture, create('span', { className: 'label' }, entry.label), ...(entry.note ? [create('span', { className: 'note' }, entry.note)] : []));
+  choose.addEventListener('click', entry.choose);
+  if (!entry.remove && !entry.rename) return choose;
+  const actions = create('span', { className: 'actions' });
+  if (entry.rename) {
+    const rename = create('button', { type: 'button', title: `Zmień nazwę: ${entry.label}` }, '✎');
+    rename.addEventListener('click', entry.rename);
+    actions.append(rename);
+  }
+  if (entry.remove) {
+    const remove = create('button', { type: 'button', title: `Usuń: ${entry.label}` }, '✕');
+    remove.addEventListener('click', entry.remove);
+    actions.append(remove);
+  }
+  return create('div', { className: 'with-actions' }, choose, actions);
+}
+
+/** Builds the panel once; later calls only mark what is chosen, unless what can be chosen has changed. */
+export function renderCatalog(editor: Editor, view: View, sources: CatalogSources): void {
+  latest = { editor, view, sources };
+  const panel = document.getElementById('palette')!;
+  if (!panel.querySelector('#catalog-search')) {
+    const search = create('input', { id: 'catalog-search', type: 'search', placeholder: 'Szukaj: wampir, lampion, Dadi…' });
+    search.setAttribute('aria-label', 'Szukaj w katalogu');
+    search.addEventListener('input', () => {
+      query = search.value;
+      redraw();
+    });
+    const chips = create('div', { id: 'catalog-groups', className: 'chips' });
+    chips.setAttribute('role', 'group');
+    chips.setAttribute('aria-label', 'Rodzaj');
+    for (const [group, label] of GROUPS) {
+      const chip = create('button', { type: 'button' }, label);
+      chip.dataset['group'] = group;
+      chip.addEventListener('click', () => {
+        filter = group;
+        redraw();
+      });
+      chips.append(chip);
+    }
+    panel.replaceChildren(search, chips, create('div', { id: 'catalog-list' }));
+  }
+  for (const chip of panel.querySelectorAll<HTMLElement>('#catalog-groups button')) chip.setAttribute('aria-pressed', String(chip.dataset['group'] === filter));
+
+  const signature = JSON.stringify([
+    filter,
+    query,
+    editor.layer,
+    editor.isMain,
+    editor.level.theme,
+    editor.level.textures,
+    Object.keys(sources.assets?.spritesheets ?? {}).length,
+    Object.keys(sources.story.characters).length,
+    sources.stamps.map(({ id, name }) => id + name),
+    view.hasSprite('heroine'),
+  ]);
+  const list = panel.querySelector<HTMLElement>('#catalog-list')!;
+  if (signature !== built) {
+    built = signature;
+    entries = entriesFor(editor, sources);
+    const words = normal(query).split(/\s+/).filter(Boolean);
+    const shown = entries.filter(
+      ({ group, label, note = '' }) =>
+        (filter === 'all' || group === filter || (filter === 'decor' && group === 'pictures')) &&
+        words.every((word) => normal(`${label} ${note} ${TITLES[group]}`).includes(word)),
+    );
+    const groups = [...new Set(shown.map(({ group }) => group))];
+    const parts: HTMLElement[] = groups.flatMap((group) => [
+      create('h2', {}, TITLES[group] + (group === 'textures' ? `: ${LAYER_NAMES[editor.layer]}` : '')),
+      create('div', { className: `tiles ${group}` }, ...shown.filter((entry) => entry.group === group).map((entry) => tile(entry, view, sources.assets))),
+    ]);
+    if (filter === 'stamps' || (filter === 'all' && words.length === 0)) {
+      if (!groups.includes('stamps')) parts.push(create('h2', {}, TITLES.stamps));
+      parts.push(create('p', { className: 'hint' }, 'Zbuduj coś, wybierz „Zapisz jako obiekt” (O) i obrysuj to. Zapisane obiekty są tu, w każdej planszy.'));
+    }
+    if (shown.length === 0) parts.push(create('p', { className: 'hint' }, 'Nic nie pasuje.'));
+    list.replaceChildren(...parts);
+  }
+  for (const node of list.querySelectorAll<HTMLElement>('button.entry')) {
+    const entry = entries.find(({ key }) => key === node.dataset['key']);
+    node.setAttribute('aria-pressed', String(entry?.chosen() ?? false));
+  }
+}
+
+export const LAYER_NAMES: Record<Layer, string> = { terrain: 'Teren', backdrop: 'Tło' };
+
+/** The picture of a character for the inspector. */
+export const portraitOf = (view: View, characterId: string): string | null =>
+  view.thumbnail(portraitSprite(characterId), 48) ?? view.thumbnail(npcSprite(characterId), 48);

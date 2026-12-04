@@ -46,7 +46,7 @@ Tła są w `backgrounds`, od najdalszej warstwy. `parallax` 0 stoi, 1 porusza si
 
 ### Motywy i ozdoby
 
-Pole „Motyw” planszy (`theme`) wybiera tło `backgrounds.<motyw>` i `backgrounds.<motyw>-room` (pomieszczenia), muzykę `music.<motyw>` oraz grafiki z dopiskiem motywu, np. `terrain-bazar` albo `portal-krakow`. Czego motyw nie ma, to bierze wspólne. Ozdoby to grafiki `decor-<nazwa>`: wystarczy dodać wpis w manifeście, a pojawią się w edytorze.
+Pole „Motyw” planszy (`theme`) wybiera tło `backgrounds.<motyw>` i `backgrounds.<motyw>-room` (pomieszczenia), muzykę `music.<motyw>` oraz grafiki z dopiskiem motywu, np. `terrain-bazar` albo `portal-krakow`. Czego motyw nie ma, to bierze wspólne. Ozdoby to grafiki `decor-<nazwa>`: wystarczy dodać wpis w manifeście, a pojawią się w edytorze. Jako ozdoby można też stawiać inne grafiki, zob. Edytor.
 
 Wampiry też mogą mieć kostiumy motywu, np. `vampire-rangmahal` z tymi samymi animacjami.
 
@@ -92,14 +92,20 @@ W planszy służą do tego obiekty Postać, Scenka (rusza raz, gdy Bohaterka prz
 
 ## Edytor
 
-Adres `/garlic/editor/` (lokalnie `npm run dev`, potem `/editor/`). Szkic zapisuje się w przeglądarce. „Testuj” uruchamia planszę w grze bez wpływu na Zapis (gdy są błędy, pokazuje je i pozwala testować mimo to), a „Eksportuj” pobiera plik dla `npm run level:import`.
+Adres `/garlic/editor/` (lokalnie `npm run dev`, potem `/editor/`). Szkic zapisuje się w przeglądarce. „Zapisz” (Ctrl+S) trzyma planszę w edytorze pod jej id, a „Zapisane…” pozwala ją otworzyć albo usunąć; to wciąż tylko ta przeglądarka. „Testuj” uruchamia planszę w grze bez wpływu na Zapis (gdy są błędy, pokazuje je i pozwala testować mimo to), a „Eksportuj” pobiera plik dla `npm run level:import`.
 
-Malowanie: wybierz warstwę (Teren albo Tło), teksturę i narzędzie Maluj lub Prostokąt. Budynek to prostokąt ściany i dachu na warstwie Tło, a na nim okna i drzwi. „W tej planszy” pokazuje tekstury już użyte.
+Narzędzia są zawsze w górnym pasku. Z lewej jest katalog z wyszukiwarką: obiekty gry, każda Postać z fabuły osobno, Ozdoby, Tekstury i Moje obiekty. Ozdobą może być każda grafika z manifestu poza kafelkami terenu i tekstur: `decorId` to nazwa `decor-<nazwa>` albo, gdy takiej nie ma, klucz arkusza (np. `zapiekanka`). Z prawej są ustawienia zaznaczonego obiektu: dla Postaci i Scenki podgląd pierwszych kwestii i warunki „Kiedy widoczna” opisane słowami. Tam też „Dodaj albo utnij z boku” powiększa obszar z każdej strony; obiekty jadą razem z Terenem.
+
+„Zapisz jako obiekt” (O): obrysuj coś zbudowanego (Teren, Tło, obiekty), nazwij, a trafi do Moich obiektów w katalogu, dostępnych w każdej planszy tej przeglądarki. Wstawia się go kliknięciem, środkiem pod kursorem; puste kratki są przezroczyste, a Start, Koniec i to, czego nie może mieć pomieszczenie, się pomija.
+
+Malowanie: wybierz warstwę (Teren albo Tło) w pasku, teksturę w katalogu i narzędzie Maluj lub Prostokąt. Budynek to prostokąt ściany i dachu na warstwie Tło, a na nim okna i drzwi. Tekstury już użyte w planszy są na początku listy.
 
 | Skrót | Działanie |
 | --- | --- |
 | V, B, G, R | zaznaczanie, malowanie, gumka, prostokąt (z Alt malowanie i prostokąt usuwają) |
 | I | pobranie tekstury z planszy |
+| O | zapisanie obrysowanego fragmentu jako własnego obiektu |
+| Ctrl+S | zapis planszy w edytorze |
 | kółko, Shift+kółko, Ctrl+kółko | przesuwanie w pionie, w poziomie, powiększenie |
 | prawy lub środkowy przycisk | przesuwanie widoku |
 | Shift+klik, ramka | zaznaczanie wielu obiektów |

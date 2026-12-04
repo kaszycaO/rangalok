@@ -1,7 +1,7 @@
 import type { ObjectType } from './types.ts';
 
 export interface ObjectDefinition {
-  /** Spritesheet key in the asset manifest; null is invisible in the game. For an NPC see npcSprite, for a decor decorSprite. */
+  /** Spritesheet key in the asset manifest; null is invisible in the game. For an NPC see npcSprite, for a decor decorKey. */
   sprite: string | null;
   width: number;
   height: number;
@@ -50,6 +50,9 @@ export const CONDITIONAL: readonly ObjectType[] = ['npc', 'trigger', 'bubble', '
 
 export const npcSprite = (characterId: string): string => `npc-${characterId}`;
 export const decorSprite = (decorId: string): string => `decor-${decorId}`;
+/** A decor may also show any other picture of the game, named by its sheet: decor-* sheets come first. */
+export const decorKey = (decorId: string, exists: (key: string) => boolean): string =>
+  exists(decorSprite(decorId)) ? decorSprite(decorId) : decorId;
 /** The decor drawn step by step in a scene. */
 export const RANGOLI = 'rangoli';
 export const portraitSprite = (characterId: string): string => `portrait-${characterId}`;

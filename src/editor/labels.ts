@@ -23,3 +23,68 @@ export const LABELS: Record<ObjectType, string> = {
   cook: 'Hulia',
   gallerist: 'Safed',
 };
+
+/** Polish names of decor pictures, by decorId; others are shown by their id. */
+export const DECOR_LABELS: Record<string, string> = {
+  'stall-red': 'Stragan czerwony',
+  'stall-teal': 'Stragan turkusowy',
+  spices: 'Przyprawy',
+  pots: 'Garnki',
+  charpai: 'Charpai',
+  lantern: 'Lampion',
+  kiosk: 'Kiosk',
+  lamp: 'Latarnia',
+  bench: 'Ławka',
+  painting: 'Obraz',
+  desk: 'Biurko',
+  boat: 'Łódka',
+  parasol: 'Parasol',
+  marigolds: 'Aksamitki',
+  chhatri: 'Chhatri',
+  diyas: 'Lampki diya',
+  spotlight: 'Reflektor',
+  'film-camera': 'Kamera filmowa',
+  'director-chair': 'Krzesło reżysera',
+  poster: 'Plakat',
+  scaffold: 'Rusztowanie',
+  clapper: 'Klaps',
+  curtain: 'Kurtyna',
+  rangoli: 'Rangoli (rysowane)',
+  'rangoli-done': 'Rangoli gotowe',
+  'bechehra-point': 'Znak Bechehry',
+  fountain: 'Fontanna',
+  topiary: 'Strzyżony krzew',
+  urn: 'Urna',
+  papers: 'Papiery',
+  statue: 'Posąg',
+  'palace-gate': 'Brama pałacu',
+  throne: 'Tron',
+  'paper-tower': 'Wieża papierów',
+  banner: 'Proporzec',
+};
+
+/** A few words to find a character by, beside the name. */
+export const CHARACTER_NOTES: Record<string, string> = {
+  bechehra: 'bez twarzy',
+};
+
+/** What the object does in the game, for the inspector. */
+export const BEHAVIOUR: Partial<Record<ObjectType, string>> = {
+  start: 'Tu zaczyna Lomdi. Jeden na planszę.',
+  finish: 'Dojście kończy Poziom. Jeden na planszę, bez niego tylko we wstępie i z Bossem.',
+  checkpoint: 'Lomdi wraca tu po śmierci.',
+  easel: 'Trzeba ją przeskoczyć. Na płótnie wisi Malunek, gdy jakiś jest.',
+  turpentine: 'Rani jak dotyk wampira.',
+  portal: 'Interakcja przenosi do połączonego Portalu.',
+  vampling: 'Chodzi losowo wokół swojego miejsca.',
+  vampire: 'Jako Nietoperz przenosi się do Punktów lądowania.',
+  vampireMother: 'Stoi i co 2–5 s tworzy Wampirka, dopóki nie ma trzech.',
+  npc: 'Stoi i patrzy na Lomdi. Z Rozmową ma znak nad głową, a Interakcja ją zaczyna. Bez niej tylko stoi i może grać w Scenkach.',
+  trigger: 'Niewidoczna. Rusza raz, gdy Lomdi przekroczy tę kolumnę, także w skoku.',
+  bubble: 'Kwestia pojawia się nad postacią, gdy Lomdi podejdzie, raz na wizytę. Gra się nie zatrzymuje.',
+  book: 'Lomdi czyta ją Interakcją; trafia do Kroniki.',
+  boss: 'Izabela, a po niej Vladimir. Plansza kończy się po ich pokonaniu.',
+  artist: 'Sprzedaje Malunki do Pokoju. Interakcja otwiera handel.',
+  cook: 'Hulia daje Przepis za Cebulę i życie.',
+  gallerist: 'Safed chodzi wokół swojego miejsca i prosi o Malunek; płaci Pędzlami. Jedna na planszę.',
+};
