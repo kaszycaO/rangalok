@@ -19,4 +19,5 @@ export const LABELS: Record<ObjectType, string> = {
   book: 'Książka',
   boss: 'Boss',
   vampireMother: 'Wampirza Mama',
+  artist: 'Uliczny artysta',
 };

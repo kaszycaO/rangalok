@@ -27,6 +27,8 @@ export interface SaveData {
   choices: Choices;
   /** No life has been lost since the beginning of the level. */
   flawless: boolean;
+  /** Paintings the street artist shows, by level id; they change only after a purchase. */
+  offers: Record<string, string[]>;
 }
 
 export const newGame = (mode: Mode, levelId: string): SaveData => ({
@@ -43,6 +45,7 @@ export const newGame = (mode: Mode, levelId: string): SaveData => ({
   searched: [],
   choices: {},
   flawless: true,
+  offers: {},
 });
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -67,7 +70,8 @@ export function parseSave(text: string | null): SaveData | null {
   value['searched'] ??= [];
   value['choices'] ??= {};
   value['flawless'] ??= false;
-  const { scenes, searched, choices, flawless } = value;
+  value['offers'] ??= {};
+  const { scenes, searched, choices, flawless, offers } = value;
   const { mode, levelId, checkpointId, lives, brushes, hasGarlic, collected, completed } = value;
   const valid =
     (mode === 'easy' || mode === 'classic') &&
@@ -83,6 +87,8 @@ export function parseSave(text: string | null): SaveData | null {
     scenes.every(isText) &&
     Array.isArray(searched) &&
     searched.every(isText) &&
+    isRecord(offers) &&
+    Object.entries(offers).every(([id, list]) => isLevelId(id) && Array.isArray(list) && list.every(isText)) &&
     isRecord(choices) &&
     Object.values(choices).every(isText) &&
     isRecord(collected) &&

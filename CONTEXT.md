@@ -144,6 +144,14 @@ _Avoid_: Galeria, dom
 Rzeczy do Pokoju kupowane za Pędzle, każda raz.
 _Avoid_: Meble
 
+**Uliczny artysta**:
+Nachalny malarz w Poziomach, który za Pędzle sprzedaje Obrazy do Pokoju.
+_Avoid_: Sprzedawca, handlarz
+
+**Obraz**:
+Wystrój kupowany tylko u Ulicznego artysty: parodia znanego dzieła z wampirami i czosnkiem, o jednej z czterech jakości.
+_Avoid_: Plakat, karta
+
 **Osiągnięcie**:
 Nagroda za wyczyn, która zostaje po nowej grze.
 _Avoid_: Achievement

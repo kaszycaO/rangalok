@@ -149,6 +149,8 @@ async function onAssetsReady(): Promise<void> {
     showRoom: (back) => showRoom({ screens, store: room, view: roomView }, back),
     showShop: (save, back) =>
       showShop({ screens, room, save, write: (data) => store.write(data), onBought: () => roomView.show(room.room) }, back),
+    room,
+    onRoomChange: () => roomView.show(room.room),
     account: {
       isOutdated: () => cloud.outdated,
       show: (back) => showAccount({ screens, send, profile, flush: () => cloud.flush() }, back),

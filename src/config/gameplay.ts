@@ -33,7 +33,7 @@ export const WALK = { speed: 80 } as const;
 export const CAMERA = { lookAhead: 36, lerp: 0.12 } as const;
 
 /** How near the heroine must be. */
-export const STORY = { triggerRange: 12, bubbleRange: 72, talkRange: 22, sightX: 88, sightY: 64, settleTime: 350, whiteTime: 1400, tauntRange: 110, tauntEvery: 9000 } as const;
+export const STORY = { triggerRange: 12, bubbleRange: 72, talkRange: 22, sightX: 88, sightY: 64, settleTime: 350, whiteTime: 1400, tauntRange: 110, tauntEvery: 9000, callEvery: 6000 } as const;
 
 /** Colour the vampires take from the world and give back. */
 export const COLOR = { zone: 64, motherZone: 128, stain: 56, growTime: 400 } as const;

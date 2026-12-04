@@ -25,6 +25,7 @@ import { Cameras } from '../world/cameras';
 import { WorldColorFilter } from '../world/colorFilter';
 import { Background } from '../world/Background';
 import { npcSprite } from '../level/objects';
+import { ARTIST_CALLS } from '../room/artist';
 import { crumbs, pigmentBurst, redRain, SOUND_EVENT, snapFangs } from '../world/effects';
 
 const FADE_TIME = 250;
@@ -62,6 +63,8 @@ export interface GameEvents {
   /** Scenes to play one after another while the game stands still. */
   onScenes(ids: string[]): void;
   onBook(id: string): void;
+  /** The heroine has come to look at the street artist's paintings. */
+  onArtist(): void;
   /** An item that may hide a recipe has been taken for the first time. */
   onSearch(item: RecipeItem): void;
   /** Two vampires in one jump or in one breath. */
@@ -102,6 +105,8 @@ export class GameScene extends Phaser.Scene {
   private bubbleAt: Point | null = null;
   private taunter: Enemy | null = null;
   private tauntLeft = 0;
+  /** Until the street artist calls out again. */
+  private callLeft = 0;
   /** Vampires of an ambush: only in a scene, they cannot hurt. */
   private ambushers: Phaser.GameObjects.Sprite[] = [];
   /** Tutorials of things done, waiting for the heroine to land. */
@@ -160,6 +165,7 @@ export class GameScene extends Phaser.Scene {
     this.pendingTutorials = [];
     this.taunter = null;
     this.tauntLeft = 0;
+    this.callLeft = 0;
     this.ambushers = [];
     this.fight = null;
     this.holi = null;
@@ -959,7 +965,7 @@ export class GameScene extends Phaser.Scene {
       this.bubbleAt = bubble.characterId === HEROINE_ID ? null : { x: bubble.x, y: bubble.y };
       this.bubble.say(bubble.lines[Math.floor(Math.random() * bubble.lines.length)]!);
     }
-    else if (!this.bubble.visible) this.hearTaunt(x, y);
+    else if (!this.bubble.visible && !this.hearArtist(x, y)) this.hearTaunt(x, y);
     if (!this.heroine.body.blocked.down) return;
     if (trigger) {
       this.app.onScenes([trigger.sceneId]);
@@ -976,6 +982,17 @@ export class GameScene extends Phaser.Scene {
     if (ids.length > 0) this.app.onScenes([...new Set(ids)] as string[]);
   }
 
+  /** He does not let anyone pass in silence. */
+  private hearArtist(x: number, y: number): boolean {
+    const artist = this.callLeft === 0 ? this.world.artistNear(x, y) : undefined;
+    if (!artist) return false;
+    this.callLeft = STORY.callEvery;
+    this.taunter = null;
+    this.bubbleAt = { x: artist.x, y: artist.y };
+    this.bubble.say(ARTIST_CALLS[Math.floor(Math.random() * ARTIST_CALLS.length)]!);
+    return true;
+  }
+
   private hearTaunt(x: number, y: number): void {
     const { taunts = [] } = this.level;
     const vampire = this.tauntLeft === 0 && taunts.length > 0 ? this.world.vampireNear(x, y) : undefined;
@@ -988,6 +1005,7 @@ export class GameScene extends Phaser.Scene {
 
   private updateBubble(delta: number): void {
     this.tauntLeft = Math.max(0, this.tauntLeft - delta);
+    this.callLeft = Math.max(0, this.callLeft - delta);
     // A defeated vampire says no more.
     if (this.taunter && !this.taunter.active) {
       this.taunter = null;
@@ -1008,12 +1026,17 @@ export class GameScene extends Phaser.Scene {
     const onGround = this.heroine.body.blocked.down;
     const npc = onGround ? this.world.npcAt(x, y) : undefined;
     const book = onGround ? this.world.bookAt(x, y) : undefined;
+    const artist = onGround ? this.world.artistAt(x, y) : undefined;
     const portal = onGround ? this.world.portalAt(x, y) : undefined;
-    this.touch.setInteractVisible(npc !== undefined || book !== undefined || portal !== undefined);
+    this.touch.setInteractVisible(npc !== undefined || book !== undefined || artist !== undefined || portal !== undefined);
     // A scene waiting right here goes first.
     if (!this.controls.consume('interact') || this.world.sceneWaitsAt(x)) return;
     if (npc) this.app.onScenes([npc.sceneId]);
     else if (book) this.app.onBook(book.bookId);
+    else if (artist) {
+      this.bubble.clear();
+      this.app.onArtist();
+    }
     else if (portal) this.usePortal(portal);
   }
 

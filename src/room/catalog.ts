@@ -1,4 +1,6 @@
-export type Surface = 'back' | 'left' | 'right' | 'floor' | 'ceiling';
+import { PAINTINGS } from './paintings.ts';
+
+export type Surface ='back' | 'left' | 'right' | 'floor' | 'ceiling';
 /** How a thing lies: flat on a wall, standing, flat on the floor or hanging. */
 export type Placement = 'wall' | 'stand' | 'rug' | 'hang';
 
@@ -54,8 +56,8 @@ export const DECOR: readonly RoomItem[] = [
   thing('diya', 'Diya', 15, 'stand', 'room/diya.png', 16, 16),
 ];
 
-/** Everything that may be in the room. */
-export const ROOM_ITEMS: ReadonlyMap<string, RoomItem> = new Map(DECOR.map((item) => [item.id, item]));
+/** Everything that may be in the room: the shop's decor and the artist's paintings. */
+export const ROOM_ITEMS: ReadonlyMap<string, RoomItem> = new Map([...DECOR, ...PAINTINGS].map((item) => [item.id, item]));
 export const furnishing = (id: string): Furnishing | null => {
   const item = ROOM_ITEMS.get(id);
   return item?.kind === 'furnishing' ? item : null;

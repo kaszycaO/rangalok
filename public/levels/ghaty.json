@@ -778,6 +778,12 @@
         "type": "vampling",
         "x": 1800,
         "y": 240
+      },
+      {
+        "id": "artist",
+        "type": "artist",
+        "x": 1048,
+        "y": 240
       }
     ]
   },

@@ -20,6 +20,9 @@ import type { Hud } from './ui/hud';
 import { create } from './ui/dom';
 import type { ScreenButton, Screens } from './ui/screens';
 import { createSettingsForm } from './ui/settingsForm';
+import { ARTIST_GREETINGS, ARTIST_NAME, buyPainting, paintingOf, prepareOffer } from './room/artist';
+import { QUALITIES, type Painting } from './room/paintings';
+import type { RoomStore } from './room/store';
 import type { TouchControls } from './ui/touchControls';
 
 export interface AppParts {
@@ -39,6 +42,9 @@ export interface AppParts {
   onSettingsChange: () => void;
   showRoom: (back: () => void) => void;
   showShop: (save: SaveData, back: () => void) => void;
+  room: RoomStore;
+  /** Something new is in the room. */
+  onRoomChange: () => void;
   account: {
     /** The state or the session has changed elsewhere: the page must sign in again. */
     isOutdated: () => boolean;
@@ -174,6 +180,89 @@ export class App {
       this.parts.scene.events.emit('playable');
       // The finger that opened the book is still on the screen, perhaps above a button.
     }, 0, true);
+  }
+
+  onArtist(): void {
+    const { data } = this.session!;
+    const { levelId } = data;
+    this.freeze();
+    // The three are drawn once and kept; a test only borrows them.
+    if (prepareOffer(data, levelId, this.parts.room, Math.random)) this.save();
+    const greeting = ARTIST_GREETINGS[Math.floor(Math.random() * ARTIST_GREETINGS.length)]!;
+    this.showArtist(greeting);
+  }
+
+  private showArtist(greeting: string): void {
+    const { screens, room } = this.parts;
+    const { data } = this.session!;
+    const leave = (): void => {
+      this.resume();
+      this.parts.scene.events.emit('playable');
+    };
+    const offer = (data.offers[data.levelId] ?? []).map(paintingOf).filter((painting) => painting !== undefined && !room.owns(painting.id)) as Painting[];
+    screens.show({
+      id: 'artist',
+      guarded: true,
+      title: ARTIST_NAME,
+      text: offer.length === 0 ? ['Wszystkie moje obrazy wiszą już u pani! Proszę wrócić, jak namaluję nowe.'] : [greeting, `Masz Pędzli: ${data.brushes}`],
+      backdrop: 'dim',
+      onBack: leave,
+      buttons: offer.map((painting): ScreenButton => {
+        const poor = data.brushes < painting.price;
+        const price = `${QUALITIES[painting.quality].label} · Pędzle: ${painting.price}`;
+        return {
+          label: painting.title,
+          icon: create('img', { className: 'preview', src: `assets/${painting.image}`, alt: '' }),
+          hint: poor ? `${price} (brakuje ${painting.price - data.brushes})` : price,
+          disabled: poor || this.testing,
+          onSelect: () => this.offerPainting(painting, () => this.showArtist(greeting), leave),
+        };
+      }),
+      footer: [{ label: this.testing ? 'Odejdź (test: bez zakupów)' : 'Odejdź', onSelect: leave }],
+    });
+  }
+
+  private offerPainting(painting: Painting, back: () => void, leave: () => void): void {
+    const { screens, room, store, hud, onRoomChange, playSound } = this.parts;
+    const { data } = this.session!;
+    screens.show({
+      id: 'painting',
+      guarded: true,
+      title: painting.title,
+      text: [`Parodia: ${painting.original}.`, `${QUALITIES[painting.quality].label}. Pędzle: ${painting.price}. Zostanie ${data.brushes - painting.price}.`],
+      body: create('img', { className: 'painting', src: `assets/${painting.image}`, alt: painting.title }),
+      backdrop: 'dim',
+      onBack: back,
+      buttons: [
+        {
+          label: 'Kup',
+          onSelect: () => {
+            const result = buyPainting(painting, data.levelId, data, room, (save) => store.write(save), Math.random);
+            if (result !== 'bought') {
+              this.showArtistMessage('Ojej, coś poszło nie tak. Nie udało się zapisać zakupu.', back);
+              return;
+            }
+            onRoomChange();
+            hud.update(this.session!);
+            playSound('page');
+            this.showArtistMessage('Dziękuję, madam! Obraz czeka już w Twoim pokoju. Następnym razem pokażę nowe!', leave);
+          },
+        },
+        { label: 'Nie teraz', onSelect: back },
+      ],
+    });
+  }
+
+  private showArtistMessage(text: string, onClose: () => void): void {
+    this.parts.screens.show({
+      id: 'artist-message',
+      guarded: true,
+      title: ARTIST_NAME,
+      text: [text],
+      backdrop: 'dim',
+      onBack: onClose,
+      buttons: [{ label: 'Dalej', onSelect: onClose }],
+    });
   }
 
   onSearch(item: RecipeItem): void {
