@@ -9,7 +9,11 @@ python3 tools/level-generator/ghaty.py -v     # to samo i mapa w ASCII
 
 **Uwaga:** skrypt nadpisuje cały Poziom w `public/levels/`. Poprawki zrobione potem w edytorze przepadną, więc po pierwszej ręcznej zmianie Poziomu nie uruchamiaj już jego skryptu.
 
-- `kit.py`: budowanie Terenu, Skóry i Tła oraz rozstawianie obiektów. Na koniec sprawdza, czy metę da się osiągnąć prostymi skokami, czy Portal jest osiągalny, czy nikt nie utknie i czy do każdej platformy da się dojść.
+- `kit.py`: budowanie Terenu, Skóry i Tła oraz rozstawianie obiektów.
+  - Teren: `solid`, `ground`, `hole`, `plat`, `trench` (zatopiony odcinek: kto spadnie, wraca do schodków po lewej).
+  - Scenografia: `backdrop`, `house` (budynek w Tle: dach, okna, drzwi), `block` (budynek, po którym się chodzi).
+  - Obiekty: `move` (obiekt starego Poziomu, z jego id), `add`, `deco`, `person` (postać z Dymkiem), `vampire`, `brushes`, `arc`.
+  - `run(cele)` zapisuje Poziom, wypisuje liczby i problemy: meta lub cel poza zasięgiem, miejsca, z których nie da się wyjść, platformy, do których nikt nie dojdzie, postacie i Checkpointy poza zasięgiem.
 - `ghaty.py`, `rangmahal.py`, `ogrody.py`: po jednym Poziomie.
 - `base/`: Poziomy sprzed rozbudowy (commit `a63c6c4`). Obiekty fabuły (Scenki, postacie, Dymki, Ozdoby) są brane stamtąd z zachowaniem id i tylko przestawiane, więc Zapisy dalej działają. Ukryte pomieszczenia zostają bez zmian.
 

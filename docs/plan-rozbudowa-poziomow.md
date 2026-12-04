@@ -2,13 +2,13 @@
 
 Claude rozbudowuje Ghaty, Rang Mahal i Ogrody; potem autor poprawia je w edytorze. Bazar (samouczek), Pilot i Sala Tronowa zostają bez zmian.
 
-Stan: balans i walidator gotowe; pierwsze wersje Poziomów gotowe, czekają na poprawki w edytorze.
+Stan: balans i walidator gotowe. Po pierwszych testach Poziomy przebudowane: mniej płaskich odcinków, zatopione fragmenty, z których po upadku trzeba się cofnąć, spójne Tło, dużo więcej Ozdób, postacie w nieoczywistych miejscach. Czekają na poprawki w edytorze.
 
-| Poziom | Rozmiar | Zasadzki | Wspinaczka do Portalu | Pędzle (mapa + pomieszczenie) |
-| --- | --- | --- | --- | --- |
-| Ghaty | 712 × 22 | Mama na wielkim ghacie, 2 Wampiry na schodach | wieża przy ghacie, 13 kratek w górę | 74 + 24 |
-| Rang Mahal | 608 × 36 | plan zalany Terpentyną z Wampirkami na rekwizytach; podium z Mamą i zapadniami | rusztowanie Bechehry, 23 kratki w górę | 71 + 25 |
-| Ogrody | 704 × 28 | dziedziniec z 3 Wampirami; labirynt żywopłotów nad stawem i Mama; pergola bez Czosnku | żywopłoty na lewo od startu, 14 kratek w górę | 64 + 24 |
+| Poziom | Rozmiar | Zasadzki | Wspinaczka do Portalu | Pędzle (mapa + pomieszczenie) | Ozdoby | Postacie |
+| --- | --- | --- | --- | --- | --- | --- |
+| Ghaty | 712 × 22 | Mama na wielkim ghacie | wieża przy ghacie | 75 + 24 | 58 | na dachach, balkonach, w łodziach |
+| Rang Mahal | 608 × 36 | plan zalany Terpentyną z Wampirkami na rekwizytach; scena z zapadniami i Mamą | rusztowanie Bechehry, 23 kratki w górę | 61 + 25 | 55 | na kontenerze, w kantynie, na dachach Mumbaju |
+| Ogrody | 704 × 28 | dziedziniec fontanny z 3 Wampirami; labirynt żywopłotów nad stawem; pergola bez Czosnku | żywopłoty na lewo od startu, 14 kratek w górę | 91 + 24 | 80 | przy Portalu, w zatopionym ogrodzie, w suchym basenie; Hulia na balkonie, Safed na dachu chhatri |
 
 ## Poziomy
 
