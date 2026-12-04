@@ -11,10 +11,11 @@ import { LevelError, loadChapters, loadLevel, loadTestLevel, TEST_LEVEL } from '
 import type { Chapter, Level } from './level/types';
 import type { GameScene } from './scenes/GameScene';
 import { recipePages, scenePages, type Reading } from './story/pages';
-import { recipesOf, rollRecipe } from './story/recipes';
+import { recipesOf } from './story/recipes';
+import { COOK_LINES, COOK_NAME, moodOf, onionsToGive, RECIPES_PER_ONION, trade, undoTrade } from './story/cook';
 import type { SoundKey } from './config/sounds';
 import { coloredCharacters, friendsOf, hasOffended, likesHer, relations } from './story/relations';
-import { RECIPE_ITEMS, type Story, type StoryScene, type RecipeItem } from './story/types';
+import { RECIPE_ITEMS, type Story, type StoryScene, type Recipe } from './story/types';
 import type { Dialogue } from './ui/dialogue';
 import type { Hud } from './ui/hud';
 import { create } from './ui/dom';
@@ -63,7 +64,6 @@ const MODES: { mode: Mode; label: string; hint: string }[] = [
   { mode: 'classic', label: 'Klasyczny', hint: 'Koniec żyć cofa do początku Rozdziału' },
 ];
 
-const RECIPE_TOAST = 3000;
 const AWARDS_ON_PAGE = 6;
 const countOf = (ids: readonly string[], has: (id: string) => boolean): string => `${ids.filter(has).length} z ${ids.length}`;
 
@@ -265,15 +265,65 @@ export class App {
     });
   }
 
-  onSearch(item: RecipeItem): void {
+  onCook(): void {
+    this.freeze();
+    this.showCook();
+  }
+
+  private showCook(): void {
+    const { story, chronicle, screens } = this.parts;
+    const { data } = this.session!;
+    const mood = moodOf(data, story, (id) => chronicle.hasRecipe(id));
+    const leave = (): void => {
+      this.resume();
+      this.parts.scene.events.emit('playable');
+    };
+    const onions = onionsToGive(data).length;
+    screens.show({
+      id: 'cook',
+      guarded: true,
+      title: COOK_NAME,
+      text: [COOK_LINES[mood], ...(mood === 'learned' ? [] : [`Cebule do oddania: ${onions}. Życia: ${data.lives}.`])],
+      body: create('img', { className: 'portrait', src: 'assets/portraits/hulia.png', alt: '' }),
+      backdrop: 'dim',
+      onBack: leave,
+      buttons: [
+        ...(mood === 'ready' ? [{ label: 'Oddaj Cebulę', hint: `−1 życie, +${RECIPES_PER_ONION} Przepisy`, onSelect: () => this.giveOnion(leave) }] : []),
+        { label: 'Odejdź', onSelect: leave },
+      ],
+    });
+  }
+
+  /** Saved at once: the onion and the life are gone for good. */
+  private giveOnion(leave: () => void): void {
     const { story, chronicle, hud, playSound } = this.parts;
-    const id = rollRecipe(story, item, (found) => chronicle.hasRecipe(found), Math.random);
-    const recipe = id === null ? undefined : story.recipes?.[id];
-    if (id === null || !recipe) return;
-    if (!this.testing) chronicle.addRecipe(id);
+    const { data } = this.session!;
+    const ids = trade(data, story, (id) => chronicle.hasRecipe(id), Math.random);
+    if (ids.length === 0) return;
+    if (!this.testing && !this.save()) {
+      undoTrade(data);
+      this.showCook();
+      return;
+    }
+    if (!this.testing) for (const id of ids) chronicle.addRecipe(id);
     this.earn();
+    hud.update(this.session!);
     playSound('page');
-    hud.toast(`Przepis: ${recipe.title}`, RECIPE_TOAST);
+    const recipes = ids.flatMap((id) => (story.recipes?.[id] ? [story.recipes[id]] : []));
+    this.showRecipesGiven(recipes, leave, 'No, Mysza, zapisuj, bo dwa razy nie powtarzam! Dobra, powtarzam, ale tylko w Kronice!');
+  }
+
+  private showRecipesGiven(recipes: Recipe[], leave: () => void, text = 'Przepisy są też w Kronice.'): void {
+    const again = (): void => this.showRecipesGiven(recipes, leave);
+    this.parts.screens.show({
+      id: 'cook-given',
+      guarded: true,
+      title: COOK_NAME,
+      text: [text],
+      backdrop: 'dim',
+      onBack: leave,
+      buttons: [...recipes.map((recipe): ScreenButton => ({ label: recipe.title, hint: 'Nowy Przepis', onSelect: () => this.showReading(recipePages(recipe), 'Wróć', again) })), { label: 'Dalej', onSelect: leave }],
+    });
   }
 
   onFeat(feat: 'combo' | 'breath'): void {
@@ -677,7 +727,7 @@ export class App {
     screens.show({
       id: 'collection',
       title: 'Przepisy',
-      text: [item === 'garlic' ? 'Ukryte w Czosnku' : 'Ukryte w Cebuli'],
+      text: [item === 'garlic' ? 'Czosnkowe, od Hulii' : 'Cebulowe, od Hulii'],
       backdrop: this.backdrop,
       onBack: back,
       buttons: recipesOf(story, item).map(([id, recipe]): ScreenButton =>

@@ -13,8 +13,7 @@ import { Heroine } from '../entities/Heroine';
 import { areaSize, isSolid } from '../level/terrain';
 import type { Area, Level, LevelObject, Point, PortalObject } from '../level/types';
 import { coloredCharacters, friendsOf } from '../story/relations';
-import { isRecipeItem } from '../story/recipes';
-import { HEROINE_ID, type BossPhase, type RecipeItem, type StageStep, type Story } from '../story/types';
+import { HEROINE_ID, type BossPhase, type StageStep, type Story } from '../story/types';
 import type { SpeechBubble } from '../ui/bubble';
 import type { Hud } from '../ui/hud';
 import type { TouchControls } from '../ui/touchControls';
@@ -26,6 +25,7 @@ import { WorldColorFilter } from '../world/colorFilter';
 import { Background } from '../world/Background';
 import { npcSprite } from '../level/objects';
 import { ARTIST_CALLS } from '../room/artist';
+import { COOK_CALLS } from '../story/cook';
 import { crumbs, pigmentBurst, redRain, SOUND_EVENT, snapFangs } from '../world/effects';
 
 const FADE_TIME = 250;
@@ -65,8 +65,8 @@ export interface GameEvents {
   onBook(id: string): void;
   /** The heroine has come to look at the street artist's paintings. */
   onArtist(): void;
-  /** An item that may hide a recipe has been taken for the first time. */
-  onSearch(item: RecipeItem): void;
+  /** The heroine has come to Hulia. */
+  onCook(): void;
   /** Two vampires in one jump or in one breath. */
   onFeat(feat: 'combo' | 'breath'): void;
   onHurt(deadly: boolean): void;
@@ -227,10 +227,7 @@ export class GameScene extends Phaser.Scene {
     this.world.removeFallen();
     this.followHeroine(delta);
 
-    for (const { id, type } of this.world.collectItems(this.heroine.box)) {
-      this.playSound(type);
-      if (isRecipeItem(type) && this.session.search(id)) this.app.onSearch(type);
-    }
+    for (const { type } of this.world.collectItems(this.heroine.box)) this.playSound(type);
     this.breatheOnEnemies();
     this.resolveContacts(previousBottom);
     if (!this.inTransition) this.reachMarkers();
@@ -965,7 +962,7 @@ export class GameScene extends Phaser.Scene {
       this.bubbleAt = bubble.characterId === HEROINE_ID ? null : { x: bubble.x, y: bubble.y };
       this.bubble.say(bubble.lines[Math.floor(Math.random() * bubble.lines.length)]!);
     }
-    else if (!this.bubble.visible && !this.hearArtist(x, y)) this.hearTaunt(x, y);
+    else if (!this.bubble.visible && !this.hearVendor(x, y)) this.hearTaunt(x, y);
     if (!this.heroine.body.blocked.down) return;
     if (trigger) {
       this.app.onScenes([trigger.sceneId]);
@@ -982,14 +979,15 @@ export class GameScene extends Phaser.Scene {
     if (ids.length > 0) this.app.onScenes([...new Set(ids)] as string[]);
   }
 
-  /** He does not let anyone pass in silence. */
-  private hearArtist(x: number, y: number): boolean {
-    const artist = this.callLeft === 0 ? this.world.artistNear(x, y) : undefined;
-    if (!artist) return false;
+  /** The artist and Hulia let nobody pass in silence. */
+  private hearVendor(x: number, y: number): boolean {
+    const vendor = this.callLeft === 0 ? this.world.vendorNear(x, y) : undefined;
+    if (!vendor) return false;
+    const calls = vendor.type === 'cook' ? COOK_CALLS : ARTIST_CALLS;
     this.callLeft = STORY.callEvery;
     this.taunter = null;
-    this.bubbleAt = { x: artist.x, y: artist.y };
-    this.bubble.say(ARTIST_CALLS[Math.floor(Math.random() * ARTIST_CALLS.length)]!);
+    this.bubbleAt = { x: vendor.x, y: vendor.y };
+    this.bubble.say(calls[Math.floor(Math.random() * calls.length)]!);
     return true;
   }
 
@@ -1026,16 +1024,17 @@ export class GameScene extends Phaser.Scene {
     const onGround = this.heroine.body.blocked.down;
     const npc = onGround ? this.world.npcAt(x, y) : undefined;
     const book = onGround ? this.world.bookAt(x, y) : undefined;
-    const artist = onGround ? this.world.artistAt(x, y) : undefined;
+    const vendor = onGround ? this.world.vendorAt(x, y) : undefined;
     const portal = onGround ? this.world.portalAt(x, y) : undefined;
-    this.touch.setInteractVisible(npc !== undefined || book !== undefined || artist !== undefined || portal !== undefined);
+    this.touch.setInteractVisible(npc !== undefined || book !== undefined || vendor !== undefined || portal !== undefined);
     // A scene waiting right here goes first.
     if (!this.controls.consume('interact') || this.world.sceneWaitsAt(x)) return;
     if (npc) this.app.onScenes([npc.sceneId]);
     else if (book) this.app.onBook(book.bookId);
-    else if (artist) {
+    else if (vendor) {
       this.bubble.clear();
-      this.app.onArtist();
+      if (vendor.type === 'cook') this.app.onCook();
+      else this.app.onArtist();
     }
     else if (portal) this.usePortal(portal);
   }

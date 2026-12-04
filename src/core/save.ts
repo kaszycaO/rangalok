@@ -21,8 +21,8 @@ export interface SaveData {
   completed: string[];
   /** Scenes already seen and books read in this game. */
   scenes: string[];
-  /** Items that could have hidden a recipe, as `level/item`: each is tried once. */
-  searched: string[];
+  /** Onions given to Hulia, as `level/item`: they do not come back until the game ends, not even after a game over. */
+  traded: string[];
   /** Every answer by itself: the ending may depend on any of them. */
   choices: Choices;
   /** No life has been lost since the beginning of the level. */
@@ -42,7 +42,7 @@ export const newGame = (mode: Mode, levelId: string): SaveData => ({
   collected: {},
   completed: [],
   scenes: [],
-  searched: [],
+  traded: [],
   choices: {},
   flawless: true,
   offers: {},
@@ -67,11 +67,13 @@ export function parseSave(text: string | null): SaveData | null {
   if (!isRecord(value) || value['version'] !== SAVE_VERSION) return null;
   // Older saves do not have them.
   value['scenes'] ??= [];
-  value['searched'] ??= [];
+  value['traded'] ??= [];
+  // Recipes are no longer found in items.
+  delete value['searched'];
   value['choices'] ??= {};
   value['flawless'] ??= false;
   value['offers'] ??= {};
-  const { scenes, searched, choices, flawless, offers } = value;
+  const { scenes, traded, choices, flawless, offers } = value;
   const { mode, levelId, checkpointId, lives, brushes, hasGarlic, collected, completed } = value;
   const valid =
     (mode === 'easy' || mode === 'classic') &&
@@ -85,8 +87,8 @@ export function parseSave(text: string | null): SaveData | null {
     completed.every(isLevelId) &&
     Array.isArray(scenes) &&
     scenes.every(isText) &&
-    Array.isArray(searched) &&
-    searched.every(isText) &&
+    Array.isArray(traded) &&
+    traded.every(isText) &&
     isRecord(offers) &&
     Object.entries(offers).every(([id, list]) => isLevelId(id) && Array.isArray(list) && list.every(isText)) &&
     isRecord(choices) &&

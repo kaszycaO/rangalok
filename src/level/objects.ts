@@ -39,6 +39,8 @@ export const OBJECTS: Record<ObjectType, ObjectDefinition> = {
   vampireMother: { ...grounded, sprite: 'vampireMother', width: 36, height: 42 },
   /** The street artist selling paintings for the room. */
   artist: { ...grounded, sprite: 'npc-artist', width: 16, height: 30 },
+  /** Hulia, who gives recipes for onions. */
+  cook: { ...grounded, sprite: 'npc-hulia', width: 16, height: 30 },
 };
 
 /** Objects that may belong to the story only for a while. */

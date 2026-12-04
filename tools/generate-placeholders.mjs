@@ -491,6 +491,7 @@ const CHARACTERS = {
   'passerby-2': { figureOnly: true, skin: '#a39a97', dark: '#857c79', hair: '#39363a', top: '#57565e', scarf: '#8a878c', eye: '#ff1a2e', brow: '#39363a', hairStyle: 'short', mouth: '#6b6567' },
   'passerby-3': { figureOnly: true, skin: '#c2b8b5', dark: '#a09693', hair: '#7a7477', top: '#7d7a80', trim: '#5d5a60', eye: '#ff1a2e', brow: '#5d585b', hairStyle: 'slick', mouth: '#7a7376' },
   'passerby-4': { figureOnly: true, skin: '#aca29f', dark: '#8c827f', hair: '#5a5457', top: '#4d4b52', hat: 'cap', eye: '#ff1a2e', brow: '#4a4648', hairStyle: 'short', moustache: '#4a4648', mouth: '#6b6567' },
+  hulia: { skin: '#9c6238', dark: '#7a4a28', hair: '#2a1420', top: '#e2246f', trim: '#ffc233', eye: '#2a1420', brow: '#1d1216', hairStyle: 'bun', hat: 'toque', apron: true, earring: true, bindi: true, mouth: '#b8283f', ladle: true },
   artist: { skin: '#b07a4e', dark: '#8c5a36', hair: '#1d1216', top: '#efe2c8', trim: '#c9b48e', scarf: '#ff8a1a', eye: '#2a1420', brow: '#1d1216', hairStyle: 'short', moustache: '#1d1216', hat: 'beret', hatColor: '#c2173f', hatDark: '#8c1d3a', mouth: '#8a3030', splats: true, palette: true },
   vendor: { skin: '#b5aba8', dark: '#938986', hair: '#5a5453', top: '#8f8a8c', trim: '#c9c4c4', eye: '#b3122f', brow: '#5a5453', hairStyle: 'short', hat: 'cap', mouth: '#6b6567' },
 };
@@ -528,6 +529,10 @@ function portrait(c, finish = true) {
   if (c.scarf) {
     ellipse(b, c.scarf, 32, 51, 12, 4);
     b.rect(c.scarf, 36, 52, 6, 12);
+  }
+  if (c.apron) {
+    b.rect('#fff8e6', 22, 52, 20, 12);
+    b.rect('#e8dcc4', 22, 52, 20, 1);
   }
   if (c.splats) for (const [color, x, sy] of [['#e2246f', 14, 56], ['#19a39a', 22, 60], ['#ffc233', 46, 57], ['#2a66b8', 50, 61], ['#e2246f', 42, 62]]) b.rect(color, x, sy, 3, 2);
   if (c.camera) {
@@ -587,6 +592,13 @@ function portrait(c, finish = true) {
     b.rect(c.hatDark, 13, 17, 33, 2);
     b.rect(c.hatColor, 28, 2, 2, 4);
   }
+  if (c.hat === 'toque') {
+    b.rect('#fff8e6', 16, 10, 30, 6);
+    ellipse(b, '#fff8e6', 24, 6, 8, 6);
+    ellipse(b, '#fff8e6', 38, 6, 8, 6);
+    ellipse(b, '#fff8e6', 31, 3, 8, 4);
+    b.rect('#e8dcc4', 16, 14, 30, 2);
+  }
   if (c.hat === 'cap') {
     ellipse(b, '#4a4648', 31, 13, 17, 8);
     b.rect('#3a3638', 32, 18, 20, 3);
@@ -644,6 +656,15 @@ function figure(c, bob) {
   if (c.hat === 'cap') {
     b.rect('#4a4648', 10, 2 + y, 12, 4);
     b.rect('#3a3638', 18, 5 + y, 6, 1);
+  }
+  if (c.apron) b.rect('#fff8e6', 11, 18 + bob, 10, 10);
+  if (c.ladle) {
+    b.rect('#9aa0aa', 24, 9 + bob, 1, 11);
+    b.rect('#9aa0aa', 23, 19 + bob, 3, 2);
+  }
+  if (c.hat === 'toque') {
+    b.rect('#fff8e6', 10, 0 + y, 12, 4);
+    b.rect('#e8dcc4', 10, 3 + y, 12, 1);
   }
   if (c.hat === 'beret') {
     b.rect(c.hatColor, 9, 2 + y, 14, 3);

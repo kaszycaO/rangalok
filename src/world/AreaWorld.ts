@@ -65,7 +65,8 @@ export class AreaWorld {
   private lastX: number | null = null;
   private readonly bubbles: BubbleObject[] = [];
   private readonly books: { object: BookObject; mark: Phaser.GameObjects.Sprite }[] = [];
-  private readonly artists: { object: SimpleObject; sprite: Phaser.GameObjects.Sprite }[] = [];
+  /** The artist and Hulia: they trade with the heroine. */
+  private readonly vendors: { object: SimpleObject; sprite: Phaser.GameObjects.Sprite }[] = [];
   private readonly things: LevelObject[] = [];
   private finish: Box | null = null;
   private items: Item[] = [];
@@ -123,7 +124,7 @@ export class AreaWorld {
     for (const { object, mark } of this.books) mark.setVisible(!this.session.hasSeen(object.bookId));
     for (const { object, sprite } of this.decors) sprite.setVisible(this.session.allows(object));
     for (const { object, sprite } of this.items) sprite.setVisible(this.session.allows(object));
-    for (const { object, sprite } of this.artists) sprite.setFlipX(heroineX < object.x);
+    for (const { object, sprite } of this.vendors) sprite.setFlipX(heroineX < object.x);
     for (const npc of this.npcs) {
       npc.sprite.setVisible(npc.present && this.session.allows(npc.object));
       const { sceneId } = npc.object;
@@ -228,13 +229,13 @@ export class AreaWorld {
     return this.books.map(({ object }) => object).find((book) => Math.abs(book.x - x) < STORY.talkRange && Math.abs(book.y - y) < TILE);
   }
 
-  artistAt(x: number, y: number): SimpleObject | undefined {
-    return this.artists.map(({ object }) => object).find((artist) => Math.abs(artist.x - x) < STORY.talkRange && Math.abs(artist.y - y) < TILE);
+  vendorAt(x: number, y: number): SimpleObject | undefined {
+    return this.vendors.map(({ object }) => object).find((artist) => Math.abs(artist.x - x) < STORY.talkRange && Math.abs(artist.y - y) < TILE);
   }
 
-  /** The artist near enough to call out to the heroine. */
-  artistNear(x: number, y: number): SimpleObject | undefined {
-    return this.artists.map(({ object }) => object).find((artist) => Math.abs(artist.x - x) < STORY.tauntRange && Math.abs(artist.y - y) < STORY.sightY);
+  /** Someone near enough to call out to the heroine. */
+  vendorNear(x: number, y: number): SimpleObject | undefined {
+    return this.vendors.map(({ object }) => object).find((artist) => Math.abs(artist.x - x) < STORY.tauntRange && Math.abs(artist.y - y) < STORY.sightY);
   }
 
   npcAt(x: number, y: number): NpcObject | undefined {
@@ -394,10 +395,10 @@ export class AreaWorld {
     if (this.scene.anims.exists(loop)) sprite.play(loop);
     const box = boxAt(x, y, width, height);
     if (type === 'brush' || type === 'garlic' || type === 'onion') this.items.push({ id, type, object: object as SimpleObject, box, sprite });
-    else if (type === 'artist') {
+    else if (type === 'artist' || type === 'cook') {
       const idle = animationKey(key, 'idle');
       if (this.scene.anims.exists(idle)) sprite.play(idle);
-      this.artists.push({ object: object as SimpleObject, sprite });
+      this.vendors.push({ object: object as SimpleObject, sprite });
     } else if (object.type === 'book') {
       const mark = this.scene.add.sprite(x, y - BOOK_MARK_HEIGHT, 'mark').setOrigin(0.5, 1);
       mark.play(animationKey('mark', 'loop'));

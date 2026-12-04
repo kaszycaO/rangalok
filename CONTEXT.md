@@ -123,7 +123,11 @@ Nastawienie wyrażone Odpowiedzią, które może wpłynąć na zachowanie postac
 Tekst znajdowany w Ukrytym pomieszczeniu.
 
 **Przepis**:
-Kartka, którą można znaleźć przy zebraniu Czosnku lub Cebuli.
+Kartka z przepisem, którą Hulia daje za Cebulę: czosnkowa albo cebulowa.
+
+**Hulia**:
+Głośna kuchmistrzyni w Poziomach, która za Cebulę i życie daje dwa Przepisy; mówi do Lomdi „Mysza”.
+_Avoid_: Kucharka, handlarka
 
 **Relacja**:
 Stosunek postaci do Bohaterki wynikający z wartości początkowej i Sentymentu Odpowiedzi: Negatywna, Neutralna, Życzliwa albo Bliska; gracz widzi ją słownie, bez liczb.

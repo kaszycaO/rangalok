@@ -600,6 +600,18 @@
         "type": "artist",
         "x": 1016,
         "y": 240
+      },
+      {
+        "id": "onion-hulia",
+        "type": "onion",
+        "x": 2016,
+        "y": 238
+      },
+      {
+        "id": "hulia",
+        "type": "cook",
+        "x": 2048,
+        "y": 240
       }
     ]
   },

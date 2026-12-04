@@ -13,4 +13,4 @@
    | Epic | 3 | 11% | 100 |
    | Legendary | 2 | 4% | 200 |
 
-6. **Hulia**, kuchmistrzyni: głośna, gadatliwa, energiczna, mówi do Lomdi „Mysza”. Bazar, ghaty, Rang Mahal, ogrody; za Cebulą Poziomu, przed trudnym fragmentem. 1 Cebula zebrana w tej grze = 2 Przepisy (czosnkowy i cebulowy; gdy w jednej grupie brak, oba z drugiej). Trzeba mieć co najmniej 2 życia. Oddana Cebula nie wraca do końca gry, także po Game over. Wymiana od razu zapisuje. Znika losowanie Przepisów z Czosnku i Cebuli. Dochodzi po Cebuli w bazarze i ogrodach.
+6. **Hulia** (gotowe), kuchmistrzyni: głośna, gadatliwa, energiczna, mówi do Lomdi „Mysza”. Bazar, ghaty, Rang Mahal, ogrody; za Cebulą Poziomu, przed trudnym fragmentem. 1 Cebula zebrana w tej grze = 2 Przepisy (czosnkowy i cebulowy; gdy w jednej grupie brak, oba z drugiej). Trzeba mieć co najmniej 2 życia. Oddana Cebula nie wraca do końca gry, także po Game over. Wymiana od razu zapisuje. Znika losowanie Przepisów z Czosnku i Cebuli. Dochodzi po Cebuli w bazarze i ogrodach.

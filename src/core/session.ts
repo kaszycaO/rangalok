@@ -52,14 +52,6 @@ export class Session {
     else this.data.hasGarlic = true;
   }
 
-  /** True the first time only: an item that comes back hides nothing more. */
-  search(id: string): boolean {
-    const key = `${this.data.levelId}/${id}`;
-    if (this.data.searched.includes(key)) return false;
-    this.data.searched.push(key);
-    return true;
-  }
-
   /** An item that comes back. */
   release(id: string): void {
     delete this.data.collected[this.data.levelId]?.[id];
@@ -133,7 +125,7 @@ function restore(data: SaveData, levelIds: readonly string[], type: ItemType): v
   for (const levelId of levelIds) {
     const items = data.collected[levelId] ?? {};
     for (const [id, itemType] of Object.entries(items)) {
-      if (itemType === type) delete items[id];
+      if (itemType === type && !data.traded.includes(`${levelId}/${id}`)) delete items[id];
     }
   }
 }

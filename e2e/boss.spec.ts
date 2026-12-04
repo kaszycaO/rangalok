@@ -39,7 +39,7 @@ async function open(page: Page, save: object = {}): Promise<void> {
   await page.route('**/story/chapter-1.json', (route) => route.fulfill({ json: story }));
   await page.route('**/levels/chapters.json', (route) => route.fulfill({ json: { chapters: [{ id: 'r', name: 'R', levels: ['one'] }] } }));
   await page.route('**/levels/one.json', (route) => route.fulfill({ json: level }));
-  const data = { version: 1, mode: 'easy', levelId: 'one', checkpointId: null, lives: 3, brushes: 0, hasGarlic: false, collected: {}, completed: [], scenes: [], searched: [], choices: {}, ...save };
+  const data = { version: 1, mode: 'easy', levelId: 'one', checkpointId: null, lives: 3, brushes: 0, hasGarlic: false, collected: {}, completed: [], scenes: [], choices: {}, ...save };
   await page.addInitScript((text) => {
     if (!localStorage.getItem('garlic-girl:save')) localStorage.setItem('garlic-girl:save', text);
   }, JSON.stringify(data));

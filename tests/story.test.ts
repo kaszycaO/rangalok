@@ -5,11 +5,13 @@ import { Achievements, ACHIEVEMENT_IDS, achievement, provenBy } from '../src/cor
 import { newGame, parseSave } from '../src/core/save';
 import { createLevel } from '../src/editor/operations';
 import { validateLevel } from '../src/level/validate';
-import { Session } from '../src/core/session';
+import { applyGameOver, Session } from '../src/core/session';
+import { STARTING_LIVES } from '../src/config/gameplay';
 import type { Level, LevelObject } from '../src/level/types';
 import { coloredCharacters, hasOffended, likesHer, relationLabel, relations, relationValue } from '../src/story/relations';
 import { PAGE_SIZE, scenePages } from '../src/story/pages';
-import { recipesOf, rollRecipe } from '../src/story/recipes';
+import { recipesOf } from '../src/story/recipes';
+import { moodOf, onionsToGive, pickRecipes, trade, undoTrade } from '../src/story/cook';
 import { StoryRunner } from '../src/story/runner';
 import type { Step, Story } from '../src/story/types';
 import { validateLevelStory, validateStory } from '../src/story/validate';
@@ -151,9 +153,9 @@ it('levels need a scene in a trigger and a line in a bubble', () => {
 });
 
 it('saves from before the story still load', () => {
-  const { scenes, choices, searched, ...old } = newGame('easy', 'level-1');
-  expect([scenes, choices, searched]).toEqual([[], {}, []]);
-  expect(parseSave(JSON.stringify(old))).toMatchObject({ scenes: [], choices: {}, searched: [] });
+  const { scenes, choices, traded, ...old } = newGame('easy', 'level-1');
+  expect([scenes, choices, traded]).toEqual([[], {}, []]);
+  expect(parseSave(JSON.stringify({ ...old, searched: ['level-1/g'] }))).toEqual({ ...old, scenes: [], choices: {}, traded: [] });
   expect(parseSave(JSON.stringify({ ...old, choices: { c: 1 } }))).toBeNull();
 });
 
@@ -245,20 +247,28 @@ describe('books and recipes', () => {
     expect(placed).toEqual(Object.keys(real.books!).map((id) => [id]));
   });
 
-  it('a recipe is rolled only among those not found, of the same kind', () => {
-    const roll = (random: () => number, ...found: string[]) => rollRecipe({ recipes }, 'garlic', (id) => found.includes(id), random);
-    expect(roll(rolls(0.4))).toBeNull();
-    expect(roll(rolls(0.39, 0))).toBe('one');
-    expect(roll(rolls(0, 0.99))).toBe('two');
-    expect(roll(rolls(0, 0.99), 'two')).toBe('one');
-    expect(roll(rolls(0, 0), 'one', 'two')).toBeNull();
+  it('one onion gives one recipe of each kind, or two of one when the other is known', () => {
+    const save = { ...newGame('easy', 'bazar'), collected: { bazar: { o: 'onion' as const } } };
+    const known = (...ids: string[]) => (id: string) => ids.includes(id);
+    expect(pickRecipes({ recipes }, known(), rolls(0, 0)).sort()).toEqual(['one', 'three']);
+    expect(pickRecipes({ recipes }, known('three'), rolls(0, 0))).toEqual(['one', 'two']);
+    expect(pickRecipes({ recipes }, known('one', 'two'), rolls(0))).toEqual(['three']);
+    expect(moodOf(save, { recipes }, known('one', 'two', 'three'))).toBe('learned');
+    expect(moodOf({ ...save, lives: 1 }, { recipes }, known())).toBe('weak');
+    expect(moodOf({ ...save, collected: {} }, { recipes }, known())).toBe('noOnion');
   });
 
-  it('an item is searched once in a level', () => {
-    const session = new Session(newGame('easy', 'level-1'));
-    expect([session.search('g'), session.search('g'), session.search('h')]).toEqual([true, false, true]);
-    session.data.levelId = 'level-2';
-    expect(session.search('g')).toBe(true);
+  it('a given onion takes a life and stays gone even after a game over', () => {
+    const save = newGame('classic', 'bazar');
+    new Session(save).collect('o', 'onion');
+    expect(save.lives).toBe(4);
+    expect(trade(save, { recipes }, () => false, rolls(0, 0))).toHaveLength(2);
+    expect([save.lives, save.traded, onionsToGive(save)]).toEqual([3, ['bazar/o'], []]);
+    expect(trade(save, { recipes }, () => false, rolls(0, 0))).toEqual([]);
+    applyGameOver(save, ['bazar']);
+    expect(save.collected['bazar']).toEqual({ o: 'onion' });
+    undoTrade(save);
+    expect([save.lives, save.traded]).toEqual([STARTING_LIVES + 1, []]);
   });
 
   it('are checked', () => {

@@ -128,6 +128,12 @@
       "frameHeight": 32,
       "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
     },
+    "npc-hulia": {
+      "file": "sprites/npc-hulia.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": { "idle": { "frames": [0, 1], "frameRate": 4, "repeat": true } }
+    },
     "npc-artist": {
       "file": "sprites/npc-artist.png",
       "frameWidth": 32,

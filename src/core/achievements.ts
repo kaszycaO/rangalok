@@ -19,7 +19,7 @@ export const ACHIEVEMENTS = {
   combo: { title: 'Po głowach do celu', hint: 'Pokonaj Kołkami dwa wampiry w jednym skoku.' },
   breath: { title: 'Podwójny sos czosnkowy', hint: 'Pokonaj dwa wampiry jednym Czosnkowym oddechem.' },
   books: { title: 'Mól książkowy', hint: 'Przeczytaj wszystkie Książki.' },
-  recipes: { title: 'Książka kucharska Dadi', hint: 'Znajdź wszystkie Przepisy.' },
+  recipes: { title: 'Książka kucharska Hulii Nowak', hint: 'Zdobądź od Hulii wszystkie Przepisy.' },
   firstTerm: { title: 'Zaliczone w pierwszym terminie', hint: 'Ukończ Poziom z Bossem bez straty życia.' },
   modestHoli: { title: 'Kameralna impreza', hint: 'Zobacz małe Holi.', scene: 'B-08' },
   grandHoli: { title: 'Wielkie Holi', hint: 'Zobacz wielkie Holi.', scene: 'B-07' },

@@ -258,6 +258,7 @@ body:not(:has(#screen[data-backdrop='menu']:not([hidden]))) #room { display: non
 #screen:is([data-screen='shop'], [data-screen='artist']) small { grid-column: 2; }
 #screen .swatch { border: 3px solid #1b0b1e; }
 #screen:is([data-screen='shop'], [data-screen='artist']) .actions { font-size: 22px; }
+#screen .portrait { display: block; height: min(28vh, 112px); margin: 0 auto; image-rendering: pixelated; }
 #screen .painting { display: block; height: min(40vh, 160px); margin: 0 auto; image-rendering: pixelated; }
 #screen[data-screen='shop'] .intro { justify-content: flex-start; }
 body:has(#screen[data-backdrop='menu']:not([hidden])) #controls { display: none; }

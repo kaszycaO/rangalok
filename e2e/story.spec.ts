@@ -268,19 +268,35 @@ test('a book is read by interaction, unlocks what comes after it and stays in th
   await expect(screen).toContainText('Strona pierwsza.');
 });
 
-test('garlic may hide a recipe', async ({ page }) => {
-  await openWithBooks(page, [{ id: 'g', type: 'garlic', x: 300, y: FLOOR }]);
+test('Hulia gives two recipes for an onion and a life, saved at once', async ({ page }) => {
+  await page.route('**/story/chapter-1.json', (route) => route.fulfill({ json: { ...story, books: { b1: book }, recipes: { r1: recipe, r2: { ...recipe, title: 'Cebulowe pakory', item: 'onion' } } } }));
+  await open(page, [{ id: 'o', type: 'onion', x: 200, y: FLOOR - 2 }, { id: 'h', type: 'cook', x: 300, y: FLOOR }], false, false);
   await place(page, 300);
-  await expect(page.getByText('Przepis: Dal tadka')).toBeVisible();
+  await expect(page.locator('#bubble')).toContainText('Mysza');
+  await page.locator('[data-action="interact"]').tap();
+  const screen = page.locator('#screen');
+  await expect(screen).toContainText('bez Cebuli');
+  await expect(screen.getByRole('button', { name: 'Oddaj Cebulę' })).toHaveCount(0);
+  await choose(page, 'Odejdź');
+  await place(page, 200);
+  await expect.poll(() => page.evaluate(() => (window as any).garlicGirl.gameScene.session.data.lives)).toBe(4);
+  await place(page, 300);
+  await expect.poll(async () => (await state(page)).onGround).toBe(true);
+  await page.locator('[data-action="interact"]').tap();
+  await choose(page, 'Oddaj Cebulę');
+  await expect(page.locator('#screen[data-screen="cook-given"]')).toContainText('Dal tadka');
+  await expect(page.locator('#screen[data-screen="cook-given"]')).toContainText('Cebulowe pakory');
+  expect(await saved(page)).toMatchObject({ lives: 3, traded: ['one/o'] });
+  await choose(page, 'Cebulowe pakory');
+  await expect(page.locator('#screen[data-screen="reading"]')).toContainText('Cebulowe pakory');
+  await choose(page, 'Wróć');
+  await choose(page, 'Dalej');
+  await page.locator('[data-action="interact"]').tap();
+  await expect(screen).toContainText('już wszystko');
+  await choose(page, 'Odejdź');
   await page.locator('#pause').tap();
   await choose(page, 'Kronika');
-  await choose(page, 'Przepisy');
-  await choose(page, 'Dal tadka');
-  await expect(page.locator('#screen')).toContainText('soczewica');
-  await choose(page, 'Następna');
-  await expect(page.locator('#screen')).toContainText('1. Ugotuj.');
-  await choose(page, 'Wróć');
-  await expect(page.locator('#screen')).toContainText('Ukryte w Czosnku');
+  await expect(screen).toContainText('Przepisy: 2 z 2');
 });
 
 test('books and recipes fit a small phone', async ({ page }) => {
