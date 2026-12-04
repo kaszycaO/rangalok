@@ -8,6 +8,8 @@ import type { RoomStore } from './store.ts';
 export const OFFER_SIZE = 3;
 
 export const ARTIST_NAME = 'Sadak Kalakaar';
+/** His character id in the story, for conversations. */
+export const ARTIST_ID = 'artist';
 
 /** He calls out when Lomdi is near. Up to 100 characters each. */
 export const ARTIST_CALLS: readonly string[] = [

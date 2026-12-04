@@ -4,6 +4,8 @@ import { recipesOf } from './recipes.ts';
 import { RECIPE_ITEMS, type Story } from './types.ts';
 
 export const COOK_NAME = 'Hulia';
+/** Her character id in the story, for conversations. */
+export const COOK_ID = 'hulia';
 /** Recipes for one onion. */
 export const RECIPES_PER_ONION = 2;
 /** She takes a life with the onion, and leaves at least one. */

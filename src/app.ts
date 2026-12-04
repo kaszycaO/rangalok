@@ -12,22 +12,22 @@ import type { Chapter, Level } from './level/types';
 import type { GameScene } from './scenes/GameScene';
 import { recipePages, scenePages, type Reading } from './story/pages';
 import { recipesOf } from './story/recipes';
-import { COOK_LINES, COOK_NAME, moodOf, onionsToGive, RECIPES_PER_ONION, trade, undoTrade } from './story/cook';
+import { COOK_ID, COOK_LINES, moodOf, onionsToGive, RECIPES_PER_ONION, trade, undoTrade } from './story/cook';
 import type { SoundKey } from './config/sounds';
 import { coloredCharacters, friendsOf, hasOffended, likesHer, relations } from './story/relations';
-import { RECIPE_ITEMS, type Story, type StoryScene, type Recipe } from './story/types';
-import type { Dialogue } from './ui/dialogue';
+import { RECIPE_ITEMS, type Line, type Step, type Story, type StoryScene, type Recipe } from './story/types';
+import type { Dialogue, DialogueRequest } from './ui/dialogue';
 import type { Hud } from './ui/hud';
 import { create } from './ui/dom';
 import type { ScreenButton, Screens } from './ui/screens';
 import { createSettingsForm } from './ui/settingsForm';
 import { describeBuild } from './core/updates';
-import { ARTIST_GREETINGS, ARTIST_NAME, buyPainting, paintingOf, prepareOffer } from './room/artist';
+import { ARTIST_GREETINGS, ARTIST_ID, ARTIST_NAME, buyPainting, paintingOf, prepareOffer } from './room/artist';
 import { QUALITIES, type Painting } from './room/paintings';
 import type { RoomStore } from './room/store';
 import type { TouchControls } from './ui/touchControls';
 import { encode, rewardFor } from './paint/drawing';
-import { GALLERIST_ASK, GALLERIST_LINES, GALLERIST_NAME, hasCommission, SUBJECTS } from './paint/gallerist';
+import { askSteps, GALLERIST_NAME, handOverSteps, hasCommission, PAINT_NOW, SUBJECTS } from './paint/gallerist';
 import type { DrawingStore } from './paint/store';
 import { newPaintState, showPaint, type PaintState } from './ui/paintScreen';
 
@@ -108,6 +108,9 @@ const pager = (close: string, onClose: () => void, index: number, count: number,
   { label: `${index + 1} / ${Math.max(1, count)}`, disabled: true },
   { label: 'Następna', disabled: index >= count - 1, onSelect: () => turn(index + 1) },
 ];
+
+const artistSays = (text: string): Line => ({ speaker: ARTIST_ID, text });
+const cookSays = (text: string): Line => ({ speaker: COOK_ID, text });
 
 const outfitOf = (scene: StoryScene | undefined): { outfit?: string } => (scene?.outfit === undefined ? {} : { outfit: scene.outfit });
 
@@ -228,30 +231,48 @@ export class App {
 
   onArtist(): void {
     const { data } = this.session!;
-    const { levelId } = data;
-    this.freeze();
     // The three are drawn once and kept; a test only borrows them.
-    if (prepareOffer(data, levelId, this.parts.room, Math.random)) this.save();
+    if (prepareOffer(data, data.levelId, this.parts.room, Math.random)) this.save();
     const greeting = ARTIST_GREETINGS[Math.floor(Math.random() * ARTIST_GREETINGS.length)]!;
-    this.showArtist(greeting);
+    if (this.artistOffer().length === 0) {
+      this.talk([artistSays('Wszystkie moje obrazy wiszą już u pani! Proszę wrócić, jak namaluję nowe.')], { onEnd: () => this.leaveVendor() });
+      return;
+    }
+    let look = false;
+    this.talk(
+      [
+        artistSays(greeting),
+        {
+          choice: 'artist-look',
+          character: ARTIST_ID,
+          options: [
+            { id: 'look', text: 'Pokaż te obrazy.', sentiment: 0, reply: [artistSays('Proszę bardzo, madam! Każdy to arcydzieło!')] },
+            { id: 'later', text: 'Nie dziś, dziękuję.', sentiment: 0, reply: [artistSays('Pani wróci! Wszyscy wracają!')] },
+          ],
+        },
+      ],
+      { onChoose: (_step, option) => (look = option.id === 'look'), onEnd: () => (look ? this.showArtist() : this.leaveVendor()) },
+    );
   }
 
-  private showArtist(greeting: string): void {
-    const { screens, room } = this.parts;
+  /** The level's paintings not bought yet. */
+  private artistOffer(): Painting[] {
     const { data } = this.session!;
-    const leave = (): void => {
-      this.resume();
-      this.parts.scene.events.emit('playable');
-    };
-    const offer = (data.offers[data.levelId] ?? []).map(paintingOf).filter((painting) => painting !== undefined && !room.owns(painting.id)) as Painting[];
+    return (data.offers[data.levelId] ?? []).map(paintingOf).filter((painting) => painting !== undefined && !this.parts.room.owns(painting.id)) as Painting[];
+  }
+
+  private showArtist(): void {
+    const { screens } = this.parts;
+    const { data } = this.session!;
+    const leave = (): void => this.leaveVendor();
     screens.show({
       id: 'artist',
       guarded: true,
       title: ARTIST_NAME,
-      text: offer.length === 0 ? ['Wszystkie moje obrazy wiszą już u pani! Proszę wrócić, jak namaluję nowe.'] : [greeting, `Masz Pędzli: ${data.brushes}`],
+      text: [`Masz Pędzli: ${data.brushes}`],
       backdrop: 'dim',
       onBack: leave,
-      buttons: offer.map((painting): ScreenButton => {
+      buttons: this.artistOffer().map((painting): ScreenButton => {
         const poor = data.brushes < painting.price;
         const price = `${QUALITIES[painting.quality].label} · Pędzle: ${painting.price}`;
         return {
@@ -259,16 +280,17 @@ export class App {
           icon: create('img', { className: 'preview', src: `assets/${painting.image}`, alt: '' }),
           hint: poor ? `${price} (brakuje ${painting.price - data.brushes})` : price,
           disabled: poor || this.testing,
-          onSelect: () => this.offerPainting(painting, () => this.showArtist(greeting), leave),
+          onSelect: () => this.offerPainting(painting),
         };
       }),
       footer: [{ label: this.testing ? 'Odejdź (test: bez zakupów)' : 'Odejdź', onSelect: leave }],
     });
   }
 
-  private offerPainting(painting: Painting, back: () => void, leave: () => void): void {
+  private offerPainting(painting: Painting): void {
     const { screens, room, store, hud, onRoomChange, playSound } = this.parts;
     const { data } = this.session!;
+    const back = (): void => this.showArtist();
     screens.show({
       id: 'painting',
       guarded: true,
@@ -283,13 +305,13 @@ export class App {
           onSelect: () => {
             const result = buyPainting(painting, data.levelId, data, room, (save) => store.write(save), Math.random);
             if (result !== 'bought') {
-              this.showArtistMessage('Ojej, coś poszło nie tak. Nie udało się zapisać zakupu.', back);
+              this.talk([artistSays('Ojej, coś poszło nie tak. Nie udało się zapisać zakupu.')], { onEnd: back });
               return;
             }
             onRoomChange();
             hud.update(this.session!);
             playSound('page');
-            this.showArtistMessage('Dziękuję, madam! Obraz czeka już w Twoim pokoju. Następnym razem pokażę nowe!', leave);
+            this.talk([artistSays('Dziękuję, madam! Obraz czeka już w Twoim pokoju. Następnym razem pokażę nowe!')], { onEnd: () => this.leaveVendor() });
           },
         },
         { label: 'Nie teraz', onSelect: back },
@@ -297,56 +319,46 @@ export class App {
     });
   }
 
-  private showArtistMessage(text: string, onClose: () => void): void {
-    this.parts.screens.show({
-      id: 'artist-message',
-      guarded: true,
-      title: ARTIST_NAME,
-      text: [text],
-      backdrop: 'dim',
-      onBack: onClose,
-      buttons: [{ label: 'Dalej', onSelect: onClose }],
-    });
-  }
-
   onCook(): void {
-    this.freeze();
-    this.showCook();
-  }
-
-  private showCook(): void {
-    const { story, chronicle, screens } = this.parts;
+    const { story, chronicle } = this.parts;
     const { data } = this.session!;
     const mood = moodOf(data, story, (id) => chronicle.hasRecipe(id));
-    const leave = (): void => {
-      this.resume();
-      this.parts.scene.events.emit('playable');
-    };
-    const onions = onionsToGive(data).length;
-    screens.show({
-      id: 'cook',
-      guarded: true,
-      title: COOK_NAME,
-      text: [COOK_LINES[mood], ...(mood === 'learned' ? [] : [`Cebule do oddania: ${onions}. Życia: ${data.lives}.`])],
-      body: create('img', { className: 'portrait', src: 'assets/portraits/hulia.png', alt: '' }),
-      backdrop: 'dim',
-      onBack: leave,
-      buttons: [
-        ...(mood === 'ready' ? [{ label: 'Oddaj Cebulę', hint: `−1 życie, +${RECIPES_PER_ONION} Przepisy`, onSelect: () => this.giveOnion(leave) }] : []),
-        { label: 'Odejdź', onSelect: leave },
+    const lines: Step[] = [cookSays(COOK_LINES[mood])];
+    if (mood !== 'ready') {
+      this.talk(lines, { onEnd: () => this.leaveVendor() });
+      return;
+    }
+    let give = false;
+    this.talk(
+      [
+        ...lines,
+        { narration: `Za Cebulę: −1 życie, +${RECIPES_PER_ONION} Przepisy. Cebule do oddania: ${onionsToGive(data).length}, życia: ${data.lives}.` },
+        {
+          choice: 'cook-onion',
+          character: COOK_ID,
+          options: [
+            { id: 'give', text: 'Proszę, oto Cebula.', sentiment: 0, reply: [] },
+            { id: 'keep', text: 'Jeszcze się zastanowię.', sentiment: 0, reply: [cookSays('Zastanawiaj się, Mysza, ale Cebula nie jest wieczna!')] },
+          ],
+        },
       ],
-    });
+      { onChoose: (_step, option) => (give = option.id === 'give'), onEnd: () => (give ? this.giveOnion() : this.leaveVendor()) },
+    );
   }
 
   /** Saved at once: the onion and the life are gone for good. */
-  private giveOnion(leave: () => void): void {
+  private giveOnion(): void {
     const { story, chronicle, hud, playSound } = this.parts;
     const { data } = this.session!;
+    const leave = (): void => this.leaveVendor();
     const ids = trade(data, story, (id) => chronicle.hasRecipe(id), Math.random);
-    if (ids.length === 0) return;
+    if (ids.length === 0) {
+      leave();
+      return;
+    }
     if (!this.testing && !this.save()) {
       undoTrade(data);
-      this.showCook();
+      this.talk([cookSays('Mysza, coś mi się przypaliło! Nie zapisałam. Spróbuj za chwilę.')], { onEnd: leave });
       return;
     }
     if (!this.testing) for (const id of ids) chronicle.addRecipe(id);
@@ -354,16 +366,18 @@ export class App {
     hud.update(this.session!);
     playSound('page');
     const recipes = ids.flatMap((id) => (story.recipes?.[id] ? [story.recipes[id]] : []));
-    this.showRecipesGiven(recipes, leave, 'No, Mysza, zapisuj, bo dwa razy nie powtarzam! Dobra, powtarzam, ale tylko w Kronice!');
+    this.talk([cookSays('No, Mysza, zapisuj, bo dwa razy nie powtarzam! Dobra, powtarzam, ale tylko w Kronice!')], {
+      onEnd: () => this.showRecipesGiven(recipes, leave),
+    });
   }
 
-  private showRecipesGiven(recipes: Recipe[], leave: () => void, text = 'Przepisy są też w Kronice.'): void {
+  private showRecipesGiven(recipes: Recipe[], leave: () => void): void {
     const again = (): void => this.showRecipesGiven(recipes, leave);
     this.parts.screens.show({
       id: 'cook-given',
       guarded: true,
-      title: COOK_NAME,
-      text: [text],
+      title: 'Nowe Przepisy',
+      text: ['Są też w Kronice.'],
       backdrop: 'dim',
       onBack: leave,
       buttons: [...recipes.map((recipe): ScreenButton => ({ label: recipe.title, hint: 'Nowy Przepis', onSelect: () => this.showReading(recipePages(recipe), 'Wróć', again) })), { label: 'Dalej', onSelect: leave }],
@@ -373,84 +387,68 @@ export class App {
   onGallerist(): void {
     const { levelId } = this.session!.data;
     if (!hasCommission(this.session!.data, levelId)) return;
-    this.freeze();
     if (this.easel?.levelId !== levelId) {
       this.easel = { levelId, subject: SUBJECTS[Math.floor(Math.random() * SUBJECTS.length)]!, state: newPaintState() };
     }
     const { subject, state } = this.easel;
-    const leave = (): void => {
-      this.resume();
-      this.parts.scene.events.emit('playable');
-    };
-    const begun = state.cells.some((cell) => cell !== null);
-    this.parts.screens.show({
-      id: 'gallerist',
-      guarded: true,
-      title: GALLERIST_NAME,
-      text: begun ? ['No i jak tam, kochana? Obraz już prawie gotowy?', `Temat: ${subject}.`] : [`${GALLERIST_ASK}${subject}.`, 'Zapłacę od 5 do 20 Pędzli, zależnie od tego, ile w nim pracy.'],
-      body: create('img', { className: 'portrait', src: 'assets/portraits/safed.png', alt: '' }),
-      backdrop: 'dim',
-      onBack: leave,
-      buttons: [
-        { label: begun ? 'Maluję dalej' : 'Namaluję!', onSelect: () => this.paint(leave) },
-        { label: 'Nie teraz', onSelect: leave },
-      ],
+    let paintNow = false;
+    this.talk(askSteps(subject, state.cells.some((cell) => cell !== null)), {
+      onChoose: (_step, option) => (paintNow = option.id === PAINT_NOW),
+      onEnd: () => (paintNow ? this.paint() : this.leaveVendor()),
     });
   }
 
-  private paint(leave: () => void): void {
+  /** A conversation with the artist, Hulia or Safed stands the game still; its choices are never saved among those of the story. */
+  private talk(steps: Step[], { onChoose, onEnd }: Pick<DialogueRequest, 'onChoose' | 'onEnd'>): void {
+    this.freeze();
+    this.parts.screens.hide();
+    this.parts.dialogue.play({ steps, choices: {}, ...(onChoose ? { onChoose } : {}), onEnd });
+  }
+
+  private leaveVendor(): void {
+    this.resume();
+    this.parts.scene.events.emit('playable');
+  }
+
+  private paint(): void {
     const { subject, state } = this.easel!;
     showPaint(this.parts.screens, state, {
       title: GALLERIST_NAME,
       subject,
-      onLeave: leave,
-      onDone: () => this.handOver(leave),
+      onLeave: () => this.leaveVendor(),
+      onDone: () => this.handOver(),
     });
   }
 
   /** The drawing goes to the account, the brushes and her leaving to the save; together, or not at all. */
-  private handOver(leave: () => void): void {
+  private handOver(): void {
     const { drawings, hud, playSound, scene } = this.parts;
     const { data } = this.session!;
     const { subject, state } = this.easel!;
-    const back = (): void => this.paint(leave);
     const reward = rewardFor(state.cells);
+    const back = (): void => this.paint();
     if (reward === 0) {
-      this.showGalleristMessage(GALLERIST_LINES.empty, back);
+      this.talk(handOverSteps('empty', 0), { onEnd: back });
       return;
     }
-    if (!this.testing) {
-      data.brushes += reward;
-      data.commissions.push(data.levelId);
-      if (!this.save() || !drawings.add(encode(state.cells, subject))) {
-        data.brushes -= reward;
-        data.commissions.pop();
-        this.save();
-        this.showGalleristMessage(GALLERIST_LINES.failed, back);
-        return;
-      }
-    } else {
-      // A test keeps nothing; she leaves all the same.
-      data.brushes += reward;
-      data.commissions.push(data.levelId);
+    data.brushes += reward;
+    data.commissions.push(data.levelId);
+    // A test keeps nothing; she leaves all the same.
+    if (!this.testing && (!this.save() || !drawings.add(encode(state.cells, subject)))) {
+      data.brushes -= reward;
+      data.commissions.pop();
+      this.save();
+      this.talk(handOverSteps('failed', 0), { onEnd: back });
+      return;
     }
     this.easel = null;
     hud.update(this.session!);
     playSound('page');
-    scene.galleristLeaves();
-    this.showGalleristMessage(`${GALLERIST_LINES.thanks} Masz ${reward} Pędzli.`, leave);
-  }
-
-  private showGalleristMessage(text: string, onClose: () => void): void {
-    this.parts.screens.show({
-      id: 'gallerist-message',
-      guarded: true,
-      title: GALLERIST_NAME,
-      text: [text],
-      body: create('img', { className: 'portrait', src: 'assets/portraits/safed.png', alt: '' }),
-      backdrop: 'dim',
-      onBack: onClose,
-      buttons: [{ label: 'Dalej', onSelect: onClose }],
+    this.talk(handOverSteps('paid', reward), {
+      onEnd: () => {
+        this.leaveVendor();
+        scene.galleristLeaves();
+      },
     });
   }
 

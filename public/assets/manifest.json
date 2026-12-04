@@ -86,6 +86,9 @@
     "portrait-vladimir": { "file": "portraits/vladimir.png", "frameWidth": 64, "frameHeight": 64 },
     "portrait-izabela": { "file": "portraits/izabela.png", "frameWidth": 64, "frameHeight": 64 },
     "portrait-vendor": { "file": "portraits/vendor.png", "frameWidth": 64, "frameHeight": 64 },
+    "portrait-safed": { "file": "portraits/safed.png", "frameWidth": 64, "frameHeight": 64 },
+    "portrait-artist": { "file": "portraits/artist.png", "frameWidth": 64, "frameHeight": 64 },
+    "portrait-hulia": { "file": "portraits/hulia.png", "frameWidth": 64, "frameHeight": 64 },
     "npc-dadi": {
       "file": "sprites/npc-dadi.png",
       "frameWidth": 32,

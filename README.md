@@ -62,7 +62,7 @@ Grafika z polem `mask` w manifeście odzyskuje Barwy stopniowo. Maska to PNG tej
 
 Wystrój jest w `src/room/catalog.ts` (nie zmieniaj id: pamięta je konto), a jego grafiki w `public/assets/room/`. Rysowanie: `src/room/view.ts`, perspektywa: `src/room/projection.ts`.
 
-Obrazy sprzedaje tylko Uliczny artysta (obiekt „Uliczny artysta” w edytorze, `artist` w planszy). Lista, jakości, szanse i ceny: `src/room/paintings.ts`, grafiki w `public/assets/room/paintings/` (z ramą). Artysta pokazuje 3 wylosowane obrazy; trójka jest w Zapisie (`offers`, osobno dla Poziomu) i losuje się od nowa dopiero po zakupie. Kupione wypadają z losowania, a szansa jakości bez obrazów przechodzi na pozostałe. Jego zaczepki i powitania: `src/room/artist.ts`, co ile woła: `STORY.callEvery`. W teście z edytora można oglądać, ale nie kupować.
+Obrazy sprzedaje tylko Uliczny artysta (obiekt „Uliczny artysta” w edytorze, `artist` w planszy). Lista, jakości, szanse i ceny: `src/room/paintings.ts`, grafiki w `public/assets/room/paintings/` (z ramą). Artysta pokazuje 3 wylosowane obrazy; trójka jest w Zapisie (`offers`, osobno dla Poziomu) i losuje się od nowa dopiero po zakupie. Kupione wypadają z losowania, a szansa jakości bez obrazów przechodzi na pozostałe. Jego zaczepki i powitania: `src/room/artist.ts`, co ile woła: `STORY.callEvery`. Z artystą, Hulią i Safed Lomdi rozmawia jak z innymi postaciami (portrety, odpowiedzi do wyboru); ich id w `characters` to `artist`, `hulia` i `safed`, a pozostałe kwestie tych rozmów są w `src/app.ts`. Wybory w tych rozmowach nie trafiają do Zapisu ani do Relacji. W teście z edytora można oglądać, ale nie kupować.
 
 ## Malunki dla Safed
 

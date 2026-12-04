@@ -7,6 +7,30 @@ const story = JSON.parse(readFileSync('public/story/chapter-1.json', 'utf8'));
 /** Dadi has already explained everything. */
 const SEEN = [...Object.values(story.tutorials), '1-01', '1-02', '1-03'];
 
+const dialogue = (page: Page) => page.locator('#dialogue');
+const tapDialogue = (page: Page) => page.touchscreen.tap(page.viewportSize()!.width / 2, 100);
+
+/** Taps through the conversation until this answer can be chosen, and chooses it. */
+async function answer(page: Page, text: string): Promise<void> {
+  const button = dialogue(page).getByRole('button', { name: text });
+  await expect(async () => {
+    if (await button.isVisible()) return;
+    // Skipping stops at the answers.
+    await dialogue(page).locator('.skip').tap();
+    throw new Error('No answer yet');
+  }).toPass({ timeout: 10_000, intervals: [400] });
+  await button.tap();
+}
+
+/** Taps through the rest of the conversation, until this text if given. */
+async function listen(page: Page, until?: string): Promise<void> {
+  await expect(async () => {
+    if (until === undefined ? await dialogue(page).isHidden() : ((await dialogue(page).textContent()) ?? '').includes(until)) return;
+    await tapDialogue(page);
+    throw new Error('Still talking');
+  }).toPass({ timeout: 10_000, intervals: [400] });
+}
+
 /** Brings the heroine to Safed, wherever she has walked, and talks to her. */
 async function visit(page: Page): Promise<void> {
   await page.evaluate(() => {
@@ -17,7 +41,7 @@ async function visit(page: Page): Promise<void> {
   });
   await expect.poll(() => page.evaluate(() => (window as any).garlicGirl.gameScene.heroineState.onGround)).toBe(true);
   await page.keyboard.press('KeyE');
-  await expect(screen(page, 'gallerist')).toBeVisible();
+  await expect(dialogue(page)).toBeVisible();
 }
 
 /** Strokes across the canvas with the mouse. */
@@ -33,6 +57,8 @@ async function paint(page: Page, rows: number): Promise<void> {
 }
 
 test('Safed pays for a painting, leaves, and the painting hangs on the easels', async ({ page }) => {
+  // Five conversations and a reload.
+  test.setTimeout(60_000);
   const save = { version: 1, mode: 'easy', levelId: 'bazar', checkpointId: 'main-checkpoint-1', lives: 3, brushes: 10, hasGarlic: false, collected: {}, completed: [], scenes: SEEN };
   await page.addInitScript((text) => { if (!localStorage.getItem('garlic-girl:save')) localStorage.setItem('garlic-girl:save', text); }, JSON.stringify(save));
   await page.goto('/');
@@ -40,13 +66,15 @@ test('Safed pays for a painting, leaves, and the painting hangs on the easels', 
   await expect.poll(() => page.evaluate(() => (window as any).garlicGirl?.gameScene.heroineState?.onGround).catch(() => false)).toBe(true);
 
   await visit(page);
-  await page.locator('#screen').getByRole('button', { name: 'Namaluję!' }).tap();
+  await listen(page, 'Temat: ');
+  await answer(page, 'Biorę pędzel!');
+  await listen(page);
   await expect(screen(page, 'paint')).toBeVisible();
   await expect(page.locator('#screen .reward')).toHaveText('Za mało farby na obraz.');
   // An empty canvas is not taken.
   await page.locator('#screen').getByRole('button', { name: 'Oddaj obraz' }).tap();
-  await expect(screen(page, 'gallerist-message')).toBeVisible();
-  await page.locator('#screen').getByRole('button', { name: 'Dalej' }).tap();
+  await listen(page, 'nic nie ma');
+  await listen(page);
   await expect(screen(page, 'paint')).toBeVisible();
 
   // The biggest brush, a colour of its own and some paint.
@@ -65,19 +93,19 @@ test('Safed pays for a painting, leaves, and the painting hangs on the easels', 
   await page.locator('#screen').getByRole('button', { name: 'Odejdź' }).tap();
   await expect(screen(page, 'paint')).toBeHidden();
   await visit(page);
-  await page.locator('#screen').getByRole('button', { name: 'Maluję dalej' }).tap();
+  await answer(page, 'Maluję dalej!');
+  await listen(page);
   await expect(page.locator('#screen .reward')).toHaveText(`Nagroda: ${reward} Pędzli`);
 
   await page.locator('#screen').getByRole('button', { name: 'Oddaj obraz' }).tap();
-  await expect(screen(page, 'gallerist-message')).toContainText(`Masz ${reward} Pędzli.`);
+  await listen(page, `Safed płaci ${reward} Pędzli.`);
   const after = await stored(page, 'garlic-girl:save');
   expect(after.brushes).toBe(10 + reward);
   expect(after.commissions).toEqual(['bazar']);
   const drawings = await stored(page, 'garlic-girl:drawings');
   expect(drawings).toHaveLength(1);
   expect(drawings[0].pixels).toMatch(/[0-9a-z]/);
-  await page.locator('#screen').getByRole('button', { name: 'Dalej' }).tap();
-  await expect(screen(page, 'gallerist-message')).toBeHidden();
+  await listen(page);
   // She has gone on: no more talking to her here.
   await expect.poll(() => page.evaluate(() => (window as any).garlicGirl.gameScene.currentWorld.gallerist.present)).toBe(false);
 
