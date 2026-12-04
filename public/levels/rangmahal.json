@@ -26,7 +26,8 @@
     "wall-grey-brick",
     "roof-grey",
     "wall-grey",
-    "opening"
+    "opening",
+    "water"
   ],
   "main": {
     "id": "main",
@@ -1475,227 +1476,209 @@
       "id": "studio-room",
       "name": "Garderoba",
       "terrain": [
-        "......................................",
-        "......................................",
-        "......................................",
-        "......................................",
-        "......................................",
-        "......................................",
-        ".................#####................",
-        "......................................",
-        ".........#####...........#####........",
-        "......................................",
-        "......................................",
-        "######################################",
-        "######################################",
-        "######################################"
+        "################################################################",
+        "################################################################",
+        "##............................................................##",
+        "##............................................................##",
+        "##............................................................##",
+        "##.............................#####..........................##",
+        "##............................................................##",
+        "##............................................................##",
+        "##...................................###......................##",
+        "##............................................................##",
+        "##.............................................##.............##",
+        "##......................###......###..........................##",
+        "##.................###.....................##.................##",
+        "##............................................................##",
+        "################..............##########............############",
+        "################..............##########............############",
+        "################################################################",
+        "################################################################"
       ],
       "skin": [
-        "......................................",
-        "......................................",
-        "......................................",
-        "......................................",
-        "......................................",
-        "......................................",
-        ".................eeeee................",
-        "......................................",
-        ".........eeeee...........eeeee........",
-        "......................................",
-        "......................................",
-        "......................................",
-        "......................................",
-        "......................................"
+        "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+        "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+        "mm............................................................mm",
+        "mm............................................................mm",
+        "mm............................................................mm",
+        "mm.............................eeeee..........................mm",
+        "mm............................................................mm",
+        "mm............................................................mm",
+        "mm...................................eee......................mm",
+        "mm............................................................mm",
+        "mm.............................................ee.............mm",
+        "mm......................eee......eee..........................mm",
+        "mm.................eee.....................ee.................mm",
+        "mm............................................................mm",
+        "mmeeeeeeeeeeeeee..............eeeeeeeeee............eeeeeeeeeemm",
+        "mmeeeeeeeeeeeeee..............eeeeeeeeee............eeeeeeeeeemm",
+        "mmeeeeeeeeeeeeeeqqqqqqqqqqqqqqeeeeeeeeeeqqqqqqqqqqqqeeeeeeeeeemm",
+        "mmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemm"
       ],
       "objects": [
         {
           "id": "portal-studio-back",
           "type": "portal",
-          "x": 56,
-          "y": 176,
+          "x": 64,
+          "y": 224,
           "targetPortalId": "portal-studio"
         },
         {
-          "id": "studio-room-brush-1",
-          "type": "brush",
-          "x": 152,
-          "y": 124
+          "id": "studio-room-decor-3",
+          "type": "decor",
+          "x": 136,
+          "y": 224,
+          "decorId": "desk"
         },
         {
-          "id": "studio-room-brush-2",
-          "type": "brush",
-          "x": 168,
-          "y": 124
-        },
-        {
-          "id": "studio-room-brush-3",
-          "type": "brush",
-          "x": 184,
-          "y": 124
-        },
-        {
-          "id": "studio-room-brush-4",
-          "type": "brush",
-          "x": 200,
-          "y": 124
-        },
-        {
-          "id": "studio-room-brush-5",
-          "type": "brush",
+          "id": "studio-room-decor-1",
+          "type": "decor",
           "x": 216,
-          "y": 124
+          "y": 176,
+          "decorId": "poster"
         },
         {
-          "id": "studio-room-brush-6",
-          "type": "brush",
-          "x": 280,
-          "y": 92
+          "id": "studio-room-decor-4",
+          "type": "decor",
+          "x": 232,
+          "y": 224,
+          "decorId": "paper-tower"
         },
         {
-          "id": "studio-room-brush-7",
-          "type": "brush",
-          "x": 296,
-          "y": 92
-        },
-        {
-          "id": "studio-room-brush-8",
+          "id": "studio-room-brush-26",
           "type": "brush",
           "x": 312,
-          "y": 92
+          "y": 186
         },
         {
-          "id": "studio-room-brush-9",
+          "id": "studio-room-brush-27",
           "type": "brush",
           "x": 328,
-          "y": 92
+          "y": 186
         },
         {
-          "id": "studio-room-brush-10",
+          "id": "studio-room-brush-28",
           "type": "brush",
           "x": 344,
-          "y": 92
+          "y": 186
         },
         {
-          "id": "studio-room-brush-11",
+          "id": "studio-room-brush-29",
+          "type": "brush",
+          "x": 392,
+          "y": 170
+        },
+        {
+          "id": "studio-room-brush-30",
           "type": "brush",
           "x": 408,
-          "y": 124
+          "y": 170
         },
         {
-          "id": "studio-room-brush-12",
+          "id": "studio-room-brush-31",
           "type": "brush",
           "x": 424,
-          "y": 124
-        },
-        {
-          "id": "studio-room-brush-13",
-          "type": "brush",
-          "x": 440,
-          "y": 124
-        },
-        {
-          "id": "studio-room-brush-14",
-          "type": "brush",
-          "x": 456,
-          "y": 124
-        },
-        {
-          "id": "studio-room-brush-15",
-          "type": "brush",
-          "x": 472,
-          "y": 124
-        },
-        {
-          "id": "studio-room-brush-16",
-          "type": "brush",
-          "x": 216,
-          "y": 172
-        },
-        {
-          "id": "studio-room-brush-17",
-          "type": "brush",
-          "x": 232,
-          "y": 172
-        },
-        {
-          "id": "studio-room-brush-18",
-          "type": "brush",
-          "x": 248,
-          "y": 172
-        },
-        {
-          "id": "studio-room-brush-19",
-          "type": "brush",
-          "x": 264,
-          "y": 172
-        },
-        {
-          "id": "studio-room-brush-20",
-          "type": "brush",
-          "x": 280,
-          "y": 172
-        },
-        {
-          "id": "studio-room-brush-21",
-          "type": "brush",
-          "x": 296,
-          "y": 172
-        },
-        {
-          "id": "studio-room-brush-22",
-          "type": "brush",
-          "x": 312,
-          "y": 172
-        },
-        {
-          "id": "studio-room-brush-23",
-          "type": "brush",
-          "x": 328,
-          "y": 172
-        },
-        {
-          "id": "studio-room-brush-24",
-          "type": "brush",
-          "x": 344,
-          "y": 172
-        },
-        {
-          "id": "studio-room-brush-25",
-          "type": "brush",
-          "x": 360,
-          "y": 172
+          "y": 170
         },
         {
           "id": "garlic-room",
           "type": "garlic",
           "x": 536,
-          "y": 174
+          "y": 78
         },
         {
-          "id": "studio-room-decor-1",
+          "id": "studio-room-brush-32",
+          "type": "brush",
+          "x": 600,
+          "y": 122
+        },
+        {
+          "id": "studio-room-brush-33",
+          "type": "brush",
+          "x": 616,
+          "y": 122
+        },
+        {
+          "id": "studio-room-brush-34",
+          "type": "brush",
+          "x": 632,
+          "y": 122
+        },
+        {
+          "id": "studio-room-brush-35",
+          "type": "brush",
+          "x": 504,
+          "y": 74
+        },
+        {
+          "id": "studio-room-brush-36",
+          "type": "brush",
+          "x": 520,
+          "y": 74
+        },
+        {
+          "id": "studio-room-brush-37",
+          "type": "brush",
+          "x": 568,
+          "y": 74
+        },
+        {
+          "id": "studio-room-decor-5",
           "type": "decor",
-          "x": 112,
-          "y": 144,
-          "decorId": "poster"
+          "x": 488,
+          "y": 224,
+          "decorId": "curtain"
+        },
+        {
+          "id": "studio-room-brush-38",
+          "type": "brush",
+          "x": 696,
+          "y": 184
+        },
+        {
+          "id": "studio-room-brush-39",
+          "type": "brush",
+          "x": 712,
+          "y": 184
+        },
+        {
+          "id": "studio-room-brush-40",
+          "type": "brush",
+          "x": 760,
+          "y": 152
+        },
+        {
+          "id": "studio-room-brush-41",
+          "type": "brush",
+          "x": 776,
+          "y": 152
         },
         {
           "id": "studio-room-decor-2",
           "type": "decor",
-          "x": 496,
-          "y": 176,
+          "x": 856,
+          "y": 224,
           "decorId": "clapper"
+        },
+        {
+          "id": "studio-room-decor-6",
+          "type": "decor",
+          "x": 888,
+          "y": 224,
+          "decorId": "director-chair"
         },
         {
           "id": "studio-room-book-1",
           "type": "book",
-          "x": 568,
-          "y": 176,
+          "x": 936,
+          "y": 224,
           "bookId": "book-student"
         },
         {
           "id": "studio-room-bubble-1",
           "type": "bubble",
-          "x": 568,
-          "y": 176,
+          "x": 936,
+          "y": 224,
           "characterId": "lomdi",
           "lines": [
             "„Najpierw zabrała mi czerwień…”"
@@ -1705,14 +1688,109 @@
         {
           "id": "studio-room-bubble-2",
           "type": "bubble",
-          "x": 584,
-          "y": 176,
+          "x": 952,
+          "y": 224,
           "characterId": "lomdi",
           "lines": [
             "Czyli kolory zabiera się po kolei. To może… po kolei da się je odzyskać."
           ],
           "after": "book-student"
+        },
+        {
+          "id": "studio-room-decor-7",
+          "type": "decor",
+          "x": 968,
+          "y": 224,
+          "decorId": "film-camera"
+        },
+        {
+          "id": "studio-room-decor-8",
+          "type": "decor",
+          "x": 360,
+          "y": 96,
+          "decorId": "spotlight"
+        },
+        {
+          "id": "studio-room-decor-9",
+          "type": "decor",
+          "x": 728,
+          "y": 96,
+          "decorId": "spotlight"
+        },
+        {
+          "id": "studio-room-brush-42",
+          "type": "brush",
+          "x": 264,
+          "y": 216
+        },
+        {
+          "id": "studio-room-brush-43",
+          "type": "brush",
+          "x": 280,
+          "y": 184
+        },
+        {
+          "id": "studio-room-brush-44",
+          "type": "brush",
+          "x": 296,
+          "y": 216
+        },
+        {
+          "id": "studio-room-brush-45",
+          "type": "brush",
+          "x": 440,
+          "y": 216
+        },
+        {
+          "id": "studio-room-brush-46",
+          "type": "brush",
+          "x": 456,
+          "y": 184
+        },
+        {
+          "id": "studio-room-brush-47",
+          "type": "brush",
+          "x": 472,
+          "y": 216
+        },
+        {
+          "id": "studio-room-brush-48",
+          "type": "brush",
+          "x": 648,
+          "y": 216
+        },
+        {
+          "id": "studio-room-brush-49",
+          "type": "brush",
+          "x": 664,
+          "y": 184
+        },
+        {
+          "id": "studio-room-brush-50",
+          "type": "brush",
+          "x": 680,
+          "y": 216
         }
+      ],
+      "backdrop": [
+        "................................................................",
+        "................................................................",
+        "..ffmmmmmmmmmmmmmmmmemmmmemmmmmmmeemmmemmmmmemmmemmmmmmmmmmmff..",
+        "..ffmmmmmmmmmmmmmmmmemmmmemmmmmmmeemmmemmmmmemmmemmmmmmmmmmmff..",
+        "..ffmmmmmmmmmmmmmmmmemmmmemmmmmmmeemmmemmmmmemmmemmmmmmmmmmmff..",
+        "..ffmmmmmmmmmmmmmmmmemmmmemmmmmmmmemmmemmmmmemmmemmmmmmmmmmmff..",
+        "..ffmmmmmmmmmmmmmmmmemmmmemmmmmmmmemmmemmmmmemmmemmmmmmmmmmmff..",
+        "..ffmmmmmmmmmmmmmmmmemmmmemmmmmmmmemmmemmmmmemmmemmmmmmmmmmmff..",
+        "..ffmmmmcccmmmmmmmmmemmmmemmmmmmmmemmmmmmmmmemmmemmmmmmmmmmmff..",
+        "..ffmmmmcccmmmmmmmmmemmmmemmmmmmmmemmmmmmmmmemmmemmmmmmmmmmmff..",
+        "..ffmmmmcccmmmmmmmmmemmmmemmmmmmmmemmmmmmmmmemmmmmmmmmmmmmmmff..",
+        "..ffmmmmmmmmmmmmmmmmemmmmmmmmmmmmmmmmmmmmmmmemmmmmmmmmmmmmmmff..",
+        "..ffmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmff..",
+        "..ffmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmff..",
+        "................qqqqqqqqqqqqqq..........qqqqqqqqqqqq............",
+        "................qqqqqqqqqqqqqq..........qqqqqqqqqqqq............",
+        "................................................................",
+        "................................................................"
       ]
     }
   ]

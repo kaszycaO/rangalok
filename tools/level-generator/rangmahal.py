@@ -244,4 +244,59 @@ for name, c, r in [
 ]:
     L.deco(name, c, r)
 
+# --- the dressing room: a water tank of a film set, catwalks on ropes, the garlic in the rig ---
+R = L.room('studio-room', 64, 18, ground=4)
+g = R.G  # 14; the tanks are 2 deep
+BRICK = 'wall-grey-brick'
+
+
+def hung(c, r, w):
+    """A plank hung on a rope from the ceiling."""
+    R.plat(c, r, w, PLANK)
+    R.backdrop(c + w // 2, c + w // 2 + 1, 2, r, PLANK)
+
+
+R.ground(0, R.W, skin=PLANK)
+R.solid(0, 2, 0, R.H, BRICK)
+R.solid(62, 64, 0, R.H, BRICK)
+R.solid(0, 64, 0, 2, BRICK)
+R.backdrop(2, 62, 2, g, BRICK)
+R.backdrop(2, 4, 2, g, PURPLE)                                # curtains at both ends
+R.backdrop(60, 62, 2, g, PURPLE)
+R.move('portal-studio-back', 4, g)
+R.deco('desk', 8, g)
+R.backdrop(8, 11, 8, 11, LIT)                                 # a mirror with bulbs
+R.move('studio-room-decor-1', 13, 11)
+R.deco('paper-tower', 14, g)
+R.pool(16, 30)
+hung(19, 12, 3)
+hung(24, 11, 3)
+for c, r in [(19, 12), (24, 11)]:
+    R.brushes(c, r, 3, lift=4)
+hung(33, 11, 3)                                               # up into the rig
+hung(37, 8, 3)
+hung(31, 5, 5)
+R.move('garlic-room', 33, 5)
+R.brushes(37, 8, 3, lift=4)
+R.brushes(31, 5, 2, lift=4)
+R.brushes(35, 5, 1, lift=4)
+R.deco('curtain', 30, g)
+R.pool(40, 52)
+hung(43, 12, 2)
+hung(47, 10, 2)
+R.arc(43, 12, 2, 1)
+R.arc(47, 10, 2, 1)
+R.move('studio-room-decor-2', 53, g)
+R.deco('director-chair', 55, g)
+R.move('studio-room-book-1', 58, g)
+R.move('studio-room-bubble-1', 58, g)
+R.move('studio-room-bubble-2', 59, g)
+R.deco('film-camera', 60, g)
+for c in (22, 45):
+    R.deco('spotlight', c, 6)
+R.arc(16, g, 3, 2)
+R.arc(27, g, 3, 2)
+R.arc(40, g, 3, 2)
+R.targets = ['garlic-room', 'studio-room-book-1']
+
 L.run(['portal-studio', 'hulia', 'artist', 'safed', 'onion-tower', 'garlic-stage'])
