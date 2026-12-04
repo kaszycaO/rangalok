@@ -24,6 +24,7 @@ import { drawingTexture } from './easels';
 
 const PORTAL_RANGE = TILE;
 const BOOK_MARK_HEIGHT = 18;
+const VENDOR_MARK_HEIGHT = 34;
 const BACKDROP_TINT = 0xcfc6d2;
 
 export interface AreaLook {
@@ -429,6 +430,10 @@ export class AreaWorld {
     else if (type === 'artist' || type === 'cook') {
       const idle = animationKey(key, 'idle');
       if (this.scene.anims.exists(idle)) sprite.play(idle);
+      // They always have something to say.
+      const mark = this.scene.add.sprite(x, y - VENDOR_MARK_HEIGHT, 'mark').setOrigin(0.5, 1);
+      mark.play(animationKey('mark', 'loop'));
+      this.sprites.push(mark);
       this.vendors.push({ object: object as SimpleObject, sprite });
     } else if (object.type === 'book') {
       const mark = this.scene.add.sprite(x, y - BOOK_MARK_HEIGHT, 'mark').setOrigin(0.5, 1);

@@ -287,17 +287,17 @@ body:has(#screen[data-screen='paint']) :is(#hud, #fullscreen) { visibility: hidd
   image-rendering: pixelated; touch-action: none; cursor: crosshair; background: #fff0d0;
 }
 /* Room for the 4 px edges of the buttons, which the scrolling would cut off. */
-#screen .easel-work .tools { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; max-width: 372px; padding: 6px; }
+#screen .easel-work .tools { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; width: min(480px, 46vw); padding: 6px; }
 #screen .easel-work .reward { margin: 0; font-size: 22px; color: #ffe08a; }
-#screen .easel-work .swatches { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+#screen .easel-work .swatches { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
 #screen .easel-work .swatch, #screen .easel-work .slot { aspect-ratio: 1; min-height: 0; padding: 0; border: 3px solid #1b0b1e; box-shadow: none; }
 #screen .easel-work .slot { border-style: dashed; border-color: #5d4a5c; }
 #screen .easel-work .swatch[aria-pressed='true'] { outline: 3px solid #fff1d6; outline-offset: 1px; }
-#screen .easel-work .row { display: flex; gap: 10px; align-items: center; }
+#screen .easel-work .row { display: flex; gap: 14px; align-items: center; }
 #screen .easel-work .row button { flex: 1; min-height: 40px; font-size: 22px; padding: 2px 8px; }
 #screen .easel-work .current { width: 40px; height: 40px; flex: none; border: 4px solid #1b0b1e; box-shadow: 0 0 0 3px #fff1d6; }
 #screen .easel-work .toggle[aria-pressed='true'] { background: #19a39a; color: #fff1d6; }
-#screen .easel-work .sizes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+#screen .easel-work .sizes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 #screen .easel-work .size { min-height: 40px; padding: 0; display: grid; place-items: center; }
 #screen .easel-work .size[aria-pressed='true'] { background: #19a39a; }
 #screen .easel-work .dot { width: calc(var(--size) * 5px); height: calc(var(--size) * 5px); border-radius: 50%; background: #1b0b1e; }
