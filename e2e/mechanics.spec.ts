@@ -222,15 +222,17 @@ test('a vampling that sees the breath begin runs away from it', async ({ page })
   await play(page, [{ id: 'k', type: 'vampling', x: 400, y: FLOOR }]);
   await give(page);
   await page.evaluate(() => void ((window as any).garlicGirl.gameScene.session.invulnerableLeft = 1e9));
-  // Out of the cloud's reach, but in sight, with her facing it.
+  // Out of the cloud's reach, but in sight, with her facing it; she breathes in the same frame, before it can come closer.
   const before: number = await page.evaluate((y) => {
     const { gameScene } = (window as any).garlicGirl;
     const vampling = gameScene.world.enemies[0];
     gameScene.heroine.respawn(vampling.x - 70, y);
     gameScene.heroine.setFlipX(false);
+    gameScene.controls.press('breath', 'e2e');
+    gameScene.controls.release('breath', 'e2e');
     return vampling.x;
   }, FLOOR);
-  await page.locator('[data-action="breath"]').tap({ force: true });
+  await eventually(page, 'breathing').toBe(true);
   await eventually(page, 'breathing').toBe(false);
   const after = (await state(page)).enemies[0];
   expect(after.type).toBe('vampling');
