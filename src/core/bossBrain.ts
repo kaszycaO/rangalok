@@ -3,7 +3,7 @@ export type BossId = 'izabela' | 'vladimir';
 /** What a boss is doing. Everything dangerous comes after a `…Warning`: a gesture to read. */
 export type BossMove =
   | 'rest' | 'hurt' | 'burstWarning' | 'burst' | 'escape'
-  | 'glide' | 'throwWarning' | 'throw' | 'summonWarning' | 'summon'
+  | 'glide' | 'throwWarning' | 'throw' | 'summonWarning' | 'summon' | 'hover' | 'land'
   | 'dashWarning' | 'dash' | 'flashWarning' | 'flash' | 'flyWarning' | 'fly';
 
 type Beat = readonly [move: BossMove, time: number];
@@ -15,11 +15,10 @@ export const BOSS_PATTERNS: Record<BossId, readonly Beat[]> = {
     ['throwWarning', 750],
     ['throw', 1500],
     ['rest', 1700],
-    ['glide', 1300],
-    ['summonWarning', 800],
+    ['summonWarning', 1000],
     ['summon', 300],
-    ['rest', 1700],
-    ['glide', 1300],
+    ['hover', 5000],
+    ['land', 1300],
   ],
   vladimir: [
     ['rest', 900],

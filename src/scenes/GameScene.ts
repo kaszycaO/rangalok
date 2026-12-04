@@ -331,9 +331,10 @@ export class GameScene extends Phaser.Scene {
     const { boss } = this.world;
     // Both must be seen.
     const x = boss?.fighting ? Phaser.Math.Linear(heroineX, boss.x, BOSS.look) : heroineX;
+    const lookY = boss?.fighting ? Math.min(y, Phaser.Math.Linear(y, boss.y, BOSS.look)) : y;
     camera.setScroll(
       this.followX.update(x, boss?.fighting ? 0 : this.heroine.facing * CAMERA.lookAhead, delta) - Math.floor(camera.width / 2),
-      this.followY.update(y, 0, delta) - Math.floor(camera.height / 2),
+      this.followY.update(lookY, 0, delta) - Math.floor(camera.height / 2),
     );
     this.drawBackground();
   }

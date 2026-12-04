@@ -26,6 +26,12 @@ describe('BossBrain', () => {
     });
   });
 
+  it('Izabela stays in the air after calling her helpers, then comes down', () => {
+    const moves = BOSS_PATTERNS.izabela.map(([move]) => move);
+    const summon = moves.indexOf('summon');
+    expect(moves.slice(summon - 1, summon + 3)).toEqual(['summonWarning', 'summon', 'hover', 'land']);
+  });
+
   it('patience makes only the warnings longer', () => {
     const time = (patience: number): number => {
       const brain = new BossBrain('vladimir', patience);

@@ -91,6 +91,8 @@ export const BOSS = {
   /** Where she glides, as parts of the arena. */
   spots: [0.8, 0.5, 0.2],
   glideArc: 14,
+  /** Where she floats while her helpers fight: part of the arena, and height above the floor. Only a platform reaches her. */
+  perch: { at: 0.56, height: 92 },
   folders: 3,
   folderTime: 0.95,
   folderGravity: 520,
