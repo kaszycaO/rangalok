@@ -1,172 +1,247 @@
+"""Rang Mahal: an abandoned film studio. Tall: sets, scaffolds, catwalks under the roof of the night."""
 import sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, sys.path[0])
 from kit import Level
 
 L = Level('rangmahal', 608, 36)
-G = L.G  # 31
-PLANK, RED, PURPLE, TEAL = 'e', 'd', 'f', 'g'
+G = L.G  # 31, the floor of a trench is row 35
+PINK, BLUE, YELLOW, GREY = 'wall-plaster-pink', 'wall-plaster-blue', 'wall-plaster-yellow', 'wall-grey'
+RED_ROOF, TEAL_ROOF, GREY_ROOF = 'roof-red', 'roof-teal', 'roof-grey'
+LIT, WINDOW, DOOR, PLANK = 'window-lit', 'window', 'door', 'planks'
+RED, PURPLE, TEAL = 'cloth-red', 'cloth-purple', 'cloth-teal'
 
 
-def crate(c, r, w, skin=PLANK):
+def crate(c, r, w=2, skin=PLANK):
     L.solid(c, c + w, r, G, skin)
 
 
-def hangar(c0, c1, top, wall='h', roof='b'):
-    L.backdrop(c0, c1, top, G, wall)
-    L.backdrop(c0 - 1, c1 + 1, top - 1, top, roof)
-    for c in range(c0 + 2, c1 - 2, 5):
-        for r in range(top + 2, G - 3, 5):
-            L.backdrop(c, c + 2, r, r + 2, 'k')
+def prop(c, r, w, cloth=PLANK, base=None):
+    """A platform of the set on two poles."""
+    base = G if base is None else base
+    L.plat(c, r, w, cloth)
+    L.backdrop(c, c + 1, r + 1, base, PLANK)
+    L.backdrop(c + w - 1, c + w, r + 1, base, PLANK)
+
+
+def poles(c0, c1, top, step=6, base=None):
+    """Scaffold poles behind."""
+    base = G if base is None else base
+    for c in range(c0, c1, step):
+        L.backdrop(c, c + 1, top, base, PLANK)
 
 
 L.ground(0, L.W)
 
-# --- the gate of the studio -------------------------------------------------
-hangar(20, 60, 18, 'a', 'i')
+# --- 1. the studio gate -------------------------------------------------------
+L.house(0, 14, 18, PINK, RED_ROOF, window=WINDOW, door=DOOR)
 L.move('main-start-1', 3, G)
-L.move('main-bubble-1', 5, G)
-L.move('main-decor-1', 8, G)
-L.move('main-decor-2', 10, G)
+L.move('main-bubble-1', 4, G)
+L.move('main-decor-1', 9, G)
 L.move('garlic-dadi', 12, G)
-L.move('main-decor-3', 16, G)
+L.house(16, 10, 24, BLUE, TEAL_ROOF, window=LIT)            # the ticket booth
+L.move('main-decor-2', 15, G)
+crate(18, 29, 3)
+crate(21, 27, 3)
+L.block(24, 6, 25, YELLOW, RED_ROOF)                         # a container of props
+L.person('resident-1', 27, 25, 'Jestem statystą od dwudziestu lat. Ciągle w tle.')
+L.brushes(21, 27, 3, lift=4)
+crate(30, 28, 3, PURPLE)
+L.move('main-decor-3', 36, G)
+L.deco('banner', 40, G)
+L.house(42, 16, 20, PINK, RED_ROOF, window=LIT, door=DOOR)
+prop(44, 28, 4, RED)
+prop(50, 25, 4, TEAL)
+L.brushes(50, 25, 4, lift=4)
+L.move('main-vampling-1', 47, G)
+L.move('main-easel-1', 56, G)
 
-# props piled up: crates
-crate(30, 29, 4)
-crate(36, 28, 4)
-crate(42, 29, 3)
-L.brushes(36, 28, 4, lift=4)
-L.move('main-vampling-1', 52, G)
-L.hole(57, 60)
-L.arc(56, G, 5)
-L.move('main-easel-1', 66, G)
+# --- 2. the director on his crane ---------------------------------------------
+L.move('main-decor-4', 60, G)
+L.move('main-decor-5', 61, G)
+crate(64, 28, 2)
+L.move('main-trigger-1', 68, G)
+L.plat(70, 26, 6, PLANK)                                     # the crane, over the camera
+L.backdrop(72, 73, 27, G, PLANK)
+L.move('director-set', 73, 26)
+L.move('main-decor-6', 71, 26)
+L.move('main-decor-7', 79, G)
+L.deco('clapper', 83, G)
+crate(86, 29, 2)
+L.add('vampling', 90, G)
+L.deco('spotlight', 94, G)
+L.move('main-checkpoint-1', 97, G)
 
-# --- the director's set ------------------------------------------------------
-hangar(72, 98, 20)
-L.move('main-decor-4', 71, G)
-L.move('main-decor-5', 78, G)
-L.move('main-trigger-1', 81, G)
-L.move('main-decor-6', 84, G)
-L.move('director-set', 85, G)
-L.move('main-decor-7', 90, G)
-L.move('main-checkpoint-1', 96, G)
-L.move('artist', 100, G)
+# --- 3. a fake palace: the artist on its balcony ------------------------------
+L.house(100, 18, 17, YELLOW, RED_ROOF, window=LIT, door=DOOR)
+crate(101, 29, 2)
+prop(104, 27, 5, PURPLE)
+L.move('artist', 106, 27)
+L.deco('painting', 108, 27)
+prop(111, 24, 4, RED)
+L.brushes(111, 24, 3, lift=4)
+L.deco('poster', 117, G)
 
-# --- Zasadzka 1: a set floor flooded with turpentine, vamplings on the props
-crate(103, 30, 3)
-L.solid(106, 110, 28, 29, PURPLE)
-for c, r, w in [(113, 28, 3), (119, 27, 3), (125, 28, 3), (131, 27, 4), (138, 28, 3), (144, 27, 3), (150, 28, 3)]:
-    L.plat(c, r, w, TEAL if r == 27 else PURPLE)
-L.solid(156, 160, 28, 29, PURPLE)
-crate(160, 30, 3)
-for c in range(108, 160, 2):
+# --- 4. Zasadzka: a set flooded with turpentine, vamplings on the props --------
+L.house(120, 46, 18, 'wall-grey-brick', GREY_ROOF, window=LIT, step=99, first=2)   # a sound stage
+crate(119, 30, 3)
+L.solid(122, 126, 28, 29, PURPLE)
+for c, r, w in [(129, 28, 3), (135, 27, 3), (141, 28, 3), (147, 27, 4), (154, 28, 3)]:
+    prop(c, r, w, TEAL if r == 27 else PURPLE)
+L.solid(160, 164, 28, 29, PURPLE)
+crate(164, 30, 3)
+for c in range(124, 164, 2):
     L.add('turpentine', c, G)
-L.add('vampling', 120, 27)
-L.add('vampling', 132, 27)
-L.add('vampling', 145, 27)
-L.vampire(151, 28, [(126, 28), (158, 28)])
-for c in (110, 122, 135, 147):
+L.add('vampling', 136, 27)
+L.add('vampling', 148, 27)
+L.vampire(155, 28, [(142, 28), (161, 28)])
+for c in (126, 138, 151):
     L.arc(c, 28, 3, 1)
-L.add('checkpoint', 168, G)
+L.add('checkpoint', 172, G)
 
-# --- the stage: a mother between the curtains, garlic on the lighting rig ---
-L.solid(174, 228, 29, G, RED)
-L.backdrop(172, 230, 12, 29, 'f')
-L.move('main-decor-8', 176, 29)
-L.move('main-decor-9', 226, 29)
-L.move('main-vampireMother-1', 202, 29)
-# the rig: up from the left wing
-L.plat(178, 26, 2, PLANK)
-L.plat(182, 23, 2, PLANK)
-L.plat(186, 20, 30, PLANK)
-L.move('garlic-stage', 200, 20)
-L.brushes(190, 20, 3, lift=4)
-L.brushes(208, 20, 3, lift=4)
-L.move('main-easel-2', 236, G)
-L.vampire(244, G, [(254, G), (232, G)], oid='main-vampire-1')
-L.move('main-decor-10', 250, G)
-L.move('main-checkpoint-2', 258, G)
-L.move('safed', 268, G)
+# --- 5. the stage: the orchestra pit, a mother between curtains, a rig above ---
+floor = L.trench(176, 190, GREY, GREY)
+prop(180, 29, 3, PLANK, base=floor)
+prop(185, 28, 3, PLANK, base=floor)
+L.deco('papers', 183, floor)
+L.add('bubble', 182, floor, characterId='lomdi', lines=['Orkiestra też poszła do domu. Wszyscy poszli.'])
+L.solid(190, 240, 29, G, RED)                               # the stage
+L.backdrop(190, 240, 14, 29, 'opening')                     # the dark of the stage
+L.backdrop(190, 194, 14, 29, RED)                            # curtains at the sides
+L.backdrop(236, 240, 14, 29, RED)
+L.backdrop(190, 240, 14, 16, RED)                            # and above
+L.backdrop(189, 241, 13, 14, RED_ROOF)
+L.move('main-decor-8', 192, 29)
+L.move('main-decor-9', 238, 29)
+L.move('main-vampireMother-1', 215, 29)
+L.add('vampling', 222, 29)
+prop(196, 26, 2, PLANK, base=29)
+prop(200, 23, 2, PLANK, base=29)
+L.plat(204, 20, 30, PLANK)                                   # the lighting rig
+for c in (210, 222):
+    L.deco('spotlight', c, 20)
+L.move('garlic-stage', 216, 20)
+L.brushes(205, 20, 3, lift=4)
+L.brushes(228, 20, 3, lift=4)
+L.move('main-easel-2', 246, G)
+L.vampire(252, G, [(262, G), (236, 29)], oid='main-vampire-1')
+L.move('main-decor-10', 258, G)
+L.move('main-checkpoint-2', 266, G)
 
-# --- Bechehra on the scaffold; the climb to the portal ----------------------
-L.move('main-trigger-2', 296, G)
-L.move('garlic-rescue', 299, G)
-L.move('main-decor-11', 303, G)
-L.solid(302, 307, 28, 29, PLANK)
-L.move('main-npc-2', 304, 28)
-for c in range(301, 326, 6):
-    L.backdrop(c, c + 1, 8, G, 'e')
-climb = [(309, 25, 3), (303, 22, 3), (309, 19, 3), (303, 16, 3), (309, 13, 3), (303, 10, 3)]
+# --- 6. Safed paints on the roof of a set --------------------------------------
+L.house(270, 14, 22, BLUE, None, window=WINDOW)
+crate(268, 29, 2)
+crate(270, 27, 3)
+L.block(273, 11, 24, BLUE, TEAL_ROOF)
+L.move('safed', 278, 24)
+L.deco('painting', 282, 24)
+L.deco('banner', 276, 24)
+L.deco('poster', 288, G)
+
+# --- 7. Bechehra on the scaffold; the climb to the portal ----------------------
+L.move('main-trigger-2', 302, G)
+L.move('garlic-rescue', 305, G)
+L.move('main-decor-11', 309, G)
+L.solid(308, 313, 28, 29, PLANK)
+L.move('main-npc-2', 310, 28)
+poles(307, 332, 8)
+climb = [(315, 25, 3), (309, 22, 3), (315, 19, 3), (309, 16, 3), (315, 13, 3), (309, 10, 3)]
 for c, r, w in climb:
     L.plat(c, r, w, PLANK)
-L.plat(310, 8, 12, PLANK)
-L.move('portal-studio', 316, 8)
-for c, r, w in climb:
     L.brushes(c, r, 2, lift=4)
-L.brushes(311, 8, 3, lift=4)
-L.brushes(319, 8, 2, lift=4)
+L.plat(316, 8, 12, PLANK)
+L.move('portal-studio', 322, 8)
+L.add('bubble', 326, 8, characterId='lomdi', lines=['Całe studio z góry. Jak makieta. Tylko nikt jej już nie kręci.'])
+L.brushes(317, 8, 3, lift=4)
+L.move('main-decor-12', 336, G)
 
-# --- the tower set: a vampire guards the onion ------------------------------
-L.move('main-decor-12', 332, G)
-L.move('main-vampling-2', 342, G)
-L.plat(352, 28, 3, PLANK)
-L.plat(356, 25, 3, PLANK)
-L.plat(360, 22, 7, 'a')
-L.backdrop(360, 367, 15, 22, 'a')
-L.backdrop(361, 363, 17, 19, 'c')
-L.backdrop(364, 366, 17, 19, 'c')
-L.backdrop(359, 368, 14, 15, 'i')
-for c in (360, 366):
-    L.backdrop(c, c + 1, 23, G, 'e')
-L.move('onion-tower', 364, 22)
-L.vampire(372, G, [(384, G), (361, 22)], oid='main-vampire-2')
+# --- 8. a minaret of plywood: a vampire guards the onion -----------------------
+L.move('main-vampling-2', 344, G)
+L.house(358, 8, 15, YELLOW, RED_ROOF, window=LIT)
+prop(351, 28, 3, RED)
+prop(355, 25, 3, TEAL)
+L.plat(358, 22, 8, PURPLE)                                   # the minaret's balcony
+L.move('onion-tower', 362, 22)
+L.vampire(372, G, [(384, G), (360, 22)], oid='main-vampire-2')
 L.move('main-turpentine-1', 380, G)
 L.move('main-easel-3', 388, G)
-L.move('main-checkpoint-3', 395, G)
-L.move('main-decor-13', 399, G)
-L.move('hulia', 403, G)
+L.move('main-checkpoint-3', 391, G)
 
-# --- Zasadzka 2: the finale set, trap doors and a mother on the podium ------
-L.hole(410, 413)
-crate(415, 29, 3)
-L.solid(418, 436, 27, G, RED)
-L.backdrop(418, 436, 18, 27, 'j')
-L.backdrop(417, 437, 17, 18, 'i')
-crate(436, 29, 2)
-L.hole(440, 443)
-L.add('vampireMother', 428, 27)
-L.add('vampling', 422, 27)
-L.vampire(432, 27, [(446, G), (420, 27)])
-L.vampire(452, G, [(424, 27), (462, G)])
-L.add('vampling', 458, G)
-L.arc(409, G, 6)
-L.arc(439, G, 6)
-L.brushes(425, 27, 2, lift=24)
-L.add('checkpoint', 476, G)
+# --- 9. the canteen: Hulia on its terrace --------------------------------------
+L.house(398, 14, 25, PINK, None, window=LIT, door=DOOR)
+L.move('main-decor-13', 397, G)
+crate(399, 29, 2)
+L.plat(401, 27, 3, RED)                                      # an awning
+L.plat(398, 24, 14, RED_ROOF)                                # the terrace
+L.move('hulia', 405, 24)
+L.deco('pots', 402, 24)
+L.deco('desk', 409, 24)
+L.person('vendor', 394, G, 'Czaj! Gorący! Ostatni ktoś pił go w osiemdziesiątym którymś.')
 
-# --- the back lot: to the exit --------------------------------------------
-hangar(486, 520, 19)
-crate(492, 29, 4)
-crate(498, 27, 4)
-L.plat(504, 25, 4, TEAL)
-crate(510, 28, 4)
-L.brushes(498, 27, 4, lift=4)
-L.brushes(504, 25, 4, lift=4)
-L.add('vampling', 518, G)
-L.hole(528, 531)
-L.arc(527, G, 5)
-L.add('decor', 540, G, decorId='poster')
-L.add('easel', 548, G)
-L.add('decor', 560, G, decorId='spotlight')
+# --- 10. Zasadzka: the finale set, trap doors to the under-stage, a mother -----
+L.house(418, 24, 16, YELLOW, RED_ROOF, window=LIT)
+floor = L.trench(416, 420, GREY, GREY)
+crate(420, 29, 3)
+L.solid(423, 440, 27, G, RED)
+floor2 = L.trench(443, 448, GREY, GREY)
+crate(440, 29, 3)
+L.add('vampireMother', 432, 27)
+L.add('vampling', 427, 27)
+L.vampire(436, 27, [(452, G), (425, 27)])
+L.vampire(456, G, [(428, 27), (466, G)])
+L.add('vampling', 462, G)
+L.arc(415, G, 5)
+L.arc(443, G, 5)
+L.brushes(430, 27, 2, lift=24)
+L.add('bubble', 445, floor2, characterId='lomdi', lines=['Zapadnia. Oczywiście, że zapadnia.'])
+L.add('checkpoint', 474, G)
+
+# --- 11. a street of plywood Mumbai: over the roofs ---------------------------
+crate(480, 29, 2)
+L.block(483, 8, 26, PINK, RED_ROOF, window=LIT)
+L.block(494, 7, 24, BLUE, TEAL_ROOF, window=WINDOW)
+L.block(504, 9, 26, YELLOW, RED_ROOF, window=LIT)
+L.block(516, 7, 23, PINK, TEAL_ROOF, window=WINDOW)
+L.block(526, 8, 25, BLUE, RED_ROOF, window=LIT)
+crate(491, 29, 1)                                            # alleys: falling in means climbing out
+crate(501, 29, 1)
+crate(513, 29, 1)
+crate(523, 28, 1)
+L.add('turpentine', 492, G)
+L.add('turpentine', 514, G)
+L.add('vampling', 496, 24)
+L.vampire(508, 26, [(519, 23), (486, 26)])
+L.person('resident-3', 520, 23, 'Mam zagrać szczęście. Nie pamiętam, jak to szło.')
+prop(500, 21, 3, RED, base=24)                               # a sign over the street
+L.brushes(500, 21, 3, lift=4)
+L.brushes(484, 26, 3, lift=4)
+L.brushes(527, 25, 3, lift=4)
+L.deco('poster', 538, G)
+L.add('checkpoint', 544, G)
+
+# --- 12. the way out: the director again -------------------------------------
+floor = L.trench(550, 566, GREY, GREY)
+prop(553, 29, 3, PLANK, base=floor)
+prop(559, 28, 3, PLANK, base=floor)
+L.add('vampling', 560, floor)
+L.house(568, 30, 18, PINK, RED_ROOF, window=LIT, door=DOOR)
+L.add('easel', 572, G)
+L.deco('spotlight', 576, G)
 L.move('main-trigger-3', 582, G)
 L.move('director-end', 588, G)
 L.move('main-decor-14', 592, G)
-L.move('main-finish-1', 600, G)
+L.deco('director-chair', 596, G)
+L.move('main-finish-1', 602, G)
 
-L.save()
-print('brushes main', sum(1 for o in L.objs if o['type'] == 'brush'))
-for p in L.check(climb_targets=['portal-studio', 'onion-tower', 'garlic-stage']):
-    print('PROBLEM', p)
-if '-v' in sys.argv:
-    for a in range(0, L.W, 180):
-        print(L.ascii(a, min(a + 180, L.W)))
+# --- props left lying around the lot -----------------------------------------
+for name, c, r in [
+    ('lantern', 29, 25), ('lamp', 168, G), ('director-chair', 199, 29), ('film-camera', 230, 29),
+    ('clapper', 242, G), ('papers', 262, G), ('kiosk', 292, G), ('lantern', 298, G),
+    ('film-camera', 331, G), ('poster', 340, G), ('charpai', 348, G), ('lantern', 359, 22),
+    ('lantern', 365, 22), ('spotlight', 367, G), ('pots', 376, G), ('lamp', 384, G),
+    ('papers', 451, G), ('stall-red', 466, G), ('banner', 478, G), ('parasol', 488, 26),
+    ('diyas', 498, 24), ('pots', 505, 26), ('lantern', 532, 25), ('poster', 548, G), ('clapper', 567, G),
+]:
+    L.deco(name, c, r)
+
+L.run(['portal-studio', 'hulia', 'artist', 'safed', 'onion-tower', 'garlic-stage'])
