@@ -46,6 +46,15 @@ class Level:
         self.objs = []
         self.used = set()
         self.counter = {}
+        self.prefix = 'main'
+        self.rooms = []
+
+    def room(self, room_id, cols, rows, ground=3):
+        """A hidden room, built like the main map; saved with the level."""
+        room = Room(self, room_id, cols, rows, ground)
+        room.targets = []
+        self.rooms.append(room)
+        return room
 
     def tex(self, name):
         if name is None:
@@ -133,7 +142,7 @@ class Level:
     def _id(self, kind):
         n = self.counter.get(kind, 0) + 1
         while True:
-            cand = f'main-{kind}-{n}'
+            cand = f'{self.prefix}-{kind}-{n}'
             if cand not in self.old and cand not in self.used:
                 break
             n += 1
@@ -200,6 +209,8 @@ class Level:
         lvl['main']['backdrop'] = [''.join(r) for r in self.back]
         lvl['main']['objects'] = self.objs
         lvl['textures'] = self.textures
+        for room in self.rooms:
+            room.save_into(lvl, check_all_old)
         with open(self.path, 'w') as f:
             json.dump(lvl, f, ensure_ascii=False, indent=2)
             f.write('\n')
@@ -297,7 +308,8 @@ class Level:
         kinds = {}
         for o in self.objs:
             kinds[o['type']] = kinds.get(o['type'], 0) + 1
-        room = sum(1 for a in self.base['hiddenRooms'] for o in a['objects'] if o['type'] == 'brush')
+        built = {r.area_id: r.objs for r in self.rooms}
+        room = sum(1 for a in self.base['hiddenRooms'] for o in built.get(a['id'], a['objects']) if o['type'] == 'brush')
         return f"{self.W}x{self.H} brushes {kinds.get('brush', 0)}+{room} decor {kinds.get('decor', 0)} npc {kinds.get('npc', 0)} " \
                f"checkpoints {kinds.get('checkpoint', 0)} enemies {sum(kinds.get(k, 0) for k in ('vampire', 'vampling', 'vampireMother'))}"
 
@@ -328,6 +340,80 @@ class Level:
         print(self.base['id'], self.stats())
         for p in self.check(targets):
             print('PROBLEM', p)
+        for room in self.rooms:
+            print(' ', room.stats())
+            for p in room.check(room.targets):
+                print('PROBLEM', p)
         if '-v' in sys.argv:
-            for a in range(0, self.W, 180):
-                print(self.ascii(a, min(a + 180, self.W)))
+            for area in [self] + self.rooms:
+                for a in range(0, area.W, 180):
+                    print(area.ascii(a, min(a + 180, area.W)))
+
+
+class Room(Level):
+    """A hidden room: its own terrain and objects, the textures of its level. Nothing hostile lives here."""
+
+    def __init__(self, level, room_id, cols, rows, ground=3):
+        self.level = level
+        self.base = level.base
+        self.W, self.H = cols, rows
+        self.G = rows - ground
+        self.t = [['.'] * cols for _ in range(rows)]
+        self.skin = [['.'] * cols for _ in range(rows)]
+        self.back = [['.'] * cols for _ in range(rows)]
+        self.textures = level.textures
+        area = next(a for a in level.base['hiddenRooms'] if a['id'] == room_id)
+        self.area_id = room_id
+        self.old = {o['id']: o for o in area['objects']}
+        self.objs = []
+        self.used = set()
+        self.counter = {}
+        self.prefix = room_id
+        self.rooms = []
+
+    def pool(self, c0, c1, depth=2, water='water', floor=None):
+        """Shallow water to jump over: whoever falls in wades to either side and climbs out."""
+        self.clear(c0, c1, self.G, self.G + depth)
+        self.backdrop(c0, c1, self.G, self.G + depth, water)
+        self.paint(c0, c1, self.G + depth, self.G + depth + 1, floor or water)
+
+    def save_into(self, lvl, check_all_old=True):
+        missing = [i for i in self.old if i not in self.used and self.old[i]['type'] != 'brush']
+        if check_all_old:
+            assert not missing, f'{self.area_id}: not placed: {missing}'
+        hostile = [o['id'] for o in self.objs if o['type'] in ('vampire', 'vampling', 'vampireMother', 'turpentine')]
+        assert not hostile, f'{self.area_id}: nothing hostile in a hidden room: {hostile}'
+        area = next(a for a in lvl['hiddenRooms'] if a['id'] == self.area_id)
+        area['terrain'] = [''.join(r) for r in self.t]
+        area['skin'] = [''.join(r) for r in self.skin]
+        area['backdrop'] = [''.join(r) for r in self.back]
+        area['objects'] = self.objs
+
+    def check(self, targets=()):
+        """From the portal everything is reachable, and from everywhere the way back to it."""
+        full = self.graph()
+        portal = next(o['id'] for o in self.objs if o['type'] == 'portal')
+        home = self.spot_of(portal)
+        reached = self.reached(full, home)
+        problems = []
+        for oid in targets:
+            if self.spot_of(oid) not in reached:
+                problems.append(f'{self.area_id}: {oid} {self.spot_of(oid)} out of reach')
+        rev = {s: [] for s in full}
+        for a, ns in full.items():
+            for n in ns:
+                rev[n].append(a)
+        back = self.reached(rev, home)
+        stuck = sorted(x for x in reached if x not in back)
+        if stuck:
+            problems.append(f'{self.area_id}: stuck spots: {stuck[:20]}')
+        unreached = [x for x in sorted(self.spots() - reached) if (x[0] - 1, x[1]) not in self.spots()]
+        if unreached:
+            problems.append(f'{self.area_id}: unreachable surfaces: {unreached[:20]}')
+        return problems
+
+    def stats(self):
+        kinds = {}
+        for o in self.objs:
+            kinds[o['type']] = kinds.get(o['type'], 0) + 1
+        return f"{self.area_id} {self.W}x{self.H} brushes {kinds.get('brush', 0)} decor {kinds.get('decor', 0)}"

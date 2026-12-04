@@ -13,8 +13,9 @@ python3 tools/level-generator/ghaty.py -v     # to samo i mapa w ASCII
   - Teren: `solid`, `ground`, `hole`, `plat`, `trench` (zatopiony odcinek: kto spadnie, wraca do schodków po lewej).
   - Scenografia: `backdrop`, `house` (budynek w Tle: dach, okna, drzwi), `block` (budynek, po którym się chodzi).
   - Obiekty: `move` (obiekt starego Poziomu, z jego id), `add`, `deco`, `person` (postać z Dymkiem), `vampire`, `brushes`, `arc`.
+  - Ukryte pomieszczenia: `L.room(id, kolumny, wiersze)` buduje pokój tymi samymi narzędziami, plus `pool` (płytka woda: kto wpadnie, brodzi do brzegu i wychodzi). W pokoju nie wolno stawiać wrogów ani Terpentyny; sprawdzane jest, czy wszystko da się osiągnąć z Portalu i wrócić do niego.
   - `run(cele)` zapisuje Poziom, wypisuje liczby i problemy: meta lub cel poza zasięgiem, miejsca, z których nie da się wyjść, platformy, do których nikt nie dojdzie, postacie i Checkpointy poza zasięgiem.
 - `ghaty.py`, `rangmahal.py`, `ogrody.py`: po jednym Poziomie.
-- `base/`: Poziomy sprzed rozbudowy (commit `a63c6c4`). Obiekty fabuły (Scenki, postacie, Dymki, Ozdoby) są brane stamtąd z zachowaniem id i tylko przestawiane, więc Zapisy dalej działają. Ukryte pomieszczenia zostają bez zmian.
+- `base/`: Poziomy sprzed rozbudowy (commit `a63c6c4`). Obiekty fabuły (Scenki, postacie, Dymki, Ozdoby) są brane stamtąd z zachowaniem id i tylko przestawiane, więc Zapisy dalej działają. Ukryte pomieszczenia są budowane od nowa, ich obiekty fabuły też zachowują id.
 
 Po wygenerowaniu: `npm run validate` i `npm test`.
