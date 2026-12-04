@@ -152,6 +152,7 @@ body:has(#screen:not([data-screen='menu'])) #install-hint { display: none; }
 #dialogue[data-side='right'] b { text-align: right; }
 #dialogue p { max-width: 900px; margin: 2px auto 0; font-size: clamp(22px, 6.6vh, 32px); line-height: 1.12; color: #fff1d6; }
 #dialogue p.thought { font-style: italic; color: #d8c4f0; }
+#dialogue p.anger { color: #ff6a5a; }
 #dialogue p.narration { text-align: center; color: #ffc676; }
 #dialogue .more { position: absolute; right: max(24px, env(safe-area-inset-right)); bottom: 6px; font-size: 18px; color: #ffb31a; animation: blink 900ms steps(2) infinite; }
 @keyframes blink { 50% { opacity: 0.2; } }
@@ -167,6 +168,8 @@ body:has(#screen:not([data-screen='menu'])) #install-hint { display: none; }
   display: flex; flex-direction: column; gap: 8px;
 }
 #dialogue button { font: 24px/1.1 var(--pixel-font); min-height: 48px; padding: 4px 16px; border: 3px solid #1b0b1e; color: #3a0f35; background: #ffb31a; touch-action: manipulation; }
+/* Shown only thanks to a good Relation. */
+#dialogue .answers button.unlocked { background: #ffd27a; border-color: #b0306a; }
 #dialogue .answers button:active { background: #fff1d6; }
 #dialogue.choosing { cursor: default; }
 #dialogue .skip { position: absolute; top: max(6px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); color: #fff1d6; background: rgb(43 8 43 / 0.9); border-color: #fff1d6; }

@@ -116,6 +116,9 @@ Kwestia pojawiająca się nad postacią bez zatrzymywania gry.
 **Odpowiedź**:
 Kwestia wybierana przez gracza w Scence lub Rozmowie, która ma swój Sentyment.
 
+**Ukryta Odpowiedź**:
+Odpowiedź z wymaganiem (`requirement`), pokazywana tylko, gdy Relacja z postacią co najmniej mu dorównuje.
+
 **Sentyment**:
 Nastawienie wyrażone Odpowiedzią, które może wpłynąć na zachowanie postaci i zakończenie.
 

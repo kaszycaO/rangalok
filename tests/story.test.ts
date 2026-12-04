@@ -8,12 +8,12 @@ import { validateLevel } from '../src/level/validate';
 import { applyGameOver, Session } from '../src/core/session';
 import { STARTING_LIVES } from '../src/config/gameplay';
 import type { Level, LevelObject } from '../src/level/types';
-import { coloredCharacters, hasOffended, likesHer, relationLabel, relations, relationValue } from '../src/story/relations';
+import { coloredCharacters, hasOffended, likesHer, relationLabel, relations, relationValue, shownOptions } from '../src/story/relations';
 import { PAGE_SIZE, scenePages } from '../src/story/pages';
 import { recipesOf } from '../src/story/recipes';
 import { moodOf, onionsToGive, pickRecipes, trade, undoTrade } from '../src/story/cook';
 import { StoryRunner } from '../src/story/runner';
-import type { Step, Story } from '../src/story/types';
+import type { ChoiceOption, ChoiceStep, Step, Story } from '../src/story/types';
 import { validateLevelStory, validateStory } from '../src/story/validate';
 import { readStory } from '../tools/lib';
 
@@ -80,6 +80,27 @@ it('relations come from the answers', () => {
     { characterId: 'dadi', name: 'Dadi', label: 'Życzliwa' },
     { characterId: 'chotu', name: 'Chotu', label: null },
   ]);
+});
+
+it('a hidden answer shows once the relation reaches its requirement', () => {
+  const choice: ChoiceStep = { choice: 'c2', character: 'dadi', options: [
+    { id: 'a', text: 'a', sentiment: 0, reply: [] },
+    { id: 'b', text: 'b', sentiment: 0, reply: [] },
+    { id: 'secret', text: 'secret', sentiment: 1, requirement: 3, reply: [] },
+  ] };
+  const ids = (choices: Record<string, string>) => shownOptions(story, choices, choice).map(({ id }) => id);
+  expect(ids({})).toEqual(['a', 'b']);
+  expect(ids({ c1: 'kind' })).toEqual(['a', 'b', 'secret']);
+  const withScene = (options: ChoiceOption[]): Story => ({ ...story, scenes: { s2: { title: 'S2', steps: [{ ...choice, options }] } } });
+  expect(validateStory(withScene(choice.options)).errors).toEqual([]);
+  expect(validateStory(withScene(choice.options.slice(1))).errors).toHaveLength(1);
+  expect(validateStory(withScene([...choice.options.slice(0, 2), { ...choice.options[2]!, requirement: 1.5 }])).errors).toHaveLength(1);
+});
+
+it('lines have known styles only', () => {
+  const styled = (style: string) => ({ ...story, scenes: { s2: { title: 'S2', steps: [{ speaker: 'dadi', text: 'arre', style }] } } }) as Story;
+  expect(validateStory(styled('anger')).errors).toEqual([]);
+  expect(validateStory(styled('whisper')).errors).toHaveLength(1);
 });
 
 it('relations have thresholds', () => {

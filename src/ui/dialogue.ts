@@ -1,4 +1,5 @@
 import { StoryRunner } from '../story/runner';
+import { shownOptions } from '../story/relations';
 import { HEROINE_ID, isChoice, isStage, type StageStep, type Choices, type ChoiceOption, type ChoiceStep, type Step, type Story } from '../story/types';
 import { shuffled } from '../core/random';
 import { create } from './dom';
@@ -122,12 +123,12 @@ export class Dialogue {
     this.showPortrait(this.right, this.other, speakerId !== null && speakerId !== HEROINE_ID);
     this.speaker.textContent = speakerId === null ? '' : (this.story.characters[speakerId]?.name ?? speakerId);
     this.root.dataset['side'] = speakerId === null ? 'none' : speakerId === HEROINE_ID ? 'left' : 'right';
-    this.text.className = 'narration' in step ? 'narration' : 'style' in step ? 'thought' : '';
+    this.text.className = 'narration' in step ? 'narration' : 'style' in step ? (step.style ?? '') : '';
     if (choosing) {
       this.type('');
       this.answers.querySelector('button')?.focus({ preventScroll: true });
     } else {
-      this.type('narration' in step ? step.narration : step.text);
+      this.type('narration' in step ? step.narration : step.style === 'anger' ? step.text.toLocaleUpperCase('pl') : step.text);
     }
   }
 
@@ -172,8 +173,9 @@ export class Dialogue {
 
   private makeAnswers(step: ChoiceStep): HTMLElement[] {
     // The kind one must not always be in the same place.
-    return shuffled(Math.random, step.options).map((option) => {
-      const button = create('button', { type: 'button' }, option.text);
+    const shown = shownOptions(this.story, this.request?.choices ?? {}, step);
+    return shuffled(Math.random, shown).map((option) => {
+      const button = create('button', { type: 'button', className: option.requirement === undefined ? '' : 'unlocked' }, option.text);
       button.addEventListener('click', (event) => {
         event.stopPropagation();
         if (this.guarded) return;

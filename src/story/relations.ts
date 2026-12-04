@@ -1,5 +1,5 @@
 import { findChosen } from './runner.ts';
-import { isChoice, type Choices, type Story } from './types.ts';
+import { isChoice, type ChoiceOption, type ChoiceStep, type Choices, type Story } from './types.ts';
 
 export interface Relation {
   characterId: string;
@@ -21,6 +21,12 @@ export function relationValue(story: Story, choices: Choices, characterId: strin
     }
   }
   return value;
+}
+
+/** The answers she may give now: one with a requirement only when the Relation has reached it. */
+export function shownOptions(story: Story, choices: Choices, { character, options }: ChoiceStep): ChoiceOption[] {
+  const value = relationValue(story, choices, character);
+  return options.filter(({ requirement }) => requirement === undefined || value >= requirement);
 }
 
 export function relationLabel(value: number): string {

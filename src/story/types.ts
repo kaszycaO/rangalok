@@ -3,8 +3,12 @@ export type Sentiment = -1 | 0 | 1;
 export interface Line {
   speaker: string;
   text: string;
-  style?: 'thought';
+  /** thought: the speaker only thinks it; anger: shouted, in capitals. */
+  style?: LineStyle;
 }
+
+export const LINE_STYLES = ['thought', 'anger'] as const;
+export type LineStyle = (typeof LINE_STYLES)[number];
 
 /** What happens, told without a speaker. */
 export interface Narration {
@@ -39,6 +43,8 @@ export interface ChoiceOption {
   /** The heroine says it. */
   text: string;
   sentiment: Sentiment;
+  /** Hidden until the Relation of the choice's character is at least this; see shownOptions. */
+  requirement?: number;
   /** May also lead the scene another way: levels can ask for the answer, see StoryConditions. */
   reply: (Line | Narration | StageStep)[];
 }

@@ -1,6 +1,6 @@
 import { isObjectType } from '../level/objects.ts';
 import type { Level, StoryConditions } from '../level/types.ts';
-import { isChoice, isStage, RECIPE_ITEMS, STAGE_ACTIONS, type Line, type Narration, type StageStep, type Story } from './types.ts';
+import { isChoice, isStage, LINE_STYLES, RECIPE_ITEMS, STAGE_ACTIONS, type Line, type Narration, type StageStep, type Story } from './types.ts';
 
 /** About two lines in the dialogue box. */
 export const MAX_LINE = 100;
@@ -18,6 +18,7 @@ export function validateStory(story: Story): { errors: string[]; warnings: strin
     if (typeof text !== 'string' || text.trim() === '') errors.push(`${label}: pusta kwestia.`);
     else if (text.length > MAX_LINE) warnings.push(`${label}: kwestia ma ${text.length} znaków (zalecane do ${MAX_LINE}).`);
     if ('speaker' in line && !story.characters[line.speaker]) errors.push(`${label}: nieznana postać "${line.speaker}".`);
+    if ('style' in line && !LINE_STYLES.includes(line.style!)) errors.push(`${label}: nieznany styl "${line.style}" (${LINE_STYLES.join(', ')}).`);
   };
   const checkStage = (id: string, { stage, actor, portal }: StageStep): void => {
     if (!STAGE_ACTIONS.includes(stage)) errors.push(`${id}: nieznana akcja "${stage}".`);
@@ -43,10 +44,13 @@ export function validateStory(story: Story): { errors: string[]; warnings: strin
       if (choiceIds.has(step.choice)) errors.push(`${label}: id wyboru się powtarza.`);
       choiceIds.add(step.choice);
       if (!story.characters[step.character]) errors.push(`${label}: nieznana postać "${step.character}".`);
-      if (step.options.length < 2 || step.options.length > 3) errors.push(`${label}: potrzebne 2 lub 3 Odpowiedzi.`);
+      const open = step.options.filter(({ requirement }) => requirement === undefined).length;
+      if (open < 2 || open > 3) errors.push(`${label}: potrzebne 2 lub 3 Odpowiedzi bez wymagania.`);
+      if (step.options.length > 4) errors.push(`${label}: najwyżej 4 Odpowiedzi razem z ukrytymi.`);
       if (new Set(step.options.map((option) => option.id)).size !== step.options.length) errors.push(`${label}: id Odpowiedzi się powtarzają.`);
-      for (const { text, sentiment, reply } of step.options) {
+      for (const { text, sentiment, requirement, reply } of step.options) {
         if (![-1, 0, 1].includes(sentiment)) errors.push(`${label}: Sentyment to -1, 0 albo 1.`);
+        if (requirement !== undefined && !Number.isInteger(requirement)) errors.push(`${label}: wymaganie (requirement) to liczba całkowita.`);
         if (!text) errors.push(`${label}: pusta Odpowiedź.`);
         else if (text.length > MAX_ANSWER) warnings.push(`${label}: Odpowiedź ma ${text.length} znaków (zalecane do ${MAX_ANSWER}).`);
         for (const line of reply) {
