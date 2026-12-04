@@ -1686,228 +1686,228 @@
       "id": "garden-room",
       "name": "Archiwum podań",
       "terrain": [
-        "....................................",
-        "....................................",
-        "....................................",
-        "....................................",
-        "....................####............",
-        "....................................",
-        "..............####..................",
-        "..........................####......",
-        "........####........................",
-        "....................................",
-        "....................................",
-        "####################################",
-        "####################################",
-        "####################################"
+        "########################################################",
+        "########################################################",
+        "##....................................................##",
+        "##....................................................##",
+        "##....................................................##",
+        "##..........................####......................##",
+        "##....................................................##",
+        "##....................................................##",
+        "##................................###.................##",
+        "##....................................................##",
+        "##....................................................##",
+        "##..........................###.......................##",
+        "##....................................................##",
+        "##....................................................##",
+        "##................................###.................##",
+        "##....................................................##",
+        "##....................................................##",
+        "##.................##.......###.......................##",
+        "##.............##..........................##.........##",
+        "##....................................................##",
+        "############..........##################........########",
+        "############..........##################........########",
+        "########################################################",
+        "########################################################"
       ],
       "skin": [
-        "....................................",
-        "....................................",
-        "....................................",
-        "....................................",
-        "....................ffff............",
-        "....................................",
-        "..............ffff..................",
-        "..........................ffff......",
-        "........ffff........................",
-        "....................................",
-        "....................................",
-        "....................................",
-        "....................................",
-        "...................................."
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "cc....................................................cc",
+        "cc....................................................cc",
+        "cc....................................................cc",
+        "cc..........................ffff......................cc",
+        "cc....................................................cc",
+        "cc....................................................cc",
+        "cc................................fff.................cc",
+        "cc....................................................cc",
+        "cc....................................................cc",
+        "cc..........................fff.......................cc",
+        "cc....................................................cc",
+        "cc....................................................cc",
+        "cc................................fff.................cc",
+        "cc....................................................cc",
+        "cc....................................................cc",
+        "cc.................ff.......fff.......................cc",
+        "cc.............ff..........................ff.........cc",
+        "cc....................................................cc",
+        "cccccccccccc..........cccccccccccccccccc........cccccccc",
+        "cccccccccccc..........cccccccccccccccccc........cccccccc",
+        "ccccccccccccbbbbbbbbbbccccccccccccccccccbbbbbbbbcccccccc",
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
       ],
       "objects": [
         {
           "id": "portal-garden-back",
           "type": "portal",
-          "x": 56,
-          "y": 176,
+          "x": 64,
+          "y": 320,
           "targetPortalId": "portal-garden"
-        },
-        {
-          "id": "garden-room-brush-1",
-          "type": "brush",
-          "x": 136,
-          "y": 124
-        },
-        {
-          "id": "garden-room-brush-2",
-          "type": "brush",
-          "x": 152,
-          "y": 124
-        },
-        {
-          "id": "garden-room-brush-3",
-          "type": "brush",
-          "x": 168,
-          "y": 124
-        },
-        {
-          "id": "garden-room-brush-4",
-          "type": "brush",
-          "x": 184,
-          "y": 124
-        },
-        {
-          "id": "garden-room-brush-5",
-          "type": "brush",
-          "x": 232,
-          "y": 92
-        },
-        {
-          "id": "garden-room-brush-6",
-          "type": "brush",
-          "x": 248,
-          "y": 92
-        },
-        {
-          "id": "garden-room-brush-7",
-          "type": "brush",
-          "x": 264,
-          "y": 92
-        },
-        {
-          "id": "garden-room-brush-8",
-          "type": "brush",
-          "x": 280,
-          "y": 92
-        },
-        {
-          "id": "garden-room-brush-9",
-          "type": "brush",
-          "x": 328,
-          "y": 60
-        },
-        {
-          "id": "garden-room-brush-10",
-          "type": "brush",
-          "x": 344,
-          "y": 60
-        },
-        {
-          "id": "garden-room-brush-11",
-          "type": "brush",
-          "x": 360,
-          "y": 60
-        },
-        {
-          "id": "garden-room-brush-12",
-          "type": "brush",
-          "x": 376,
-          "y": 60
-        },
-        {
-          "id": "garden-room-brush-13",
-          "type": "brush",
-          "x": 424,
-          "y": 108
-        },
-        {
-          "id": "garden-room-brush-14",
-          "type": "brush",
-          "x": 440,
-          "y": 108
-        },
-        {
-          "id": "garden-room-brush-15",
-          "type": "brush",
-          "x": 456,
-          "y": 108
-        },
-        {
-          "id": "garden-room-brush-16",
-          "type": "brush",
-          "x": 472,
-          "y": 108
-        },
-        {
-          "id": "garden-room-brush-17",
-          "type": "brush",
-          "x": 184,
-          "y": 172
-        },
-        {
-          "id": "garden-room-brush-18",
-          "type": "brush",
-          "x": 200,
-          "y": 172
-        },
-        {
-          "id": "garden-room-brush-19",
-          "type": "brush",
-          "x": 216,
-          "y": 172
-        },
-        {
-          "id": "garden-room-brush-20",
-          "type": "brush",
-          "x": 232,
-          "y": 172
-        },
-        {
-          "id": "garden-room-brush-21",
-          "type": "brush",
-          "x": 248,
-          "y": 172
-        },
-        {
-          "id": "garden-room-brush-22",
-          "type": "brush",
-          "x": 264,
-          "y": 172
-        },
-        {
-          "id": "garden-room-brush-23",
-          "type": "brush",
-          "x": 280,
-          "y": 172
-        },
-        {
-          "id": "garden-room-brush-24",
-          "type": "brush",
-          "x": 296,
-          "y": 172
         },
         {
           "id": "garden-room-decor-1",
           "type": "decor",
-          "x": 112,
-          "y": 176,
+          "x": 120,
+          "y": 320,
           "decorId": "papers"
         },
         {
-          "id": "garden-room-decor-2",
+          "id": "garden-room-decor-4",
           "type": "decor",
-          "x": 320,
-          "y": 176,
-          "decorId": "papers"
+          "x": 168,
+          "y": 320,
+          "decorId": "paper-tower"
         },
         {
-          "id": "garden-room-decor-3",
+          "id": "garden-room-brush-25",
+          "type": "brush",
+          "x": 248,
+          "y": 282
+        },
+        {
+          "id": "garden-room-brush-26",
+          "type": "brush",
+          "x": 264,
+          "y": 282
+        },
+        {
+          "id": "garden-room-brush-27",
+          "type": "brush",
+          "x": 312,
+          "y": 266
+        },
+        {
+          "id": "garden-room-brush-28",
+          "type": "brush",
+          "x": 328,
+          "y": 266
+        },
+        {
+          "id": "garden-room-decor-5",
           "type": "decor",
-          "x": 416,
-          "y": 176,
-          "decorId": "papers"
+          "x": 376,
+          "y": 320,
+          "decorId": "fountain"
+        },
+        {
+          "id": "garden-room-brush-29",
+          "type": "brush",
+          "x": 456,
+          "y": 266
+        },
+        {
+          "id": "garden-room-brush-30",
+          "type": "brush",
+          "x": 472,
+          "y": 266
+        },
+        {
+          "id": "garden-room-brush-31",
+          "type": "brush",
+          "x": 552,
+          "y": 218
+        },
+        {
+          "id": "garden-room-brush-32",
+          "type": "brush",
+          "x": 568,
+          "y": 218
+        },
+        {
+          "id": "garden-room-brush-33",
+          "type": "brush",
+          "x": 456,
+          "y": 170
+        },
+        {
+          "id": "garden-room-brush-34",
+          "type": "brush",
+          "x": 472,
+          "y": 170
+        },
+        {
+          "id": "garden-room-brush-35",
+          "type": "brush",
+          "x": 552,
+          "y": 122
+        },
+        {
+          "id": "garden-room-brush-36",
+          "type": "brush",
+          "x": 568,
+          "y": 122
         },
         {
           "id": "onion-garden",
           "type": "onion",
-          "x": 360,
-          "y": 52
+          "x": 488,
+          "y": 78
+        },
+        {
+          "id": "garden-room-decor-6",
+          "type": "decor",
+          "x": 568,
+          "y": 128,
+          "decorId": "papers"
+        },
+        {
+          "id": "garden-room-decor-7",
+          "type": "decor",
+          "x": 472,
+          "y": 176,
+          "decorId": "papers"
+        },
+        {
+          "id": "garden-room-decor-8",
+          "type": "decor",
+          "x": 600,
+          "y": 320,
+          "decorId": "desk"
+        },
+        {
+          "id": "garden-room-brush-37",
+          "type": "brush",
+          "x": 680,
+          "y": 280
+        },
+        {
+          "id": "garden-room-brush-38",
+          "type": "brush",
+          "x": 696,
+          "y": 266
+        },
+        {
+          "id": "garden-room-brush-39",
+          "type": "brush",
+          "x": 712,
+          "y": 266
+        },
+        {
+          "id": "garden-room-brush-40",
+          "type": "brush",
+          "x": 728,
+          "y": 280
+        },
+        {
+          "id": "garden-room-decor-2",
+          "type": "decor",
+          "x": 776,
+          "y": 320,
+          "decorId": "papers"
         },
         {
           "id": "garden-room-book-1",
           "type": "book",
-          "x": 520,
-          "y": 176,
+          "x": 808,
+          "y": 320,
           "bookId": "book-garlic"
         },
         {
           "id": "garden-room-bubble-1",
           "type": "bubble",
-          "x": 520,
-          "y": 176,
+          "x": 808,
+          "y": 320,
           "characterId": "lomdi",
           "lines": [
             "Barwę rozdziela się na podstawowe i oddaje najwierniejszym sługom…"
@@ -1917,14 +1917,108 @@
         {
           "id": "garden-room-bubble-2",
           "type": "bubble",
-          "x": 536,
-          "y": 176,
+          "x": 824,
+          "y": 320,
           "characterId": "lomdi",
           "lines": [
             "Ciekawe, kto trzyma moją czerwień."
           ],
           "after": "book-garlic"
+        },
+        {
+          "id": "garden-room-decor-3",
+          "type": "decor",
+          "x": 840,
+          "y": 320,
+          "decorId": "papers"
+        },
+        {
+          "id": "garden-room-decor-9",
+          "type": "decor",
+          "x": 424,
+          "y": 320,
+          "decorId": "lamp"
+        },
+        {
+          "id": "garden-room-brush-41",
+          "type": "brush",
+          "x": 200,
+          "y": 312
+        },
+        {
+          "id": "garden-room-brush-42",
+          "type": "brush",
+          "x": 216,
+          "y": 280
+        },
+        {
+          "id": "garden-room-brush-43",
+          "type": "brush",
+          "x": 232,
+          "y": 312
+        },
+        {
+          "id": "garden-room-brush-44",
+          "type": "brush",
+          "x": 728,
+          "y": 312
+        },
+        {
+          "id": "garden-room-brush-45",
+          "type": "brush",
+          "x": 744,
+          "y": 280
+        },
+        {
+          "id": "garden-room-brush-46",
+          "type": "brush",
+          "x": 760,
+          "y": 312
+        },
+        {
+          "id": "garden-room-brush-47",
+          "type": "brush",
+          "x": 504,
+          "y": 74
+        },
+        {
+          "id": "garden-room-brush-48",
+          "type": "brush",
+          "x": 584,
+          "y": 218
+        },
+        {
+          "id": "garden-room-brush-49",
+          "type": "brush",
+          "x": 488,
+          "y": 170
         }
+      ],
+      "backdrop": [
+        "........................................................",
+        "........................................................",
+        "..cccccccccccccccccccccccccccccccccccccccccccccccccccc..",
+        "..cccccccccccccccccccccccccccccccccccccccccccccccccccc..",
+        "..cccccccccccccccccccccccccccccccccccccccccccccccccccc..",
+        "..cccccccccccccccccccccccccccccccccccccccccccccccccccc..",
+        "..ffffffffffffffffffffffffffffffffffffffffffffffffffff..",
+        "..ccccccccccccccccccccccccccfccfcccccccccccccccccccccc..",
+        "..ccccccccccccccccccccccccccfccfcccccccccccccccccccccc..",
+        "..ccccccccccccccccccccccccccfccfccfcfccccccccccccccccc..",
+        "..ffffffffffffffffffffffffffffffffffffffffffffffffffff..",
+        "..ccccccccccccccccccccccccccfccfccfcfccccccccccccccccc..",
+        "..ccccccccccccccccccccccccccfcffccfcfccccccccccccccccc..",
+        "..ccccccccccccccccccccccccccfcffccfcfccccccccccccccccc..",
+        "..ffffffffffffffffffffffffffffffffffffffffffffffffffff..",
+        "..ccccccccccccccccccccccccccfcffccfcfccccccccccccccccc..",
+        "..ccccccccccccccccccccccccccfcffccfcfccccccccccccccccc..",
+        "..ccccccccccccccccccccccccccfcffccfcfccccccccccccccccc..",
+        "..ffffffffffffffffffffffffffffffffffffffffffffffffffff..",
+        "..ccccccccccccccccccccccccccfcffccfcfccccccccccccccccc..",
+        "............bbbbbbbbbb..................bbbbbbbb........",
+        "............bbbbbbbbbb..................bbbbbbbb........",
+        "........................................................",
+        "........................................................"
       ]
     }
   ]
