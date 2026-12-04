@@ -10,7 +10,50 @@
         "rangmahal",
         "ogrody",
         "sala-tronowa"
-      ]
+      ],
+      "title": "Czerwień",
+      "color": "#FF4F6D",
+      "theme": "ogrody",
+      "tagline": "Gniew to najjaśniejszy kolor.",
+      "description": "Lomdi budzi się w Rangaloku – czarno-biała w kolorowym świecie. Z bazaru, przez ghaty i opuszczone studio Rang Mahal, idzie do pałacu Rani Izabeli po swoją pierwszą barwę.",
+      "about": {
+        "bazar": {
+          "caption": "Bazar",
+          "description": "Przebudzenie w Rangaloku. Dadi Lahsun, przemytniczka czosnku, wciska Lomdi pierwszą główkę i tłumaczy, co tu się dzieje."
+        },
+        "ghaty": {
+          "caption": "Ghaty",
+          "description": "Szarzy ludzie siedzą na schodach i patrzą w wodę. Ktoś pamięta ostatnie Holi. Ktoś inny robi Lomdi zdjęcie."
+        },
+        "rangmahal": {
+          "caption": "Studio",
+          "description": "Opuszczone studio filmowe. Wampiry w kostiumach statystów, scenografie zamiast platform i reżyser, który kręci już tylko filmy o wnioskach."
+        },
+        "ogrody": {
+          "caption": "Ogrody",
+          "description": "Fontanny, cyprysy i droga do pałacu. Wołodia znów zjawia się „przypadkiem” i wypytuje, dokąd Lomdi idzie."
+        },
+        "sala-tronowa": {
+          "caption": "Boss",
+          "description": "Sala Tronowa Rani Izabeli, Pani Terminów. Ma do ciebie tylko jedną malutką rzecz…"
+        }
+      }
+    },
+    {
+      "id": "rozdzial-2",
+      "name": "Rozdział 2",
+      "levels": [],
+      "color": "#FDB51E",
+      "tagline": "Kto przechowuje żółcień?",
+      "description": "Pierwsza barwa to dopiero początek. Następna czeka gdzieś dalej w Rangaloku."
+    },
+    {
+      "id": "rozdzial-3",
+      "name": "Rozdział 3",
+      "levels": [],
+      "color": "#4DA3FF",
+      "tagline": "Kto przechowuje błękit?",
+      "description": "Ostatnia barwa podstawowa. I może odpowiedź, kim naprawdę jest Bechehra."
     }
   ],
   "other": [

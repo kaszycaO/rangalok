@@ -1,0 +1,101 @@
+import { create } from '../dom';
+import { button, choice, dialog, icon } from './kit';
+
+export interface AchievementEntry {
+  title: string;
+  hint: string;
+  earned: boolean;
+  /** Hidden until earned. */
+  secret: boolean;
+  /** For those counted, e.g. books read. */
+  progress?: { have: number; need: number };
+}
+
+export interface AccountSpec {
+  nick: string;
+  /** The picture of Lomdi. */
+  avatar: string;
+  /** Whether the game is safe on the server, or a message after an action. */
+  status: { text: string; good: boolean };
+  stats: [string, string][];
+  achievements: AchievementEntry[];
+  onPassword: () => void;
+  onAdmin: (() => void) | null;
+  onLogout: () => void;
+  onClose: () => void;
+}
+
+type Filter = 'all' | 'earned' | 'todo';
+
+/** The colours of badges, by their place: earned ones are not all the same. */
+const BADGES = ['#FF4F6D', '#FF8FB1', '#8FE0B0', '#FDB51E', '#4DA3FF', '#C9C3D6', '#11B6B3', '#FFC233'];
+
+/** The account on the left, the achievements on the right. Without the e-mail address: the account has none to show. */
+export function accountView(spec: AccountSpec): HTMLElement {
+  let filter: Filter = 'all';
+  const avatar = create('div', { className: 'avatar' }, create('img', { src: spec.avatar, alt: '' }));
+  const status = create('p', { className: `sync ${spec.status.good ? 'good' : 'bad'}` }, ...(spec.status.good ? [icon('check', 16)] : []), spec.status.text);
+  status.setAttribute('role', 'status');
+  const side = create(
+    'aside',
+    { className: 'account-side' },
+    create('div', { className: 'who' }, avatar, create('p', { className: 'nick' }, spec.nick)),
+    status,
+    create('div', { className: 'stats' }, ...spec.stats.map(([label, value]) => create('div', {}, create('span', {}, label), create('strong', {}, value)))),
+    create('p', { className: 'faint small' }, 'Pokój, Kronika, Malunki i Osiągnięcia należą do konta i zostają po nowej grze.'),
+    create(
+      'div',
+      { className: 'account-actions' },
+      button('Zmień hasło', { onClick: spec.onPassword }),
+      ...(spec.onAdmin ? [button('Panel admina', { onClick: spec.onAdmin })] : []),
+      button('Wyloguj', { icon: 'logout', onClick: spec.onLogout }),
+    ),
+  );
+
+  const grid = create('div', { className: 'awards-grid' });
+  const filters = create('div');
+  const render = (): void => {
+    const shown = spec.achievements.map((entry, index) => ({ entry, index })).filter(({ entry }) => filter === 'all' || entry.earned === (filter === 'earned'));
+    grid.replaceChildren(
+      ...shown.map(({ entry, index }) => {
+        const hidden = entry.secret && !entry.earned;
+        const badge = create('i', { className: 'badge' }, hidden ? '?' : entry.title.charAt(0));
+        if (entry.earned) badge.style.background = BADGES[index % BADGES.length]!;
+        const text = create('div', {}, create('b', {}, hidden ? '???' : entry.title), create('span', {}, hidden ? 'Ukryte osiągnięcie.' : entry.hint));
+        if (!entry.earned && !hidden && entry.progress) {
+          const { have, need } = entry.progress;
+          const bar = create('i', { className: 'fill' });
+          bar.style.width = `${Math.round((Math.min(have, need) / need) * 100)}%`;
+          text.append(create('span', { className: 'bar' }, create('span', { className: 'track' }, bar), create('small', {}, `${have} / ${need}`)));
+        }
+        return create('div', { className: `award-card${entry.earned ? ' earned' : ''}` }, badge, text);
+      }),
+    );
+    if (shown.length === 0) grid.append(create('p', { className: 'faint' }, filter === 'earned' ? 'Jeszcze żadnego.' : 'Wszystkie zdobyte!'));
+    filters.replaceChildren(
+      choice(
+        [
+          { id: 'all', label: 'Wszystkie' },
+          { id: 'earned', label: 'Zdobyte' },
+          { id: 'todo', label: 'Do zdobycia' },
+        ],
+        filter,
+        (id) => {
+          filter = id;
+          render();
+          filters.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
+        },
+        { label: 'Filtr osiągnięć', className: 'filters' },
+      ),
+    );
+  };
+  render();
+  const earned = spec.achievements.filter(({ earned }) => earned).length;
+  const awards = create(
+    'section',
+    { className: 'account-awards' },
+    create('div', { className: 'awards-head' }, create('h2', {}, `Osiągnięcia · ${earned} z ${spec.achievements.length}`), filters),
+    grid,
+  );
+  return dialog('Konto', spec.onClose, 'account-window', create('div', { className: 'account-body' }, side, awards));
+}

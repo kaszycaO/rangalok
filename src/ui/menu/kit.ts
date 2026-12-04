@@ -1,0 +1,120 @@
+import { create } from '../dom';
+
+/** Pixel icons of the menu, drawn on a 24 × 24 grid. */
+const ICONS = {
+  next: '<path fill="currentColor" d="M7 4h3v2h3v2h3v2h2v4h-2v2h-3v2h-3v2H7z"/>',
+  back: '<path fill="currentColor" d="M17 4h-3v2h-3v2H8v2H6v4h2v2h3v2h3v2h3z"/>',
+  chevron: '<path fill="currentColor" d="M4 7h3v3h3v3h4v-3h3V7h3v3h-3v3h-3v3h-4v-3H7v-3H4z"/>',
+  close: '<path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" d="M5 5l14 14M19 5 5 19"/>',
+  brush: '<g fill="none" stroke="#FDB51E" stroke-width="2.5" stroke-linecap="square"><path d="M4 20c3 0 5-1 5-3.5S7.5 13 6.5 13 4 14 4 16.5z"/><path d="M9.5 14.5 19 5l1.5 1.5-9.5 9.5"/></g>',
+  account: '<g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></g>',
+  settings: '<g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></g>',
+  chapters: '<g fill="none" stroke="#FDB51E" stroke-width="2.5" stroke-linecap="square"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></g>',
+  chronicle: '<g fill="none" stroke="#FDB51E" stroke-width="2.5" stroke-linecap="square"><path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3z"/><path d="M21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/></g>',
+  book: '<g fill="none" stroke="#FDB51E" stroke-width="2.5" stroke-linecap="square"><path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3z"/><path d="M21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/></g>',
+  furnish: '<g fill="none" stroke="#FF4F8B" stroke-width="2.5" stroke-linecap="square"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></g>',
+  shop: '<g fill="none" stroke="#FF4F8B" stroke-width="2.5" stroke-linecap="square"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></g>',
+  plus: '<path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" d="M12 5v14M5 12h14"/>',
+  lock: '<g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g>',
+  check: '<path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" d="M5 12l5 5 9-10"/>',
+  logout: '<path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" d="M10 4H4v16h6M14 8l4 4-4 4M8 12h10"/>',
+} as const;
+
+export type IconName = keyof typeof ICONS;
+
+export function icon(name: IconName, size = 22): SVGSVGElement {
+  const template = document.createElement('template');
+  template.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+  return template.content.firstElementChild as SVGSVGElement;
+}
+
+export interface ButtonOptions {
+  /** Yellow for the main action, dark for the others. */
+  kind?: 'main' | 'dark';
+  icon?: IconName;
+  /** The icon after the text, as a way forward. */
+  iconAfter?: boolean;
+  /** For a button with an icon alone. */
+  label?: string;
+  className?: string;
+  disabled?: boolean;
+  onClick?: () => void;
+}
+
+export function button(text: string | null, { kind = 'dark', icon: name, iconAfter, label, className, disabled, onClick }: ButtonOptions = {}): HTMLButtonElement {
+  const node = create('button', { type: 'button', className: `ui-${kind}${className ? ` ${className}` : ''}`, disabled: Boolean(disabled) });
+  if (text !== null) node.append(create('span', {}, text));
+  if (name) {
+    if (iconAfter) node.append(icon(name));
+    else node.prepend(icon(name));
+  }
+  if (label) node.setAttribute('aria-label', label);
+  if (onClick) node.addEventListener('click', onClick);
+  return node;
+}
+
+/** How many brushes there are, with the brush icon. */
+export const brushCount = (brushes: number): HTMLElement =>
+  create('div', { className: 'ui-brushes', title: 'Pędzle' }, icon('brush'), create('span', {}, String(brushes)));
+
+/** The bar on top of the full-screen menus: the way back, the name, the brushes. */
+export function topBar(back: { text: string; onClick: () => void }, title: string | Node, brushes: number | null): HTMLElement {
+  const heading = create('h1', { id: 'screen-title', className: 'ui-plate' });
+  heading.append(title);
+  return create(
+    'div',
+    { className: 'ui-top' },
+    button(back.text, { icon: 'back', onClick: back.onClick, className: 'ui-back' }),
+    heading,
+    brushes === null ? create('div', { className: 'ui-spacer' }) : brushCount(brushes),
+  );
+}
+
+/** A window over the dimmed room or game. */
+export function dialog(title: string, onClose: () => void, className: string, ...content: Node[]): HTMLElement {
+  const heading = create('h1', { id: 'screen-title', className: 'ui-title' }, title);
+  const head = create('div', { className: 'ui-head' }, heading, button(null, { icon: 'close', label: 'Zamknij', onClick: onClose, className: 'ui-close' }));
+  const section = create('section', { className: `ui-dialog ${className}` }, head, ...content);
+  section.setAttribute('role', 'dialog');
+  section.setAttribute('aria-labelledby', 'screen-title');
+  return create('div', { className: 'ui-shade' }, section);
+}
+
+/** Buttons of which one is chosen: tabs, filters, sizes. */
+export function choice<T extends string>(
+  options: readonly { id: T; label: string; count?: string }[],
+  chosen: T,
+  onChoose: (id: T) => void,
+  { role = 'tab', label, className = '' }: { role?: 'tab' | 'radio'; label: string; className?: string },
+): HTMLElement {
+  const list = create('div', { className: `ui-choice ${className}` });
+  list.setAttribute('role', role === 'tab' ? 'tablist' : 'radiogroup');
+  list.setAttribute('aria-label', label);
+  for (const option of options) {
+    const node = create('button', { type: 'button' }, option.label);
+    if (option.count !== undefined) node.append(create('span', { className: 'count' }, option.count));
+    node.setAttribute('role', role);
+    node.setAttribute(role === 'tab' ? 'aria-selected' : 'aria-checked', String(option.id === chosen));
+    node.dataset['id'] = option.id;
+    node.addEventListener('click', () => onChoose(option.id));
+    list.append(node);
+  }
+  return list;
+}
+
+/** An on/off switch. */
+export function toggle(label: string, on: boolean, onChange: (on: boolean) => void): HTMLButtonElement {
+  const node = create('button', { type: 'button', className: 'ui-toggle' }, create('span'));
+  node.setAttribute('aria-label', label);
+  node.setAttribute('aria-pressed', String(on));
+  node.addEventListener('click', () => {
+    const next = node.getAttribute('aria-pressed') !== 'true';
+    node.setAttribute('aria-pressed', String(next));
+    onChange(next);
+  });
+  return node;
+}
+
+/** A label with a short note under it. */
+export const labelled = (text: string, note?: string): HTMLElement =>
+  create('span', { className: 'ui-label' }, text, ...(note ? [create('small', {}, note)] : []));

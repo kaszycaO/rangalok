@@ -26,6 +26,10 @@ export interface ScreenSpec {
   guarded?: boolean;
   /** Escape key. */
   onBack?: () => void;
+  /** Replaces the title, the text and the buttons: a screen laid out by itself. It names itself with an element of id `screen-title`. */
+  view?: HTMLElement;
+  /** Keys the screen handles itself, e.g. arrows turning a carousel; true when handled. */
+  onKey?: (event: KeyboardEvent) => boolean;
 }
 
 const GUARD_TIME = 500;
@@ -46,6 +50,10 @@ export class Screens {
 
   show(spec: ScreenSpec): void {
     this.spec = spec;
+    if (spec.view) {
+      this.showView(spec, spec.view);
+      return;
+    }
     const make = (list: readonly ScreenButton[]): HTMLButtonElement[] => list.map(({ label, hint, disabled, icon, onSelect }) => {
       const button = create('button', { type: 'button', disabled: Boolean(disabled || spec.guarded) }, label);
       if (icon) button.prepend(icon);
@@ -61,10 +69,7 @@ export class Screens {
     const panel = create('div', { className: 'panel' }, intro, actions);
     if (footer.length > 0) panel.append(create('div', { className: 'footer' }, ...footer));
     this.root.replaceChildren(panel);
-    this.root.dataset['screen'] = spec.id;
-    this.root.dataset['backdrop'] = spec.backdrop ?? 'dim';
-    this.root.hidden = false;
-    this.root.scrollTop = 0;
+    this.reveal(spec, false);
 
     if (!spec.guarded) {
       this.focusFirst();
@@ -78,6 +83,21 @@ export class Screens {
     }, GUARD_TIME);
   }
 
+  private showView(spec: ScreenSpec, view: HTMLElement): void {
+    this.root.replaceChildren(view);
+    this.reveal(spec, true);
+    const first = view.querySelector<HTMLElement>('[data-focus]') ?? this.focusable()[0];
+    first?.focus({ preventScroll: true });
+  }
+
+  private reveal(spec: ScreenSpec, laidOut: boolean): void {
+    this.root.dataset['screen'] = spec.id;
+    this.root.dataset['backdrop'] = spec.backdrop ?? 'dim';
+    this.root.classList.toggle('laid-out', laidOut);
+    this.root.hidden = false;
+    this.root.scrollTop = 0;
+  }
+
   hide(): void {
     this.spec = null;
     this.root.hidden = true;
@@ -85,8 +105,8 @@ export class Screens {
     delete this.root.dataset['screen'];
   }
 
-  private focusable(): HTMLButtonElement[] {
-    return [...this.root.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')];
+  private focusable(): HTMLElement[] {
+    return [...this.root.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled)')].filter((node) => !node.closest('[inert]'));
   }
 
   private focusFirst(): void {
@@ -97,15 +117,17 @@ export class Screens {
   private onKey(event: KeyboardEvent): void {
     // Keys pressed in a menu never reach the game.
     event.stopPropagation();
-    const typing = event.target instanceof HTMLInputElement;
-    if (event.code === 'Escape') {
+    const typing = event.target instanceof HTMLInputElement && event.target.type !== 'range';
+    if (!typing && this.spec?.onKey?.(event)) {
+      event.preventDefault();
+    } else if (event.code === 'Escape') {
       this.spec?.onBack?.();
-    } else if (typing) {
+    } else if (typing || (event.target instanceof HTMLInputElement && (event.code === 'ArrowLeft' || event.code === 'ArrowRight'))) {
       return;
     } else if (event.code === 'ArrowDown' || event.code === 'ArrowUp' || event.code === 'ArrowRight' || event.code === 'ArrowLeft') {
       event.preventDefault();
       const items = this.focusable();
-      const index = items.indexOf(document.activeElement as HTMLButtonElement);
+      const index = items.indexOf(document.activeElement as HTMLElement);
       items[(index + (event.code === 'ArrowDown' || event.code === 'ArrowRight' ? 1 : -1) + items.length) % items.length]?.focus();
     } else if (event.repeat) {
       event.preventDefault();

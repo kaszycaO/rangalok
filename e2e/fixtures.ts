@@ -1,4 +1,4 @@
-import { test as base } from '@playwright/test';
+import { test as base, type Page } from '@playwright/test';
 
 export * from '@playwright/test';
 
@@ -16,3 +16,18 @@ export const test = base.extend({
     await use(context);
   },
 });
+
+/** Taps a tile in the menu's dock, opening the dock first: on phones it starts closed. */
+export async function fromMenu(page: Page, name: string): Promise<void> {
+  const tab = page.locator('#screen .dock-tab');
+  if ((await tab.getAttribute('aria-expanded')) === 'false') await tab.tap();
+  await page.locator('#dock').getByRole('button', { name, exact: true }).tap();
+}
+
+/** From the menu: Nowa gra, the mode, then the button that starts it. */
+export async function startNewGame(page: Page, mode = 'Łatwy'): Promise<void> {
+  await fromMenu(page, 'Nowa gra');
+  const screen = page.locator('#screen');
+  await screen.getByRole('radio', { name: mode }).tap();
+  await screen.getByRole('button', { name: `Zacznij · ${mode}` }).tap();
+}

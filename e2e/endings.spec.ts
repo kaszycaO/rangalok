@@ -1,4 +1,4 @@
-import { expect as baseExpect, test, type Page } from './fixtures';
+import { expect as baseExpect, fromMenu, startNewGame, test, type Page } from './fixtures';
 
 /** The real story and levels. */
 const expect = baseExpect.configure({ timeout: 10_000 });
@@ -34,8 +34,7 @@ async function answer(page: Page, text: string): Promise<void> {
 
 async function toOffice(page: Page): Promise<void> {
   await page.goto('/');
-  await choose(page, 'Nowa gra');
-  await choose(page, 'Łatwy');
+  await startNewGame(page);
   await area(page).toBe('main');
   await enter(page, 'office', 184, 176);
   await expect(dialogue(page)).toBeVisible();
@@ -63,16 +62,20 @@ test('agreeing once too often ends the game on the way home', async ({ page }) =
   expect(await saved(page)).toMatchObject({ levelId: 'pilot', scenes: [], choices: {} });
   await page.waitForTimeout(700);
   await choose(page, 'Menu');
-  await choose(page, 'Kronika');
-  await expect(screen(page, 'chronicle')).toContainText('Osiągnięcia: 1 z 14');
+  // The chronicle remembers the scenes of the lost game.
+  await fromMenu(page, 'Kronika');
+  await expect(screen(page, 'chronicle')).toBeVisible();
   await shot(page, 'chronicle');
-  await choose(page, 'Osiągnięcia');
-  await expect(page.locator('.award.earned')).toHaveText(/Co Cię nie zabije/);
+  await choose(page, 'Menu');
+  await page.locator('#screen').getByRole('button', { name: 'Konto', exact: true }).tap();
+  await expect(screen(page, 'account')).toContainText('Osiągnięcia · 1 z 14');
+  await expect(page.locator('.award-card.earned')).toHaveText(/Co Cię nie zabije/);
   await page.waitForTimeout(3500);
   await shot(page, 'achievements');
   const { height } = page.viewportSize()!;
-  expect(await page.locator('#screen .actions').evaluate((node) => node.scrollHeight - node.clientHeight)).toBeLessThanOrEqual(1);
-  expect((await page.locator('.footer').boundingBox())!.y).toBeLessThan(height);
+  expect(await page.locator('#screen').evaluate((node) => node.scrollHeight - node.clientHeight)).toBeLessThanOrEqual(1);
+  expect((await page.locator('#screen .ui-dialog').boundingBox())!.y).toBeGreaterThanOrEqual(0);
+  expect(await page.locator('#screen .ui-dialog').evaluate((node) => node.getBoundingClientRect().bottom)).toBeLessThanOrEqual(height);
 });
 
 test('refusing leads to Rangalok as before', async ({ page }) => {

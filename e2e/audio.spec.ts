@@ -23,7 +23,7 @@ test('music loops and buttons sound after the first touch', async ({ page }) => 
   await settings.tap();
   // The first touch only wakes the sound up.
   await page.waitForTimeout(500);
-  await page.getByRole('button', { name: 'Wróć' }).tap();
+  await page.getByRole('button', { name: 'Gotowe' }).tap();
   await expect.poll(() => count(page, false)).toBeGreaterThan(0);
   expect(await count(page, true)).toBe(1);
 });

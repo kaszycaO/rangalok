@@ -136,8 +136,19 @@ export interface Chapter {
   name: string;
   /** A level played once before the others. */
   prologue?: string;
-  /** Level ids in play order. */
+  /** Level ids in play order; none while the chapter is still to come. */
   levels: string[];
+  /** Its colour's name, shown once the chapter is open, e.g. Czerwień. */
+  title?: string;
+  /** Its colour in the menu, as `#rrggbb`. */
+  color?: string;
+  /** The theme whose backdrop is its picture. */
+  theme?: string;
+  /** One sentence to draw the player in. */
+  tagline?: string;
+  description?: string;
+  /** Short names and descriptions of its levels, by level id. */
+  about?: Record<string, { caption: string; description: string }>;
 }
 
 export interface ChapterList {

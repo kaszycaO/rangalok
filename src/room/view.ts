@@ -1,10 +1,12 @@
 import { finish, furnishing, type Finish, type Furnishing } from './catalog.ts';
-import { Projection, type Point } from './projection.ts';
+import { Projection, type Point, type Spot } from './projection.ts';
 import type { Placed, RoomData } from './store.ts';
 
 const HEIGHT = 360;
 /** Things in the room that bring back all its colours. */
 const FULL_COLOR_ITEMS = 8;
+/** The door in the back wall, in its pixels: frame included. */
+const DOOR = { left: 0.07, top: 0.3, width: 112, frame: 8 } as const;
 const GREY = { wall: '#b9ab9a', wallAccent: '#b9ab9a', floor: '#8a7564', floorAccent: '#7a6757', ceiling: '#d8cfc4', door: '#7d5a3c' };
 
 type Rgb = [number, number, number];
@@ -24,6 +26,7 @@ export class RoomView {
   private readonly images = new Map<string, HTMLImageElement>();
   private room: Readonly<RoomData>;
   private selected: string | null = null;
+  private readonly listeners = new Set<() => void>();
   projection = new Projection(640, HEIGHT);
 
   constructor(canvas: HTMLCanvasElement, room: Readonly<RoomData>) {
@@ -31,6 +34,24 @@ export class RoomView {
     this.context = canvas.getContext('2d')!;
     this.room = room;
     window.addEventListener('resize', () => this.draw());
+    // The canvas may be narrowed beside a panel.
+    new ResizeObserver(() => this.draw()).observe(canvas);
+  }
+
+  /** Called after every drawing, e.g. to keep something over the door. Returns how to stop. */
+  onDraw(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  /** The door with its frame, in pixels of the page. */
+  doorOnPage(): { left: number; top: number; width: number; height: number } {
+    const { projection: p } = this;
+    const { left, top, width, height } = this.canvas.getBoundingClientRect();
+    const [x, y] = [p.width * DOOR.left - DOOR.frame, p.height * DOOR.top - DOOR.frame];
+    const [a, b] = [p.project(x, y, 1), p.project(x + DOOR.width + 2 * DOOR.frame, p.height, 1)];
+    const [scaleX, scaleY] = [width / p.width, height / HEIGHT];
+    return { left: left + a.x * scaleX, top: top + a.y * scaleY, width: (b.x - a.x) * scaleX, height: (b.y - a.y) * scaleY };
   }
 
   show(room: Readonly<RoomData>, selected: string | null = null): void {
@@ -43,6 +64,17 @@ export class RoomView {
   fromPage(x: number, y: number): Point {
     const { left, top, width, height } = this.canvas.getBoundingClientRect();
     return { x: ((x - left) / width) * this.projection.width, y: ((y - top) / height) * HEIGHT };
+  }
+
+  /** Where a placed thing is, in pixels of the page; null when it is not in the room. */
+  boundsOnPage(id: string): { left: number; top: number; width: number; height: number } | null {
+    const placed = this.room.placed.find((one) => one.id === id);
+    const item = placed && furnishing(id);
+    if (!placed || !item) return null;
+    const { x, y, width, height } = this.bounds(placed, item);
+    const box = this.canvas.getBoundingClientRect();
+    const [scaleX, scaleY] = [box.width / this.projection.width, box.height / HEIGHT];
+    return { left: box.left + x * scaleX, top: box.top + y * scaleY, width: width * scaleX, height: height * scaleY };
   }
 
   /** The thing on top at a point. */
@@ -73,18 +105,31 @@ export class RoomView {
     return { width: width * factor, height: height * factor };
   }
 
+  /** The spot moved in so that the whole thing stays on its surface, not only the point it hangs or stands on. */
+  fit<T extends Spot>(spot: T, item: Furnishing): T {
+    const { width, height } = this.size(item);
+    const across = width / this.projection.width / 2;
+    const down = height / this.projection.height / 2;
+    const within = (value: number, half: number): number => (half >= 0.5 ? 0.5 : Math.min(1 - half, Math.max(half, value)));
+    const { surface } = spot;
+    // On a side wall `u` is the depth, along which the thing lies.
+    if (surface === 'left' || surface === 'right' || surface === 'back') return { ...spot, u: within(spot.u, across), v: within(spot.v, down) };
+    if (item.placement === 'rug') return { ...spot, u: within(spot.u, across), v: within(spot.v, down) };
+    return { ...spot, u: within(spot.u, across) };
+  }
+
   /** The four corners: upper left, upper right, lower right, lower left. */
-  private corners(placed: Placed, item: Furnishing): Point[] {
+  private corners(stored: Placed, item: Furnishing): Point[] {
     const { projection } = this;
     const { width, height } = this.size(item);
+    const placed = this.fit(stored, item);
     const { surface, u, v } = placed;
     const depth = projection.depthOf(placed);
     if (surface === 'left' || surface === 'right') {
       const x = surface === 'left' ? 0 : projection.width;
       // Unlike its height, depth is foreshortened.
       const half = width / projection.width / 2;
-      const middle = Math.min(1 - half, Math.max(half, u));
-      const ends = surface === 'left' ? [middle - half, middle + half] : [middle + half, middle - half];
+      const ends = surface === 'left' ? [u - half, u + half] : [u + half, u - half];
       const top = v * projection.height - height / 2;
       return [
         projection.project(x, top, ends[0]!),
@@ -96,13 +141,12 @@ export class RoomView {
     if (item.placement === 'rug') {
       const x = u * projection.width - width / 2;
       const half = height / projection.height / 2;
-      const middle = Math.min(1 - half, Math.max(half, v));
       const { height: floor } = projection;
       return [
-        projection.project(x, floor, middle + half),
-        projection.project(x + width, floor, middle + half),
-        projection.project(x + width, floor, middle - half),
-        projection.project(x, floor, middle - half),
+        projection.project(x, floor, v + half),
+        projection.project(x + width, floor, v + half),
+        projection.project(x + width, floor, v - half),
+        projection.project(x, floor, v - half),
       ];
     }
     const scale = projection.scaleAt(depth);
@@ -138,7 +182,8 @@ export class RoomView {
 
   private draw(): void {
     const { canvas, context } = this;
-    const aspect = Math.min(2.6, Math.max(1.2, window.innerWidth / Math.max(1, window.innerHeight)));
+    const [shownWidth, shownHeight] = [canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight];
+    const aspect = Math.min(2.6, Math.max(1.2, shownWidth / Math.max(1, shownHeight)));
     const width = Math.round(HEIGHT * aspect);
     if (canvas.width !== width || canvas.height !== HEIGHT) {
       canvas.width = width;
@@ -148,6 +193,7 @@ export class RoomView {
     context.imageSmoothingEnabled = false;
     this.drawShell();
     for (const { placed, item } of this.ordered()) this.drawItem(placed, item);
+    for (const listener of this.listeners) listener();
   }
 
   private polygon(points: readonly Point[], color: string): void {
@@ -237,10 +283,10 @@ export class RoomView {
       context.fillStyle = paint(hex, 0.95, color);
       context.fillRect(Math.round(a.x), Math.round(a.y), Math.round(b.x - a.x), Math.round(b.y - a.y));
     };
-    const left = w * 0.07;
-    const top = h * 0.3;
-    const [width, height] = [112, h - top];
-    box(left - 8, top - 8, width + 16, height + 8, '#4e3524');
+    const left = w * DOOR.left;
+    const top = h * DOOR.top;
+    const [width, height] = [DOOR.width, h - top];
+    box(left - DOOR.frame, top - DOOR.frame, width + 2 * DOOR.frame, height + DOOR.frame, '#4e3524');
     box(left, top, width, height, GREY.door);
     for (const [x, y, panelHeight] of [[14, 18, 92], [62, 18, 92], [14, 130, 100], [62, 130, 100]] as const) box(left + x, top + y, 36, panelHeight, '#694a30');
     box(left + 96, top + 116, 8, 14, '#e0b24c');
@@ -285,14 +331,21 @@ export class RoomView {
       }
     }
     if (placed.id !== this.selected) return;
-    context.lineWidth = 3;
-    context.setLineDash([8, 5]);
-    context.strokeStyle = '#ff4f86';
+    context.lineWidth = 2;
+    context.setLineDash([6, 4]);
+    context.strokeStyle = '#fdb51e';
     context.beginPath();
     for (const { x, y } of points) context.lineTo(x, y);
     context.closePath();
     context.stroke();
     context.setLineDash([]);
+    // Handles in the corners.
+    for (const { x, y } of points) {
+      context.fillStyle = '#2a1426';
+      context.fillRect(Math.round(x) - 4, Math.round(y) - 4, 8, 8);
+      context.fillStyle = '#fdb51e';
+      context.fillRect(Math.round(x) - 2, Math.round(y) - 2, 4, 4);
+    }
   }
 
   /** On a side wall: thin vertical strips, each as tall as its depth allows. */

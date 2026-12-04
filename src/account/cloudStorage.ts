@@ -110,6 +110,11 @@ export class CloudStorage {
     return 'ready';
   }
 
+  /** Changes not on the server yet. */
+  get pending(): boolean {
+    return (this.meta()?.changes ?? 0) > 0;
+  }
+
   getItem(key: string): string | null {
     return this.local.getItem(key);
   }

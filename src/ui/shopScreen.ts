@@ -1,74 +1,110 @@
 import type { SaveData } from '../core/save';
 import { DECOR, type RoomItem } from '../room/catalog';
 import { buy } from '../room/purchase';
-import type { RoomStore } from '../room/store';
+import { previewWith, type RoomStore } from '../room/store';
+import type { RoomView } from '../room/view';
 import { create } from './dom';
-import type { ScreenButton, Screens } from './screens';
+import { brushCount, button, choice } from './menu/kit';
+import type { Screens } from './screens';
 
 export interface ShopParts {
   screens: Screens;
   room: RoomStore;
+  view: RoomView;
   save: SaveData;
   write: (save: SaveData) => boolean;
   onBought: () => void;
 }
 
-const ON_PAGE = 6;
+type Category = 'all' | 'wallpaper' | 'flooring' | 'furniture' | 'trinket';
+
+const CATEGORIES: { id: Category; label: string }[] = [
+  { id: 'all', label: 'Wszystko' },
+  { id: 'wallpaper', label: 'Tapety' },
+  { id: 'flooring', label: 'Podłogi' },
+  { id: 'furniture', label: 'Meble' },
+  { id: 'trinket', label: 'Drobiazgi' },
+];
+const FURNITURE = new Set(['bed', 'desk', 'director-chair', 'rug', 'easel', 'floor-lamp']);
+
+const categoryOf = (item: RoomItem): Exclude<Category, 'all'> =>
+  item.kind === 'furnishing' ? (FURNITURE.has(item.id) ? 'furniture' : 'trinket') : item.kind;
+const categoryLabel = (item: RoomItem): string => CATEGORIES.find(({ id }) => id === categoryOf(item))!.label;
 
 function preview(item: RoomItem): HTMLElement {
-  if (item.kind === 'furnishing') return create('img', { className: 'preview', src: `assets/${item.image}`, alt: '' });
+  if (item.kind === 'furnishing') {
+    const image = create('span', { className: 'preview' });
+    // Only the first frame of a sheet.
+    image.style.backgroundImage = `url("assets/${item.image}")`;
+    image.style.aspectRatio = `${item.width} / ${item.height}`;
+    image.style.setProperty('--frames', String(item.width));
+    return image;
+  }
   const swatch = create('span', { className: 'preview swatch' });
   swatch.style.background = `repeating-linear-gradient(45deg, ${item.base} 0 8px, ${item.accent} 8px 16px)`;
   return swatch;
 }
 
-export function showShop(parts: ShopParts, back: () => void, index = 0, message?: string): void {
-  const { screens, room, save } = parts;
-  const pages = Math.ceil(DECOR.length / ON_PAGE);
-  const turn = (to: number): void => showShop(parts, back, to);
-  const button = (item: RoomItem): ScreenButton => {
-    const owned = room.owns(item.id);
-    return {
-      label: item.title,
-      icon: preview(item),
-      hint: owned ? 'Kupione' : save.brushes < item.price ? `Pędzle: ${item.price} (brakuje ${item.price - save.brushes})` : `Pędzle: ${item.price}`,
-      disabled: owned || save.brushes < item.price,
-      onSelect: () => confirmPurchase(parts, item, (text) => showShop(parts, back, index, text)),
-    };
+/** The room stays in sight on the left: a chosen thing is shown in it before buying. */
+export function showShop(parts: ShopParts, back: () => void, chosen: string | null = null, category: Category = 'all', message?: string): void {
+  const { screens, room, view, save } = parts;
+  const again = (id: string | null, text?: string): void => showShop(parts, back, id, category, text);
+  const leave = (): void => {
+    view.show(room.room);
+    back();
   };
-  screens.show({
-    id: 'shop',
-    title: 'Sklep',
-    text: [message ?? `Masz Pędzli: ${save.brushes}`],
-    backdrop: 'menu',
-    onBack: back,
-    buttons: DECOR.slice(index * ON_PAGE, (index + 1) * ON_PAGE).map(button),
-    footer: [
-      { label: 'Wróć', onSelect: back },
-      { label: 'Poprzednia', disabled: index === 0, onSelect: () => turn(index - 1) },
-      { label: `${index + 1} / ${pages}`, disabled: true },
-      { label: 'Następna', disabled: index >= pages - 1, onSelect: () => turn(index + 1) },
-    ],
-  });
-}
+  const selected = DECOR.find(({ id }) => id === chosen) ?? null;
+  view.show(selected && !room.owns(selected.id) ? previewWith(room.room, selected.id) : room.room, selected?.kind === 'furnishing' ? selected.id : null);
 
-function confirmPurchase({ screens, room, save, write, onBought }: ShopParts, item: RoomItem, back: (message?: string) => void): void {
-  screens.show({
-    id: 'purchase',
-    title: item.title,
-    text: [`Pędzle: ${item.price}. Zostanie ${save.brushes - item.price}.`],
-    backdrop: 'menu',
-    onBack: () => back(),
-    buttons: [
-      {
-        label: 'Kup',
-        onSelect: () => {
-          const bought = buy(item, save, room, write) === 'bought';
-          if (bought) onBought();
-          back(bought ? `Kupione! Zostało Pędzli: ${save.brushes}` : 'Nie udało się zapisać zakupu.');
-        },
-      },
-      { label: 'Nie teraz', onSelect: () => back() },
-    ],
+  const items = DECOR.filter((item) => category === 'all' || categoryOf(item) === category).map((item) => {
+    const owned = room.owns(item.id);
+    const node = create(
+      'button',
+      { type: 'button', className: `ware${owned ? ' owned' : ''}` },
+      preview(item),
+      create('b', {}, item.title),
+      create('span', { className: 'price' }, ...(owned ? ['Kupione'] : [brushCount(item.price)])),
+    );
+    node.setAttribute('aria-label', `${item.title}, ${owned ? 'Kupione' : `Pędzle: ${item.price}`}`);
+    node.setAttribute('aria-pressed', String(item.id === chosen));
+    node.addEventListener('click', () => again(item.id));
+    return node;
   });
+
+  const footer = create('div', { className: 'shop-footer' });
+  if (message) footer.append(create('p', { className: 'shop-message' }, message));
+  if (selected) {
+    const owned = room.owns(selected.id);
+    const left = save.brushes - selected.price;
+    const buyButton = button(owned ? 'Kupione' : `Kup za ${selected.price}`, {
+      kind: 'main',
+      disabled: owned || left < 0,
+      onClick: () => {
+        const bought = buy(selected, save, room, parts.write) === 'bought';
+        if (bought) parts.onBought();
+        again(selected.id, bought ? `Kupione! ${selected.title} już stoi w twoim pokoju.` : 'Nie udało się zapisać zakupu.');
+      },
+    });
+    const note = owned ? 'Już stoi w twoim pokoju.' : left < 0 ? `Brakuje ${-left} Pędzli.` : `Zostanie: ${left} Pędzli`;
+    footer.append(
+      create('div', { className: 'chosen' }, create('b', {}, selected.title), create('span', {}, categoryLabel(selected))),
+      create('div', { className: 'buy' }, buyButton, create('span', {}, note)),
+    );
+  } else if (!message) {
+    footer.append(create('p', { className: 'faint' }, 'Wybierz rzecz, żeby zobaczyć ją w pokoju.'));
+  }
+
+  const heading = create('h1', { id: 'screen-title', className: 'ui-title' }, 'Sklep');
+  const panel = create(
+    'section',
+    { className: 'shop-panel' },
+    create('div', { className: 'ui-head' }, heading, brushCount(save.brushes), button(null, { icon: 'close', label: 'Zamknij', onClick: leave, className: 'ui-close' })),
+    choice(CATEGORIES, category, (id) => showShop(parts, back, chosen, id), { label: 'Kategorie', className: 'categories' }),
+    create('div', { className: 'wares' }, ...items),
+    footer,
+  );
+  const label = selected && !room.owns(selected.id) ? [create('p', { className: 'preview-label' }, `Podgląd: ${selected.title}`)] : [];
+  screens.show({ id: 'shop', backdrop: 'menu', title: 'Sklep', buttons: [], onBack: leave, view: create('div', { className: 'shop-screen' }, panel, ...label) });
+  const focus = panel.querySelector<HTMLElement>(chosen ? '.ware[aria-pressed="true"]' : '.categories [aria-selected="true"]');
+  focus?.focus({ preventScroll: true });
 }

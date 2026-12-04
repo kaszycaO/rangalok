@@ -1,4 +1,4 @@
-import { expect as baseExpect, test, type Page } from './fixtures';
+import { expect as baseExpect, startNewGame, test, type Page } from './fixtures';
 
 const expect = baseExpect.configure({ timeout: 10_000 });
 const FLOOR = 192;
@@ -82,8 +82,7 @@ test.beforeEach(async ({ page }) => {
     await page.route(`**/levels/${id}.json`, (route) => route.fulfill({ json: { formatVersion: 1, id, name: id, ...level } }));
   }
   await page.goto('/');
-  await choose(page, 'Nowa gra');
-  await choose(page, 'Łatwy');
+  await startNewGame(page);
   await levelId(page).toBe('pre');
   await expect.poll(() => scene(page, 's.heroineState.onGround').catch(() => false)).toBe(true);
 });
@@ -109,9 +108,7 @@ test('the prologue is a walk that leads to the first level and can be skipped th
 
   await page.locator('#pause').tap();
   await choose(page, 'Menu');
-  await choose(page, 'Nowa gra');
-  await choose(page, 'Łatwy');
-  await choose(page, 'Tak, nowa gra');
+  await startNewGame(page);
   await choose(page, 'Pomiń wstęp');
   await levelId(page).toBe('one');
 });

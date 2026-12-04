@@ -1,4 +1,4 @@
-import { expect as baseExpect, test, type Page } from './fixtures';
+import { expect as baseExpect, fromMenu, startNewGame, test, type Page } from './fixtures';
 
 const expect = baseExpect.configure({ timeout: 10_000 });
 const FLOOR = 192;
@@ -46,8 +46,7 @@ async function open(page: Page, objects: object[], tutorials = false, ownStory =
   await page.route('**/levels/chapters.json', (route) => route.fulfill({ json: { chapters: [{ id: 'r', name: 'R', levels: ['one'] }] } }));
   await page.route('**/levels/one.json', (route) => route.fulfill({ json: level }));
   await page.goto('/');
-  await choose(page, 'Nowa gra');
-  await choose(page, 'Łatwy');
+  await startNewGame(page);
   await expect.poll(async () => (await state(page).catch(() => null))?.onGround).toBe(true);
 }
 
@@ -57,6 +56,9 @@ const place = (page: Page, x: number, y = FLOOR) =>
 const choose = (page: Page, name: string) => page.locator('#screen').getByRole('button', { name }).tap();
 const saved = (page: Page): Promise<any> => page.evaluate(() => JSON.parse(localStorage.getItem('garlic-girl:save') ?? 'null'));
 const dialogue = (page: Page) => page.locator('#dialogue');
+const exactStart = (text: string) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
+const tab = (page: Page, name: string) => page.locator('#screen .book-tabs').getByRole('tab', { name: exactStart(name) });
+const entry = (page: Page, name: string) => page.locator('#screen .entries').getByRole('button', { name: exactStart(name) });
 const tap = (page: Page) => page.touchscreen.tap(page.viewportSize()!.width / 2, 100);
 
 /** Taps until the given text is on the screen. */
@@ -100,15 +102,17 @@ test('a scene stops the game, keeps the answer at once and never returns', async
 
   await page.locator('#pause').tap();
   await choose(page, 'Kronika');
-  await choose(page, 'Relacje');
-  await expect(page.locator('.relation')).toHaveText('Dadi LahsunNeutralna');
-  await choose(page, 'Wróć');
-  await choose(page, 'Scenki');
-  await expect(page.locator('#screen').getByRole('button', { name: '???' })).toHaveCount(3);
-  await choose(page, 'Rozmowa próbna');
+  await expect(tab(page, 'Relacje')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#screen .entry')).toHaveText(['Dadi LahsunNeutralna']);
+  await tab(page, 'Scenki').tap();
+  await expect(page.locator('#screen .entry.missing')).toHaveCount(3);
+  await entry(page, 'Rozmowa próbna').tap();
+  await choose(page, 'Obejrzyj ponownie');
   await tapTo(page, 'Zła odpowiedź');
   await finish(page);
-  await expect(page.locator('#screen[data-screen="scenes"]')).toBeVisible();
+  // Back on the same page of the chronicle.
+  await expect(page.locator('#screen[data-screen="chronicle"]')).toBeVisible();
+  await expect(tab(page, 'Scenki')).toHaveAttribute('aria-selected', 'true');
 });
 
 test('skipping stops at a choice', async ({ page }) => {
@@ -159,28 +163,25 @@ test('new things are explained once, stakes and pigment together', async ({ page
   expect((await saved(page)).scenes.sort()).toEqual(['about-brush', 'about-pigment', 'about-stomp']);
 });
 
-test('the chronicle pages keep their buttons on the screen', async ({ page }) => {
+test('the chronicle keeps its tabs and buttons on the screen', async ({ page }) => {
   await page.addInitScript(() =>
     localStorage.setItem('garlic-girl:chronicle', JSON.stringify({ version: 1, scenes: { 'P-01': {}, '1-01': {} } })),
   );
   await page.goto('/');
-  await choose(page, 'Kronika');
-  await choose(page, 'Scenki');
+  await fromMenu(page, 'Kronika');
   const screen = page.locator('#screen');
+  await tab(page, 'Scenki').tap();
   await expect(screen).toContainText('Pilot');
-  for (let left = 10; ; left--) {
-    expect(left).toBeGreaterThan(0);
-    expect(await screen.evaluate((node) => node.scrollHeight - node.clientHeight)).toBeLessThanOrEqual(1);
-    for (const button of await screen.locator('button').all()) {
-      const box = (await button.boundingBox())!;
-      expect(box.y).toBeGreaterThanOrEqual(0);
-      expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height);
-    }
-    if (await screen.getByRole('button', { name: 'Następna' }).isDisabled()) break;
-    await choose(page, 'Następna');
+  const { width, height } = page.viewportSize()!;
+  expect(await screen.evaluate((node) => node.scrollHeight - node.clientHeight)).toBeLessThanOrEqual(1);
+  for (const button of await screen.locator('.ui-top button, .book-tabs button, .leaf.detail button').all()) {
+    const box = (await button.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(height);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
   }
-  await choose(page, 'Wróć');
-  await expect(screen.getByRole('button', { name: 'Relacje' })).toBeVisible();
+  await choose(page, 'Menu');
+  await expect(page.locator('#screen[data-screen="menu"]')).toBeVisible();
 });
 
 test('a kind answer brings garlic and a rangoli drawn in a scene brings colours', async ({ page }) => {
@@ -262,10 +263,10 @@ test('a book is read by interaction, unlocks what comes after it and stays in th
   expect((await saved(page)).scenes).toEqual(['b1']);
   await page.locator('#pause').tap();
   await choose(page, 'Kronika');
-  await expect(page.locator('#screen')).toContainText('Książki: 1 z 1');
-  await choose(page, 'Książki');
-  await choose(page, 'Dziennik');
-  await expect(screen).toContainText('Strona pierwsza.');
+  await expect(tab(page, 'Książki')).toContainText('1/1');
+  await tab(page, 'Książki').tap();
+  await entry(page, 'Dziennik').tap();
+  await expect(page.locator('#screen .leaf.detail')).toContainText('Strona pierwsza.');
 });
 
 test('Hulia gives two recipes for an onion and a life, saved at once', async ({ page }) => {
@@ -274,7 +275,6 @@ test('Hulia gives two recipes for an onion and a life, saved at once', async ({ 
   await place(page, 300);
   await expect(page.locator('#bubble')).toContainText('Mysza');
   await page.locator('[data-action="interact"]').tap();
-  const screen = page.locator('#screen');
   await expect(dialogue(page)).toContainText('bez Cebuli');
   await finish(page);
   await expect(dialogue(page).getByRole('button', { name: 'Proszę, oto Cebula.' })).toHaveCount(0);
@@ -298,7 +298,7 @@ test('Hulia gives two recipes for an onion and a life, saved at once', async ({ 
   await finish(page);
   await page.locator('#pause').tap();
   await choose(page, 'Kronika');
-  await expect(screen).toContainText('Przepisy: 2 z 2');
+  await expect(tab(page, 'Przepisy')).toContainText('2/2');
 });
 
 test('books and recipes fit a small phone', async ({ page }) => {
@@ -309,34 +309,24 @@ test('books and recipes fit a small phone', async ({ page }) => {
     [Object.keys(real.books), Object.keys(real.recipes)] as const,
   );
   await page.goto('/');
+  // Pages may scroll inside the book, never the screen or sideways.
   const fits = async () => {
-    const over = await page.evaluate(() => {
-      const bottom = document.querySelector('#screen .footer')!.getBoundingClientRect().top;
-      const top = document.querySelector('#screen .intro')!.getBoundingClientRect().bottom;
-      return [...document.querySelectorAll('#screen .actions button, #screen .page p')].filter((node) => {
-        const box = node.getBoundingClientRect();
-        return box.top < top - 1 || box.bottom > bottom + 1;
-      }).map(({ textContent }) => textContent);
-    });
-    expect(over).toEqual([]);
+    expect(await page.locator('#screen').evaluate((node) => node.scrollHeight - node.clientHeight)).toBeLessThanOrEqual(1);
+    expect(await page.locator('#screen .leaf.detail').evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+    await expect(page.locator('#screen .leaf.detail h2')).toBeInViewport();
   };
-  const read = async (title: string, pages: number) => {
-    await choose(page, title);
-    for (let left = pages; left > 0; left--) {
+  await fromMenu(page, 'Kronika');
+  await tab(page, 'Książki').tap();
+  for (const { title, pages } of Object.values<any>(real.books)) {
+    await entry(page, title).tap();
+    for (let left = pages.length; left > 0; left--) {
       await fits();
-      if (left > 1) await choose(page, 'Następna');
+      if (left > 1) await choose(page, 'Następna strona');
     }
-    await choose(page, 'Wróć');
-  };
-  await choose(page, 'Kronika');
-  await choose(page, 'Książki');
-  await fits();
-  for (const { title, pages } of Object.values<any>(real.books)) await read(title, pages.length);
-  await choose(page, 'Wróć');
-  await choose(page, 'Przepisy');
-  for (const item of ['garlic', 'onion']) {
+  }
+  await tab(page, 'Przepisy').tap();
+  for (const { title } of Object.values<any>(real.recipes)) {
+    await entry(page, title).tap();
     await fits();
-    for (const { title } of Object.values<any>(real.recipes).filter((one) => one.item === item)) await read(title, 2);
-    if (item === 'garlic') await choose(page, 'Następna');
   }
 });

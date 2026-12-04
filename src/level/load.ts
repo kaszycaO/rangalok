@@ -60,6 +60,11 @@ export async function loadLevelIds(base = ''): Promise<string[]> {
   return [...chapters.flatMap(({ prologue, levels }) => [...(prologue ? [prologue] : []), ...levels]), ...other];
 }
 
+/** Every chapter in play order, also those still to come, for the menu. */
+export async function loadAllChapters(base = ''): Promise<Chapter[]> {
+  return ((await fetchJson(`${base}levels/chapters.json`)) as ChapterList).chapters;
+}
+
 /** Chapters in play order, each with at least one level. */
 export async function loadChapters(base = ''): Promise<Chapter[]> {
   const { chapters } = (await fetchJson(`${base}levels/chapters.json`)) as ChapterList;

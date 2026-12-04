@@ -76,6 +76,10 @@ export interface Character {
   relation?: number;
   /** Grey until this scene. */
   regains?: string;
+  /** What they call the heroine, for the chronicle. */
+  calls?: string;
+  /** A few words about them in the chronicle. */
+  about?: string;
 }
 
 /** Scenes in the order of the story, for the chronicle. */

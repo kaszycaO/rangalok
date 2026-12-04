@@ -1,4 +1,4 @@
-import { expect as baseExpect, test, type Page } from './fixtures';
+import { expect as baseExpect, startNewGame, test, type Page } from './fixtures';
 
 const expect = baseExpect.configure({ timeout: 10_000 });
 const FLOOR = 192;
@@ -49,8 +49,7 @@ test('the menu loads a newer version at once', async ({ page }) => {
 });
 
 test('play goes on; the newer version loads in the menu', async ({ page }) => {
-  await choose(page, 'Nowa gra');
-  await choose(page, 'Łatwy');
+  await startNewGame(page);
   await onGround(page).toBe(true);
   await publish(page);
   await page.waitForTimeout(1000);
@@ -62,8 +61,7 @@ test('play goes on; the newer version loads in the menu', async ({ page }) => {
 });
 
 test('a level chosen just before the reload starts after it', async ({ page }) => {
-  await choose(page, 'Nowa gra');
-  await choose(page, 'Łatwy');
+  await startNewGame(page);
   await onGround(page).toBe(true);
   await page.locator('#pause').tap();
   await choose(page, 'Menu');

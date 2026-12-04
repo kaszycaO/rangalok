@@ -55,6 +55,19 @@ function firstSpot({ placement }: Furnishing, count: number): Spot {
   return { surface: 'floor', u: 0.2 + shift * 0.6, v: 0.7 };
 }
 
+/** The room as it would look with a thing not bought yet, for a look before buying. */
+export function previewWith(room: Readonly<RoomData>, id: string): RoomData {
+  const copy: RoomData = { ...room, owned: [...room.owned], placed: [...room.placed] };
+  const item = furnishing(id);
+  if (item) {
+    if (copy.placed.every((placed) => placed.id !== id)) copy.placed.push({ id, ...firstSpot(item, copy.placed.length) });
+    return copy;
+  }
+  const chosen = finish(id);
+  if (chosen) copy[chosen.kind] = id;
+  return copy;
+}
+
 /** The room and everything bought for it. Like the chronicle it outlives every game. */
 export class RoomStore {
   private readonly storage: KeyValueStorage | null;

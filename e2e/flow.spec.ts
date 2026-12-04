@@ -1,4 +1,4 @@
-import { expect as baseExpect, test, type Page } from './fixtures';
+import { expect as baseExpect, fromMenu, startNewGame, test, type Page } from './fixtures';
 
 const expect = baseExpect.configure({ timeout: 10_000 });
 const FLOOR = 192;
@@ -34,8 +34,7 @@ const saved = (page: Page): Promise<any> => page.evaluate(() => JSON.parse(local
 const screen = (page: Page, id: string) => page.locator(`#screen[data-screen="${id}"]`);
 
 async function newGame(page: Page, mode = 'Łatwy'): Promise<void> {
-  await choose(page, 'Nowa gra');
-  await choose(page, mode);
+  await startNewGame(page, mode);
   await eventually(page, 'onGround').toBe(true);
 }
 
@@ -60,10 +59,12 @@ test.beforeEach(async ({ page }) => {
 
 test('the menu fits the screen and offers only what makes sense', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Kontynuuj' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Sklep' })).toBeDisabled();
+  // Nothing to buy with before the first game.
+  await expect(page.getByRole('button', { name: 'Sklep' })).toHaveCount(0);
   await expect(page.locator('#controls')).toBeHidden();
   const { width, height } = page.viewportSize()!;
-  for (const button of await page.locator('#screen button').all()) {
+  // A closed dock hides its tiles below the screen.
+  for (const button of await page.locator('#screen button:not([inert] *)').all()) {
     const box = (await button.boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(48);
     expect(box.y).toBeGreaterThanOrEqual(0);
@@ -161,7 +162,8 @@ test('finishing leads through the chapter, then to the level list', async ({ pag
   await choose(page, 'Menu');
   await choose(page, 'Kontynuuj');
   await expect(screen(page, 'levels')).toBeVisible();
-  await choose(page, 'Poziom 1');
+  await page.locator('#screen').getByRole('tab', { name: /^POZIOM 1:/ }).tap();
+  await page.getByRole('region', { name: 'POZIOM 1: one' }).getByRole('button', { name: 'Zagraj ponownie' }).tap();
   await eventually(page, 'x').toBe(40);
   await place(page, 400);
   await page.waitForTimeout(400);
@@ -185,18 +187,18 @@ for (const [mode, expected] of [['Łatwy', 'two'], ['Klasyczny', 'one']] as cons
   });
 }
 
-test('a new game asks before overwriting the save', async ({ page }) => {
+test('a new game shows what it overwrites before starting', async ({ page }) => {
   await newGame(page);
   await place(page, 296);
   await expect.poll(async () => (await saved(page)).checkpointId).toBe('c1');
   await page.reload();
-  await choose(page, 'Nowa gra');
-  await choose(page, 'Klasyczny');
+  await fromMenu(page, 'Nowa gra');
+  // The dialog says what is lost before anything is.
+  await expect(screen(page, 'new-game')).toContainText('ZACZYNA SIĘ OD NOWA');
+  await page.locator('#screen').getByRole('radio', { name: 'Klasyczny' }).tap();
   await choose(page, 'Anuluj');
   expect(await saved(page)).toMatchObject({ mode: 'easy', checkpointId: 'c1' });
-  await choose(page, 'Nowa gra');
-  await choose(page, 'Klasyczny');
-  await choose(page, 'Tak, nowa gra');
+  await startNewGame(page, 'Klasyczny');
   await eventually(page, 'x').toBe(40);
   expect(await saved(page)).toMatchObject({ mode: 'classic', checkpointId: null });
 });
@@ -210,8 +212,9 @@ test('a damaged save is ignored', async ({ page }) => {
 
 test('settings change the controls and survive a reload', async ({ page }) => {
   await choose(page, 'Ustawienia');
-  await choose(page, 'Rozmiar przycisków: więcej');
-  await choose(page, 'Strzałki');
+  await page.locator('#screen').getByRole('tab', { name: 'Sterowanie' }).tap();
+  await page.locator('#screen').getByRole('slider', { name: 'Rozmiar przycisków' }).fill('140');
+  await choose(page, 'Strzałki po prawej');
   await page.reload();
   await newGame(page);
   const jump = (await page.locator('[data-action="jump"]').boundingBox())!;

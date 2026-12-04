@@ -30,6 +30,18 @@ async function enterLandscapeFullscreen(): Promise<void> {
   }
 }
 
+/** A switch for the settings, where the browser can go fullscreen. */
+export function fullscreenSwitch(): { on: () => boolean; toggle: () => void } | null {
+  if (!document.fullscreenEnabled) return null;
+  return {
+    on: () => document.fullscreenElement !== null,
+    toggle: () => {
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+      else void enterLandscapeFullscreen();
+    },
+  };
+}
+
 /** Offers a button that turns the screen, where the browser is able to do it. */
 export function setupRotateButton(button: HTMLButtonElement): void {
   const orientation = screen.orientation as LockableOrientation | undefined;

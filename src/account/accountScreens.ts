@@ -116,36 +116,19 @@ export interface AccountParts {
   flush: () => Promise<boolean>;
 }
 
-export function showAccount(parts: AccountParts, back: () => void, message?: string): void {
-  const { screens, send, profile, flush } = parts;
-  const again = (text?: string): void => showAccount(parts, back, text);
-  const leave = (): void => {
-    void (async () => {
-      const sent = await flush();
-      try {
-        await send('POST', 'logout', {});
-        location.reload();
-      } catch (error) {
-        again(sent && error instanceof ApiError ? error.message : 'Nie udało się zapisać gry na koncie. Sprawdź połączenie.');
-      }
-    })();
-  };
-  screens.show({
-    id: 'account',
-    title: profile.nick,
-    text: [message ?? 'Gra zapisuje się na tym koncie.'],
-    backdrop: 'menu',
-    onBack: back,
-    buttons: [
-      { label: 'Zmień hasło', onSelect: () => showPassword(parts, again) },
-      ...(profile.admin ? [{ label: 'Panel admina', onSelect: () => location.assign('admin/') }] : []),
-      { label: 'Wyloguj', onSelect: leave },
-      { label: 'Wróć', onSelect: back },
-    ],
-  });
+/** Sends what is waiting and signs out; the page starts anew. Resolves with what went wrong otherwise. */
+export async function logout({ send, flush }: AccountParts): Promise<string> {
+  const sent = await flush();
+  try {
+    await send('POST', 'logout', {});
+    location.reload();
+    return '';
+  } catch (error) {
+    return sent && error instanceof ApiError ? error.message : 'Nie udało się zapisać gry na koncie. Sprawdź połączenie.';
+  }
 }
 
-function showPassword({ screens, send }: AccountParts, back: (message?: string) => void): void {
+export function showPassword({ screens, send }: AccountParts, back: (message?: string) => void): void {
   showForm(screens, {
     id: 'password',
     title: 'Zmień hasło',

@@ -1,49 +1,165 @@
-import { finish, furnishing, surfacesOf } from '../room/catalog';
+import { finish, furnishing, surfacesOf, type Finish, type Furnishing } from '../room/catalog';
 import type { Point } from '../room/projection';
 import type { RoomStore } from '../room/store';
 import type { RoomView } from '../room/view';
 import { create } from './dom';
-import type { ScreenButton, Screens } from './screens';
+import { button, icon } from './menu/kit';
+import type { Screens } from './screens';
 
 export interface RoomParts {
   screens: Screens;
   store: RoomStore;
   view: RoomView;
+  /** Null without a save: there is nothing to buy with. */
+  onShop: (() => void) | null;
 }
 
 const STEP = 6;
-const ON_PAGE = 6;
+const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-STEP, 0], ArrowRight: [STEP, 0], ArrowUp: [0, -STEP], ArrowDown: [0, STEP] };
 
-/** The room without the menu: things are dragged, or chosen and moved with arrows. */
+function picture(item: Furnishing | Finish): HTMLElement {
+  if (item.kind === 'furnishing') {
+    const image = create('span', { className: 'preview' });
+    image.style.backgroundImage = `url("assets/${item.image}")`;
+    image.style.aspectRatio = `${item.width} / ${item.height}`;
+    image.style.setProperty('--ratio', String(item.width / item.height));
+    return image;
+  }
+  const swatch = create('span', { className: 'preview swatch' });
+  swatch.style.background = `repeating-linear-gradient(45deg, ${item.base} 0 8px, ${item.accent} 8px 16px)`;
+  return swatch;
+}
+
+/** Furnishing the room: things are dragged, or chosen and moved with arrows; put-away things wait in a full-screen box. */
 export function showRoom(parts: RoomParts, back: () => void, chosen: string | null = null): void {
   const { screens, store, view } = parts;
   let selected = chosen;
   let drag: { pointer: number; offset: Point } | null = null;
 
-  const hint = create('p', { className: 'hint' });
-  const stage = create('div', { className: 'stage' });
-  const tool = (label: string, onSelect: () => void): HTMLButtonElement => {
-    const node = create('button', { type: 'button' }, label);
-    node.addEventListener('click', onSelect);
-    return node;
-  };
   const leave = (): void => {
     view.show(store.room);
     back();
   };
-  const hide = tool('Schowaj', () => {
-    if (selected === null) return;
-    store.hide(selected);
-    select(null);
-    things.focus();
-  });
-  const next = tool('Wybierz', () => {
-    const ids = store.room.placed.map(({ id }) => id);
-    // Choosing raises a thing, so the bottom one comes next.
-    select(ids[0] ?? null);
-  });
-  const things = tool('Rzeczy', () => showThings(parts, () => showRoom(parts, back), (id) => showRoom(parts, back, id)));
+  const stage = create('div', { className: 'stage' });
+  const name = create('span', { className: 'name' });
+  const toolbar = create(
+    'div',
+    { className: 'thing-tools' },
+    name,
+    button(null, { icon: 'back', label: 'Przesuń w lewo', onClick: () => nudge(-STEP, 0) }),
+    button(null, { icon: 'next', label: 'Przesuń w prawo', onClick: () => nudge(STEP, 0) }),
+    button('Schowaj', {
+      onClick: () => {
+        if (selected === null) return;
+        store.hide(selected);
+        select(null);
+      },
+    }),
+  );
+  toolbar.setAttribute('role', 'toolbar');
+  const hint = create('p', { className: 'hint' }, 'Przeciągnij rzecz albo zaznacz ją i ', ...['←', '→', '↑', '↓'].map((key) => create('kbd', {}, key)));
+  const heading = create('h1', { id: 'screen-title', className: 'furnishing-plate' }, icon('furnish', 20), 'URZĄDZASZ POKÓJ');
+  const top = create(
+    'div',
+    { className: 'furnish-top' },
+    heading,
+    hint,
+    create(
+      'div',
+      { className: 'end' },
+      ...(parts.onShop ? [button('Sklep', { icon: 'shop', onClick: () => (view.show(store.room), parts.onShop!()) })] : []),
+      button('Gotowe', { kind: 'main', icon: 'check', onClick: leave }),
+    ),
+  );
+  // Put-away things wait in a full-screen box, so the tray never covers the room.
+  let stashOpen = false;
+  const stashButton = button('', { icon: 'plus', className: 'stash-open', onClick: () => openStash(true) });
+  const stash = create('section', { className: 'stash' });
+  stash.setAttribute('role', 'dialog');
+  stash.setAttribute('aria-label', 'Schowane rzeczy');
+  stash.hidden = true;
 
+  const openStash = (open: boolean): void => {
+    stashOpen = open;
+    stash.hidden = !open;
+    stashButton.hidden = open;
+    top.inert = open;
+    toolbar.inert = open;
+    if (open) {
+      fillStash();
+      stash.querySelector<HTMLElement>('.slot, .ui-dark')?.focus({ preventScroll: true });
+    } else {
+      stashButton.focus({ preventScroll: true });
+    }
+  };
+
+  const fillStash = (): void => {
+    const { room } = store;
+    const things = store.stored.map((item) => {
+      const node = create('button', { type: 'button', className: 'slot' }, picture(item), create('span', {}, item.title));
+      node.setAttribute('aria-label', `${item.title}: wyjmij do pokoju`);
+      node.addEventListener('click', () => {
+        store.put(item.id);
+        openStash(false);
+        select(item.id);
+      });
+      return node;
+    });
+    const finishes = room.owned.map(finish).filter((item) => item !== null).map((item) => {
+      const used = room[item.kind] === item.id;
+      const node = create('button', { type: 'button', className: `slot${used ? ' used' : ''}` }, picture(item), create('span', {}, item.title));
+      node.setAttribute('aria-pressed', String(used));
+      node.setAttribute('aria-label', `${item.title}: ${used ? 'zdejmij' : 'użyj'}`);
+      node.addEventListener('click', () => {
+        if (used) store.clear(item.kind);
+        else store.put(item.id);
+        openStash(false);
+        update();
+      });
+      return node;
+    });
+    const empty = things.length === 0 ? [create('p', { className: 'empty' }, room.owned.length === 0 ? 'Pokój jest jeszcze pusty.' : 'Wszystko stoi w pokoju.')] : [];
+    const more = parts.onShop ? [button('Kup więcej', { icon: 'shop', onClick: () => (view.show(store.room), parts.onShop!()) })] : [];
+    stash.replaceChildren(
+      create(
+        'div',
+        { className: 'stash-head' },
+        button('Wróć', { icon: 'back', onClick: () => openStash(false) }),
+        create('h2', {}, 'SCHOWANE'),
+        create('span', { className: 'faint' }, 'Stuknij rzecz, żeby postawić ją w pokoju.'),
+        ...more,
+      ),
+      create(
+        'div',
+        { className: 'stash-body' },
+        create('div', { className: 'stash-grid' }, ...things, ...empty),
+        ...(finishes.length > 0 ? [create('h3', {}, 'Tapety i podłogi'), create('div', { className: 'stash-grid' }, ...finishes)] : []),
+      ),
+    );
+  };
+  const countStash = (): void => {
+    const count = store.stored.length;
+    stashButton.replaceChildren(icon('plus', 20), create('span', {}, count > 0 ? `Schowane · ${count}` : 'Schowane'));
+    stashButton.setAttribute('aria-label', `Schowane: ${count}`);
+  };
+
+  const place = (): void => {
+    const box = selected === null ? null : view.boundsOnPage(selected);
+    toolbar.hidden = box === null;
+    if (!box) return;
+    name.textContent = furnishing(selected!)?.title ?? '';
+    const { width, height } = toolbar.getBoundingClientRect();
+    const left = Math.min(window.innerWidth - width - 8, Math.max(8, box.left + box.width / 2 - width / 2));
+    // Above the thing, or below it when there is no room above.
+    const above = box.top - height - 12;
+    toolbar.style.left = `${left}px`;
+    toolbar.style.top = `${above >= 70 ? above : Math.min(window.innerHeight - height - 8, box.top + box.height + 12)}px`;
+  };
+  const update = (): void => {
+    view.show(store.room, selected);
+    countStash();
+    place();
+  };
   const select = (id: string | null): void => {
     selected = id;
     if (id !== null) {
@@ -52,19 +168,20 @@ export function showRoom(parts: RoomParts, back: () => void, chosen: string | nu
     }
     update();
   };
-  const update = (): void => {
-    const { room } = store;
-    const item = selected === null ? null : furnishing(selected);
-    hide.disabled = !item;
-    next.disabled = room.placed.length === 0;
-    hint.textContent = item ? item.title : room.owned.length === 0 ? 'Pokój jest jeszcze pusty.' : 'Przeciągnij rzecz, żeby ją przestawić.';
-    view.show(room, selected);
-  };
-  const anchor = (id: string): Point => view.projection.toScreen(store.room.placed.find((placed) => placed.id === id)!);
+  // Where it is seen: a spot saved too near an edge is drawn moved in.
+  const anchor = (id: string): Point => view.projection.toScreen(view.fit(store.room.placed.find((placed) => placed.id === id)!, furnishing(id)!));
   const moveTo = (id: string, point: Point): void => {
-    const allowed = surfacesOf(furnishing(id)!.placement);
-    store.move(id, view.projection.toSpot(point, view.projection.surfaceAt(point, allowed)));
-    update();
+    const item = furnishing(id)!;
+    const allowed = surfacesOf(item.placement);
+    store.move(id, view.fit(view.projection.toSpot(point, view.projection.surfaceAt(point, allowed)), item));
+    view.show(store.room, selected);
+    place();
+  };
+  const nudge = (dx: number, dy: number): void => {
+    if (selected === null) return;
+    const { x, y } = anchor(selected);
+    moveTo(selected, { x: x + dx, y: y + dy });
+    store.write();
   };
 
   stage.addEventListener('pointerdown', (event) => {
@@ -89,65 +206,22 @@ export function showRoom(parts: RoomParts, back: () => void, chosen: string | nu
     });
   }
 
-  const body = create('div', { className: 'room' }, stage, hint, create('div', { className: 'tools' }, tool('Wróć', leave), things, next, hide));
-  body.addEventListener('keydown', (event) => {
-    if (selected === null) return;
-    const step = ({ ArrowLeft: [-STEP, 0], ArrowRight: [STEP, 0], ArrowUp: [0, -STEP], ArrowDown: [0, STEP] } as Record<string, [number, number]>)[event.code];
-    if (!step && event.code !== 'Escape') return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (!step) {
-      select(null);
-      return;
-    }
-    const { x, y } = anchor(selected);
-    moveTo(selected, { x: x + step[0], y: y + step[1] });
-    store.write();
-  });
-  screens.show({ id: 'room', title: 'Mój pokój', body, backdrop: 'menu', onBack: leave, buttons: [] });
-  update();
-}
-
-/** What is in the box, and the walls and floors to choose from. */
-function showThings(parts: RoomParts, back: () => void, placed: (id: string) => void, index = 0): void {
-  const { screens, store } = parts;
-  const { room } = store;
-  const all: ScreenButton[] = [
-    ...store.stored.map(({ id, title }): ScreenButton => ({
-      label: title,
-      hint: 'Wyjmij',
-      onSelect: () => {
-        store.put(id);
-        placed(id);
-      },
-    })),
-    ...room.owned.map(finish).filter((item) => item !== null).map(({ id, title, kind }): ScreenButton => {
-      const used = room[kind] === id;
-      return {
-        label: title,
-        hint: used ? 'Zdejmij' : 'Użyj',
-        onSelect: () => {
-          if (used) store.clear(kind);
-          else store.put(id);
-          back();
-        },
-      };
-    }),
-  ];
-  const pages = Math.max(1, Math.ceil(all.length / ON_PAGE));
-  const turn = (to: number): void => showThings(parts, back, placed, to);
+  const root = create('div', { className: 'furnish' }, stage, top, toolbar, stashButton, stash);
   screens.show({
-    id: 'collection',
-    title: 'Rzeczy',
-    text: [all.length === 0 ? 'Nic tu nie ma.' : `W pudełku: ${store.stored.length}`],
+    id: 'room',
+    title: 'Urządź pokój',
     backdrop: 'menu',
-    onBack: back,
-    buttons: all.slice(index * ON_PAGE, (index + 1) * ON_PAGE),
-    footer: [
-      { label: 'Wróć', onSelect: back },
-      { label: 'Poprzednia', disabled: index === 0, onSelect: () => turn(index - 1) },
-      { label: `${index + 1} / ${pages}`, disabled: true },
-      { label: 'Następna', disabled: index >= pages - 1, onSelect: () => turn(index + 1) },
-    ],
+    buttons: [],
+    view: root,
+    onBack: () => (stashOpen ? openStash(false) : selected === null ? leave() : select(null)),
+    onKey: (event) => {
+      const step = ARROWS[event.code];
+      if (!step || stashOpen) return false;
+      // Without a choice the arrows choose the bottom thing first.
+      if (selected === null) select(store.room.placed[0]?.id ?? null);
+      else nudge(...step);
+      return true;
+    },
   });
+  update();
 }

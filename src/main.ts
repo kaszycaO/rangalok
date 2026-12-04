@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import '@fontsource/jersey-10/latin.css';
 import '@fontsource/jersey-10/latin-ext.css';
 import './style.css';
-import { chooseState, showAccount, signIn } from './account/accountScreens';
+import './ui/menu/menu.css';
+import { chooseState, logout, showPassword, signIn } from './account/accountScreens';
 import { createApi } from './account/api';
 import { CloudStorage } from './account/cloudStorage';
 import { App } from './app';
@@ -23,7 +24,7 @@ import { portraitSprite } from './level/objects';
 import { loadStory } from './story/load';
 import { SpeechBubble } from './ui/bubble';
 import { Dialogue } from './ui/dialogue';
-import { blockBrowserGestures, getStorage, setupFullscreen, setupRotateButton } from './ui/browser';
+import { blockBrowserGestures, fullscreenSwitch, getStorage, setupFullscreen, setupRotateButton } from './ui/browser';
 import { Achievements } from './core/achievements';
 import { Awards } from './ui/awards';
 import { showShop } from './ui/shopScreen';
@@ -152,15 +153,32 @@ async function onAssetsReady(): Promise<void> {
     store,
     settings,
     onSettingsChange,
-    showRoom: (back) => showRoom({ screens, store: room, view: roomView }, back),
+    showRoom: (back, onShop) => showRoom({ screens, store: room, view: roomView, onShop }, back),
     showShop: (save, back) =>
-      showShop({ screens, room, save, write: (data) => store.write(data), onBought: () => roomView.show(room.room) }, back),
+      showShop({ screens, room, view: roomView, save, write: (data) => store.write(data), onBought: () => roomView.show(room.room) }, back),
     room,
+    roomView,
+    backdropOf: (theme) => {
+      const manifest = game.cache.json.get('asset-manifest') as AssetManifest;
+      const backdrop = manifest.backgrounds[theme];
+      return backdrop ? { color: backdrop.color, layers: backdrop.layers.map(({ file, anchor }) => ({ file, anchor })) } : null;
+    },
+    heroineImage: icon('heroine'),
+    fullscreen: fullscreenSwitch(),
     drawings,
     onRoomChange: () => roomView.show(room.room),
     account: {
       isOutdated: () => cloud.outdated,
-      show: (back) => showAccount({ screens, send, profile, flush: () => cloud.flush() }, back),
+      nick: profile.nick,
+      admin: Boolean(profile.admin),
+      status: () =>
+        cloud.outdated
+          ? { text: 'Gra jest otwarta gdzie indziej. Odśwież stronę.', good: false }
+          : cloud.pending
+            ? { text: 'Zmiany czekają na wysłanie.', good: false }
+            : { text: 'Zapis na serwerze jest aktualny.', good: true },
+      logout: () => logout({ screens, send, profile, flush: () => cloud.flush() }),
+      password: (on, back) => showPassword({ screens: on, send, profile, flush: () => cloud.flush() }, () => back()),
     },
     update: {
       ready: () => watch.ready,
