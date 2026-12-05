@@ -1,9 +1,10 @@
-import { STARTING_LIVES } from '../config/gameplay';
+import { startingLives } from '../config/gameplay';
 import type { Choices } from '../story/types';
 import { LEVEL_ID } from '../level/validate';
 
 export const SAVE_VERSION = 1;
-export type Mode = 'easy' | 'classic';
+export type Mode = 'easy' | 'classic' | 'real';
+export const MODES: readonly Mode[] = ['easy', 'classic', 'real'];
 export type ItemType = 'brush' | 'garlic' | 'onion';
 
 /** The whole state of a game in progress. See docs/adr/0001. */
@@ -31,15 +32,21 @@ export interface SaveData {
   offers: Record<string, string[]>;
   /** Levels where Safed has got her painting; she does not come back to them in this game. */
   commissions: string[];
+  /** The artist and Hulia who have sold or given something, as `level/artist` or `level/cook`: once a level in a game. */
+  served: string[];
+  /** Vampires placed in a level and defeated at least once in this game, by level id: for the colours of a chapter. */
+  defeated: Record<string, string[]>;
+  /** Real mode: the spare life of the haunted urn is gone for this run. */
+  spareLost: boolean;
 }
 
-export const newGame = (mode: Mode, levelId: string): SaveData => ({
+export const newGame = (mode: Mode, levelId: string, brushes = 0): SaveData => ({
   version: SAVE_VERSION,
   mode,
   levelId,
   checkpointId: null,
-  lives: STARTING_LIVES,
-  brushes: 0,
+  lives: startingLives(mode),
+  brushes,
   hasGarlic: false,
   collected: {},
   completed: [],
@@ -49,6 +56,9 @@ export const newGame = (mode: Mode, levelId: string): SaveData => ({
   flawless: true,
   offers: {},
   commissions: [],
+  served: [],
+  defeated: {},
+  spareLost: false,
 });
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -77,16 +87,20 @@ export function parseSave(text: string | null): SaveData | null {
   value['flawless'] ??= false;
   value['offers'] ??= {};
   value['commissions'] ??= [];
-  const { scenes, traded, choices, flawless, offers, commissions } = value;
+  value['spareLost'] ??= false;
+  value['served'] ??= [];
+  value['defeated'] ??= {};
+  const { scenes, traded, choices, flawless, offers, commissions, spareLost, served, defeated } = value;
   const { mode, levelId, checkpointId, lives, brushes, hasGarlic, collected, completed } = value;
   const valid =
-    (mode === 'easy' || mode === 'classic') &&
+    MODES.includes(mode as Mode) &&
     isLevelId(levelId) &&
     (checkpointId === null || typeof checkpointId === 'string') &&
     isCount(lives, 1) &&
     isCount(brushes, 0) &&
     typeof hasGarlic === 'boolean' &&
     typeof flawless === 'boolean' &&
+    typeof spareLost === 'boolean' &&
     Array.isArray(completed) &&
     completed.every(isLevelId) &&
     Array.isArray(scenes) &&
@@ -95,6 +109,10 @@ export function parseSave(text: string | null): SaveData | null {
     traded.every(isText) &&
     Array.isArray(commissions) &&
     commissions.every(isLevelId) &&
+    Array.isArray(served) &&
+    served.every(isText) &&
+    isRecord(defeated) &&
+    Object.entries(defeated).every(([id, list]) => isLevelId(id) && Array.isArray(list) && list.every(isText)) &&
     isRecord(offers) &&
     Object.entries(offers).every(([id, list]) => isLevelId(id) && Array.isArray(list) && list.every(isText)) &&
     isRecord(choices) &&

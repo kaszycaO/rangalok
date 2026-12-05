@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { newGame } from '../src/core/save';
-import { DECOR, surfacesOf, type Surface } from '../src/room/catalog';
+import { DECOR, EQUIPMENT, ROOM_ITEMS, surfacesOf, type Surface } from '../src/room/catalog';
 import { Projection } from '../src/room/projection';
 import { buy } from '../src/room/purchase';
 import { parseRoom, RoomStore } from '../src/room/store';
@@ -17,6 +17,10 @@ describe('catalog', () => {
   it('has unique ids and existing images', () => {
     expect(new Set(DECOR.map(({ id }) => id)).size).toBe(DECOR.length);
     for (const thing of DECOR) if (thing.kind === 'furnishing') expect(existsSync(`public/assets/${thing.image}`), thing.image).toBe(true);
+    for (const thing of EQUIPMENT) expect(existsSync(`public/assets/${thing.image}`), thing.image).toBe(true);
+    const ids = [...DECOR, ...EQUIPMENT].map(({ id }) => id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids.every((id) => ROOM_ITEMS.has(id))).toBe(true);
   });
 });
 

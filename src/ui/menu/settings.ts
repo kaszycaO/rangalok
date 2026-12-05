@@ -2,7 +2,7 @@ import { DEFAULT_SETTINGS, SETTING_RANGES, type RangeSetting, type Settings, typ
 import { create } from '../dom';
 import { button, choice, dialog, labelled, toggle } from './kit';
 
-type Tab = 'sound' | 'video' | 'controls';
+type Tab = 'sound' | 'video' | 'controls' | 'game';
 
 const KEYS: [string, string][] = [
   ['Ruch', '← → · A D'],
@@ -60,6 +60,11 @@ export function settingsView(spec: SettingsSpec): HTMLElement {
       }
       if (rows.length === 0) rows.push(create('p', { className: 'faint' }, 'Gra sama dopasowuje obraz do ekranu.'));
       pane.replaceChildren(...rows);
+    } else if (tab === 'game') {
+      pane.replaceChildren(
+        create('p', { className: 'section' }, 'TRYB RZECZYWISTY'),
+        switcher(settings, 'replayScenes', 'Powtarzaj wszystkie Scenki', onChange, 'Po śmierci. Twoje wybory i tak zostają zapamiętane. Scenki Bossa wracają zawsze.'),
+      );
     } else {
       const keys = create('div', { className: 'keys' }, create('span', { className: 'head' }, 'AKCJA'), create('span', { className: 'head' }, 'KLAWIATURA'));
       for (const [action, key] of KEYS) keys.append(create('span', {}, action), create('kbd', {}, key));
@@ -78,6 +83,7 @@ export function settingsView(spec: SettingsSpec): HTMLElement {
           { id: 'sound', label: 'Dźwięk' },
           { id: 'video', label: 'Obraz' },
           { id: 'controls', label: 'Sterowanie' },
+          { id: 'game', label: 'Gra' },
         ],
         tab,
         (id) => {

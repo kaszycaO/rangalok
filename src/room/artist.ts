@@ -31,6 +31,19 @@ export const ARTIST_GREETINGS: readonly string[] = [
   'Patrzy pani i od razu wie, prawda?',
 ];
 
+/** After a purchase he has nothing more for her in this level. */
+export const ARTIST_LATER: readonly string[] = [
+  'Madam, dziś już pani coś ma! Później pogadamy, maluję nowe!',
+  'Jeden obraz dziennie, madam, więcej ściana nie zniesie! Później pogadamy!',
+  'Farba jeszcze mokra, madam! Proszę zajrzeć później, coś wymyślę!',
+];
+
+/** When every painting he has hangs in her room already. */
+export const ARTIST_SOLD_OUT: readonly string[] = [
+  'Wszystkie moje obrazy wiszą już u pani! Proszę wrócić, jak namaluję nowe.',
+  'Madam, wykupiła pani całą galerię! Teraz maluję tylko dla pani!',
+];
+
 const byId: ReadonlyMap<string, Painting> = new Map(PAINTINGS.map((painting) => [painting.id, painting]));
 export const paintingOf = (id: string): Painting | undefined => byId.get(id);
 

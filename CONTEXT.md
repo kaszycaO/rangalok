@@ -76,7 +76,7 @@ Przedmiot, którego zjedzenie daje Bohaterce Czosnkowy oddech i chroni przed jed
 _Avoid_: Grzyb, power-up
 
 **Cebula**:
-Przedmiot, który dodaje Bohaterce jedno życie.
+Przedmiot, który dodaje Bohaterce jedno życie (w Trybie Rzeczywistym nie dodaje) i który można oddać Hulii; HUD liczy Cebule jeszcze nieoddane.
 _Avoid_: 1-up, serce
 
 ### Potwory
@@ -137,7 +137,7 @@ Tekst znajdowany w Ukrytym pomieszczeniu.
 Kartka z przepisem, którą Hulia daje za Cebulę: czosnkowa albo cebulowa.
 
 **Hulia**:
-Głośna kuchmistrzyni w Poziomach, która za Cebulę i życie daje dwa Przepisy; mówi do Lomdi „Mysza”.
+Głośna kuchmistrzyni w Poziomach, która za Cebulę i życie daje dwa Przepisy, raz na Poziom w jednej grze; mówi do Lomdi „Mysza”.
 _Avoid_: Kucharka, handlarka
 
 **Relacja**:
@@ -159,8 +159,15 @@ _Avoid_: Galeria, dom
 Rzeczy do Pokoju kupowane za Pędzle, każda raz.
 _Avoid_: Meble
 
+**Wyposażenie**:
+Rzeczy do Pokoju, kupowane i ulepszane tylko w grze w Trybie Rzeczywistym, które w tym Trybie pomagają Bohaterce, dopóki stoją w Pokoju. Zwykłe mają trzy poziomy ulepszeń.
+_Avoid_: Ulepszenia, perki
+
+**Nawiedzone**:
+Wyposażenie z jednym poziomem, które daje dużo, ale coś zabiera; wyłącza się je, chowając je z Pokoju.
+
 **Uliczny artysta**:
-Nachalny malarz w Poziomach, który za Pędzle sprzedaje Obrazy do Pokoju.
+Nachalny malarz w Poziomach, który za Pędzle sprzedaje Obrazy do Pokoju, jeden na Poziom w jednej grze.
 _Avoid_: Sprzedawca, handlarz
 
 **Obraz**:
@@ -216,6 +223,9 @@ Obszar wokół wampira, w którym Teren i tło tracą kolor.
 Ślad Pigmentu po pokonanym wampirze, który barwi świat do czasu powrotu wampirów.
 _Avoid_: Kleks
 
+**Wszystkie kolory**:
+Osiągnięcie Rozdziału za pokonanie w jednej grze każdego wampira postawionego w jego Poziomach, także w Ukrytych pomieszczeniach; Wampirki od Wampirzej Mamy i Bossa się nie liczą.
+
 ### Postęp
 
 **Checkpoint**:
@@ -227,10 +237,10 @@ Utrwalony stan gry, który wznawia Bohaterkę od ostatniego Checkpointa wraz z j
 _Avoid_: Save, stan
 
 **Game over**:
-Utrata ostatniego życia, po której gracz zaczyna ponownie z trzema życiami: Poziom albo Rozdział, zależnie od Trybu. Zdobyte Pędzle zostają i nie pojawiają się ponownie, a Cebule wracają na swoje miejsca.
+Utrata ostatniego życia, po której gracz zaczyna ponownie: od Poziomu albo Rozdziału z trzema życiami, a w Trybie Rzeczywistym od początku gry. Zdobyte Pędzle zostają i nie pojawiają się ponownie, a Cebule wracają na swoje miejsca.
 
 **Tryb**:
-Poziom trudności rozgrywki decydujący o skutku Game over: Łatwy albo Klasyczny. Wybierany przy nowej grze i niezmienny.
+Poziom trudności rozgrywki decydujący o skutku Game over: Łatwy, Klasyczny albo Rzeczywisty. Wybierany przy nowej grze i niezmienny.
 _Avoid_: Trudność, difficulty
 
 **Łatwy**:
@@ -238,3 +248,6 @@ Tryb, w którym Game over cofa do początku Poziomu.
 
 **Klasyczny**:
 Tryb, w którym Game over cofa do początku Rozdziału.
+
+**Rzeczywisty**:
+Tryb odblokowany po ukończeniu pierwszego Rozdziału: jedno życie, a śmierć cofa do pierwszego Poziomu gry (z pominięciem Pilota). Zostają Pędzle, Wyposażenie i fabuła (obejrzane Scenki, Odpowiedzi, Relacje), oprócz Scenek Bossa, które gra się od nowa. Pędzle i Cebule w Poziomach wracają na swoje miejsca. Ustawienie „Powtarzaj wszystkie Scenki” każe po śmierci oglądać wszystkie Scenki od nowa, ale Odpowiedzi i tak zostają. Pozwala kupować Wyposażenie.

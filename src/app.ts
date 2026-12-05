@@ -1,5 +1,8 @@
 import type Phaser from 'phaser';
-import { achievement, ACHIEVEMENT_IDS, provenBy, type AchievementId, type Achievements } from './core/achievements';
+import { achievement, ACHIEVEMENT_IDS, opensRealMode, provenBy, type Achievement, type AchievementId, type Achievements } from './core/achievements';
+import { colorsRestored } from './core/colors';
+import { NO_PERKS, perksOf, type Perks } from './core/perks';
+import { bossScenes } from './story/replay';
 import type { Awards } from './ui/awards';
 import type { Chronicle } from './core/chronicle';
 import { FULL_COLOR } from './core/colorMask';
@@ -19,7 +22,7 @@ import type { RoomView } from './room/view';
 import { DECOR } from './room/catalog';
 import { mainMenu } from './ui/menu/mainMenu';
 import { chaptersView, levelsView, type Backdrop, type ChapterCard, type LevelCard } from './ui/menu/chapters';
-import { newGameView } from './ui/menu/newGame';
+import { MODE_LABELS, newGameView } from './ui/menu/newGame';
 import { chronicleView, type BookEntry, type ChronicleTab, type RecipeEntry, type RelationEntry, type SceneEntry } from './ui/menu/chronicle';
 import { accountView } from './ui/menu/account';
 import { settingsView } from './ui/menu/settings';
@@ -30,7 +33,8 @@ import type { Hud } from './ui/hud';
 import { create } from './ui/dom';
 import type { ScreenButton, Screens } from './ui/screens';
 import { describeBuild } from './core/updates';
-import { ARTIST_GREETINGS, ARTIST_ID, ARTIST_NAME, buyPainting, paintingOf, prepareOffer } from './room/artist';
+import { ARTIST_GREETINGS, ARTIST_ID, ARTIST_LATER, ARTIST_NAME, ARTIST_SOLD_OUT, buyPainting, paintingOf, prepareOffer } from './room/artist';
+import { isServed, pickLine, serve, unserve } from './core/vendors';
 import { QUALITIES, type Painting } from './room/paintings';
 import type { RoomStore } from './room/store';
 import type { TouchControls } from './ui/touchControls';
@@ -252,11 +256,15 @@ export class App {
 
   onArtist(): void {
     const { data } = this.session!;
+    if (isServed(data, 'artist')) {
+      this.talk([artistSays(pickLine(ARTIST_LATER))], { onEnd: () => this.leaveVendor() });
+      return;
+    }
     // The three are drawn once and kept; a test only borrows them.
     if (prepareOffer(data, data.levelId, this.parts.room, Math.random)) this.save();
-    const greeting = ARTIST_GREETINGS[Math.floor(Math.random() * ARTIST_GREETINGS.length)]!;
+    const greeting = pickLine(ARTIST_GREETINGS);
     if (this.artistOffer().length === 0) {
-      this.talk([artistSays('Wszystkie moje obrazy wiszą już u pani! Proszę wrócić, jak namaluję nowe.')], { onEnd: () => this.leaveVendor() });
+      this.talk([artistSays(pickLine(ARTIST_SOLD_OUT))], { onEnd: () => this.leaveVendor() });
       return;
     }
     let look = false;
@@ -324,8 +332,11 @@ export class App {
         {
           label: 'Kup',
           onSelect: () => {
+            // He sells once a level: saved together with the purchase.
+            serve(data, 'artist');
             const result = buyPainting(painting, data.levelId, data, room, (save) => store.write(save), Math.random);
             if (result !== 'bought') {
+              unserve(data, 'artist');
               this.talk([artistSays('Ojej, coś poszło nie tak. Nie udało się zapisać zakupu.')], { onEnd: back });
               return;
             }
@@ -344,7 +355,7 @@ export class App {
     const { story, chronicle } = this.parts;
     const { data } = this.session!;
     const mood = moodOf(data, story, (id) => chronicle.hasRecipe(id));
-    const lines: Step[] = [cookSays(COOK_LINES[mood])];
+    const lines: Step[] = [cookSays(pickLine(COOK_LINES[mood]))];
     if (mood !== 'ready') {
       this.talk(lines, { onEnd: () => this.leaveVendor() });
       return;
@@ -353,7 +364,12 @@ export class App {
     this.talk(
       [
         ...lines,
-        { narration: `Za Cebulę: −1 życie, +${RECIPES_PER_ONION} Przepisy. Cebule do oddania: ${onionsToGive(data).length}, życia: ${data.lives}.` },
+        {
+          narration:
+            data.mode === 'real'
+              ? `Za Cebulę: +${RECIPES_PER_ONION} Przepisy. Cebule do oddania: ${onionsToGive(data).length}.`
+              : `Za Cebulę: −1 życie, +${RECIPES_PER_ONION} Przepisy. Cebule do oddania: ${onionsToGive(data).length}, życia: ${data.lives}.`,
+        },
         {
           choice: 'cook-onion',
           character: COOK_ID,
@@ -489,12 +505,23 @@ export class App {
 
   onGameOver(): void {
     const { data } = this.session!;
-    applyGameOver(data, this.chapterOf(data.levelId)?.levels ?? [data.levelId]);
-    this.save();
+    const real = data.mode === 'real';
     this.freeze();
+    void this.guard(async () => {
+      // Real mode keeps the story, but the bosses' scenes play again.
+      const replay = !real ? new Set<string>() : this.parts.settings.replayScenes ? 'all' : bossScenes(this.parts.story, (await this.levelData()).values());
+      // Real mode goes back to the first level of the game: the pilot has no vampires to fear.
+      applyGameOver(data, this.chapterOf(data.levelId)?.levels ?? [data.levelId], this.chapters[0]?.levels[0] ?? data.levelId, replay);
+      this.save();
+      this.showGameOver(data, real);
+    });
+  }
+
+  private showGameOver(data: SaveData, real: boolean): void {
     this.parts.screens.show({
       id: 'game-over',
       title: 'Koniec żyć',
+      ...(real ? { text: ['Od pierwszego Poziomu. Zdobyte Pędzle i Twoje wybory zostają, a Pędzle w Poziomach czekają na Ciebie znowu.', `Pędzle: ${data.brushes}. Kup coś w Sklepie, będzie łatwiej.`] } : {}),
       guarded: true,
       buttons: [
         { label: 'Zacznij od nowa', onSelect: () => this.playSafely(data) },
@@ -515,6 +542,7 @@ export class App {
       return;
     }
     this.earnAtFinish(data, level, found === brushes.length && brushes.length > 0, next === null);
+    void this.earnColors(data);
     applyFinish(data, next);
     this.save();
     this.freeze();
@@ -562,11 +590,33 @@ export class App {
     if (data.flawless) earned.push(main.objects.some(({ type }) => type === 'boss') ? 'firstTerm' : 'flawless');
     if (allBrushes) earned.push('brushes');
     if (last) {
+      earned.push('reality');
       if (data.mode === 'classic') earned.push('classic');
+      if (data.mode === 'real') earned.push('realist');
       const possible = friendsOf(story, (id) => (story.characters[id]?.relation ?? -1) >= 0);
       if (possible > 0 && friendsOf(story, (id) => likesHer(story, data.choices, id)) >= possible) earned.push('friends');
     }
     this.earn(...earned);
+  }
+
+  /** How many vampires of each chapter achievement's chapter have been defeated in this game. */
+  private colorProgress(save: SaveData, levels: ReadonlyMap<string, Level>): Partial<Record<AchievementId, { have: number; need: number }>> {
+    const progress: Partial<Record<AchievementId, { have: number; need: number }>> = {};
+    for (const id of ACHIEVEMENT_IDS) {
+      const { chapter: chapterId } = achievement(id) as Achievement;
+      const chapter = chapterId === undefined ? undefined : this.chapters.find((one) => one.id === chapterId);
+      if (!chapter) continue;
+      const found = chapter.levels.map((levelId) => levels.get(levelId)).filter((level) => level !== undefined);
+      if (found.length === chapter.levels.length) progress[id] = colorsRestored(save, found);
+    }
+    return progress;
+  }
+
+  /** Every vampire of a chapter defeated in this game brings all its colours back. */
+  private async earnColors(data: SaveData): Promise<void> {
+    if (this.testing) return;
+    const progress = this.colorProgress(data, await this.levelData());
+    this.earn(...(Object.entries(progress) as [AchievementId, { have: number; need: number }][]).filter(([, { have, need }]) => need > 0 && have >= need).map(([id]) => id));
   }
 
   /** Also everything the chronicle proves. */
@@ -779,7 +829,7 @@ export class App {
       if (prologue === undefined || !this.knowsPrologue) this.playSafely(data);
       else this.offerPrologue(data);
     };
-    this.parts.screens.show({ id: 'new-game', title: 'Nowa gra', backdrop: 'menu', buttons: [], onBack: back, view: newGameView({ brushes: save?.brushes ?? null, onStart: start, onClose: back }) });
+    this.parts.screens.show({ id: 'new-game', title: 'Nowa gra', backdrop: 'menu', buttons: [], onBack: back, view: newGameView({ brushes: save?.brushes ?? null, realOpen: opensRealMode((id) => this.parts.achievements.has(id)), onStart: start, onClose: back }) });
   }
 
   /** Its last scene has been seen in an earlier game. */
@@ -946,6 +996,7 @@ export class App {
       const counted: Partial<Record<AchievementId, { have: number; need: number }>> = {
         books: { have: books.filter((id) => chronicle.hasBook(id)).length, need: books.length },
         recipes: { have: recipes.filter((id) => chronicle.hasRecipe(id)).length, need: recipes.length },
+        ...(save ? this.colorProgress(save, this.levelsLoaded) : {}),
       };
       const chaptersDone = this.chapters.filter(({ levels }) => levels.every((id) => save?.completed.includes(id))).length;
       const things = DECOR.length;
@@ -960,7 +1011,7 @@ export class App {
           avatar: heroineImage,
           status,
           stats: [
-            ['Tryb tej gry', save ? (save.mode === 'easy' ? 'Łatwy' : 'Klasyczny') : '—'],
+            ['Tryb tej gry', save ? MODE_LABELS[save.mode] : '—'],
             ['Rozdziały', `${chaptersDone} z ${this.allChapters.length}`],
             ['Rzeczy w Pokoju', `${room.room.owned.filter((id) => DECOR.some((item) => item.id === id)).length} z ${things}`],
             ['Obrazy', String(room.room.owned.filter((id) => id.startsWith('painting-')).length)],
@@ -1063,7 +1114,7 @@ export class App {
     screens.show({ id: 'loading', title: fromWhite ? '' : 'Wczytywanie', buttons: [], backdrop: fromWhite ? 'white' : 'menu' });
     const level = this.fromEditor ? loadTestLevel() : await loadLevel(data.levelId);
     this.level = level;
-    this.session = new Session(data, (id) => likesHer(this.parts.story, data.choices, id));
+    this.session = new Session(data, (id) => likesHer(this.parts.story, data.choices, id), level.prologue ? NO_PERKS : this.perks);
     this.clearInput();
     this.parts.setHeroineColor(level.heroineColor ?? FULL_COLOR);
     this.setLook(level.prologue === true);
@@ -1115,6 +1166,12 @@ export class App {
   private clearInput(): void {
     this.parts.touch.reset();
     this.parts.input.clear();
+  }
+
+  /** Equipment standing in the room; the session uses it only in Real mode. */
+  private get perks(): Perks {
+    const { room } = this.parts;
+    return perksOf(room.room.placed.map(({ id }) => id), (id) => room.owns(id));
   }
 
   private save(): boolean {

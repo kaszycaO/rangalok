@@ -1,3 +1,4 @@
+import { ACHIEVEMENT_IDS } from '../src/core/achievements';
 import { expect as baseExpect, fromMenu, startNewGame, test, type Page } from './fixtures';
 
 /** The real story and levels. */
@@ -68,7 +69,7 @@ test('agreeing once too often ends the game on the way home', async ({ page }) =
   await shot(page, 'chronicle');
   await choose(page, 'Menu');
   await page.locator('#screen').getByRole('button', { name: 'Konto', exact: true }).tap();
-  await expect(screen(page, 'account')).toContainText('Osiągnięcia · 1 z 14');
+  await expect(screen(page, 'account')).toContainText(`Osiągnięcia · 1 z ${ACHIEVEMENT_IDS.length}`);
   await expect(page.locator('.award-card.earned')).toHaveText(/Co Cię nie zabije/);
   await page.waitForTimeout(3500);
   await shot(page, 'achievements');

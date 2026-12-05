@@ -8,6 +8,8 @@ export interface Achievement {
   secret?: boolean;
   /** Earned by seeing this scene. */
   scene?: string;
+  /** Earned by defeating every vampire of this chapter, by id, in one game. */
+  chapter?: string;
 }
 
 /** Ids are stored: do not change them. */
@@ -26,11 +28,18 @@ export const ACHIEVEMENTS = {
   friends: { title: 'Dusza towarzystwa', hint: 'Ukończ Rozdział, gdy lubią Cię wszyscy poza Izabelą.' },
   critic: { title: 'Ostra recenzja', hint: 'Zrób sobie wroga z kogoś, kto nim nie był.', secret: true },
   classic: { title: 'Stara szkoła', hint: 'Ukończ Rozdział w Trybie Klasycznym.' },
+  reality: { title: 'Witaj w rzeczywistości', hint: 'Ukończ Rozdział. Odblokowuje Tryb Rzeczywisty.' },
+  colorsI: { title: 'Wszystkie kolory', hint: 'Przywróć wszystkie kolory Rozdziału I: pokonaj w jednej grze każdego jego wampira.', chapter: 'rozdzial-1' },
+  realist: { title: 'Bez taryfy ulgowej', hint: 'Ukończ Rozdział w Trybie Rzeczywistym.' },
 } satisfies Record<string, Achievement>;
 
 export type AchievementId = keyof typeof ACHIEVEMENTS;
 export const ACHIEVEMENT_IDS = Object.keys(ACHIEVEMENTS) as AchievementId[];
 export const achievement = (id: AchievementId): Achievement => ACHIEVEMENTS[id];
+
+/** Real mode opens after the first chapter; earlier games proved it with these. */
+export const opensRealMode = (has: (id: AchievementId) => boolean): boolean =>
+  (['reality', 'classic', 'modestHoli', 'grandHoli'] as const).some(has);
 
 const all = (ids: readonly string[], has: (id: string) => boolean): boolean => ids.length > 0 && ids.every(has);
 

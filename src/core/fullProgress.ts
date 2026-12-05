@@ -47,6 +47,9 @@ export function fullProgress(chapters: readonly Chapter[], story: Story): Record
     offers: {},
     // Safed waits in every level, for testing her.
     commissions: [],
+    served: [],
+    defeated: {},
+    spareLost: false,
   };
   const room: RoomData = { owned: [...ROOM_ITEMS.keys()], placed: [], wallpaper: null, flooring: null };
   return {

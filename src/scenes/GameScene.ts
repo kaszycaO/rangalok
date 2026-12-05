@@ -58,7 +58,9 @@ const FEAT = 2;
 const DRAW_TIME = 450;
 const AMBUSH_TIME = 1000;
 const DRAIN_TIME = 1200;
-const WHITE_TIME = 1200;
+const WHITE_TIME = 1600;
+/** She stays in the white light a while before the new world. */
+const WHITE_HOLD = 1000;
 
 /** What the scene reports; the app decides about saving and screens. */
 export interface GameEvents {
@@ -169,7 +171,7 @@ export class GameScene extends Phaser.Scene {
     this.staging = false;
     this.level = level;
     this.session = session;
-    this.breath = new BreathController();
+    this.breath = new BreathController(BREATH.duration + session.perks.breathBonus);
     this.inTransition = false;
     // Phaser has already destroyed the objects of a previous run.
     this.currentWorld = null;
@@ -189,6 +191,7 @@ export class GameScene extends Phaser.Scene {
   create(): void {
     const { x, y } = this.returnPoint;
     this.heroine = new Heroine(this, x, y, this.level.prologue);
+    this.heroine.runFactor = this.session.perks.runFactor;
     this.heroine.setDepth(1);
     this.heroine.setCollideWorldBounds(true);
     this.cloud = this.add.sprite(0, 0, 'breath').setDepth(2).setAlpha(0.85).setVisible(false);
@@ -217,7 +220,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     const delta = Math.min(rawDelta, MAX_FRAME_TIME);
-    this.session.update(delta);
+    if (this.session.update(delta)) this.playSound('garlic');
     this.stunLeft = Math.max(0, this.stunLeft - delta);
     if (this.stunLeft > 0) this.controls.discardPresses();
     this.updateBreath(delta);
@@ -234,12 +237,15 @@ export class GameScene extends Phaser.Scene {
       heroineX: this.heroine.x,
       view: { left: worldView.left, right: worldView.right, top: worldView.top, bottom: worldView.bottom },
     });
-    this.fight?.step(delta, this.heroine.feet);
+    this.fight?.step(delta * this.session.perks.enemyPace, this.heroine.feet);
     this.stepPhysics(time, delta);
     this.world.removeFallen();
     this.followHeroine(delta);
 
-    for (const { type } of this.world.collectItems(this.heroine.box)) this.playSound(type);
+    for (const { type, brushes } of this.world.collectItems(this.heroine.box)) {
+      this.playSound(type);
+      if (brushes > 1) this.hud.toast(`+${brushes} Pędzle`, 900);
+    }
     this.breatheOnEnemies();
     this.resolveContacts(previousBottom);
     if (!this.inTransition) this.reachMarkers();
@@ -505,7 +511,7 @@ export class GameScene extends Phaser.Scene {
         return;
       case 'white':
         front.fadeOut(skipped ? 1 : WHITE_TIME, 255, 255, 255);
-        await wait(WHITE_TIME + 100);
+        await wait(skipped ? 100 : WHITE_TIME + WHITE_HOLD);
         return;
       case 'appear': {
         const { boss } = this.world;
@@ -746,10 +752,11 @@ export class GameScene extends Phaser.Scene {
   /** Walls stop the breath. */
   private breathReach(x: number, y: number, facing: -1 | 1): number {
     const row = Math.floor(y / TILE);
-    for (let distance = 0; distance < BREATH.reach; distance++) {
+    const reach = Math.round(BREATH.reach * this.session.perks.reachFactor);
+    for (let distance = 0; distance < reach; distance++) {
       if (isSolid(this.world.area, Math.floor((x + facing * distance) / TILE), row)) return Math.max(1, distance);
     }
-    return BREATH.reach;
+    return reach;
   }
 
   private enemyBelow(): boolean {
@@ -781,6 +788,11 @@ export class GameScene extends Phaser.Scene {
     if (!attacker && !this.world.touchesPuddle(box) && !this.fight?.touches(box)) return;
     const result = this.session.hit();
     if (result === 'ignored') return;
+    if (result === 'dodged') {
+      this.playSound('jump');
+      this.hud.toast('Unik!', 900);
+      return;
+    }
     if (result === 'garlicLost') {
       this.playSound('hurt');
       this.app.onHurt(false);
@@ -1061,6 +1073,7 @@ export class GameScene extends Phaser.Scene {
     else if (book) this.app.onBook(book.bookId);
     else if (vendor) {
       this.bubble.clear();
+      this.session.talkTo(vendor.type === 'cook' ? 'cook' : 'artist');
       if (vendor.type === 'cook') this.app.onCook();
       else this.app.onArtist();
     } else if (gallerist) {

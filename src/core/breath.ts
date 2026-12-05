@@ -4,6 +4,11 @@ import { BREATH } from '../config/gameplay';
 export class BreathController {
   private activeLeft = 0;
   private cooldownLeft = 0;
+  private readonly duration: number;
+
+  constructor(duration: number = BREATH.duration) {
+    this.duration = duration;
+  }
 
   get active(): boolean {
     return this.activeLeft > 0;
@@ -16,7 +21,7 @@ export class BreathController {
 
   start(hasGarlic: boolean): boolean {
     if (!hasGarlic || this.active || this.cooldownLeft > 0) return false;
-    this.activeLeft = BREATH.duration;
+    this.activeLeft = this.duration;
     return true;
   }
 

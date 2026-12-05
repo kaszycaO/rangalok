@@ -1,5 +1,8 @@
-import { INVULNERABLE_TIME, STARTING_LIVES } from '../config/gameplay';
-import type { ItemType, SaveData } from './save';
+import { INVULNERABLE_TIME, startingLives } from '../config/gameplay';
+import { newGame, type ItemType, type SaveData } from './save';
+import { NO_PERKS, type Perks } from './perks';
+import type { Random } from './random';
+import { isServed, type VendorType } from './vendors';
 import type { StoryConditions } from '../level/types';
 import type { Stain } from './zones';
 
@@ -8,7 +11,8 @@ export type { ItemType } from './save';
 const MAX_STAINS = 40;
 
 export type DeathResult = 'died' | 'gameOver';
-export type HitResult = 'ignored' | 'garlicLost' | DeathResult;
+/** `dodged`: the hit missed her, by luck of the guardian statue. */
+export type HitResult = 'ignored' | 'dodged' | 'garlicLost' | DeathResult;
 
 /** Rules of one visit to a level. Everything worth saving lives in the save data. */
 export class Session {
@@ -16,16 +20,39 @@ export class Session {
   private invulnerableLeft = 0;
   private readonly defeated = new Set<string>();
   private readonly stains = new Map<string, Stain[]>();
+  private readonly talked = new Set<VendorType>();
 
   private readonly likes: (characterId: string) => boolean;
+  readonly perks: Perks;
+  private readonly random: Random;
+  private regrowLeft: number;
 
-  constructor(data: SaveData, likes: (characterId: string) => boolean = () => false) {
+  /** Perks work only in Real mode; with them garlic waits at the start of a level. */
+  constructor(data: SaveData, likes: (characterId: string) => boolean = () => false, perks: Perks = NO_PERKS, random: Random = Math.random) {
     this.data = data;
     this.likes = likes;
+    this.perks = data.mode === 'real' ? perks : NO_PERKS;
+    this.random = random;
+    this.regrowLeft = this.perks.garlicRegrow ?? 0;
+    if (this.perks.startGarlic && data.checkpointId === null) data.hasGarlic = true;
   }
 
+  /** With the spare life of the haunted urn, while it lasts. */
   get lives(): number {
-    return this.data.lives;
+    return this.data.lives + (this.hasSpare ? 1 : 0);
+  }
+
+  private get hasSpare(): boolean {
+    return this.perks.spareLife && !this.data.spareLost;
+  }
+
+  /** Onions collected in this game and not given to Hulia. */
+  get onions(): number {
+    const { collected, traded } = this.data;
+    return Object.entries(collected).reduce(
+      (count, [levelId, items]) => count + Object.entries(items).filter(([id, type]) => type === 'onion' && !traded.includes(`${levelId}/${id}`)).length,
+      0,
+    );
   }
 
   get brushes(): number {
@@ -40,16 +67,34 @@ export class Session {
     return this.invulnerableLeft > 0;
   }
 
-  update(deltaMs: number): void {
+  /** Returns true when lost garlic has just grown back. */
+  update(deltaMs: number): boolean {
     this.invulnerableLeft = Math.max(0, this.invulnerableLeft - deltaMs);
+    const { garlicRegrow } = this.perks;
+    if (garlicRegrow === null || this.data.hasGarlic) {
+      this.regrowLeft = garlicRegrow ?? 0;
+      return false;
+    }
+    this.regrowLeft -= deltaMs;
+    if (this.regrowLeft > 0) return false;
+    this.data.hasGarlic = true;
+    return true;
   }
 
-  collect(id: string, type: ItemType): void {
-    if (this.isCollected(id)) return;
+  /** Returns how many brushes it gave. */
+  collect(id: string, type: ItemType): number {
+    if (this.isCollected(id)) return 0;
     (this.data.collected[this.data.levelId] ??= {})[id] = type;
-    if (type === 'brush') this.data.brushes++;
-    else if (type === 'onion') this.data.lives++;
-    else this.data.hasGarlic = true;
+    if (type === 'brush') {
+      const { brushValue, extraBrush } = this.perks;
+      const count = brushValue * (extraBrush > 0 && this.random() < extraBrush ? 2 : 1);
+      this.data.brushes += count;
+      return count;
+    }
+    // In Real mode an onion is only for Hulia.
+    if (type === 'onion' && this.data.mode !== 'real') this.data.lives++;
+    else if (type === 'garlic') this.data.hasGarlic = true;
+    return 0;
   }
 
   /** An item that comes back. */
@@ -59,6 +104,16 @@ export class Session {
 
   isCollected(id: string): boolean {
     return Object.hasOwn(this.data.collected[this.data.levelId] ?? {}, id);
+  }
+
+  /** The artist or Hulia has been spoken to in this visit. */
+  talkTo(type: VendorType): void {
+    this.talked.add(type);
+  }
+
+  /** Something new from a vendor: not spoken to in this visit, and not sold or given here yet. */
+  hasNewsFrom(type: VendorType): boolean {
+    return !this.talked.has(type) && !isServed(this.data, type);
   }
 
   hasSeen(sceneId: string): boolean {
@@ -80,8 +135,11 @@ export class Session {
     );
   }
 
+  /** Also remembered for the game, even if it comes back after a death. */
   defeat(id: string): void {
     this.defeated.add(id);
+    const ids = (this.data.defeated[this.data.levelId] ??= []);
+    if (!ids.includes(id)) ids.push(id);
   }
 
   /** Colour given back by a defeated vampire; it lasts until the vampires return. */
@@ -102,6 +160,10 @@ export class Session {
   /** A vampire or turpentine touched the heroine. */
   hit(): HitResult {
     if (this.invulnerable) return 'ignored';
+    if (this.perks.dodge > 0 && this.random() < this.perks.dodge) {
+      this.invulnerableLeft = INVULNERABLE_TIME;
+      return 'dodged';
+    }
     if (!this.data.hasGarlic) return this.die();
     this.data.hasGarlic = false;
     this.invulnerableLeft = INVULNERABLE_TIME;
@@ -110,7 +172,8 @@ export class Session {
 
   /** Takes a life whatever the protection: a hit without garlic, or a hole. */
   die(): DeathResult {
-    this.data.lives--;
+    if (this.hasSpare) this.data.spareLost = true;
+    else this.data.lives--;
     this.data.flawless = false;
     this.data.hasGarlic = false;
     this.invulnerableLeft = INVULNERABLE_TIME;
@@ -138,9 +201,24 @@ export function beginLevel(data: SaveData, levelId: string): void {
   restore(data, [levelId], 'garlic');
 }
 
-/** Applies a game over. Returning onions is safe from farming: lives are reset too. */
-export function applyGameOver(data: SaveData, chapterLevels: readonly string[]): void {
-  data.lives = STARTING_LIVES;
+/**
+ * Applies a game over. Returning onions is safe from farming: lives are reset too.
+ * Real mode begins the whole game anew at `firstLevel`, with all its brushes and onions back in their places.
+ * Only the brushes earned and the story stay: choices always, seen scenes except `replay` ('all': every one).
+ */
+export function applyGameOver(
+  data: SaveData,
+  chapterLevels: readonly string[],
+  firstLevel = chapterLevels[0] ?? data.levelId,
+  replay: ReadonlySet<string> | 'all' = new Set(),
+): void {
+  if (data.mode === 'real') {
+    const { brushes, choices } = data;
+    const scenes = replay === 'all' ? [] : data.scenes.filter((id) => !replay.has(id));
+    Object.assign(data, newGame('real', firstLevel, brushes), { scenes, choices });
+    return;
+  }
+  data.lives = startingLives(data.mode);
   data.hasGarlic = false;
   if (data.mode === 'easy') {
     restore(data, [data.levelId], 'onion');

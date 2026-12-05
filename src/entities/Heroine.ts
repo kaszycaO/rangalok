@@ -20,6 +20,8 @@ export class Heroine extends Phaser.Physics.Arcade.Sprite {
   /** Walks in her own clothes: the prologue. */
   private readonly calm: boolean;
   private readonly jump = new JumpController();
+  /** The haunted poster slows her running on the ground; in the air she is as fast as ever, so every jump still reaches. */
+  runFactor = 1;
 
   /** x and y point at the feet. */
   constructor(scene: Phaser.Scene, x: number, y: number, calm = false) {
@@ -52,6 +54,7 @@ export class Heroine extends Phaser.Physics.Arcade.Sprite {
   step(input: InputState, deltaMs: number, { breathing, stakes, invulnerable }: HeroineLook): void {
     const onGround = this.body.blocked.down;
     const direction = input.direction;
+    if (!this.calm) this.body.setMaxVelocityX(HEROINE.runSpeed * (onGround ? this.runFactor : 1));
 
     if (direction !== 0) {
       this.setFlipX(direction < 0);

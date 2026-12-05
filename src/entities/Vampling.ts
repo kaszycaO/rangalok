@@ -15,6 +15,7 @@ export class Vampling extends Enemy {
   private direction: -1 | 1;
   private turnLeft: number;
   private fleeLeft = 0;
+  private pace = 1;
 
   constructor(scene: Phaser.Scene, place: EnemyPlace, x: number, y: number, levelId: string | null, fearless = false) {
     super(scene, place, 'vampling', x, y, levelId);
@@ -44,7 +45,8 @@ export class Vampling extends Enemy {
     this.fleeLeft = BREATH.duration;
   }
 
-  step({ deltaMs }: EnemyContext): void {
+  step({ deltaMs, pace }: EnemyContext): void {
+    this.pace = pace;
     if (this.fleeLeft > 0) {
       this.fleeLeft -= deltaMs;
       this.flee();
@@ -59,7 +61,7 @@ export class Vampling extends Enemy {
     else if (this.body.blocked.right) this.direction = -1;
     else if (this.body.blocked.down && this.atEdge()) this.direction = this.direction === 1 ? -1 : 1;
     this.setFlipX(this.direction < 0);
-    this.body.setVelocityX(this.direction * VAMPLING.speed);
+    this.body.setVelocityX(this.direction * VAMPLING.speed * this.pace);
   }
 
   /** Runs straight away; at a wall or an edge it cowers instead of turning back. */
@@ -67,7 +69,7 @@ export class Vampling extends Enemy {
     const cornered =
       (this.direction < 0 ? this.body.blocked.left : this.body.blocked.right) || (this.body.blocked.down && this.atEdge());
     this.setFlipX(this.direction < 0);
-    this.body.setVelocityX(cornered ? 0 : this.direction * VAMPLING.speed * VAMPLING.fleeFactor);
+    this.body.setVelocityX(cornered ? 0 : this.direction * VAMPLING.speed * VAMPLING.fleeFactor * this.pace);
   }
 
   private atEdge(): boolean {

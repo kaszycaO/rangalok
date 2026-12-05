@@ -246,7 +246,9 @@ body:has(#screen.laid-out:not([hidden])) :is(#fullscreen, #install-hint) { displ
 .soon-plate .bl { left: 10px; bottom: 12px; } .soon-plate .br { right: 10px; bottom: 12px; }
 
 /* ---- New game ---- */
-.new-game .modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.new-game .modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+#screen.laid-out .mode-card.locked { opacity: 0.55; cursor: not-allowed; filter: grayscale(0.6); }
+.mode-card.locked small { display: block; color: var(--yellow); }
 #screen.laid-out .mode-card {
   display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 18px 20px; text-align: left;
   background: #24131f; border: 3px solid var(--dark); box-shadow: 0 4px 0 var(--ink-dark);
@@ -406,6 +408,11 @@ body:has(#screen[data-screen='shop']:not([hidden])) #room { width: calc(100% - v
 .ware .preview, .stash .preview { display: block; height: 48px; max-width: 64px; background: no-repeat left center / auto 100%; image-rendering: pixelated; }
 .ware .preview.swatch, .stash .preview.swatch { width: 48px; border: 3px solid var(--ink-dark); }
 .shop-footer { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; border-top: 2px dashed var(--dark); }
+.ware .level { font-size: 12px; color: var(--yellow); }
+#screen.laid-out .ware.haunted { border-color: #7a4fa0; }
+.ware.haunted b { color: #c9a2ff; }
+.shop-footer .gear-levels { margin: 0; padding-left: 22px; font-size: 14px; color: var(--muted); }
+.shop-footer .gear-levels li.got { color: #6fd3a0; }
 .shop-footer .chosen { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .shop-footer .chosen b { font-size: 20px; }
 .shop-footer .chosen span { font-size: 13px; color: var(--muted); }

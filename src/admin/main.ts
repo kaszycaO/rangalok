@@ -163,7 +163,7 @@ async function saveScenario(state: State): Promise<void> {
 
 function scenariosSection({ scenarios }: Overview, levels: string[]): HTMLElement {
   const level = picker(levels.map((id) => [id, id]));
-  const mode = picker([['easy', 'Łatwy'], ['classic', 'Klasyczny']]);
+  const mode = picker([['easy', 'Łatwy'], ['classic', 'Klasyczny'], ['real', 'Rzeczywisty']]);
   const lives = create('input', { type: 'number', min: '1', value: '3' });
   const brushes = create('input', { type: 'number', min: '0', value: '0' });
   return section(

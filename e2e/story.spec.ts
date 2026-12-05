@@ -275,7 +275,7 @@ test('Hulia gives two recipes for an onion and a life, saved at once', async ({ 
   await place(page, 300);
   await expect(page.locator('#bubble')).toContainText('Mysza');
   await page.locator('[data-action="interact"]').tap();
-  await expect(dialogue(page)).toContainText('bez Cebuli');
+  await expect(dialogue(page)).toContainText(/bez Cebuli|Pustymi rękami|Nie ma Cebuli/);
   await finish(page);
   await expect(dialogue(page).getByRole('button', { name: 'Proszę, oto Cebula.' })).toHaveCount(0);
   await place(page, 200);
@@ -294,7 +294,7 @@ test('Hulia gives two recipes for an onion and a life, saved at once', async ({ 
   await choose(page, 'Wróć');
   await choose(page, 'Dalej');
   await page.locator('[data-action="interact"]').tap();
-  await expect(dialogue(page)).toContainText('już wszystko');
+  await expect(dialogue(page)).toContainText(/już wszystko|Cała moja kuchnia/);
   await finish(page);
   await page.locator('#pause').tap();
   await choose(page, 'Kronika');

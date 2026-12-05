@@ -32,6 +32,18 @@ export interface Finish extends Base {
   pattern: 'plain' | 'stripes' | 'mandala' | 'planks' | 'checks';
 }
 
+/** What a piece of Equipment does in Real mode. */
+export type Effect = 'garlic' | 'brush' | 'dodge' | 'breathTime' | 'breathReach' | 'urn' | 'poster';
+
+/** A furnishing that helps in Real mode while it stands in the room. */
+export interface Equipment extends Furnishing {
+  effect: Effect;
+  /** A strong gift that takes something away; it has one level only. */
+  haunted: boolean;
+  /** What each level gives; the first one comes with the thing itself, at its price. */
+  levels: readonly { price: number; text: string }[];
+}
+
 export type RoomItem = Furnishing | Finish;
 
 const thing = (id: string, title: string, price: number, placement: Placement, image: string, width: number, height: number, scale = 2): Furnishing =>
@@ -56,8 +68,57 @@ export const DECOR: readonly RoomItem[] = [
   thing('diya', 'Diya', 15, 'stand', 'room/diya.png', 16, 16),
 ];
 
-/** Everything that may be in the room: the shop's decor and the artist's paintings. */
-export const ROOM_ITEMS: ReadonlyMap<string, RoomItem> = new Map([...DECOR, ...PAINTINGS].map((item) => [item.id, item]));
+const gear = (
+  id: string,
+  title: string,
+  effect: Effect,
+  placement: Placement,
+  image: string,
+  [width, height, scale]: [number, number, number],
+  levels: Equipment['levels'],
+): Equipment => ({ ...thing(id, title, levels[0]!.price, placement, image, width, height, scale), effect, haunted: effect === 'urn' || effect === 'poster', levels });
+
+/** Ids are stored: do not change them. */
+export const EQUIPMENT: readonly Equipment[] = [
+  gear('gear-pots', 'Garnki Hulii', 'garlic', 'stand', 'sprites/decor-pots.png', [32, 24, 2], [
+    { price: 60, text: 'Czosnek na start każdego Poziomu.' },
+    { price: 120, text: 'Do tego zgubiony Czosnek odrasta po 30 s.' },
+    { price: 200, text: 'Zgubiony Czosnek odrasta już po 15 s.' },
+  ]),
+  gear('gear-canvas', 'Niedokończone płótno', 'brush', 'wall', 'sprites/decor-painting.png', [32, 32, 2], [
+    { price: 50, text: '10% szans na dodatkowy Pędzel.' },
+    { price: 100, text: '20% szans na dodatkowy Pędzel.' },
+    { price: 180, text: '30% szans na dodatkowy Pędzel.' },
+  ]),
+  gear('gear-statue', 'Posąg strażnika', 'dodge', 'stand', 'sprites/decor-statue.png', [32, 64, 1.5], [
+    { price: 70, text: '5% szans, że trafienie Cię ominie.' },
+    { price: 140, text: '10% szans, że trafienie Cię ominie.' },
+    { price: 240, text: '15% szans, że trafienie Cię ominie.' },
+  ]),
+  gear('gear-spices', 'Skrzynka przypraw', 'breathTime', 'stand', 'sprites/decor-spices.png', [48, 24, 2], [
+    { price: 50, text: 'Czosnkowy oddech trwa o 0,25 s dłużej.' },
+    { price: 100, text: 'Czosnkowy oddech trwa o 0,5 s dłużej.' },
+    { price: 180, text: 'Czosnkowy oddech trwa o 0,75 s dłużej.' },
+  ]),
+  gear('gear-marigolds', 'Nagietki w doniczkach', 'breathReach', 'stand', 'sprites/decor-marigolds.png', [32, 16, 2], [
+    { price: 50, text: 'Czosnkowy oddech sięga o 5% dalej.' },
+    { price: 100, text: 'Czosnkowy oddech sięga o 10% dalej.' },
+    { price: 180, text: 'Czosnkowy oddech sięga o 15% dalej.' },
+  ]),
+  gear('gear-urn', 'Nawiedzona urna', 'urn', 'stand', 'sprites/decor-urn.png', [16, 32, 2], [
+    { price: 150, text: 'Jedno życie więcej, ale wampiry i Bossowie są 1,5× szybsi.' },
+  ]),
+  gear('gear-poster', 'Przeklęty plakat', 'poster', 'wall', 'sprites/decor-poster.png', [32, 48, 2], [
+    { price: 150, text: 'Każdy Pędzel liczy się podwójnie, ale biegasz 1,5× wolniej.' },
+  ]),
+];
+
+/** A level above the first is owned as an id of its own. */
+export const levelId = (id: string, level: number): string => (level <= 1 ? id : `${id}+${level}`);
+export const equipment = (id: string): Equipment | null => EQUIPMENT.find((item) => item.id === id) ?? null;
+
+/** Everything that may be in the room: the shop's decor and equipment, and the artist's paintings. */
+export const ROOM_ITEMS: ReadonlyMap<string, RoomItem> = new Map([...DECOR, ...EQUIPMENT, ...PAINTINGS].map((item) => [item.id, item]));
 export const furnishing = (id: string): Furnishing | null => {
   const item = ROOM_ITEMS.get(id);
   return item?.kind === 'furnishing' ? item : null;

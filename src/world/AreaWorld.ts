@@ -4,6 +4,7 @@ import { animationKey, type TextureSpec } from '../core/assets';
 import type { Circle, Stain } from '../core/zones';
 import { boxAt, overlaps, type Box } from '../core/box';
 import type { ItemType, Session } from '../core/session';
+import type { VendorType } from '../core/vendors';
 import type { Enemy, EnemyContext, EnemyPlace } from '../entities/Enemy';
 import type { Heroine } from '../entities/Heroine';
 import { Vampire } from '../entities/Vampire';
@@ -65,6 +66,7 @@ export class AreaWorld {
   private readonly place: EnemyPlace;
   private readonly decors: { object: DecorObject; sprite: Phaser.GameObjects.Sprite }[] = [];
   private readonly terrain: Phaser.Tilemaps.TilemapLayer;
+  private readonly terrainOutline: Phaser.GameObjects.Graphics;
   private readonly obstacles: Phaser.Physics.Arcade.StaticGroup;
   private readonly colliders: Phaser.Physics.Arcade.Collider[] = [];
   private readonly sprites: Phaser.GameObjects.Sprite[] = [];
@@ -78,7 +80,7 @@ export class AreaWorld {
   private readonly bubbles: BubbleObject[] = [];
   private readonly books: { object: BookObject; mark: Phaser.GameObjects.Sprite }[] = [];
   /** The artist and Hulia: they trade with the heroine. */
-  private readonly vendors: { object: SimpleObject; sprite: Phaser.GameObjects.Sprite }[] = [];
+  private readonly vendors: { object: SimpleObject; sprite: Phaser.GameObjects.Sprite; mark: Phaser.GameObjects.Sprite }[] = [];
   private readonly things: LevelObject[] = [];
   private finish: Box | null = null;
   private items: Item[] = [];
@@ -110,6 +112,8 @@ export class AreaWorld {
     this.terrain = this.map.createLayer(0, this.map.tilesets, 0, 0) as Phaser.Tilemaps.TilemapLayer;
     this.terrain.setCollisionByExclusion([-1]);
     cameras.sendBack(this.terrain);
+    this.terrainOutline = this.paintTerrainOutline(area);
+    cameras.sendBack(this.terrainOutline);
     this.obstacles = scene.physics.add.staticGroup();
 
     this.collideWithWorld(heroine);
@@ -120,9 +124,12 @@ export class AreaWorld {
     this.updateStory(heroine.x);
   }
 
-  step(context: EnemyContext): void {
+  step(context: Omit<EnemyContext, 'pace'>): void {
+    // The haunted urn makes vampires faster: their time runs quicker.
+    const pace = this.session.perks.enemyPace;
+    const fast = { ...context, deltaMs: context.deltaMs * pace, pace };
     // Mothers append to the list while it is walked; newcomers start moving next frame.
-    for (const enemy of [...this.enemies]) enemy.step(context);
+    for (const enemy of [...this.enemies]) enemy.step(fast);
     this.updateStory(context.heroineX);
     this.gallerist?.step(context.deltaMs, context.heroineX);
     this.returnGarlic(context.deltaMs);
@@ -143,7 +150,10 @@ export class AreaWorld {
     for (const { object, mark } of this.books) mark.setVisible(!this.session.hasSeen(object.bookId));
     for (const { object, sprite } of this.decors) sprite.setVisible(this.session.allows(object));
     for (const { object, sprite } of this.items) sprite.setVisible(this.session.allows(object));
-    for (const { object, sprite } of this.vendors) sprite.setFlipX(heroineX < object.x);
+    for (const { object, sprite, mark } of this.vendors) {
+      sprite.setFlipX(heroineX < object.x);
+      mark.setVisible(this.session.hasNewsFrom(object.type as VendorType));
+    }
     for (const npc of this.npcs) {
       npc.sprite.setVisible(npc.present && this.session.allows(npc.object));
       const { sceneId } = npc.object;
@@ -159,15 +169,17 @@ export class AreaWorld {
     }
   }
 
-  collectItems(heroine: Box): { id: string; type: ItemType }[] {
+  /** `brushes`: how many a brush gave. */
+  collectItems(heroine: Box): { id: string; type: ItemType; brushes: number }[] {
     const taken = this.items.filter(({ object, box }) => overlaps(box, heroine) && this.session.allows(object));
+    const gains = new Map<string, number>();
     for (const { id, type, sprite, object } of taken) {
-      this.session.collect(id, type);
+      gains.set(id, this.session.collect(id, type));
       if (type === 'garlic' && this.boss) this.returning.push({ object, left: BOSS.garlicReturn });
       sprite.destroy();
     }
     if (taken.length > 0) this.items = this.items.filter((item) => !taken.includes(item));
-    return taken.map(({ id, type }) => ({ id, type }));
+    return taken.map(({ id, type }) => ({ id, type, brushes: gains.get(id) ?? 0 }));
   }
 
   defeat(enemy: Enemy): void {
@@ -336,6 +348,31 @@ export class AreaWorld {
     this.obstacles.destroy(true);
     this.map.destroy();
     this.backdrop?.destroy();
+    this.terrainOutline.destroy();
+  }
+
+  /** A black line along every terrain edge open to the air, so what blocks you reads apart from the backdrop behind it. */
+  private paintTerrainOutline(area: Area): Phaser.GameObjects.Graphics {
+    const graphics = this.scene.add.graphics();
+    graphics.lineStyle(1, 0x000000, 1);
+    graphics.beginPath();
+    for (let row = 0; row < area.terrain.length; row++) {
+      for (let column = 0; column < area.terrain[row]!.length; column++) {
+        if (!isSolid(area, column, row)) continue;
+        const frame = terrainFrame(area, column, row);
+        if (frame === 0) continue;
+        const left = column * TILE;
+        const top = row * TILE;
+        const right = left + TILE;
+        const bottom = top + TILE;
+        if (frame & 1) { graphics.moveTo(left, top); graphics.lineTo(right, top); }
+        if (frame & 2) { graphics.moveTo(right, top); graphics.lineTo(right, bottom); }
+        if (frame & 4) { graphics.moveTo(left, bottom); graphics.lineTo(right, bottom); }
+        if (frame & 8) { graphics.moveTo(left, top); graphics.lineTo(left, bottom); }
+      }
+    }
+    graphics.strokePath();
+    return graphics;
   }
 
   /** Tiles of the theme first, then of every texture the level uses. */
@@ -446,11 +483,11 @@ export class AreaWorld {
     else if (type === 'artist' || type === 'cook') {
       const idle = animationKey(key, 'idle');
       if (this.scene.anims.exists(idle)) sprite.play(idle);
-      // They always have something to say.
+      // Gone once spoken to, and for good once they have sold or given something here.
       const mark = this.scene.add.sprite(x, y - VENDOR_MARK_HEIGHT, 'mark').setOrigin(0.5, 1);
       mark.play(animationKey('mark', 'loop'));
       this.sprites.push(mark);
-      this.vendors.push({ object: object as SimpleObject, sprite });
+      this.vendors.push({ object: object as SimpleObject, sprite, mark });
     } else if (object.type === 'book') {
       const mark = this.scene.add.sprite(x, y - BOOK_MARK_HEIGHT, 'mark').setOrigin(0.5, 1);
       mark.play(animationKey('mark', 'loop'));

@@ -45,7 +45,7 @@ Fabuła i kontekst: [Fabula-Rozdzial-I.md](Fabula-Rozdzial-I.md).
 **Lomdi:** I o to chodzi.
 
 **P-04 [Dymek]** Przechodzień z czerwonymi oczami odskakuje: „Fuj! Co to za smród?!"
-*Lomdi: Zazdrość to brzydka rzecz.*
+*Lomdi: Odskoczył jak oparzony. Od czosnku?*
 
 **P-05 [Scenka] Korytarz ASP ⚑**
 *Lomdi: Te obrazy… zawsze były takie szare?*

@@ -1,5 +1,6 @@
 import type { SaveData } from '../core/save';
-import { DECOR, type RoomItem } from '../room/catalog';
+import { levelOf } from '../core/perks';
+import { DECOR, EQUIPMENT, levelId, type Equipment, type RoomItem } from '../room/catalog';
 import { buy } from '../room/purchase';
 import { previewWith, type RoomStore } from '../room/store';
 import type { RoomView } from '../room/view';
@@ -16,10 +17,11 @@ export interface ShopParts {
   onBought: () => void;
 }
 
-type Category = 'all' | 'wallpaper' | 'flooring' | 'furniture' | 'trinket';
+type Category = 'all' | 'gear' | 'wallpaper' | 'flooring' | 'furniture' | 'trinket';
 
 const CATEGORIES: { id: Category; label: string }[] = [
   { id: 'all', label: 'Wszystko' },
+  { id: 'gear', label: 'Wyposażenie' },
   { id: 'wallpaper', label: 'Tapety' },
   { id: 'flooring', label: 'Podłogi' },
   { id: 'furniture', label: 'Meble' },
@@ -27,8 +29,11 @@ const CATEGORIES: { id: Category; label: string }[] = [
 ];
 const FURNITURE = new Set(['bed', 'desk', 'director-chair', 'rug', 'easel', 'floor-lamp']);
 
+const WARES: readonly RoomItem[] = [...EQUIPMENT, ...DECOR];
+const isGear = (item: RoomItem): item is Equipment => 'effect' in item;
+
 const categoryOf = (item: RoomItem): Exclude<Category, 'all'> =>
-  item.kind === 'furnishing' ? (FURNITURE.has(item.id) ? 'furniture' : 'trinket') : item.kind;
+  isGear(item) ? 'gear' : item.kind === 'furnishing' ? (FURNITURE.has(item.id) ? 'furniture' : 'trinket') : item.kind;
 const categoryLabel = (item: RoomItem): string => CATEGORIES.find(({ id }) => id === categoryOf(item))!.label;
 
 function preview(item: RoomItem): HTMLElement {
@@ -45,6 +50,46 @@ function preview(item: RoomItem): HTMLElement {
   return swatch;
 }
 
+/** Bought and upgraded only in a game of Real mode; it works there while it stands in the room. */
+function gearFooter(parts: ShopParts, item: Equipment, again: (text: string) => void): HTMLElement[] {
+  const { room, save } = parts;
+  const level = levelOf(item.id, (id) => room.owns(id));
+  const next = item.levels[level];
+  const real = save.mode === 'real';
+  const left = save.brushes - (next?.price ?? 0);
+  const steps = create(
+    'ol',
+    { className: 'gear-levels' },
+    ...item.levels.map(({ text }, index) => create('li', { className: index < level ? 'got' : '' }, text)),
+  );
+  const label = next === undefined ? (item.levels.length > 1 ? 'Pełne ulepszenie' : 'Kupione') : level === 0 ? `Kup za ${next.price}` : `Ulepsz za ${next.price}`;
+  const buyButton = button(label, {
+    kind: 'main',
+    disabled: next === undefined || !real || left < 0,
+    onClick: () => {
+      const bought = buy({ id: levelId(item.id, level + 1), price: next!.price }, save, room, parts.write) === 'bought';
+      if (bought) parts.onBought();
+      again(bought ? (level === 0 ? `Kupione! ${item.title} już stoi w twoim pokoju.` : `Ulepszone: ${item.title}, poziom ${level + 1}.`) : 'Nie udało się zapisać zakupu.');
+    },
+  });
+  const placed = room.room.placed.some(({ id }) => id === item.id);
+  const note =
+    next !== undefined && !real
+      ? 'Tylko w grze w Trybie Rzeczywistym.'
+      : next !== undefined && left < 0
+        ? `Brakuje ${-left} Pędzli.`
+        : level > 0 && !placed
+          ? 'Schowane: działa tylko, gdy stoi w pokoju.'
+          : next !== undefined
+            ? `Zostanie: ${left} Pędzli`
+            : 'Działa w Trybie Rzeczywistym, gdy stoi w pokoju.';
+  return [
+    create('div', { className: 'chosen' }, create('b', {}, item.title), create('span', {}, item.haunted ? 'Nawiedzone' : 'Wyposażenie')),
+    steps,
+    create('div', { className: 'buy' }, buyButton, create('span', {}, note)),
+  ];
+}
+
 /** The room stays in sight on the left: a chosen thing is shown in it before buying. */
 export function showShop(parts: ShopParts, back: () => void, chosen: string | null = null, category: Category = 'all', message?: string): void {
   const { screens, room, view, save } = parts;
@@ -53,19 +98,27 @@ export function showShop(parts: ShopParts, back: () => void, chosen: string | nu
     view.show(room.room);
     back();
   };
-  const selected = DECOR.find(({ id }) => id === chosen) ?? null;
+  const selected = WARES.find(({ id }) => id === chosen) ?? null;
+  const owns = (id: string): boolean => room.owns(id);
   view.show(selected && !room.owns(selected.id) ? previewWith(room.room, selected.id) : room.room, selected?.kind === 'furnishing' ? selected.id : null);
 
-  const items = DECOR.filter((item) => category === 'all' || categoryOf(item) === category).map((item) => {
+  const items = WARES.filter((item) => category === 'all' || categoryOf(item) === category).map((item) => {
     const owned = room.owns(item.id);
+    const level = isGear(item) ? levelOf(item.id, owns) : 0;
+    const next = isGear(item) ? item.levels[level] : undefined;
+    const done = isGear(item) ? next === undefined : owned;
+    const state = done ? (isGear(item) && item.levels.length > 1 ? 'Pełne' : 'Kupione') : null;
+    const className = `ware${done ? ' owned' : ''}${isGear(item) ? (item.haunted ? ' gear haunted' : ' gear') : ''}`;
+    const price = next?.price ?? item.price;
     const node = create(
       'button',
-      { type: 'button', className: `ware${owned ? ' owned' : ''}` },
+      { type: 'button', className },
       preview(item),
       create('b', {}, item.title),
-      create('span', { className: 'price' }, ...(owned ? ['Kupione'] : [brushCount(item.price)])),
+      ...(isGear(item) && !item.haunted ? [create('small', { className: 'level' }, `Poz. ${level}/${item.levels.length}`)] : []),
+      create('span', { className: 'price' }, ...(state ? [state] : [brushCount(price)])),
     );
-    node.setAttribute('aria-label', `${item.title}, ${owned ? 'Kupione' : `Pędzle: ${item.price}`}`);
+    node.setAttribute('aria-label', `${item.title}, ${state ?? `Pędzle: ${price}`}`);
     node.setAttribute('aria-pressed', String(item.id === chosen));
     node.addEventListener('click', () => again(item.id));
     return node;
@@ -73,7 +126,9 @@ export function showShop(parts: ShopParts, back: () => void, chosen: string | nu
 
   const footer = create('div', { className: 'shop-footer' });
   if (message) footer.append(create('p', { className: 'shop-message' }, message));
-  if (selected) {
+  if (selected && isGear(selected)) {
+    footer.append(...gearFooter(parts, selected, (text) => again(selected.id, text)));
+  } else if (selected) {
     const owned = room.owns(selected.id);
     const left = save.brushes - selected.price;
     const buyButton = button(owned ? 'Kupione' : `Kup za ${selected.price}`, {

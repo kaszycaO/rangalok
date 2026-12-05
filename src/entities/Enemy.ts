@@ -6,7 +6,10 @@ import { OBJECTS } from '../level/objects';
 import type { Area } from '../level/types';
 
 export interface EnemyContext {
+  /** Already sped up by `pace`. */
   deltaMs: number;
+  /** How many times faster than usual vampires move. */
+  pace: number;
   heroineX: number;
   view: Box;
 }

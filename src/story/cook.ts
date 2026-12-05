@@ -1,4 +1,5 @@
 import type { SaveData } from '../core/save.ts';
+import { isServed, serve, unserve } from '../core/vendors.ts';
 import type { Random } from '../core/random.ts';
 import { recipesOf } from './recipes.ts';
 import { RECIPE_ITEMS, type Story } from './types.ts';
@@ -21,14 +22,33 @@ export const COOK_CALLS: readonly string[] = [
   'Mysza, chodź, opowiem ci, jak gotowała moja babka!',
 ];
 
-export type CookMood = 'ready' | 'noOnion' | 'weak' | 'learned';
+export type CookMood = 'ready' | 'noOnion' | 'weak' | 'learned' | 'served';
 
-/** What she says, by what Lomdi can give. */
-export const COOK_LINES: Record<CookMood, string> = {
-  ready: 'Mysza! Dawaj tę Cebulę, a ja ci dam dwa przepisy, palce lizać! Tylko zjeść jej już nie zjesz, hehe!',
-  noOnion: 'Mysza, bez Cebuli ani rusz! Znajdź jakąś, to pogadamy. Ja tu poczekam, ja zawsze czekam!',
-  weak: 'Mysza, ty ledwo na nogach stoisz! Cebulę zatrzymaj sobie, przepisy nie uciekną!',
-  learned: 'Mysza, ja ci już wszystko powiedziałam! No, prawie wszystko. Resztę wymyślisz sama!',
+/** What she says, by what Lomdi can give; one of them at random, so coming back is not the same. */
+export const COOK_LINES: Record<CookMood, readonly string[]> = {
+  ready: [
+    'Mysza! Dawaj tę Cebulę, a ja ci dam dwa przepisy, palce lizać! Tylko zjeść jej już nie zjesz, hehe!',
+    'Czuję Cebulę na kilometr, Mysza! Oddawaj, a dostaniesz przepisy, jakich świat nie widział!',
+    'O, Mysza z Cebulą! Siadaj, słuchaj i zapisuj, bo tego w żadnej książce nie ma!',
+  ],
+  noOnion: [
+    'Mysza, bez Cebuli ani rusz! Znajdź jakąś, to pogadamy. Ja tu poczekam, ja zawsze czekam!',
+    'Pustymi rękami do kuchmistrzyni? Mysza, Mysza… Przynieś Cebulę, wtedy pogadamy!',
+    'Przepis za Cebulę, taka jest umowa! Nie ma Cebuli, nie ma przepisu, nie ma gadania!',
+  ],
+  weak: [
+    'Mysza, ty ledwo na nogach stoisz! Cebulę zatrzymaj sobie, przepisy nie uciekną!',
+    'Blada jesteś jak ryż, Mysza! Zjedz tę Cebulę sama, przepisy poczekają!',
+  ],
+  learned: [
+    'Mysza, ja ci już wszystko powiedziałam! No, prawie wszystko. Resztę wymyślisz sama!',
+    'Cała moja kuchnia już w twojej Kronice, Mysza! Teraz to ty mnie ucz!',
+  ],
+  served: [
+    'Mysza, raz dziennie przepisy, bo się przegrzeję! Później pogadamy!',
+    'Już dostałaś swoje, Mysza! Gotuj, próbuj, a później pogadamy!',
+    'Mysza, garnki mi kipią! Później, później pogadamy!',
+  ],
 };
 
 /** Onions collected in this game and not given to her yet, as `level/item`. */
@@ -52,21 +72,28 @@ export function pickRecipes(story: Pick<Story, 'recipes'>, known: (id: string) =
 
 export function moodOf(save: SaveData, story: Pick<Story, 'recipes'>, known: (id: string) => boolean): CookMood {
   if (pickRecipes(story, known, () => 0).length === 0) return 'learned';
+  if (isServed(save, 'cook')) return 'served';
   if (onionsToGive(save).length === 0) return 'noOnion';
-  if (save.lives < LIVES_TO_TRADE) return 'weak';
+  // In Real mode onions give no lives, so she takes only the onion.
+  if (save.mode !== 'real' && save.lives < LIVES_TO_TRADE) return 'weak';
   return 'ready';
 }
 
-/** Gives her an onion and a life; returns the recipes. The caller saves at once. */
+/** What one onion costs her: in Real mode the onion alone. */
+export const livesPerTrade = (save: Pick<SaveData, 'mode'>): number => (save.mode === 'real' ? 0 : 1);
+
+/** Gives her an onion and a life, once a level; returns the recipes. The caller saves at once. */
 export function trade(save: SaveData, story: Pick<Story, 'recipes'>, known: (id: string) => boolean, random: Random): string[] {
   if (moodOf(save, story, known) !== 'ready') return [];
   save.traded.push(onionsToGive(save)[0]!);
-  save.lives--;
+  save.lives -= livesPerTrade(save);
+  serve(save, 'cook');
   return pickRecipes(story, known, random);
 }
 
 /** Takes back what `trade` did, when it could not be saved. */
 export function undoTrade(save: SaveData): void {
   save.traded.pop();
-  save.lives++;
+  save.lives += livesPerTrade(save);
+  unserve(save, 'cook');
 }
