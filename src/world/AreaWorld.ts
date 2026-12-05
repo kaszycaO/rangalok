@@ -26,6 +26,10 @@ const PORTAL_RANGE = TILE;
 const BOOK_MARK_HEIGHT = 18;
 const VENDOR_MARK_HEIGHT = 34;
 const BACKDROP_TINT = 0xcfc6d2;
+/** Around a sprite, to draw its silhouette as a black outline behind it. */
+const OUTLINE_OFFSETS: readonly [number, number][] = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
+/** Obstacles get an outline, so they read as different from decor even when they share a look. */
+const OBSTACLE_TYPES: readonly ObjectType[] = ['easel', 'turpentine'];
 
 export interface AreaLook {
   theme: string | undefined;
@@ -387,6 +391,18 @@ export class AreaWorld {
     enemy.destroy();
   }
 
+  /** Draws `key` at the bottom centre of (x, y); an obstacle also gets a black outline behind it. */
+  private addSprite(x: number, y: number, key: string, outline: boolean): Phaser.GameObjects.Sprite {
+    if (outline) {
+      for (const [dx, dy] of OUTLINE_OFFSETS) {
+        this.sprites.push(this.scene.add.sprite(x + dx, y + dy, key).setOrigin(0.5, 1).setTint(0x000000));
+      }
+    }
+    const sprite = this.scene.add.sprite(x, y, key).setOrigin(0.5, 1);
+    this.sprites.push(sprite);
+    return sprite;
+  }
+
   private addObject(object: LevelObject): void {
     const { id, type, x, y } = object;
     const { sprite: plainKey, width, height } = OBJECTS[type];
@@ -420,8 +436,7 @@ export class AreaWorld {
       return this.addEnemy(new VampireMother(this.scene, this.place, object, (child) => this.addEnemy(child)));
     }
 
-    const sprite = this.scene.add.sprite(x, y, key).setOrigin(0.5, 1);
-    this.sprites.push(sprite);
+    const sprite = this.addSprite(x, y, key, OBSTACLE_TYPES.includes(type));
     this.things.push(object);
     // Objects are alive when their asset has a looped animation.
     const loop = animationKey(key, 'loop');
