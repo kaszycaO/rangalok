@@ -39,6 +39,14 @@ export const OBJECTS: Record<ObjectType, ObjectDefinition> = {
   book: { ...grounded, sprite: 'book', width: 16, height: 12 },
   boss: { ...marker, single: false, sprite: 'boss-izabela', width: 24, height: 40 },
   vampireMother: { ...grounded, sprite: 'vampireMother', width: 36, height: 42 },
+  /** Topielec: placed on the water of a hole, see overWater. */
+  waterVampire: { ...item, sprite: 'water-vampire', width: 14, height: 26 },
+  /** Oświetleniowiec: sweeps the floor with a spotlight. */
+  lightVampire: { ...grounded, sprite: 'light-vampire', width: 16, height: 30 },
+  /** Niewidek: walks around, seen only by the grey around it. */
+  hedgeVampire: { ...grounded, sprite: 'hedge-vampire', width: 16, height: 30 },
+  /** Urzędnik: throws folders like Izabela. */
+  clerkVampire: { ...grounded, sprite: 'clerk-vampire', width: 16, height: 30 },
   /** The street artist selling paintings for the room. */
   artist: { ...grounded, sprite: 'npc-artist', width: 16, height: 30 },
   /** Hulia, who gives recipes for onions. */

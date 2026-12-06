@@ -66,6 +66,41 @@
       "frameHeight": 48,
       "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
     },
+    "water-vampire": {
+      "file": "sprites/water-vampire.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": {
+        "hidden": { "frames": [0, 1], "frameRate": 3, "repeat": true },
+        "warning": { "frames": [2, 0], "frameRate": 10, "repeat": true },
+        "up": { "frames": [3], "frameRate": 1, "repeat": false },
+        "down": { "frames": [4], "frameRate": 1, "repeat": false }
+      }
+    },
+    "light-vampire": {
+      "file": "sprites/light-vampire.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
+    },
+    "hedge-vampire": {
+      "file": "sprites/hedge-vampire.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": {
+        "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true },
+        "walk": { "frames": [2, 0, 3, 0], "frameRate": 6, "repeat": true }
+      }
+    },
+    "clerk-vampire": {
+      "file": "sprites/clerk-vampire.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": {
+        "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true },
+        "throw": { "frames": [2], "frameRate": 1, "repeat": false }
+      }
+    },
     "breath": {
       "file": "sprites/breath.png",
       "frameWidth": 48,
@@ -466,7 +501,9 @@
     "page": { "file": "sounds/page.wav" },
     "laugh": { "file": "sounds/laugh.wav" },
     "dash": { "file": "sounds/dash.wav" },
-    "crack": { "file": "sounds/crack.wav" }
+    "crack": { "file": "sounds/crack.wav" },
+    "splash": { "file": "sounds/splash.wav" },
+    "light": { "file": "sounds/light.wav" }
   },
   "music": {
     "main": { "file": "sounds/music.wav" },

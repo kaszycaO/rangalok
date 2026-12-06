@@ -4,7 +4,7 @@ import { REQUIRED_ANIMATIONS } from '../src/config/animations.ts';
 import type { AssetManifest } from '../src/core/assets.ts';
 import { SOUND_KEYS } from '../src/config/sounds.ts';
 import { TERRAIN_FRAMES } from '../src/level/terrain.ts';
-import { coloredSprite, decorSprite, npcSprite, OBJECTS, portraitSprite } from '../src/level/objects.ts';
+import { coloredSprite, decorKey, decorSprite, npcSprite, OBJECTS, portraitSprite } from '../src/level/objects.ts';
 import type { ChapterList, Level } from '../src/level/types.ts';
 import { HEROINE_ID, isChoice, isStage, type Story } from '../src/story/types.ts';
 import { validateLevelStory, validateStory } from '../src/story/validate.ts';
@@ -140,7 +140,8 @@ export function validateAssets(publicDir = PUBLIC_DIR): string[] {
     if (theme !== undefined && !backgrounds[theme]) errors.push(`${file}: motyw "${theme}" wymaga tła.`);
   }
   for (const id of usedNpcs) if (!spritesheets[npcSprite(id)]) errors.push(`Postać ${id} wymaga assetu "${npcSprite(id)}".`);
-  for (const id of usedDecors) if (!spritesheets[decorSprite(id)]) errors.push(`Ozdoba ${id} wymaga assetu "${decorSprite(id)}".`);
+  // A decor may also show any other sheet of the game, see decorKey.
+  for (const id of usedDecors) if (!spritesheets[decorKey(id, (key) => Boolean(spritesheets[key]))]) errors.push(`Ozdoba ${id} wymaga assetu "${decorSprite(id)}".`);
   const speakers = new Set([HEROINE_ID]);
   for (const { outfit, steps } of Object.values(readStory(publicDir).scenes)) {
     if (outfit !== undefined) speakers.add(`${HEROINE_ID}-${outfit}`);

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { animationKey } from '../core/assets';
 import type { Box } from '../core/box';
 import { boxAt } from '../core/box';
+import type { Circle } from '../core/zones';
 import { OBJECTS } from '../level/objects';
 import type { Area } from '../level/types';
 
@@ -11,10 +12,12 @@ export interface EnemyContext {
   /** How many times faster than usual vampires move. */
   pace: number;
   heroineX: number;
+  /** Her feet. */
+  heroineY: number;
   view: Box;
 }
 
-export type EnemyType = 'vampling' | 'vampire' | 'vampireMother' | 'boss';
+export type EnemyType = 'vampling' | 'vampire' | 'vampireMother' | 'waterVampire' | 'lightVampire' | 'hedgeVampire' | 'clerkVampire' | 'boss';
 /** Where, and in which costume: the sprite of an enemy type. */
 export interface EnemyPlace {
   area: Area;
@@ -49,6 +52,29 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   get solid(): boolean {
     return true;
   }
+
+  /** Whether it calls out when it sees the heroine; one that hides does not give itself away. */
+  get taunts(): boolean {
+    return true;
+  }
+
+  /** Grey circles besides the one around it, e.g. where its spotlight shines. */
+  get extraZones(): Circle[] {
+    return [];
+  }
+
+  /** Whether something of its own, e.g. a thrown folder, hurts her. */
+  touches(_heroine: Box): boolean {
+    return false;
+  }
+
+  /** Whether it takes her garlic without hurting her. */
+  drains(_heroine: Box): boolean {
+    return false;
+  }
+
+  /** The breath blows away what it has thrown in this area. */
+  blow(_area: Box): void {}
 
   /** Sees the breath begin at this x. Most vampires do not care. */
   scare(_fromX: number): void {}

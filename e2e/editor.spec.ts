@@ -98,7 +98,7 @@ test('editing a field and pressing a button at once does both', async ({ page })
 });
 
 test('a wrong id is refused', async ({ page }) => {
-  const id = page.getByLabel('Id');
+  const id = page.getByLabel('Id', { exact: true });
   await id.fill('../Zły');
   await id.press('Enter');
   await expect(id).toHaveValue('nowy-poziom');

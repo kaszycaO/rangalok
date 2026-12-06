@@ -1,11 +1,11 @@
 # Plan: podsumowanie Poziomu, nowe wampiry, Zryw i drzewko wyborów
 
-Cel: dać graczowi powód, żeby wracał do przechodzenia Poziomów i do fabuły. Kolejność prac: 1 → 4 → 3. Punkt 2 czeka.
+Cel: dać graczowi powód, żeby wracał do przechodzenia Poziomów i do fabuły. Kolejność prac: 1 → 4 → 3 → 2.
 
 | # | Część | Stan |
 | --- | --- | --- |
 | 1 | Podsumowanie Poziomu i lampki diya | gotowe |
-| 2 | Nowe wampiry, po jednym na Motyw | **zablokowane**: czeka, aż autor skończy poprawki Poziomów w edytorze |
+| 2 | Nowe wampiry, po jednym na Motyw | kod gotowy, wstępnie rozstawione; autor poprawia Poziomy w edytorze |
 | 3 | Czerwień daje Zryw, Szare bloki | kod gotowy; sekrety stawia autor w edytorze |
 | 4 | Drzewko wyborów w Kronice | gotowe |
 
@@ -52,14 +52,20 @@ Dziś ekran końca Poziomu (`onFinish` w `src/app.ts`) pokazuje tylko Pędzle i 
 
 ---
 
-## 2. Nowe wampiry (zablokowane)
+## 2. Nowe wampiry
 
-**Czeka na poprawki Poziomów w edytorze, które robi autor.** Nie zaczynać, dopóki autor nie da znać, nawet samego kodu wrogów bez rozstawienia.
+Po jednym na Motyw; opis zasad w README („Wampiry Motywów”), słowa w CONTEXT.md.
 
-Pomysły, po jednym na Motyw:
+| Motyw | Wróg | Co zmienia | Wstępnie postawione |
+| --- | --- | --- | --- |
+| Ghaty | Topielec (`waterVampire`) | czeka w wodzie Dziury, wyskakuje w górę; Kołki nie działają, trzeba oddechu | 4, w Dziurach rzeki |
+| Rang Mahal | Oświetleniowiec (`lightVampire`) | Szara strefa jedzie ze światłem; w świetle Lomdi traci Czosnek | 3, na równych podłogach |
+| Ogrody | Niewidek (`hedgeVampire`) | prawie niewidoczny; zdradza go Szara strefa, oddech go odsłania | 3 |
+| przed Bossem | Urzędnik (`clerkVampire`) | rzuca Teczki jak Izabela: uczy jej ataku | 2, pod koniec Ogrodów |
 
-| Motyw | Wróg | Co zmienia |
-| --- | --- | --- |
+Rozstawienie jest propozycją do poprawienia w edytorze. Teksty Dadi (`dadi-waterVampire`, `dadi-lightVampire`, `dadi-hedgeVampire`, `dadi-clerkVampire`) pisze Claude, autor poprawia. Grafiki i dźwięki (`splash`, `light`) są zastępcze.
+
+--- | --- | --- |
 | Ghaty | wampir z wody | atakuje od dołu, Kołki nie działają, trzeba oddechu |
 | Rang Mahal | oświetleniowiec z reflektorem | Szara strefa jedzie ze światłem; w świetle Lomdi traci Czosnek |
 | Ogrody | wampir w żywopłocie | niewidoczny; zdradza go tylko Szara strefa |

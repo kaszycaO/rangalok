@@ -1,7 +1,7 @@
 import { FULL_COLOR } from '../core/colorMask.ts';
 import { HEROINE, TILE, VIEW } from '../config/gameplay.ts';
 import { CONDITIONAL, isObjectType, OBJECTS } from './objects.ts';
-import { areaSize, EMPTY, holes, overlapsTerrain, SOLID, standsOnTerrain } from './terrain.ts';
+import { areaSize, EMPTY, holes, overHole, overlapsTerrain, SOLID, standsOnTerrain } from './terrain.ts';
 import { TEXTURE_LETTERS } from './textures.ts';
 import { LEVEL_FORMAT_VERSION, type Area, type Level, type LevelObject, type Point } from './types.ts';
 
@@ -255,6 +255,8 @@ function checkPlacement(area: Area, object: LevelObject, errors: string[]): void
       errors.push(`${label}: nachodzi na Teren.`);
     } else if (grounded && !standsOnTerrain(area, x, y, width)) {
       errors.push(`${label}: musi w całości stać na Terenie.`);
+    } else if (object.type === 'waterVampire' && !overHole(area, x, y, width)) {
+      errors.push(`${label}: musi być nad Dziurą, w wodzie.`);
     }
   }
 }

@@ -30,7 +30,12 @@ function unreachable(area: Area): string[] {
       queue.push([c2, r2]);
     }
   }
-  return spots.filter(([c, r]) => !reached.has(`${c}:${r}`) && !spots.some(([c2, r2]) => c2 === c - 1 && r2 === r)).map(([c, r]) => `${area.id} ${c}:${r}`);
+  /** A lone tile with nothing on it, such as a hook for a lantern, is not a platform. */
+  const lone = (c: number, r: number): boolean =>
+    !isSolid(area, c - 1, r) && !isSolid(area, c + 1, r) && !area.objects.some(({ x, y }) => Math.floor(x / TILE) === c && y === r * TILE);
+  return spots
+    .filter(([c, r]) => !reached.has(`${c}:${r}`) && !lone(c, r) && !spots.some(([c2, r2]) => c2 === c - 1 && r2 === r))
+    .map(([c, r]) => `${area.id} ${c}:${r}`);
 }
 
 it('every platform of the game can be reached', () => {

@@ -187,6 +187,13 @@ export class Session {
     return 'garlicLost';
   }
 
+  /** A vampire's light took her garlic: no hit, so no protection after it. Returns whether she had any. */
+  loseGarlic(): boolean {
+    if (!this.data.hasGarlic) return false;
+    this.data.hasGarlic = false;
+    return true;
+  }
+
   /** Takes a life whatever the protection: a hit without garlic, or a hole. */
   die(): DeathResult {
     if (this.hasSpare) this.data.spareLost = true;

@@ -11,6 +11,10 @@ import { Vampire } from '../entities/Vampire';
 import { Boss } from '../entities/Boss';
 import { Npc, type Actor } from '../entities/Npc';
 import { VampireMother } from '../entities/VampireMother';
+import { WaterVampire } from '../entities/WaterVampire';
+import { LightVampire } from '../entities/LightVampire';
+import { HedgeVampire } from '../entities/HedgeVampire';
+import { ClerkVampire } from '../entities/ClerkVampire';
 import { Vampling } from '../entities/Vampling';
 import { Gallerist } from '../entities/Gallerist';
 import { drawingForEasel, EASEL_CANVAS, type Drawing } from '../paint/drawing';
@@ -202,11 +206,16 @@ export class AreaWorld {
 
   /** Circles without colour, around every vampire. */
   get zones(): Circle[] {
-    return this.enemies.filter(({ visible }) => visible).map(({ hitbox: { left, right, top, bottom }, enemyType }) => ({
-      x: (left + right) / 2,
-      y: (top + bottom) / 2,
-      radius: enemyType === 'vampireMother' || enemyType === 'boss' ? COLOR.motherZone : COLOR.zone,
-    }));
+    return this.enemies
+      .filter(({ visible }) => visible)
+      .flatMap(({ hitbox: { left, right, top, bottom }, enemyType, extraZones }) => [
+        {
+          x: (left + right) / 2,
+          y: (top + bottom) / 2,
+          radius: enemyType === 'vampireMother' || enemyType === 'boss' ? COLOR.motherZone : COLOR.zone,
+        },
+        ...extraZones,
+      ]);
   }
 
   get stains(): Stain[] {
@@ -224,7 +233,7 @@ export class AreaWorld {
   /** Someone who has just noticed the heroine. */
   vampireNear(x: number, y: number): Enemy | undefined {
     return this.enemies.find(
-      (enemy) => enemy.enemyType !== 'vampireMother' && enemy.enemyType !== 'boss' && enemy.harmful && Math.abs(enemy.x - x) < STORY.tauntRange && Math.abs(enemy.y - y) < STORY.sightY,
+      (enemy) => enemy.enemyType !== 'vampireMother' && enemy.enemyType !== 'boss' && enemy.harmful && enemy.taunts && Math.abs(enemy.x - x) < STORY.tauntRange && Math.abs(enemy.y - y) < STORY.sightY,
     );
   }
 
@@ -251,8 +260,19 @@ export class AreaWorld {
     return hit.length;
   }
 
+  /** Turpentine, or something a vampire threw. */
   touchesPuddle(heroine: Box): boolean {
-    return this.puddles.some((puddle) => overlaps(puddle, heroine));
+    return this.puddles.some((puddle) => overlaps(puddle, heroine)) || this.enemies.some((enemy) => enemy.touches(heroine));
+  }
+
+  /** A vampire's light, which takes her garlic. */
+  drains(heroine: Box): boolean {
+    return this.enemies.some((enemy) => enemy.drains(heroine));
+  }
+
+  /** The breath blows away what vampires threw. */
+  blow(area: Box): void {
+    for (const enemy of this.enemies) enemy.blow(area);
   }
 
   checkpointAt(heroine: Box): LevelObject | undefined {
@@ -491,6 +511,10 @@ export class AreaWorld {
     if (type === 'vampireMother') {
       return this.addEnemy(new VampireMother(this.scene, this.place, object, (child) => this.addEnemy(child)));
     }
+    if (type === 'waterVampire') return this.addEnemy(new WaterVampire(this.scene, this.place, object));
+    if (type === 'lightVampire') return this.addEnemy(new LightVampire(this.scene, this.place, object));
+    if (type === 'hedgeVampire') return this.addEnemy(new HedgeVampire(this.scene, this.place, object));
+    if (type === 'clerkVampire') return this.addEnemy(new ClerkVampire(this.scene, this.place, object));
 
     const sprite = this.addSprite(x, y, key, OBSTACLE_TYPES.includes(type));
     this.things.push(object);

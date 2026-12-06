@@ -113,6 +113,8 @@ new Track(0.3).hiss({ length: 0.22, volume: 0.9, smooth: 0.55, attack: 0.01, dec
 const crack = new Track(0.45);
 for (const at of [0, 0.04, 0.1, 0.17]) crack.hiss({ at, length: 0.07, smooth: 0.15, volume: 1 - at * 3, decay: 2 });
 crack.tone({ length: 0.3, from: 160, to: 50, wave: 'triangle', volume: 0.7, decay: 2 }).save('crack', 0.75);
+new Track(0.5).hiss({ length: 0.35, volume: 1, smooth: 0.7, attack: 0.01, decay: 2 }).tone({ length: 0.2, from: 600, to: 180, wave: 'sine', volume: 0.4 }).save('splash', 0.5);
+new Track(0.6).tone({ length: 0.5, from: 880, to: 300, wave: 'sine', vibrato: 0.08 }).hiss({ length: 0.3, volume: 0.3, smooth: 0.4 }).save('light', 0.45);
 new Track(0.08).tone({ length: 0.07, from: 520, to: 660 }).save('button', 0.3);
 
 // The music: a sitar-like lead in the Bhairav scale (D Eb F# G A Bb C#) over a drone, bass and tabla.

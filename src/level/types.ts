@@ -22,6 +22,10 @@ export type SimpleObjectType =
   | 'greyBlock'
   | 'vampling'
   | 'vampireMother'
+  | 'waterVampire'
+  | 'lightVampire'
+  | 'hedgeVampire'
+  | 'clerkVampire'
   | 'artist'
   | 'cook'
   | 'gallerist';

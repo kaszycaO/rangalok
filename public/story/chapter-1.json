@@ -26,15 +26,15 @@
         },
         {
           "title": "Ghaty nad rzeką",
-          "scenes": ["dadi-onion", "dadi-vampire", "dadi-turpentine", "2-04", "2-05", "2-08"]
+          "scenes": ["dadi-onion", "dadi-vampire", "dadi-turpentine", "dadi-waterVampire", "2-04", "2-05", "2-08"]
         },
         {
           "title": "Rang Mahal",
-          "scenes": ["dadi-vampireMother", "3-03", "3-04", "3-06"]
+          "scenes": ["dadi-vampireMother", "dadi-lightVampire", "3-03", "3-04", "3-06"]
         },
         {
           "title": "Pałacowe ogrody",
-          "scenes": ["4-03", "4-05"]
+          "scenes": ["dadi-hedgeVampire", "dadi-clerkVampire", "4-03", "4-05"]
         },
         {
           "title": "Sala Tronowa",
@@ -82,7 +82,11 @@
     "turpentine": "dadi-turpentine",
     "vampireMother": "dadi-vampireMother",
     "greyBlock": "dadi-greyBlock",
-    "dash": "dadi-dash"
+    "dash": "dadi-dash",
+    "waterVampire": "dadi-waterVampire",
+    "lightVampire": "dadi-lightVampire",
+    "hedgeVampire": "dadi-hedgeVampire",
+    "clerkVampire": "dadi-clerkVampire"
   },
   "scenes": {
     "P-01": {
@@ -565,6 +569,42 @@
             }
           ]
         }
+      ]
+    },
+    "dadi-waterVampire": {
+      "title": "Dadi o Topielcu",
+      "steps": [
+        { "speaker": "dadi", "text": "Stój, beti! Widzisz, jak bulgocze? To nie ryba." },
+        { "speaker": "dadi", "text": "Topielec. Siedzi w wodzie i wyskakuje, jak ktoś mu skacze nad głową." },
+        { "speaker": "lomdi", "text": "To nadepnę go kołkami." },
+        { "speaker": "dadi", "text": "Mokrego? Kołki się ześlizgną. Czosnkiem, jak wyskoczy. Albo przeskocz, kiedy plusnie z powrotem." }
+      ]
+    },
+    "dadi-lightVampire": {
+      "title": "Dadi o Oświetleniowcu",
+      "steps": [
+        { "speaker": "dadi", "text": "Arre, w studiu wszystko na pokaz. Patrz na tego z reflektorem." },
+        { "speaker": "dadi", "text": "Gdzie świeci, tam szaro. A w tym świetle czosnek więdnie jak kwiatek w lipcu." },
+        { "speaker": "lomdi", "text": "Czyli nie wchodzić w światło." },
+        { "speaker": "dadi", "text": "Albo wejść szybko i zgasić mu lampę razem z nim." }
+      ]
+    },
+    "dadi-hedgeVampire": {
+      "title": "Dadi o Niewidku",
+      "steps": [
+        { "speaker": "dadi", "text": "Cicho, beti. Tu chodzi Niewidek. Nie zobaczysz go, choćbyś oczy wypatrzyła." },
+        { "speaker": "lomdi", "text": "To skąd mam wiedzieć, gdzie jest?" },
+        { "speaker": "dadi", "text": "Patrz, gdzie świat szarzeje. Tam, gdzie kolor ucieka, on stoi." },
+        { "speaker": "dadi", "text": "A chuchnij czosnkiem, to się na chwilę pokaże. Ze strachu." }
+      ]
+    },
+    "dadi-clerkVampire": {
+      "title": "Dadi o Urzędniku",
+      "steps": [
+        { "speaker": "dadi", "text": "O, urzędnik Izabeli. Ona ich uczy rzucać teczkami." },
+        { "speaker": "lomdi", "text": "Teczkami? Serio?" },
+        { "speaker": "dadi", "text": "Zanim rzuci, podnosi rękę. Wtedy skacz. A czosnek zdmuchuje papiery jak wiatr." },
+        { "speaker": "dadi", "text": "Poćwicz na nim, beti. Ona rzuca tak samo, tylko więcej." }
       ]
     },
     "dadi-vampireMother": {

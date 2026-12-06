@@ -389,6 +389,33 @@ saveSheet('vampire-ogrody', 32, 32, [
   bat(17),
   ...[[10, 18, 6], [13, 18, 7]].map(([left, right, height]) => assistant.map((part, index) => (index === 2 ? ['#1d1730', left, 24, 3, 13 - height, right, 24, 3, height] : part))),
 ]);
+// Topielec of the ghats: green-blue and dripping; under the water only ripples and eyes.
+const drowned = [...recolor(vampire, { '#4a0f3a': '#1d5c6b', '#1f5f9e': '#2f8f8a', '#ffcc3d': '#9fd8e6', '#b3a6d6': '#9fc7c4', '#150d22': '#0f2a33' }), ['#9fd8e6', 9, 6, 1, 3, 22, 9, 1, 3, 12, 27, 1, 2]];
+const ripples = (offset) => [['#9fc7c4', 12, 25, 8, 4], ['#c2173f', 13, 26, 2, 1, 17, 26, 2, 1], ['#9fd8e6', 4 + offset, 29, 9, 1, 19 - offset, 29, 9, 1], ['#e8fbff', 8 + offset, 28, 4, 1, 20 - offset, 28, 3, 1]];
+saveSheet('water-vampire', 32, 32, [
+  ripples(0),
+  ripples(2),
+  [...ripples(1), ['#e8fbff', 10, 22, 2, 2, 19, 19, 2, 2, 15, 15, 3, 3, 8, 12, 2, 2]],
+  drowned,
+  shift(drowned, 1),
+]);
+// The lighting man of the film studio, with a lamp in his hand.
+const lighting = [...recolor(vampire, { '#4a0f3a': '#3a3f5a', '#1f5f9e': '#2a2a33', '#ffcc3d': '#ffd54a' }), ['#55505e', 21, 16, 3, 8], ['#ffe08a', 22, 12, 7, 5], ['#fff8d0', 27, 13, 2, 3]];
+saveSheet('light-vampire', 32, 32, [lighting, [...lighting.slice(0, 1), ...shift(lighting.slice(1, 2), 1), ...lighting.slice(2)]]);
+// Niewidek of the gardens: leaves all over.
+const hedge = [...recolor(vampire, { '#4a0f3a': '#2f6b3a', '#1f5f9e': '#4f9a4a', '#ffcc3d': '#7ac05a', '#b3a6d6': '#a8c79a', '#150d22': '#1f4a2a' }), ['#7ac05a', 6, 18, 3, 3, 23, 20, 3, 3, 9, 26, 3, 2, 21, 25, 3, 2, 12, 1, 3, 2, 18, 0, 3, 2]];
+saveSheet('hedge-vampire', 32, 32, [
+  hedge,
+  [...hedge.slice(0, 1), ...shift(hedge.slice(1, 2), 1), ...hedge.slice(2)],
+  ...[[10, 18, 6], [13, 18, 7]].map(([left, right, height]) => hedge.map((part, index) => (index === 2 ? ['#1d1730', left, 24, 3, 13 - height, right, 24, 3, height] : part))),
+]);
+// Urzędnik: a grey suit, a red tie and a folder ready to throw.
+const clerk = [...recolor(vampire, { '#4a0f3a': '#4a4458', '#1f5f9e': '#e8e4ec', '#ffcc3d': '#c2173f' })];
+saveSheet('clerk-vampire', 32, 32, [
+  [...clerk, ['#d9a441', 21, 16, 7, 9], ['#8a5a20', 21, 19, 7, 1]],
+  [...clerk.slice(0, 1), ...shift(clerk.slice(1, 2), 1), ...clerk.slice(2), ['#d9a441', 21, 17, 7, 9], ['#8a5a20', 21, 20, 7, 1]],
+  [...clerk, ['#d9a441', 22, 1, 8, 8], ['#8a5a20', 22, 4, 8, 1]],
+]);
 const mother = (dy) => [
   ['#a3123f', 12, 24, 24, 10, 7, 31, 34, 16],
   ['#ffc02e', 7, 43, 34, 3],

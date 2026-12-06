@@ -52,6 +52,15 @@ export function standsOnTerrain(area: Terrain, x: number, y: number, width: numb
   return y % TILE === 0 && columns(x, width).every((column) => isSolid(area, column, y / TILE));
 }
 
+/** Whether there is no terrain under the box down to the bottom of the area: water, for a vampire living in it. */
+export function overHole(area: Terrain, x: number, y: number, width: number): boolean {
+  const { terrain } = area;
+  for (let row = Math.floor(y / TILE); row < terrain.length; row++) {
+    if (columns(x, width).some((column) => isSolid(area, column, row))) return false;
+  }
+  return true;
+}
+
 /** Runs of columns without any terrain, as [first column, width]. */
 export function holes({ terrain }: Terrain): [column: number, width: number][] {
   const found: [number, number][] = [];

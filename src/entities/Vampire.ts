@@ -9,21 +9,35 @@ import type { Area, Point, VampireObject } from '../level/types';
 import { Enemy, type EnemyContext, type EnemyPlace } from './Enemy';
 import { emitSound } from '../world/effects';
 
+/** Where a walking vampire of this type may stand: on terrain, inside the area, not in a wall or an easel. */
+export function walkable(area: Area, type: 'vampire' | 'hedgeVampire'): (x: number, y: number) => boolean {
+  const easels = area.objects
+    .filter((object) => object.type === 'easel')
+    .map((easel) => boxAt(easel.x, easel.y, OBJECTS.easel.width, OBJECTS.easel.height));
+  const { width, height } = OBJECTS[type];
+  return (x, y) => {
+    const box = boxAt(x, y, width, height);
+    return (
+      box.left >= 0 &&
+      box.right <= areaSize(area).width &&
+      standsOnTerrain(area, x, y, width) &&
+      !overlapsTerrain(area, x, y, width, height) &&
+      !easels.some((easel) => overlaps(easel, box))
+    );
+  };
+}
+
 /** Walks around its spot, then flies as a harmless bat to another landing point. */
 export class Vampire extends Enemy {
   private readonly spots: Point[];
-  private readonly area: Area;
-  private readonly easels: Box[];
+  private readonly canStand: (x: number, y: number) => boolean;
   private readonly brain: VampireBrain;
   private readonly patrol = new Patrol(VAMPIRE.walk, Math.random);
   private landed = 0;
 
   constructor(scene: Phaser.Scene, place: EnemyPlace, { id, x, y, landingPoints }: VampireObject) {
     super(scene, place, 'vampire', x, y, id);
-    this.area = place.area;
-    this.easels = place.area.objects
-      .filter(({ type }) => type === 'easel')
-      .map((easel) => boxAt(easel.x, easel.y, OBJECTS.easel.width, OBJECTS.easel.height));
+    this.canStand = walkable(place.area, 'vampire');
     this.patrol.start(x);
     this.spots = [{ x, y }, ...landingPoints];
     this.brain = new VampireBrain(this.spots.length, Math.random, () => emitSound(scene, 'bat'));
@@ -70,17 +84,5 @@ export class Vampire extends Enemy {
     }
     const animation = phase === 'flying' ? 'bat' : phase === 'warning' ? 'warning' : walking ? 'walk' : 'idle';
     this.animate(animation);
-  }
-
-  private canStand(x: number, y: number): boolean {
-    const { width, height } = OBJECTS.vampire;
-    const box = boxAt(x, y, width, height);
-    return (
-      box.left >= 0 &&
-      box.right <= areaSize(this.area).width &&
-      standsOnTerrain(this.area, x, y, width) &&
-      !overlapsTerrain(this.area, x, y, width, height) &&
-      !this.easels.some((easel) => overlaps(easel, box))
-    );
   }
 }

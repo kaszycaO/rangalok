@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { holes, overlapsTerrain, standsOnTerrain } from '../src/level/terrain';
+import { holes, overHole, overlapsTerrain, standsOnTerrain } from '../src/level/terrain';
 import type { Area, Level, LevelObject } from '../src/level/types';
 import { checkpointHints, validateLevel } from '../src/level/validate';
 import { validateAssets, validateLevels } from '../tools/lib';
@@ -119,6 +119,17 @@ describe('validateLevel', () => {
     expect(validateLevel(level).warnings).toEqual([]);
     expect(checkpointHints(level.main)).toEqual([350 * 16]);
   });
+
+  it('wants a topielec on the water of a hole', () => {
+    const inHole = (level: any) => {
+      level.main.terrain = terrain().map((row: string) => `${row.slice(0, 28)}...${row.slice(31)}`);
+      level.main.objects.push({ id: 'w', type: 'waterVampire', x: 29.5 * 16, y: FLOOR });
+    };
+    expect(errorsAfter(inHole)).toBe('');
+    expect(errorsAfter((level) => level.main.objects.push({ id: 'w', type: 'waterVampire', x: 29.5 * 16, y: FLOOR }))).toMatch(
+      /w \(waterVampire\): musi być nad Dziurą/,
+    );
+  });
 });
 
 describe('terrain', () => {
@@ -132,6 +143,10 @@ describe('terrain', () => {
     expect(overlapsTerrain(area, 32, 16, 32, 16)).toBe(false);
     expect(overlapsTerrain(area, 8, 48, 16, 16)).toBe(false);
     expect(overlapsTerrain(area, 9, 48, 16, 16)).toBe(true);
+  });
+  it('sees water only where nothing is below', () => {
+    expect(overHole(area, 8, 16, 16)).toBe(true);
+    expect(overHole(area, 24, 0, 16)).toBe(false);
   });
   it('finds holes at both edges', () => {
     expect(holes(area)).toEqual([[0, 1], [3, 1]]);

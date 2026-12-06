@@ -1678,6 +1678,36 @@
         "x": 11208,
         "y": 368,
         "decorId": "banner"
+      },
+      {
+        "id": "main-hedgeVampire-1",
+        "type": "hedgeVampire",
+        "x": 1640,
+        "y": 368
+      },
+      {
+        "id": "main-hedgeVampire-2",
+        "type": "hedgeVampire",
+        "x": 7240,
+        "y": 368
+      },
+      {
+        "id": "main-hedgeVampire-3",
+        "type": "hedgeVampire",
+        "x": 8168,
+        "y": 368
+      },
+      {
+        "id": "main-clerkVampire-1",
+        "type": "clerkVampire",
+        "x": 8728,
+        "y": 304
+      },
+      {
+        "id": "main-clerkVampire-2",
+        "type": "clerkVampire",
+        "x": 9608,
+        "y": 432
       }
     ]
   },

@@ -104,6 +104,15 @@ Po ukończeniu Rozdziału I Lomdi ma Zryw: krótki doskok przed siebie, na ziemi
 
 Szary blok (obiekt „Szary blok”, `greyBlock` w planszy) stoi jak Teren i rozbija go tylko Zryw. Wraca przy każdym wejściu do Poziomu. Kilka jeden na drugim zamyka przejście do sekretu. Dadi tłumaczy go raz (`tutorials.greyBlock`), a po Rozdziale I tłumaczy Zryw (`tutorials.dash`).
 
+## Wampiry Motywów
+
+Każdy Motyw ma swojego wampira; wszystkie giną od oddechu, liczą się do Koloru i do „Wszystkich kolorów”, a Dadi tłumaczy każdego raz (`tutorials.<typ>`). Liczby są w `src/config/gameplay.ts`.
+
+- **Topielec** (`waterVampire`, Ghaty, `WATER_VAMPIRE`): stoi na powierzchni wody w Dziurze (walidator to sprawdza) i wyskakuje pionowo, szybciej, gdy Lomdi jest blisko; przed skokiem bulgocze. Pod wodą nie da się go trafić, a Kołki na nim nie działają. Zasady skoku: `src/core/leap.ts`.
+- **Oświetleniowiec** (`lightVampire`, Rang Mahal, `LIGHT_VAMPIRE`): stoi i omiata podłogę reflektorem w obie strony, dopóki podłoga ciągnie się równo. Szara strefa jedzie ze światłem, a w świetle Lomdi traci Czosnek, ale nie życie.
+- **Niewidek** (`hedgeVampire`, Ogrody, `HEDGE_VAMPIRE`): chodzi jak Wampir, prawie niewidoczny, i nie woła Okrzyków; zdradza go Szara strefa, a oddech na chwilę go odsłania.
+- **Urzędnik** (`clerkVampire`, przed Bossem, `CLERK_VAMPIRE`): gdy widzi Lomdi, po geście rzuca Teczką łukiem jak Izabela. Teczka rani jak Terpentyna, oddech ją zdmuchuje. Rytm rzutów: `src/core/thrower.ts`.
+
 ## Edytor
 
 Adres `/garlic/editor/` (lokalnie `npm run dev`, potem `/editor/`). Szkic zapisuje się w przeglądarce. „Zapisz” (Ctrl+S) trzyma planszę w edytorze pod jej id, a „Zapisane…” pozwala ją otworzyć albo usunąć; to wciąż tylko ta przeglądarka. „Testuj” uruchamia planszę w grze bez wpływu na Zapis (gdy są błędy, pokazuje je i pozwala testować mimo to), a „Eksportuj” pobiera plik dla `npm run level:import`.

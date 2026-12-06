@@ -130,6 +130,49 @@ export const BOSS = {
   look: 0.4,
 } as const;
 
+/** Topielec: waits under the water of a hole and leaps straight up out of it. */
+export const WATER_VAMPIRE = {
+  /** Under water between leaps, when the heroine is not near. */
+  rest: [1800, 2800],
+  /** Always this long under water after a leap, even when she is near. */
+  quiet: 700,
+  /** Bubbles before a leap. */
+  warningTime: 600,
+  /** How high its feet get above the water. */
+  leapHeight: 80,
+  gravity: 900,
+  /** She is near when this close to it sideways; it leaps sooner. */
+  sense: 56,
+} as const;
+
+/** Oświetleniowiec: a spotlight sweeping the floor; in its light the heroine loses her garlic. */
+export const LIGHT_VAMPIRE = {
+  /** How far the light gets on each side, while the floor goes on flat. */
+  range: 96,
+  /** Time of a sweep there and back. */
+  period: 4200,
+  spot: { width: 28, height: 44 },
+  /** Height of the lamp above its feet. */
+  lamp: 24,
+  /** Radius of the grey moving with the light. */
+  zone: 44,
+} as const;
+
+/** Niewidek: almost invisible; the breath shows it for a while. */
+export const HEDGE_VAMPIRE = { alpha: 0.04, shownTime: 1500 } as const;
+
+/** Urzędnik: throws a folder at the heroine like Izabela. */
+export const CLERK_VAMPIRE = {
+  /** How far it sees her, sideways and up or down. */
+  sight: { x: 150, y: 72 },
+  rest: [2200, 3200],
+  /** The gesture before a throw. */
+  warningTime: 550,
+  folderTime: 0.9,
+  /** Height of its hand above the feet. */
+  hand: 24,
+} as const;
+
 export const VAMPIRE_MOTHER = {
   spawnEvery: [1000, 3000],
   maxVamplings: 4,

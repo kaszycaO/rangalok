@@ -117,8 +117,8 @@
       {
         "id": "main-start-1",
         "type": "start",
-        "x": 4232,
-        "y": 128
+        "x": 56,
+        "y": 320
       },
       {
         "id": "main-bubble-1",
@@ -1674,6 +1674,30 @@
         "x": 1880,
         "y": 144,
         "type": "garlic"
+      },
+      {
+        "id": "main-waterVampire-1",
+        "type": "waterVampire",
+        "x": 1136,
+        "y": 320
+      },
+      {
+        "id": "main-waterVampire-2",
+        "type": "waterVampire",
+        "x": 4856,
+        "y": 320
+      },
+      {
+        "id": "main-waterVampire-3",
+        "type": "waterVampire",
+        "x": 5064,
+        "y": 320
+      },
+      {
+        "id": "main-waterVampire-4",
+        "type": "waterVampire",
+        "x": 9392,
+        "y": 320
       }
     ]
   },

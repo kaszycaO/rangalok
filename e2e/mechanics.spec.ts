@@ -224,6 +224,60 @@ test('a vampire becomes a harmless bat that can be killed', async ({ page }) => 
   expect(kill).toBe(0);
 });
 
+test('a topielec leaps out of the water and the breath kills it', async ({ page }) => {
+  // The hole of the level is columns 50 to 53.
+  await play(page, [{ id: 'w', type: 'waterVampire', x: 52 * 16, y: FLOOR }]);
+  await place(page, 780);
+  const topielec = async () => (await state(page)).enemies.find(({ type }: any) => type === 'waterVampire');
+  expect(await topielec()).toMatchObject({ harmful: false });
+  await expect.poll(async () => (await topielec())?.harmful, { intervals: [20], timeout: 15_000 }).toBe(true);
+  expect((await topielec()).y).toBeLessThan(FLOOR);
+  await expect.poll(async () => (await topielec())?.harmful, { intervals: [50] }).toBe(false);
+  // The next leap while she breathes at the edge of the water (she faces right); pressed in the page, so as not to be late.
+  await give(page);
+  await page.evaluate(() => {
+    const { gameScene } = (window as any).garlicGirl;
+    const wait = (): void => {
+      const topielec = gameScene.heroineState.enemies.find(({ type }: any) => type === 'waterVampire');
+      if (topielec?.harmful) gameScene.controls.press('breath', 'test');
+      else requestAnimationFrame(wait);
+    };
+    wait();
+  });
+  await expect.poll(async () => (await types(page)).includes('waterVampire')).toBe(false);
+});
+
+test('the light of a lighting man takes the garlic, not a life', async ({ page }) => {
+  await play(page, [{ id: 'l', type: 'lightVampire', x: 300, y: FLOOR }]);
+  await give(page);
+  await place(page, 250);
+  await eventually(page, 'hasGarlic').toBe(false);
+  expect((await state(page)).lives).toBe(3);
+});
+
+test('a clerk throws folders at the heroine', async ({ page }) => {
+  await play(page, [{ id: 'c', type: 'clerkVampire', x: 300, y: FLOOR }]);
+  await give(page);
+  await place(page, 210);
+  await eventually(page, 'hasGarlic').toBe(false);
+  expect((await state(page)).lives).toBe(3);
+});
+
+test('a niewidek is all but invisible until the breath', async ({ page }) => {
+  await play(page, [{ id: 'h', type: 'hedgeVampire', x: 300, y: FLOOR }]);
+  const alpha = () => page.evaluate(() => (window as any).garlicGirl.gameScene.world.enemies[0].alpha);
+  expect(await alpha()).toBeLessThan(0.2);
+  await give(page);
+  // Where the breath scares it but does not reach it; at once, before it walks away.
+  await page.evaluate(() => {
+    const { gameScene } = (window as any).garlicGirl;
+    gameScene.heroine.respawn(gameScene.world.enemies[0].x - 85, 192);
+    // A frame later, once the physics has her in the new place.
+    requestAnimationFrame(() => requestAnimationFrame(() => gameScene.controls.press('breath', 'test')));
+  });
+  await expect.poll(alpha, { intervals: [20] }).toBeGreaterThan(0.9);
+});
+
 test('a mother keeps at most four vamplings, which stay on their floor', async ({ page }) => {
   test.setTimeout(60_000);
   await play(page, [{ id: 'm', type: 'vampireMother', x: 260, y: FLOOR }]);

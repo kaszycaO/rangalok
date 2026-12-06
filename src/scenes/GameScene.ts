@@ -239,6 +239,7 @@ export class GameScene extends Phaser.Scene {
     this.world.step({
       deltaMs: delta,
       heroineX: this.heroine.x,
+      heroineY: this.heroine.feet.y,
       view: { left: worldView.left, right: worldView.right, top: worldView.top, bottom: worldView.bottom },
     });
     this.fight?.step(delta * this.session.perks.enemyPace, this.heroine.feet);
@@ -752,6 +753,7 @@ export class GameScene extends Phaser.Scene {
       this.pendingTutorials.push('pigment');
     }
     this.fight?.blow(area);
+    this.world.blow(area);
   }
 
   /** Walls stop the breath. */
@@ -778,7 +780,7 @@ export class GameScene extends Phaser.Scene {
     const { box, body } = this.heroine;
     if (body.blocked.down || body.velocity.y <= 0) return false;
     const below = { ...box, bottom: box.bottom + STOMP.stakesRange };
-    return this.world.enemies.some(({ hitbox }) => hitbox.top >= box.top && overlaps(hitbox, below));
+    return this.world.enemies.some(({ hitbox, solid }) => solid && hitbox.top >= box.top && overlaps(hitbox, below));
   }
 
   private resolveContacts(previousBottom: number): void {
@@ -798,6 +800,12 @@ export class GameScene extends Phaser.Scene {
       this.pendingTutorials.push('stomp', 'pigment');
       this.heroine.bounce(this.controls.isHeld('jump') ? STOMP.highBounceSpeed : STOMP.bounceSpeed);
       return;
+    }
+    if (this.world.drains(box) && this.session.loseGarlic()) {
+      this.playSound('light');
+      this.app.onHurt(false);
+      this.hud.toast('Światło zabrało Czosnek!', 1200);
+      this.hud.update(this.session);
     }
     const attacker = this.world.enemies.find((enemy) => enemy.harmful && overlaps(enemy.hitbox, box));
     if (!attacker && !this.world.touchesPuddle(box) && !this.fight?.touches(box)) return;
@@ -983,8 +991,8 @@ export class GameScene extends Phaser.Scene {
     const { x, y } = this.heroine.feet;
     const side = attacker.x < x ? -1 : 1;
     attacker.setFlipX(side > 0).setDepth(2);
-    // The mother never leaves her place.
-    const moves = attacker.enemyType !== 'vampireMother';
+    // The mother never leaves her place, nor a topielec its water.
+    const moves = attacker.enemyType !== 'vampireMother' && attacker.enemyType !== 'waterVampire';
     this.tweens.add({
       targets: attacker,
       ...(moves ? { x: x + side * BITE.distance, y } : { scaleX: 1.1 }),

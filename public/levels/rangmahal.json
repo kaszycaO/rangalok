@@ -1468,6 +1468,24 @@
         "x": 9080,
         "y": 496,
         "decorId": "clapper"
+      },
+      {
+        "id": "main-lightVampire-1",
+        "type": "lightVampire",
+        "x": 1800,
+        "y": 496
+      },
+      {
+        "id": "main-lightVampire-2",
+        "type": "lightVampire",
+        "x": 4680,
+        "y": 496
+      },
+      {
+        "id": "main-lightVampire-3",
+        "type": "lightVampire",
+        "x": 5800,
+        "y": 496
       }
     ]
   },

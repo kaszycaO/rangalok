@@ -107,6 +107,26 @@ Wyznaczone przez projektanta miejsce, do którego Wampir może przenieść się 
 Statyczny wampir, który co 1–3 sekundy tworzy Wampirka, dopóki nie ma czterech żywych.
 _Avoid_: Spawner
 
+**Topielec**:
+Wampir z Ghatów, który czeka w wodzie Dziury i wyskakuje w górę; Kołki się z niego ześlizgują, ginie od Czosnkowego oddechu.
+_Avoid_: Wampir wodny, ryba
+
+**Oświetleniowiec**:
+Wampir z Rang Mahal omiatający podłogę reflektorem; Szara strefa jedzie ze światłem, a w świetle Bohaterka traci Czosnek, nie życie.
+_Avoid_: Reflektor, latarnik
+
+**Niewidek**:
+Prawie niewidoczny wampir z Ogrodów, którego zdradza tylko Szara strefa; Czosnkowy oddech na chwilę go odsłania.
+_Avoid_: Duch, niewidzialny wampir
+
+**Urzędnik**:
+Wampir, który po geście rzuca Teczką jak Izabela; stawiany przed Bossem, żeby nauczyć jej ataku.
+_Avoid_: Biurokrata
+
+**Teczka**:
+Pocisk Izabeli i Urzędnika, który rani jak dotyk wampira; Czosnkowy oddech go zdmuchuje.
+_Avoid_: Folder, papier
+
 **Pigment**:
 Chmura farby, w którą rozpada się pokonany wampir; nie zostawia przedmiotów.
 _Avoid_: Krew, zwłoki, loot
