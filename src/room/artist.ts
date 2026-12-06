@@ -7,7 +7,7 @@ import type { RoomStore } from './store.ts';
 /** How many paintings the artist shows at once. */
 export const OFFER_SIZE = 3;
 
-export const ARTIST_NAME = 'Sadak Kalakaar';
+export const ARTIST_NAME = 'Jaro';
 /** His character id in the story, for conversations. */
 export const ARTIST_ID = 'artist';
 
