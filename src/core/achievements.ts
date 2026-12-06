@@ -1,5 +1,7 @@
 import type { Chronicle } from './chronicle';
 import type { Story } from '../story/types';
+// Run by tools/full-progress.ts under Node too: imports of values name their files.
+import { answersKnown } from '../story/choices.ts';
 
 export interface Achievement {
   title: string;
@@ -10,6 +12,8 @@ export interface Achievement {
   scene?: string;
   /** Earned by defeating every vampire of this chapter, by id, in one game. */
   chapter?: string;
+  /** Earned by lighting every lamp in every level of this chapter, by id. */
+  lamps?: string;
 }
 
 /** Ids are stored: do not change them. */
@@ -31,6 +35,8 @@ export const ACHIEVEMENTS = {
   reality: { title: 'Witaj w rzeczywistości', hint: 'Ukończ Rozdział. Odblokowuje Tryb Rzeczywisty.' },
   colorsI: { title: 'Wszystkie kolory', hint: 'Przywróć wszystkie kolory Rozdziału I: pokonaj w jednej grze każdego jego wampira.', chapter: 'rozdzial-1' },
   realist: { title: 'Bez taryfy ulgowej', hint: 'Ukończ Rozdział w Trybie Rzeczywistym.' },
+  lampsI: { title: 'Pełna iluminacja', hint: 'Zapal wszystkie trzy lampki diya w każdym Poziomie Rozdziału I.', lamps: 'rozdzial-1' },
+  paths: { title: 'Wszystkie drogi', hint: 'Poznaj każdą Odpowiedź w fabule.', secret: true },
 } satisfies Record<string, Achievement>;
 
 export type AchievementId = keyof typeof ACHIEVEMENTS;
@@ -44,8 +50,13 @@ export const opensRealMode = (has: (id: AchievementId) => boolean): boolean =>
 const all = (ids: readonly string[], has: (id: string) => boolean): boolean => ids.length > 0 && ids.every(has);
 
 /** Those the chronicle proves, also from before achievements existed. */
-export function provenBy(chronicle: Chronicle, { books = {}, recipes = {} }: Pick<Story, 'books' | 'recipes'>): AchievementId[] {
+export function provenBy(chronicle: Chronicle, story: Pick<Story, 'books' | 'recipes' | 'scenes' | 'chapters'>): AchievementId[] {
+  const { books = {}, recipes = {} } = story;
   return ACHIEVEMENT_IDS.filter((id) => {
+    if (id === 'paths') {
+      const { have, need } = answersKnown(story, (choice) => chronicle.answersOf(choice));
+      return need > 0 && have >= need;
+    }
     if (id === 'books') return all(Object.keys(books), (book) => chronicle.hasBook(book));
     if (id === 'recipes') return all(Object.keys(recipes), (recipe) => chronicle.hasRecipe(recipe));
     const { scene } = achievement(id);

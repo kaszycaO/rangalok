@@ -101,6 +101,9 @@ describe('SaveStore', () => {
     const data = game('easy');
     expect(store.write(data)).toBe(true);
     expect(store.isSaved(data)).toBe(true);
+    // The time running on is nothing to ask about before leaving.
+    data.levelTime += 5000;
+    expect(store.isSaved(data)).toBe(true);
     data.brushes++;
     expect(store.isSaved(data)).toBe(false);
     expect(store.load()?.brushes).toBe(data.brushes - 1);

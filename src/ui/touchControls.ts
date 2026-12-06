@@ -3,6 +3,8 @@ import type { Action, InputState } from '../core/input';
 export interface TouchControls {
   setVisible(visible: boolean): void;
   setInteractVisible(visible: boolean): void;
+  /** Only once she has the dash. */
+  setDashVisible(visible: boolean): void;
   /** cooldown: 1 right after a breath, 0 when ready. */
   setBreath(available: boolean, cooldown: number): void;
   /** Drops every active touch, e.g. when the game pauses. */
@@ -16,6 +18,7 @@ export function createTouchControls(root: HTMLElement, input: InputState): Touch
   const dpad = root.querySelector<HTMLElement>('#dpad')!;
   const interact = root.querySelector<HTMLButtonElement>('[data-action="interact"]')!;
   const breath = root.querySelector<HTMLButtonElement>('[data-action="breath"]')!;
+  const dash = root.querySelector<HTMLButtonElement>('[data-action="dash"]')!;
   const releases = new Set<() => void>();
   const actionReleases = new Map<Action, () => void>();
   let breathLook = '';
@@ -88,6 +91,11 @@ export function createTouchControls(root: HTMLElement, input: InputState): Touch
       interact.hidden = !visible;
       // A hidden button never hears the finger lift.
       if (!visible) actionReleases.get('interact')!();
+    },
+    setDashVisible(visible) {
+      if (dash.hidden === !visible) return;
+      dash.hidden = !visible;
+      if (!visible) actionReleases.get('dash')!();
     },
     setBreath(available, cooldown) {
       const look = `${available}/${Math.ceil(cooldown * 50)}`;

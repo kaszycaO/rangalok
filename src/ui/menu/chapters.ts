@@ -1,4 +1,6 @@
 import { create } from '../dom';
+import { formatTime, type LevelGoals } from '../../core/summary';
+import { lampRow } from '../summary';
 import { carousel } from './carousel';
 import { button, icon, topBar } from './kit';
 
@@ -47,6 +49,8 @@ export interface LevelCard {
   status: string;
   /** undefined: no book in this level; null: not found yet. */
   book?: string | null;
+  /** The best of every game; null: never finished. */
+  record?: { goals: LevelGoals; time: number } | null;
   action: Action | null;
   lockText: string;
   backdrop: Backdrop | null;
@@ -179,6 +183,9 @@ function levelSlide(card: LevelCard, color: string): HTMLElement {
   if (card.book !== undefined) {
     const found = card.book !== null;
     panel.append(create('div', { className: `book-row${found ? '' : ' missing'}` }, icon('book', 20), create('span', {}, 'Książka:'), create('b', {}, found ? card.book! : '??? · Ukryte pomieszczenie nieodkryte')));
+  }
+  if (card.record) {
+    panel.append(create('div', { className: 'record-row' }, lampRow(card.record.goals, true), create('span', {}, 'Najlepszy czas:'), create('b', {}, formatTime(card.record.time))));
   }
   if (card.action) panel.append(actionRow(card.action));
   else if (locked) panel.append(lockPlate(card.lockText));

@@ -111,6 +111,7 @@ body:has(#screen:not([data-screen='menu'])) #install-hint { display: none; }
 #rotate button { min-height: 56px; padding: 0 28px; font: inherit; color: #3a0f35; background: #ffb31a; border: 3px solid #fff1d6; }
 @media (orientation: portrait) { #rotate { display: grid; } }
 [data-action='interact'] { border-color: #ffb31a; color: #ffb31a; }
+[data-action='dash'] { border-color: #e2243e; color: #ff6b80; }
 
 #bubble {
   position: fixed; top: 0; left: 0; width: max-content; max-width: min(46vw, 420px); padding: 4px 12px;
@@ -159,7 +160,7 @@ body:has(#screen:not([data-screen='menu'])) #install-hint { display: none; }
 #dialogue { transition: background 250ms; }
 #dialogue.staging { background: none; cursor: default; }
 #dialogue.staging :is(.portrait, .skip, .more) { visibility: hidden; }
-body.prologue :is([data-action='jump'], [data-action='breath']) { display: none; }
+body.prologue :is([data-action='jump'], [data-action='breath'], [data-action='dash']) { display: none; }
 /* Everything, the red eyes too. */
 body.drained :is(#game, #dialogue .portrait) { filter: grayscale(1); transition: filter 1200ms; }
 #game { transition: filter 1200ms; }
@@ -274,4 +275,35 @@ body:has(#screen[data-screen='paint']) :is(#hud, #fullscreen) { visibility: hidd
   #screen .easel-work .row button, #screen .easel-work .size { min-height: 34px; font-size: 19px; }
   #screen .easel-work .current { width: 32px; height: 32px; }
   #screen .easel-work .swatches { gap: 4px; }
+}
+/* A diya of the summary: the checkpoint's picture, unlit or lit; the picture is set by the code, relative to the page. */
+.diya {
+  display: inline-block; width: 32px; height: 64px; flex: none;
+  background: 0 0 / 96px 64px no-repeat; image-rendering: pixelated;
+  filter: grayscale(1) brightness(0.6);
+}
+.diya.lit { background-position: -32px 0; filter: none; }
+.diya.small { width: 16px; height: 32px; background-size: 48px 32px; }
+.diya.small.lit { background-position: -16px 0; }
+.lamps { display: inline-flex; gap: 2px; align-items: flex-end; }
+.summary { display: flex; flex-direction: column; gap: 10px; font-size: 22px; flex: 1 1 100%; }
+.summary-goals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.summary-goal { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; text-align: center; background: rgb(43 8 43 / 0.6); border: 3px solid #4a2d47; }
+.summary-goal.met { border-color: #ffb31a; }
+.summary-goal b { font-weight: normal; color: #fff1d6; }
+.summary-goal small { font-size: 16px; color: #b9a6b4; }
+.summary-goal.met small { color: #ffdf7e; }
+#screen .summary p { margin: 0; font-size: 22px; text-align: center; }
+.summary-record, .summary-time em { color: #ffb31a; font-style: normal; }
+#screen ul.summary-finds { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; padding: 0; list-style: none; }
+#screen .summary-finds li { margin: 0; font-size: 18px; color: #b9a6b4; }
+#screen .summary-finds li.found { color: #fff1d6; }
+.summary-finds .mark { display: inline-block; width: 1.2em; color: #8f7f8c; }
+.summary-finds .found .mark { color: #8fe0b0; }
+@media (max-height: 420px) {
+  .diya:not(.small) { width: 24px; height: 48px; background-size: 72px 48px; }
+  .diya.lit:not(.small) { background-position: -24px 0; }
+  .summary { gap: 6px; font-size: 18px; }
+  .summary-goal { padding: 4px; }
+  .summary-goal small { font-size: 14px; }
 }

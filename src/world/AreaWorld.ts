@@ -71,6 +71,8 @@ export class AreaWorld {
   private readonly colliders: Phaser.Physics.Arcade.Collider[] = [];
   private readonly sprites: Phaser.GameObjects.Sprite[] = [];
   private readonly puddles: Box[] = [];
+  /** Grey blocks still standing. */
+  private blocks: { object: LevelObject; box: Box; sprite: Phaser.GameObjects.Sprite }[] = [];
   private readonly portals: PortalObject[] = [];
   private readonly checkpoints: { object: LevelObject; box: Box; sprite: Phaser.GameObjects.Sprite }[] = [];
   private readonly npcs: Npc[] = [];
@@ -230,6 +232,23 @@ export class AreaWorld {
     const stain: Stain = { x, y, radius: 0, color: PIGMENTS[Math.floor(Math.random() * PIGMENTS.length)]! };
     this.session.addStain(this.area.id, stain);
     this.scene.tweens.add({ targets: stain, radius: COLOR.stain, duration: COLOR.growTime, ease: 'Back.easeOut' });
+  }
+
+  /** The dash breaks the grey blocks it reaches; they crumble into the colour they kept. Returns how many. */
+  breakBlocks(reach: Box): number {
+    const hit = this.blocks.filter(({ box }) => overlaps(box, reach));
+    for (const { object, box, sprite } of hit) {
+      const x = (box.left + box.right) / 2;
+      const y = (box.top + box.bottom) / 2;
+      this.session.breakBlock(object.id);
+      this.obstacles.remove(sprite);
+      sprite.destroy();
+      this.things.splice(this.things.indexOf(object), 1);
+      pigmentBurst(this.scene, x, y);
+      this.addStain(x, y);
+    }
+    if (hit.length > 0) this.blocks = this.blocks.filter((block) => !hit.includes(block));
+    return hit.length;
   }
 
   touchesPuddle(heroine: Box): boolean {
@@ -456,7 +475,7 @@ export class AreaWorld {
       this.decors.push({ object, sprite: decor });
       return;
     }
-    if (key === null || type === 'npc' || this.session.isDefeated(id) || this.session.isCollected(id)) return;
+    if (key === null || type === 'npc' || this.session.isDefeated(id) || this.session.isCollected(id) || this.session.isBroken(id)) return;
     if (object.type === 'gallerist') {
       // One per level; she does not come back once she has her painting.
       if (!this.gallerist && hasCommission(this.session.data, this.levelId)) this.gallerist = new Gallerist(this.scene, this.area, object);
@@ -500,6 +519,9 @@ export class AreaWorld {
     else if (type === 'easel') {
       this.obstacles.add(sprite);
       this.paintEasel(object, sprite);
+    } else if (type === 'greyBlock') {
+      this.obstacles.add(sprite);
+      this.blocks.push({ object, box, sprite });
     }
   }
 

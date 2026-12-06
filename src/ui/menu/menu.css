@@ -540,3 +540,15 @@ body:has(#screen[data-screen='shop']:not([hidden])) #room { width: calc(100% - v
   .card-panel { width: calc(100% - 2 * var(--safe-left) - 100px); }
   .level-path, .cards-screen .pips { display: none; }
 }
+.card-panel .record-row { display: flex; align-items: center; gap: 10px; padding: 6px 12px; background: var(--ink); border: 2px solid var(--dark); font-size: 15px; }
+.card-panel .record-row > span:not(.lamps) { color: var(--muted-2); }
+@media (max-height: 500px) {
+  .card-panel .record-row { padding: 4px 8px; font-size: 13px; }
+}
+.book .chip.complete { background: #8fe0b0; }
+.book .answers { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.book .answers li { display: flex; align-items: baseline; gap: 8px; }
+.book .answers .chip { margin: 0; flex: none; min-width: 1.6em; text-align: center; }
+.book .answers .unknown { color: #8f7f8c; }
+.book .answers em { color: #8f7f8c; font-style: normal; font-size: 0.85em; }
+.book .chip.sentiment-0 { background: #ff8fa3; } .book .chip.sentiment-1 { background: #d8cdb2; } .book .chip.sentiment-2 { background: #8fe0b0; }

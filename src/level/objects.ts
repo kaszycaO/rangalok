@@ -27,6 +27,8 @@ export const OBJECTS: Record<ObjectType, ObjectDefinition> = {
   onion: { ...item, sprite: 'onion' },
   easel: { ...grounded, sprite: 'easel', width: 16, height: 32 },
   turpentine: { ...grounded, sprite: 'turpentine', width: 16, height: 8 },
+  /** Stands like terrain until the dash breaks it. */
+  greyBlock: { ...item, sprite: 'grey-block' },
   portal: { ...grounded, sprite: 'portal', width: 32, height: 48 },
   vampling: { ...grounded, sprite: 'vampling', width: 14, height: 20 },
   vampire: { ...grounded, sprite: 'vampire', width: 16, height: 30 },

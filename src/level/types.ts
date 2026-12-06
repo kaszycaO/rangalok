@@ -19,6 +19,7 @@ export type SimpleObjectType =
   | 'onion'
   | 'easel'
   | 'turpentine'
+  | 'greyBlock'
   | 'vampling'
   | 'vampireMother'
   | 'artist'

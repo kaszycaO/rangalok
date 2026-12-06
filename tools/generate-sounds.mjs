@@ -109,6 +109,10 @@ laugh.save('laugh', 0.6);
 const crunch = new Track(0.3);
 for (const at of [0, 0.05, 0.11]) crunch.hiss({ at, length: 0.06, smooth: 0.25, volume: 1 - at * 4, decay: 1.5 });
 crunch.save('crunch', 0.5);
+new Track(0.3).hiss({ length: 0.22, volume: 0.9, smooth: 0.55, attack: 0.01, decay: 2.5 }).tone({ length: 0.16, from: 180, to: 520, wave: 'saw', volume: 0.25 }).save('dash', 0.55);
+const crack = new Track(0.45);
+for (const at of [0, 0.04, 0.1, 0.17]) crack.hiss({ at, length: 0.07, smooth: 0.15, volume: 1 - at * 3, decay: 2 });
+crack.tone({ length: 0.3, from: 160, to: 50, wave: 'triangle', volume: 0.7, decay: 2 }).save('crack', 0.75);
 new Track(0.08).tone({ length: 0.07, from: 520, to: 660 }).save('button', 0.3);
 
 // The music: a sitar-like lead in the Bhairav scale (D Eb F# G A Bb C#) over a drone, bass and tabla.

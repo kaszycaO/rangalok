@@ -21,7 +21,7 @@ Platformówka 2D na przeglądarkę, projektowana najpierw na telefon w poziomie.
 
 ## Konta
 
-Gra wymaga logowania, a konto zakłada się kodem zaproszenia (działa raz). Serwer (`server/`) to Node i SQLite bez zależności. Zapis, Kronika i Osiągnięcia są na koncie, ustawienia na urządzeniu; synchronizuje je `src/account/cloudStorage.ts`. Decyzje: [docs/adr/0004](docs/adr/0004-konta-i-zapis-na-serwerze.md).
+Gra wymaga logowania, a konto zakłada się kodem zaproszenia (działa raz). Serwer (`server/`) to Node i SQLite bez zależności. Zapis, Kronika, Osiągnięcia i Rekordy są na koncie, ustawienia na urządzeniu; synchronizuje je `src/account/cloudStorage.ts`. Decyzje: [docs/adr/0004](docs/adr/0004-konta-i-zapis-na-serwerze.md).
 
 Panel admina: `/garlic/admin/` (konta, zaproszenia, scenariusze testowe). Pierwszy kod dla admina na serwerze: `docker compose exec api node server/invite.ts --admin`. Baza jest w wolumenie `garlic_data`, a kopie z 14 dni w `/data/backups`.
 
@@ -82,6 +82,8 @@ Pliki są w `public/levels/`, a kolejność w `chapters.json`. Adres `/garlic/?l
 
 Teksty są w `public/story/chapter-1.json`: `characters` (postacie), `tutorials` (co tłumaczy Dadi), `scenes` (scenki), `chapters` (podział Scenek w Kronice na rozdziały i działy). Krok scenki to kwestia (`speaker`, `text`, opcjonalnie `style: "thought"`), opis (`narration`) albo wybór (`choice`, `character`, 2–3 `options` z `sentiment` -1, 0 lub 1; `reply` może zawierać też akcje). Krok może też być akcją (`stage`): `vanish`, `approach` i `leave` z polem `actor` (postać znika, doskakuje, odchodzi), `enter` z polem `portal` (Lomdi wychodzi z Portalu), `eat` z polem `actor` (Lomdi zjada zapiekankę od tej postaci), `draw` i `bloom` (postać rysuje najbliższą Ozdobę `rangoli`, a potem odzyskuje z nią kolor), `flash`, `retreat`, `ambush` i `rescue` (wampiry otaczają Lomdi, potem spada czosnek), `slam`, `bite`, `drain`, `white`, `wait`. Pole `outfit` scenki zmienia portret Lomdi, a `ends` kończy po niej planszę, a `over` całą grę. Kwestia ma do 100 znaków, Odpowiedź do 65. Pole `regains` postaci to scenka, po której ma ona kolory: sprite `npc-<id>-color` i portret `portrait-<id>-color`. Nie zmieniaj id wyborów i Odpowiedzi: pamięta je Zapis. Ściąga: [docs/story/Wybory-Rozdzial-I.md](docs/story/Wybory-Rozdzial-I.md).
 
+Kronika pamięta każdą Odpowiedź wybraną w którejkolwiek grze (`answers` w `garlic-girl:chronicle`), a zakładka „Wybory” pokazuje je przy każdym wyborze; nieznane to „???”, bez treści i Sentymentu. Kolejność to kolejność Scenek w `chapters`: `src/story/choices.ts`.
+
 Pole `relation` postaci to Relacja na początku; progi są w `src/story/relations.ts`. Osiągnięcia: `src/core/achievements.ts`.
 
 `books` to Książki (`title`, `pages` – strony do 260 znaków, `\n` to nowy wiersz), a `recipes` to Przepisy (`title`, `item`: `garlic` lub `onion`, `dadi`, `ingredients`, `steps`; składniki i kroki razem do 260 znaków). Obiekt Książka wskazuje Książkę, którą czyta się Interakcją; jej id działa w warunkach `after` i `until` tak jak id scenki. Przepisy daje Hulia (obiekt „Hulia”, `cook` w planszy): za 1 Cebulę zebraną w tej grze i 1 życie (trzeba mieć co najmniej 2) daje 2 nieznane Przepisy, czosnkowy i cebulowy, a gdy w jednej grupie nic nie zostało, oba z drugiej. Oddana Cebula jest w Zapisie (`traded`) i nie wraca do końca gry, także po Game over. Jej teksty: `src/story/cook.ts`. Książki i Przepisy zostają w Kronice po nowej grze.
@@ -89,6 +91,18 @@ Pole `relation` postaci to Relacja na początku; progi są w `src/story/relation
 `boss` opisuje walkę: dwie `phases` (`character`, okrzyki `lines`, reakcja na oddech `breath`, `scenes` po fazie) i `finale` (`grand` przy co najmniej `friends` Relacjach od Życzliwej w górę, inaczej `modest`). Obiekt Boss stoi w planszy bez Końca; arena sięga 20 kratek w lewo i 5 w prawo od niego, a jego pole wskazuje Checkpoint zdobywany po pierwszej fazie. Czosnek w takiej planszy wraca po 10 s. Po każdym trafieniu Boss ładuje wybuch krótkiego zasięgu (`BOSS.burst`). Odpowiedzi w rozmowach pokazują się w losowej kolejności. Kolejność ataków: `src/core/bossBrain.ts`, liczby: `BOSS` w `src/config/gameplay.ts`. Grafiki: `boss-izabela`, `boss-vladimir`, `folder`. Akcje złego zakończenia: `collapse` (Lomdi pada), `come` i `laugh` (postać podchodzi i się śmieje). Akcje finału: `appear`, `flee`, `burst`, `regain`, `holi`, `dance` (oba z `grand`), `glimpse`.
 
 W planszy służą do tego obiekty Postać, Scenka (rusza raz, gdy Bohaterka przekroczy jej kolumnę) i Dymek, a pole „Dadi tłumaczy nowości” włącza objaśnienia. Postać, Scenka, Dymek, Ozdoba i przedmioty mogą mieć warunki „Dopiero po scence” (`after`), „Znika po scence” (`until`) i „Tylko gdy lubi Lomdi” (`liked`, Relacja co najmniej Życzliwa) i „Tylko po Odpowiedzi” (`answered`, `wybór/odpowiedź`). „Okrzyki wampirów” (`taunts`) padają, gdy wampir zauważy Lomdi. Scenka działa też wtedy, gdy Bohaterka przeskoczy jej kolumnę. Portrety są w `public/assets/portraits/` (64×64, twarzą w prawo), figurki w `sprites/npc-*.png`.
+
+## Podsumowanie Poziomu
+
+Na końcu Poziomu (nie Pilota) gra zapala do trzech lampek diya: Pędzle (wszystkie, także w Ukrytych pomieszczeniach), Kolor (każdy postawiony wampir pokonany w tej grze; w Poziomie z Bossem zapala się sama) i Bez poprawek (bez straty życia). Pokazuje też czas (tylko gry, bez pauz i Scenek), śmierci i odkrycia: Ukryte pomieszczenie, Książkę, Przepisy od Hulii, Malunek dla Safed i Obraz od artysty, o ile Poziom je ma. Czas i śmierci są w Zapisie (`levelTime`, `levelDeaths`) i zerują się na starcie Poziomu, a odwiedzone pomieszczenia to `rooms`.
+
+Rekordy (najwięcej lampek w jednej grze, najlepszy czas) należą do konta (`garlic-girl:records`) i są na kartach Poziomów. Logika: `src/core/summary.ts`, ekran: `src/ui/summary.ts`.
+
+## Zryw i Szare bloki
+
+Po ukończeniu Rozdziału I Lomdi ma Zryw: krótki doskok przed siebie, na ziemi i raz w powietrzu (odnawia go lądowanie albo Kołki). Należy do Zapisu (`dash`): nowa gra i Game over w Trybie Rzeczywistym go zabierają, Klasyczny nie. W teście z edytora Zryw jest zawsze, żeby dało się sprawdzić sekrety. Liczby: `HEROINE.dash` w `src/config/gameplay.ts`, zasady: `src/core/dash.ts`.
+
+Szary blok (obiekt „Szary blok”, `greyBlock` w planszy) stoi jak Teren i rozbija go tylko Zryw. Wraca przy każdym wejściu do Poziomu. Kilka jeden na drugim zamyka przejście do sekretu. Dadi tłumaczy go raz (`tutorials.greyBlock`), a po Rozdziale I tłumaczy Zryw (`tutorials.dash`).
 
 ## Edytor
 
@@ -119,4 +133,4 @@ Wszystkie wartości są w `src/config/gameplay.ts`.
 
 ## Sterowanie na klawiaturze
 
-Strzałki lub A/D: ruch. Spacja, W lub strzałka w górę: skok. X: oddech. E: interakcja.
+Strzałki lub A/D: ruch. Spacja, W lub strzałka w górę: skok. X: oddech. E: interakcja. C lub Shift: Zryw (po Rozdziale I).

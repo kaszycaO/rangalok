@@ -42,13 +42,25 @@ export interface SceneEntry {
   watch: () => void;
 }
 
-export type ChronicleTab = 'relations' | 'books' | 'recipes' | 'scenes' | 'drawings';
+/** A choice of the story with every answer known from any game. */
+export interface ChoiceEntry {
+  /** The title of its scene; null while the scene has not been seen. */
+  title: string | null;
+  where: string;
+  /** Whose Relation it changes. */
+  character: string;
+  /** In the order of the story; `text` is null while the answer is unknown. */
+  answers: { text: string | null; sentiment: -1 | 0 | 1; now: boolean }[];
+}
+
+export type ChronicleTab = 'relations' | 'books' | 'recipes' | 'scenes' | 'choices' | 'drawings';
 
 export interface ChronicleSpec {
   relations: RelationEntry[];
   books: BookEntry[];
   recipes: RecipeEntry[];
   scenes: SceneEntry[];
+  choices: ChoiceEntry[];
   /** Lomdi's paintings for Safed, oldest first. */
   drawings: readonly Drawing[];
   /** Where to open: the tab and the entry. */
@@ -136,6 +148,34 @@ function scenePage(entry: SceneEntry): Node[] {
   ];
 }
 
+const SENTIMENT_SIGN = { '-1': '−', '0': '0', '1': '+' } as const;
+
+function choicePage(entry: ChoiceEntry): Node[] {
+  const known = entry.answers.filter(({ text }) => text !== null).length;
+  const list = create(
+    'ul',
+    { className: 'answers' },
+    ...entry.answers.map(({ text, sentiment, now }) =>
+      text === null
+        ? create('li', { className: 'unknown' }, create('span', { className: 'chip' }, '?'), '???')
+        : create(
+            'li',
+            {},
+            create('span', { className: `chip sentiment-${sentiment + 1}`, title: 'Sentyment' }, SENTIMENT_SIGN[String(sentiment) as '-1' | '0' | '1']),
+            `„${text}”`,
+            ...(now ? [create('em', {}, ' · w tej grze')] : []),
+          ),
+    ),
+  );
+  return [
+    create('p', { className: 'kicker' }, entry.where),
+    create('h2', {}, entry.title ?? '???'),
+    create('p', { className: 'faint' }, entry.title === null ? 'Tej Scenki jeszcze nie widziałaś.' : `Relacja: ${entry.character} · Odpowiedzi ${known} z ${entry.answers.length}`),
+    list,
+    ...(entry.title !== null && known < entry.answers.length ? [create('p', { className: 'faint small' }, 'Inne Odpowiedzi poznasz w kolejnych grach.')] : []),
+  ];
+}
+
 function drawingPage(drawings: readonly Drawing[], index: number): Node[] {
   const drawing = drawings[index];
   if (!drawing) {
@@ -155,11 +195,15 @@ export function chronicleView(spec: ChronicleSpec): HTMLElement {
   let { tab, index } = spec.at;
   let page = 0;
   const known = <T>(list: readonly T[], has: (entry: T) => boolean): number => list.filter(has).length;
+  const answers = spec.choices.flatMap((entry) => entry.answers);
+  const answersKnown = known(answers, ({ text }) => text !== null);
+  const answersAll = answers.length;
   const tabs = [
     { id: 'relations', label: 'Relacje', count: String(known(spec.relations, ({ label }) => label !== null)) },
     { id: 'books', label: 'Książki', count: `${known(spec.books, ({ pages }) => pages !== null)}/${spec.books.length}` },
     { id: 'recipes', label: 'Przepisy', count: `${known(spec.recipes, ({ recipe }) => recipe !== null)}/${spec.recipes.length}` },
     { id: 'scenes', label: 'Scenki', count: String(known(spec.scenes, ({ title }) => title !== null)) },
+    { id: 'choices', label: 'Wybory', count: `${answersKnown}/${answersAll}` },
     { id: 'drawings', label: 'Malunki', count: String(spec.drawings.length) },
   ] as const satisfies readonly { id: ChronicleTab; label: string; count: string }[];
 
@@ -196,6 +240,14 @@ export function chronicleView(spec: ChronicleSpec): HTMLElement {
       entries = spec.scenes.map((entry, at) => row(entry.title ?? '???', entry.where, '', at === index, entry.title !== null, () => select(at)));
       const entry = spec.scenes[index];
       detail = entry ? scenePage(entry) : [];
+    } else if (tab === 'choices') {
+      heading = `WYBORY · ODPOWIEDZI ${answersKnown} Z ${answersAll}`;
+      entries = spec.choices.map((entry, at) => {
+        const have = known(entry.answers, ({ text }) => text !== null);
+        return row(entry.title ?? '???', `${have} z ${entry.answers.length}`, have === entry.answers.length ? 'complete' : '', at === index, have > 0, () => select(at));
+      });
+      const entry = spec.choices[index];
+      detail = entry ? choicePage(entry) : [];
     } else {
       heading = `MALUNKI DLA SAFED · ${spec.drawings.length}`;
       // The newest first.

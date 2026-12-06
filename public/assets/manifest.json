@@ -42,6 +42,7 @@
     "onion": { "file": "sprites/onion.png", "frameWidth": 16, "frameHeight": 16 },
     "easel": { "file": "sprites/easel.png", "frameWidth": 16, "frameHeight": 32 },
     "turpentine": { "file": "sprites/turpentine.png", "frameWidth": 16, "frameHeight": 16 },
+    "grey-block": { "file": "sprites/grey-block.png", "frameWidth": 16, "frameHeight": 16 },
     "vampling": {
       "file": "sprites/vampling.png",
       "frameWidth": 32,
@@ -463,7 +464,9 @@
     "shutter": { "file": "sounds/shutter.wav" },
     "bloom": { "file": "sounds/bloom.wav" },
     "page": { "file": "sounds/page.wav" },
-    "laugh": { "file": "sounds/laugh.wav" }
+    "laugh": { "file": "sounds/laugh.wav" },
+    "dash": { "file": "sounds/dash.wav" },
+    "crack": { "file": "sounds/crack.wav" }
   },
   "music": {
     "main": { "file": "sounds/music.wav" },

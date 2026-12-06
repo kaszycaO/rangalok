@@ -21,6 +21,8 @@ export class Session {
   private readonly defeated = new Set<string>();
   private readonly stains = new Map<string, Stain[]>();
   private readonly talked = new Set<VendorType>();
+  /** Grey blocks broken in this visit: they are back next time. */
+  private readonly broken = new Set<string>();
 
   private readonly likes: (characterId: string) => boolean;
   readonly perks: Perks;
@@ -69,6 +71,7 @@ export class Session {
 
   /** Returns true when lost garlic has just grown back. */
   update(deltaMs: number): boolean {
+    this.data.levelTime += deltaMs;
     this.invulnerableLeft = Math.max(0, this.invulnerableLeft - deltaMs);
     const { garlicRegrow } = this.perks;
     if (garlicRegrow === null || this.data.hasGarlic) {
@@ -135,6 +138,20 @@ export class Session {
     );
   }
 
+  /** A hidden room has been entered. */
+  visit(areaId: string): void {
+    const key = `${this.data.levelId}/${areaId}`;
+    if (!this.data.rooms.includes(key)) this.data.rooms.push(key);
+  }
+
+  breakBlock(id: string): void {
+    this.broken.add(id);
+  }
+
+  isBroken(id: string): boolean {
+    return this.broken.has(id);
+  }
+
   /** Also remembered for the game, even if it comes back after a death. */
   defeat(id: string): void {
     this.defeated.add(id);
@@ -175,6 +192,7 @@ export class Session {
     if (this.hasSpare) this.data.spareLost = true;
     else this.data.lives--;
     this.data.flawless = false;
+    this.data.levelDeaths++;
     this.data.hasGarlic = false;
     this.invulnerableLeft = INVULNERABLE_TIME;
     this.defeated.clear();
@@ -198,6 +216,8 @@ export function beginLevel(data: SaveData, levelId: string): void {
   data.levelId = levelId;
   data.checkpointId = null;
   data.flawless = true;
+  data.levelTime = 0;
+  data.levelDeaths = 0;
   restore(data, [levelId], 'garlic');
 }
 

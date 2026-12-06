@@ -38,6 +38,14 @@ export interface SaveData {
   defeated: Record<string, string[]>;
   /** Real mode: the spare life of the haunted urn is gone for this run. */
   spareLost: boolean;
+  /** Time played in the current level, in ms: only while the game runs, not in pauses and scenes. Kept at a checkpoint. */
+  levelTime: number;
+  /** Deaths in the current level. */
+  levelDeaths: number;
+  /** Hidden rooms entered in this game, as `level/room`. */
+  rooms: string[];
+  /** The red is back after the first chapter: she has the dash in this game. */
+  dash: boolean;
 }
 
 export const newGame = (mode: Mode, levelId: string, brushes = 0): SaveData => ({
@@ -59,6 +67,10 @@ export const newGame = (mode: Mode, levelId: string, brushes = 0): SaveData => (
   served: [],
   defeated: {},
   spareLost: false,
+  levelTime: 0,
+  levelDeaths: 0,
+  rooms: [],
+  dash: false,
 });
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -90,7 +102,11 @@ export function parseSave(text: string | null): SaveData | null {
   value['spareLost'] ??= false;
   value['served'] ??= [];
   value['defeated'] ??= {};
-  const { scenes, traded, choices, flawless, offers, commissions, spareLost, served, defeated } = value;
+  value['levelTime'] ??= 0;
+  value['levelDeaths'] ??= 0;
+  value['rooms'] ??= [];
+  value['dash'] ??= false;
+  const { scenes, traded, choices, flawless, offers, commissions, spareLost, served, defeated, levelTime, levelDeaths, rooms, dash } = value;
   const { mode, levelId, checkpointId, lives, brushes, hasGarlic, collected, completed } = value;
   const valid =
     MODES.includes(mode as Mode) &&
@@ -101,6 +117,13 @@ export function parseSave(text: string | null): SaveData | null {
     typeof hasGarlic === 'boolean' &&
     typeof flawless === 'boolean' &&
     typeof spareLost === 'boolean' &&
+    typeof dash === 'boolean' &&
+    typeof levelTime === 'number' &&
+    Number.isFinite(levelTime) &&
+    levelTime >= 0 &&
+    isCount(levelDeaths, 0) &&
+    Array.isArray(rooms) &&
+    rooms.every(isText) &&
     Array.isArray(completed) &&
     completed.every(isLevelId) &&
     Array.isArray(scenes) &&
@@ -126,6 +149,9 @@ export function parseSave(text: string | null): SaveData | null {
 
 type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
+/** What is worth asking about before leaving: the time of the level runs on and is not a gain. */
+const gains = (data: SaveData): string => JSON.stringify({ ...data, levelTime: 0 });
+
 /** Keeps the single save slot. Storage may be missing or refuse to work, e.g. in private mode. */
 export class SaveStore {
   private readonly storage: KeyValueStorage | null;
@@ -140,7 +166,7 @@ export class SaveStore {
     try {
       const text = this.storage?.getItem(this.key) ?? null;
       const data = parseSave(text);
-      if (data) this.lastWritten = JSON.stringify(data);
+      if (data) this.lastWritten = gains(data);
       return data;
     } catch {
       return null;
@@ -152,7 +178,7 @@ export class SaveStore {
     try {
       if (!this.storage) return false;
       this.storage.setItem(this.key, text);
-      this.lastWritten = text;
+      this.lastWritten = gains(data);
       return true;
     } catch {
       return false;
@@ -160,6 +186,6 @@ export class SaveStore {
   }
 
   isSaved(data: SaveData): boolean {
-    return JSON.stringify(data) === this.lastWritten;
+    return gains(data) === this.lastWritten;
   }
 }

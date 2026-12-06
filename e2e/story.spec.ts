@@ -113,6 +113,14 @@ test('a scene stops the game, keeps the answer at once and never returns', async
   // Back on the same page of the chronicle.
   await expect(page.locator('#screen[data-screen="chronicle"]')).toBeVisible();
   await expect(tab(page, 'Scenki')).toHaveAttribute('aria-selected', 'true');
+  // Every answer given in any game; the others stay unknown.
+  await tab(page, 'Wybory').tap();
+  await expect(page.locator('#screen .leaf-title')).toHaveText('WYBORY · ODPOWIEDZI 1 Z 2');
+  await entry(page, 'Rozmowa próbna').tap();
+  // In the order of the story: the kind answer, never given, comes first.
+  await expect(page.locator('#screen .answers li').nth(1)).toContainText('„Zła odpowiedź” · w tej grze');
+  await expect(page.locator('#screen .answers .unknown')).toHaveText('?' + '???');
+  expect(JSON.parse((await page.evaluate(() => localStorage.getItem('garlic-girl:chronicle')))!).answers).toEqual({ c1: ['rude'] });
 });
 
 test('skipping stops at a choice', async ({ page }) => {

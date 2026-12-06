@@ -25,6 +25,8 @@ export const HEROINE = {
   jumpCutFactor: 0.4,
   coyoteTime: 100,
   jumpBufferTime: 120,
+  /** Zryw, the dash of the red: once in the air, again after landing or a stomp. */
+  dash: { speed: 260, time: 160, cooldown: 400, ghostEvery: 40 },
 } as const;
 
 /** How she walks in the prologue. */

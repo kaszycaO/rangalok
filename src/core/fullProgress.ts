@@ -4,10 +4,13 @@ import { ROOM_ITEMS } from '../room/catalog.ts';
 import type { Chapter } from '../level/types.ts';
 import type { RoomData } from '../room/store.ts';
 import type { SaveData } from './save.ts';
+import type { LevelRecord } from './summary.ts';
 import { isChoice, type Choices, type Story, type StoryScene } from '../story/types.ts';
 
 const LIVES = 9;
 const BRUSHES = 999;
+/** A plain best time for every level, ten minutes. */
+const RECORD_TIME = 600_000;
 
 /** The kindest answer to every choice of the scene. */
 function kindestChoices({ steps }: StoryScene): Choices {
@@ -50,12 +53,23 @@ export function fullProgress(chapters: readonly Chapter[], story: Story): Record
     served: [],
     defeated: {},
     spareLost: false,
+    levelTime: 0,
+    levelDeaths: 0,
+    rooms: [],
+    dash: true,
   };
   const room: RoomData = { owned: [...ROOM_ITEMS.keys()], placed: [], wallpaper: null, flooring: null };
+  // Every answer of every choice, as if each had been tried in some game.
+  const answers = Object.fromEntries(
+    Object.values(story.scenes).flatMap(({ steps }) => steps.filter(isChoice).map((step) => [step.choice, step.options.map(({ id }) => id)])),
+  );
+  const record: LevelRecord = { lamps: 3, goals: { brushes: true, colors: true, flawless: true }, time: RECORD_TIME, color: 1 };
+  const records = Object.fromEntries(chapters.flatMap(({ levels: ids }) => ids.map((id) => [id, record])));
   return {
     save,
-    chronicle: { scenes: sceneChoices, books, recipes: Object.keys(story.recipes ?? {}) },
+    chronicle: { scenes: sceneChoices, books, recipes: Object.keys(story.recipes ?? {}), answers },
     achievements: ACHIEVEMENT_IDS,
     room,
+    records,
   };
 }

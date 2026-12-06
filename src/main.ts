@@ -26,6 +26,7 @@ import { SpeechBubble } from './ui/bubble';
 import { Dialogue } from './ui/dialogue';
 import { blockBrowserGestures, fullscreenSwitch, getStorage, setupFullscreen, setupRotateButton } from './ui/browser';
 import { Achievements } from './core/achievements';
+import { Records } from './core/summary';
 import { Awards } from './ui/awards';
 import { showShop } from './ui/shopScreen';
 import { showRoom } from './ui/roomScreen';
@@ -147,6 +148,7 @@ async function onAssetsReady(): Promise<void> {
     dialogue: new Dialogue(element('dialogue'), story, (id, look) => icon(portraitSprite(look === undefined ? id : `${id}-${look}`))),
     chronicle: new Chronicle(gameStorage),
     achievements: new Achievements(gameStorage),
+    records: new Records(gameStorage),
     awards: new Awards(element('award')),
     story,
     setHeroineColor: (step) => bootScene.setHeroineColor(step),

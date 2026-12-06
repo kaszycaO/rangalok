@@ -91,7 +91,7 @@ export function validateStory(story: Story): { errors: string[]; warnings: strin
     for (const id of Object.keys(story.scenes)) if (!placed.includes(id)) warnings.push(`chapters: scenka "${id}" nie należy do żadnego rozdziału.`);
   }
   for (const [key, id] of Object.entries(story.tutorials)) {
-    if (!isObjectType(key) && key !== 'stomp' && key !== 'pigment') errors.push(`tutorials: nieznany element "${key}".`);
+    if (!isObjectType(key) && key !== 'stomp' && key !== 'pigment' && key !== 'dash') errors.push(`tutorials: nieznany element "${key}".`);
     if (!story.scenes[id]) errors.push(`tutorials.${key}: nie ma scenki "${id}".`);
   }
   return { errors, warnings };

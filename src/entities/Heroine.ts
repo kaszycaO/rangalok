@@ -4,6 +4,7 @@ import { animationKey } from '../core/assets';
 import type { Box } from '../core/box';
 import type { InputState } from '../core/input';
 import { JumpController } from '../core/jump';
+import { DashController } from '../core/dash';
 import type { Point } from '../level/types';
 import { emitSound } from '../world/effects';
 
@@ -14,12 +15,19 @@ export interface HeroineLook {
 }
 
 const BLINK_TIME = 90;
+/** The red of her regained colour, on the trail of the dash. */
+const DASH_TINT = 0xe2243e;
+const GHOST_TIME = 220;
 
 export class Heroine extends Phaser.Physics.Arcade.Sprite {
   declare body: Phaser.Physics.Arcade.Body;
   /** Walks in her own clothes: the prologue. */
   private readonly calm: boolean;
   private readonly jump = new JumpController();
+  private readonly dash = new DashController();
+  private ghostLeft = 0;
+  /** She has the dash in this game. */
+  canDash = false;
   /** The haunted poster slows her running on the ground; in the air she is as fast as ever, so every jump still reaches. */
   runFactor = 1;
 
@@ -35,6 +43,10 @@ export class Heroine extends Phaser.Physics.Arcade.Sprite {
     this.body.setOffset((this.width - width) / 2, this.height - height);
     this.body.setGravityY(HEROINE.gravity);
     this.body.setMaxVelocity(calm ? WALK.speed : HEROINE.runSpeed, HEROINE.maxFallSpeed);
+  }
+
+  get dashing(): boolean {
+    return this.dash.active;
   }
 
   get facing(): -1 | 1 {
@@ -79,17 +91,57 @@ export class Heroine extends Phaser.Physics.Arcade.Sprite {
     });
     if (velocityY !== null) {
       this.body.setVelocityY(velocityY);
-      if (velocityY === -HEROINE.jumpSpeed) emitSound(this.scene, 'jump');
+      if (velocityY === -HEROINE.jumpSpeed) {
+        emitSound(this.scene, 'jump');
+        // A jump ends the dash and keeps its speed for a moment.
+        this.dash.stop();
+      }
     }
+    this.stepDash(input, onGround, direction, deltaMs);
 
-    let animation = direction !== 0 ? 'run' : breathing ? 'breath' : 'idle';
+    let animation = direction !== 0 || this.dash.active ? 'run' : breathing ? 'breath' : 'idle';
     if (!onGround && !this.calm) animation = stakes ? 'stomp' : this.body.velocity.y < 0 ? 'jump' : 'fall';
     this.setAlpha(invulnerable && this.scene.time.now % (2 * BLINK_TIME) < BLINK_TIME ? 0.3 : 1);
     this.play(animationKey(this.texture.key, animation), true);
   }
 
-  /** Rebound after a stomp; releasing jump must not cut it. */
+  /** Straight ahead, without falling; a wall stops it. */
+  private stepDash(input: InputState, onGround: boolean, direction: -1 | 0 | 1, deltaMs: number): void {
+    // Consumed even without the dash, so it does not wait for later.
+    const pressed = input.consume('dash');
+    const facing = direction === 0 ? this.facing : direction;
+    if (this.dash.update({ enabled: this.canDash && !this.calm, pressed, onGround, facing, deltaMs })) {
+      emitSound(this.scene, 'dash');
+      this.ghostLeft = 0;
+    }
+    const { blocked } = this.body;
+    if (this.dash.active && (this.dash.direction < 0 ? blocked.left : blocked.right)) this.dash.stop();
+    this.body.setAllowGravity(!this.dash.active);
+    if (!this.dash.active) return;
+    const { speed, ghostEvery } = HEROINE.dash;
+    this.setFlipX(this.dash.direction < 0);
+    this.body.setMaxVelocityX(speed);
+    this.body.setAccelerationX(0);
+    this.body.setDragX(0);
+    this.body.setVelocity(this.dash.direction * speed, 0);
+    this.ghostLeft -= deltaMs;
+    if (this.ghostLeft <= 0) {
+      this.ghostLeft = ghostEvery;
+      this.leaveGhost();
+    }
+  }
+
+  /** A red trace of her, fading where she was. */
+  private leaveGhost(): void {
+    const ghost = this.scene.add.sprite(this.x, this.y, this.texture.key, this.frame.name).setOrigin(0.5, 1).setFlipX(this.flipX).setTint(DASH_TINT).setAlpha(0.55).setDepth(this.depth - 0.1);
+    this.scene.tweens.add({ targets: ghost, alpha: 0, duration: GHOST_TIME, onComplete: () => ghost.destroy() });
+  }
+
+  /** Rebound after a stomp; releasing jump must not cut it. A stomp gives the dash back. */
   bounce(speed: number): void {
+    this.dash.stop();
+    this.dash.refill();
+    this.body.setAllowGravity(true);
     this.jump.reset();
     this.body.setVelocityY(-speed);
   }
@@ -111,6 +163,8 @@ export class Heroine extends Phaser.Physics.Arcade.Sprite {
   respawn(x: number, y: number): void {
     this.body.reset(x, y);
     this.body.setAccelerationX(0);
+    this.body.setAllowGravity(true);
+    this.dash.reset();
     this.jump.reset();
     this.setFlipX(false);
   }

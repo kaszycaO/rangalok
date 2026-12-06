@@ -39,6 +39,10 @@
         {
           "title": "Sala Tronowa",
           "scenes": ["B-01", "B-03", "B-04", "B-06", "B-07", "B-08"]
+        },
+        {
+          "title": "Szare bloki",
+          "scenes": ["dadi-greyBlock", "dadi-dash"]
         }
       ]
     }
@@ -76,7 +80,9 @@
     "onion": "dadi-onion",
     "vampire": "dadi-vampire",
     "turpentine": "dadi-turpentine",
-    "vampireMother": "dadi-vampireMother"
+    "vampireMother": "dadi-vampireMother",
+    "greyBlock": "dadi-greyBlock",
+    "dash": "dadi-dash"
   },
   "scenes": {
     "P-01": {
@@ -260,6 +266,24 @@
       "title": "Dadi o Sztalugach",
       "steps": [
         { "speaker": "dadi", "text": "Sztaluga na środku drogi. Obejść się nie da, przeskocz." }
+      ]
+    },
+    "dadi-greyBlock": {
+      "title": "Dadi o Szarych blokach",
+      "steps": [
+        { "speaker": "dadi", "text": "Widzisz ten szary kamień? Wampiry wyssały z niego cały kolor. Twardy jak urzędnik." },
+        { "speaker": "lomdi", "text": "Da się go jakoś ruszyć?" },
+        { "speaker": "dadi", "text": "Pięścią nie. Czosnkiem nie. Na to trzeba gniewu, beti. Takiego czerwonego." },
+        { "speaker": "dadi", "text": "Wróć tu, jak odzyskasz czerwień. Wtedy pogadamy." }
+      ]
+    },
+    "dadi-dash": {
+      "title": "Dadi o Zrywie",
+      "steps": [
+        { "speaker": "dadi", "text": "Arre, beti, coś ty taka czerwona? Stoisz, jakbyś chciała się na kogoś rzucić." },
+        { "speaker": "lomdi", "text": "Bo chcę. Czuję, że mogę wystrzelić przed siebie jak strzała." },
+        { "speaker": "dadi", "text": "To strzelaj. Tylko nie we mnie. Spróbuj na szarym kamieniu, on ci nie odda." },
+        { "speaker": "dadi", "text": "W powietrzu raz, potem musisz dotknąć ziemi. Albo wampirzej głowy, też się liczy." }
       ]
     },
     "dadi-checkpoint": {

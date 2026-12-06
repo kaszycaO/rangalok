@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Achievements } from '../src/core/achievements';
 import { Chronicle } from '../src/core/chronicle';
+import { provenBy } from '../src/core/achievements';
+import { Records } from '../src/core/summary';
 import { fullProgress } from '../src/core/fullProgress';
 import { parseSave } from '../src/core/save';
 import type { ChapterList } from '../src/level/types';
@@ -32,5 +34,12 @@ describe('fullProgress', () => {
     const achievements = new Achievements(storage('garlic-girl:achievements', state['achievements']));
     expect(achievements.has('classic') && achievements.has('recipes')).toBe(true);
     expect(parseRoom(JSON.stringify(state['room'])).owned.length).toBeGreaterThan(20);
+    expect(provenBy(chronicle, story)).toContain('paths');
+  });
+
+  it('lights every lamp and gives the dash', () => {
+    const records = new Records(storage('garlic-girl:records', state['records']));
+    for (const { levels } of chapters) for (const id of levels) expect(records.of(id)?.lamps).toBe(3);
+    expect(parseSave(JSON.stringify(state['save']))!.dash).toBe(true);
   });
 });

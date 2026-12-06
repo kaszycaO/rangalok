@@ -192,6 +192,9 @@ export class GameScene extends Phaser.Scene {
     const { x, y } = this.returnPoint;
     this.heroine = new Heroine(this, x, y, this.level.prologue);
     this.heroine.runFactor = this.session.perks.runFactor;
+    this.heroine.canDash = this.session.data.dash && !this.level.prologue;
+    // Dadi explains the dash the first time she has it.
+    if (this.heroine.canDash) this.pendingTutorials.push('dash');
     this.heroine.setDepth(1);
     this.heroine.setCollideWorldBounds(true);
     this.cloud = this.add.sprite(0, 0, 'breath').setDepth(2).setAlpha(0.85).setVisible(false);
@@ -231,6 +234,7 @@ export class GameScene extends Phaser.Scene {
       stakes: this.enemyBelow(),
       invulnerable: this.session.invulnerable,
     });
+    if (this.heroine.dashing) this.breakBlocks(delta);
     const { worldView } = this.cameras.main;
     this.world.step({
       deltaMs: delta,
@@ -309,6 +313,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private enter(area: Area, { x, y }: Point): void {
+    if (area !== this.level.main) this.session.visit(area.id);
     this.currentWorld?.destroy();
     this.settleLeft = STORY.settleTime;
     this.bubble.clear();
@@ -757,6 +762,16 @@ export class GameScene extends Phaser.Scene {
       if (isSolid(this.world.area, Math.floor((x + facing * distance) / TILE), row)) return Math.max(1, distance);
     }
     return reach;
+  }
+
+  /** Whatever grey block the dash reaches in this frame, before the physics stops her against it. */
+  private breakBlocks(delta: number): void {
+    const { box, facing } = this.heroine;
+    const reach = (HEROINE.dash.speed * delta) / 1000 + 2;
+    const ahead = { ...box, left: facing < 0 ? box.left - reach : box.left, right: facing > 0 ? box.right + reach : box.right };
+    if (this.world.breakBlocks(ahead) === 0) return;
+    this.playSound('crack');
+    this.view.shake(this, 120, 2);
   }
 
   private enemyBelow(): boolean {

@@ -5,13 +5,15 @@ type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem'>;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** Scenes ever seen, with the latest answers, books read and recipes found. Outlives every game, so it is kept apart from the save. */
+/** Scenes ever seen, with the latest answers, every answer ever given, books read and recipes found. Outlives every game, so it is kept apart from the save. */
 export class Chronicle {
   private readonly storage: KeyValueStorage | null;
   private readonly key = 'garlic-girl:chronicle';
   private readonly scenes: Record<string, Choices> = {};
   private readonly books = new Set<string>();
   private readonly recipes = new Set<string>();
+  /** Option ids by choice id, from every game. */
+  private readonly answers = new Map<string, Set<string>>();
 
   constructor(storage: KeyValueStorage | null) {
     this.storage = storage;
@@ -26,6 +28,13 @@ export class Chronicle {
           this.scenes[id] = choices as Choices;
         }
       }
+      if (isRecord(value['answers'])) {
+        for (const [choice, options] of Object.entries(value['answers'])) {
+          if (Array.isArray(options)) for (const option of options) if (typeof option === 'string') this.remember(choice, option);
+        }
+      }
+      // Chronicles from before every answer was kept know at least the latest ones.
+      for (const choices of Object.values(this.scenes)) for (const [choice, option] of Object.entries(choices)) this.remember(choice, option);
     } catch {
       // A damaged chronicle starts over.
     }
@@ -41,7 +50,24 @@ export class Chronicle {
 
   addScene(id: string, choices: Choices): void {
     this.scenes[id] = { ...choices };
+    for (const [choice, option] of Object.entries(choices)) this.remember(choice, option);
     this.write();
+  }
+
+  /** Every answer ever given to this choice. */
+  answersOf(choice: string): ReadonlySet<string> {
+    return this.answers.get(choice) ?? new Set();
+  }
+
+  addAnswer(choice: string, option: string): void {
+    this.remember(choice, option);
+    this.write();
+  }
+
+  private remember(choice: string, option: string): void {
+    const options = this.answers.get(choice) ?? new Set<string>();
+    options.add(option);
+    this.answers.set(choice, options);
   }
 
   hasBook(id: string): boolean {
@@ -64,7 +90,12 @@ export class Chronicle {
 
   private write(): void {
     try {
-      this.storage?.setItem(this.key, JSON.stringify({ scenes: this.scenes, books: [...this.books], recipes: [...this.recipes] }));
+      this.storage?.setItem(this.key, JSON.stringify({
+          scenes: this.scenes,
+          books: [...this.books],
+          recipes: [...this.recipes],
+          answers: Object.fromEntries([...this.answers].map(([choice, options]) => [choice, [...options]])),
+        }));
     } catch {
       // It still works until the page closes.
     }

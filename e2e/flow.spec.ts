@@ -130,6 +130,8 @@ test('leaving with unsaved items asks first', async ({ page }) => {
 
 test('pausing stops the world', async ({ page }) => {
   await newGame(page);
+  // No dash before the red is back.
+  await expect(page.locator('[data-action="dash"]')).toBeHidden();
   await place(page, 200, 60);
   await page.locator('#pause').tap();
   const { y } = await state(page);
@@ -153,18 +155,27 @@ test('finishing leads through the chapter, then to the level list', async ({ pag
   await place(page, 400);
   await eventually(page, 'brushes').toBe(1);
   await place(page, 920);
-  await expect(screen(page, 'finish')).toContainText('Pędzle: 1 z 2');
+  // Every brush is not found, but no vampire is left and no life lost: two lamps.
+  await expect(screen(page, 'finish').locator('.summary-goal')).toHaveText([/Pędzle1 z 2/, /KolorBez wampirów/, /Bez poprawekBez straty życia/]);
+  await expect(screen(page, 'finish').locator('.summary-goal .diya.lit')).toHaveCount(2);
+  await expect(screen(page, 'finish')).toContainText('Czas: 0:');
   await choose(page, 'Następny poziom');
   await eventually(page, 'x').toBe(40);
   expect((await saved(page)).levelId).toBe('two');
   await place(page, 920);
   await expect(screen(page, 'finish')).toContainText('Rozdział ukończony');
+  // The red is back: the dash belongs to this game.
+  expect((await saved(page)).dash).toBe(true);
   await choose(page, 'Menu');
   await choose(page, 'Kontynuuj');
   await expect(screen(page, 'levels')).toBeVisible();
   await page.locator('#screen').getByRole('tab', { name: /^POZIOM 1:/ }).tap();
-  await page.getByRole('region', { name: 'POZIOM 1: one' }).getByRole('button', { name: 'Zagraj ponownie' }).tap();
+  const card = page.getByRole('region', { name: 'POZIOM 1: one' });
+  await expect(card.locator('.record-row')).toContainText('Najlepszy czas');
+  await expect(card.locator('.record-row .diya.lit')).toHaveCount(2);
+  await card.getByRole('button', { name: 'Zagraj ponownie' }).tap();
   await eventually(page, 'x').toBe(40);
+  await expect(page.locator('[data-action="dash"]')).toBeVisible();
   await place(page, 400);
   await page.waitForTimeout(400);
   expect((await state(page)).brushes).toBe(1);

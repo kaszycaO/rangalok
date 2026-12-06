@@ -6,6 +6,9 @@ const ACTIONS: Record<string, Action> = {
   KeyW: 'jump',
   KeyX: 'breath',
   KeyE: 'interact',
+  KeyC: 'dash',
+  ShiftLeft: 'dash',
+  ShiftRight: 'dash',
 };
 const DIRECTIONS: Record<string, -1 | 1> = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
 

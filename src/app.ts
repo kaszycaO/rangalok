@@ -1,6 +1,9 @@
 import type Phaser from 'phaser';
 import { achievement, ACHIEVEMENT_IDS, opensRealMode, provenBy, type Achievement, type AchievementId, type Achievements } from './core/achievements';
 import { colorsRestored } from './core/colors';
+import { LAMPS, levelSummary, type Records } from './core/summary';
+import { summaryView } from './ui/summary';
+import { answersKnown, storyChoices } from './story/choices';
 import { NO_PERKS, perksOf, type Perks } from './core/perks';
 import { bossScenes } from './story/replay';
 import type { Awards } from './ui/awards';
@@ -23,7 +26,7 @@ import { DECOR } from './room/catalog';
 import { mainMenu } from './ui/menu/mainMenu';
 import { chaptersView, levelsView, type Backdrop, type ChapterCard, type LevelCard } from './ui/menu/chapters';
 import { MODE_LABELS, newGameView } from './ui/menu/newGame';
-import { chronicleView, type BookEntry, type ChronicleTab, type RecipeEntry, type RelationEntry, type SceneEntry } from './ui/menu/chronicle';
+import { chronicleView, type BookEntry, type ChoiceEntry, type ChronicleTab, type RecipeEntry, type RelationEntry, type SceneEntry } from './ui/menu/chronicle';
 import { accountView } from './ui/menu/account';
 import { settingsView } from './ui/menu/settings';
 import { button, dialog } from './ui/menu/kit';
@@ -52,6 +55,8 @@ export interface AppParts {
   dialogue: Dialogue;
   chronicle: Chronicle;
   achievements: Achievements;
+  /** The best of every level. */
+  records: Records;
   awards: Awards;
   story: Story;
   hud: Hud;
@@ -211,6 +216,7 @@ export class App {
       },
       onChoose: (step, option) => {
         data.choices[step.choice] = option.id;
+        if (!this.testing) chronicle.addAnswer(step.choice, option.id);
         if (hasOffended(story, data.choices)) this.earn('critic');
         // At once: neither death nor reloading takes an answer back.
         this.save();
@@ -533,23 +539,26 @@ export class App {
   onFinish(): void {
     const { data } = this.session!;
     const level = this.level!;
-    const all = [level.main, ...level.hiddenRooms].flatMap(({ objects }) => objects);
-    const brushes = all.filter(({ type }) => type === 'brush');
-    const found = brushes.filter(({ id }) => this.session!.isCollected(id)).length;
     const next = this.nextLevel(level.id);
     if (level.prologue && next !== null) {
       this.finishPrologue(data, next, true);
       return;
     }
-    this.earnAtFinish(data, level, found === brushes.length && brushes.length > 0, next === null);
+    const summary = levelSummary(level, data);
+    const { brushes } = summary;
+    this.earnAtFinish(data, level, brushes.have === brushes.need && brushes.need > 0, next === null);
     void this.earnColors(data);
+    const beaten = this.testing ? null : this.parts.records.add(level.id, summary);
+    this.earnLamps();
+    // The red is back at the end of the first chapter, and with it the dash.
+    if (next === null && this.chapterIndexOf(level.id) === 0) data.dash = true;
     applyFinish(data, next);
     this.save();
     this.freeze();
     this.parts.screens.show({
       id: 'finish',
       title: next === null ? 'Rozdział ukończony!' : 'Poziom ukończony!',
-      text: [`Pędzle: ${found} z ${brushes.length}`, `Życia: ${data.lives}`],
+      body: summaryView(summary, beaten),
       guarded: true,
       buttons: [
         ...(next === null ? [] : [{ label: 'Następny poziom', onSelect: () => this.playSafely(data) }]),
@@ -617,6 +626,22 @@ export class App {
     if (this.testing) return;
     const progress = this.colorProgress(data, await this.levelData());
     this.earn(...(Object.entries(progress) as [AchievementId, { have: number; need: number }][]).filter(([, { have, need }]) => need > 0 && have >= need).map(([id]) => id));
+  }
+
+  /** Levels of each chapter whose every lamp has been lit, in some game. */
+  private lampProgress(): Partial<Record<AchievementId, { have: number; need: number }>> {
+    const progress: Partial<Record<AchievementId, { have: number; need: number }>> = {};
+    for (const id of ACHIEVEMENT_IDS) {
+      const chapter = this.chapters.find((one) => one.id === (achievement(id) as Achievement).lamps);
+      if (!chapter) continue;
+      progress[id] = { have: chapter.levels.filter((levelId) => (this.parts.records.of(levelId)?.lamps ?? 0) >= LAMPS).length, need: chapter.levels.length };
+    }
+    return progress;
+  }
+
+  private earnLamps(): void {
+    const progress = Object.entries(this.lampProgress()) as [AchievementId, { have: number; need: number }][];
+    this.earn(...progress.filter(([, { have, need }]) => need > 0 && have >= need).map(([id]) => id));
   }
 
   /** Also everything the chronicle proves. */
@@ -798,6 +823,8 @@ export class App {
           backdrop: this.backdropOf(level?.theme),
         };
         if (book !== undefined) card.book = chronicle.hasBook(book) ? (story.books?.[book]?.title ?? '???') : null;
+        const record = this.parts.records.of(id);
+        card.record = record ? { goals: record.goals, time: record.time } : null;
         return card;
       });
       const current = chapter.levels.indexOf(save.levelId);
@@ -960,6 +987,16 @@ export class App {
         };
       });
     });
+    const choices = storyChoices(story).map(({ sceneId, section, step }): ChoiceEntry => {
+      const known = chronicle.answersOf(step.choice);
+      const reached = sections.some((one) => one.title === section && one.scenes.some((id) => chronicle.hasScene(id)));
+      return {
+        title: chronicle.hasScene(sceneId) || known.size > 0 ? (story.scenes[sceneId]?.title ?? null) : null,
+        where: section === '' ? '' : reached ? section : '???',
+        character: story.characters[step.character]?.name ?? step.character,
+        answers: step.options.map(({ id, text, sentiment }) => ({ text: known.has(id) ? text : null, sentiment, now: save?.choices[step.choice] === id })),
+      };
+    });
     screens.show({
       id: 'chronicle',
       title: 'Kronika',
@@ -971,6 +1008,7 @@ export class App {
         books,
         recipes,
         scenes,
+        choices,
         drawings: drawings.all,
         at: this.chronicleAt,
         backText: this.playing ? 'Pauza' : 'Menu',
@@ -997,6 +1035,8 @@ export class App {
         books: { have: books.filter((id) => chronicle.hasBook(id)).length, need: books.length },
         recipes: { have: recipes.filter((id) => chronicle.hasRecipe(id)).length, need: recipes.length },
         ...(save ? this.colorProgress(save, this.levelsLoaded) : {}),
+        ...this.lampProgress(),
+        paths: answersKnown(story, (choice) => chronicle.answersOf(choice)),
       };
       const chaptersDone = this.chapters.filter(({ levels }) => levels.every((id) => save?.completed.includes(id))).length;
       const things = DECOR.length;
@@ -1114,6 +1154,9 @@ export class App {
     screens.show({ id: 'loading', title: fromWhite ? '' : 'Wczytywanie', buttons: [], backdrop: fromWhite ? 'white' : 'menu' });
     const level = this.fromEditor ? loadTestLevel() : await loadLevel(data.levelId);
     this.level = level;
+    // A test can try everything; a game from before the dash has it once the first chapter is done.
+    const lastOfFirst = this.chapters[0]?.levels.at(-1);
+    if (this.testing || (lastOfFirst !== undefined && data.completed.includes(lastOfFirst))) data.dash = true;
     this.session = new Session(data, (id) => likesHer(this.parts.story, data.choices, id), level.prologue ? NO_PERKS : this.perks);
     this.clearInput();
     this.parts.setHeroineColor(level.heroineColor ?? FULL_COLOR);
@@ -1125,6 +1168,7 @@ export class App {
     hud.setVisible(!level.prologue);
     hud.update(this.session);
     touch.setVisible(true);
+    touch.setDashVisible(data.dash && !level.prologue);
     pauseButton.hidden = false;
     screens.hide();
   }

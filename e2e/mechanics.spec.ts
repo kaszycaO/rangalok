@@ -123,6 +123,25 @@ test('turpentine hurts and an easel blocks the way', async ({ page }) => {
   expect((await state(page)).x).toBeCloseTo(186, 0);
 });
 
+test('the dash breaks grey blocks, running does not', async ({ page }) => {
+  await play(page, [
+    { id: 'g1', type: 'greyBlock', x: 200, y: FLOOR },
+    { id: 'g2', type: 'greyBlock', x: 200, y: FLOOR - 16 },
+  ]);
+  const broken = (id: string) => page.evaluate((block) => (window as any).garlicGirl.gameScene.session.isBroken(block), id);
+  // A test has the dash, to try what needs it.
+  await expect(page.locator('[data-action="dash"]')).toBeVisible();
+  await page.keyboard.down('ArrowRight');
+  await page.waitForTimeout(1500);
+  await page.keyboard.up('ArrowRight');
+  expect((await state(page)).x).toBeCloseTo(186, 0);
+  expect(await broken('g1')).toBe(false);
+  await page.locator('[data-action="dash"]').tap({ force: true });
+  await expect.poll(() => broken('g1')).toBe(true);
+  expect(await broken('g2')).toBe(true);
+  await eventually(page, 'x').toBeGreaterThan(210);
+});
+
 test('a portal leads to the room and back, only on request', async ({ page }) => {
   await play(
     page,
@@ -135,6 +154,7 @@ test('a portal leads to the room and back, only on request', async ({ page }) =>
   expect((await state(page)).area).toBe('main');
   await button.tap();
   await eventually(page, 'area').toBe('room');
+  expect(await page.evaluate(() => (window as any).garlicGirl.gameScene.session.data.rooms)).toEqual(['e2e/room']);
   expect(await types(page)).toEqual([]);
   await expect(button).toBeVisible();
   await button.tap();

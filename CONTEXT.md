@@ -47,6 +47,10 @@ Przeszkoda, która blokuje drogę i którą trzeba przeskoczyć; na jej płótni
 **Terpentyna**:
 Rozlana Przeszkoda, która rani jak dotyk wampira.
 
+**Szary blok**:
+Przeszkoda, która stoi jak Teren, dopóki nie rozbije jej Zryw; wraca przy każdym wejściu do Poziomu.
+_Avoid_: Ściana, kamień
+
 ### Bohaterka
 
 **Bohaterka**:
@@ -60,6 +64,10 @@ _Avoid_: Strzał, pocisk
 **Interakcja**:
 Świadome użycie obiektu, przy którym stoi Bohaterka, np. Portalu.
 _Avoid_: Akcja, użycie
+
+**Zryw**:
+Krótki doskok Bohaterki przed siebie, raz w powietrzu, który rozbija Szare bloki; ma go od ukończenia pierwszego Rozdziału w tej grze.
+_Avoid_: Dash, sprint
 
 **Kołki**:
 Drewniane kołki wysuwające się z butów Bohaterki, gdy skacze wampirowi na głowę.
@@ -144,7 +152,7 @@ _Avoid_: Kucharka, handlarka
 Stosunek postaci do Bohaterki wynikający z wartości początkowej i Sentymentu Odpowiedzi: Negatywna, Neutralna, Życzliwa albo Bliska; gracz widzi ją słownie, bez liczb.
 
 **Kronika**:
-Zbiór poznanych Scenek, Książek, Przepisów i Relacji, dostępny z menu.
+Zbiór poznanych Scenek, Książek, Przepisów, Relacji i wszystkich Odpowiedzi danych w którejkolwiek grze, dostępny z menu.
 _Avoid_: Story book, notatnik
 
 **Koniec gry**:
@@ -227,6 +235,13 @@ _Avoid_: Kleks
 Osiągnięcie Rozdziału za pokonanie w jednej grze każdego wampira postawionego w jego Poziomach, także w Ukrytych pomieszczeniach; Wampirki od Wampirzej Mamy i Bossa się nie liczą.
 
 ### Postęp
+
+**Lampka**:
+Ocena przejścia Poziomu: po jednej za wszystkie Pędzle, za Kolor (każdy wampir Poziomu pokonany w tej grze; w Poziomie z Bossem za Bossów) i za przejście bez straty życia.
+_Avoid_: Gwiazdka, ocena
+
+**Rekord**:
+Najlepszy wynik Poziomu ze wszystkich gier: najwięcej Lampek w jednej grze i najkrótszy czas. Należy do konta.
 
 **Checkpoint**:
 Lampka diya, czyli ręcznie wyznaczone przez projektanta miejsce wznowienia Poziomu, zwykle co około 120–150 kolumn głównej drogi licząc od startu; dotarcie do niego automatycznie tworzy Zapis.
