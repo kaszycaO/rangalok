@@ -382,3 +382,31 @@ describe('what the artist, Hulia and Safed say', () => {
     expect(fill('{a} i {b}', { a: 1 })).toBe('1 i {b}');
   });
 });
+
+describe('scenes played again', () => {
+  const seen = (): Session => {
+    const data = newGame('classic', 'l1');
+    data.scenes.push('boss-1', 'npc');
+    return new Session(data);
+  };
+
+  it('plays a seen scene again only when it is replayed, once a visit', () => {
+    const session = seen();
+    session.replay(new Set(['boss-1']));
+    expect(session.awaits('new')).toBe(true);
+    expect(session.awaits('npc')).toBe(false);
+    expect(session.awaits('boss-1')).toBe(true);
+    session.markPlayed('boss-1');
+    expect(session.awaits('boss-1')).toBe(false);
+    expect(session.data.scenes.filter((id) => id === 'boss-1')).toHaveLength(1);
+  });
+
+  it('plays every scene again with the setting, and remembers new ones', () => {
+    const session = seen();
+    session.replay('all');
+    expect(session.awaits('npc')).toBe(true);
+    session.markPlayed('new');
+    expect(session.awaits('new')).toBe(false);
+    expect(session.hasSeen('new')).toBe(true);
+  });
+});

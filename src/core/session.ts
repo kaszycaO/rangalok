@@ -23,6 +23,10 @@ export class Session {
   private readonly talked = new Set<VendorType>();
   /** Grey blocks broken in this visit: they are back next time. */
   private readonly broken = new Set<string>();
+  /** Scenes that play again in this visit though seen before ('all': every one). */
+  private replayed: ReadonlySet<string> | 'all' = new Set();
+  /** Scenes played in this visit: a replayed one plays once a visit. */
+  private readonly played = new Set<string>();
 
   private readonly likes: (characterId: string) => boolean;
   readonly perks: Perks;
@@ -121,6 +125,23 @@ export class Session {
 
   hasSeen(sceneId: string): boolean {
     return this.data.scenes.includes(sceneId);
+  }
+
+  /** Lets seen scenes play again in this visit: the bosses' always, every one with the setting. */
+  replay(ids: ReadonlySet<string> | 'all'): void {
+    this.replayed = ids;
+  }
+
+  /** A scene to play now: never seen, or one to play again that has not played in this visit. */
+  awaits(sceneId: string): boolean {
+    if (this.played.has(sceneId)) return false;
+    return !this.hasSeen(sceneId) || this.replayed === 'all' || this.replayed.has(sceneId);
+  }
+
+  /** The scene has played: it is seen for good and waits no more in this visit. */
+  markPlayed(sceneId: string): void {
+    this.played.add(sceneId);
+    if (!this.hasSeen(sceneId)) this.data.scenes.push(sceneId);
   }
 
   private hasAnswered(key: string): boolean {

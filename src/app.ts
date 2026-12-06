@@ -237,7 +237,7 @@ export class App {
       },
       onEnd: () => {
         for (const { id } of open) {
-          if (!data.scenes.includes(id)) data.scenes.push(id);
+          this.session!.markPlayed(id);
           if (!this.testing) chronicle.addScene(id, data.choices);
         }
         this.earn();
@@ -1181,6 +1181,8 @@ export class App {
     const red = this.testing || hasRed(this.redEarned(data), this.parts.room.room.placed.map(({ id }) => id));
     data.dash = red;
     this.session = new Session(data, (id) => likesHer(this.parts.story, data.choices, id, data.lasting), level.prologue ? NO_PERKS : this.perks);
+    // The bosses' scenes play at every fight; every scene with the setting.
+    this.session.replay(this.parts.settings.replayScenes ? 'all' : bossScenes(this.parts.story, [level]));
     this.clearInput();
     const color = level.heroineColor ?? FULL_COLOR;
     // A test has the dash, but shows the colours the level gives her.

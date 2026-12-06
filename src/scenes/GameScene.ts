@@ -994,7 +994,7 @@ export class GameScene extends Phaser.Scene {
     const finale = last ? this.story.boss?.finale : undefined;
     const grand = finale !== undefined && friendsOf(this.story, (liked) => this.session.allows({ liked })) >= finale.friends;
     if (finale) scenes.push(grand ? finale.grand : finale.modest);
-    const next = scenes.find((id) => this.story.scenes[id] && !this.session.hasSeen(id));
+    const next = scenes.find((id) => this.story.scenes[id] && this.session.awaits(id));
     if (next !== undefined) {
       // The boss does not wait for a better Relation.
       this.app.onScenes([next], true);

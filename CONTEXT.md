@@ -140,7 +140,7 @@ Imię Bohaterki.
 Grywalny wstęp w Krakowie przed pierwszym Poziomem, bez wrogów i śmierci.
 
 **Scenka**:
-Przerywnik fabularny, podczas którego gra stoi. Raz obejrzana nie wraca w tej samej grze.
+Przerywnik fabularny, podczas którego gra stoi. Raz obejrzana nie wraca w tej samej grze, oprócz Scenek Bossa, które grają przy każdej walce. Ustawienie „Powtarzaj wszystkie Scenki” każe oglądać wszystkie Scenki za każdym razem, gdy gra się Poziom (raz na wejście do Poziomu).
 _Avoid_: Cutscenka
 
 **Rozmowa**:
@@ -292,4 +292,4 @@ Tryb, w którym Game over cofa do początku Poziomu.
 Tryb, w którym Game over cofa do początku Rozdziału.
 
 **Rzeczywisty**:
-Tryb odblokowany po ukończeniu pierwszego Rozdziału: jedno życie, a śmierć cofa do pierwszego Poziomu gry (z pominięciem Pilota). Zostają Pędzle, Wyposażenie i fabuła (obejrzane Scenki, Odpowiedzi, Relacje), oprócz Scenek Bossa, które gra się od nowa. Pędzle i Cebule w Poziomach wracają na swoje miejsca. Ustawienie „Powtarzaj wszystkie Scenki” każe po śmierci oglądać wszystkie Scenki od nowa, ale Odpowiedzi i tak zostają. Pozwala kupować Wyposażenie.
+Tryb odblokowany po ukończeniu pierwszego Rozdziału: jedno życie, a śmierć cofa do pierwszego Poziomu gry (z pominięciem Pilota). Zostają Pędzle, Wyposażenie i fabuła (obejrzane Scenki, Odpowiedzi, Relacje), oprócz Scenek Bossa, które gra się od nowa. Pędzle i Cebule w Poziomach wracają na swoje miejsca. Pozwala kupować Wyposażenie.

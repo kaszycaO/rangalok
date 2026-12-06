@@ -169,7 +169,7 @@ export class AreaWorld {
     for (const npc of this.npcs) {
       npc.sprite.setVisible(npc.present && this.session.allows(npc.object));
       const { sceneId } = npc.object;
-      npc.step(heroineX, sceneId !== '' && !this.session.hasSeen(sceneId));
+      npc.step(heroineX, sceneId !== '' && this.session.awaits(sceneId));
     }
   }
 
@@ -342,7 +342,7 @@ export class AreaWorld {
     for (const trigger of near) if (!this.near.has(trigger)) this.reached.add(trigger);
     this.near = near;
     if (!landed) return undefined;
-    const next = [...this.reached].find(({ sceneId }) => !this.session.hasSeen(sceneId));
+    const next = [...this.reached].find(({ sceneId }) => this.session.awaits(sceneId));
     if (next) this.reached.delete(next);
     return next;
   }
@@ -352,7 +352,7 @@ export class AreaWorld {
   }
 
   private isOpen(trigger: TriggerObject): boolean {
-    return !this.session.hasSeen(trigger.sceneId) && this.session.allows(trigger);
+    return this.session.awaits(trigger.sceneId) && this.session.allows(trigger);
   }
 
   /** Takes the nearby bubble: it is shown once per visit. */

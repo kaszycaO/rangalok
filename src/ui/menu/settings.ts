@@ -63,7 +63,7 @@ export function settingsView(spec: SettingsSpec): HTMLElement {
     } else if (tab === 'game') {
       pane.replaceChildren(
         create('p', { className: 'section' }, 'TRYB RZECZYWISTY'),
-        switcher(settings, 'replayScenes', 'Powtarzaj wszystkie Scenki', onChange, 'Po śmierci. Twoje wybory i tak zostają zapamiętane. Scenki Bossa wracają zawsze.'),
+        switcher(settings, 'replayScenes', 'Powtarzaj wszystkie Scenki', onChange, 'Za każdym razem, gdy grasz Poziom. Scenki Bossa wracają zawsze.'),
       );
     } else {
       const keys = create('div', { className: 'keys' }, create('span', { className: 'head' }, 'AKCJA'), create('span', { className: 'head' }, 'KLAWIATURA'));
