@@ -271,7 +271,7 @@
     "dadi-greyBlock": {
       "title": "Dadi o Szarych blokach",
       "steps": [
-        { "speaker": "dadi", "text": "Widzisz ten szary kamień? Wampiry wyssały z niego cały kolor. Twardy jak urzędnik." },
+        { "speaker": "dadi", "text": "Widzisz ten szary kamień? Wampiry wyssały z niego cały kolor." },
         { "speaker": "lomdi", "text": "Da się go jakoś ruszyć?" },
         { "speaker": "dadi", "text": "Pięścią nie. Czosnkiem nie. Na to trzeba gniewu, beti. Takiego czerwonego." },
         { "speaker": "dadi", "text": "Wróć tu, jak odzyskasz czerwień. Wtedy pogadamy." }
