@@ -14,6 +14,7 @@ Platformówka 2D na przeglądarkę, projektowana najpierw na telefon w poziomie.
 | `npm run e2e -- --project=android` | testy w Chromium (wymaga builda) |
 | `tools/e2e-webkit.sh` | testy iPhone i iPad w WebKit, w kontenerze (wymaga builda) |
 | `npm run deploy` | testy, build, serwer kont w Dockerze i kopia do `/var/www/garlic` |
+| `npm run deploy:test` | to samo dla wersji testowej: https://reeja.store/garlic-test/ |
 | `npm run level:import -- plik.json` | sprawdza planszę i dodaje ją do gry; `--replace` podmienia istniejącą, `--chapter id` wybiera rozdział |
 | `npm run validate` | sprawdza wszystkie plansze i assety (także przy buildzie) |
 | `npm run assets:placeholders` | rysuje brakujące grafiki zastępcze; `-- --force` nadpisuje wszystkie |
@@ -31,6 +32,14 @@ Konto testowe z pełnym postępem gry (wszystkie Poziomy ukończone, wszystkie s
 
 - lokalnie: `npm run tester -- [nick] [--password]`
 - na serwerze: `node tools/full-progress.ts | docker compose exec -T api node server/tester.ts tester`
+
+## Wersja testowa
+
+https://reeja.store/garlic-test/ to osobna kopia gry do sprawdzania zmian przed produkcją. `npm run deploy:test` publikuje tam bieżący stan katalogu, także niezacommitowane zmiany. Ma własny serwer kont (`compose.test.yaml`, port 8091, wolumen `garlic-test_data`), więc konta i zapisy są inne niż w `/garlic/`. Zapis w przeglądarce ma klucze z przedrostkiem `garlic-test:` (`STORAGE_PREFIX` przy buildzie), bo obie wersje dzielą localStorage domeny `reeja.store`, a numery kont w obu bazach się powtarzają. Konfiguracja nginx: [deploy/nginx-garlic-test.conf](deploy/nginx-garlic-test.conf).
+
+- kod zaproszenia: `docker compose -f compose.test.yaml exec api node server/invite.ts --admin`
+- konto z pełnym postępem: `node tools/full-progress.ts | docker compose -f compose.test.yaml exec -T api node server/tester.ts tester`
+- panel admina: https://reeja.store/garlic-test/admin/
 
 ## Nowe wersje
 

@@ -28,7 +28,8 @@ const versionFile = (): Plugin => ({
 export default defineConfig({
   // Relative base: the build works under /garlic/ or any other prefix.
   base: './',
-  define: { __BUILD__: JSON.stringify(BUILD) },
+  // tools/deploy.sh test sets STORAGE_PREFIX, so the test build does not share saves with the game on the same site.
+  define: { __BUILD__: JSON.stringify(BUILD), __STORAGE_PREFIX__: JSON.stringify(process.env.STORAGE_PREFIX ?? '') },
   plugins: [versionFile()],
   // `npm run api` in another terminal.
   server: { proxy: { '/api': 'http://127.0.0.1:8090' } },

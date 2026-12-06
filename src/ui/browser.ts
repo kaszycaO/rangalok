@@ -49,10 +49,22 @@ export function setupRotateButton(button: HTMLButtonElement): void {
   button.addEventListener('click', () => void enterLandscapeFullscreen());
 }
 
+export type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+/** Keys of `storage` under `prefix`, so builds on one site (/garlic/, /garlic-test/) keep apart saves of accounts that share an id. */
+export function prefixedStorage(storage: KeyValueStorage, prefix: string): KeyValueStorage {
+  if (prefix === '') return storage;
+  return {
+    getItem: (key) => storage.getItem(prefix + key),
+    setItem: (key, value) => storage.setItem(prefix + key, value),
+    removeItem: (key) => storage.removeItem(prefix + key),
+  };
+}
+
 /** Reading localStorage itself may throw when the browser blocks storage. */
-export function getStorage(): Storage | null {
+export function getStorage(): KeyValueStorage | null {
   try {
-    return window.localStorage;
+    return prefixedStorage(window.localStorage, __STORAGE_PREFIX__);
   } catch {
     return null;
   }
@@ -61,7 +73,7 @@ export function getStorage(): Storage | null {
 const HINT_KEY = 'garlic-girl:install-hint-closed';
 
 /** Android gets a fullscreen button; iOS without fullscreen support gets a one-time install hint. */
-export function setupFullscreen(button: HTMLButtonElement, hint: HTMLElement, storage: Storage | null): void {
+export function setupFullscreen(button: HTMLButtonElement, hint: HTMLElement, storage: KeyValueStorage | null): void {
   const touch = matchMedia('(any-pointer: coarse)').matches;
   const installed =
     matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches ||
