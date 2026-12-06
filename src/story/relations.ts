@@ -1,5 +1,5 @@
 import { findChosen } from './runner.ts';
-import { isChoice, isStage, type ChoiceOption, type ChoiceStep, type Choices, type Line, type Narration, type Step, type Story, type StoryScene } from './types.ts';
+import { isChoice, isStage, type ChoiceOption, type ChoiceStep, type Choices, type Lasting, type Line, type Narration, type Step, type Story, type StoryScene } from './types.ts';
 
 export interface Relation {
   characterId: string;
@@ -12,9 +12,9 @@ export interface Relation {
 export const FRIENDLY = 3;
 export const CLOSE = 8;
 
-/** What a character begins with, and the sum of sentiments of the answers given to them. */
-export function relationValue(story: Story, choices: Choices, characterId: string): number {
-  let value = story.characters[characterId]?.relation ?? 0;
+/** What a character begins with in this game, and the sum of sentiments of the answers given to them. */
+export function relationValue(story: Story, choices: Choices, characterId: string, lasting: Lasting = {}): number {
+  let value = startOf(story, characterId, lasting);
   for (const { steps } of Object.values(story.scenes)) {
     for (const step of steps) {
       if (isChoice(step) && step.character === characterId) value += findChosen(step, choices)?.sentiment ?? 0;
@@ -23,9 +23,19 @@ export function relationValue(story: Story, choices: Choices, characterId: strin
   return value;
 }
 
+/** The story's value, or for a lasting character the one carried over from earlier games. */
+export function startOf({ characters }: Story, characterId: string, lasting: Lasting = {}): number {
+  const character = characters[characterId];
+  return (character?.lasting ? lasting[characterId] : undefined) ?? character?.relation ?? 0;
+}
+
+/** What the lasting characters think of her now: the next game begins with it. */
+export const lastingRelations = (story: Story, choices: Choices, lasting: Lasting = {}): Record<string, number> =>
+  Object.fromEntries(Object.entries(story.characters).filter(([, character]) => character.lasting).map(([id]) => [id, relationValue(story, choices, id, lasting)]));
+
 /** The answers she may give now: one with a requirement only when the Relation has reached it. */
-export function shownOptions(story: Story, choices: Choices, { character, options }: ChoiceStep): ChoiceOption[] {
-  const value = relationValue(story, choices, character);
+export function shownOptions(story: Story, choices: Choices, { character, options }: ChoiceStep, lasting: Lasting = {}): ChoiceOption[] {
+  const value = relationValue(story, choices, character, lasting);
   return options.filter(({ requirement }) => requirement === undefined || value >= requirement);
 }
 
@@ -33,8 +43,8 @@ export function shownOptions(story: Story, choices: Choices, { character, option
 export const REFUSAL = 'Lomdi czuje, że nie powinna teraz zaczynać rozmowy, i przechodzi obojętnie.';
 
 /** What happens instead of the scene, or null when its requirement is met. */
-export function refusal(story: Story, choices: Choices, { requirement }: StoryScene): Line | Narration | null {
-  if (!requirement || relationValue(story, choices, requirement.character) >= requirement.relation) return null;
+export function refusal(story: Story, choices: Choices, { requirement }: StoryScene, lasting: Lasting = {}): Line | Narration | null {
+  if (!requirement || relationValue(story, choices, requirement.character, lasting) >= requirement.relation) return null;
   return requirement.refusal === undefined ? { narration: REFUSAL } : { speaker: requirement.character, text: requirement.refusal };
 }
 
@@ -45,7 +55,8 @@ export function relationLabel(value: number): string {
 }
 
 /** Good enough for a favour; favours never block anything. */
-export const likesHer = (story: Story, choices: Choices, characterId: string): boolean => relationValue(story, choices, characterId) >= FRIENDLY;
+export const likesHer = (story: Story, choices: Choices, characterId: string, lasting: Lasting = {}): boolean =>
+  relationValue(story, choices, characterId, lasting) >= FRIENDLY;
 
 /** How many of those with a relation like the heroine. */
 export const friendsOf = ({ characters }: Story, likes: (characterId: string) => boolean): number =>
@@ -69,7 +80,7 @@ export function worldInColor({ scenes }: Story, choices: Choices, seen: (sceneId
 }
 
 /** Relations in words; a character is known after the first seen scene with them. */
-export function relations(story: Story, choices: Choices, seen: readonly string[]): Relation[] {
+export function relations(story: Story, choices: Choices, seen: readonly string[], lasting: Lasting = {}): Relation[] {
   const met = new Set<string>();
   for (const id of seen) {
     for (const step of story.scenes[id]?.steps ?? []) {
@@ -82,6 +93,6 @@ export function relations(story: Story, choices: Choices, seen: readonly string[
     .map(([characterId, { name }]) => ({
       characterId,
       name,
-      label: met.has(characterId) ? relationLabel(relationValue(story, choices, characterId)) : null,
+      label: met.has(characterId) ? relationLabel(relationValue(story, choices, characterId, lasting)) : null,
     }));
 }

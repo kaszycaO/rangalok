@@ -25,8 +25,9 @@ export function validateStory(story: Story): { errors: string[]; warnings: strin
     if (['vanish', 'approach', 'leave', 'eat', 'draw', 'bloom', 'retreat', 'appear', 'flee', 'burst', 'glimpse', 'come', 'laugh'].includes(stage) && !story.characters[actor ?? '']) errors.push(`${id}/${stage}: wskaż postać.`);
     if (stage === 'enter' && !portal) errors.push(`${id}/enter: wskaż Portal.`);
   };
-  for (const [id, { regains, relation }] of Object.entries(story.characters)) {
+  for (const [id, { regains, relation, lasting }] of Object.entries(story.characters)) {
     if (relation !== undefined && !Number.isInteger(relation)) errors.push(`characters.${id}: Relacja początkowa to liczba całkowita.`);
+    if (lasting && relation === undefined) errors.push(`characters.${id}: trwała Relacja (lasting) wymaga Relacji początkowej.`);
     if (regains !== undefined && !story.scenes[regains]) errors.push(`characters.${id}: nie ma scenki "${regains}".`);
   }
   for (const [id, { title, steps, requirement, ends, over }] of Object.entries(story.scenes)) {

@@ -46,6 +46,7 @@ export function fullProgress(chapters: readonly Chapter[], story: Story): Record
     scenes: [...Object.keys(story.scenes), ...books],
     traded: [],
     choices: Object.assign({}, ...Object.values(sceneChoices)) as Choices,
+    lasting: {},
     flawless: true,
     offers: {},
     // Safed waits in every level, for testing her.

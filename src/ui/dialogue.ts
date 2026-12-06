@@ -1,12 +1,14 @@
 import { StoryRunner } from '../story/runner';
 import { shownOptions } from '../story/relations';
-import { HEROINE_ID, isChoice, isStage, type StageStep, type Choices, type ChoiceOption, type ChoiceStep, type Step, type Story } from '../story/types';
+import { HEROINE_ID, isChoice, isStage, type StageStep, type Choices, type ChoiceOption, type Lasting, type ChoiceStep, type Step, type Story } from '../story/types';
 import { shuffled } from '../core/random';
 import { create } from './dom';
 
 export interface DialogueRequest {
   steps: readonly Step[];
   choices: Choices;
+  /** Relations carried over from earlier games; see Lasting. */
+  lasting?: Lasting;
   /** Reading again in the chronicle: nothing can be chosen. */
   readOnly?: boolean;
   /** What she wears on her portrait. */
@@ -183,7 +185,7 @@ export class Dialogue {
 
   private makeAnswers(step: ChoiceStep): HTMLElement[] {
     // The kind one must not always be in the same place.
-    const shown = shownOptions(this.story, this.request?.choices ?? {}, step);
+    const shown = shownOptions(this.story, this.request?.choices ?? {}, step, this.request?.lasting);
     return shuffled(Math.random, shown).map((option) => {
       const button = create('button', { type: 'button', className: option.requirement === undefined ? '' : 'unlocked' }, option.text);
       button.addEventListener('click', (event) => {

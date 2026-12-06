@@ -1,5 +1,5 @@
 import { startingLives } from '../config/gameplay';
-import type { Choices } from '../story/types';
+import type { Choices, Lasting } from '../story/types';
 import { LEVEL_ID } from '../level/validate';
 
 export const SAVE_VERSION = 1;
@@ -26,6 +26,8 @@ export interface SaveData {
   traded: string[];
   /** Every answer by itself: the ending may depend on any of them. */
   choices: Choices;
+  /** Relations of lasting characters this game began with, carried over from the game before. */
+  lasting: Lasting;
   /** No life has been lost since the beginning of the level. */
   flawless: boolean;
   /** Paintings the street artist shows, by level id; they change only after a purchase. */
@@ -48,7 +50,7 @@ export interface SaveData {
   dash: boolean;
 }
 
-export const newGame = (mode: Mode, levelId: string, brushes = 0): SaveData => ({
+export const newGame = (mode: Mode, levelId: string, brushes = 0, lasting: Lasting = {}): SaveData => ({
   version: SAVE_VERSION,
   mode,
   levelId,
@@ -61,6 +63,7 @@ export const newGame = (mode: Mode, levelId: string, brushes = 0): SaveData => (
   scenes: [],
   traded: [],
   choices: {},
+  lasting,
   flawless: true,
   offers: {},
   commissions: [],
@@ -96,6 +99,7 @@ export function parseSave(text: string | null): SaveData | null {
   // Recipes are no longer found in items.
   delete value['searched'];
   value['choices'] ??= {};
+  value['lasting'] ??= {};
   value['flawless'] ??= false;
   value['offers'] ??= {};
   value['commissions'] ??= [];
@@ -106,7 +110,7 @@ export function parseSave(text: string | null): SaveData | null {
   value['levelDeaths'] ??= 0;
   value['rooms'] ??= [];
   value['dash'] ??= false;
-  const { scenes, traded, choices, flawless, offers, commissions, spareLost, served, defeated, levelTime, levelDeaths, rooms, dash } = value;
+  const { scenes, traded, choices, lasting, flawless, offers, commissions, spareLost, served, defeated, levelTime, levelDeaths, rooms, dash } = value;
   const { mode, levelId, checkpointId, lives, brushes, hasGarlic, collected, completed } = value;
   const valid =
     MODES.includes(mode as Mode) &&
@@ -140,6 +144,8 @@ export function parseSave(text: string | null): SaveData | null {
     Object.entries(offers).every(([id, list]) => isLevelId(id) && Array.isArray(list) && list.every(isText)) &&
     isRecord(choices) &&
     Object.values(choices).every(isText) &&
+    isRecord(lasting) &&
+    Object.values(lasting).every(Number.isSafeInteger) &&
     isRecord(collected) &&
     Object.entries(collected).every(
       ([id, items]) => isLevelId(id) && isRecord(items) && Object.values(items).every(isItemType),

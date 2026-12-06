@@ -240,9 +240,9 @@ export function applyGameOver(
   replay: ReadonlySet<string> | 'all' = new Set(),
 ): void {
   if (data.mode === 'real') {
-    const { brushes, choices } = data;
+    const { brushes, choices, lasting } = data;
     const scenes = replay === 'all' ? [] : data.scenes.filter((id) => !replay.has(id));
-    Object.assign(data, newGame('real', firstLevel, brushes), { scenes, choices });
+    Object.assign(data, newGame('real', firstLevel, brushes, lasting), { scenes, choices });
     return;
   }
   data.lives = startingLives(data.mode);

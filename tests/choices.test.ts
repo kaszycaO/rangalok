@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { provenBy } from '../src/core/achievements';
 import { Chronicle } from '../src/core/chronicle';
 import { answersKnown, storyChoices } from '../src/story/choices';
-import { worldInColor } from '../src/story/relations';
+import { lastingRelations, relationValue, shownOptions, worldInColor } from '../src/story/relations';
+import { newGame, parseSave } from '../src/core/save';
+import { applyGameOver } from '../src/core/session';
 import { readStory } from '../tools/lib';
 
 const memory = () => {
@@ -28,6 +30,42 @@ describe('every answer in the chronicle', () => {
     const chronicle = new Chronicle(storage);
     expect([...chronicle.answersOf('c1')]).toEqual(['kind']);
     expect([...chronicle.answersOf('c2')]).toEqual(['calm']);
+  });
+});
+
+describe('the Relation with Izabela', () => {
+  const story = readStory();
+  const rest = Object.values(story.scenes).flatMap(({ steps }) => steps).find((step) => 'choice' in step && step.options.some(({ id }) => id === 'rest'));
+
+  it('outlives the game: a new one begins where the last one ended', () => {
+    const { storage } = memory();
+    const chronicle = new Chronicle(storage);
+    expect(relationValue(story, {}, 'izabela', chronicle.lasting)).toBe(-3);
+    const first = newGame('easy', 'one', 0, chronicle.lasting);
+    first.choices['izabela-throne'] = 'polite';
+    chronicle.setLasting(lastingRelations(story, first.choices, first.lasting));
+    const second = newGame('easy', 'one', 0, new Chronicle(storage).lasting);
+    expect(second.lasting).toEqual({ izabela: -2 });
+    expect(relationValue(story, second.choices, 'izabela', second.lasting)).toBe(-2);
+    expect(parseSave(JSON.stringify(second))?.lasting).toEqual({ izabela: -2 });
+  });
+
+  it('is the only one that does', () => {
+    expect(Object.keys(lastingRelations(story, {}))).toEqual(['izabela']);
+    expect(relationValue(story, {}, 'dadi', { dadi: -5 })).toBe(relationValue(story, {}, 'dadi'));
+  });
+
+  it('once high enough opens the way to the balanced ending', () => {
+    expect(rest && 'choice' in rest).toBe(true);
+    if (!rest || !('choice' in rest)) return;
+    expect(shownOptions(story, {}, rest).map(({ id }) => id)).not.toContain('rest');
+    expect(shownOptions(story, {}, rest, { izabela: 3 }).map(({ id }) => id)).toContain('rest');
+  });
+
+  it('stays through a game over in real mode', () => {
+    const data = { ...newGame('real', 'two', 0, { izabela: 1 }), completed: ['one'] };
+    applyGameOver(data, ['one', 'two']);
+    expect(data.lasting).toEqual({ izabela: 1 });
   });
 });
 

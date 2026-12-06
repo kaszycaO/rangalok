@@ -20,7 +20,7 @@ import { recipePages, scenePages, type Reading } from './story/pages';
 import { recipesOf } from './story/recipes';
 import { COOK_ID, COOK_LINES, moodOf, onionsToGive, RECIPES_PER_ONION, trade, undoTrade } from './story/cook';
 import type { SoundKey } from './config/sounds';
-import { coloredCharacters, friendsOf, hasOffended, likesHer, refusal, relations } from './story/relations';
+import { coloredCharacters, friendsOf, hasOffended, lastingRelations, likesHer, refusal, relations } from './story/relations';
 import type { RoomView } from './room/view';
 import { DECOR } from './room/catalog';
 import { mainMenu } from './ui/menu/mainMenu';
@@ -204,7 +204,7 @@ export class App {
     const { data } = this.session!;
     const found = ids.flatMap((id) => (story.scenes[id] ? [{ id, content: story.scenes[id] }] : []));
     // One who likes her too little only sends her away; the scene waits for a better Relation.
-    const refused = found.map(({ content }) => (insist ? null : refusal(story, data.choices, content)));
+    const refused = found.map(({ content }) => (insist ? null : refusal(story, data.choices, content, data.lasting)));
     const open = found.filter((_, index) => refused[index] === null);
     const scenes = open.map(({ content }) => content);
     this.freeze();
@@ -215,6 +215,7 @@ export class App {
       }),
       ...outfitOf(scenes[0]),
       choices: data.choices,
+      lasting: data.lasting,
       colored: coloredCharacters(story, (id) => data.scenes.includes(id)),
       onStage: async (step, skipped) => {
         game.scene.resume('game');
@@ -223,7 +224,11 @@ export class App {
       },
       onChoose: (step, option) => {
         data.choices[step.choice] = option.id;
-        if (!this.testing) chronicle.addAnswer(step.choice, option.id);
+        if (!this.testing) {
+          chronicle.addAnswer(step.choice, option.id);
+          // The next game begins with what the lasting characters think of her now.
+          chronicle.setLasting(lastingRelations(story, data.choices, data.lasting));
+        }
         if (hasOffended(story, data.choices)) this.earn('critic');
         // At once: neither death nor reloading takes an answer back.
         this.save();
@@ -585,7 +590,7 @@ export class App {
   /** The story has come to a bad end: the game begins anew, only the chronicle remembers. */
   private endGame(): void {
     const { mode, levelId } = this.session!.data;
-    const data = newGame(mode, levelId);
+    const data = newGame(mode, levelId, 0, this.parts.chronicle.lasting);
     if (!this.testing) this.parts.store.write(data);
     this.freeze();
     this.parts.playSound('gameOver');
@@ -610,7 +615,7 @@ export class App {
       if (data.mode === 'classic') earned.push('classic');
       if (data.mode === 'real') earned.push('realist');
       const possible = friendsOf(story, (id) => (story.characters[id]?.relation ?? -1) >= 0);
-      if (possible > 0 && friendsOf(story, (id) => likesHer(story, data.choices, id)) >= possible) earned.push('friends');
+      if (possible > 0 && friendsOf(story, (id) => likesHer(story, data.choices, id, data.lasting)) >= possible) earned.push('friends');
     }
     this.earn(...earned);
   }
@@ -859,7 +864,7 @@ export class App {
     const back = (): void => this.showMenu();
     const start = (mode: Mode): void => {
       const { prologue, levels } = this.chapters[0]!;
-      const data = newGame(mode, prologue ?? levels[0]!);
+      const data = newGame(mode, prologue ?? levels[0]!, 0, this.parts.chronicle.lasting);
       this.parts.store.write(data);
       if (prologue === undefined || !this.knowsPrologue) this.playSafely(data);
       else this.offerPrologue(data);
@@ -957,7 +962,7 @@ export class App {
       (story.scenes[sceneId]?.steps ?? []).some((step) => ('speaker' in step && step.speaker === characterId) || ('choice' in step && step.character === characterId));
     const colored = coloredCharacters(story, (id) => chronicle.hasScene(id));
 
-    const relationsList = relations(story, save?.choices ?? {}, save?.scenes ?? []).map(({ characterId, name, label }): RelationEntry => {
+    const relationsList = relations(story, save?.choices ?? {}, save?.scenes ?? [], save?.lasting).map(({ characterId, name, label }): RelationEntry => {
       const { calls, about, regains } = story.characters[characterId]!;
       const regained = regains === undefined || colored.has(characterId);
       const where = sections.filter(({ scenes }) => scenes.some((id) => chronicle.hasScene(id) && speaksIn(id, characterId))).map(({ title }) => title);
@@ -1165,7 +1170,7 @@ export class App {
     // A test can try everything; a game from before the dash has it once the first chapter is done.
     const lastOfFirst = this.chapters[0]?.levels.at(-1);
     if (this.testing || (lastOfFirst !== undefined && data.completed.includes(lastOfFirst))) data.dash = true;
-    this.session = new Session(data, (id) => likesHer(this.parts.story, data.choices, id), level.prologue ? NO_PERKS : this.perks);
+    this.session = new Session(data, (id) => likesHer(this.parts.story, data.choices, id, data.lasting), level.prologue ? NO_PERKS : this.perks);
     this.clearInput();
     this.parts.setHeroineColor(level.heroineColor ?? FULL_COLOR);
     this.setLook(level.prologue === true);

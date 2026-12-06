@@ -55,7 +55,7 @@
     "wolodia": { "name": "Wołodia", "relation": 4, "calls": "„Lisonok”", "about": "Uroczy turysta z Północy z aparatem. Trzyma się dwa kroki od ciebie i ciągle kicha. Podobno alergia na kwiaty." },
     "bechehra": { "name": "Bechehra", "relation": 8 },
     "vladimir": { "name": "Vladimir" },
-    "izabela": { "name": "Rani Izabela", "relation": -3, "calls": "„złotko”", "about": "Pani Terminów, władczyni Rangaloku. Zawsze ma do ciebie tylko jedną malutką rzecz." },
+    "izabela": { "name": "Rani Izabela", "relation": -3, "lasting": true, "calls": "„złotko”", "about": "Pani Terminów, władczyni Rangaloku. Zawsze ma do ciebie tylko jedną malutką rzecz." },
     "vendor": { "name": "Sprzedawca" },
     "safed": { "name": "Safed" },
     "artist": { "name": "Jaro" },

@@ -80,10 +80,15 @@ export interface SceneRequirement {
   refusal?: string;
 }
 
+/** Relations carried over from earlier games, by character id; they replace the value a lasting character begins with. */
+export type Lasting = Readonly<Record<string, number>>;
+
 export interface Character {
   name: string;
   /** Shown among relations; the value it begins with. */
   relation?: number;
+  /** The Relation outlives the game: a new game begins with the value the last one reached, see Chronicle.lasting. */
+  lasting?: boolean;
   /** Grey until this scene. */
   regains?: string;
   /** What they call the heroine, for the chronicle. */

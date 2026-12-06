@@ -169,7 +169,7 @@ Głośna kuchmistrzyni w Poziomach, która za Cebulę i życie daje dwa Przepisy
 _Avoid_: Kucharka, handlarka
 
 **Relacja**:
-Stosunek postaci do Bohaterki wynikający z wartości początkowej i Sentymentu Odpowiedzi: Negatywna, Neutralna, Życzliwa albo Bliska; gracz widzi ją słownie, bez liczb.
+Stosunek postaci do Bohaterki wynikający z wartości początkowej i Sentymentu Odpowiedzi: Negatywna, Neutralna, Życzliwa albo Bliska; gracz widzi ją słownie, bez liczb. Jedynie Relacja z Izabelą przechodzi do nowej gry: ta zaczyna się od wartości, którą Izabela miała na koniec poprzedniej.
 
 **Kronika**:
 Zbiór poznanych Scenek, Książek, Przepisów, Relacji i wszystkich Odpowiedzi danych w którejkolwiek grze, dostępny z menu.

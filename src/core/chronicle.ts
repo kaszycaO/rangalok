@@ -1,4 +1,4 @@
-import type { Choices } from '../story/types';
+import type { Choices, Lasting } from '../story/types';
 
 type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -14,6 +14,8 @@ export class Chronicle {
   private readonly recipes = new Set<string>();
   /** Option ids by choice id, from every game. */
   private readonly answers = new Map<string, Set<string>>();
+  /** Relations of lasting characters as the latest game left them. */
+  private relations: Record<string, number> = {};
 
   constructor(storage: KeyValueStorage | null) {
     this.storage = storage;
@@ -27,6 +29,9 @@ export class Chronicle {
         if (isRecord(choices) && Object.values(choices).every((choice) => typeof choice === 'string')) {
           this.scenes[id] = choices as Choices;
         }
+      }
+      if (isRecord(value['relations'])) {
+        for (const [id, relation] of Object.entries(value['relations'])) if (Number.isSafeInteger(relation)) this.relations[id] = relation as number;
       }
       if (isRecord(value['answers'])) {
         for (const [choice, options] of Object.entries(value['answers'])) {
@@ -70,6 +75,17 @@ export class Chronicle {
     this.answers.set(choice, options);
   }
 
+  /** What a new game begins with for the lasting characters. */
+  get lasting(): Lasting {
+    return { ...this.relations };
+  }
+
+  setLasting(relations: Lasting): void {
+    if (Object.entries(relations).every(([id, value]) => this.relations[id] === value)) return;
+    Object.assign(this.relations, relations);
+    this.write();
+  }
+
   hasBook(id: string): boolean {
     return this.books.has(id);
   }
@@ -95,6 +111,7 @@ export class Chronicle {
           books: [...this.books],
           recipes: [...this.recipes],
           answers: Object.fromEntries([...this.answers].map(([choice, options]) => [choice, [...options]])),
+          relations: this.relations,
         }));
     } catch {
       // It still works until the page closes.
