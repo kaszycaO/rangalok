@@ -878,7 +878,13 @@ export class GameScene extends Phaser.Scene {
       onFlash: () => this.seeFlash(boss),
       onAttack: () => this.hearBoss(boss, this.phaseOf(boss)?.lines ?? [], BOSS_TALK),
     });
-    boss.startPhase(this.session.data.checkpointId === boss.object.checkpointId ? 1 : 0, this.patienceOf(1));
+    this.startPhase(boss, this.session.data.checkpointId === boss.object.checkpointId ? 1 : 0, this.patienceOf(1));
+  }
+
+  /** Each phase may have its own music. */
+  private startPhase(boss: Boss, phase: number, patience: number): void {
+    boss.startPhase(phase, patience);
+    this.app.onMusic(this.phaseOf(boss)?.music ?? this.level.theme ?? 'main');
   }
 
   private phaseOf(boss: Boss): BossPhase | undefined {
@@ -963,7 +969,7 @@ export class GameScene extends Phaser.Scene {
       this.world.showCheckpoint(boss.object.checkpointId);
       this.playSound('checkpoint');
       this.app.onCheckpoint();
-      boss.startPhase(boss.phase + 1, this.patienceOf(boss.phase + 1));
+      this.startPhase(boss, boss.phase + 1, this.patienceOf(boss.phase + 1));
       return;
     }
     if (this.holi) {

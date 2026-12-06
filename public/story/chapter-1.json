@@ -1172,7 +1172,8 @@
         "character": "vladimir",
         "lines": ["Uśmiech do zdjęcia!", "Nie uciekaj, Lisonok!"],
         "breath": "Apsik!",
-        "scenes": ["B-06"]
+        "scenes": ["B-06"],
+        "music": "vladimir"
       }
     ],
     "finale": { "grand": "B-07", "modest": "B-08", "friends": 4 }

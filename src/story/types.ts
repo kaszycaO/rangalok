@@ -67,7 +67,16 @@ export interface StoryScene {
   ends?: boolean;
   /** The whole game is over after it. */
   over?: boolean;
+  /** Played only when the Relation with `character` is at least `relation`; else they refuse to talk, see refusingCharacter. */
+  requirement?: SceneRequirement;
   steps: Step[];
+}
+
+export interface SceneRequirement {
+  character: string;
+  relation: number;
+  /** What the character says instead; a narration that she passes by when missing. */
+  refusal?: string;
 }
 
 export interface Character {
@@ -116,6 +125,8 @@ export interface BossPhase {
   breath: string;
   /** Scenes after the phase. */
   scenes: string[];
+  /** Music theme while this phase lasts (a key of the manifest's music); the level's own when missing. */
+  music?: string;
 }
 
 export interface BossStory {

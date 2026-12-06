@@ -82,6 +82,8 @@ export class AreaWorld {
   private readonly npcs: Npc[] = [];
   private readonly triggers: TriggerObject[] = [];
   private readonly reached = new Set<TriggerObject>();
+  /** Open triggers in reach in the last frame: one counts again only once she has left it, so a refused scene waits for her return. */
+  private near = new Set<TriggerObject>();
   private lastX: number | null = null;
   private readonly bubbles: BubbleObject[] = [];
   private readonly books: { object: BookObject; mark: Phaser.GameObjects.Sprite }[] = [];
@@ -332,9 +334,9 @@ export class AreaWorld {
     const from = Math.min(x, this.lastX ?? x) - STORY.triggerRange;
     const to = Math.max(x, this.lastX ?? x) + STORY.triggerRange;
     this.lastX = x;
-    for (const trigger of this.triggers) {
-      if (trigger.x > from && trigger.x < to && this.isOpen(trigger)) this.reached.add(trigger);
-    }
+    const near = new Set(this.triggers.filter((trigger) => trigger.x > from && trigger.x < to && this.isOpen(trigger)));
+    for (const trigger of near) if (!this.near.has(trigger)) this.reached.add(trigger);
+    this.near = near;
     if (!landed) return undefined;
     const next = [...this.reached].find(({ sceneId }) => !this.session.hasSeen(sceneId));
     if (next) this.reached.delete(next);

@@ -1,5 +1,5 @@
 import { findChosen } from './runner.ts';
-import { isChoice, type ChoiceOption, type ChoiceStep, type Choices, type Story } from './types.ts';
+import { isChoice, type ChoiceOption, type ChoiceStep, type Choices, type Line, type Narration, type Story, type StoryScene } from './types.ts';
 
 export interface Relation {
   characterId: string;
@@ -27,6 +27,15 @@ export function relationValue(story: Story, choices: Choices, characterId: strin
 export function shownOptions(story: Story, choices: Choices, { character, options }: ChoiceStep): ChoiceOption[] {
   const value = relationValue(story, choices, character);
   return options.filter(({ requirement }) => requirement === undefined || value >= requirement);
+}
+
+/** Told instead of a scene while the Relation is too low for it, unless the scene says what the character answers. */
+export const REFUSAL = 'Lomdi czuje, że nie powinna teraz zaczynać rozmowy, i przechodzi obojętnie.';
+
+/** What happens instead of the scene, or null when its requirement is met. */
+export function refusal(story: Story, choices: Choices, { requirement }: StoryScene): Line | Narration | null {
+  if (!requirement || relationValue(story, choices, requirement.character) >= requirement.relation) return null;
+  return requirement.refusal === undefined ? { narration: REFUSAL } : { speaker: requirement.character, text: requirement.refusal };
 }
 
 export function relationLabel(value: number): string {

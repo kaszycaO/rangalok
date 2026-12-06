@@ -27,6 +27,7 @@ Scenka to jedna rozmowa albo przerywnik. Klucz to jej id (np. `"1-02"`); poziomy
 | `outfit` | nie | Strój Lomdi na portrecie; bez niego sari. |
 | `ends` | nie | `true` – poziom kończy się po tej scence. |
 | `over` | nie | `true` – cała gra kończy się po tej scence. |
+| `requirement` | nie | **Zablokowana scenka**: `{ "character": "dadi", "relation": 3 }`, opcjonalnie z `"refusal"` – patrz [Zablokowana scenka](#zablokowana-scenka). |
 
 Każda scenka powinna też trafić do rozdziału w `chapters`, inaczej nie pojawi się w kronice (walidator ostrzeże).
 
@@ -181,6 +182,29 @@ Wskazówki:
 - Progi z tabeli to dobre punkty odniesienia: `3` – postać jest Życzliwa, `8` – Bliska.
 - Sama ukryta Odpowiedź też ma `sentiment` i zmienia Relację jak każda inna.
 
+### Zablokowana scenka
+
+Odwrotność ukrytej Odpowiedzi: cała scenka może wymagać Relacji. Gdy Relacja z `character` jest **niższa** niż `relation`, zamiast scenki pojawia się tylko narracja:
+
+> Lomdi czuje, że nie powinna teraz zaczynać rozmowy, i przechodzi obojętnie.
+
+```json
+"2-07": {
+  "title": "Chotu zdradza sekret",
+  "requirement": { "character": "chotu", "relation": 3, "refusal": "Nie chcę z Tobą teraz rozmawiać." },
+  "steps": [ … ]
+}
+```
+
+| Pole | Znaczenie |
+|---|---|
+| `character` | Czyja Relacja decyduje. Musi mieć `relation` w `characters`. |
+| `relation` | Najmniejsza Relacja, przy której scenka zagra (liczba całkowita). |
+| `refusal` | Opcjonalne. Co mówi wtedy `character` zamiast narracji. Pomiń, gdy postaci nie widać na planszy (np. Dadi w samouczku). |
+
+- Odmowa nie liczy się jako obejrzenie scenki: nie trafia do kroniki, a scenkę można odbyć, wracając w to miejsce. NPC dalej czeka na rozmowę; wyzwalacz zadziała znowu, gdy Lomdi wyjdzie z jego zasięgu i wróci. Gdy Relacja wzrośnie (np. po miłych odpowiedziach w innych scenkach), scenka zagra normalnie.
+- Nie można blokować scenek z `ends` lub `over`, samouczków ani scenek Bossa – poziom albo gra nie mogłyby się skończyć.
+
 ## Postacie
 
 ```json
@@ -218,7 +242,7 @@ Obiekty mogą mieć warunki:
 - `tutorials` – która scenka Dadi pokazuje się przy pierwszym spotkaniu z elementem (np. `"garlic": "dadi-garlic"`).
 - `books` – Książki z ukrytych pomieszczeń: `title` i `pages` (strona do ok. **260 znaków**). Id Książki nie może być takie jak id scenki.
 - `recipes` – Przepisy: `title`, `item` (`garlic` albo `onion`), `dadi`, `ingredients`, `steps`.
-- `boss` – fazy walki (`character`, okrzyki `lines`, `breath`, scenki po fazie) i `finale` (`grand` gdy co najmniej `friends` postaci lubi Lomdi, inaczej `modest`).
+- `boss` – fazy walki (`character`, okrzyki `lines`, `breath`, scenki po fazie, opcjonalnie `music` – utwór z `music` w `public/assets/manifest.json`, grany od wejścia tej fazy; bez niego gra muzyka poziomu) i `finale` (`grand` gdy co najmniej `friends` postaci lubi Lomdi, inaczej `modest`).
 
 ## Limity w skrócie
 

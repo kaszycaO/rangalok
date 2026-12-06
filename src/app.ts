@@ -20,7 +20,7 @@ import { recipePages, scenePages, type Reading } from './story/pages';
 import { recipesOf } from './story/recipes';
 import { COOK_ID, COOK_LINES, moodOf, onionsToGive, RECIPES_PER_ONION, trade, undoTrade } from './story/cook';
 import type { SoundKey } from './config/sounds';
-import { coloredCharacters, friendsOf, hasOffended, likesHer, relations } from './story/relations';
+import { coloredCharacters, friendsOf, hasOffended, likesHer, refusal, relations } from './story/relations';
 import type { RoomView } from './room/view';
 import { DECOR } from './room/catalog';
 import { mainMenu } from './ui/menu/mainMenu';
@@ -202,10 +202,17 @@ export class App {
   onScenes(ids: string[]): void {
     const { story, dialogue, chronicle, scene, game } = this.parts;
     const { data } = this.session!;
-    const scenes = ids.map((id) => story.scenes[id]).filter((found) => found !== undefined);
+    const found = ids.flatMap((id) => (story.scenes[id] ? [{ id, content: story.scenes[id] }] : []));
+    // One who likes her too little only sends her away; the scene waits for a better Relation.
+    const refused = found.map(({ content }) => refusal(story, data.choices, content));
+    const open = found.filter((_, index) => refused[index] === null);
+    const scenes = open.map(({ content }) => content);
     this.freeze();
     dialogue.play({
-      steps: scenes.flatMap(({ steps }) => steps),
+      steps: found.flatMap(({ content }, index) => {
+        const instead = refused[index] ?? null;
+        return instead === null ? content.steps : [instead];
+      }),
       ...outfitOf(scenes[0]),
       choices: data.choices,
       colored: coloredCharacters(story, (id) => data.scenes.includes(id)),
@@ -222,7 +229,7 @@ export class App {
         this.save();
       },
       onEnd: () => {
-        for (const id of ids) {
+        for (const { id } of open) {
           if (!data.scenes.includes(id)) data.scenes.push(id);
           if (!this.testing) chronicle.addScene(id, data.choices);
         }

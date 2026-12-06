@@ -8,7 +8,7 @@ import { validateLevel } from '../src/level/validate';
 import { applyGameOver, Session } from '../src/core/session';
 import { STARTING_LIVES } from '../src/config/gameplay';
 import type { Level, LevelObject } from '../src/level/types';
-import { coloredCharacters, hasOffended, likesHer, relationLabel, relations, relationValue, shownOptions } from '../src/story/relations';
+import { coloredCharacters, hasOffended, likesHer, refusal, relationLabel, REFUSAL, relations, relationValue, shownOptions } from '../src/story/relations';
 import { PAGE_SIZE, scenePages } from '../src/story/pages';
 import { recipesOf } from '../src/story/recipes';
 import { moodOf, onionsToGive, pickRecipes, trade, undoTrade } from '../src/story/cook';
@@ -95,6 +95,20 @@ it('a hidden answer shows once the relation reaches its requirement', () => {
   expect(validateStory(withScene(choice.options)).errors).toEqual([]);
   expect(validateStory(withScene(choice.options.slice(1))).errors).toHaveLength(1);
   expect(validateStory(withScene([...choice.options.slice(0, 2), { ...choice.options[2]!, requirement: 1.5 }])).errors).toHaveLength(1);
+});
+
+it('a scene with a requirement is refused while the relation is too low', () => {
+  const guarded: Story = { ...story, scenes: { ...story.scenes, s2: { title: 'S2', requirement: { character: 'dadi', relation: 3 }, steps: [line('secret')] } } };
+  expect(refusal(guarded, {}, guarded.scenes['s2']!)).toEqual({ narration: REFUSAL });
+  expect(refusal(guarded, { c1: 'kind' }, guarded.scenes['s2']!)).toBeNull();
+  const spoken = { title: 'S2', requirement: { character: 'dadi', relation: 3, refusal: 'Nie teraz.' }, steps: [line('secret')] };
+  expect(refusal(guarded, {}, spoken)).toEqual({ speaker: 'dadi', text: 'Nie teraz.' });
+  expect(validateStory({ ...guarded, scenes: { ...guarded.scenes, s2: { ...spoken, requirement: { ...spoken.requirement, refusal: '' } } } }).errors).toHaveLength(1);
+  expect(validateStory(guarded).errors).toEqual([]);
+  const broken = (requirement: { character: string; relation: number }, ends?: boolean): Story => ({ ...story, scenes: { ...story.scenes, s2: { title: 'S2', requirement, ...(ends ? { ends } : {}), steps: [line('x')] } } });
+  expect(validateStory(broken({ character: 'nobody', relation: 1 })).errors).toHaveLength(1);
+  expect(validateStory(broken({ character: 'dadi', relation: 1.5 })).errors).toHaveLength(1);
+  expect(validateStory(broken({ character: 'dadi', relation: 1 }, true)).errors).toHaveLength(1);
 });
 
 it('lines have known styles only', () => {
@@ -314,4 +328,13 @@ describe('books and recipes', () => {
     expect(validateLevelStory(level, withBook)).toHaveLength(1);
     expect(validateLevelStory(level, story)).toHaveLength(2);
   });
+});
+
+it('plays only music the manifest has, from files that exist', () => {
+  const { music } = JSON.parse(readFileSync('public/assets/manifest.json', 'utf8')) as { music: Record<string, { file: string }> };
+  for (const phase of readStory().boss?.phases ?? []) {
+    if (phase.music === undefined) continue;
+    expect(music[phase.music], `boss/${phase.character}: utwór "${phase.music}"`).toBeDefined();
+  }
+  for (const { file } of Object.values(music)) expect(() => readFileSync(`public/assets/${file}`)).not.toThrow();
 });
