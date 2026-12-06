@@ -102,7 +102,7 @@ Rekordy (najwięcej lampek w jednej grze, najlepszy czas) należą do konta (`ga
 
 Po ukończeniu Rozdziału I Lomdi ma Zryw: krótki doskok przed siebie, na ziemi i raz w powietrzu (odnawia go lądowanie albo Kołki). Należy do Zapisu (`dash`): nowa gra i Game over w Trybie Rzeczywistym go zabierają, Klasyczny nie. W teście z edytora Zryw jest zawsze, żeby dało się sprawdzić sekrety. Liczby: `HEROINE.dash` w `src/config/gameplay.ts`, zasady: `src/core/dash.ts`.
 
-Szary blok (obiekt „Szary blok”, `greyBlock` w planszy) stoi jak Teren i rozbija go tylko Zryw. Wraca przy każdym wejściu do Poziomu. Kilka jeden na drugim zamyka przejście do sekretu. Dadi tłumaczy go raz (`tutorials.greyBlock`), a po Rozdziale I tłumaczy Zryw (`tutorials.dash`).
+Szary blok (obiekt „Szary blok”, `greyBlock` w planszy) stoi jak Teren i rozbija go tylko Zryw. Wraca przy każdym wejściu do Poziomu. Kilka jeden na drugim zamyka przejście do sekretu: w Poziomach Rozdziału I stoją skrytki z Książką w środku (ściany po dwa bloki i dach). W skrytce nie kładź Pędzli, bo lampka Pędzli wymagałaby wtedy Zrywu. Dadi tłumaczy go raz (`tutorials.greyBlock`), a po Rozdziale I tłumaczy Zryw (`tutorials.dash`).
 
 ## Wampiry Motywów
 

@@ -935,6 +935,79 @@
         "Oddaje je najwierniejszym sługom. Ten, kto trzyma czerwień, ma ciepłe dłonie i zimne serce. I kicha w złym towarzystwie.",
         "Kucharka poszła po swoje barwy z wałkiem.\nLegenda nie mówi, ilu ich było. Mówi tylko, że zupa nie wystygła."
       ]
+    },
+    "book-dadi": {
+      "title": "Zeszyt przemytniczki",
+      "pages": [
+        "Środa. Czosnek z Północy: trzy worki. Celnikowi dałam słoik ogórków. Nie pytał, czemu ogórki pachną czosnkiem.",
+        "Czwartek. Znalazłam dziewczynę za straganem. Szara jak popiół, ale oddycha. I pachnie czosnkiem! Nasza.",
+        "Przebrałam ją. Gdyby wampiry wywęszyły kogoś z tamtej strony, z czosnkiem w żyłach, rozszarpałyby ją jak kurtynę.",
+        "Piątek. Mówi, że ma na imię Lomdi. Lisek. Pasuje. Patrzy, jakby liczyła wyjścia z każdego miejsca.",
+        "Notatka dla siebie: nie mówić jej wszystkiego od razu. Młodzi biegną szybciej, jak nie wiedzą, jak daleko.",
+        "Na ostatniej stronie, krzywo:\n„Jak to czytasz, beti, to znaczy, że masz już czerwień. Nie złość się na mnie za tę kłódkę.”"
+      ]
+    },
+    "book-river": {
+      "title": "Co niesie rzeka",
+      "pages": [
+        "Rzeka w Rangaloku płynie w obie strony. Rano do morza, wieczorem z powrotem. Nikt już nie pamięta dlaczego.",
+        "Kiedyś niosła barwy. Ludzie płukali w niej pędzle po Holi i woda była różowa aż po horyzont.",
+        "Gdy Izabela zabrała kolory, pierwsi poszli do wody szukać tego, co spłynęło. Szukali tak długo, że zapomnieli wyjść.",
+        "Mówimy na nich Topielcy. Nie są źli. Są tylko głodni koloru i wyskakują do wszystkiego, co się nad nimi rusza.",
+        "Rada przewoźników: przeskakuj nad wodą, kiedy plusnie. Wtedy topielec nurkuje i liczy do trzech."
+      ]
+    },
+    "book-bottle": {
+      "title": "List w butelce",
+      "pages": [
+        "Do następnego, kto tu trafi z tamtej strony. Nie wiem, ile czasu minęło. Tu zegary chodzą, jak chcą.",
+        "Przyszłam szukać brata. Był muzykiem. W Rangaloku jego bębny słychać było z każdej dzielnicy, zanim ucichły.",
+        "Znalazłam go w pałacu. Siedział przy biurku i przybijał pieczątki. Uśmiechnął się do mnie uprzejmie. Nie poznał mnie.",
+        "Barwy nie giną. Ktoś je trzyma. Jeśli odzyskasz swoje, może ktoś odzyska i jego. Ja już nie dam rady.",
+        "Zostawiam ten list wysoko, bo tu nie sięgają wampiry. Są leniwe. Nie lubią schodów."
+      ]
+    },
+    "book-script": {
+      "title": "Scenariusz: Holi w deszczu",
+      "pages": [
+        "SCENA 1. Ghaty, świt. Rzeka różowa. Bohaterka biegnie po schodach, rzuca proszkiem. Muzyka: dużo bębnów.",
+        "SCENA 2. Bazar. Bohaterka tańczy między straganami. Sprzedawcy dołączają jeden po drugim. Dwunastu statystów, minimum.",
+        "SCENA 3. Pałac. Złoczyńczyni zabiera kolory. (Dopisek: za mało złowroga. Zbyt grzeczna. Prosi tylko o jedną rzecz?)",
+        "SCENA 4. Deszcz zmywa szarość. Bohaterka… (skreślone) …bohaterka… (skreślone trzy razy)",
+        "SCENA OSTATNIA: wpisać, jak wrócą kolory. Na razie nie umiem sobie wyobrazić, jak to wygląda."
+      ]
+    },
+    "book-lighting": {
+      "title": "Instrukcja dla oświetleniowca",
+      "pages": [
+        "Kancelaria Rani Izabeli. Instrukcja nr 114/b. Obowiązuje od wczoraj.",
+        "§1. Światło ma być szare. Ciepłe światło budzi wspomnienia, a wspomnienia budzą wnioski.",
+        "§2. Reflektor kierować na podłogę, nie na twarze. Twarze w kadrze wymagają zgody na piśmie.",
+        "§3. Czosnek w kadrze zabroniony. Wykryty w świetle reflektora ulega natychmiastowemu zwiędnięciu. Tak ma być.",
+        "§4. Oświetleniowiec, który zgłosi się po urlop, otrzyma formularz zgłoszenia chęci złożenia wniosku o urlop.",
+        "Na marginesie, długopisem:\n„Kiedyś świeciłem gwiazdom. Teraz świecę na kafelki.”"
+      ]
+    },
+    "book-gardener": {
+      "title": "Zielnik ogrodnika",
+      "pages": [
+        "Kazali mi strzyc krzewy na kształt pieczątek. Strzygłem. Kazali, żeby nikt mnie przy tym nie widział. Starałem się.",
+        "Starałem się tak bardzo, że w końcu nie widział mnie nikt. Nawet lustro. Nawet ja sam, kiedy patrzę na ręce.",
+        "Zostaje po mnie tylko szarość. Kwiaty więdną, kiedy przechodzę. Przepraszam je, ale nie słyszą.",
+        "Jeśli ktoś to czyta: nie bój się szarości w ogrodzie. To tylko my, ogrodnicy. Chuchnij, to się pokażemy.",
+        "Wciśnięty między strony, suchy płatek nagietka. Jeszcze trochę pomarańczowy."
+      ]
+    },
+    "book-north": {
+      "title": "Notes z Północy",
+      "pages": [
+        "Dzień pierwszy. Rani dała mi czerwień na przechowanie. Grzeje w kieszeni. Nie lubię, jak coś grzeje.",
+        "Dzień czterdziesty. Przestałem kichać. Lekarz pałacowy mówi, że to zdrowie. Ja myślę, że to nuda.",
+        "Na ghatach szara dziewczyna. Pachnie czosnkiem i nie boi się nikogo. Kichnąłem trzy razy. Zapisuję to sobie.",
+        "Jej czerwień ma zapach. Pieprz i pomarańcze. Ludzie z Północy nie mają takiej czerwieni. My mamy tylko mróz.",
+        "Rani pyta, czy dziewczyna jest groźna. Mówię, że nie. Pierwszy raz kłamię Rani. To też sobie zapisuję.",
+        "Ostatnia strona, wielkimi literami:\n„LISONOK. ODDAJ JEJ.”"
+      ]
     }
   },
   "recipes": {

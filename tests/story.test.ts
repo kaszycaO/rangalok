@@ -257,15 +257,23 @@ describe('books and recipes', () => {
   const withBook: Story = { ...story, books: { b1: { title: 'B', pages: ['Strona.'] } }, recipes };
   const rolls = (...values: number[]) => () => values.shift()!;
 
-  it('the game has four books, each lying in one place, and six recipes of each kind', () => {
+  it('every book lies in one place, in a hidden room or behind grey blocks, and there are six recipes of each kind', () => {
     const real = readStory();
     expect(recipesOf(real, 'garlic')).toHaveLength(6);
     expect(recipesOf(real, 'onion')).toHaveLength(6);
-    const placed = ['bazar', 'ghaty', 'rangmahal', 'ogrody'].map((id) => {
-      const level: Level = JSON.parse(readFileSync(`public/levels/${id}.json`, 'utf8'));
-      return level.hiddenRooms.flatMap(({ objects }) => objects.flatMap((object) => (object.type === 'book' ? [object.bookId] : [])));
-    });
-    expect(placed).toEqual(Object.keys(real.books!).map((id) => [id]));
+    const levels: Level[] = ['bazar', 'ghaty', 'rangmahal', 'ogrody'].map((id) => JSON.parse(readFileSync(`public/levels/${id}.json`, 'utf8')));
+    const booksOf = (objects: Level['main']['objects']) => objects.flatMap((object) => (object.type === 'book' ? [object] : []));
+    const placed = levels.flatMap(({ main, hiddenRooms }) => [main, ...hiddenRooms].flatMap(({ objects }) => booksOf(objects).map(({ bookId }) => bookId)));
+    expect(placed.sort()).toEqual(Object.keys(real.books!).sort());
+    // Each level has its book in a hidden room; those in the main map wait for the dash.
+    for (const { hiddenRooms } of levels) expect(hiddenRooms.some(({ objects }) => booksOf(objects).length > 0)).toBe(true);
+    for (const { main } of levels) {
+      for (const book of booksOf(main.objects)) {
+        const blocks = main.objects.filter(({ type, x, y }) => type === 'greyBlock' && y === book.y && Math.abs(x - book.x) < 32);
+        expect(blocks.some(({ x }) => x < book.x) && blocks.some(({ x }) => x > book.x), book.id).toBe(true);
+        expect(main.objects.some(({ type, x, y }) => type === 'greyBlock' && x === blocks[0]!.x && y === book.y - 32), book.id).toBe(true);
+      }
+    }
   });
 
   it('one onion gives one recipe of each kind, or two of one when the other is known', () => {

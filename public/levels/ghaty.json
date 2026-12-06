@@ -1698,6 +1698,116 @@
         "type": "waterVampire",
         "x": 9392,
         "y": 320
+      },
+      {
+        "id": "main-greyBlock-1",
+        "type": "greyBlock",
+        "x": 4232,
+        "y": 96
+      },
+      {
+        "id": "main-greyBlock-2",
+        "type": "greyBlock",
+        "x": 4248,
+        "y": 96
+      },
+      {
+        "id": "main-greyBlock-3",
+        "type": "greyBlock",
+        "x": 4264,
+        "y": 96
+      },
+      {
+        "id": "main-greyBlock-4",
+        "type": "greyBlock",
+        "x": 4280,
+        "y": 96
+      },
+      {
+        "id": "main-greyBlock-5",
+        "type": "greyBlock",
+        "x": 4232,
+        "y": 128
+      },
+      {
+        "id": "main-greyBlock-6",
+        "type": "greyBlock",
+        "x": 4232,
+        "y": 112
+      },
+      {
+        "id": "main-greyBlock-7",
+        "type": "greyBlock",
+        "x": 4280,
+        "y": 128
+      },
+      {
+        "id": "main-greyBlock-8",
+        "type": "greyBlock",
+        "x": 4280,
+        "y": 112
+      },
+      {
+        "id": "main-book-1",
+        "type": "book",
+        "x": 4256,
+        "y": 128,
+        "bookId": "book-river"
+      },
+      {
+        "id": "main-greyBlock-9",
+        "type": "greyBlock",
+        "x": 6456,
+        "y": 96
+      },
+      {
+        "id": "main-greyBlock-10",
+        "type": "greyBlock",
+        "x": 6472,
+        "y": 96
+      },
+      {
+        "id": "main-greyBlock-11",
+        "type": "greyBlock",
+        "x": 6488,
+        "y": 96
+      },
+      {
+        "id": "main-greyBlock-12",
+        "type": "greyBlock",
+        "x": 6504,
+        "y": 96
+      },
+      {
+        "id": "main-greyBlock-13",
+        "type": "greyBlock",
+        "x": 6456,
+        "y": 128
+      },
+      {
+        "id": "main-greyBlock-14",
+        "type": "greyBlock",
+        "x": 6456,
+        "y": 112
+      },
+      {
+        "id": "main-greyBlock-15",
+        "type": "greyBlock",
+        "x": 6504,
+        "y": 128
+      },
+      {
+        "id": "main-greyBlock-16",
+        "type": "greyBlock",
+        "x": 6504,
+        "y": 112
+      },
+      {
+        "id": "main-book-2",
+        "type": "book",
+        "x": 6480,
+        "y": 128,
+        "bookId": "book-bottle"
       }
     ]
   },

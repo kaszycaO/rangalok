@@ -142,6 +142,28 @@ test('the dash breaks grey blocks, running does not', async ({ page }) => {
   await eventually(page, 'x').toBeGreaterThan(210);
 });
 
+test('a book behind grey blocks waits for the dash', async ({ page }) => {
+  // A vault of columns 17 to 20: walls two blocks high, a roof above them.
+  const block = (column: number, row: number) => ({ id: `g${column}-${row}`, type: 'greyBlock', x: column * 16 + 8, y: (row + 1) * 16 });
+  await play(page, [
+    ...[17, 18, 19, 20].map((column) => block(column, 9)),
+    ...[17, 20].flatMap((column) => [block(column, 10), block(column, 11)]),
+    { id: 'k', type: 'book', x: 304, y: FLOOR, bookId: 'book-river' },
+  ]);
+  await place(page, 240);
+  await page.keyboard.down('ArrowRight');
+  await page.waitForTimeout(800);
+  await page.keyboard.up('ArrowRight');
+  expect((await state(page)).x).toBeLessThan(17 * 16);
+  await page.locator('[data-action="dash"]').tap({ force: true });
+  await page.keyboard.down('ArrowRight');
+  await eventually(page, 'x').toBeGreaterThan(296);
+  await page.keyboard.up('ArrowRight');
+  await place(page, 304);
+  await page.locator('[data-action="interact"]').tap();
+  await expect(page.locator('#screen[data-screen="reading"]')).toContainText('Rzeka w Rangaloku płynie w obie strony.');
+});
+
 test('a portal leads to the room and back, only on request', async ({ page }) => {
   await play(
     page,

@@ -159,7 +159,7 @@ Odpowiedź z wymaganiem (`requirement`), pokazywana tylko, gdy Relacja z postaci
 Nastawienie wyrażone Odpowiedzią, które może wpłynąć na zachowanie postaci i zakończenie.
 
 **Książka**:
-Tekst znajdowany w Ukrytym pomieszczeniu.
+Tekst znajdowany w Ukrytym pomieszczeniu albo w skrytce za Szarymi blokami.
 
 **Przepis**:
 Kartka z przepisem, którą Hulia daje za Cebulę: czosnkowa albo cebulowa.

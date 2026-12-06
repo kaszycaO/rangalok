@@ -740,9 +740,10 @@ export class App {
     return this.parts.backdropOf(theme ?? 'main');
   }
 
-  /** Book ids by the level whose hidden rooms hold them. */
+  /** Book ids of a level: in its hidden rooms and behind grey blocks in the main map. */
   private booksIn(level: Level | undefined): string[] {
-    return (level?.hiddenRooms ?? []).flatMap(({ objects }) => objects.flatMap((object) => (object.type === 'book' ? [object.bookId] : [])));
+    const areas = level ? [level.main, ...level.hiddenRooms] : [];
+    return areas.flatMap(({ objects }) => objects.flatMap((object) => (object.type === 'book' ? [object.bookId] : [])));
   }
 
   private showChapters(save: SaveData | null): void {

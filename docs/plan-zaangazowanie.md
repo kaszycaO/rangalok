@@ -96,7 +96,19 @@ Lomdi odzyskuje czerwień po Bossie Rozdziału I. Od tej chwili ma **Zryw**.
 
 ### Sekrety w Poziomach
 
-Stawia je **autor w edytorze**, po swoich poprawkach. Propozycja: 2–3 na Poziom, za Szarymi blokami albo za skokiem tylko na Zryw; w nagrodę Pędzle, Książka albo nowy Obraz. W podsumowaniu Poziomu sekrety mogą dojść jako odkrycie („Szare bloki 1 z 3”).
+Wstępnie postawił je Claude, autor poprawia w edytorze. Każdy sekret to skrytka z Szarych bloków (ściany po dwa bloki, dach) na platformie poza główną drogą, a w niej nowa Książka:
+
+| Poziom | Kolumna | Książka |
+| --- | --- | --- |
+| Bazar | 107 (skrytka 3×3, przy postaci na platformie) | `book-dadi` „Zeszyt przemytniczki” |
+| Ghaty | 264 (przy Portalu) | `book-river` „Co niesie rzeka” |
+| Ghaty | 403 (szczyt wieży) | `book-bottle` „List w butelce” |
+| Rang Mahal | 224 | `book-script` „Scenariusz: Holi w deszczu” |
+| Rang Mahal | 398 (przy Hulii) | `book-lighting` „Instrukcja dla oświetleniowca” |
+| Ogrody | 191 | `book-gardener` „Zielnik ogrodnika” |
+| Ogrody | 548 (pilnuje Urzędnik) | `book-north` „Notes z Północy” |
+
+W środku nie ma Pędzli, więc lampka Pędzli nie wymaga Zrywu. Książki liczą się w odkryciach Poziomu („Książki 1 z 3”).
 
 ### Testy
 

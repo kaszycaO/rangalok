@@ -618,6 +618,55 @@
         "type": "gallerist",
         "x": 2504,
         "y": 240
+      },
+      {
+        "id": "main-greyBlock-1",
+        "type": "greyBlock",
+        "x": 1720,
+        "y": 144
+      },
+      {
+        "id": "main-greyBlock-2",
+        "type": "greyBlock",
+        "x": 1736,
+        "y": 144
+      },
+      {
+        "id": "main-greyBlock-3",
+        "type": "greyBlock",
+        "x": 1752,
+        "y": 144
+      },
+      {
+        "id": "main-greyBlock-4",
+        "type": "greyBlock",
+        "x": 1720,
+        "y": 176
+      },
+      {
+        "id": "main-greyBlock-5",
+        "type": "greyBlock",
+        "x": 1720,
+        "y": 160
+      },
+      {
+        "id": "main-greyBlock-6",
+        "type": "greyBlock",
+        "x": 1752,
+        "y": 176
+      },
+      {
+        "id": "main-greyBlock-7",
+        "type": "greyBlock",
+        "x": 1752,
+        "y": 160
+      },
+      {
+        "id": "main-book-1",
+        "type": "book",
+        "x": 1736,
+        "y": 176,
+        "bookId": "book-dadi"
       }
     ]
   },
