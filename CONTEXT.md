@@ -66,7 +66,7 @@ _Avoid_: Strzał, pocisk
 _Avoid_: Akcja, użycie
 
 **Zryw**:
-Krótki doskok Bohaterki przed siebie, raz w powietrzu, który rozbija Szare bloki; ma go od ukończenia pierwszego Rozdziału w tej grze.
+Krótki doskok Bohaterki przed siebie, raz w powietrzu, który rozbija Szare bloki; to Moc czerwieni.
 _Avoid_: Dash, sprint
 
 **Kołki**:
@@ -171,8 +171,15 @@ _Avoid_: Kucharka, handlarka
 **Relacja**:
 Stosunek postaci do Bohaterki wynikający z wartości początkowej i Sentymentu Odpowiedzi: Negatywna, Neutralna, Życzliwa albo Bliska; gracz widzi ją słownie, bez liczb. Jedynie Relacja z Izabelą przechodzi do nowej gry: ta zaczyna się od wartości, którą Izabela miała na koniec poprzedniej.
 
+**Moc**:
+Kolor odzyskany na zawsze przez ukończenie Rozdziału w którejkolwiek grze, razem z umiejętnością: czerwień daje Zryw. Należy do konta jak Relacja z Izabelą; w każdej nowej grze Bohaterka zaczyna Poziomy w kolorach swoich Mocy. Wyłącza je Szare lustro.
+_Avoid_: Perk, kolor (dla samej umiejętności)
+
+**Szare lustro**:
+Wystrój dostępny w Sklepie po ukończeniu pierwszego Rozdziału; dopóki stoi w Pokoju, Bohaterka gra bez Mocy.
+
 **Kronika**:
-Zbiór poznanych Scenek, Książek, Przepisów, Relacji i wszystkich Odpowiedzi danych w którejkolwiek grze, dostępny z menu.
+Zbiór poznanych Scenek, Książek, Przepisów, Relacji, ukończonych Rozdziałów i wszystkich Odpowiedzi danych w którejkolwiek grze, dostępny z menu.
 _Avoid_: Story book, notatnik
 
 **Koniec gry**:

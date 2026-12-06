@@ -1,5 +1,6 @@
 import type { SaveData } from '../core/save';
 import { levelOf } from '../core/perks';
+import { MIRROR_ID } from '../core/powers';
 import { DECOR, EQUIPMENT, levelId, type Equipment, type RoomItem } from '../room/catalog';
 import { buy } from '../room/purchase';
 import { previewWith, type RoomStore } from '../room/store';
@@ -15,6 +16,8 @@ export interface ShopParts {
   save: SaveData;
   write: (save: SaveData) => boolean;
   onBought: () => void;
+  /** A colour is earned: the mirror that puts them out is for sale. */
+  colors: boolean;
 }
 
 type Category = 'all' | 'gear' | 'wallpaper' | 'flooring' | 'furniture' | 'trinket';
@@ -27,7 +30,7 @@ const CATEGORIES: { id: Category; label: string }[] = [
   { id: 'furniture', label: 'Meble' },
   { id: 'trinket', label: 'Drobiazgi' },
 ];
-const FURNITURE = new Set(['bed', 'desk', 'director-chair', 'rug', 'easel', 'floor-lamp']);
+const FURNITURE = new Set(['bed', 'desk', 'director-chair', 'rug', 'easel', 'floor-lamp', MIRROR_ID]);
 
 const WARES: readonly RoomItem[] = [...EQUIPMENT, ...DECOR];
 const isGear = (item: RoomItem): item is Equipment => 'effect' in item;
@@ -109,12 +112,13 @@ export function showShop(parts: ShopParts, back: () => void, chosen: string | nu
     view.show(room.room);
     back();
   };
-  const selected = WARES.find(({ id }) => id === chosen) ?? null;
+  const selected = WARES.find(({ id }) => id === chosen && (id !== MIRROR_ID || parts.colors)) ?? null;
   const close = (): void => again(null);
   const owns = (id: string): boolean => room.owns(id);
   view.show(selected && !room.owns(selected.id) ? previewWith(room.room, selected.id) : room.room, selected?.kind === 'furnishing' ? selected.id : null);
 
-  const items = WARES.filter((item) => category === 'all' || categoryOf(item) === category).map((item) => {
+  const wares = WARES.filter(({ id }) => id !== MIRROR_ID || parts.colors);
+  const items = wares.filter((item) => category === 'all' || categoryOf(item) === category).map((item) => {
     const owned = room.owns(item.id);
     const level = isGear(item) ? levelOf(item.id, owns) : 0;
     const next = isGear(item) ? item.levels[level] : undefined;
@@ -152,9 +156,11 @@ export function showShop(parts: ShopParts, back: () => void, chosen: string | nu
         again(selected.id, bought ? `Kupione! ${selected.title} już stoi w twoim pokoju.` : 'Nie udało się zapisać zakupu.');
       },
     });
-    const note = owned ? 'Już stoi w twoim pokoju.' : left < 0 ? `Brakuje ${-left} Pędzli.` : `Zostanie: ${left} Pędzli`;
+    const placed = room.room.placed.some(({ id }) => id === selected.id);
+    const note = owned ? (selected.id === MIRROR_ID && !placed ? 'Schowane: moce działają.' : 'Już stoi w twoim pokoju.') : left < 0 ? `Brakuje ${-left} Pędzli.` : `Zostanie: ${left} Pędzli`;
     footer.append(
       chosenRow(selected.title, categoryLabel(selected), close),
+      ...(selected.id === MIRROR_ID ? [create('p', { className: 'mirror-note' }, 'Póki stoi w pokoju, Lomdi gra bez mocy kolorów: szara jak na początku, bez Zrywu. Schowaj je, a moce wrócą.')] : []),
       create('div', { className: 'buy' }, buyButton, create('span', {}, note)),
     );
   } else if (!message) {

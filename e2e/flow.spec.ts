@@ -164,8 +164,9 @@ test('finishing leads through the chapter, then to the level list', async ({ pag
   expect((await saved(page)).levelId).toBe('two');
   await place(page, 920);
   await expect(screen(page, 'finish')).toContainText('Rozdział ukończony');
-  // The red is back: the dash belongs to this game.
+  // The red is back, and the account keeps it.
   expect((await saved(page)).dash).toBe(true);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('garlic-girl:chronicle')!).chapters)).toEqual(['r1']);
   await choose(page, 'Menu');
   await choose(page, 'Kontynuuj');
   await expect(screen(page, 'levels')).toBeVisible();
@@ -179,6 +180,11 @@ test('finishing leads through the chapter, then to the level list', async ({ pag
   await place(page, 400);
   await page.waitForTimeout(400);
   expect((await state(page)).brushes).toBe(1);
+  // A new game begins with the red of the account.
+  await page.locator('#pause').tap();
+  await choose(page, 'Menu');
+  await newGame(page);
+  await expect(page.locator('[data-action="dash"]')).toBeVisible();
 });
 
 for (const [mode, expected] of [['Łatwy', 'two'], ['Klasyczny', 'one']] as const) {

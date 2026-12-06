@@ -5,6 +5,7 @@ import { LAMPS, levelSummary, type Records } from './core/summary';
 import { summaryView } from './ui/summary';
 import { answersKnown, storyChoices } from './story/choices';
 import { NO_PERKS, perksOf, type Perks } from './core/perks';
+import { hasRed, heroineColorOf } from './core/powers';
 import { bossScenes } from './story/replay';
 import type { Awards } from './ui/awards';
 import type { Chronicle } from './core/chronicle';
@@ -65,7 +66,7 @@ export interface AppParts {
   settings: Settings;
   onSettingsChange: () => void;
   showRoom: (back: () => void, onShop: (() => void) | null) => void;
-  showShop: (save: SaveData, back: () => void) => void;
+  showShop: (save: SaveData, back: () => void, colors: boolean) => void;
   room: RoomStore;
   /** The room drawn behind the menu. */
   roomView: RoomView;
@@ -559,8 +560,10 @@ export class App {
     void this.earnColors(data);
     const beaten = this.testing ? null : this.parts.records.add(level.id, summary);
     this.earnLamps();
-    // The red is back at the end of the first chapter, and with it the dash.
-    if (next === null && this.chapterIndexOf(level.id) === 0) data.dash = true;
+    // A finished chapter gives its colour for good, to every game of the account: the red, and with it the dash.
+    const chapter = next === null ? this.chapters[this.chapterIndexOf(level.id)] : undefined;
+    if (chapter && !this.testing) this.parts.chronicle.addChapter(chapter.id);
+    if (chapter === this.chapters[0] && chapter !== undefined) data.dash = true;
     applyFinish(data, next);
     this.save();
     this.freeze();
@@ -715,7 +718,17 @@ export class App {
   }
 
   private showShop(save: SaveData, back: () => void): void {
-    this.parts.showShop(save, back);
+    this.parts.showShop(save, back, this.redEarned(save));
+  }
+
+  /** The first chapter finished in any game: the chronicle keeps it with the account. Games and records from before it count too. */
+  private redEarned(save: SaveData | null): boolean {
+    const first = this.chapters[0];
+    const last = first?.levels.at(-1);
+    if (!first || last === undefined) return false;
+    const { chronicle, records } = this.parts;
+    if (!chronicle.hasChapter(first.id) && (save?.dash || save?.completed.includes(last) || records.of(last) !== undefined)) chronicle.addChapter(first.id);
+    return chronicle.hasChapter(first.id);
   }
 
   /** e.g. "Rozdz. I · Poziom 4". */
@@ -1164,12 +1177,14 @@ export class App {
     screens.show({ id: 'loading', title: fromWhite ? '' : 'Wczytywanie', buttons: [], backdrop: fromWhite ? 'white' : 'menu' });
     const level = this.fromEditor ? loadTestLevel() : await loadLevel(data.levelId);
     this.level = level;
-    // A test can try everything; a game from before the dash has it once the first chapter is done.
-    const lastOfFirst = this.chapters[0]?.levels.at(-1);
-    if (this.testing || (lastOfFirst !== undefined && data.completed.includes(lastOfFirst))) data.dash = true;
+    // A test can try everything; else the colours of the account, unless the grey mirror stands in the room.
+    const red = this.testing || hasRed(this.redEarned(data), this.parts.room.room.placed.map(({ id }) => id));
+    data.dash = red;
     this.session = new Session(data, (id) => likesHer(this.parts.story, data.choices, id, data.lasting), level.prologue ? NO_PERKS : this.perks);
     this.clearInput();
-    this.parts.setHeroineColor(level.heroineColor ?? FULL_COLOR);
+    const color = level.heroineColor ?? FULL_COLOR;
+    // A test has the dash, but shows the colours the level gives her.
+    this.parts.setHeroineColor(level.prologue || this.testing ? color : heroineColorOf(color, red));
     this.setLook(level.prologue === true);
     this.parts.playMusic(level.theme);
     game.scene.start('game', { level, session: this.session, fromWhite });

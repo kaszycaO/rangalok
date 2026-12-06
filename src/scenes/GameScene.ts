@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { BITE, BOSS, BREATH, CAMERA, HEROINE, MAX_FRAME_TIME, MAX_PHYSICS_STEP, STOMP, STORY, TILE } from '../config/gameplay';
 import type { SoundKey } from '../config/sounds';
+import { RED_STEP } from '../core/colorMask';
 import { animationKey, backgroundKey, type AssetManifest } from '../core/assets';
 import { isStomp, overlaps, type Box } from '../core/box';
 import { BreathController } from '../core/breath';
@@ -40,7 +41,6 @@ const VANISH_TIME = 600;
 const STANDING: readonly StageStep['stage'][] = ['draw', 'bloom', 'flash', 'retreat', 'leave', 'vanish', 'ambush', 'appear', 'flee', 'burst', 'regain', 'holi', 'dance', 'glimpse', 'collapse', 'come', 'laugh', 'recolor'];
 /** Nothing is pressed. */
 const NO_INPUT = new InputState();
-const RED_STEP = 4;
 /** How often a boss says something when attacking. */
 const BOSS_TALK = 0.5;
 const HOLI_TIME = 2200;

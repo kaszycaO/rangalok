@@ -1062,7 +1062,10 @@
         { "narration": "Na skraju kadru stoi Bechehra. Kładzie rękę na sercu, kiwa głową i znika." },
         { "stage": "glimpse", "actor": "bechehra" },
         { "speaker": "lomdi", "text": "Dziękuję. Kimkolwiek jesteś.", "style": "thought" },
-        { "speaker": "izabela", "text": "Ciesz się, złotko. Ale to nie jest Twój ostatni semestr." }
+        { "speaker": "izabela", "text": "Ciesz się, złotko. Ale to nie jest Twój ostatni semestr." },
+        { "speaker": "director", "text": "Cięcie! Mamy to! Najpiękniejsze Holi, jakie nakręciłem." },
+        { "speaker": "director", "text": "Wiesz co? Czasami dobry film warto obejrzeć parę razy." },
+        { "speaker": "director", "text": "Za drugim razem widać, co umknęło. A może i zakończenie wyjdzie inne?" }
       ]
     },
     "B-08": {
@@ -1078,7 +1081,10 @@
         { "narration": "Na skraju kadru stoi Bechehra. Kiwa głową i znika." },
         { "stage": "glimpse", "actor": "bechehra" },
         { "speaker": "lomdi", "text": "Dziękuję. Kimkolwiek jesteś.", "style": "thought" },
-        { "speaker": "izabela", "text": "Ciesz się, złotko. Ale to nie jest Twój ostatni semestr." }
+        { "speaker": "izabela", "text": "Ciesz się, złotko. Ale to nie jest Twój ostatni semestr." },
+        { "speaker": "director", "text": "Cięcie. Skromnie, ale prawdziwie. Mamy to." },
+        { "speaker": "director", "text": "Wiesz co? Czasami dobry film warto obejrzeć parę razy." },
+        { "speaker": "director", "text": "Za drugim razem widać, co umknęło. A może i zakończenie wyjdzie inne?" }
       ]
     }
   },

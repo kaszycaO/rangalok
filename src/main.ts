@@ -156,8 +156,8 @@ async function onAssetsReady(): Promise<void> {
     settings,
     onSettingsChange,
     showRoom: (back, onShop) => showRoom({ screens, store: room, view: roomView, onShop }, back),
-    showShop: (save, back) =>
-      showShop({ screens, room, view: roomView, save, write: (data) => store.write(data), onBought: () => roomView.show(room.room) }, back),
+    showShop: (save, back, colors) =>
+      showShop({ screens, room, view: roomView, save, write: (data) => store.write(data), onBought: () => roomView.show(room.room), colors }, back),
     room,
     roomView,
     backdropOf: (theme) => {

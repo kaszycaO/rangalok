@@ -1,9 +1,14 @@
+import { readFileSync } from 'node:fs';
 import { expect as baseExpect, fromMenu, startNewGame, test, type Page } from './fixtures';
+
+/** What Hulia, Jaro and Safed say comes from the real story. */
+const { talk } = JSON.parse(readFileSync('public/story/chapter-1.json', 'utf8'));
 
 const expect = baseExpect.configure({ timeout: 10_000 });
 const FLOOR = 192;
 const line = (text: string, speaker = 'dadi') => ({ speaker, text });
 const story = {
+  talk,
   characters: { lomdi: { name: 'Lomdi' }, dadi: { name: 'Dadi Lahsun', relation: 2 } },
   tutorials: { brush: 'about-brush', stomp: 'about-stomp', pigment: 'about-pigment' },
   scenes: {

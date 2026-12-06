@@ -66,6 +66,8 @@ export const DECOR: readonly RoomItem[] = [
   thing('garland', 'Girlanda z nagietków', 25, 'wall', 'room/garland.png', 48, 16),
   thing('garlic-braid', 'Warkocz czosnku', 20, 'wall', 'room/garlic-braid.png', 16, 32),
   thing('diya', 'Diya', 15, 'stand', 'room/diya.png', 16, 16),
+  // In the shop once the first chapter is finished; see core/powers.
+  thing('grey-mirror', 'Szare lustro', 40, 'stand', 'room/grey-mirror.png', 16, 48),
 ];
 
 const gear = (

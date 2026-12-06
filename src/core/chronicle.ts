@@ -5,13 +5,15 @@ type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem'>;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** Scenes ever seen, with the latest answers, every answer ever given, books read and recipes found. Outlives every game, so it is kept apart from the save. */
+/** Scenes ever seen, with the latest answers, every answer ever given, books read, recipes found and chapters finished. Outlives every game, so it is kept apart from the save. */
 export class Chronicle {
   private readonly storage: KeyValueStorage | null;
   private readonly key = 'garlic-girl:chronicle';
   private readonly scenes: Record<string, Choices> = {};
   private readonly books = new Set<string>();
   private readonly recipes = new Set<string>();
+  /** Chapters finished in any game: each gives its colour for good. */
+  private readonly chapters = new Set<string>();
   /** Option ids by choice id, from every game. */
   private readonly answers = new Map<string, Set<string>>();
   /** Relations of lasting characters as the latest game left them. */
@@ -22,7 +24,7 @@ export class Chronicle {
     try {
       const value: unknown = JSON.parse(storage?.getItem(this.key) ?? 'null');
       if (!isRecord(value) || !isRecord(value['scenes'])) return;
-      for (const [set, ids] of [[this.books, value['books']], [this.recipes, value['recipes']]] as const) {
+      for (const [set, ids] of [[this.books, value['books']], [this.recipes, value['recipes']], [this.chapters, value['chapters']]] as const) {
         if (Array.isArray(ids)) for (const id of ids) if (typeof id === 'string') set.add(id);
       }
       for (const [id, choices] of Object.entries(value['scenes'])) {
@@ -104,12 +106,23 @@ export class Chronicle {
     this.write();
   }
 
+  hasChapter(id: string): boolean {
+    return this.chapters.has(id);
+  }
+
+  addChapter(id: string): void {
+    if (this.chapters.has(id)) return;
+    this.chapters.add(id);
+    this.write();
+  }
+
   private write(): void {
     try {
       this.storage?.setItem(this.key, JSON.stringify({
           scenes: this.scenes,
           books: [...this.books],
           recipes: [...this.recipes],
+          chapters: [...this.chapters],
           answers: Object.fromEntries([...this.answers].map(([choice, options]) => [choice, [...options]])),
           relations: this.relations,
         }));

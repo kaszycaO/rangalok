@@ -1,5 +1,8 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { Chronicle } from '../src/core/chronicle';
+import { FULL_COLOR, RED_STEP } from '../src/core/colorMask';
+import { hasRed, heroineColorOf, MIRROR_ID } from '../src/core/powers';
 import { newGame } from '../src/core/save';
 import { DECOR, EQUIPMENT, ROOM_ITEMS, surfacesOf, type Surface } from '../src/room/catalog';
 import { Projection } from '../src/room/projection';
@@ -94,5 +97,28 @@ describe('buying', () => {
     expect(buy(item('rug'), save, new RoomStore(broken), () => true)).toBe('failed');
     expect(save.brushes).toBe(100);
     expect(room.room).toMatchObject({ owned: [], placed: [] });
+  });
+});
+
+describe('colours of the account', () => {
+  it('a finished chapter stays in the chronicle', () => {
+    const storage = memory();
+    const chronicle = new Chronicle(storage);
+    expect(chronicle.hasChapter('rozdzial-1')).toBe(false);
+    chronicle.addChapter('rozdzial-1');
+    expect(new Chronicle(storage).hasChapter('rozdzial-1')).toBe(true);
+  });
+
+  it('the grey mirror in the room puts the red out', () => {
+    expect(ROOM_ITEMS.has(MIRROR_ID)).toBe(true);
+    expect(hasRed(true, [])).toBe(true);
+    expect(hasRed(true, ['bed', MIRROR_ID])).toBe(false);
+    expect(hasRed(false, [])).toBe(false);
+  });
+
+  it('she begins in the colours she has', () => {
+    expect(heroineColorOf(0, true)).toBe(RED_STEP);
+    expect(heroineColorOf(0, false)).toBe(0);
+    expect(heroineColorOf(FULL_COLOR, true)).toBe(FULL_COLOR);
   });
 });
