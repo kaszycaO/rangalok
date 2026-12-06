@@ -1209,7 +1209,7 @@ export class App {
     this.playing = false;
     this.session = null;
     this.setLook(false);
-    this.parts.playMusic();
+    this.parts.playMusic('menu');
     hud.setVisible(false);
     touch.setVisible(false);
     pauseButton.hidden = true;

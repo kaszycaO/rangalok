@@ -46,7 +46,7 @@ export interface AssetManifest {
   spritesheets: Record<string, SpritesheetSpec>;
   backgrounds: Record<BackgroundKey, BackgroundSpec>;
   sounds: Record<string, { file: string }>;
-  /** Looped tracks: 'main', used in the menu too, and one for each theme that has its own. */
+  /** Looped tracks: 'main', 'menu' for the menu screens, and one for each theme that has its own. */
   music: Record<string, { file: string }> & { main: { file: string } };
 }
 

@@ -19,7 +19,8 @@ export class AudioPlayer {
   private hidden = false;
   private tracks: AssetManifest['music'] | null = null;
   private base = '';
-  private wanted = 'main';
+  /** The menu's track first, so the main one does not start before it. */
+  private wanted = 'menu';
   private playing: { key: string; source: AudioBufferSourceNode; gain: GainNode } | null = null;
 
   constructor() {

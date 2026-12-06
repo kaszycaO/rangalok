@@ -577,6 +577,7 @@
   },
   "music": {
     "main": { "file": "sounds/music.wav" },
+    "menu": { "file": "sounds/menu-music.wav" },
     "bazar": { "file": "sounds/music-bazar.wav" },
     "krakow": { "file": "sounds/music-krakow.wav" },
     "ghaty": { "file": "sounds/music-ghaty.wav" },
