@@ -18,7 +18,7 @@ import type { Chapter, Level } from './level/types';
 import type { GameScene } from './scenes/GameScene';
 import { recipePages, scenePages, type Reading } from './story/pages';
 import { recipesOf } from './story/recipes';
-import { COOK_ID, COOK_LINES, moodOf, onionsToGive, RECIPES_PER_ONION, trade, undoTrade } from './story/cook';
+import { COOK_ID, moodOf, onionsToGive, RECIPES_PER_ONION, trade, undoTrade } from './story/cook';
 import type { SoundKey } from './config/sounds';
 import { coloredCharacters, friendsOf, hasOffended, lastingRelations, likesHer, refusal, relations } from './story/relations';
 import type { RoomView } from './room/view';
@@ -36,13 +36,14 @@ import type { Hud } from './ui/hud';
 import { create } from './ui/dom';
 import type { ScreenButton, Screens } from './ui/screens';
 import { describeBuild } from './core/updates';
-import { ARTIST_GREETINGS, ARTIST_ID, ARTIST_LATER, ARTIST_NAME, ARTIST_SOLD_OUT, buyPainting, paintingOf, prepareOffer } from './room/artist';
-import { isServed, pickLine, serve, unserve } from './core/vendors';
+import { ARTIST_ID, ARTIST_NAME, buyPainting, paintingOf, prepareOffer } from './room/artist';
+import { isServed, serve, unserve } from './core/vendors';
 import { QUALITIES, type Painting } from './room/paintings';
 import type { RoomStore } from './room/store';
 import type { TouchControls } from './ui/touchControls';
 import { encode, rewardFor } from './paint/drawing';
-import { askSteps, GALLERIST_NAME, handOverSteps, hasCommission, PAINT_NOW, SUBJECTS } from './paint/gallerist';
+import { askSteps, GALLERIST_NAME, handOverSteps, hasCommission, PAINT_NOW } from './paint/gallerist';
+import { optionOf, pickFrom } from './story/talk';
 import type { DrawingStore } from './paint/store';
 import { newPaintState, showPaint, type PaintState } from './ui/paintScreen';
 
@@ -274,15 +275,16 @@ export class App {
 
   onArtist(): void {
     const { data } = this.session!;
+    const talk = this.parts.story.talk?.artist;
     if (isServed(data, 'artist')) {
-      this.talk([artistSays(pickLine(ARTIST_LATER))], { onEnd: () => this.leaveVendor() });
+      this.talk([artistSays(pickFrom(talk?.later))], { onEnd: () => this.leaveVendor() });
       return;
     }
     // The three are drawn once and kept; a test only borrows them.
     if (prepareOffer(data, data.levelId, this.parts.room, Math.random)) this.save();
-    const greeting = pickLine(ARTIST_GREETINGS);
+    const greeting = pickFrom(talk?.greetings);
     if (this.artistOffer().length === 0) {
-      this.talk([artistSays(pickLine(ARTIST_SOLD_OUT))], { onEnd: () => this.leaveVendor() });
+      this.talk([artistSays(pickFrom(talk?.soldOut))], { onEnd: () => this.leaveVendor() });
       return;
     }
     let look = false;
@@ -292,10 +294,7 @@ export class App {
         {
           choice: 'artist-look',
           character: ARTIST_ID,
-          options: [
-            { id: 'look', text: 'Pokaż te obrazy.', sentiment: 0, reply: [artistSays('Proszę bardzo, madam! Każdy to arcydzieło!')] },
-            { id: 'later', text: 'Nie dziś, dziękuję.', sentiment: 0, reply: [artistSays('Pani wróci! Wszyscy wracają!')] },
-          ],
+          options: [optionOf('look', talk?.look, ARTIST_ID), optionOf('later', talk?.notToday, ARTIST_ID)],
         },
       ],
       { onChoose: (_step, option) => (look = option.id === 'look'), onEnd: () => (look ? this.showArtist() : this.leaveVendor()) },
@@ -355,13 +354,13 @@ export class App {
             const result = buyPainting(painting, data.levelId, data, room, (save) => store.write(save), Math.random);
             if (result !== 'bought') {
               unserve(data, 'artist');
-              this.talk([artistSays('Ojej, coś poszło nie tak. Nie udało się zapisać zakupu.')], { onEnd: back });
+              this.talk([artistSays(pickFrom(this.parts.story.talk?.artist?.failed))], { onEnd: back });
               return;
             }
             onRoomChange();
             hud.update(this.session!);
             playSound('page');
-            this.talk([artistSays('Dziękuję, madam! Obraz czeka już w Twoim pokoju. Następnym razem pokażę nowe!')], { onEnd: () => this.leaveVendor() });
+            this.talk([artistSays(pickFrom(this.parts.story.talk?.artist?.bought))], { onEnd: () => this.leaveVendor() });
           },
         },
         { label: 'Nie teraz', onSelect: back },
@@ -373,7 +372,8 @@ export class App {
     const { story, chronicle } = this.parts;
     const { data } = this.session!;
     const mood = moodOf(data, story, (id) => chronicle.hasRecipe(id));
-    const lines: Step[] = [cookSays(pickLine(COOK_LINES[mood]))];
+    const talk = story.talk?.hulia;
+    const lines: Step[] = [cookSays(pickFrom(talk?.[mood]))];
     if (mood !== 'ready') {
       this.talk(lines, { onEnd: () => this.leaveVendor() });
       return;
@@ -391,10 +391,7 @@ export class App {
         {
           choice: 'cook-onion',
           character: COOK_ID,
-          options: [
-            { id: 'give', text: 'Proszę, oto Cebula.', sentiment: 0, reply: [] },
-            { id: 'keep', text: 'Jeszcze się zastanowię.', sentiment: 0, reply: [cookSays('Zastanawiaj się, Mysza, ale Cebula nie jest wieczna!')] },
-          ],
+          options: [optionOf('give', talk?.give, COOK_ID), optionOf('keep', talk?.keep, COOK_ID)],
         },
       ],
       { onChoose: (_step, option) => (give = option.id === 'give'), onEnd: () => (give ? this.giveOnion() : this.leaveVendor()) },
@@ -413,7 +410,7 @@ export class App {
     }
     if (!this.testing && !this.save()) {
       undoTrade(data);
-      this.talk([cookSays('Mysza, coś mi się przypaliło! Nie zapisałam. Spróbuj za chwilę.')], { onEnd: leave });
+      this.talk([cookSays(pickFrom(story.talk?.hulia?.failed))], { onEnd: leave });
       return;
     }
     if (!this.testing) for (const id of ids) chronicle.addRecipe(id);
@@ -421,7 +418,7 @@ export class App {
     hud.update(this.session!);
     playSound('page');
     const recipes = ids.flatMap((id) => (story.recipes?.[id] ? [story.recipes[id]] : []));
-    this.talk([cookSays('No, Mysza, zapisuj, bo dwa razy nie powtarzam! Dobra, powtarzam, ale tylko w Kronice!')], {
+    this.talk([cookSays(pickFrom(story.talk?.hulia?.recipes))], {
       onEnd: () => this.showRecipesGiven(recipes, leave),
     });
   }
@@ -443,11 +440,11 @@ export class App {
     const { levelId } = this.session!.data;
     if (!hasCommission(this.session!.data, levelId)) return;
     if (this.easel?.levelId !== levelId) {
-      this.easel = { levelId, subject: SUBJECTS[Math.floor(Math.random() * SUBJECTS.length)]!, state: newPaintState() };
+      this.easel = { levelId, subject: pickFrom(this.parts.story.talk?.safed?.subjects), state: newPaintState() };
     }
     const { subject, state } = this.easel;
     let paintNow = false;
-    this.talk(askSteps(subject, state.cells.some((cell) => cell !== null)), {
+    this.talk(askSteps(this.parts.story.talk?.safed, subject, state.cells.some((cell) => cell !== null)), {
       onChoose: (_step, option) => (paintNow = option.id === PAINT_NOW),
       onEnd: () => (paintNow ? this.paint() : this.leaveVendor()),
     });
@@ -483,7 +480,7 @@ export class App {
     const reward = rewardFor(state.cells);
     const back = (): void => this.paint();
     if (reward === 0) {
-      this.talk(handOverSteps('empty', 0), { onEnd: back });
+      this.talk(handOverSteps(this.parts.story.talk?.safed, 'empty', 0), { onEnd: back });
       return;
     }
     data.brushes += reward;
@@ -493,13 +490,13 @@ export class App {
       data.brushes -= reward;
       data.commissions.pop();
       this.save();
-      this.talk(handOverSteps('failed', 0), { onEnd: back });
+      this.talk(handOverSteps(this.parts.story.talk?.safed, 'failed', 0), { onEnd: back });
       return;
     }
     this.easel = null;
     hud.update(this.session!);
     playSound('page');
-    this.talk(handOverSteps('paid', reward), {
+    this.talk(handOverSteps(this.parts.story.talk?.safed, 'paid', reward), {
       onEnd: () => {
         this.leaveVendor();
         scene.galleristLeaves();

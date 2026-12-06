@@ -20,7 +20,7 @@ import {
   WIDTH,
   type Cells,
 } from '../src/paint/drawing';
-import { hasCommission, SUBJECTS } from '../src/paint/gallerist';
+import { hasCommission } from '../src/paint/gallerist';
 import { DrawingStore, MAX_DRAWINGS, parseDrawings } from '../src/paint/store';
 
 function memory() {
@@ -110,7 +110,7 @@ describe('the reward', () => {
 describe('a drawing', () => {
   it('is kept small and comes back the same', () => {
     const cells = fill([[red, 300], [mix(blue, yellow), 200], [black, 10]]);
-    const drawing = encode(cells, SUBJECTS[0]!);
+    const drawing = encode(cells, 'Kraków nocą');
     expect(isDrawing(drawing)).toBe(true);
     expect(drawing.palette[0]).toBe(red);
     expect(decode(drawing)).toEqual(cells);

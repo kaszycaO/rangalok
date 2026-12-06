@@ -141,8 +141,85 @@ export interface BossStory {
   finale: { grand: string; modest: string; friends: number };
 }
 
+/** A heroine's answer in a conversation with an NPC; the NPC replies with one of `reply`, or not at all. */
+export interface TalkAnswer {
+  text: string;
+  reply?: string[];
+}
+
+/** Said in order. */
+export type TalkSteps = (Line | Narration)[];
+
+/** A conversation where the heroine chooses: first `steps`, then `now` (it happens) or `later`. */
+export interface TalkOffer {
+  steps: TalkSteps;
+  now: TalkAnswer;
+  later: TalkAnswer;
+}
+
+/** Hulia. Every list of lines is a pool: she says one of them at random. */
+export interface CookTalk {
+  /** Called out when Lomdi is near. */
+  calls: string[];
+  /** Lomdi has an onion to give. */
+  ready: string[];
+  noOnion: string[];
+  /** Lomdi has too few lives to give. */
+  weak: string[];
+  /** Every recipe is known already. */
+  learned: string[];
+  /** Lomdi gave her an onion in this level already. */
+  served: string[];
+  give: TalkAnswer;
+  keep: TalkAnswer;
+  /** Before the recipes are shown. */
+  recipes: string[];
+  /** The trade could not be saved. */
+  failed: string[];
+}
+
+/** Jaro. Every list of lines is a pool. */
+export interface ArtistTalk {
+  calls: string[];
+  greetings: string[];
+  look: TalkAnswer;
+  notToday: TalkAnswer;
+  /** Lomdi bought a painting in this level already. */
+  later: string[];
+  /** Every painting he has hangs in her room. */
+  soldOut: string[];
+  bought: string[];
+  /** The purchase could not be saved. */
+  failed: string[];
+}
+
+/** Safed. `{subject}` and `{reward}` are filled in by the game. */
+export interface GalleristTalk {
+  calls: string[];
+  /** What she asks Lomdi to paint: one at random. */
+  subjects: string[];
+  /** The commission; `{subject}`. */
+  offer: TalkOffer;
+  /** When the painting is begun already; `{subject}`. */
+  again: TalkOffer;
+  /** Lomdi gives a painting with nothing on it. */
+  empty: TalkSteps;
+  /** The painting could not be saved. */
+  failed: TalkSteps;
+  /** She takes the painting and leaves; `{reward}`. */
+  paid: TalkSteps;
+}
+
+/** What the NPCs who trade with the heroine say, by character id. */
+export interface Talk {
+  hulia?: CookTalk;
+  artist?: ArtistTalk;
+  safed?: GalleristTalk;
+}
+
 export interface Story {
   boss?: BossStory;
+  talk?: Talk;
   books?: Record<string, Book>;
   recipes?: Record<string, Recipe>;
   chapters?: StoryChapter[];

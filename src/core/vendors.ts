@@ -15,5 +15,3 @@ export function serve(save: Pick<SaveData, 'served' | 'levelId'>, type: VendorTy
 export function unserve(save: Pick<SaveData, 'served' | 'levelId'>, type: VendorType): void {
   save.served = save.served.filter((key) => key !== keyOf(save.levelId, type));
 }
-
-export const pickLine = (lines: readonly string[], random: () => number = Math.random): string => lines[Math.floor(random() * lines.length)]!;

@@ -12,44 +12,8 @@ export const RECIPES_PER_ONION = 2;
 /** She takes a life with the onion, and leaves at least one. */
 export const LIVES_TO_TRADE = 2;
 
-/** She calls out when Lomdi is near. Up to 100 characters each. */
-export const COOK_CALLS: readonly string[] = [
-  'Mysza! Ej, Mysza! Chodź no tu do mnie!',
-  'Mysza, a co ty taka chuda? Jadłaś coś dzisiaj?',
-  'Mysza! Masz Cebulę? Ja mam przepisy! Wymiana!',
-  'Hej, Mysza, nie przemykaj mi tu bokiem!',
-  'Mysza! Kto nie je czosnku, ten nie zna życia!',
-  'Mysza, chodź, opowiem ci, jak gotowała moja babka!',
-];
-
+/** What she says depends on it: the lines are `story.talk.hulia[mood]`. */
 export type CookMood = 'ready' | 'noOnion' | 'weak' | 'learned' | 'served';
-
-/** What she says, by what Lomdi can give; one of them at random, so coming back is not the same. */
-export const COOK_LINES: Record<CookMood, readonly string[]> = {
-  ready: [
-    'Mysza! Dawaj tę Cebulę, a ja ci dam dwa przepisy, palce lizać! Tylko zjeść jej już nie zjesz, hehe!',
-    'Czuję Cebulę na kilometr, Mysza! Oddawaj, a dostaniesz przepisy, jakich świat nie widział!',
-    'O, Mysza z Cebulą! Siadaj, słuchaj i zapisuj, bo tego w żadnej książce nie ma!',
-  ],
-  noOnion: [
-    'Mysza, bez Cebuli ani rusz! Znajdź jakąś, to pogadamy. Ja tu poczekam, ja zawsze czekam!',
-    'Pustymi rękami do kuchmistrzyni? Mysza, Mysza… Przynieś Cebulę, wtedy pogadamy!',
-    'Przepis za Cebulę, taka jest umowa! Nie ma Cebuli, nie ma przepisu, nie ma gadania!',
-  ],
-  weak: [
-    'Mysza, ty ledwo na nogach stoisz! Cebulę zatrzymaj sobie, przepisy nie uciekną!',
-    'Blada jesteś jak ryż, Mysza! Zjedz tę Cebulę sama, przepisy poczekają!',
-  ],
-  learned: [
-    'Mysza, ja ci już wszystko powiedziałam! No, prawie wszystko. Resztę wymyślisz sama!',
-    'Cała moja kuchnia już w twojej Kronice, Mysza! Teraz to ty mnie ucz!',
-  ],
-  served: [
-    'Mysza, raz dziennie przepisy, bo się przegrzeję! Później pogadamy!',
-    'Już dostałaś swoje, Mysza! Gotuj, próbuj, a później pogadamy!',
-    'Mysza, garnki mi kipią! Później, później pogadamy!',
-  ],
-};
 
 /** Onions collected in this game and not given to her yet, as `level/item`. */
 export function onionsToGive({ collected, traded }: Pick<SaveData, 'collected' | 'traded'>): string[] {

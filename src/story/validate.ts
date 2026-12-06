@@ -1,12 +1,14 @@
 import { isObjectType } from '../level/objects.ts';
 import type { Level, StoryConditions } from '../level/types.ts';
-import { isChoice, isStage, LINE_STYLES, RECIPE_ITEMS, STAGE_ACTIONS, type Line, type Narration, type StageStep, type Story } from './types.ts';
+import { isChoice, isStage, LINE_STYLES, RECIPE_ITEMS, STAGE_ACTIONS, type Line, type Narration, type StageStep, type Story, type TalkAnswer, type TalkOffer, type TalkSteps } from './types.ts';
 
 /** About two lines in the dialogue box. */
 export const MAX_LINE = 100;
 export const MAX_ANSWER = 65;
 /** What fits on a page on a small phone. */
 export const MAX_PAGE = 260;
+/** A subject of Safed's commission, shown above the easel. */
+export const MAX_SUBJECT = 60;
 
 /** Checks references and lengths. Messages are in Polish: the writer reads them. */
 export function validateStory(story: Story): { errors: string[]; warnings: string[] } {
@@ -97,11 +99,74 @@ export function validateStory(story: Story): { errors: string[]; warnings: strin
   if (story.chapters) {
     for (const id of Object.keys(story.scenes)) if (!placed.includes(id)) warnings.push(`chapters: scenka "${id}" nie należy do żadnego rozdziału.`);
   }
+  if (story.talk) checkTalk(story, checkLine, errors, warnings);
   for (const [key, id] of Object.entries(story.tutorials)) {
     if (!isObjectType(key) && key !== 'stomp' && key !== 'pigment' && key !== 'dash') errors.push(`tutorials: nieznany element "${key}".`);
     if (!story.scenes[id]) errors.push(`tutorials.${key}: nie ma scenki "${id}".`);
   }
   return { errors, warnings };
+}
+
+/** What the artist, Hulia and Safed say: every part there, and only the placeholders the game fills in. */
+function checkTalk(story: Story, checkLine: (label: string, line: Line | Narration) => void, errors: string[], warnings: string[]): void {
+  const { hulia, artist, safed } = story.talk!;
+  const placeholders = (label: string, text: string, allowed: string[]): void => {
+    for (const [, name] of text.matchAll(/\{(\w+)\}/g)) {
+      if (!allowed.includes(name!)) errors.push(`${label}: nieznane miejsce "{${name}}"${allowed.length > 0 ? ` (tu tylko ${allowed.map((one) => `{${one}}`).join(', ')})` : ''}.`);
+    }
+  };
+  const pool = (label: string, lines: string[] | undefined, speaker: string, limit = MAX_LINE): void => {
+    if (!Array.isArray(lines) || lines.length === 0) {
+      errors.push(`${label}: potrzebna co najmniej jedna kwestia.`);
+      return;
+    }
+    lines.forEach((text, index) => {
+      if (limit === MAX_LINE) checkLine(`${label}[${index}]`, { speaker, text });
+      else if (!text) errors.push(`${label}[${index}]: pusty tekst.`);
+      else if (text.length > limit) warnings.push(`${label}[${index}]: ma ${text.length} znaków (zalecane do ${limit}).`);
+      placeholders(`${label}[${index}]`, text ?? '', []);
+    });
+  };
+  const answer = (label: string, value: TalkAnswer | undefined, speaker: string): void => {
+    if (!value?.text) errors.push(`${label}: pusta Odpowiedź.`);
+    else if (value.text.length > MAX_ANSWER) warnings.push(`${label}: Odpowiedź ma ${value.text.length} znaków (zalecane do ${MAX_ANSWER}).`);
+    if (value?.reply !== undefined) pool(`${label}.reply`, value.reply, speaker);
+  };
+  const steps = (label: string, value: TalkSteps | undefined, allowed: string[]): void => {
+    if (!Array.isArray(value) || value.length === 0) {
+      errors.push(`${label}: potrzebna co najmniej jedna kwestia.`);
+      return;
+    }
+    value.forEach((line, index) => {
+      checkLine(`${label}[${index}]`, line);
+      placeholders(`${label}[${index}]`, ('narration' in line ? line.narration : line.text) ?? '', allowed);
+    });
+  };
+  const offer = (label: string, value: TalkOffer | undefined, speaker: string): void => {
+    steps(`${label}.steps`, value?.steps, ['subject']);
+    answer(`${label}.now`, value?.now, speaker);
+    answer(`${label}.later`, value?.later, speaker);
+  };
+  if (hulia) {
+    for (const key of ['calls', 'ready', 'noOnion', 'weak', 'learned', 'served', 'recipes', 'failed'] as const) pool(`talk.hulia.${key}`, hulia[key], 'hulia');
+    answer('talk.hulia.give', hulia.give, 'hulia');
+    answer('talk.hulia.keep', hulia.keep, 'hulia');
+  }
+  if (artist) {
+    for (const key of ['calls', 'greetings', 'later', 'soldOut', 'bought', 'failed'] as const) pool(`talk.artist.${key}`, artist[key], 'artist');
+    answer('talk.artist.look', artist.look, 'artist');
+    answer('talk.artist.notToday', artist.notToday, 'artist');
+  }
+  if (safed) {
+    pool('talk.safed.calls', safed.calls, 'safed');
+    pool('talk.safed.subjects', safed.subjects, 'safed', MAX_SUBJECT);
+    offer('talk.safed.offer', safed.offer, 'safed');
+    offer('talk.safed.again', safed.again, 'safed');
+    steps('talk.safed.empty', safed.empty, []);
+    steps('talk.safed.failed', safed.failed, []);
+    steps('talk.safed.paid', safed.paid, ['reward']);
+  }
+  for (const id of ['hulia', 'artist', 'safed'] as const) if (!story.talk![id]) errors.push(`talk: brak kwestii postaci "${id}".`);
 }
 
 /** Every answer as `choice/option`, with its text. */

@@ -245,6 +245,25 @@ Obiekty mogą mieć warunki:
 - `books` – Książki z ukrytych pomieszczeń: `title` i `pages` (strona do ok. **260 znaków**). Id Książki nie może być takie jak id scenki.
 - `recipes` – Przepisy: `title`, `item` (`garlic` albo `onion`), `dadi`, `ingredients`, `steps`.
 - `boss` – fazy walki (`character`, okrzyki `lines`, `breath`, scenki po fazie, opcjonalnie `music` – utwór z `music` w `public/assets/manifest.json`, grany od wejścia tej fazy; bez niego gra muzyka poziomu) i `finale` (`grand` gdy co najmniej `friends` postaci lubi Lomdi, inaczej `modest`).
+- `talk` – co mówią Hulia (`hulia`), Jaro (`artist`) i Safed (`safed`), opisane niżej.
+
+## Hulia, Jaro i Safed (`talk`)
+
+Te postacie nie mają scenek: ich rozmowy składa gra, zależnie od tego, co Lomdi może im dać albo kupić. Teksty są w `talk`, osobno dla każdej postaci.
+
+- **Lista kwestii** (np. `calls`, `ready`, `greetings`) to pula: postać mówi **jedną** z nich, wylosowaną. Dopisz kwestię, a rozmowa będzie się rzadziej powtarzać. Lista nie może być pusta.
+- **Odpowiedź** (np. `give`, `look`) to `{ "text": "…", "reply": ["…"] }`: `text` mówi Lomdi, a postać odpowiada jedną kwestią z `reply` (bez `reply` nic nie mówi).
+- **Rozmowa po kolei** (u Safed: `offer.steps`, `again.steps`, `empty`, `failed`, `paid`) to lista kwestii i narracji jak w scence, mówionych po kolei.
+- `calls` to okrzyki w dymku, gdy Lomdi jest blisko.
+- W rozmowach Safed gra wstawia `{subject}` (temat obrazu; tylko w `offer` i `again`) i `{reward}` (zapłata w Pędzlach; tylko w `paid`).
+
+| Postać | Części |
+|---|---|
+| `hulia` | `calls`; zależnie od sytuacji: `ready` (Lomdi ma Cebulę), `noOnion`, `weak` (za mało żyć), `learned` (zna już wszystkie Przepisy), `served` (już dziś się wymieniły); odpowiedzi `give` i `keep`; `recipes` (przed pokazaniem Przepisów), `failed` (nie udało się zapisać) |
+| `artist` | `calls`, `greetings`, odpowiedzi `look` i `notToday`, `later` (już dziś coś kupiła), `soldOut` (ma już wszystkie obrazy), `bought`, `failed` |
+| `safed` | `calls`, `subjects` (tematy obrazów, do **60 znaków**), `offer` i `again` (`steps` oraz odpowiedzi `now` – maluje – i `later`), `empty` (pusty obraz), `failed`, `paid` |
+
+Opisy sytuacji, w których są liczby (np. „Za Cebulę: −1 życie, +2 Przepisy”), zostały w kodzie: zależą od zasad gry.
 
 ## Limity w skrócie
 
@@ -252,5 +271,6 @@ Obiekty mogą mieć warunki:
 |---|---|
 | Kwestia / narracja | 100 znaków |
 | Odpowiedź | 65 znaków |
+| Temat obrazu Safed | 60 znaków |
 | Strona Książki | 260 znaków |
 | Odpowiedzi w wyborze | 2–3 zwykłe + ukryte, razem 4 |

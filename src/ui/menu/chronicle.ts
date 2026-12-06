@@ -2,7 +2,7 @@ import { BLANK, decode, HEIGHT, WIDTH, type Drawing } from '../../paint/drawing'
 import type { Recipe } from '../../story/types';
 import { create } from '../dom';
 import { scene, type Backdrop } from './chapters';
-import { button, choice, topBar } from './kit';
+import { button, choice } from './kit';
 
 export const RELATION_LABELS = ['Negatywna', 'Neutralna', 'Życzliwa', 'Bliska'] as const;
 
@@ -273,7 +273,10 @@ export function chronicleView(spec: ChronicleSpec): HTMLElement {
       page = 0;
       render('tab');
     }, { label: 'Działy Kroniki', className: 'book-tabs' });
-    root.replaceChildren(topBar({ text: spec.backText, onClick: spec.onBack }, 'KRONIKA', null), bar, book);
+    // No title plate: the tabs take its place, leaving the book more room on a phone.
+    const title = create('h1', { id: 'screen-title', className: 'visually-hidden' }, 'Kronika');
+    const back = button(spec.backText, { icon: 'back', label: spec.backText, onClick: spec.onBack, className: 'ui-back' });
+    root.replaceChildren(create('div', { className: 'ui-top chronicle-top' }, title, back, bar), book);
     if (focus === 'tab') bar.querySelector<HTMLElement>('[aria-selected="true"]')?.focus({ preventScroll: true });
     else if (focus === 'entry') list.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
     list.querySelector<HTMLElement>('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' });

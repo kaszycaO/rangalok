@@ -25,9 +25,6 @@ import { Cameras } from '../world/cameras';
 import { WorldColorFilter } from '../world/colorFilter';
 import { Background } from '../world/Background';
 import { coloredSprite, npcSprite } from '../level/objects';
-import { ARTIST_CALLS } from '../room/artist';
-import { COOK_CALLS } from '../story/cook';
-import { GALLERIST_CALLS } from '../paint/gallerist';
 import type { Drawing } from '../paint/drawing';
 import { crumbs, pigmentBurst, redRain, SOUND_EVENT, snapFangs } from '../world/effects';
 
@@ -1090,7 +1087,9 @@ export class GameScene extends Phaser.Scene {
     const vendor = this.world.vendorNear(x, y);
     const gallerist = vendor ? undefined : this.world.galleristNear(x, y);
     if (!vendor && !gallerist) return false;
-    const calls = gallerist ? GALLERIST_CALLS : vendor!.type === 'cook' ? COOK_CALLS : ARTIST_CALLS;
+    const { talk } = this.story;
+    const calls = (gallerist ? talk?.safed : vendor!.type === 'cook' ? talk?.hulia : talk?.artist)?.calls ?? [];
+    if (calls.length === 0) return false;
     this.callLeft = STORY.callEvery;
     this.taunter = null;
     // She walks, so the bubble follows her.

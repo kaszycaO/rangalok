@@ -277,8 +277,16 @@ body:has(#screen.laid-out:not([hidden])) :is(#fullscreen, #install-hint) { displ
 /* ---- Chronicle: an open book ---- */
 .chronicle-screen { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--window); }
 .chronicle-screen::after { content: ''; position: absolute; z-index: 0; left: 0; right: 0; bottom: 0; height: 20%; background: var(--ink); }
-#screen.laid-out .chronicle-screen .ui-top { position: relative; top: 0; left: 0; right: 0; padding: var(--safe-top) var(--safe-right) 0 var(--safe-left); }
-.chronicle-screen .book-tabs { position: relative; z-index: 1; margin: 12px 0 0 calc(var(--safe-left) + 6%); gap: 8px; align-items: flex-end; }
+#screen.laid-out .chronicle-screen .ui-top {
+  position: relative; z-index: 1; top: 0; left: 0; right: 0; align-items: flex-end; justify-content: flex-start;
+  padding: var(--safe-top) var(--safe-right) 0 var(--safe-left);
+}
+.chronicle-screen .chronicle-top .ui-back { flex: none; margin-bottom: 6px; }
+/* Every tab in one row; on a very narrow screen the row scrolls sideways instead of wrapping. */
+.chronicle-screen .book-tabs { flex: 1; min-width: 0; gap: 8px; align-items: flex-end; overflow-x: auto; scrollbar-width: none; }
+.chronicle-screen .book-tabs::-webkit-scrollbar { display: none; }
+#screen.laid-out .chronicle-screen .book-tabs button { flex: none; white-space: nowrap; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #screen.laid-out .book-tabs button { min-height: 40px; color: var(--ink); background: #8f7f8c; border-bottom: 0; font-size: 17px; font-weight: 700; }
 #screen.laid-out .book-tabs button[aria-selected='true'] { min-height: 46px; background: var(--yellow); }
 .chronicle-screen .book {
@@ -506,8 +514,12 @@ body:has(#screen[data-screen='shop']:not([hidden])) #room { width: calc(100% - v
   .mode-card small { display: none; }
   .new-game .note { font-size: 12px; }
   #screen.laid-out .new-game .scheme { transform: scale(0.8); transform-origin: left top; margin-bottom: -10px; }
-  .chronicle-screen .book-tabs { margin-top: 6px; margin-left: var(--safe-left); gap: 4px; }
-  #screen.laid-out .book-tabs button { min-height: 36px; padding: 0 10px; font-size: 14px; }
+  #screen.laid-out .chronicle-screen .ui-top { gap: 8px; }
+  /* The arrow alone says the way back on a phone. */
+  #screen.laid-out .chronicle-top .ui-back { width: 44px; min-height: 40px; height: 40px; padding: 0; justify-content: center; margin-bottom: 4px; }
+  .chronicle-top .ui-back span { display: none; }
+  .chronicle-screen .book-tabs { gap: 4px; }
+  #screen.laid-out .book-tabs button { min-height: 36px; padding: 0 8px; gap: 6px; font-size: 14px; }
   #screen.laid-out .book-tabs button[aria-selected='true'] { min-height: 40px; }
   .chronicle-screen .book { padding: 6px; }
   .book .leaf { gap: 8px; padding: 10px 14px; }

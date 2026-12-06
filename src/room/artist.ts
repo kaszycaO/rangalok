@@ -11,39 +11,6 @@ export const ARTIST_NAME = 'Jaro';
 /** His character id in the story, for conversations. */
 export const ARTIST_ID = 'artist';
 
-/** He calls out when Lomdi is near. Up to 100 characters each. */
-export const ARTIST_CALLS: readonly string[] = [
-  'Madam! Madam! Obraz jak z muzeum, cena jak z bazaru!',
-  'Tylko dziś! Arcydzieła prosto spod pędzla!',
-  'Pani ma oko artystki, ja to widzę! Proszę podejść!',
-  'Ściana bez obrazu to jak curry bez czosnku!',
-  'Didi! Trzy arcydzieła, jedna okazja!',
-  'Nie ucieka pani! Mam coś specjalnie dla pani!',
-  'Wampiry płaczą na widok moich obrazów. Ze strachu!',
-  'Sam malowałem! No, prawie sam!',
-];
-
-/** What he says when Lomdi comes to look. */
-export const ARTIST_GREETINGS: readonly string[] = [
-  'Arey, wiedziałem, że pani przyjdzie! Proszę wybierać!',
-  'Dla pani zniżka! No, prawie zniżka.',
-  'Te trzy czekały właśnie na panią!',
-  'Patrzy pani i od razu wie, prawda?',
-];
-
-/** After a purchase he has nothing more for her in this level. */
-export const ARTIST_LATER: readonly string[] = [
-  'Madam, dziś już pani coś ma! Później pogadamy, maluję nowe!',
-  'Jeden obraz dziennie, madam, więcej ściana nie zniesie! Później pogadamy!',
-  'Farba jeszcze mokra, madam! Proszę zajrzeć później, coś wymyślę!',
-];
-
-/** When every painting he has hangs in her room already. */
-export const ARTIST_SOLD_OUT: readonly string[] = [
-  'Wszystkie moje obrazy wiszą już u pani! Proszę wrócić, jak namaluję nowe.',
-  'Madam, wykupiła pani całą galerię! Teraz maluję tylko dla pani!',
-];
-
 const byId: ReadonlyMap<string, Painting> = new Map(PAINTINGS.map((painting) => [painting.id, painting]));
 export const paintingOf = (id: string): Painting | undefined => byId.get(id);
 

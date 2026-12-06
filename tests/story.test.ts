@@ -14,7 +14,9 @@ import { PAGE_SIZE, scenePages } from '../src/story/pages';
 import { recipesOf } from '../src/story/recipes';
 import { moodOf, onionsToGive, pickRecipes, trade, undoTrade } from '../src/story/cook';
 import { StoryRunner } from '../src/story/runner';
-import type { ChoiceOption, ChoiceStep, Step, Story } from '../src/story/types';
+import type { ChoiceOption, ChoiceStep, Line, Step, Story } from '../src/story/types';
+import { fill, pickFrom, SILENT } from '../src/story/talk';
+import { askSteps, handOverSteps, PAINT_NOW } from '../src/paint/gallerist';
 import { validateLevelStory, validateStory } from '../src/story/validate';
 import { readStory } from '../tools/lib';
 
@@ -353,4 +355,30 @@ it('plays only music the manifest has, from files that exist', () => {
     expect(music[phase.music], `boss/${phase.character}: utwór "${phase.music}"`).toBeDefined();
   }
   for (const { file } of Object.values(music)) expect(() => readFileSync(`public/assets/${file}`)).not.toThrow();
+});
+
+describe('what the artist, Hulia and Safed say', () => {
+  it('is in the story, and checked', () => {
+    const story = readStory();
+    expect(validateStory(story).errors).toEqual([]);
+    const broken = structuredClone(story);
+    broken.talk!.hulia!.ready = [];
+    broken.talk!.safed!.paid[2] = { narration: 'Safed płaci {money} Pędzli.' };
+    delete broken.talk!.artist;
+    expect(validateStory(broken).errors).toHaveLength(3);
+  });
+
+  it('fills in the subject and the reward', () => {
+    const talk = readStory().talk!.safed!;
+    const [, subject] = askSteps(talk, 'Kraków nocą', false) as Line[];
+    expect(subject!.text).toContain('Temat: Kraków nocą.');
+    const ask = askSteps(talk, 'Kraków nocą', true).at(-1) as ChoiceStep;
+    expect(ask.options.map(({ id }) => id)).toEqual([PAINT_NOW, 'later']);
+    expect(handOverSteps(talk, 'paid', 12)).toContainEqual({ narration: 'Safed płaci 12 Pędzli.' });
+  });
+
+  it('says something even when the story is missing', () => {
+    expect(pickFrom(undefined)).toBe(SILENT);
+    expect(fill('{a} i {b}', { a: 1 })).toBe('1 i {b}');
+  });
 });

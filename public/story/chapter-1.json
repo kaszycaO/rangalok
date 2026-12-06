@@ -1396,5 +1396,133 @@
       }
     ],
     "finale": { "grand": "B-07", "modest": "B-08", "friends": 4 }
+  },
+  "talk": {
+    "hulia": {
+      "calls": [
+        "Mysza! Ej, Mysza! Chodź no tu do mnie!",
+        "Mysza, a co ty taka chuda? Jadłaś coś dzisiaj?",
+        "Mysza! Masz Cebulę? Ja mam przepisy! Wymiana!",
+        "Hej, Mysza, nie przemykaj mi tu bokiem!",
+        "Mysza! Kto nie je czosnku, ten nie zna życia!",
+        "Mysza, chodź, opowiem ci, jak gotowała moja babka!"
+      ],
+      "ready": [
+        "Mysza! Dawaj tę Cebulę, a ja ci dam dwa przepisy, palce lizać! Tylko zjeść jej już nie zjesz, hehe!",
+        "Czuję Cebulę na kilometr, Mysza! Oddawaj, a dostaniesz przepisy, jakich świat nie widział!",
+        "O, Mysza z Cebulą! Siadaj, słuchaj i zapisuj, bo tego w żadnej książce nie ma!"
+      ],
+      "noOnion": [
+        "Mysza, bez Cebuli ani rusz! Znajdź jakąś, to pogadamy. Ja tu poczekam, ja zawsze czekam!",
+        "Pustymi rękami do kuchmistrzyni? Mysza, Mysza… Przynieś Cebulę, wtedy pogadamy!",
+        "Przepis za Cebulę, taka jest umowa! Nie ma Cebuli, nie ma przepisu, nie ma gadania!"
+      ],
+      "weak": [
+        "Mysza, ty ledwo na nogach stoisz! Cebulę zatrzymaj sobie, przepisy nie uciekną!",
+        "Blada jesteś jak ryż, Mysza! Zjedz tę Cebulę sama, przepisy poczekają!"
+      ],
+      "learned": [
+        "Mysza, ja ci już wszystko powiedziałam! No, prawie wszystko. Resztę wymyślisz sama!",
+        "Cała moja kuchnia już w twojej Kronice, Mysza! Teraz to ty mnie ucz!"
+      ],
+      "served": [
+        "Mysza, raz dziennie przepisy, bo się przegrzeję! Później pogadamy!",
+        "Już dostałaś swoje, Mysza! Gotuj, próbuj, a później pogadamy!",
+        "Mysza, garnki mi kipią! Później, później pogadamy!"
+      ],
+      "give": { "text": "Proszę, oto Cebula." },
+      "keep": { "text": "Jeszcze się zastanowię.", "reply": ["Zastanawiaj się, Mysza, ale Cebula nie jest wieczna!"] },
+      "recipes": ["No, Mysza, zapisuj, bo dwa razy nie powtarzam! Dobra, powtarzam, ale tylko w Kronice!"],
+      "failed": ["Mysza, coś mi się przypaliło! Nie zapisałam. Spróbuj za chwilę."]
+    },
+    "artist": {
+      "calls": [
+        "Madam! Madam! Obraz jak z muzeum, cena jak z bazaru!",
+        "Tylko dziś! Arcydzieła prosto spod pędzla!",
+        "Pani ma oko artystki, ja to widzę! Proszę podejść!",
+        "Ściana bez obrazu to jak curry bez czosnku!",
+        "Didi! Trzy arcydzieła, jedna okazja!",
+        "Nie ucieka pani! Mam coś specjalnie dla pani!",
+        "Wampiry płaczą na widok moich obrazów. Ze strachu!",
+        "Sam malowałem! No, prawie sam!"
+      ],
+      "greetings": [
+        "Arey, wiedziałem, że pani przyjdzie! Proszę wybierać!",
+        "Dla pani zniżka! No, prawie zniżka.",
+        "Te trzy czekały właśnie na panią!",
+        "Patrzy pani i od razu wie, prawda?"
+      ],
+      "look": { "text": "Pokaż te obrazy.", "reply": ["Proszę bardzo, madam! Każdy to arcydzieło!"] },
+      "notToday": { "text": "Nie dziś, dziękuję.", "reply": ["Pani wróci! Wszyscy wracają!"] },
+      "later": [
+        "Madam, dziś już pani coś ma! Później pogadamy, maluję nowe!",
+        "Jeden obraz dziennie, madam, więcej ściana nie zniesie! Później pogadamy!",
+        "Farba jeszcze mokra, madam! Proszę zajrzeć później, coś wymyślę!"
+      ],
+      "soldOut": [
+        "Wszystkie moje obrazy wiszą już u pani! Proszę wrócić, jak namaluję nowe.",
+        "Madam, wykupiła pani całą galerię! Teraz maluję tylko dla pani!"
+      ],
+      "bought": ["Dziękuję, madam! Obraz czeka już w Twoim pokoju. Następnym razem pokażę nowe!"],
+      "failed": ["Ojej, coś poszło nie tak. Nie udało się zapisać zakupu."]
+    },
+    "safed": {
+      "calls": [
+        "Pani Lomdi! Szukam talentów do mojej galerii!",
+        "Kochana, masz chwilkę dla sztuki?",
+        "Z Krakowa aż tutaj, a wszystko dla jednego obrazu!",
+        "Mam zamówienie! Płacę Pędzlami, od ręki!",
+        "Moja galeria czeka na świeżą kreskę. Na twoją!",
+        "Pani Lomdi, ściany w galerii stoją puste!"
+      ],
+      "subjects": [
+        "Główkę czosnku w pełnym słońcu",
+        "Zachód słońca nad Gangesem",
+        "Wampira, który się czegoś boi",
+        "Kraków nocą",
+        "Portret Hulii przy garach",
+        "Słonia na festiwalu Holi",
+        "Nietoperza w okularach",
+        "Smoka wawelskiego na diecie czosnkowej",
+        "Najpiękniejsze sari, jakie znasz",
+        "Kota, który śpi na bazarze",
+        "Morze, którego nigdy nie widziałaś",
+        "Twój ulubiony deser",
+        "Autoportret, ale z wąsami",
+        "Kwiat lotosu o północy",
+        "Coś, co pachnie czosnkiem",
+        "Wampirzą rodzinę na wakacjach"
+      ],
+      "offer": {
+        "steps": [
+          { "speaker": "safed", "text": "Pani Lomdi! Szukałam pani od samego Krakowa!" },
+          { "speaker": "safed", "text": "Mam klienta, który zamówił obraz. Temat: {subject}." },
+          { "speaker": "safed", "text": "Zapłacę od 5 do 20 Pędzli, zależnie od tego, ile w nim pracy." }
+        ],
+        "now": { "text": "Biorę pędzel!", "reply": ["Wspaniale! Płótno już czeka, farby też."] },
+        "later": { "text": "Może później.", "reply": ["Będę tu spacerować. Tylko nie każ mi czekać za długo, kochana!"] }
+      },
+      "again": {
+        "steps": [
+          { "speaker": "safed", "text": "No i jak tam, kochana? Obraz już prawie gotowy?" },
+          { "speaker": "safed", "text": "Pamiętasz temat? {subject}." }
+        ],
+        "now": { "text": "Maluję dalej!", "reply": ["Wspaniale! Płótno już czeka, farby też."] },
+        "later": { "text": "Jeszcze chwilka.", "reply": ["Będę tu spacerować. Tylko nie każ mi czekać za długo, kochana!"] }
+      },
+      "empty": [
+        { "speaker": "lomdi", "text": "Proszę, gotowe!" },
+        { "speaker": "safed", "text": "Ależ tu nic nie ma! Nawet awangarda ma swoje granice. Dodaj coś jeszcze." }
+      ],
+      "failed": [
+        { "speaker": "safed", "text": "Ojej, coś mi się pomieszało w notesie. Spróbujmy jeszcze raz za chwilę." }
+      ],
+      "paid": [
+        { "speaker": "lomdi", "text": "Proszę, gotowe!" },
+        { "speaker": "safed", "text": "Cudowne! Powieszę to na honorowym miejscu." },
+        { "narration": "Safed płaci {reward} Pędzli." },
+        { "speaker": "safed", "text": "A teraz ruszam dalej. Do zobaczenia gdzieś po drodze!" }
+      ]
+    }
   }
 }
