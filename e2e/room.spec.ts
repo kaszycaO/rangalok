@@ -78,6 +78,11 @@ test('the shop takes brushes once and shows what was bought', async ({ page }) =
   await item('Łóżko z baldachimem').tap();
   await expect(shop).toContainText('Podgląd: Łóżko z baldachimem');
   expect((await room(page)).owned).not.toContain('bed');
+  // The preview closes and the shop stays open.
+  await shop.getByRole('button', { name: 'Zamknij podgląd' }).tap();
+  await expect(shop).not.toContainText('Podgląd:');
+  await expect(shop).toContainText('Wybierz rzecz');
+  await item('Łóżko z baldachimem').tap();
   await choose(page, 'Kup za 80');
   await expect(item('Łóżko z baldachimem')).toContainText('Kupione');
   await expect(shop.getByRole('button', { name: 'Kupione', exact: true })).toBeDisabled();

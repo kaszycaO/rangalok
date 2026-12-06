@@ -407,13 +407,15 @@ body:has(#screen[data-screen='shop']:not([hidden])) #room { width: calc(100% - v
 .ware .price svg { width: 16px; height: 16px; }
 .ware .preview, .stash .preview { display: block; height: 48px; max-width: 64px; background: no-repeat left center / auto 100%; image-rendering: pixelated; }
 .ware .preview.swatch, .stash .preview.swatch { width: 48px; border: 3px solid var(--ink-dark); }
-.shop-footer { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; border-top: 2px dashed var(--dark); }
+.shop-footer { flex-shrink: 0; max-height: 45%; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-top: 10px; border-top: 2px dashed var(--dark); }
 .ware .level { font-size: 12px; color: var(--yellow); }
 #screen.laid-out .ware.haunted { border-color: #7a4fa0; }
 .ware.haunted b { color: #c9a2ff; }
 .shop-footer .gear-levels { margin: 0; padding-left: 22px; font-size: 14px; color: var(--muted); }
 .shop-footer .gear-levels li.got { color: #6fd3a0; }
-.shop-footer .chosen { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.shop-footer .chosen { display: flex; align-items: center; gap: 10px; }
+.shop-footer .chosen b { flex: 1; min-width: 0; }
+#screen.laid-out .shop-footer .chosen-close { width: 36px; min-height: 36px; height: 36px; flex-shrink: 0; }
 .shop-footer .chosen b { font-size: 20px; }
 .shop-footer .chosen span { font-size: 13px; color: var(--muted); }
 .shop-footer .buy { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--muted-2); }

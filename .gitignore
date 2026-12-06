@@ -5,3 +5,5 @@ playwright-report/
 *.db
 *.db-shm
 *.db-wal
+
+ignore_*

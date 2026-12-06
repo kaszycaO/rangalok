@@ -50,8 +50,19 @@ function preview(item: RoomItem): HTMLElement {
   return swatch;
 }
 
+/** The name of the chosen thing, with the way out of its preview. */
+function chosenRow(title: string, kind: string, close: () => void): HTMLElement {
+  return create(
+    'div',
+    { className: 'chosen' },
+    create('b', {}, title),
+    create('span', {}, kind),
+    button(null, { icon: 'close', label: 'Zamknij podgląd', onClick: close, className: 'square chosen-close' }),
+  );
+}
+
 /** Bought and upgraded only in a game of Real mode; it works there while it stands in the room. */
-function gearFooter(parts: ShopParts, item: Equipment, again: (text: string) => void): HTMLElement[] {
+function gearFooter(parts: ShopParts, item: Equipment, again: (text: string) => void, close: () => void): HTMLElement[] {
   const { room, save } = parts;
   const level = levelOf(item.id, (id) => room.owns(id));
   const next = item.levels[level];
@@ -84,7 +95,7 @@ function gearFooter(parts: ShopParts, item: Equipment, again: (text: string) => 
             ? `Zostanie: ${left} Pędzli`
             : 'Działa w Trybie Rzeczywistym, gdy stoi w pokoju.';
   return [
-    create('div', { className: 'chosen' }, create('b', {}, item.title), create('span', {}, item.haunted ? 'Nawiedzone' : 'Wyposażenie')),
+    chosenRow(item.title, item.haunted ? 'Nawiedzone' : 'Wyposażenie', close),
     steps,
     create('div', { className: 'buy' }, buyButton, create('span', {}, note)),
   ];
@@ -99,6 +110,7 @@ export function showShop(parts: ShopParts, back: () => void, chosen: string | nu
     back();
   };
   const selected = WARES.find(({ id }) => id === chosen) ?? null;
+  const close = (): void => again(null);
   const owns = (id: string): boolean => room.owns(id);
   view.show(selected && !room.owns(selected.id) ? previewWith(room.room, selected.id) : room.room, selected?.kind === 'furnishing' ? selected.id : null);
 
@@ -120,14 +132,14 @@ export function showShop(parts: ShopParts, back: () => void, chosen: string | nu
     );
     node.setAttribute('aria-label', `${item.title}, ${state ?? `Pędzle: ${price}`}`);
     node.setAttribute('aria-pressed', String(item.id === chosen));
-    node.addEventListener('click', () => again(item.id));
+    node.addEventListener('click', () => (item.id === chosen ? close() : again(item.id)));
     return node;
   });
 
   const footer = create('div', { className: 'shop-footer' });
   if (message) footer.append(create('p', { className: 'shop-message' }, message));
   if (selected && isGear(selected)) {
-    footer.append(...gearFooter(parts, selected, (text) => again(selected.id, text)));
+    footer.append(...gearFooter(parts, selected, (text) => again(selected.id, text), close));
   } else if (selected) {
     const owned = room.owns(selected.id);
     const left = save.brushes - selected.price;
@@ -142,7 +154,7 @@ export function showShop(parts: ShopParts, back: () => void, chosen: string | nu
     });
     const note = owned ? 'Już stoi w twoim pokoju.' : left < 0 ? `Brakuje ${-left} Pędzli.` : `Zostanie: ${left} Pędzli`;
     footer.append(
-      create('div', { className: 'chosen' }, create('b', {}, selected.title), create('span', {}, categoryLabel(selected))),
+      chosenRow(selected.title, categoryLabel(selected), close),
       create('div', { className: 'buy' }, buyButton, create('span', {}, note)),
     );
   } else if (!message) {
@@ -159,7 +171,7 @@ export function showShop(parts: ShopParts, back: () => void, chosen: string | nu
     footer,
   );
   const label = selected && !room.owns(selected.id) ? [create('p', { className: 'preview-label' }, `Podgląd: ${selected.title}`)] : [];
-  screens.show({ id: 'shop', backdrop: 'menu', title: 'Sklep', buttons: [], onBack: leave, view: create('div', { className: 'shop-screen' }, panel, ...label) });
+  screens.show({ id: 'shop', backdrop: 'menu', title: 'Sklep', buttons: [], onBack: selected ? close : leave, view: create('div', { className: 'shop-screen' }, panel, ...label) });
   const focus = panel.querySelector<HTMLElement>(chosen ? '.ware[aria-pressed="true"]' : '.categories [aria-selected="true"]');
   focus?.focus({ preventScroll: true });
 }
