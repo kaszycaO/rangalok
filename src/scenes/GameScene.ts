@@ -67,8 +67,8 @@ const RECOLOR_TIME = 450;
 /** What the scene reports; the app decides about saving and screens. */
 export interface GameEvents {
   onCheckpoint(): void;
-  /** Scenes to play one after another while the game stands still. */
-  onScenes(ids: string[]): void;
+  /** Scenes to play one after another while the game stands still; `insist` plays them whatever the Relation. */
+  onScenes(ids: string[], insist?: boolean): void;
   onBook(id: string): void;
   /** The heroine has come to look at the street artist's paintings. */
   onArtist(): void;
@@ -121,6 +121,8 @@ export class GameScene extends Phaser.Scene {
   private ambushers: Phaser.GameObjects.Sprite[] = [];
   /** Tutorials of things done, waiting for the heroine to land. */
   private pendingTutorials: string[] = [];
+  /** Tutorials played on this run: one refused for a low Relation waits for the next run. */
+  private askedTutorials = new Set<string>();
   /** A breath between arriving and the first scene. */
   private settleLeft = 0;
   private breath!: BreathController;
@@ -182,6 +184,7 @@ export class GameScene extends Phaser.Scene {
     this.currentWorld = null;
     this.background = null;
     this.pendingTutorials = [];
+    this.askedTutorials = new Set();
     this.taunter = null;
     this.tauntLeft = 0;
     this.callLeft = 0;
@@ -996,7 +999,8 @@ export class GameScene extends Phaser.Scene {
     if (finale) scenes.push(grand ? finale.grand : finale.modest);
     const next = scenes.find((id) => this.story.scenes[id] && !this.session.hasSeen(id));
     if (next !== undefined) {
-      this.app.onScenes([next]);
+      // The boss does not wait for a better Relation.
+      this.app.onScenes([next], true);
       return;
     }
     if (!last) {
@@ -1071,11 +1075,12 @@ export class GameScene extends Phaser.Scene {
     if (!this.level.tutorials) return;
     const keys = [...this.pendingTutorials, ...this.world.typesNear(x, y)];
     this.pendingTutorials = [];
-    const scenes = keys.map((key) => this.story.tutorials[key]).filter((id) => id !== undefined && !this.session.hasSeen(id));
+    const scenes = keys.map((key) => this.story.tutorials[key]).filter((id) => id !== undefined && !this.session.hasSeen(id) && !this.askedTutorials.has(id));
     // Things done are explained together, things seen one at a time.
     const done = [this.story.tutorials['stomp'], this.story.tutorials['pigment']];
     const together = scenes.filter((id) => done.includes(id));
     const ids = together.length > 0 ? together : scenes.slice(0, 1);
+    for (const id of ids) this.askedTutorials.add(id!);
     if (ids.length > 0) this.app.onScenes([...new Set(ids)] as string[]);
   }
 

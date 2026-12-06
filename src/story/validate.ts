@@ -29,17 +29,13 @@ export function validateStory(story: Story): { errors: string[]; warnings: strin
     if (relation !== undefined && !Number.isInteger(relation)) errors.push(`characters.${id}: Relacja początkowa to liczba całkowita.`);
     if (regains !== undefined && !story.scenes[regains]) errors.push(`characters.${id}: nie ma scenki "${regains}".`);
   }
-  const mustPlay = new Set([
-    ...Object.values(story.tutorials),
-    ...(story.boss ? [...story.boss.phases.flatMap(({ scenes }) => scenes), story.boss.finale.grand, story.boss.finale.modest] : []),
-  ]);
   for (const [id, { title, steps, requirement, ends, over }] of Object.entries(story.scenes)) {
     if (!title || steps.length === 0) errors.push(`${id}: scenka wymaga tytułu i kwestii.`);
     if (requirement !== undefined) {
       if (story.characters[requirement.character]?.relation === undefined) errors.push(`${id}: "${requirement.character}" nie ma Relacji (requirement).`);
       if (!Number.isInteger(requirement.relation)) errors.push(`${id}: wymaganie (requirement.relation) to liczba całkowita.`);
       if (requirement.refusal !== undefined) checkLine(`${id}/refusal`, { speaker: requirement.character, text: requirement.refusal });
-      if (ends || over || mustPlay.has(id)) errors.push(`${id}: scenka, która kończy poziom albo grę, samouczek ani scenka Bossa nie może mieć wymagania.`);
+      if (ends || over) errors.push(`${id}: scenka, która kończy poziom albo grę, nie może mieć wymagania.`);
     }
     for (const step of steps) {
       if (isStage(step)) {

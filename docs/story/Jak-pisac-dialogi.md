@@ -203,7 +203,9 @@ Odwrotność ukrytej Odpowiedzi: cała scenka może wymagać Relacji. Gdy Relacj
 | `refusal` | Opcjonalne. Co mówi wtedy `character` zamiast narracji. Pomiń, gdy postaci nie widać na planszy (np. Dadi w samouczku). |
 
 - Odmowa nie liczy się jako obejrzenie scenki: nie trafia do kroniki, a scenkę można odbyć, wracając w to miejsce. NPC dalej czeka na rozmowę; wyzwalacz zadziała znowu, gdy Lomdi wyjdzie z jego zasięgu i wróci. Gdy Relacja wzrośnie (np. po miłych odpowiedziach w innych scenkach), scenka zagra normalnie.
-- Nie można blokować scenek z `ends` lub `over`, samouczków ani scenek Bossa – poziom albo gra nie mogłyby się skończyć.
+- Nie można blokować scenek z `ends` lub `over` – poziom albo gra nie mogłyby się skończyć.
+- Samouczek z wymaganiem odmawia raz na podejście: zagra znowu po śmierci, Checkpoincie z wczytaniem lub ponownym wejściu na poziom.
+- Scenki Bossa grają zawsze: w walce wymaganie się nie liczy (Boss nie czeka na lepszą Relację).
 
 ## Postacie
 

@@ -6,7 +6,8 @@ import { newGame, parseSave } from '../src/core/save';
 import { createLevel } from '../src/editor/operations';
 import { validateLevel } from '../src/level/validate';
 import { applyGameOver, Session } from '../src/core/session';
-import { STARTING_LIVES } from '../src/config/gameplay';
+import { STARTING_LIVES, TILE } from '../src/config/gameplay';
+import { isSolid } from '../src/level/terrain';
 import type { Level, LevelObject } from '../src/level/types';
 import { coloredCharacters, hasOffended, likesHer, refusal, relationLabel, REFUSAL, relations, relationValue, shownOptions } from '../src/story/relations';
 import { PAGE_SIZE, scenePages } from '../src/story/pages';
@@ -281,11 +282,26 @@ describe('books and recipes', () => {
     expect(placed.sort()).toEqual(Object.keys(real.books!).sort());
     // Each level has its book in a hidden room; those in the main map wait for the dash.
     for (const { hiddenRooms } of levels) expect(hiddenRooms.some(({ objects }) => booksOf(objects).length > 0)).toBe(true);
+    // Walled in by terrain and grey blocks: the space around the book is closed, and a grey block is its door.
     for (const { main } of levels) {
+      const tile = ({ x, y }: { x: number; y: number }) => `${Math.floor(x / TILE)}:${y / TILE - 1}`;
+      const blocks = new Set(main.objects.filter(({ type }) => type === 'greyBlock').map(tile));
       for (const book of booksOf(main.objects)) {
-        const blocks = main.objects.filter(({ type, x, y }) => type === 'greyBlock' && y === book.y && Math.abs(x - book.x) < 32);
-        expect(blocks.some(({ x }) => x < book.x) && blocks.some(({ x }) => x > book.x), book.id).toBe(true);
-        expect(main.objects.some(({ type, x, y }) => type === 'greyBlock' && x === blocks[0]!.x && y === book.y - 32), book.id).toBe(true);
+        const [c0, r0] = tile(book).split(':').map(Number) as [number, number];
+        const seen = new Set([`${c0}:${r0}`]);
+        const queue = [[c0, r0]];
+        let door = false;
+        while (queue.length > 0 && seen.size <= 100) {
+          const [c, r] = queue.pop()!;
+          for (const [c2, r2] of [[c! + 1, r!], [c! - 1, r!], [c!, r! + 1], [c!, r! - 1]] as [number, number][]) {
+            const key = `${c2}:${r2}`;
+            if (blocks.has(key)) door = true;
+            if (seen.has(key) || blocks.has(key) || isSolid(main, c2, r2)) continue;
+            seen.add(key);
+            queue.push([c2, r2]);
+          }
+        }
+        expect(seen.size <= 100 && door, book.id).toBe(true);
       }
     }
   });

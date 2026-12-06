@@ -199,12 +199,12 @@ export class App {
     this.parts.hud.toast(this.save() || this.testing ? 'Checkpoint!' : 'Checkpoint! (zapis niemożliwy)');
   }
 
-  onScenes(ids: string[]): void {
+  onScenes(ids: string[], insist = false): void {
     const { story, dialogue, chronicle, scene, game } = this.parts;
     const { data } = this.session!;
     const found = ids.flatMap((id) => (story.scenes[id] ? [{ id, content: story.scenes[id] }] : []));
     // One who likes her too little only sends her away; the scene waits for a better Relation.
-    const refused = found.map(({ content }) => refusal(story, data.choices, content));
+    const refused = found.map(({ content }) => (insist ? null : refusal(story, data.choices, content)));
     const open = found.filter((_, index) => refused[index] === null);
     const scenes = open.map(({ content }) => content);
     this.freeze();
