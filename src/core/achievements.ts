@@ -20,6 +20,7 @@ export interface Achievement {
 export const ACHIEVEMENTS = {
   burnout: { title: 'Co Cię nie zabije…', hint: 'Zgódź się o jeden raz za dużo.', secret: true, scene: 'P-08' },
   refusal: { title: 'Nie znaczy nie', hint: 'Odmów Izabeli.', scene: 'P-07' },
+  balance: { title: 'Równowaga', hint: 'Postaw granicę, zanim będzie za późno.', secret: true, scene: 'P-09' },
   flawless: { title: 'Bez poprawek', hint: 'Ukończ Poziom bez straty życia.' },
   brushes: { title: 'Pełny piórnik', hint: 'Zbierz wszystkie Pędzle w Poziomie.' },
   combo: { title: 'Po głowach do celu', hint: 'Pokonaj Kołkami dwa wampiry w jednym skoku.' },

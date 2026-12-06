@@ -34,6 +34,8 @@ export class Dialogue {
   private staging = false;
   private request: DialogueRequest | null = null;
   private colored = new Set<string>();
+  /** A recolor has been played: her outfit is in colour from then on. */
+  private recolored = false;
   private runner: StoryRunner | null = null;
   private other: string | null = null;
   private fullText = '';
@@ -80,6 +82,7 @@ export class Dialogue {
     this.request = request;
     this.runner = new StoryRunner(request.steps, request.choices, request.readOnly);
     this.colored = new Set(request.colored);
+    this.recolored = false;
     this.other = this.findOther(request.steps);
     // The heroine may look different than in the last conversation.
     delete this.left.dataset['shown'];
@@ -157,12 +160,19 @@ export class Dialogue {
 
   private afterStage({ stage, actor }: StageStep): void {
     if (stage === 'bloom' && actor !== undefined) this.colored.add(actor);
+    if (stage === 'recolor') this.recolored = true;
+  }
+
+  /** Only an outfit of her own has a coloured portrait. */
+  private get outfit(): string | undefined {
+    const outfit = this.request?.outfit;
+    return outfit !== undefined && this.recolored && !outfit.endsWith('-color') ? `${outfit}-color` : outfit;
   }
 
   private showPortrait(image: HTMLImageElement, characterId: string | null, speaking: boolean): void {
     image.hidden = characterId === null;
     if (characterId === null) return;
-    const look = characterId === HEROINE_ID ? this.request?.outfit : this.colored.has(characterId) ? 'color' : undefined;
+    const look = characterId === HEROINE_ID ? this.outfit : this.colored.has(characterId) ? 'color' : undefined;
     const shown = `${characterId} ${look ?? ''}`;
     if (image.dataset['shown'] !== shown) {
       image.dataset['shown'] = shown;

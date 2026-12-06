@@ -201,6 +201,14 @@ const MODERN = {
 const modernSheet = new Bitmap(32 * POSES.length, 32);
 POSES.forEach((pose, index) => modernSheet.paste(heroine(MODERN, pose).shade().outline(OUTLINE), index * 32, 0));
 modernSheet.save('assets/sprites/heroine-modern.png');
+// The same clothes once she has said no kindly and gone home to rest: Kraków in colour.
+const MODERN_COLOR = {
+  ...MODERN, nails: '#d0405a', lips: '#b8283f', hem: '#c2483c', red: '#c2483c', yellow: '#ffc233', blue: '#2a66b8', teal: '#0f9d9a', tealDark: '#0a6f70',
+  skin: '#d9ab83', skinDark: '#b98660', shoe: '#5a3324', bindi: '#d9ab83',
+};
+const modernColorSheet = new Bitmap(32 * POSES.length, 32);
+POSES.forEach((pose, index) => modernColorSheet.paste(heroine(MODERN_COLOR, pose).shade().outline(OUTLINE), index * 32, 0));
+modernColorSheet.save('assets/sprites/heroine-modern-color.png');
 
 // One tile per set of exposed sides: 1 top, 2 right, 4 bottom, 8 left.
 const terrain = new Bitmap(16 * 16, 16);
@@ -238,6 +246,7 @@ function terrainSheet(name, { base, joint, light, dark, edge, top, topLight, top
   sheet.save(`assets/sprites/terrain-${name}.png`);
 }
 terrainSheet('bazar', { base: '#d9a066', joint: '#b07a48', light: '#ecc08a', dark: '#c08850', edge: OUTLINE, top: '#c2203c', topLight: '#ec5a5f', topDark: '#8f1433', drop: ['#ffc233', '#19a39a', '#ffc233', '#ff7a3d'] });
+terrainSheet('krakow-color', { base: '#b89a7a', joint: '#8e7058', light: '#cdb294', dark: '#a3866a', edge: '#3a2a26', top: '#c46a4a', topLight: '#de8a64', topDark: '#9a4a34', drop: ['#ffc233', '#4d9a3a', '#e2246f', '#4d9a3a'] });
 terrainSheet('krakow', { base: '#77737a', joint: '#636067', light: '#868289', dark: '#6c6970', edge: '#2d2a31', top: '#8f8b92', topLight: '#a19da4', topDark: '#757179', drop: ['#858188', '#858188', '#858188', '#858188'] });
 
 for (let mask = 0; mask < 16; mask++) {
@@ -515,6 +524,14 @@ const CHARACTERS = {
   izabela: { skin: '#e3cfd6', dark: '#c0a5b0', hair: '#1d0e1a', top: '#5d1040', trim: '#ffc933', eye: '#d3122f', brow: '#1d0e1a', hairStyle: 'bun', crown: true, fangs: true, collar: '#8c1d3a', earring: true, mouth: '#b3122f' },
   bechehra: { skin: '#8d8494', dark: '#6f6678', hair: '#2d2833', top: '#3a3542', trim: '#57505f', hairStyle: 'short', hood: '#2b2632', faceless: true },
   'lomdi-modern': { skin: '#cfae97', dark: '#ad8b76', hair: '#2a1d22', top: '#6d626c', trim: '#857a84', eye: '#4a2413', brow: '#1d0e14', hat: 'beret', hairStyle: 'long', ribbon: '#5d565c', hatColor: '#5d7572', hatDark: '#465a58', glasses: true, mouth: '#93686c', portraitOnly: true },
+  'lomdi-modern-color': { skin: '#d9ab83', dark: '#b98660', hair: '#2a1420', top: '#c2483c', trim: '#ffc233', eye: '#4a2413', brow: '#1d0e14', hat: 'beret', hairStyle: 'long', ribbon: '#ff9e12', hatColor: '#0f9d9a', hatDark: '#0a6f70', glasses: true, mouth: '#b8283f', portraitOnly: true },
+  // Kraków in colour: nobody has red eyes any more.
+  'passerby-1-color': { figureOnly: true, skin: '#d9a98a', dark: '#b5866a', hair: '#6b3a24', top: '#2f8f5b', trim: '#ffd469', eye: '#2a1420', brow: '#6b3a24', hairStyle: 'bun', mouth: '#b8485a' },
+  'passerby-2-color': { figureOnly: true, skin: '#c99272', dark: '#a5704f', hair: '#2a1d1a', top: '#3a5fb0', scarf: '#ff9e12', eye: '#2a1420', brow: '#2a1d1a', hairStyle: 'short', mouth: '#a8485a' },
+  'passerby-3-color': { figureOnly: true, skin: '#e8c4a8', dark: '#c4a084', hair: '#c9a45a', top: '#d0457a', trim: '#4a3a6a', eye: '#2a1420', brow: '#9a7a3c', hairStyle: 'slick', mouth: '#b8485a' },
+  'passerby-4-color': { figureOnly: true, skin: '#d0a080', dark: '#ab7c5d', hair: '#4a2e22', top: '#c2203c', hat: 'cap', eye: '#2a1420', brow: '#4a2e22', hairStyle: 'short', moustache: '#4a2e22', mouth: '#a8485a' },
+  'vendor-color': { figureOnly: true, skin: '#d9a98a', dark: '#b5866a', hair: '#4a2e22', top: '#f4f1ea', trim: '#c2203c', eye: '#2a1420', brow: '#4a2e22', hairStyle: 'short', hat: 'cap', mouth: '#a8485a' },
+  'izabela-color': { figureOnly: true, skin: '#e8c9b8', dark: '#c4a594', hair: '#1d0e1a', top: '#7a1a4a', trim: '#ffc933', eye: '#5a3a2a', brow: '#1d0e1a', hairStyle: 'bun', crown: true, collar: '#c2483c', earring: true, mouth: '#c2483c' },
   'passerby-1': { figureOnly: true, skin: '#b5aba8', dark: '#938986', hair: '#4f4a4b', top: '#6a676c', trim: '#8a878c', eye: '#ff1a2e', brow: '#4f4a4b', hairStyle: 'bun', mouth: '#6b6567' },
   'passerby-2': { figureOnly: true, skin: '#a39a97', dark: '#857c79', hair: '#39363a', top: '#57565e', scarf: '#8a878c', eye: '#ff1a2e', brow: '#39363a', hairStyle: 'short', mouth: '#6b6567' },
   'passerby-3': { figureOnly: true, skin: '#c2b8b5', dark: '#a09693', hair: '#7a7477', top: '#7d7a80', trim: '#5d5a60', eye: '#ff1a2e', brow: '#5d585b', hairStyle: 'slick', mouth: '#7a7376' },
@@ -955,6 +972,43 @@ for (let x = 0; x < 256; x += 64) {
 }
 corridor.save('assets/backgrounds/krakow-room.png');
 
+// ---- Kraków in colour: the ending where she rests. ----
+
+const blueSky = new Bitmap(64, 270);
+['#7cc4ec', '#94d0f0', '#acdcf4', '#c6e8f6'].forEach((color, band) => blueSky.rect(color, 0, band * 60, 64, 270));
+blueSky.save('assets/backgrounds/krakow-color-sky.png');
+
+const brickTowers = new Bitmap(384, 190);
+for (const [x, w, top] of [[0, 384, 130], [70, 26, 46], [118, 22, 70], [84, 46, 96], [270, 30, 84]]) brickTowers.rect('#c26a52', x, top, w, 190 - top);
+for (const [x, top, w] of [[83, 20, 34], [129, 48, 26], [285, 62, 36]]) for (let i = 0; i < 26; i++) brickTowers.rect('#3f8a6a', Math.round(x - (i / 26) * (w / 2)), top + i, Math.round((i / 26) * w) + 1, 1);
+raise(brickTowers, 20, '#c26a52').save('assets/backgrounds/krakow-color-towers.png');
+
+const tenements = new Bitmap(512, 150);
+[[0, 96, 26, '#e6b768'], [96, 80, 44, '#de8f94'], [176, 112, 14, '#6fb7bd'], [288, 88, 36, '#f2cd88'], [376, 136, 22, '#a8c48a']].forEach(([x, w, top, color]) => {
+  tenements.rect(color, x, top, w, 150 - top);
+  tenements.rect('#b8453a', x, top, w, 4);
+  tenements.rect('#8a5a4a', x, top + 4, 1, 150);
+  for (let wy = top + 14; wy < 110; wy += 30) {
+    for (let wx = x + 12; wx + 14 < x + w; wx += 24) {
+      tenements.rect('#fff1d6', wx - 2, wy - 2, 14, 2);
+      tenements.rect('#5d8aa8', wx, wy, 10, 16);
+      tenements.rect('#fff1d6', wx + 4, wy, 1, 16);
+    }
+  }
+});
+raise(tenements, 64, '#a08a78').save('assets/backgrounds/krakow-color-houses.png');
+
+const brightCorridor = new Bitmap(256, 270);
+brightCorridor.rect('#efe2c8', 0, 0, 256, 270);
+brightCorridor.rect('#a86c3c', 0, 170, 256, 100);
+brightCorridor.rect('#7a4a28', 0, 168, 256, 3);
+for (let x = 0; x < 256; x += 64) {
+  brightCorridor.rect('#f8f0de', x + 4, 20, 10, 250);
+  brightCorridor.rect('#ffffff', x + 2, 20, 14, 5);
+  arch(brightCorridor, '#e6d3b0', x + 39, 46, 34, 168);
+}
+brightCorridor.save('assets/backgrounds/krakow-room-color.png');
+
 // ---- The bazaar: as bright as it gets. ----
 
 const brightSky = new Bitmap(64, 270);
@@ -1328,19 +1382,24 @@ texture('wall-sandstone', blocks('#d8a66c', '#ecc592', '#b07c48'));
 texture('wall-marble', blocks('#e4dce0', '#f6f0f2', '#bfb2bc'));
 texture('wall-grey', plaster('#89858c', '#9b979e', '#6f6b72'));
 texture('wall-grey-brick', bricks('#7d7980', '#646068', '#928e95', '#57535a'));
+texture('wall-grey-color', plaster('#e8c48a', '#f6dca8', '#c99a5c'));
+texture('wall-grey-brick-color', bricks('#b0604a', '#8a4436', '#c67a60', '#7a3a30'));
 texture('wall-cellar', blocks('#5f3a56', '#75506b', '#452840'));
 texture('planks', planks('#a8703c', '#c48c54', '#7a4c26'));
 texture('roof-red', roof('#b8453a', '#d8685a', '#8a2e2c'));
 texture('roof-teal', roof('#2b9a94', '#5fc4b8', '#1a706e'));
 texture('roof-grey', roof('#68656c', '#827f86', '#4d4a51'));
+texture('roof-grey-color', roof('#b8453a', '#d8685a', '#8a2e2c'));
 texture('cloth-red', stripes('#e2246f', '#fff1d6', '#9c1650'));
 texture('cloth-teal', stripes('#19a39a', '#ffe08a', '#0f6f6c'));
 texture('cloth-purple', stripes('#6b3aa0', '#ffc233', '#452468'));
 texture('window', pane('#7fb4c8', '#c8e6ee', '#f0e2c8', '#5d4a44'));
 texture('window-lit', pane('#ffd469', '#fff1b0', '#8a5228', '#5a3018'));
 texture('window-grey', pane('#59565e', '#75727a', '#a8a5aa', '#45424a'));
+texture('window-grey-color', pane('#7fb4c8', '#c8e6ee', '#f0e2c8', '#5d4a44'));
 texture('door', gate('#8a5228', '#a86c3c', '#4d2a14'));
 texture('door-grey', gate('#68656b', '#7f7c82', '#45424a'));
+texture('door-grey-color', gate('#8a5228', '#a86c3c', '#4d2a14'));
 texture('hedge', (tile, { top, right, bottom, left }) => {
   tile.rect('#47704f', 0, 0, 16, 16);
   for (const [x, y] of [[1, 2], [6, 1], [11, 3], [3, 6], [9, 7], [14, 8], [0, 10], [5, 11], [12, 12], [8, 14], [2, 14]]) {
@@ -1434,6 +1493,10 @@ decor('lamp', 16, 64, [['#4a474d', 7, 10, 2, 53, 4, 60, 8, 3], ['#59565e', 4, 2,
 decor('bench', 32, 16, [['#59565e', 3, 6, 3, 9, 26, 6, 3, 9], ['#6d6a71', 1, 6, 30, 3, 1, 1, 30, 2]]);
 decor('painting', 32, 32, [['#57545a', 1, 1, 30, 26], ['#a8a5aa', 4, 4, 24, 20], ['#8a878c', 4, 15, 24, 9, 8, 9, 7, 6], ['#c0bdc1', 18, 7, 5, 5]]);
 decor('desk', 48, 32, [['#4d4246', 2, 14, 44, 4, 4, 18, 4, 13, 40, 18, 4, 13, 26, 18, 14, 10], ['#cfcccf', 8, 6, 14, 8, 10, 2, 11, 4], ['#b5b2b6', 8, 8, 14, 1, 8, 11, 14, 1], ['#c2203c', 32, 9, 4, 5]]);
+save('portal-krakow-color', 32, 48, (bitmap) => rects(bitmap, [['#6b3a20', 3, 2, 26, 46], ['#a86c3c', 6, 5, 20, 43], ['#8a5228', 9, 9, 6, 14, 17, 9, 6, 14, 9, 27, 6, 16, 17, 27, 6, 16], ['#ffc233', 22, 26, 2, 3]]));
+decor('lamp-color', 16, 64, [['#2d3a3a', 7, 10, 2, 53, 4, 60, 8, 3], ['#3d4f4c', 4, 2, 8, 9], ['#ffd469', 6, 4, 4, 5]]);
+decor('bench-color', 32, 16, [['#2d3a3a', 3, 6, 3, 9, 26, 6, 3, 9], ['#a86c3c', 1, 6, 30, 3, 1, 1, 30, 2]]);
+decor('painting-color', 32, 32, [['#b8872c', 1, 1, 30, 26], ['#8fd0f0', 4, 4, 24, 20], ['#4d9a3a', 4, 15, 24, 9], ['#e2246f', 8, 9, 7, 6], ['#ffc233', 18, 7, 5, 5]]);
 save('portal-krakow', 32, 48, (bitmap) => rects(bitmap, [['#57545a', 3, 2, 26, 46], ['#79757c', 6, 5, 20, 43], ['#68656b', 9, 9, 6, 14, 17, 9, 6, 14, 9, 27, 6, 16, 17, 27, 6, 16], ['#c9c6ca', 22, 26, 2, 3]]));
 
 const food = [['#c98432', 2, 6, 20, 5], ['#e8b45c', 2, 6, 20, 2], ['#c2203c', 4, 5, 3, 2, 12, 5, 4, 2], ['#fff8e6', 7, 5, 3, 2, 16, 5, 3, 2, 10, 7, 2, 1], ['#4d9a3a', 9, 4, 2, 2, 17, 4, 2, 1]];

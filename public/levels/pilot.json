@@ -82,7 +82,8 @@
         "characterId": "passerby-1",
         "lines": [
           "Hej! Wpadniesz w sobotę za mnie na zmianę? Tylko osiem godzin!"
-        ]
+        ],
+        "until": "P-06"
       },
       {
         "id": "main-npc-2",
@@ -100,7 +101,8 @@
         "characterId": "passerby-2",
         "lines": [
           "Narysujesz mi logo? Za darmo, ale za to będzie widoczność!"
-        ]
+        ],
+        "until": "P-06"
       },
       {
         "id": "main-npc-3",
@@ -118,7 +120,8 @@
         "characterId": "passerby-3",
         "lines": [
           "Pomożesz mi z portfolio? Zajmie ci chwilkę. Albo noc."
-        ]
+        ],
+        "until": "P-06"
       },
       {
         "id": "main-npc-4",
@@ -134,6 +137,19 @@
         "x": 1864,
         "y": 208,
         "characterId": "passerby-4",
+        "lines": [
+          "Uśmiechnij się, kochana!"
+        ],
+        "until": "P-06"
+      },
+      {
+        "id": "line-116-yes",
+        "type": "bubble",
+        "x": 1864,
+        "y": 208,
+        "characterId": "passerby-4",
+        "after": "P-06",
+        "answered": "izabela-film/yes",
         "lines": [
           "Uśmiechnij się, kochana!"
         ]
@@ -336,9 +352,9 @@
         "y": 208,
         "characterId": "lomdi",
         "after": "P-06",
-        "answered": "izabela-catalogue/yes",
+        "answered": "izabela-film/yes",
         "lines": [
-          "Katalog na wczoraj. Zdążę, jeśli nie będę spać."
+          "Filmik na wczoraj. Zdążę, jeśli nie będę spać."
         ]
       },
       {
@@ -348,7 +364,7 @@
         "y": 208,
         "characterId": "passerby-2",
         "after": "P-06",
-        "answered": "izabela-catalogue/yes",
+        "answered": "izabela-film/yes",
         "lines": [
           "Zgodziłaś się? To zrób od razu i moją prezentację!"
         ]
@@ -360,7 +376,7 @@
         "y": 208,
         "characterId": "lomdi",
         "after": "P-06",
-        "answered": "izabela-catalogue/yes",
+        "answered": "izabela-film/yes",
         "lines": [
           "Nawet czosnek już nie pachnie."
         ]
@@ -372,7 +388,7 @@
         "y": 208,
         "characterId": "lomdi",
         "after": "P-06",
-        "answered": "izabela-catalogue/yes",
+        "answered": "izabela-film/yes",
         "lines": [
           "Nogi mam jak z gliny."
         ]
@@ -384,7 +400,100 @@
         "y": 208,
         "sceneId": "P-08",
         "after": "P-06",
-        "answered": "izabela-catalogue/yes"
+        "answered": "izabela-film/yes"
+      },
+      {
+        "id": "rest-bubble-1",
+        "type": "bubble",
+        "x": 3440,
+        "y": 208,
+        "characterId": "lomdi",
+        "after": "P-06",
+        "answered": "izabela-film/rest",
+        "lines": [
+          "Wolny wieczór. Co się robi z wolnym wieczorem?"
+        ]
+      },
+      {
+        "id": "rest-bubble-2",
+        "type": "bubble",
+        "x": 2920,
+        "y": 208,
+        "characterId": "passerby-2",
+        "after": "P-06",
+        "answered": "izabela-film/rest",
+        "lines": [
+          "O, Lomdi! Ładny dzień, prawda?"
+        ]
+      },
+      {
+        "id": "rest-bubble-3",
+        "type": "bubble",
+        "x": 2520,
+        "y": 208,
+        "characterId": "vendor",
+        "after": "P-06",
+        "answered": "izabela-film/rest",
+        "lines": [
+          "Wpadaj jutro! Tym razem może pojedynczy czosnek?"
+        ]
+      },
+      {
+        "id": "rest-bubble-4",
+        "type": "bubble",
+        "x": 1864,
+        "y": 208,
+        "characterId": "passerby-4",
+        "after": "P-06",
+        "answered": "izabela-film/rest",
+        "lines": [
+          "Dobry wieczór! Ładny beret."
+        ]
+      },
+      {
+        "id": "rest-bubble-5",
+        "type": "bubble",
+        "x": 1416,
+        "y": 208,
+        "characterId": "passerby-3",
+        "after": "P-06",
+        "answered": "izabela-film/rest",
+        "lines": [
+          "Portfolio zrobiłem sam. Dzięki, że we mnie wierzyłaś!"
+        ]
+      },
+      {
+        "id": "rest-bubble-6",
+        "type": "bubble",
+        "x": 936,
+        "y": 208,
+        "characterId": "passerby-2",
+        "after": "P-06",
+        "answered": "izabela-film/rest",
+        "lines": [
+          "To logo… zapłacę normalnie. Przelewem, jak człowiek."
+        ]
+      },
+      {
+        "id": "rest-bubble-7",
+        "type": "bubble",
+        "x": 456,
+        "y": 208,
+        "characterId": "passerby-1",
+        "after": "P-06",
+        "answered": "izabela-film/rest",
+        "lines": [
+          "Sobota? Znalazłam zastępstwo, odpoczywaj!"
+        ]
+      },
+      {
+        "id": "home",
+        "type": "trigger",
+        "x": 184,
+        "y": 208,
+        "sceneId": "P-09",
+        "after": "P-06",
+        "answered": "izabela-film/rest"
       }
     ]
   },
@@ -480,7 +589,7 @@
           "characterId": "izabela",
           "sceneId": "",
           "after": "P-06",
-          "answered": "izabela-catalogue/no"
+          "answered": "izabela-film/no"
         },
         {
           "id": "bite",
@@ -489,7 +598,7 @@
           "y": 176,
           "sceneId": "P-07",
           "after": "P-06",
-          "answered": "izabela-catalogue/no"
+          "answered": "izabela-film/no"
         },
         {
           "id": "home-bubble-0",
@@ -498,9 +607,21 @@
           "y": 176,
           "characterId": "lomdi",
           "after": "P-06",
-          "answered": "izabela-catalogue/yes",
+          "answered": "izabela-film/yes",
           "lines": [
             "Tylko jedna malutka rzecz…"
+          ]
+        },
+        {
+          "id": "rest-bubble-0",
+          "type": "bubble",
+          "x": 640,
+          "y": 176,
+          "characterId": "lomdi",
+          "after": "P-06",
+          "answered": "izabela-film/rest",
+          "lines": [
+            "Te obrazy… zawsze były takie kolorowe?"
           ]
         }
       ]

@@ -15,7 +15,7 @@ export interface Narration {
   narration: string;
 }
 
-export const STAGE_ACTIONS = ['vanish', 'approach', 'leave', 'enter', 'slam', 'bite', 'eat', 'draw', 'bloom', 'flash', 'retreat', 'ambush', 'rescue', 'drain', 'white', 'wait', 'appear', 'flee', 'burst', 'regain', 'holi', 'dance', 'glimpse', 'collapse', 'come', 'laugh'] as const;
+export const STAGE_ACTIONS = ['vanish', 'approach', 'leave', 'enter', 'slam', 'bite', 'eat', 'draw', 'bloom', 'flash', 'retreat', 'ambush', 'rescue', 'drain', 'white', 'wait', 'appear', 'flee', 'burst', 'regain', 'holi', 'dance', 'glimpse', 'collapse', 'come', 'laugh', 'recolor'] as const;
 
 /** Something that happens on the screen between lines. */
 export interface StageStep {
@@ -27,7 +27,8 @@ export interface StageStep {
    * white: everything turns white; wait; appear: the boss comes out as the actor; flee: the boss runs away;
    * burst: the boss bursts into pigment; regain: the red returns to the heroine; holi: friends come and powder rains;
    * dance; glimpse: the actor is seen at the edge and gone; collapse: the heroine falls; come: the actor walks up to her
-   * from the edge; laugh: the one who came laughs.
+   * from the edge; laugh: the one who came laughs; recolor: the heroine and the whole world regain every colour and keep
+   * them for the rest of the game, see worldInColor.
    */
   stage: (typeof STAGE_ACTIONS)[number];
   /** Character id of an NPC in the same area. */

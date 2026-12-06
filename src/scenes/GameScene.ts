@@ -13,7 +13,7 @@ import type { Enemy } from '../entities/Enemy';
 import { Heroine } from '../entities/Heroine';
 import { areaSize, isSolid } from '../level/terrain';
 import type { Area, Level, LevelObject, Point, PortalObject } from '../level/types';
-import { coloredCharacters, friendsOf } from '../story/relations';
+import { coloredCharacters, friendsOf, worldInColor } from '../story/relations';
 import { HEROINE_ID, type BossPhase, type StageStep, type Story } from '../story/types';
 import type { SpeechBubble } from '../ui/bubble';
 import type { Hud } from '../ui/hud';
@@ -24,7 +24,7 @@ import { DANCE_BEAT, Holi } from '../world/holi';
 import { Cameras } from '../world/cameras';
 import { WorldColorFilter } from '../world/colorFilter';
 import { Background } from '../world/Background';
-import { npcSprite } from '../level/objects';
+import { coloredSprite, npcSprite } from '../level/objects';
 import { ARTIST_CALLS } from '../room/artist';
 import { COOK_CALLS } from '../story/cook';
 import { GALLERIST_CALLS } from '../paint/gallerist';
@@ -40,7 +40,7 @@ const LEAVE_TIME = 900;
 const LEAVE_DISTANCE = 120;
 const VANISH_TIME = 600;
 /** She stands and watches. */
-const STANDING: readonly StageStep['stage'][] = ['draw', 'bloom', 'flash', 'retreat', 'leave', 'vanish', 'ambush', 'appear', 'flee', 'burst', 'regain', 'holi', 'dance', 'glimpse', 'collapse', 'come', 'laugh'];
+const STANDING: readonly StageStep['stage'][] = ['draw', 'bloom', 'flash', 'retreat', 'leave', 'vanish', 'ambush', 'appear', 'flee', 'burst', 'regain', 'holi', 'dance', 'glimpse', 'collapse', 'come', 'laugh', 'recolor'];
 /** Nothing is pressed. */
 const NO_INPUT = new InputState();
 const RED_STEP = 4;
@@ -61,6 +61,8 @@ const DRAIN_TIME = 1200;
 const WHITE_TIME = 1600;
 /** She stays in the white light a while before the new world. */
 const WHITE_HOLD = 1000;
+/** Half of the white flash in which the world turns colourful. */
+const RECOLOR_TIME = 450;
 
 /** What the scene reports; the app decides about saving and screens. */
 export interface GameEvents {
@@ -138,6 +140,8 @@ export class GameScene extends Phaser.Scene {
   /** Something of a scene is being played. */
   private staging = false;
   private fromWhite = false;
+  /** A recolor has been played, before its scene counts as seen. */
+  private recolored = false;
   private readonly followX = new FollowAxis(CAMERA.lerp);
   private readonly followY = new FollowAxis(CAMERA.lerp);
 
@@ -168,6 +172,7 @@ export class GameScene extends Phaser.Scene {
 
   init({ level, session, fromWhite = false }: GameStart): void {
     this.fromWhite = fromWhite;
+    this.recolored = false;
     this.staging = false;
     this.level = level;
     this.session = session;
@@ -197,6 +202,7 @@ export class GameScene extends Phaser.Scene {
     if (this.heroine.canDash) this.pendingTutorials.push('dash');
     this.heroine.setDepth(1);
     this.heroine.setCollideWorldBounds(true);
+    if (this.inColor) this.heroine.recolor();
     this.cloud = this.add.sprite(0, 0, 'breath').setDepth(2).setAlpha(0.85).setVisible(false);
     this.cloud.play(animationKey('breath', 'loop'));
     this.view = new Cameras(this);
@@ -325,10 +331,12 @@ export class GameScene extends Phaser.Scene {
       textures: this.level.textures ?? [],
       specs: this.manifest.textures,
       colored: coloredCharacters(this.story, (id) => this.session.hasSeen(id)),
+      inColor: this.inColor,
       levelId: this.session.data.levelId,
       drawings: this.drawings.all,
     });
-    const key = backgroundKey(this.manifest, this.level.theme, area !== this.level.main);
+    const plain = backgroundKey(this.manifest, this.level.theme, area !== this.level.main);
+    const key = this.inColor && this.manifest.backgrounds[coloredSprite(plain)] ? coloredSprite(plain) : plain;
     this.background?.destroy();
     this.background = new Background(this, this.view, key, this.manifest.backgrounds[key]!);
     this.stunLeft = 0;
@@ -339,6 +347,11 @@ export class GameScene extends Phaser.Scene {
     this.followY.snap(y);
     this.followHeroine(0);
     if (area === this.level.main) this.world.showCheckpoint(this.checkpoint?.id ?? null);
+  }
+
+  /** The heroine and the world have regained every colour for good. */
+  private get inColor(): boolean {
+    return this.recolored || worldInColor(this.story, this.session.data.choices, (id) => this.session.hasSeen(id));
   }
 
   /** Every frame moves the world by its own length: a fixed rate would stutter on 75 Hz or 144 Hz screens. */
@@ -635,6 +648,28 @@ export class GameScene extends Phaser.Scene {
         }
         await wait(300);
         return;
+      case 'recolor': {
+        const { x, y } = this.heroine;
+        if (!skipped) {
+          this.playSound('bloom');
+          for (let i = 0; i < 6; i++) {
+            pigmentBurst(this, x + (Math.random() * 2 - 1) * 60, y - 10 - Math.random() * 40);
+            await wait(120);
+          }
+          front.fadeOut(RECOLOR_TIME, 255, 255, 255);
+          await wait(RECOLOR_TIME + 100);
+        }
+        this.recolored = true;
+        // The area is built again, now in colour; she stays where she stood.
+        const facing = this.heroine.flipX;
+        this.enter(this.world.area, { x, y });
+        this.heroine.setFlipX(facing);
+        this.heroine.recolor();
+        this.heroine.showIdle();
+        front.fadeIn(skipped ? 1 : RECOLOR_TIME * 2, 255, 255, 255);
+        await wait(RECOLOR_TIME * 2);
+        return;
+      }
       case 'wait':
         await wait(800);
     }

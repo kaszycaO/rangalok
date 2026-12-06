@@ -5,7 +5,7 @@
       "sections": [
         {
           "title": "Pilot",
-          "scenes": ["P-01", "P-03", "P-05", "P-06", "P-07", "P-08"]
+          "scenes": ["P-01", "P-03", "P-05", "P-06", "P-07", "P-08", "P-09"]
         },
         {
           "title": "Bazar",
@@ -104,8 +104,9 @@
         { "speaker": "vendor", "text": "Co podać?" },
         { "speaker": "lomdi", "text": "Zapiekankę. Podwójny sos czosnkowy." },
         { "speaker": "vendor", "text": "Podwójny? Nikt cię dziś nie pocałuje." },
-        { "speaker": "lomdi", "text": "I dobrze…" },
-        { "stage": "eat", "actor": "vendor" }
+        { "speaker": "lomdi", "text": "I dobrze. Niech no ktoś spróbuje." },
+        { "stage": "eat", "actor": "vendor" },
+        { "speaker": "lomdi", "text": "Pięć minut. Pięć minut tylko dla mnie.", "style": "thought" }
       ]
     },
     "P-05": {
@@ -113,7 +114,8 @@
       "outfit": "modern",
       "steps": [
         { "speaker": "lomdi", "text": "Te obrazy… zawsze były takie szare?", "style": "thought" },
-        { "speaker": "lomdi", "text": "Czy to ja przestałam widzieć kolory?", "style": "thought" }
+        { "speaker": "lomdi", "text": "Czy to ja przestałam widzieć kolory?", "style": "thought" },
+        { "speaker": "lomdi", "text": "Nie. Po prostu za mało śpię.", "style": "thought" }
       ]
     },
     "P-06": {
@@ -125,7 +127,7 @@
         { "speaker": "izabela", "text": "No widzisz, jak świetnie ci poszło! Teraz filmik do wystawy. Na jutro." },
         { "speaker": "izabela", "text": "Albo na wczoraj. Na wczoraj byłoby idealnie." },
         {
-          "choice": "izabela-catalogue",
+          "choice": "izabela-film",
           "character": "izabela",
           "options": [
             {
@@ -134,10 +136,11 @@
               "sentiment": 0,
               "reply": [
                 { "speaker": "izabela", "text": "Słucham?" },
-                { "speaker": "lomdi", "text": "Nie. Mam dość. Niech pani zrobi to sama." },
+                { "speaker": "lomdi", "text": "Nie. Mam dość. Niech pani zrobi to sama!", "style": "anger" },
                 { "stage": "enter", "portal": "corridor-door" },
                 { "stage": "slam" },
-                { "narration": "TRZASK DRZWIAMI" }
+                { "narration": "TRZASK DRZWIAMI" },
+                { "speaker": "lomdi", "text": "No to spaliłam wszystkie mosty.", "style": "thought" }
               ]
             },
             {
@@ -147,6 +150,21 @@
               "reply": [
                 { "speaker": "izabela", "text": "Wiedziałam! Na ciebie zawsze można liczyć, złotko." },
                 { "speaker": "lomdi", "text": "To ostatni raz. Teraz tylko do domu.", "style": "thought" }
+              ]
+            },
+            {
+              "id": "rest",
+              "text": "Przepraszam, ale nie dam rady. Mam też swoje życie.",
+              "sentiment": 1,
+              "requirement": 3,
+              "reply": [
+                { "speaker": "izabela", "text": "Ależ złotko, to tylko drobna rzecz. Nie pomożesz mi?" },
+                { "speaker": "lomdi", "text": "Bardzo mi przykro. Sporo pani ode mnie wymaga. Muszę odpocząć, zainwestować w siebie." },
+                { "speaker": "izabela", "text": "No dobrze, rozumiem. Jak na prawdziwą artystkę przystało!" },
+                { "speaker": "izabela", "text": "Odpocznij, złotko. Następnym razem zrobimy coś razem." },
+                { "stage": "recolor" },
+                { "narration": "Lomdi nabiera kolorów. A z nią cały Kraków." },
+                { "speaker": "lomdi", "text": "Czy to ja odzyskałam kolory, czy one zawsze tu były?", "style": "thought" }
               ]
             }
           ]
@@ -163,8 +181,9 @@
         { "stage": "approach", "actor": "izabela" },
         { "speaker": "izabela", "text": "Gniew to najpiękniejsza czerwień…" },
         { "stage": "bite" },
-        { "speaker": "izabela", "text": "…CZOSNEK?!" },
+        { "speaker": "izabela", "text": "…Czosnek?!", "style": "anger" },
         { "stage": "drain" },
+        { "speaker": "lomdi", "text": "A mówił, że nikt mnie dziś nie pocałuje…", "style": "thought" },
         { "stage": "white" }
       ],
       "ends": true
@@ -181,6 +200,16 @@
         { "speaker": "izabela", "text": "Nawet nie musiałam gryźć." },
         { "stage": "laugh", "actor": "izabela" },
         { "stage": "drain" }
+      ],
+      "over": true
+    },
+    "P-09": {
+      "title": "Równowaga",
+      "outfit": "modern-color",
+      "steps": [
+        { "narration": "Lomdi wraca do domu. Pierwszy raz od miesięcy przed zmrokiem." },
+        { "speaker": "lomdi", "text": "Jutro śpię do południa. A potem maluję. Dla siebie.", "style": "thought" },
+        { "speaker": "lomdi", "text": "Mój wymarzony odpoczynek!", "style": "thought" }
       ],
       "over": true
     },
@@ -233,13 +262,14 @@
         { "speaker": "dadi", "text": "Zjedz. Chuchniesz na wampira, to się rozpadnie." },
         { "speaker": "dadi", "text": "A jak cię coś trafi, czosnek przyjmie cios za ciebie. Raz." },
         { "speaker": "lomdi", "text": "Babciu, ty jesteś dilerką czosnku?" },
-        { "speaker": "dadi", "text": "Przemytniczką, beti. Dilerka to brzydkie słowo." }
+        { "speaker": "dadi", "text": "Przemytniczką, beti. Dilerka to brzydkie słowo." },
+        { "speaker": "dadi", "text": "I żadna babcia. Mów mi Dadi. Dadi Lahsun." }
       ]
     },
     "dadi-brush": {
       "title": "Dadi o Pędzlach",
       "steps": [
-        { "speaker": "dadi", "text": "Pędzel! Zbieraj. Pędzlem oddaje się kolor, a nic nie jest droższe od koloru." },
+        { "speaker": "dadi", "text": "Pędzel! Zbieraj. W Rangaloku płaci się pędzlami. Nic nie jest droższe od koloru." },
         { "speaker": "lomdi", "text": "Na ASP pędzle też są na wagę złota." }
       ]
     },
@@ -247,7 +277,9 @@
       "title": "Dadi o Wampirkach",
       "steps": [
         { "speaker": "dadi", "text": "O, wampirek. Mały, głupi, łazi, gdzie popadnie. Wysysa kolory jak dziecko soczek." },
-        { "speaker": "dadi", "text": "Chuchnij na niego albo skocz mu na głowę." }
+        { "speaker": "dadi", "text": "Chuchnij na niego albo skocz mu na głowę." },
+        { "speaker": "lomdi", "text": "Nawet słodki." },
+        { "speaker": "dadi", "text": "Słodki, dopóki nie wyssie ci rzęs." }
       ]
     },
     "dadi-stomp": {
@@ -269,7 +301,9 @@
     "dadi-easel": {
       "title": "Dadi o Sztalugach",
       "steps": [
-        { "speaker": "dadi", "text": "Sztaluga na środku drogi. Obejść się nie da, przeskocz." }
+        { "speaker": "dadi", "text": "Sztaluga na środku drogi. Obejść się nie da, przeskocz." },
+        { "speaker": "lomdi", "text": "Kto zostawia sztalugę na środku drogi?" },
+        { "speaker": "dadi", "text": "Artyści, beti. Wszędzie ich pełno." }
       ]
     },
     "dadi-greyBlock": {
@@ -285,9 +319,11 @@
       "title": "Dadi o Zrywie",
       "steps": [
         { "speaker": "dadi", "text": "Arre, beti, coś ty taka czerwona? Stoisz, jakbyś chciała się na kogoś rzucić." },
-        { "speaker": "lomdi", "text": "Bo chcę. Czuję, że mogę wystrzelić przed siebie jak strzała." },
+        { "speaker": "lomdi", "text": "Bo chcę!", "style": "anger" },
+        { "speaker": "lomdi", "text": "Czuję, że mogę wystrzelić przed siebie jak strzała." },
         { "speaker": "dadi", "text": "To strzelaj. Tylko nie we mnie. Spróbuj na szarym kamieniu, on ci nie odda." },
-        { "speaker": "dadi", "text": "W powietrzu raz, potem musisz dotknąć ziemi. Albo wampirzej głowy, też się liczy." }
+        { "speaker": "dadi", "text": "W powietrzu raz, potem musisz dotknąć ziemi. Albo wampirzej głowy, też się liczy." },
+        { "speaker": "dadi", "text": "A za tamtym kamieniem coś na ciebie czeka. Nie złość się, jak przeczytasz." }
       ]
     },
     "dadi-checkpoint": {
@@ -298,6 +334,7 @@
       "title": "Dadi o Portalach",
       "steps": [
         { "speaker": "dadi", "text": "Hm. Portal. Ktoś je tu zostawia, nie wiem kto." },
+        { "speaker": "dadi", "text": "Po drugiej stronie zawsze coś leży. Książki, czasem pędzle." },
         {
           "choice": "dadi-portal",
           "character": "dadi",
@@ -319,6 +356,13 @@
               "text": "A może to ty je zostawiasz?",
               "sentiment": -1,
               "reply": [{ "speaker": "dadi", "text": "Ja? Ja zostawiam tylko rachunki. Wstydź się." }]
+            },
+            {
+              "id": "together",
+              "text": "Wejdziesz ze mną, Dadi?",
+              "sentiment": 1,
+              "requirement": 4,
+              "reply": [{ "speaker": "dadi", "text": "Ja? Ja chodzę skrótami, beti. Idź, idź." }]
             }
           ]
         }
@@ -327,6 +371,7 @@
     "1-02": {
       "title": "Bechehra na dachu",
       "steps": [
+        { "narration": "Na dachu ktoś stoi. Od dłuższej chwili idzie tym samym tempem co Lomdi." },
         {
           "choice": "bechehra-roof",
           "character": "bechehra",
@@ -377,6 +422,16 @@
               "text": "Wolę trzymać się od niego z daleka.",
               "sentiment": -1,
               "reply": [{ "speaker": "dadi", "text": "Jak chcesz. Bazar ma dużo rogów, ale on ma dużo cierpliwości." }]
+            },
+            {
+              "id": "knows",
+              "text": "Zatrzymał się, kiedy go zawołałam. Chyba mnie zna.",
+              "sentiment": 1,
+              "requirement": 9,
+              "reply": [
+                { "speaker": "dadi", "text": "Ciebie? Beti, jesteś tu od paru dni." },
+                { "speaker": "dadi", "text": "…Hm. On w sumie też." }
+              ]
             }
           ]
         }
@@ -385,9 +440,46 @@
     "1-05": {
       "title": "W stronę rzeki",
       "steps": [
-        { "speaker": "dadi", "text": "Idź nad rzekę, beti. Tam kiedyś świętowaliśmy Holi. Może ktoś wie więcej." },
+        { "speaker": "lomdi", "text": "Dadi, jak ja mam wrócić do domu?" },
+        { "speaker": "dadi", "text": "Szara? Nigdzie, beti. Najpierw musisz odzyskać kolory." },
+        { "speaker": "dadi", "text": "Idź nad rzekę. Tam kiedyś świętowaliśmy Holi. Może ktoś wie, jak to zrobić." },
         { "speaker": "lomdi", "text": "A ty?" },
         { "speaker": "dadi", "text": "Ja mam towar do rozprowadzenia. Marchew! Świeża marchew!" },
+        {
+          "choice": "dadi-carrot",
+          "character": "dadi",
+          "options": [
+            {
+              "id": "care",
+              "text": "Uważaj na siebie, Dadi.",
+              "sentiment": 1,
+              "reply": [{ "speaker": "dadi", "text": "Ja? Beti, mnie nawet celnicy się boją." }]
+            },
+            {
+              "id": "bye",
+              "text": "Udanego handlu.",
+              "sentiment": 0,
+              "reply": [{ "speaker": "dadi", "text": "Handel zawsze jest udany. Gorzej z celnikami." }]
+            },
+            {
+              "id": "loud",
+              "text": "Marchew? Przecież wszyscy wiedzą, czym handlujesz.",
+              "sentiment": -1,
+              "reply": [{ "speaker": "dadi", "text": "Ciii! Wszyscy wiedzą, nikt nie mówi. Tak działa bazar." }]
+            },
+            {
+              "id": "carrot",
+              "text": "Ile czosnku mieści się w jednej marchewce?",
+              "sentiment": 1,
+              "requirement": 4,
+              "reply": [
+                { "speaker": "dadi", "text": "Arre! Pierwsza, która zapytała." },
+                { "speaker": "dadi", "text": "Trzy ząbki. Cztery, jak marchew jest z Północy." },
+                { "speaker": "dadi", "text": "Tylko nikomu ani słowa, beti." }
+              ]
+            }
+          ]
+        },
         { "stage": "leave", "actor": "dadi" }
       ]
     },
@@ -397,7 +489,8 @@
         { "speaker": "lomdi", "text": "Skąd ty się tu wzięłaś?" },
         { "speaker": "dadi", "text": "Skrót przez bazar. Patrz, cebula! Dodatkowe życie. Też zakazana, oczywiście." },
         { "speaker": "lomdi", "text": "Czy tu jest cokolwiek dozwolonego?" },
-        { "speaker": "dadi", "text": "Praca, beti. Dużo pracy." }
+        { "speaker": "dadi", "text": "Praca, beti. Dużo pracy." },
+        { "speaker": "dadi", "text": "A jak spotkasz Hulię, kuchmistrzynię, to za cebulę zrobi wszystko." }
       ]
     },
     "dadi-vampire": {
@@ -409,6 +502,7 @@
     },
     "dadi-turpentine": {
       "title": "Dadi o Terpentynie",
+      "requirement": { "character": "dadi", "relation": 1, "refusal": "Miałam ci coś powiedzieć, ale zapomniałam…" },
       "steps": [
         { "speaker": "dadi", "text": "Nie wchodź w to! Terpentyna. Rozpuszcza kolor." },
         {
@@ -417,7 +511,7 @@
           "options": [
             {
               "id": "joke",
-              "text": "Wiem, babciu. Wąchałam ją przez całe studia.",
+              "text": "Wiem, Dadi. Wąchałam ją przez całe studia.",
               "sentiment": 1,
               "reply": [{ "speaker": "dadi", "text": "To wyjaśnia twoje poczucie humoru." }]
             },
@@ -432,6 +526,13 @@
               "text": "Wiem, co to terpentyna. Nie jestem dzieckiem.",
               "sentiment": -1,
               "reply": [{ "speaker": "dadi", "text": "Dzieci przynajmniej słuchają." }]
+            },
+            {
+              "id": "why",
+              "text": "Dadi, czemu ty mi właściwie pomagasz?",
+              "sentiment": 1,
+              "requirement": 5,
+              "reply": [{ "speaker": "dadi", "text": "Bo pachniesz czosnkiem, beti. A swoich się nie zostawia." }]
             }
           ]
         }
@@ -498,6 +599,16 @@
               "text": "Nie mówię obcym, dokąd idę.",
               "sentiment": -1,
               "reply": [{ "speaker": "wolodia", "text": "Mądra lisica." }]
+            },
+            {
+              "id": "photo",
+              "text": "Najpierw pokaż mi to zdjęcie.",
+              "sentiment": 1,
+              "requirement": 5,
+              "reply": [
+                { "narration": "Wołodia odwraca aparat. Na zdjęciu Lomdi nie jest szara. Jest czerwona." },
+                { "speaker": "wolodia", "text": "Nu… prześwietlone. Zdarza się." }
+              ]
             }
           ]
         },
@@ -518,7 +629,7 @@
           "options": [
             {
               "id": "teach",
-              "text": "Pokażę ci. Uczę dzieci rysować. To znaczy… będę uczyć.",
+              "text": "Pokażę ci. Lubię pracować z ludźmi. To moja praca.",
               "sentiment": 1,
               "reply": [{ "speaker": "chotu", "text": "Naprawdę? Nikt tu już nikogo nie uczy." }]
             },
@@ -566,6 +677,16 @@
               "text": "Studio filmowe? Zawsze chciałam zobaczyć Bollywood od kuchni.",
               "sentiment": 0,
               "reply": [{ "speaker": "chotu", "text": "Kuchni tam nie ma, didi. Ale są światła!" }]
+            },
+            {
+              "id": "drawing",
+              "text": "Narysujesz coś dla mnie, zanim pójdę?",
+              "sentiment": 1,
+              "requirement": 2,
+              "reply": [
+                { "stage": "draw", "actor": "chotu" },
+                { "speaker": "chotu", "text": "To ty, didi. Kolorowa. Tak będziesz wyglądać, jak wrócisz." }
+              ]
             }
           ]
         }
@@ -577,20 +698,22 @@
         { "speaker": "dadi", "text": "Stój, beti! Widzisz, jak bulgocze? To nie ryba." },
         { "speaker": "dadi", "text": "Topielec. Siedzi w wodzie i wyskakuje, jak ktoś mu skacze nad głową." },
         { "speaker": "lomdi", "text": "To nadepnę go kołkami." },
-        { "speaker": "dadi", "text": "Mokrego? Kołki się ześlizgną. Czosnkiem, jak wyskoczy. Albo przeskocz, kiedy plusnie z powrotem." }
+        { "speaker": "dadi", "text": "Mokrego? Kołki się ześlizgną. Czosnkiem, jak wyskoczy." },
+        { "speaker": "dadi", "text": "Albo przeskocz, kiedy plusnie z powrotem." }
       ]
     },
     "dadi-lightVampire": {
       "title": "Dadi o Oświetleniowcu",
       "steps": [
         { "speaker": "dadi", "text": "Arre, w studiu wszystko na pokaz. Patrz na tego z reflektorem." },
-        { "speaker": "dadi", "text": "Gdzie świeci, tam szaro. A w tym świetle czosnek więdnie jak kwiatek w lipcu." },
+        { "speaker": "dadi", "text": "Gdzie świeci, tam szaro. A w tym świetle czosnek więdnie. Nawet nie chuchniesz." },
         { "speaker": "lomdi", "text": "Czyli nie wchodzić w światło." },
-        { "speaker": "dadi", "text": "Albo wejść szybko i zgasić mu lampę razem z nim." }
+        { "speaker": "dadi", "text": "Albo wejść szybko i skoczyć mu na głowę. Lampa zgaśnie razem z nim." }
       ]
     },
     "dadi-hedgeVampire": {
       "title": "Dadi o Niewidku",
+      "requirement": { "character": "dadi", "relation": 2, "refusal": "Cicho, beti. Ty przecież zawsze wiesz lepiej." },
       "steps": [
         { "speaker": "dadi", "text": "Cicho, beti. Tu chodzi Niewidek. Nie zobaczysz go, choćbyś oczy wypatrzyła." },
         { "speaker": "lomdi", "text": "To skąd mam wiedzieć, gdzie jest?" },
@@ -600,6 +723,7 @@
     },
     "dadi-clerkVampire": {
       "title": "Dadi o Urzędniku",
+      "requirement": { "character": "dadi", "relation": 2, "refusal": "Urzędnik. Sama sobie poradzisz, nie jesteś przecież dzieckiem." },
       "steps": [
         { "speaker": "dadi", "text": "O, urzędnik Izabeli. Ona ich uczy rzucać teczkami." },
         { "speaker": "lomdi", "text": "Teczkami? Serio?" },
@@ -610,8 +734,8 @@
     "dadi-vampireMother": {
       "title": "Dadi o Wampirzej Mamie",
       "steps": [
-        { "speaker": "lomdi", "text": "Dadi?! Tutaj?!" },
-        { "speaker": "dadi", "text": "Skrót przez bazar. Arre, patrz: Wampirza Mama. Rodzi wampirki jak króliki." },
+        { "speaker": "lomdi", "text": "Dadi?! Niech zgadnę. Skrót przez bazar?" },
+        { "speaker": "dadi", "text": "Szybko się uczysz, beti. Arre, patrz: Wampirza Mama. Rodzi wampirki jak króliki." },
         { "speaker": "dadi", "text": "Dopóki ona stoi, będą się sypać." },
         { "speaker": "dadi", "text": "I widzisz, jak szaro wokół niej? Ona wysysa najwięcej." }
       ]
@@ -621,7 +745,7 @@
       "steps": [
         { "speaker": "director", "text": "Akcja…? Nie. Nie mam siły na akcję." },
         { "speaker": "lomdi", "text": "Kręcił pan tu filmy?" },
-        { "speaker": "director", "text": "Najpiękniejsze. Taniec w deszczu. Holi. Miłość od pierwszego wejrzenia…" },
+        { "speaker": "director", "text": "Najpiękniejsze. Taniec na dachu pociągu. Wesela na trzy dni. Zachód słońca przy piramidach…" },
         { "speaker": "director", "text": "…a potem trzy godziny przeszkód i dwanaście piosenek." },
         {
           "choice": "director-films",
@@ -647,8 +771,12 @@
             }
           ]
         },
+        { "speaker": "director", "text": "I Devdas. Moje arcydzieło. Raz radość, raz smutek, a na końcu już tylko smutek." },
+        { "speaker": "director", "text": "Te lampki diya na drogach? Zostały z planu Devdasa. Nikt nie miał serca ich zgasić." },
         { "speaker": "director", "text": "Potem przyszła Rani. Powiedziała, że kolory są nieprofesjonalne." },
         { "speaker": "director", "text": "Kazała kręcić filmy szkoleniowe. O wypełnianiu wniosków." },
+        { "speaker": "lomdi", "text": "Mnie też ugryzła. Jak odzyskać kolory?" },
+        { "speaker": "director", "text": "Wszystkie barwy są u niej. W pałacu." },
         { "speaker": "director", "text": "Pałac jest za ogrodami, za studiem. Ale nikt tam nie chodzi z własnej woli." }
       ]
     },
@@ -676,6 +804,13 @@
               "text": "Ty! Czego ode mnie chcesz?",
               "sentiment": -1,
               "reply": [{ "narration": "Bechehra cofa się o krok." }]
+            },
+            {
+              "id": "stay",
+              "text": "Zostań chociaż chwilę.",
+              "sentiment": 1,
+              "requirement": 10,
+              "reply": [{ "narration": "Bechehra wyciąga rękę, jakby chciał dotknąć jej twarzy. W ostatniej chwili ją cofa." }]
             }
           ]
         },
@@ -702,7 +837,7 @@
             },
             {
               "id": "stunts",
-              "text": "A kaskaderskie sceny robię sama.",
+              "text": "A kaskaderskie sceny robię sama. Nawet na dachu pociągu.",
               "sentiment": 0,
               "reply": [{ "speaker": "director", "text": "Widziałem. Ubezpieczyciel dostanie zawału." }]
             },
@@ -711,6 +846,13 @@
               "text": "Najpierw niech pan wstanie z fotela.",
               "sentiment": -1,
               "reply": [{ "speaker": "director", "text": "…Ostra recenzja. Ale uczciwa." }]
+            },
+            {
+              "id": "ending",
+              "text": "Zakończenie mam już gotowe. Wszyscy tańczą Holi.",
+              "sentiment": 1,
+              "requirement": 2,
+              "reply": [{ "speaker": "director", "text": "…Holi. Tak. Tego mi brakowało w scenariuszu." }]
             }
           ]
         }
@@ -748,6 +890,13 @@
               "text": "Coś ukrywasz, prawda?",
               "sentiment": -1,
               "reply": [{ "speaker": "wolodia", "text": "Każdy turysta wozi coś w walizce." }]
+            },
+            {
+              "id": "guard",
+              "text": "Skoro i tak mnie śledzisz, to chociaż mnie pilnuj.",
+              "sentiment": 1,
+              "requirement": 6,
+              "reply": [{ "speaker": "wolodia", "text": "…Pilnuję, Lisonok. Bardziej, niż myślisz." }]
             }
           ]
         },
@@ -756,6 +905,7 @@
         { "speaker": "wolodia", "text": "Apsik! Te kwiaty w ogrodach… straszne." },
         { "speaker": "lomdi", "text": "Wołodia. Tu nie ma żadnych kwiatów." },
         { "speaker": "wolodia", "text": "No właśnie. Alergia na brak kwiatów. Rzadka choroba." },
+        { "speaker": "wolodia", "text": "Nu… przy tobie coś się ze mną dzieje. Kuch kuch hota hai, jak mówicie." },
         { "speaker": "wolodia", "text": "Idź, Lisonok. Ale uważaj. Rani nie lubi, jak ktoś mówi „nie”." },
         { "stage": "leave", "actor": "wolodia" }
       ]
@@ -764,8 +914,40 @@
       "title": "Brama pałacu",
       "steps": [
         { "speaker": "dadi", "text": "Dalej nie pójdę, beti. Mój towar tam nie ma wstępu." },
-        { "speaker": "lomdi", "text": "Dziękuję, Dadi. Za wszystko." },
-        { "speaker": "dadi", "text": "Wróć kolorowa. I zjedz coś porządnego, jesteś chuda jak pędzel." }
+        {
+          "choice": "dadi-gate",
+          "character": "dadi",
+          "options": [
+            {
+              "id": "thanks",
+              "text": "Dziękuję, Dadi. Za wszystko.",
+              "sentiment": 1,
+              "reply": [{ "speaker": "dadi", "text": "Wróć kolorowa. I zjedz coś porządnego, jesteś chuda jak pędzel." }]
+            },
+            {
+              "id": "fine",
+              "text": "Poradzę sobie.",
+              "sentiment": 0,
+              "reply": [{ "speaker": "dadi", "text": "Wiem, beti. Dlatego się martwię." }]
+            },
+            {
+              "id": "blame",
+              "text": "Mogłaś mi powiedzieć więcej, zanim tu przyszłam.",
+              "sentiment": -1,
+              "reply": [{ "speaker": "dadi", "text": "Mogłam. Ale wtedy byś nie poszła." }]
+            },
+            {
+              "id": "secrets",
+              "text": "Powiesz mi kiedyś, co jeszcze przede mną ukrywasz?",
+              "sentiment": 1,
+              "requirement": 6,
+              "reply": [
+                { "speaker": "dadi", "text": "Wszystko jest zapisane, beti. Pod kłódką." },
+                { "speaker": "dadi", "text": "Otworzysz, jak wrócisz czerwona." }
+              ]
+            }
+          ]
+        }
       ]
     },
     "B-01": {
@@ -840,6 +1022,13 @@
               "text": "Brzydzę się tobą.",
               "sentiment": -1,
               "reply": [{ "speaker": "vladimir", "text": "Nu. Tak jest łatwiej." }]
+            },
+            {
+              "id": "happens",
+              "text": "Mówiłeś, że przy mnie coś się z tobą dzieje.",
+              "sentiment": 1,
+              "requirement": 7,
+              "reply": [{ "speaker": "vladimir", "text": "…Dzieje się, Lisonok. Dlatego skończmy to szybko." }]
             }
           ]
         },
@@ -851,11 +1040,13 @@
       "title": "Czerwień wraca",
       "steps": [
         { "speaker": "vladimir", "text": "Nu… Ładnie pachniesz, Lisonok. Pierwszy raz mówię to szczerze." },
+        { "speaker": "vladimir", "text": "Nie żegnaj się. U nas na Północy zima zawsze wraca." },
         { "narration": "Vladimir rozpada się w ogromną chmurę czerwonego Pigmentu." },
         { "stage": "burst", "actor": "vladimir" },
         { "narration": "Czerwień spływa na Lomdi." },
         { "stage": "regain" },
-        { "speaker": "lomdi", "text": "To moje. To jest moja czerwień.", "style": "thought" }
+        { "speaker": "lomdi", "text": "To moje. To jest moja czerwień.", "style": "thought" },
+        { "speaker": "lomdi", "text": "Izabelo! Wrócę po resztę!", "style": "anger" }
       ]
     },
     "B-07": {
@@ -866,7 +1057,7 @@
         { "speaker": "chotu", "text": "Didi! Holi! Wróciło Holi!" },
         { "speaker": "lomdi", "text": "Dadi?! Jak ty…" },
         { "speaker": "dadi", "text": "Skrót przez bazar. Przyprowadziłam wszystkich! Chalo, beti, tańczymy!" },
-        { "speaker": "director", "text": "Akcja! AKCJA!" },
+        { "speaker": "director", "text": "Akcja! Ostatnia scena! AKCJA!" },
         { "stage": "dance", "grand": true },
         { "narration": "Na skraju kadru stoi Bechehra. Kładzie rękę na sercu, kiwa głową i znika." },
         { "stage": "glimpse", "actor": "bechehra" },
@@ -1172,8 +1363,7 @@
         "character": "vladimir",
         "lines": ["Uśmiech do zdjęcia!", "Nie uciekaj, Lisonok!"],
         "breath": "Apsik!",
-        "scenes": ["B-06"],
-        "music": "vladimir"
+        "scenes": ["B-06"]
       }
     ],
     "finale": { "grand": "B-07", "modest": "B-08", "friends": 4 }

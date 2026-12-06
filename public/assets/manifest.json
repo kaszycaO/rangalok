@@ -161,8 +161,20 @@
       "frameHeight": 32,
       "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
     },
+    "npc-izabela-color": {
+      "file": "sprites/npc-izabela-color.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
+    },
     "npc-vendor": {
       "file": "sprites/npc-vendor.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
+    },
+    "npc-vendor-color": {
+      "file": "sprites/npc-vendor-color.png",
       "frameWidth": 32,
       "frameHeight": 32,
       "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
@@ -205,12 +217,35 @@
         "bitten": { "frames": [10, 11], "frameRate": 8, "repeat": true }
       }
     },
+    "heroine-modern-color": {
+      "file": "sprites/heroine-modern-color.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": {
+        "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true },
+        "run": { "frames": [2, 3, 4, 5], "frameRate": 6, "repeat": true },
+        "jump": { "frames": [6], "frameRate": 1, "repeat": false },
+        "fall": { "frames": [7], "frameRate": 1, "repeat": false },
+        "stomp": { "frames": [8], "frameRate": 1, "repeat": false },
+        "breath": { "frames": [9], "frameRate": 1, "repeat": false },
+        "bitten": { "frames": [10, 11], "frameRate": 8, "repeat": true }
+      }
+    },
     "terrain-bazar": { "file": "sprites/terrain-bazar.png", "frameWidth": 16, "frameHeight": 16 },
     "terrain-krakow": { "file": "sprites/terrain-krakow.png", "frameWidth": 16, "frameHeight": 16 },
+    "terrain-krakow-color": { "file": "sprites/terrain-krakow-color.png", "frameWidth": 16, "frameHeight": 16 },
     "portal-krakow": { "file": "sprites/portal-krakow.png", "frameWidth": 32, "frameHeight": 48 },
+    "portal-krakow-color": { "file": "sprites/portal-krakow-color.png", "frameWidth": 32, "frameHeight": 48 },
     "portrait-lomdi-modern": { "file": "portraits/lomdi-modern.png", "frameWidth": 64, "frameHeight": 64 },
+    "portrait-lomdi-modern-color": { "file": "portraits/lomdi-modern-color.png", "frameWidth": 64, "frameHeight": 64 },
     "npc-passerby-1": {
       "file": "sprites/npc-passerby-1.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
+    },
+    "npc-passerby-1-color": {
+      "file": "sprites/npc-passerby-1-color.png",
       "frameWidth": 32,
       "frameHeight": 32,
       "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
@@ -221,14 +256,32 @@
       "frameHeight": 32,
       "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
     },
+    "npc-passerby-2-color": {
+      "file": "sprites/npc-passerby-2-color.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
+    },
     "npc-passerby-3": {
       "file": "sprites/npc-passerby-3.png",
       "frameWidth": 32,
       "frameHeight": 32,
       "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
     },
+    "npc-passerby-3-color": {
+      "file": "sprites/npc-passerby-3-color.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
+    },
     "npc-passerby-4": {
       "file": "sprites/npc-passerby-4.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
+    },
+    "npc-passerby-4-color": {
+      "file": "sprites/npc-passerby-4-color.png",
       "frameWidth": 32,
       "frameHeight": 32,
       "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
@@ -241,8 +294,11 @@
     "decor-lantern": { "file": "sprites/decor-lantern.png", "frameWidth": 16, "frameHeight": 32 },
     "decor-kiosk": { "file": "sprites/decor-kiosk.png", "frameWidth": 64, "frameHeight": 64 },
     "decor-lamp": { "file": "sprites/decor-lamp.png", "frameWidth": 16, "frameHeight": 64 },
+    "decor-lamp-color": { "file": "sprites/decor-lamp-color.png", "frameWidth": 16, "frameHeight": 64 },
     "decor-bench": { "file": "sprites/decor-bench.png", "frameWidth": 32, "frameHeight": 16 },
+    "decor-bench-color": { "file": "sprites/decor-bench-color.png", "frameWidth": 32, "frameHeight": 16 },
     "decor-painting": { "file": "sprites/decor-painting.png", "frameWidth": 32, "frameHeight": 32 },
+    "decor-painting-color": { "file": "sprites/decor-painting-color.png", "frameWidth": 32, "frameHeight": 32 },
     "decor-desk": { "file": "sprites/decor-desk.png", "frameWidth": 48, "frameHeight": 32 },
     "texture-wall-brick": { "file": "sprites/texture-wall-brick.png", "frameWidth": 16, "frameHeight": 16 },
     "texture-wall-plaster-yellow": { "file": "sprites/texture-wall-plaster-yellow.png", "frameWidth": 16, "frameHeight": 16 },
@@ -251,20 +307,25 @@
     "texture-wall-sandstone": { "file": "sprites/texture-wall-sandstone.png", "frameWidth": 16, "frameHeight": 16 },
     "texture-wall-marble": { "file": "sprites/texture-wall-marble.png", "frameWidth": 16, "frameHeight": 16 },
     "texture-wall-grey": { "file": "sprites/texture-wall-grey.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-wall-grey-color": { "file": "sprites/texture-wall-grey-color.png", "frameWidth": 16, "frameHeight": 16 },
     "texture-wall-grey-brick": { "file": "sprites/texture-wall-grey-brick.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-wall-grey-brick-color": { "file": "sprites/texture-wall-grey-brick-color.png", "frameWidth": 16, "frameHeight": 16 },
     "texture-wall-cellar": { "file": "sprites/texture-wall-cellar.png", "frameWidth": 16, "frameHeight": 16 },
     "texture-planks": { "file": "sprites/texture-planks.png", "frameWidth": 16, "frameHeight": 16 },
     "texture-roof-red": { "file": "sprites/texture-roof-red.png", "frameWidth": 16, "frameHeight": 16 },
     "texture-roof-teal": { "file": "sprites/texture-roof-teal.png", "frameWidth": 16, "frameHeight": 16 },
     "texture-roof-grey": { "file": "sprites/texture-roof-grey.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-roof-grey-color": { "file": "sprites/texture-roof-grey-color.png", "frameWidth": 16, "frameHeight": 16 },
     "texture-cloth-red": { "file": "sprites/texture-cloth-red.png", "frameWidth": 16, "frameHeight": 16 },
     "texture-cloth-teal": { "file": "sprites/texture-cloth-teal.png", "frameWidth": 16, "frameHeight": 16 },
     "texture-cloth-purple": { "file": "sprites/texture-cloth-purple.png", "frameWidth": 16, "frameHeight": 16 },
     "texture-window": { "file": "sprites/texture-window.png", "frameWidth": 16, "frameHeight": 16 },
     "texture-window-lit": { "file": "sprites/texture-window-lit.png", "frameWidth": 16, "frameHeight": 16 },
     "texture-window-grey": { "file": "sprites/texture-window-grey.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-window-grey-color": { "file": "sprites/texture-window-grey-color.png", "frameWidth": 16, "frameHeight": 16 },
     "texture-door": { "file": "sprites/texture-door.png", "frameWidth": 16, "frameHeight": 16 },
     "texture-door-grey": { "file": "sprites/texture-door-grey.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-door-grey-color": { "file": "sprites/texture-door-grey-color.png", "frameWidth": 16, "frameHeight": 16 },
     "texture-opening": { "file": "sprites/texture-opening.png", "frameWidth": 16, "frameHeight": 16 },
     "zapiekanka": { "file": "sprites/zapiekanka.png", "frameWidth": 24, "frameHeight": 16 },
     "terrain-ghaty": { "file": "sprites/terrain-ghaty.png", "frameWidth": 16, "frameHeight": 16 },
@@ -432,7 +493,16 @@
         { "file": "backgrounds/krakow-houses.png", "parallax": 0.4, "anchor": "bottom" }
       ]
     },
+    "krakow-color": {
+      "color": "#c6e8f6",
+      "layers": [
+        { "file": "backgrounds/krakow-color-sky.png", "parallax": 0, "anchor": "top" },
+        { "file": "backgrounds/krakow-color-towers.png", "parallax": 0.15, "anchor": "bottom" },
+        { "file": "backgrounds/krakow-color-houses.png", "parallax": 0.4, "anchor": "bottom" }
+      ]
+    },
     "krakow-room": { "color": "#8d8990", "layers": [{ "file": "backgrounds/krakow-room.png", "parallax": 0.5, "anchor": "bottom" }] },
+    "krakow-room-color": { "color": "#efe2c8", "layers": [{ "file": "backgrounds/krakow-room-color.png", "parallax": 0.5, "anchor": "bottom" }] },
     "bazar": {
       "color": "#ffc45c",
       "layers": [

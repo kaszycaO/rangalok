@@ -1,5 +1,5 @@
 import { findChosen } from './runner.ts';
-import { isChoice, type ChoiceOption, type ChoiceStep, type Choices, type Line, type Narration, type Story, type StoryScene } from './types.ts';
+import { isChoice, isStage, type ChoiceOption, type ChoiceStep, type Choices, type Line, type Narration, type Step, type Story, type StoryScene } from './types.ts';
 
 export interface Relation {
   characterId: string;
@@ -58,6 +58,14 @@ export const hasOffended = (story: Story, choices: Choices): boolean =>
 /** Characters seen in colour again. */
 export function coloredCharacters({ characters }: Story, seen: (sceneId: string) => boolean): Set<string> {
   return new Set(Object.entries(characters).flatMap(([id, { regains }]) => (regains !== undefined && seen(regains) ? [id] : [])));
+}
+
+/** The heroine and the world are in colour for good: a seen scene or a given answer had a recolor. */
+export function worldInColor({ scenes }: Story, choices: Choices, seen: (sceneId: string) => boolean): boolean {
+  const recolors = (steps: readonly Step[]): boolean => steps.some((step) => isStage(step) && step.stage === 'recolor');
+  return Object.entries(scenes).some(
+    ([id, { steps }]) => (seen(id) && recolors(steps)) || steps.some((step) => isChoice(step) && recolors(findChosen(step, choices)?.reply ?? [])),
+  );
 }
 
 /** Relations in words; a character is known after the first seen scene with them. */

@@ -5,6 +5,7 @@ import type { Box } from '../core/box';
 import type { InputState } from '../core/input';
 import { JumpController } from '../core/jump';
 import { DashController } from '../core/dash';
+import { coloredSprite } from '../level/objects';
 import type { Point } from '../level/types';
 import { emitSound } from '../world/effects';
 
@@ -149,6 +150,15 @@ export class Heroine extends Phaser.Physics.Arcade.Sprite {
   showIdle(): void {
     this.setAlpha(1);
     this.play(animationKey(this.texture.key, 'idle'));
+  }
+
+  /** Her own clothes in colour, when there is such a sheet: the ending where she goes home to rest. */
+  recolor(): void {
+    const key = coloredSprite(this.texture.key);
+    if (!this.scene.textures.exists(key)) return;
+    const animation = this.anims.currentAnim?.key.split(':')[1] ?? 'idle';
+    this.setTexture(key, this.frame.name);
+    this.play(animationKey(key, animation), true);
   }
 
   showEating(mouthOpen: boolean): void {

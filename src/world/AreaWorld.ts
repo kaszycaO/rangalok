@@ -19,7 +19,7 @@ import { Vampling } from '../entities/Vampling';
 import { Gallerist } from '../entities/Gallerist';
 import { drawingForEasel, EASEL_CANVAS, type Drawing } from '../paint/drawing';
 import { hasCommission } from '../paint/gallerist';
-import { decorKey, OBJECTS, RANGOLI } from '../level/objects';
+import { coloredSprite, decorKey, OBJECTS, RANGOLI } from '../level/objects';
 import { areaSize, isSolid, TERRAIN_FRAMES, terrainFrame } from '../level/terrain';
 import type { Area, BookObject, BubbleObject, DecorObject, LevelObject, NpcObject, ObjectType, PortalObject, SimpleObject, TriggerObject } from '../level/types';
 import { backdropFrame, textureAt } from '../level/textures';
@@ -43,6 +43,8 @@ export interface AreaLook {
   specs: Record<string, TextureSpec>;
   /** Characters who have regained colours. */
   colored: ReadonlySet<string>;
+  /** Everything wears its coloured sheet where one is drawn, everyone included; see worldInColor. */
+  inColor: boolean;
   levelId: string;
   /** Lomdi's paintings, shown on the easels. */
   drawings: readonly Drawing[];
@@ -67,6 +69,7 @@ export class AreaWorld {
   private readonly cameras: Cameras;
   private readonly theme: string | undefined;
   private readonly colored: ReadonlySet<string>;
+  private readonly inColor: boolean;
   private readonly place: EnemyPlace;
   private readonly decors: { object: DecorObject; sprite: Phaser.GameObjects.Sprite }[] = [];
   private readonly terrain: Phaser.Tilemaps.TilemapLayer;
@@ -107,6 +110,7 @@ export class AreaWorld {
     this.cameras = cameras;
     this.theme = look.theme;
     this.colored = look.colored;
+    this.inColor = look.inColor;
     this.levelId = look.levelId;
     this.drawings = look.drawings;
     this.place = { area, costume: (type) => this.themed(OBJECTS[type].sprite!) };
@@ -367,7 +371,13 @@ export class AreaWorld {
   /** The look of a thing in this theme. */
   themed(key: string): string {
     const own = `${key}-${this.theme}`;
-    return this.scene.textures.exists(own) ? own : key;
+    return this.painted(this.scene.textures.exists(own) ? own : key);
+  }
+
+  /** The coloured sheet of `key` while the world is in colour, when there is one. */
+  private painted(key: string): string {
+    const colored = coloredSprite(key);
+    return this.inColor && this.scene.textures.exists(colored) ? colored : key;
   }
 
   /** Types of everything near the heroine. */
@@ -419,7 +429,7 @@ export class AreaWorld {
   /** Tiles of the theme first, then of every texture the level uses. */
   private paintTerrain(look: AreaLook): Phaser.Tilemaps.Tilemap {
     const { area } = this;
-    const sheets = [this.themed('terrain'), ...look.textures.map((id) => look.specs[id]?.sheet ?? this.themed('terrain'))];
+    const sheets = [this.themed('terrain'), ...look.textures.map((id) => this.textureSheet(look, id))];
     return this.makeMap(sheets, area.terrain, (c, r) => {
       if (!isSolid(area, c, r)) return -1;
       const id = textureAt(area.skin, look.textures, c, r);
@@ -430,7 +440,7 @@ export class AreaWorld {
   private paintBackdrop(look: AreaLook): Phaser.Tilemaps.Tilemap | null {
     const { backdrop } = this.area;
     if (!backdrop?.some((row) => /[^.]/.test(row))) return null;
-    const sheets = look.textures.map((id) => look.specs[id]?.sheet ?? this.themed('terrain'));
+    const sheets = look.textures.map((id) => this.textureSheet(look, id));
     const map = this.makeMap(sheets, backdrop, (c, r) => {
       const id = textureAt(backdrop, look.textures, c, r);
       if (id === null) return -1;
@@ -442,6 +452,11 @@ export class AreaWorld {
     layer.forEachTile((tile) => (tile.tint = BACKDROP_TINT));
     this.cameras.sendBack(layer);
     return map;
+  }
+
+  private textureSheet(look: AreaLook, id: string): string {
+    const sheet = look.specs[id]?.sheet;
+    return sheet === undefined ? this.themed('terrain') : this.painted(sheet);
   }
 
   private makeMap(sheets: readonly string[], rows: readonly string[], tile: (column: number, row: number) => number): Phaser.Tilemaps.Tilemap {
@@ -485,11 +500,12 @@ export class AreaWorld {
     const { id, type, x, y } = object;
     const { sprite: plainKey, width, height } = OBJECTS[type];
     const key = plainKey === null ? null : this.themed(plainKey);
-    if (object.type === 'npc') this.npcs.push(new Npc(this.scene, object, this.colored.has(object.characterId)));
+    if (object.type === 'npc') this.npcs.push(new Npc(this.scene, object, this.inColor || this.colored.has(object.characterId)));
     else if (object.type === 'trigger') this.triggers.push(object);
     else if (object.type === 'bubble') this.bubbles.push(object);
     if (object.type === 'decor') {
-      const decor = this.scene.add.sprite(x, y, decorKey(object.decorId, (key) => this.scene.textures.exists(key))).setOrigin(0.5, 1).setDepth(-0.5);
+      const sheet = this.painted(decorKey(object.decorId, (one) => this.scene.textures.exists(one)));
+      const decor = this.scene.add.sprite(x, y, sheet).setOrigin(0.5, 1).setDepth(-0.5);
       const alive = animationKey(decor.texture.key, 'loop');
       if (this.scene.anims.exists(alive)) decor.play(alive);
       this.cameras.sendBack(decor);

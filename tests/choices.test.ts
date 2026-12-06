@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { provenBy } from '../src/core/achievements';
 import { Chronicle } from '../src/core/chronicle';
 import { answersKnown, storyChoices } from '../src/story/choices';
+import { worldInColor } from '../src/story/relations';
 import { readStory } from '../tools/lib';
 
 const memory = () => {
@@ -37,7 +38,7 @@ describe('choices of the story', () => {
     const choices = storyChoices(story);
     const ids = choices.map(({ step }) => step.choice);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(choices[0]).toMatchObject({ section: 'Pilot', step: { choice: 'izabela-catalogue' } });
+    expect(choices[0]).toMatchObject({ section: 'Pilot', step: { choice: 'izabela-film' } });
     const all = Object.values(story.scenes).flatMap(({ steps }) => steps.filter((step) => 'choice' in step));
     expect(choices).toHaveLength(all.length);
   });
@@ -50,5 +51,22 @@ describe('choices of the story', () => {
     for (const { step } of storyChoices(story)) for (const { id } of step.options) chronicle.addAnswer(step.choice, id);
     expect(answersKnown(story, (choice) => chronicle.answersOf(choice))).toEqual({ have: need, need });
     expect(provenBy(chronicle, story)).toContain('paths');
+  });
+});
+
+describe('the world in colour', () => {
+  const story = readStory();
+  const never = (): boolean => false;
+
+  it('comes with an answer whose reply recolors, and stays for the rest of the game', () => {
+    expect(worldInColor(story, { 'izabela-film': 'rest' }, never)).toBe(true);
+    expect(worldInColor(story, { 'izabela-film': 'yes' }, never)).toBe(false);
+    expect(worldInColor(story, {}, never)).toBe(false);
+  });
+
+  it('comes with a seen scene that recolors', () => {
+    const scenes = { ...story.scenes, S: { title: 'S', steps: [{ stage: 'recolor' as const }] } };
+    expect(worldInColor({ ...story, scenes }, {}, (id) => id === 'S')).toBe(true);
+    expect(worldInColor({ ...story, scenes }, {}, never)).toBe(false);
   });
 });
