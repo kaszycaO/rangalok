@@ -1,11 +1,11 @@
 import type Phaser from 'phaser';
-import { achievement, ACHIEVEMENT_IDS, opensRealMode, provenBy, type Achievement, type AchievementId, type Achievements } from './core/achievements';
+import { achievement, ACHIEVEMENT_IDS, opensRealMode, provenBy, RESCUES, type Achievement, type AchievementId, type Achievements } from './core/achievements';
 import { colorsRestored } from './core/colors';
 import { LAMPS, levelSummary, type Records } from './core/summary';
 import { summaryView } from './ui/summary';
 import { answersKnown, storyChoices } from './story/choices';
 import { NO_PERKS, perksOf, type Perks } from './core/perks';
-import { hasRed, heroineColorOf } from './core/powers';
+import { hasRed, hasYellow, heroineColorOf } from './core/powers';
 import { bossScenes } from './story/replay';
 import type { Awards } from './ui/awards';
 import type { Chronicle } from './core/chronicle';
@@ -21,7 +21,7 @@ import { recipePages, scenePages, type Reading } from './story/pages';
 import { recipesOf } from './story/recipes';
 import { COOK_ID, moodOf, onionsToGive, RECIPES_PER_ONION, trade, undoTrade } from './story/cook';
 import type { SoundKey } from './config/sounds';
-import { coloredCharacters, friendsOf, hasOffended, lastingRelations, likesHer, refusal, relations } from './story/relations';
+import { allAnswered, castOf, chapterScenes, coloredCharacters, friendsOf, hasOffended, lastingRelations, likesHer, lookOf, nameOf, refusal, relations } from './story/relations';
 import type { RoomView } from './room/view';
 import { DECOR } from './room/catalog';
 import { mainMenu } from './ui/menu/mainMenu';
@@ -31,7 +31,7 @@ import { chronicleView, type BookEntry, type ChoiceEntry, type ChronicleTab, typ
 import { accountView } from './ui/menu/account';
 import { settingsView } from './ui/menu/settings';
 import { button, dialog } from './ui/menu/kit';
-import { RECIPE_ITEMS, type Line, type Step, type Story, type StoryScene, type Recipe } from './story/types';
+import { choiceCharacters, RECIPE_ITEMS, type Line, type Step, type Story, type StoryScene, type Recipe } from './story/types';
 import type { Dialogue, DialogueRequest } from './ui/dialogue';
 import type { Hud } from './ui/hud';
 import { create } from './ui/dom';
@@ -139,7 +139,10 @@ const pager = (close: string, onClose: () => void, index: number, count: number,
 const artistSays = (text: string): Line => ({ speaker: ARTIST_ID, text });
 const cookSays = (text: string): Line => ({ speaker: COOK_ID, text });
 
-const outfitOf = (scene: StoryScene | undefined): { outfit?: string } => (scene?.outfit === undefined ? {} : { outfit: scene.outfit });
+const outfitOf = (scene: StoryScene | undefined): { outfit?: string; hero?: string } => ({
+  ...(scene?.outfit === undefined ? {} : { outfit: scene.outfit }),
+  ...(scene?.hero === undefined ? {} : { hero: scene.hero }),
+});
 
 /** Moves between the menu, the game and its screens, and decides when to save. */
 export class App {
@@ -219,6 +222,7 @@ export class App {
       choices: data.choices,
       lasting: data.lasting,
       colored: coloredCharacters(story, (id) => data.scenes.includes(id)),
+      seen: (id) => data.scenes.includes(id),
       onStage: async (step, skipped) => {
         game.scene.resume('game');
         await scene.perform(step, skipped);
@@ -509,6 +513,11 @@ export class App {
     this.earn(feat);
   }
 
+  onRescue(): void {
+    if (this.testing) return;
+    if (this.parts.achievements.tally('rescued') >= RESCUES) this.earn('rescuer');
+  }
+
   onHurt(deadly: boolean): void {
     if (!this.parts.settings.vibration) return;
     navigator.vibrate?.(deadly ? 200 : 80);
@@ -564,6 +573,7 @@ export class App {
     const chapter = next === null ? this.chapters[this.chapterIndexOf(level.id)] : undefined;
     if (chapter && !this.testing) this.parts.chronicle.addChapter(chapter.id);
     if (chapter === this.chapters[0] && chapter !== undefined) data.dash = true;
+    if (chapter === this.chapters[1] && chapter !== undefined) data.joy = true;
     applyFinish(data, next);
     this.save();
     this.freeze();
@@ -614,8 +624,10 @@ export class App {
       earned.push('reality');
       if (data.mode === 'classic') earned.push('classic');
       if (data.mode === 'real') earned.push('realist');
-      const possible = friendsOf(story, (id) => (story.characters[id]?.relation ?? -1) >= 0);
-      if (possible > 0 && friendsOf(story, (id) => likesHer(story, data.choices, id, data.lasting)) >= possible) earned.push('friends');
+      // Everyone of the chapter just finished.
+      const cast = castOf(story, chapterScenes(story, this.chapterIndexOf(data.levelId)));
+      const possible = friendsOf(story, (id) => (story.characters[id]?.relation ?? -1) >= 0, cast);
+      if (possible > 0 && friendsOf(story, (id) => likesHer(story, data.choices, id, data.lasting), cast) >= possible) earned.push('friends');
     }
     this.earn(...earned);
   }
@@ -731,6 +743,16 @@ export class App {
     return chronicle.hasChapter(first.id);
   }
 
+  /** The second chapter finished in any game: the yellow, and with it Podskok radości. */
+  private yellowEarned(save: SaveData | null): boolean {
+    const second = this.chapters[1];
+    const last = second?.levels.at(-1);
+    if (!second || last === undefined) return false;
+    const { chronicle, records } = this.parts;
+    if (!chronicle.hasChapter(second.id) && (save?.joy || save?.completed.includes(last) || records.of(last) !== undefined)) chronicle.addChapter(second.id);
+    return chronicle.hasChapter(second.id);
+  }
+
   /** e.g. "Rozdz. I · Poziom 4". */
   private whereNext(save: SaveData): string {
     const index = this.chapterIndexOf(save.levelId);
@@ -805,9 +827,14 @@ export class App {
       const { chronicle, story } = this.parts;
       const chapter = this.chapters[chapterIndex]!;
       const back = (): void => this.showChapters(save);
+      // A later chapter begins with its prologue the first time.
+      const previous = this.chapters[chapterIndex - 1];
+      const previousDone = previous !== undefined && previous.levels.length > 0 && previous.levels.every((id) => save.completed.includes(id));
       const start = (id: string): void => {
         const begin = (): void => {
-          beginLevel(save, id);
+          const prologue = chapter.prologue;
+          const first = id === chapter.levels[0] && chapterIndex > 0 && prologue !== undefined && !save.completed.includes(prologue);
+          beginLevel(save, first ? prologue : id);
           this.parts.store.write(save);
           this.playSafely(save);
         };
@@ -822,7 +849,7 @@ export class App {
         const completed = save.completed.includes(id);
         const now = id === save.levelId && !completed;
         // The next one is open too when it was added to the game after the chapter had been finished.
-        const open = completed || now || (!inPrologue && index > 0 && save.completed.includes(chapter.levels[index - 1]!));
+        const open = completed || now || (!inPrologue && index > 0 && save.completed.includes(chapter.levels[index - 1]!)) || (index === 0 && previousDone);
         const state = completed ? 'done' : now ? 'now' : open ? 'open' : 'locked';
         const checkpoints = (level?.main.objects ?? []).filter(({ type }) => type === 'checkpoint').sort((a, b) => a.x - b.x);
         const checkpoint = now && save.checkpointId !== null ? checkpoints.findIndex((object) => object.id === save.checkpointId) + 1 : 0;
@@ -969,12 +996,16 @@ export class App {
     };
     const sections = (story.chapters ?? []).flatMap(({ sections: list }) => list);
     const speaksIn = (sceneId: string, characterId: string): boolean =>
-      (story.scenes[sceneId]?.steps ?? []).some((step) => ('speaker' in step && step.speaker === characterId) || ('choice' in step && step.character === characterId));
+      (story.scenes[sceneId]?.steps ?? []).some((step) => ('speaker' in step && step.speaker === characterId) || ('choice' in step && choiceCharacters(step).includes(characterId)));
     const colored = coloredCharacters(story, (id) => chronicle.hasScene(id));
 
     const relationsList = relations(story, save?.choices ?? {}, save?.scenes ?? [], save?.lasting).map(({ characterId, name, label }): RelationEntry => {
-      const { calls, about, regains } = story.characters[characterId]!;
+      const { calls, about: realAbout, regains, alias } = story.characters[characterId]!;
       const regained = regains === undefined || colored.has(characterId);
+      const known = (id: string): boolean => chronicle.hasScene(id);
+      // Under an alias she is described as she was met.
+      const about = alias && !known(alias.until) ? alias.about : realAbout;
+      const look = lookOf(story, characterId, known);
       const where = sections.filter(({ scenes }) => scenes.some((id) => chronicle.hasScene(id) && speaksIn(id, characterId))).map(({ title }) => title);
       return {
         name,
@@ -982,7 +1013,7 @@ export class App {
         ...(calls ? { calls } : {}),
         ...(about ? { about } : {}),
         where: where.join(', '),
-        portrait: `assets/portraits/${characterId}${regains !== undefined && regained ? '-color' : ''}.png`,
+        portrait: `assets/portraits/${characterId}${regains !== undefined && regained ? '-color' : look ? `-${look}` : ''}.png`,
         colored: regained,
       };
     });
@@ -1005,7 +1036,7 @@ export class App {
           watch: () => {
             screens.hide();
             const shown = coloredCharacters(story, (other) => other !== id && chronicle.hasScene(other));
-            dialogue.play({ steps: scene!.steps, ...outfitOf(scene), choices: chronicle.choicesOf(id), colored: shown, readOnly: true, onEnd: again });
+            dialogue.play({ steps: scene!.steps, ...outfitOf(scene), choices: chronicle.choicesOf(id), colored: shown, seen: (other) => chronicle.hasScene(other), readOnly: true, onEnd: again });
           },
         };
       });
@@ -1016,7 +1047,7 @@ export class App {
       return {
         title: chronicle.hasScene(sceneId) || known.size > 0 ? (story.scenes[sceneId]?.title ?? null) : null,
         where: section === '' ? '' : reached ? section : '???',
-        character: story.characters[step.character]?.name ?? step.character,
+        character: choiceCharacters(step).map((id) => nameOf(story, id, (scene) => chronicle.hasScene(scene))).join(', '),
         answers: step.options.map(({ id, text, sentiment }) => ({ text: known.has(id) ? text : null, sentiment, now: save?.choices[step.choice] === id })),
       };
     });
@@ -1180,13 +1211,21 @@ export class App {
     // A test can try everything; else the colours of the account, unless the grey mirror stands in the room.
     const red = this.testing || hasRed(this.redEarned(data), this.parts.room.room.placed.map(({ id }) => id));
     data.dash = red;
+    const placed = this.parts.room.room.placed.map(({ id }) => id);
+    const yellow = this.testing || hasYellow(this.yellowEarned(data), placed);
+    data.joy = yellow;
     this.session = new Session(data, (id) => likesHer(this.parts.story, data.choices, id, data.lasting), level.prologue ? NO_PERKS : this.perks);
+    this.session.answeredAll = ({ character, sentiment, chapter }) => {
+      const { story } = this.parts;
+      const index = chapter === undefined ? -1 : this.chapters.findIndex(({ id }) => id === chapter);
+      return allAnswered(story, data.choices, character, sentiment, index < 0 ? undefined : chapterScenes(story, index));
+    };
     // The bosses' scenes play at every fight; every scene with the setting.
     this.session.replay(this.parts.settings.replayScenes ? 'all' : bossScenes(this.parts.story, [level]));
     this.clearInput();
     const color = level.heroineColor ?? FULL_COLOR;
     // A test has the dash, but shows the colours the level gives her.
-    this.parts.setHeroineColor(level.prologue || this.testing ? color : heroineColorOf(color, red));
+    this.parts.setHeroineColor(level.prologue || this.testing ? color : heroineColorOf(color, red, yellow));
     this.setLook(level.prologue === true);
     this.parts.playMusic(level.theme);
     game.scene.start('game', { level, session: this.session, fromWhite });

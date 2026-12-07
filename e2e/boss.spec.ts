@@ -36,6 +36,7 @@ async function open(page: Page, save: object = {}): Promise<void> {
     { id: 'boss', type: 'boss', x: 540, y: FLOOR, checkpointId: CHECKPOINT },
   ];
   const level = { formatVersion: 1, id: 'one', name: 'One', hiddenRooms: [], main: { id: 'main', name: 'Main', terrain, objects } };
+  await page.route('**/story/chapter-2.json', (route) => route.fulfill({ json: { characters: {}, tutorials: {}, scenes: {} } }));
   await page.route('**/story/chapter-1.json', (route) => route.fulfill({ json: story }));
   await page.route('**/levels/chapters.json', (route) => route.fulfill({ json: { chapters: [{ id: 'r', name: 'R', levels: ['one'] }] } }));
   await page.route('**/levels/one.json', (route) => route.fulfill({ json: level }));

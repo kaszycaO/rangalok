@@ -173,6 +173,7 @@ function makeObject(type: ObjectType, point: Point, preset: Preset = {}): LevelO
   if (type === 'bubble') return { ...base, type, characterId: preset.characterId ?? HEROINE_ID, lines: [] };
   if (type === 'book') return { ...base, type, bookId: '' };
   if (type === 'boss') return { ...base, type, checkpointId: '' };
+  if (type === 'arena') return { ...base, type, characterId: 'trytytka', width: 24, hits: 3, attacks: ['scream', 'brushes'], masked: true, introScene: '', fleeScene: '', afterScene: '' };
   if (type === 'decor') return { ...base, type, decorId: preset.decorId ?? 'lantern' };
   return { ...base, type };
 }
@@ -186,7 +187,7 @@ export function addObject(level: Level, areaId: string, type: ObjectType, point:
 }
 
 /** Changes the story part of an NPC, a trigger or a bubble, the checkpoint of a boss or the picture of a decor. An empty condition is removed. */
-export function setStory(level: Level, areaId: string, objectId: string, change: { characterId?: string; sceneId?: string; lines?: string[]; after?: string; until?: string; liked?: string; answered?: string; bookId?: string; checkpointId?: string; decorId?: string }): Level {
+export function setStory(level: Level, areaId: string, objectId: string, change: { characterId?: string; sceneId?: string; lines?: string[]; after?: string; until?: string; liked?: string; answered?: string; bookId?: string; checkpointId?: string; decorId?: string; introScene?: string; fleeScene?: string; afterScene?: string; width?: number; hits?: number; attacks?: string[]; masked?: boolean; pace?: number }): Level {
   return updateObjects(level, areaId, (objects) =>
     objects.map((object) => {
       if (object.id !== objectId) return object;

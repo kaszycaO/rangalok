@@ -26,6 +26,11 @@ export type SimpleObjectType =
   | 'lightVampire'
   | 'hedgeVampire'
   | 'clerkVampire'
+  | 'batling'
+  | 'guardVampire'
+  | 'specialVampire'
+  | 'hunter'
+  | 'candle'
   | 'artist'
   | 'cook'
   | 'gallerist';
@@ -40,6 +45,8 @@ export interface StoryConditions {
   liked?: string;
   /** Only after this answer, as `choice/option`. */
   answered?: string;
+  /** Only when every answer given to this character had this sentiment, and there was at least one; see allAnswered. */
+  allAnswers?: { character: string; sentiment: number; chapter?: string };
 }
 
 /** Conditions are used by items only, see CONDITIONAL. */
@@ -99,8 +106,35 @@ export interface DecorObject extends BaseObject, StoryConditions {
   decorId: string;
 }
 
+/** Attacks of a mini-boss, see MiniBoss. */
+export const MINI_ATTACKS = ['scream', 'brushes', 'shield', 'burst', 'bat', 'hair'] as const;
+export type MiniAttack = (typeof MINI_ATTACKS)[number];
+/** Attacks only without a mask. */
+export const UNMASKED_ATTACKS: readonly MiniAttack[] = ['bat', 'hair'];
+
+/**
+ * A fight in the middle of a level: on entering it the walls close, `introScene` plays and the mini-boss fights;
+ * after `hits` hits she runs away (`fleeScene`) and `afterScene` waits for a conversation. Gone once fleeScene is seen.
+ */
+export interface ArenaObject extends BaseObject {
+  type: 'arena';
+  /** Who fights; the name on the health bar. */
+  characterId: string;
+  /** Tiles across, centred on x. */
+  width: number;
+  hits: number;
+  attacks: MiniAttack[];
+  /** Rests between attacks are this many times shorter. */
+  pace?: number;
+  /** She wears her mask: no bat, no hair. */
+  masked?: boolean;
+  introScene: string;
+  fleeScene: string;
+  afterScene: string;
+}
+
 /** x and y point at the bottom centre of the object, in pixels. */
-export type LevelObject = SimpleObject | PortalObject | VampireObject | NpcObject | TriggerObject | BubbleObject | DecorObject | BookObject | BossObject;
+export type LevelObject = SimpleObject | PortalObject | VampireObject | NpcObject | TriggerObject | BubbleObject | DecorObject | BookObject | BossObject | ArenaObject;
 export type ObjectType = LevelObject['type'];
 
 /** One continuous space: the main map or a hidden room. */
@@ -128,6 +162,10 @@ export interface Level {
   theme?: string;
   /** A calm walk: no jumping, no breath, no death. It ends with a scene instead of a finish. */
   prologue?: boolean;
+  /** Who is played, when not Lomdi: a character id with a sheet of the heroine's animations, e.g. trytytka. */
+  player?: string;
+  /** Dark: only around the heroine and around lit candles can anything be seen. */
+  night?: boolean;
   /** What vampires call out when they notice the heroine. */
   taunts?: string[];
   /** Texture ids used by skins and backdrops; see textures.ts. */

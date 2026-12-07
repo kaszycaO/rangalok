@@ -29,6 +29,8 @@ export class Session {
   private readonly played = new Set<string>();
 
   private readonly likes: (characterId: string) => boolean;
+  /** Whether every answer to a character had a sentiment; see StoryConditions.allAnswers. */
+  answeredAll: (condition: NonNullable<StoryConditions['allAnswers']>) => boolean = () => false;
   readonly perks: Perks;
   private readonly random: Random;
   private regrowLeft: number;
@@ -150,8 +152,9 @@ export class Session {
   }
 
   /** Whether something of the story belongs here now. */
-  allows({ after, until, liked, answered }: StoryConditions): boolean {
+  allows({ after, until, liked, answered, allAnswers }: StoryConditions): boolean {
     return (
+      (allAnswers === undefined || this.answeredAll(allAnswers)) &&
       (after === undefined || this.hasSeen(after)) &&
       (until === undefined || !this.hasSeen(until)) &&
       (liked === undefined || this.likes(liked)) &&

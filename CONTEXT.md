@@ -66,8 +66,18 @@ _Avoid_: Strzał, pocisk
 _Avoid_: Akcja, użycie
 
 **Zryw**:
-Krótki doskok Bohaterki przed siebie, raz w powietrzu, który rozbija Szare bloki; to Moc czerwieni.
+Krótki doskok Bohaterki przed siebie, raz w powietrzu, który rozbija Szare bloki i trafia wampiry; to Moc czerwieni.
 _Avoid_: Dash, sprint
+
+**Podskok radości**:
+Drugi skok w powietrzu, raz do dotknięcia ziemi albo wampirzej głowy; to Moc żółci.
+_Avoid_: Double jump
+
+**Poziom nocny**:
+Poziom, w którym widać tylko krąg wokół Bohaterki i zapalonych Świec.
+
+**Świeca**:
+Świeca wspólnoty, którą Bohaterka zapala, przechodząc obok; wampiry nie wchodzą w jej ciepłe światło.
 
 **Kołki**:
 Drewniane kołki wysuwające się z butów Bohaterki, gdy skacze wampirowi na głowę.
@@ -127,9 +137,28 @@ _Avoid_: Biurokrata
 Pocisk Izabeli i Urzędnika, który rani jak dotyk wampira; Czosnkowy oddech go zdmuchuje.
 _Avoid_: Folder, papier
 
+**Nietoperek**:
+Mały latający wampir, który krąży wokół swojego miejsca i rani przy dotyku; gasi Świece. Nie mylić z Nietoperzem Wampira.
+_Avoid_: Nietoperz (to postać Wampira w locie)
+
+**Wampirzy strażnik**:
+Wolny wampir w pancerzu z teczek; pierwsze trafienie zdejmuje pancerz i na chwilę czyni go niewrażliwym, drugie go pokonuje.
+_Avoid_: Ochroniarz, tank
+
+**Służby specjalne**:
+Wampir w masce przeciw czosnkowi, który idzie prosto na Bohaterkę i staje na krawędzi; Czosnkowy oddech na niego nie działa, ignoruje Świece.
+_Avoid_: Agent, SWAT
+
 **Pigment**:
-Chmura farby, w którą rozpada się pokonany wampir; nie zostawia przedmiotów.
+Chmura farby, w którą rozpada się pokonany wampir; nie zostawia przedmiotów, a dusza wampira wraca do oryginalnego świata jako mały ognik.
 _Avoid_: Krew, zwłoki, loot
+
+**Arena**:
+Miejsce walki z Mini-bossem w środku Poziomu; po wejściu ściany się zamykają, a po ucieczce Mini-bossa Arena znika na stałe.
+
+**Mini-boss**:
+Postać walcząca w Arenie, np. Trytytka; po zadanej liczbie trafień ucieka, nie ginie.
+_Avoid_: Boss (ten jest na końcu Rozdziału)
 
 ### Fabuła
 
@@ -227,8 +256,56 @@ Przeciwnik na końcu Rozdziału, którego ataki są powtarzalne i zapowiadane ge
 **Faza**:
 Część walki z Bossem, zakończona pięcioma trafieniami; po pierwszej jest Checkpoint.
 
+**Święto**:
+Finał Rozdziału, wielki albo mały, zależnie od Relacji: Holi w Rozdziale I, Diwali w Rozdziale II.
+
 **Holi**:
-Finał Rozdziału, wielki albo mały, zależnie od Relacji.
+Święto Rozdziału I: deszcz kolorów i taniec.
+
+**Diwali**:
+Święto Rozdziału II: lampki diya, a w wielkim także fajerwerki nad całym miastem.
+
+**Trytytka**:
+Przyjaciółka Lomdi z Krakowa, ugryziona przez Izabelę; w Rozdziale II walczy jako Mini-boss, do rozpoznania jako „Zamaskowana Wampirzyca”.
+
+**Ruti**:
+Przyjaciółka Lomdi, która trzyma jej żółć i śmieje się za dwie; druga faza Bossa Rozdziału II.
+
+**Łowca**:
+Mieszkaniec z czosnkiem, który pojawia się co drugi raz i rzuca czosnkiem w wampiry.
+
+**Wyssanie**:
+Ugryzienie NPC przez wampira: NPC szarzeje i siada, dopóki Bohaterka nie pokona tego wampira.
+
+**Echo**:
+Postać zrobiona ze wspomnienia, np. Piedmont: złota poświata i lekka przezroczystość.
+
+**Dziura we wspomnieniu**:
+Szara sylwetka w miejscu kogoś, kogo Lomdi nie pamięta.
+
+**Pochód**:
+Poziom, w którym grupa postaci sama idzie przez mapę, a Bohaterka chroni ją przed wampirami.
+
+**Przystanek**:
+Checkpoint Pochodu, na którym Pochód czeka.
+
+**Odcinek**:
+Część Pochodu między dwoma Przystankami.
+
+**Fala**:
+Wampiry, które ruszają na Pochód razem z nim na Odcinku.
+
+**Zapas czasu**:
+Czas na Przystanku, gdy Bohaterka idzie przodem, zanim Pochód ruszy.
+
+**Haczyk**:
+Miejsce na trasie Pochodu, gdzie można powiesić Wianek.
+
+**Wianek**:
+Wianek czosnku na Haczyku; odstrasza wampiry w swoim promieniu.
+
+**Blue Prince**:
+Opcjonalny boss Rozdziału niebieskiego; pojawia się, gdy wszystkie odpowiedzi dla Bechehry były najchłodniejsze.
 
 **Motyw**:
 Wygląd i muzyka Poziomu, np. Bazar albo Kraków.

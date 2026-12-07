@@ -48,6 +48,8 @@ export interface SaveData {
   rooms: string[];
   /** The red is back after the first chapter: she has the dash in this game. */
   dash: boolean;
+  /** The yellow is back after the second chapter: she has Podskok radości in this game. */
+  joy: boolean;
 }
 
 export const newGame = (mode: Mode, levelId: string, brushes = 0, lasting: Lasting = {}): SaveData => ({
@@ -74,6 +76,7 @@ export const newGame = (mode: Mode, levelId: string, brushes = 0, lasting: Lasti
   levelDeaths: 0,
   rooms: [],
   dash: false,
+  joy: false,
 });
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -110,7 +113,8 @@ export function parseSave(text: string | null): SaveData | null {
   value['levelDeaths'] ??= 0;
   value['rooms'] ??= [];
   value['dash'] ??= false;
-  const { scenes, traded, choices, lasting, flawless, offers, commissions, spareLost, served, defeated, levelTime, levelDeaths, rooms, dash } = value;
+  value['joy'] ??= false;
+  const { scenes, traded, choices, lasting, flawless, offers, commissions, spareLost, served, defeated, levelTime, levelDeaths, rooms, dash, joy } = value;
   const { mode, levelId, checkpointId, lives, brushes, hasGarlic, collected, completed } = value;
   const valid =
     MODES.includes(mode as Mode) &&
@@ -122,6 +126,7 @@ export function parseSave(text: string | null): SaveData | null {
     typeof flawless === 'boolean' &&
     typeof spareLost === 'boolean' &&
     typeof dash === 'boolean' &&
+    typeof joy === 'boolean' &&
     typeof levelTime === 'number' &&
     Number.isFinite(levelTime) &&
     levelTime >= 0 &&

@@ -3,7 +3,7 @@ import { HEROINE, TILE, VIEW } from '../config/gameplay.ts';
 import { CONDITIONAL, isObjectType, OBJECTS } from './objects.ts';
 import { areaSize, EMPTY, holes, overHole, overlapsTerrain, SOLID, standsOnTerrain } from './terrain.ts';
 import { TEXTURE_LETTERS } from './textures.ts';
-import { LEVEL_FORMAT_VERSION, type Area, type Level, type LevelObject, type Point } from './types.ts';
+import { LEVEL_FORMAT_VERSION, MINI_ATTACKS, UNMASKED_ATTACKS, type Area, type Level, type LevelObject, type Point } from './types.ts';
 
 export interface ValidationResult {
   /** Present only when there are no errors. */
@@ -45,7 +45,9 @@ export function parseLevel(input: unknown): { level: Level | null; errors: strin
     errors.push(`formatVersion: oczekiwano ${LEVEL_FORMAT_VERSION}.`);
     return done();
   }
-  checkKeys(input, ['formatVersion', 'id', 'name', 'tutorials', 'heroineColor', 'theme', 'prologue', 'taunts', 'textures', 'main', 'hiddenRooms'], 'plansza', errors);
+  checkKeys(input, ['formatVersion', 'id', 'name', 'tutorials', 'heroineColor', 'theme', 'prologue', 'player', 'night', 'taunts', 'textures', 'main', 'hiddenRooms'], 'plansza', errors);
+  if (input['player'] !== undefined && !(typeof input['player'] === 'string' && LEVEL_ID.test(input['player']))) errors.push('player: wymagane id postaci.');
+  if (input['night'] !== undefined && typeof input['night'] !== 'boolean') errors.push('night: wymagane true albo false.');
   const color = input['heroineColor'];
   if (color !== undefined && !(Number.isInteger(color) && (color as number) >= 0 && (color as number) <= FULL_COLOR)) {
     errors.push(`heroineColor: wymagana liczba całkowita 0–${FULL_COLOR}.`);
@@ -181,9 +183,31 @@ function checkObject(value: unknown, path: string, errors: string[]): void {
     if (typeof value['sceneId'] !== 'string') errors.push(`${path}.sceneId: wymagane id scenki.`);
   }
   if (CONDITIONAL.includes(type)) {
-    keys.push('after', 'until', 'liked', 'answered');
+    keys.push('after', 'until', 'liked', 'answered', 'allAnswers');
     for (const key of ['after', 'until', 'liked', 'answered']) {
       if (value[key] !== undefined && (typeof value[key] !== 'string' || value[key] === '')) errors.push(`${path}.${key}: wymagane id.`);
+    }
+    const all = value['allAnswers'];
+    if (all !== undefined && !(isRecord(all) && typeof all['character'] === 'string' && Number.isInteger(all['sentiment']) && (all['chapter'] === undefined || typeof all['chapter'] === 'string'))) {
+      errors.push(`${path}.allAnswers: wymagane { character, sentiment, chapter? }.`);
+    }
+  }
+  if (type === 'arena') {
+    keys.push('characterId', 'width', 'hits', 'attacks', 'pace', 'masked', 'introScene', 'fleeScene', 'afterScene');
+    if (typeof value['characterId'] !== 'string') errors.push(`${path}.characterId: wymagane id postaci.`);
+    for (const key of ['introScene', 'fleeScene', 'afterScene']) if (typeof value[key] !== 'string') errors.push(`${path}.${key}: wymagane id scenki (może być puste).`);
+    const width = value['width'];
+    if (!(Number.isInteger(width) && (width as number) >= 8 && (width as number) <= 80)) errors.push(`${path}.width: wymagana szerokość 8–80 kratek.`);
+    const hits = value['hits'];
+    if (!(Number.isInteger(hits) && (hits as number) >= 1 && (hits as number) <= 20)) errors.push(`${path}.hits: wymagana liczba trafień 1–20.`);
+    const pace = value['pace'];
+    if (pace !== undefined && !(isNumber(pace) && pace >= 0.5 && pace <= 3)) errors.push(`${path}.pace: wymagana liczba 0,5–3.`);
+    if (value['masked'] !== undefined && typeof value['masked'] !== 'boolean') errors.push(`${path}.masked: wymagane true albo false.`);
+    const attacks = value['attacks'];
+    if (!Array.isArray(attacks) || attacks.length === 0 || attacks.some((attack) => !(MINI_ATTACKS as readonly unknown[]).includes(attack))) {
+      errors.push(`${path}.attacks: wymagana lista ataków (${MINI_ATTACKS.join(', ')}).`);
+    } else if (value['masked'] === true && attacks.some((attack) => UNMASKED_ATTACKS.includes(attack))) {
+      errors.push(`${path}.attacks: w maseczce nie ma ataków ${UNMASKED_ATTACKS.join(', ')}.`);
     }
   }
   if (type === 'decor') {
@@ -287,6 +311,7 @@ function checkStory(level: Level, errors: string[]): void {
         errors.push(`${object.id}: wybierz Checkpoint między fazami.`);
       }
       if (object.type === 'trigger' && object.sceneId === '') errors.push(`${object.id}: wybierz scenkę.`);
+      if (object.type === 'arena' && object.fleeScene === '') errors.push(`${object.id}: wybierz Scenkę ucieczki (po niej Arena znika).`);
       if (object.type === 'bubble' && !object.lines.some((line) => line.trim() !== '')) errors.push(`${object.id}: wpisz kwestię.`);
     }
   }

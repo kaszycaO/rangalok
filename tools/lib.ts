@@ -9,12 +9,19 @@ import type { ChapterList, Level } from '../src/level/types.ts';
 import { HEROINE_ID, isChoice, isStage, type Story } from '../src/story/types.ts';
 import { validateLevelStory, validateStory } from '../src/story/validate.ts';
 import { validateLevel } from '../src/level/validate.ts';
+import { mergeStories, STORY_FILES } from '../src/story/merge.ts';
 
 export const PUBLIC_DIR = fileURLToPath(new URL('../public/', import.meta.url));
 
 export const readJson = (path: string): unknown => JSON.parse(readFileSync(path, 'utf8'));
 
-export const readStory = (publicDir = PUBLIC_DIR): Story => readJson(`${publicDir}story/chapter-1.json`) as Story;
+/** Every chapter's file, merged; `errors` names ids used in more than one. */
+export function readStoryChecked(publicDir = PUBLIC_DIR): { story: Story; errors: string[] } {
+  const parts = STORY_FILES.filter((file) => existsSync(`${publicDir}story/${file}.json`)).map((file) => readJson(`${publicDir}story/${file}.json`) as Story);
+  return mergeStories(parts);
+}
+
+export const readStory = (publicDir = PUBLIC_DIR): Story => readStoryChecked(publicDir).story;
 
 /** Checks every level file and the chapter list. */
 export function validateLevels(publicDir = PUBLIC_DIR): { errors: string[]; warnings: string[] } {
@@ -40,7 +47,8 @@ export function validateLevels(publicDir = PUBLIC_DIR): { errors: string[]; warn
     if (result.level) levels.push(result.level);
     if (result.level && result.level.id !== id) errors.push(`${file}: id planszy to "${result.level.id}".`);
   }
-  const story = readStory(publicDir);
+  const { story, errors: overlaps } = readStoryChecked(publicDir);
+  errors.push(...overlaps.map((message) => `fabuła: ${message}`));
   const checked = validateStory(story);
   errors.push(...checked.errors.map((message) => `fabuła: ${message}`));
   warnings.push(...checked.warnings.map((message) => `fabuła: ${message}`));

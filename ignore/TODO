@@ -27,3 +27,46 @@
 ## Gra
 
 1. [x] Osiągnięcie: Przywróć wszystkie kolory  I- zabicie wszystkich wampirów w 1. rozdziale (kolejne będą miały podobne)
+
+# Rozdział II
+
+Zrobione (do przetestowania w grze): nowe pliki fabuły (chapter-2.json scalany z chapter-1.json), alias, sameAs, Echa, Sentyment ±3, wybór dla kilku postaci, styl `laugh` i blokada stylów, Nietoperek, Strażnik, Służby specjalne, Łowcy z wysysaniem, Świece i Poziom nocny, Arena z mini-bossem Trytytką, Boss dwufazowy z przerwaniem (Trytytka → Ruti), nowe akcje Scenek, Diwali, Podskok radości, grywalna Trytytka w prologu, ognik duszy, Osiągnięcia, szkice 6 Poziomów.
+
+## Do decyzji
+
+1. Szkic fabuły w public/story/chapter-2.json - przeczytać i poprawić teksty (pisałem z Fabuły v0.8).
+2. Trytytka: jak woła Lomdi (`calls`)? Teraz „Lomdi” jako zaślepka.
+3. Zryw trafia teraz wampiry i w trakcie Zrywu nic jej nie gryzie. To działa też w Rozdziale I (zmiana balansu). Zostawić, czy włączyć dopiero od Rozdziału II?
+4. Nagroda za uratowanie Łowcy (Pędzle / Czosnek)? Teraz tylko Dymek z podziękowaniem i licznik do „Ratowniczki”. Uwaga: Łowcy wracają po Checkpoincie, więc Pędzle dałoby się farmić.
+5. Świeca zapala się przejściem obok (nie Interakcją). OK?
+6. Pianisty, Piedmont i Ojciec Benoît nie mają Odpowiedzi z minusem, więc ich Relacja tylko rośnie. Celowo?
+7. „Mól książkowy” i „Wszystkie drogi” liczą teraz też Książki i Odpowiedzi Rozdziału II. Kto miał je z Rozdziału I, ten je zachowuje; nowi muszą przejść oba Rozdziały. OK?
+8. Prolog Rozdziału II: R2-P-01a/b grają jako dialog na początku Krakowa (bez osobnej Sali Tronowej). Wystarczy, czy robić osobne pomieszczenie?
+9. Gracz bez Zapisu z Rozdziału I widzi wariant mały (R2-P-01b). OK?
+10. Wielkie Diwali liczy przyjaciół tylko z Rozdziału II (próg 4 z: Trytytka, Ruti, Pianisty, Piedmont, Bechehra, Ojciec Benoît, Dadi, Chotu, Reżyser, Izabela). Próg OK?
+11. Rozmowa po ucieczce z Areny to NPC z warunkiem „Pojawia się po” Scence ucieczki (walidator pilnuje). OK?
+12. Nagroda w Poziomie-epilogu z Podskokiem: Książka od Dadi czy notatka Sovereigna? (Poziomu-epilogu jeszcze nie ma.)
+
+## Grafika
+
+1. Placeholdery do podmiany: guard-vampire, special-vampire, batling, candle, wisp, portrety i NPC: ruti, pianisty, piedmont, priest, sovereign, hunter, mayor.
+2. Ruti jako boss: nie ma arkusza boss-ruti (teraz walczy sprite'em npc-ruti bez animacji ataku).
+3. Barwy Lomdi w trakcie Rozdziału (kolczyki → bransoletki → nagietek → haft): maska heroine ma teraz tylko krok żółci (5). Potrzebne nowe kolory w masce, jeśli każdy Poziom ma dodawać jeden element.
+4. Tymczasowe Motywy Poziomów: plac-nowy = krakow, galeria = rangmahal, przenosiny = bazar, wspolnota = ghaty (noc), lipnica = ogrody, restauracja = tron. Potrzebne własne tła i muzyka (Diwali gra teraz muzykę Holi).
+5. Twarz Bechehry w R2-B-03: akcja `face` szuka arkusza `npc-bechehra-face`; bez niego tylko rozjaśnia sprite.
+6. Dziura we wspomnieniu (szara drgająca sylwetka na ławce w Lipnicy) - potrzebna Ozdoba.
+7. Wampiry w nocy powinny zdradzać się czerwonymi oczami - teraz po prostu znikają w ciemności.
+
+## Poziomy
+
+1. Szkice z tools/level-generator/chapter2.py (nie nadpisuje istniejących plików bez --force): plac-nowy, galeria, przenosiny, wspolnota, lipnica, restauracja. Do przerobienia w edytorze.
+2. Wysokie półki pod Podskok radości w Poziomach Rozdziałów I–II.
+
+## Jeszcze nie zrobione
+
+1. Pochód (Przenosiny): marsz, Przystanki, Fale, Wianki, Haczyki, Zapas czasu, wybór na starcie. Przenosiny są na razie zwykłym Poziomem; wybór „przodem / razem” jest w R2-2-02 jako Rozmowa.
+2. Malowanie dla Pianistego (minigra Safed z pałacem w Stradamiu). Teraz R2-1-05 to zwykła Rozmowa z `bloom`.
+3. NPC z listą Rozmów do wyboru (Dadi z kilkoma tematami).
+4. Hulia: 12 nowych Przepisów; Jaro: pula Obrazów Rozdziału II; Ruti: lista sucharów do Dymków.
+5. Osiągnięcie „Nikt nie został w tyle” (czeka na Pochód). „Rozdarte serce” jest już na liście jako ukryte.
+6. Poziom-epilog z samouczkiem Podskoku (dadi-doubleJump).

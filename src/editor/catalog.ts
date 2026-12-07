@@ -59,7 +59,7 @@ export interface CatalogSources {
 
 /** Objects with their own entries elsewhere: every character and every decor. */
 const GENERIC: ObjectType[] = ['npc', 'decor'];
-const SIGNS: Partial<Record<ObjectType, string>> = { start: '▶', trigger: '🎬', bubble: '💬' };
+const SIGNS: Partial<Record<ObjectType, string>> = { start: '▶', trigger: '🎬', bubble: '💬', arena: '⚔' };
 const OBJECT_PICTURES: Partial<Record<ObjectType, string>> = { start: 'heroine' };
 
 let filter: Group | 'all' = 'all';

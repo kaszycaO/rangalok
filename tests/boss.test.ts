@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOSS_PATTERNS, BossBrain, isWarning, type BossId, type BossMove } from '../src/core/bossBrain';
+import { BOSS_PATTERNS, BossBrain, isWarning, patternOf, type BossMove } from '../src/core/bossBrain';
 import { touchesCircle } from '../src/core/box';
 import { shuffled } from '../src/core/random';
 import { newGame } from '../src/core/save';
@@ -18,12 +18,18 @@ function watch(brain: BossBrain, count: number): BossMove[] {
 }
 
 describe('BossBrain', () => {
-  it.each<BossId>(['izabela', 'vladimir'])('%s repeats the same pattern and warns before every attack', (id) => {
+  it.each<keyof typeof BOSS_PATTERNS>(['izabela', 'vladimir', 'trytytka', 'ruti'])('%s repeats the same pattern and warns before every attack', (id) => {
     const pattern = BOSS_PATTERNS[id].map(([move]) => move);
     expect(watch(new BossBrain(id), pattern.length * 2)).toEqual([...pattern, ...pattern]);
     pattern.forEach((move, index) => {
-      if (['throw', 'summon', 'dash', 'flash', 'fly'].includes(move)) expect(pattern[index - 1]).toBe(`${move}Warning`);
+      if (['throw', 'summon', 'dash', 'flash', 'fly', 'scream', 'shield', 'bat', 'hair', 'joke', 'burst'].includes(move)) expect(pattern[index - 1]).toBe(`${move}Warning`);
     });
+  });
+
+  it('a mini-boss fights with its attacks, a rest before each, shorter at a quicker pace', () => {
+    const pattern = patternOf(['scream', 'shield']);
+    expect(pattern.map(([move]) => move)).toEqual(['rest', 'screamWarning', 'scream', 'rest', 'shieldWarning', 'shield']);
+    expect(patternOf(['scream'], 2)[0]![1]).toBe(pattern[0]![1] / 2);
   });
 
   it('Izabela stays in the air after calling her helpers, then comes down', () => {
@@ -96,7 +102,7 @@ it('a level with a boss needs a checkpoint between its phases, but no finish', (
 
 it('the story of the boss is checked, and friends are counted', () => {
   const story = readStory();
-  expect(friendsOf(story, () => true)).toBe(6);
+  expect(friendsOf(story, () => true)).toBe(11);
   expect(friendsOf(story, (id) => id === 'dadi' || id === 'lomdi')).toBe(1);
   const broken = structuredClone(story);
   broken.boss!.phases[0]!.scenes = ['none'];

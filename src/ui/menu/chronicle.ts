@@ -50,7 +50,7 @@ export interface ChoiceEntry {
   /** Whose Relation it changes. */
   character: string;
   /** In the order of the story; `text` is null while the answer is unknown. */
-  answers: { text: string | null; sentiment: -1 | 0 | 1; now: boolean }[];
+  answers: { text: string | null; sentiment: number; now: boolean }[];
 }
 
 export type ChronicleTab = 'relations' | 'books' | 'recipes' | 'scenes' | 'choices' | 'drawings';
@@ -148,7 +148,8 @@ function scenePage(entry: SceneEntry): Node[] {
   ];
 }
 
-const SENTIMENT_SIGN = { '-1': '−', '0': '0', '1': '+' } as const;
+/** −, 0, +; a stronger one repeats its sign, e.g. +++. */
+const sentimentSign = (sentiment: number): string => (sentiment === 0 ? '0' : (sentiment > 0 ? '+' : '−').repeat(Math.abs(sentiment)));
 
 function choicePage(entry: ChoiceEntry): Node[] {
   const known = entry.answers.filter(({ text }) => text !== null).length;
@@ -161,7 +162,7 @@ function choicePage(entry: ChoiceEntry): Node[] {
         : create(
             'li',
             {},
-            create('span', { className: `chip sentiment-${sentiment + 1}`, title: 'Sentyment' }, SENTIMENT_SIGN[String(sentiment) as '-1' | '0' | '1']),
+            create('span', { className: `chip sentiment-${Math.sign(sentiment) + 1}`, title: 'Sentyment' }, sentimentSign(sentiment)),
             `„${text}”`,
             ...(now ? [create('em', {}, ' · w tej grze')] : []),
           ),

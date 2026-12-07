@@ -182,3 +182,38 @@ export const VAMPIRE_MOTHER = {
 
 /** Safed strolls around her spot and waits when the heroine comes near. */
 export const GALLERIST = { walk: { speed: 16, range: 48, turnEvery: [1500, 4000] }, waitRange: 40, leaveTime: 600 } as const;
+
+// ---- Chapter II ----
+
+/** Nietoperek: flies back and forth around its spot, waving up and down. */
+export const BATLING = { range: 56, speed: 1.4, wave: 4.2, waveHeight: 10 } as const;
+
+/** Wampirzy strażnik: slower than a vampire; after the armour falls nothing hurts it for a while. */
+export const GUARD_VAMPIRE = { walk: { speed: 14, range: 36, turnEvery: [1800, 3800] }, shakenTime: 2000 } as const;
+
+/** Służby specjalne: come at the heroine when they see her. */
+export const SPECIAL_VAMPIRE = { speed: 46, sight: { x: 220, y: 56 }, puffEvery: 350 } as const;
+
+/** Łowca: throws garlic at vampires. */
+export const HUNTER = {
+  /** How often one appears where the designer placed it. */
+  chance: 0.5,
+  walk: { speed: 20, range: 48, turnEvery: [1500, 4000] },
+  sight: { x: 140, y: 64 },
+  throwEvery: 3000,
+  garlicTime: 0.7,
+  /** Bigger vampires are only dazed by it. */
+  stunTime: 1000,
+} as const;
+
+/** A candle of the community. */
+export const CANDLE = { radius: 64, lightRange: 18 } as const;
+
+/** A night level: what is seen around the heroine. */
+export const NIGHT = { radius: 56, edge: 26, darkness: 0.88 } as const;
+
+/** Podskok radości: a second jump in the air, a little lower. */
+export const DOUBLE_JUMP = { speedFactor: 0.85 } as const;
+
+/** A soul going home from a defeated vampire. */
+export const WISP = { time: 1000, rise: 70 } as const;

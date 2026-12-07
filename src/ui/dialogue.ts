@@ -1,6 +1,6 @@
 import { StoryRunner } from '../story/runner';
-import { shownOptions } from '../story/relations';
-import { HEROINE_ID, isChoice, isStage, type StageStep, type Choices, type ChoiceOption, type Lasting, type ChoiceStep, type Step, type Story } from '../story/types';
+import { lookOf, nameOf, rememberNote, shownOptions } from '../story/relations';
+import { choiceCharacters, HEROINE_ID, isChoice, isStage, type StageStep, type Choices, type ChoiceOption, type Lasting, type ChoiceStep, type Step, type Story } from '../story/types';
 import { shuffled } from '../core/random';
 import { create } from './dom';
 
@@ -13,8 +13,12 @@ export interface DialogueRequest {
   readOnly?: boolean;
   /** What she wears on her portrait. */
   outfit?: string;
+  /** Who stands on the left; the heroine when missing. */
+  hero?: string;
   /** Characters drawn in colour. */
   colored?: ReadonlySet<string>;
+  /** Scenes seen and books read: aliases and looks of characters depend on them; none when missing. */
+  seen?: (sceneId: string) => boolean;
   /** Plays what happens between lines, or only its result when skipped. */
   onStage?: (step: StageStep, skipped: boolean) => Promise<void>;
   onChoose?: (step: ChoiceStep, option: ChoiceOption) => void;
@@ -102,8 +106,8 @@ export class Dialogue {
   /** The first other person, so the place on the right is not empty while the heroine begins. */
   private findOther(steps: readonly Step[]): string | null {
     for (const step of steps) {
-      if ('speaker' in step && step.speaker !== HEROINE_ID) return step.speaker;
-      if (isChoice(step)) return step.character;
+      if ('speaker' in step && step.speaker !== this.hero) return step.speaker;
+      if (isChoice(step)) return choiceCharacters(step)[0] ?? null;
     }
     return null;
   }
@@ -122,12 +126,13 @@ export class Dialogue {
     const choosing = isChoice(step);
     this.answers.replaceChildren(...(choosing ? this.makeAnswers(step) : []));
     this.root.classList.toggle('choosing', choosing);
-    const speakerId = choosing ? HEROINE_ID : 'speaker' in step ? step.speaker : null;
-    if (speakerId !== null && speakerId !== HEROINE_ID) this.other = speakerId;
-    this.showPortrait(this.left, HEROINE_ID, speakerId === HEROINE_ID);
-    this.showPortrait(this.right, this.other, speakerId !== null && speakerId !== HEROINE_ID);
-    this.speaker.textContent = speakerId === null ? '' : (this.story.characters[speakerId]?.name ?? speakerId);
-    this.root.dataset['side'] = speakerId === null ? 'none' : speakerId === HEROINE_ID ? 'left' : 'right';
+    const { hero } = this;
+    const speakerId = choosing ? hero : 'speaker' in step ? step.speaker : null;
+    if (speakerId !== null && speakerId !== hero) this.other = speakerId;
+    this.showPortrait(this.left, hero, speakerId === hero);
+    this.showPortrait(this.right, this.other, speakerId !== null && speakerId !== hero);
+    this.speaker.textContent = speakerId === null ? '' : nameOf(this.story, speakerId, this.seen);
+    this.root.dataset['side'] = speakerId === null ? 'none' : speakerId === hero ? 'left' : 'right';
     this.text.className = 'narration' in step ? 'narration' : 'style' in step ? (step.style ?? '') : '';
     if (choosing) {
       this.type('');
@@ -135,6 +140,14 @@ export class Dialogue {
     } else {
       this.type('narration' in step ? step.narration : step.style === 'anger' ? step.text.toLocaleUpperCase('pl') : step.text);
     }
+  }
+
+  private get hero(): string {
+    return this.request?.hero ?? HEROINE_ID;
+  }
+
+  private get seen(): (sceneId: string) => boolean {
+    return this.request?.seen ?? (() => false);
   }
 
   private async perform(step: StageStep): Promise<void> {
@@ -174,13 +187,14 @@ export class Dialogue {
   private showPortrait(image: HTMLImageElement, characterId: string | null, speaking: boolean): void {
     image.hidden = characterId === null;
     if (characterId === null) return;
-    const look = characterId === HEROINE_ID ? this.outfit : this.colored.has(characterId) ? 'color' : undefined;
+    const look = characterId === HEROINE_ID ? this.outfit : this.colored.has(characterId) ? 'color' : lookOf(this.story, characterId, this.seen);
     const shown = `${characterId} ${look ?? ''}`;
     if (image.dataset['shown'] !== shown) {
       image.dataset['shown'] = shown;
       image.src = this.portrait(characterId, look);
     }
     image.classList.toggle('speaking', speaking);
+    image.classList.toggle('echo', this.story.characters[characterId]?.echo === true);
   }
 
   private makeAnswers(step: ChoiceStep): HTMLElement[] {
@@ -194,7 +208,7 @@ export class Dialogue {
         this.openedAt = performance.now();
         this.runner?.choose(option.id);
         this.request?.onChoose?.(step, option);
-        if (option.sentiment !== 0) this.showNote(`${this.story.characters[step.character]?.name ?? ''} to zapamięta`);
+        if (option.sentiment !== 0) this.showNote(rememberNote(choiceCharacters(step).map((id) => nameOf(this.story, id, this.seen)), option.sentiment));
         this.render();
       });
       return button;

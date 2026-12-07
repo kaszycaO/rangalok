@@ -1,13 +1,22 @@
-export type Sentiment = -1 | 0 | 1;
+/** Usually −1, 0 or 1; a few answers weigh more, up to ±3 (see validateStory). */
+export type Sentiment = -3 | -2 | -1 | 0 | 1 | 2 | 3;
+export const MAX_SENTIMENT = 3;
 
 export interface Line {
   speaker: string;
   text: string;
-  /** thought: the speaker only thinks it; anger: shouted, in capitals. */
+  /** thought: the speaker only thinks it; anger: shouted, in capitals; laugh: laughed, in yellow and waving. */
   style?: LineStyle;
 }
 
-export const LINE_STYLES = ['thought', 'anger'] as const;
+export const LINE_STYLES = ['thought', 'anger', 'laugh'] as const;
+
+/** The colours of the heroine, one a chapter. */
+export const COLORS = ['red', 'yellow', 'blue'] as const;
+export type ColorId = (typeof COLORS)[number];
+
+/** Styles of the heroine that need a colour: from her bite until she regains it she has no such feeling. */
+export const STYLE_COLORS: Partial<Record<LineStyle, ColorId>> = { anger: 'red', laugh: 'yellow' };
 export type LineStyle = (typeof LINE_STYLES)[number];
 
 /** What happens, told without a speaker. */
@@ -15,7 +24,9 @@ export interface Narration {
   narration: string;
 }
 
-export const STAGE_ACTIONS = ['vanish', 'approach', 'leave', 'enter', 'slam', 'bite', 'eat', 'draw', 'bloom', 'flash', 'retreat', 'ambush', 'rescue', 'drain', 'white', 'wait', 'appear', 'flee', 'burst', 'regain', 'holi', 'dance', 'glimpse', 'collapse', 'come', 'laugh', 'recolor'] as const;
+export const STAGE_ACTIONS = ['vanish', 'approach', 'leave', 'enter', 'slam', 'bite', 'eat', 'draw', 'bloom', 'flash', 'retreat', 'ambush', 'rescue', 'drain', 'white', 'wait', 'appear', 'flee', 'burst', 'regain', 'holi', 'dance', 'glimpse', 'collapse', 'come', 'laugh', 'recolor', 'shield', 'face', 'crumble', 'scream', 'kneel', 'unmask', 'release', 'diwali', 'lamp', 'redEyes'] as const;
+/** Stage actions that need an actor. */
+export const ACTED: readonly (typeof STAGE_ACTIONS)[number][] = ['vanish', 'approach', 'leave', 'eat', 'draw', 'bloom', 'retreat', 'appear', 'flee', 'burst', 'glimpse', 'come', 'laugh', 'shield', 'face', 'crumble', 'scream', 'kneel', 'unmask', 'release', 'redEyes'];
 
 /** Something that happens on the screen between lines. */
 export interface StageStep {
@@ -29,13 +40,20 @@ export interface StageStep {
    * dance; glimpse: the actor is seen at the edge and gone; collapse: the heroine falls; come: the actor walks up to her
    * from the edge; laugh: the one who came laughs; recolor: the heroine and the whole world regain every colour and keep
    * them for the rest of the game, see worldInColor.
+   * Chapter II: shield: the actor leaps between the heroine and whoever attacks her; face: the faceless one has a face for
+   * a moment; crumble: the actor falls apart into a streak of `color` that floats away; scream: the actor screams and
+   * the screen shakes; kneel; unmask: the actor's mask tears and falls; release: the actor's soul brightens and flies
+   * home; diwali: lamps, rangoli and, with `grand`, fireworks over the whole city; lamp: the heroine sets down one lamp;
+   * redEyes: the actor's eyes burn red while everything else goes grey.
    */
   stage: (typeof STAGE_ACTIONS)[number];
   /** Character id of an NPC in the same area. */
   actor?: string;
   portal?: string;
-  /** Holi with the whole city. */
+  /** Holi or Diwali with the whole city. */
   grand?: boolean;
+  /** regain: which colour comes back, red when missing; crumble: the colour of the streak. */
+  color?: ColorId;
 }
 
 export interface ChoiceOption {
@@ -53,8 +71,8 @@ export interface ChoiceOption {
 export interface ChoiceStep {
   /** Unique in the story and stable: saves refer to it. */
   choice: string;
-  /** Whose relation the answer changes. */
-  character: string;
+  /** Whose relation the answer changes; with several, the Relation of each changes by the sentiment. */
+  character: string | string[];
   options: ChoiceOption[];
 }
 
@@ -64,6 +82,8 @@ export interface StoryScene {
   title: string;
   /** What the heroine wears on her portrait; the sari when missing. */
   outfit?: string;
+  /** Who is on the left of the dialogue, when not the heroine: the one the player plays, e.g. Trytytka in Kraków. */
+  hero?: string;
   /** The level is over after it. */
   ends?: boolean;
   /** The whole game is over after it. */
@@ -95,6 +115,14 @@ export interface Character {
   calls?: string;
   /** A few words about them in the chronicle. */
   about?: string;
+  /** Known under another name until the scene `until` has been seen; the Relation is the same. */
+  alias?: { name: string; until: string; about?: string };
+  /** Another name of the same person: the Relation is the one of that character. */
+  sameAs?: string;
+  /** Made of the heroine's memory: golden glow, a little see-through. */
+  echo?: boolean;
+  /** Other portraits and sprites over time: the first one whose scene has been seen, e.g. `mask` for portrait-trytytka-mask. */
+  looks?: { look: string; after: string }[];
 }
 
 /** Scenes in the order of the story, for the chronicle. */
@@ -125,6 +153,10 @@ export interface Recipe {
 /** One phase of the boss fight. */
 export interface BossPhase {
   character: string;
+  /** Hits that beat it; BOSS.hits when missing. */
+  hits?: number;
+  /** The fight stops when this many hits are left and the scenes play: the phase ends without the last hits. */
+  interruptAt?: number;
   /** Said when attacking. */
   lines: string[];
   /** Said when breathed at. */
@@ -136,6 +168,8 @@ export interface BossPhase {
 }
 
 export interface BossStory {
+  /** The level of the fight; the one without a level fights in every other. */
+  level?: string;
   phases: BossPhase[];
   /** Last scene: the grand one when at least `friends` characters like the heroine. */
   finale: { grand: string; modest: string; friends: number };
@@ -219,6 +253,8 @@ export interface Talk {
 
 export interface Story {
   boss?: BossStory;
+  /** Every chapter's boss, once the story files are merged; see bossOf. */
+  bosses?: BossStory[];
   talk?: Talk;
   books?: Record<string, Book>;
   recipes?: Record<string, Recipe>;
@@ -235,3 +271,10 @@ export type Choices = Record<string, string>;
 export const HEROINE_ID = 'lomdi';
 export const isStage = (step: Step): step is StageStep => 'stage' in step;
 export const isChoice = (step: Step): step is ChoiceStep => 'choice' in step;
+/** Everyone whose Relation the choice changes. */
+export const choiceCharacters = ({ character }: ChoiceStep): string[] => (Array.isArray(character) ? character : [character]);
+/** The boss of a level. */
+export const bossOf = ({ boss, bosses }: Pick<Story, 'boss' | 'bosses'>, levelId: string): BossStory | undefined => {
+  const all = bosses ?? (boss ? [boss] : []);
+  return all.find(({ level }) => level === levelId) ?? all.find(({ level }) => level === undefined);
+};

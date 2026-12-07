@@ -1,0 +1,416 @@
+# Mechaniki – Rozdział II: instrukcje implementacji (v0.8)
+
+> **Deploy tylko przez `npm run deploy:test`.** Żadnego innego polecenia deployu.
+
+Fabuła: `claude/Fabula-Rozdzial-II.md`. Słownictwo jak w `CONTEXT.md` (Poziom, Scenka, Relacja, Pigment…).
+Kolejność sekcji jest sugerowaną kolejnością prac: od danych i fabuły do nowych trybów rozgrywki.
+**[?]** = drobna decyzja techniczna do potwierdzenia; wszystkie zebrane w „Do decyzji” na końcu.
+
+---
+
+## 0. Dane Rozdziału
+
+- Nowy plik `public/story/chapter-2.json` w tym samym formacie co `chapter-1.json`.
+- **Id scenek z prefiksem**, żeby nie zderzyły się z Rozdziałem I: `R2-P-01` (prolog), `R2-1-01` … `R2-4-xx`, `R2-B-01` (boss).
+- `characters` jest wspólne dla gry. Relacje z Rozdziału I muszą przechodzić dalej. Walidator powinien sprawdzać, czy id postaci nie dubluje się między plikami.
+- Nowe postaci (wartości początkowe Relacji to propozycje):
+
+  | id | name | relation | uwagi |
+  |---|---|---|---|
+  | `trytytka` | Trytytka | 1 | `calls` do ustalenia; po ugryzieniu nie pamięta. Do rozpoznania występuje jako „Zamaskowana Wampirzyca” (§0a). |
+  | `ruti` | Rutidvora | 4 | `calls`: „Lomcia” |
+  | `pianisty` | Pianisty | 1 | `regains`: scenka malowania |
+  | `piedmont` | Piedmont | 5 | Echo (`echo: true`, §15) |
+  | `priest` | Ojciec Benoît | 2 | ksiądz z Francji |
+  | `sovereign` | Sovereign | – | ta sama Relacja co `bechehra`, zob. §14; w Rozdziale niebieskim jako Blue Prince |
+  | `hunter-1…n` | Łowca | – | bez Relacji |
+
+- **§0a. Postać pod inną nazwą do czasu.** Pole `alias` w `characters`:
+
+  ```json
+  "trytytka": {
+    "name": "Trytytka",
+    "relation": 1,
+    "alias": { "name": "Zamaskowana Wampirzyca", "until": "R2-2-03" }
+  }
+  ```
+
+  - Dopóki scenka z `until` nie została obejrzana, gra używa `alias.name` wszędzie: nad kwestiami, na pasku zdrowia, w komunikacie „… to zapamięta” i w Kronice Relacji (z portretem w maseczce i aliasowym `about`, jeśli jest `alias.about`).
+  - Relacja jest jedna, liczona po id `trytytka` od pierwszego wyboru w Poziomie 1. Zmienia się tylko wyświetlana nazwa.
+  - Po `until` Kronika pokazuje prawdziwą nazwę. Powtórka starej scenki w Kronice pokazuje już prawdziwe imię **[?]** (prościej) albo alias z tamtej chwili.
+  - Różnica wobec Wołodii / Vladimira: tam dwa id i Relacja tylko u Wołodii. Tutaj jedno id, bo to wciąż ta sama osoba dla gracza.
+  - Walidator: `until` musi wskazywać istniejącą scenkę.
+- `tutorials`: nowe klucze `batling`, `hunter`, `guardVampire`, `specialVampire`, `procession`, `candle`, `doubleJump`.
+- `boss` dla Rozdziału II: zob. §8.
+- Kronika: Rozdział II w karuzeli z barwą `#FDB51E` (już jest w `Menu-UI.md`).
+
+---
+
+## 1. Barwy: żółć i pomarańcz
+
+**Cel:** Lomdi stopniowo odzyskuje żółć, a w finale także pomarańcz.
+
+- Rozszerz hue mask shadera Lomdi o zakres **żółci** (ok. 45–65°) i **pomarańczu** (ok. 20–45°). Pomarańcz odblokowuje się dopiero, gdy są czerwień i żółć.
+- Stopniowanie jak przy czerwieni: każdy Poziom dodaje element stroju (kolczyki → bransoletki → nagietek → haft). Proponuję maskę obszarów sprite'a (osobny kanał / tekstura maski z id elementu) zamiast osobnych sprite'ów.
+- Akcja `regain` dostaje parametr barwy: `{ "stage": "regain", "color": "yellow" }`. Bez `color` = `"red"` (zgodność wstecz).
+- Stan Barw zapisywany w Zapisie jako zbiór, np. `["red", "yellow", "orange"]`.
+
+**Kryteria:** po Poziomie n Lomdi ma n elementów żółtych; po `R2-B` pełna żółć + pomarańcz; czerwień bez zmian.
+
+---
+
+## 2. Styl `laugh` i blokada emocji Barw
+
+**Cel:** Lomdi nie może się śmiać, dopóki nie odzyska żółci.
+
+- Nowy `style: "laugh"` w kwestiach: żółty tekst, delikatne falowanie liter, opcjonalny dźwięk śmiechu.
+- Uogólnij zasadę „anger tylko z czerwienią” w walidatorze do tabeli:
+
+  | Styl | Barwa | Lomdi nie może go mieć |
+  |---|---|---|
+  | `anger` | czerwień | od `P-07` do `B-06` |
+  | `laugh` | żółć | od `P-07` do scenki `regain` żółci w `R2-B` |
+  | (przyszły) `longing` | błękit | od `P-07` do odzyskania błękitu |
+
+- Walidator: błąd, gdy Lomdi ma zablokowany styl w scenie z danego zakresu. Kolejność scen bierze z `chapters[].sections[].scenes`.
+
+---
+
+## 3. Sentyment ±3
+
+**Cel:** Rozmowa z Izabelą w Przenosinach zmienia Relację o 3.
+
+- `sentiment` może być dowolną liczbą całkowitą z zakresu −3…3 (dziś −1…1).
+- Walidator: ostrzeżenie, gdy |sentiment| > 1 (żeby nie wkradło się przypadkiem), błąd poza −3…3.
+- UI: przy |sentiment| ≥ 2 komunikat mocniejszy, np. „Izabela **dobrze** to zapamięta” / „Izabela **długo** to zapamięta”.
+
+### 3a. Wybór zmieniający Relację kilku postaci
+
+**Cel:** „Pójdźmy razem” w pochodzie daje +1 Pianistemu **i** Piedmontowi.
+
+- `character` w wyborze może być tablicą: `"character": ["pianisty", "piedmont"]`. `sentiment` Odpowiedzi dodaje się do Relacji każdej z nich.
+- Ukryta Odpowiedź (`requirement`) przy tablicy: pokazuje się, gdy **każda** postać ma co najmniej tyle.
+- UI: „Pianisty i Piedmont to zapamiętają”.
+- Walidator: każde id z tablicy musi istnieć w `characters`. Zapis odpowiedzi bez zmian (po `choice`).
+- `allAnswers` (§14) liczy taki wybór dla każdej postaci z tablicy.
+
+---
+
+## 4. Druga grywalna postać: Trytytka (prolog)
+
+**Cel:** w prologu gracz steruje Trytytką w Krakowie.
+
+- Pole Poziomu `player: "trytytka"` (domyślnie `"lomdi"`). Wybiera sprite, portret i zestaw umiejętności.
+- Trytytka: chodzenie i skok. Bez Czosnku, oddechu, Kołków i Zrywu. Jak w Pilocie: bez wrogów i bez śmierci.
+- **Świat w prologu jest kolorowy** (Motyw „Kraków – kolor”). Wariant Motywu, nie nowy Poziom od zera: te same Tekstury co w Pilocie, inne nasycenie.
+- Akcja `bite` po ugryzieniu Trytytki: `drain` gasi świat do szarości, ale oczy Trytytki zostają czerwone (nowa akcja `redEyes`, `actor`).
+- Pędzle zebrane przez Trytytkę **[?]**: proponuję, żeby w prologu ich nie było.
+
+---
+
+## 5. Scenka zależna od finału Rozdziału I
+
+**Cel:** prolog w Sali Tronowej wygląda jak finał, który gracz dostał (Holi wielkie albo małe).
+
+- Nowy warunek obiektu / Scenki: `after` już działa na id scenek, więc wystarczą dwie scenki `R2-P-01a` (`after: B-07`) i `R2-P-01b` (`after: B-08`).
+- Jeśli gracz zaczyna od Rozdziału II z menu bez Zapisu z Rozdziału I **[?]**: domyślnie wariant mały.
+
+---
+
+## 6. Rozmowy z Dadi poza samouczkiem
+
+Mechanika już istnieje (NPC + `sceneId` + warunki). Potrzebne tylko dane i jedna drobna rzecz:
+
+- W każdym Poziomie NPC Dadi z Rozmową zależną od postępu.
+- Rozmowa „Dlaczego nic nie powiedziałaś wcześniej?”: `after: book-dadi`. Bez przeczytanego zeszytu: inna Rozmowa (`until: book-dadi`), w której Dadi pyta, czy Lomdi wróciła do szarych kamieni.
+- **Nowe:** NPC z listą Rozmów do wyboru (temat rozmowy jako pierwszy wybór bez sentymentu), żeby Dadi mogła mieć kilka tematów w jednym miejscu. Jeśli to za dużo pracy: jedna Rozmowa na Poziom.
+
+---
+
+## 7. Mini-boss w Poziomie (Trytytka)
+
+**Cel:** walka z Trytytką w środku Poziomu, po której ona ucieka.
+
+- Nowy obiekt edytora **Arena**: prostokąt (kolumny od–do).
+  - Wejście Lomdi zamyka kamerę i ściany areny, startuje Scenkę `introScene`, pokazuje pasek zdrowia z imieniem.
+  - Parametry: `character`, `hits` (Poziomy 1–4: 3/4/4/5), `pattern` (zestaw ataków), `introScene`, `fleeScene`, `afterScene` (Rozmowa po ucieczce).
+  - Arena może obejmować Ozdoby z Interakcją (w Lipnicy: ławka z szarą sylwetką, §15). Interakcja w trakcie walki jest wyłączona.
+  - Po `hits` trafieniach: `fleeScene` (akcja `flee`), arena się otwiera, pojawia się `afterScene`.
+  - Game over w arenie → ostatni Checkpoint. Projektant stawia Checkpoint tuż przed areną.
+  - Pokonana raz arena nie wraca po powrocie do Checkpointa (zapis w Zapisie).
+- **Wygląd i maseczka.** Sprite według projektu autora: kok z zieloną trytytką, szara maseczka „covidowa”, czerwone oczy, błękitna bluza, pomarańczowa torba na skos, czerwone buty. Maseczka jest **kosmetyczna**: nie daje odporności na Czosnkowy oddech (inaczej niż u Służb specjalnych). Potrzebne dwa warianty sprite'a i portretu: w maseczce i bez.
+- **Imię na pasku zdrowia** bierze się z `alias` (§0a): w Poziomie 1 „Zamaskowana Wampirzyca”, od rozpoznania w Poziomie 2 „Trytytka”.
+- **Ataki Trytytki w masce (mini-boss).** Każdy ma zapowiedź gestem, jak u Bossa. Kolejność odblokowania to propozycja:
+
+  | Atak | Zapowiedź | Działanie | Jak uniknąć / skontrować | Od |
+  |---|---|---|---|---|
+  | **Krzyk** | nabiera powietrza, maska drga | fala dźwięku sunie po ziemi w obie strony; trafienie rani i odrzuca | przeskoczyć falę | Poziom 1 |
+  | **Rzut pędzlami** | sięga za plecy | 3 pędzle po łuku, wbijają się w Teren i znikają po 2 s | przejść pod łukiem albo między pędzlami | Poziom 1 |
+  | **Tarcza z teczki** | wyciąga teczkę przed siebie | przez 3 s blokuje trafienia od przodu (oddech, Zryw); teczka miga, gdy się kończy | Kołki z góry albo obejście z tyłu | Poziom 2 |
+  | **Wybuch** | świeci, na ziemi pojawia się krąg (1,5 s) | obrażenia obszarowe w kręgu wokół niej | wyjść z kręgu przed końcem zapowiedzi | Poziom 3 |
+
+  - Poziom 4: wszystkie cztery, krótsze przerwy między atakami.
+  - **[?]** Wbite pędzle można by zebrać jako Pędzle (np. 1 na rzut, limit na walkę). Mała nagroda za ryzyko, ale łatwo ją farmić, więc domyślnie wyłączone.
+
+- **Ataki Trytytki bez maski (Boss, faza 1):** wszystkie powyższe oraz:
+
+  | Atak | Zapowiedź | Działanie | Jak uniknąć / skontrować |
+  |---|---|---|---|
+  | **Lot jako nietoperz** | owija się płaszczem | zamienia się w nietoperza, krąży nad areną i nurkuje na Lomdi. Ten nietoperz **rani** (inaczej niż Nietoperz Wampira). W locie odporna na Kołki | uskoczyć przed nurkowaniem; Czosnkowy oddech ją strąca: ląduje ogłuszona na 2 s (okno na trafienie) |
+  | **Cios włosami** | odrzuca włosy do tyłu | szybki zamach długimi włosami przed sobą (bicz, krótki zasięg) | przeskoczyć albo odsunąć się poza zasięg |
+
+- Maska to stan postaci: `masked: true` w Arenach Poziomów 1–4, `false` w Bossie. Zmiana stanu przez nową akcję Scenki `unmask` (`actor`): maseczka rozrywa się i spada (zostaje jako Ozdoba na ławce w Lipnicy). Po `unmask` w `afterScene` Poziomu 4 Trytytka do końca gry występuje bez maseczki. Bez maski inny sprite i portret; walidator / dane `pattern` nie powinny pozwolić na Lot i Cios włosami w masce.
+- Trytytka nie ginie od trafień, które nie są ostatnim. Po trafieniu chwilę mruga (jak Strażnik, §10).
+- Czosnkowy oddech i Kołki działają (poza Tarczą i Lotem); Zryw liczy się jako trafienie.
+
+---
+
+## 8. Boss z przerwaniem fazy
+
+**Cel:** w połowie fazy Trytytki walka zatrzymuje się dla Scenki poświęcenia, potem zaczyna się faza Ruti.
+
+- Rozszerzenie `boss.phases[]`:
+
+  ```json
+  "boss": {
+    "phases": [
+      {
+        "character": "trytytka",
+        "hits": 5,
+        "interruptAt": 2,
+        "lines": ["Stój!", "Nie znam cię!"],
+        "breath": "Fuj, czosnek!",
+        "scenes": ["R2-B-03", "R2-B-04", "R2-B-05"]
+      },
+      {
+        "character": "ruti",
+        "lines": ["Puk, puk!", "A znasz ten?"],
+        "breath": "Hahaha… khe, khe!",
+        "scenes": ["R2-B-07"]
+      }
+    ],
+    "finale": { "grand": "R2-B-08", "modest": "R2-B-09", "friends": 4 }
+  }
+  ```
+
+- `interruptAt: 2` = gdy faza ma 2 kreski zdrowia (po 3 z 5 trafień), walka natychmiast staje i odpalają się `scenes` po kolei. Faza kończy się bez dobijania.
+- Checkpoint po fazie 1 jak dotąd (system Faz). Game over w fazie 2 nie powtarza Scenki poświęcenia.
+- Nowe akcje do Scenek:
+
+  | `stage` | Co się dzieje | Potrzebuje |
+  |---|---|---|
+  | `shield` | postać wskakuje między Lomdi a atakującego | `actor` |
+  | `face` | Bechehra na chwilę ma twarz (podmiana sprite'a z rozjaśnieniem) | `actor` |
+  | `crumble` | postać rozpada się w barwną smugę, która odpływa (nie Pigment na ziemi) | `actor`, `color` |
+  | `scream` | krzyk, drgania ekranu | `actor` |
+  | `kneel` | postać klęka | `actor` |
+  | `unmask` | maseczka postaci rozrywa się i spada; postać zostaje bez maski | `actor` |
+  | `release` | dusza postaci jaśnieje i odlatuje do oryginalnego świata (§15a) | `actor` |
+  | `diwali` | zapalają się lampki diya, rangoli, fajerwerki; `"grand": true` – całe miasto i fajerwerki, bez – garstka przyjaciół i rząd lampek | – |
+  | `lamp` | Lomdi stawia jedną lampkę (dla Sovereigna) | – |
+
+- Finał Rozdziału II to **Diwali** (nie Holi). `finale` działa tak samo jak w Rozdziale I (`grand` / `modest` wg liczby przyjaciół). Do `CONTEXT.md`: hasło **Holi** zmienić na ogólne **Święto** (finał Rozdziału: Holi, Diwali…), a Holi i Diwali jako jego przykłady.
+
+- Pocisk Ruti: „suchar” z krótkim napisem nad pociskiem (losowany z listy `lines`).
+
+---
+
+## 9. Nowy typ Poziomu: Pochód (Przenosiny)
+
+**Cel:** pochód sam idzie przez Poziom, a Lomdi chroni go przed wampirami.
+
+### Struktura
+- Pole Poziomu `mode: "procession"`. Poziom dzieli się na **odcinki** między **przystankami** (znacznik w edytorze; każdy przystanek jest Checkpointem).
+- **Pochód**: 5–6 postaci (`marcher`) idzie po Terenie ze stałą prędkością (wolniej od Lomdi). Przeskakuje proste uskoki według znaczników trasy postawionych przez projektanta.
+- **Kamera / „dynamiczna mapa”**: Lomdi może oddalić się od pochodu najwyżej o szerokość ekranu do tyłu. Lewa granica przesuwa się razem z pochodem (stary fragment się zamyka). Do przodu limit działa tylko w trakcie marszu (zob. Zapas czasu).
+
+### Wybór na starcie pochodu
+**Raz**, na pierwszym przystanku (start Poziomu), Rozmowa z pochodem z dwiema Odpowiedziami (Lomdi jest organizatorką). Wynik obowiązuje dla wszystkich odcinków:
+
+| Odpowiedź | Skutek |
+|---|---|
+| **„Pójdę przodem”** | Na każdym przystanku start **Zapasu czasu**: licznik (np. 30 s, ustawiany per odcinek) z widocznym zegarem i dzwonkiem na koniec. Lomdi może iść naprzód odcinka bez limitu kamery i wieszać wianki. Fale jeszcze nie ruszają (najwyżej pojedyncze wampiry wartownicze). Po czasie pochód rusza z przystanku i zaczynają się fale. Lomdi może skończyć wcześniej Interakcją przy pochodzie. |
+| **„Pójdźmy razem”** | Na każdym przystanku pochód rusza od razu, bez Zapasu czasu i bez wieszania przed marszem. **+1 Relacji z Pianistym i Piedmontem** (wybór z tablicą postaci, §3a). „Pójdę przodem” ma sentyment 0. |
+
+- Wybór jest zwykłym `choice` zapisywanym w Zapisie. Po powrocie do Checkpointa nie pyta ponownie, tylko działa wybrana opcja.
+- **[?]** Przy powtórce Poziomu z menu: proponuję pytać od nowa (Poziom zaczyna się od zera), ale bez zmiany Relacji, tak jak przy powtórkach innych wyborów.
+
+### Wianki czosnku
+- Na trasie **haczyki** (obiekt `hook`). Na starcie odcinka Lomdi bierze z wozu **zapas wianków** (np. 3; liczba per odcinek, widoczna w HUD).
+- Interakcja przy haczyku wiesza wianek. Wianek odstrasza wampiry w promieniu (nie wchodzą w strefę, a te w środku uciekają) przez czas do ustalenia (np. 25 s od ruszenia pochodu, nie od powieszenia, żeby wieszanie w Zapasie czasu się opłacało).
+- Wieszać można też w trakcie marszu, ale wtedy wampiry już atakują. Na tym polega utrata przewagi.
+- Służby specjalne (maski) ignorują wianki. To naturalny kontratak na przygotowanie.
+
+### Walka
+- **Fala** (definicja: typy, liczba, punkty wejścia, opóźnienia) przypisana do odcinka, startuje z ruszeniem pochodu.
+- **Gryzienie**: wampir celuje w najbliższy cel (Lomdi lub członek pochodu). Ugryzienie członka trwa 1,5 s z widocznym paskiem. Trafienie wampira przerywa. Ukończone ugryzienie wysysa członka (§12).
+- **Porażka**: gdy wyssana jest połowa pochodu naraz → powrót do ostatniego przystanku.
+- **Nagroda**: Pędzle za każdego członka u celu; Osiągnięcie „Nikt nie został w tyle”.
+- **Bechehra** idzie w pochodzie jako nietykalny członek. Wampiry go ignorują (nie ma koloru). To jest celowe i widoczne.
+- **Pianisty i Piedmont** idą w pochodzie jako nazwani członkowie (portret, Dymki w marszu). Obaj **nietykalni**: parametr członka `untargetable: true` (ten sam co u Bechehry).
+  - Pianisty: wampiry, które podejdą, zatrzymują się na chwilę, bo je zagaduje (Dymek o pałacach), potem odchodzą. Czysto wizualny gag, bez wpływu na walkę.
+  - Piedmont: Echo, wampiry go przenikają (sprite przechodzi przez sprite).
+  - Próg porażki („połowa pochodu”) liczy tylko członków, których można ugryźć. Bechehra, Pianisty i Piedmont się nie liczą. Projektant daje co najmniej 4 zwykłych członków.
+
+---
+
+## 9a. Noc i świece (Poziom 3, Francja)
+
+**Cel:** mistyczny Poziom nocny, w którym światło jest zasobem.
+
+- Pole Poziomu `night: true`.
+- **Ciemność:** nakładka przyciemniająca ekran. Widać krąg wokół Lomdi (ok. 3–4 kafle promienia, miękka krawędź). Poza kręgiem Teren widać słabo (sylwetki), a wampiry tylko po **czerwonych oczach** (osobna warstwa rysowana nad ciemnością). Szare strefy w ciemności niewidoczne.
+- **Świeca** (nowy obiekt): zgaszona albo zapalona. Lomdi zapala ją Interakcją albo przejściem obok (do ustalenia na testach). Zapalona daje stały krąg ciepłego światła (ok. 4 kafle).
+  - **Wampiry omijają krąg zapalonej świecy** (nie wchodzą, te w środku wycofują się). Bezpieczne wysepki i ścieżki.
+  - Wyjątki: **Nietoperki gaszą świece**, przelatując przez płomień. **Służby specjalne** wchodzą w światło (maska, zimna krew).
+  - Uwaga na Oświetleniowca z Rozdziału I: jego reflektor to zimne światło, które wysysa kolor. Świeca to ciepłe światło wspólnoty. Muszą się wyraźnie różnić barwą i efektem.
+- Checkpointy (diya) też świecą jak świece.
+- Stan świec zapisuje się w Zapisie do najbliższego Checkpointa (po powrocie do Checkpointa świece za nim są znów zgaszone).
+- **Dostępność:** w Ustawieniach → Obraz suwak „Jasność nocy” (zwiększa krąg i jasność tła).
+- Samouczek: Ojciec Benoît przy pierwszej świecy (`priest-candle`), nie Dadi.
+
+---
+
+## 10. Nowe wampiry
+
+Wspólne: Szara strefa, Okrzyk, Pigment i Plama jak u pozostałych wampirów. Każdy dostaje scenkę samouczka (`tutorials`).
+
+### Wampirzy strażnik (`guardVampire`)
+- Chodzi jak Wampirek, ale wolniej. Pancerz z teczek.
+- **Pierwsze trafienie** (oddech, Kołki, Zryw) zdejmuje pancerz bez obrażeń. Przez **2 s** jest niewrażliwy (miga, odpycha Lomdi przy Kołkach, oddech się odbija).
+- Drugie trafienie po 2 s go pokonuje.
+- Samouczek: Izabela (`izabela-guardVampire`), nie Dadi.
+
+### Wampirze służby specjalne (`specialVampire`)
+- Maska przeciwczosnkowa: **odporny na Czosnkowy oddech** (efekt „pff”, maska paruje).
+- **Zawsze idzie w stronę Lomdi** (poziomo; zatrzymuje się na krawędzi, nie skacze **[?]**). Szybszy od Wampirka.
+- Pokonują go Kołki i Zryw.
+- Wariant: Łowca może zerwać mu maskę czosnkiem **[?]**.
+
+### Nietoperek (`batling`)
+- Tylko lata (falujący lot po prostej albo krążenie wokół punktu). **Zadaje obrażenia przy dotyku.**
+- Ginie od oddechu i Kołków.
+- **Ryzyko pomyłki** z Nietoperzem (postać Wampira, nie rani). Inny wygląd: mniejszy, z żółtymi oczami, krótkim piskiem. Dadi mówi to w samouczku.
+- Do `CONTEXT.md` dopisać hasło **Nietoperek** z różnicą wobec Nietoperza.
+
+### Starsze wampiry
+Wszystkie typy z Rozdziału I (z Topielcem, Oświetleniowcem, Niewidkiem i Urzędnikiem) mogą wystąpić w każdym Poziomie Rozdziału II.
+
+---
+
+## 11. Malowanie dla Pianistego
+
+- **Ta sama minigra co w zleceniach Safed**, z nowym motywem: **pałac w Stradamiu**. Bez nowej mechaniki, tylko nowe dane i grafika obrazu.
+- Wywołanie z Rozmowy z Pianistym: scenka przed minigrą (Pianisty opowiada o pałacach), minigra, scenka po (akcja `bloom` dla Pianistego, `regains`).
+- Różnice wobec zlecenia Safed: brak zapłaty w Pędzlach (nagrodą jest kolor Pianistego) i brak porażki, która blokuje fabułę. Jeśli minigra Safed może się nie udać, tu przy porażce można spróbować od razu jeszcze raz.
+- Grafika: pałac w Stradamiu w formacie, jakiego używa minigra Safed.
+
+---
+
+## 12. Łowcy wampirów i wysysanie NPC
+
+**Cel:** jedna wspólna mechanika dla Łowców i członków pochodu.
+
+- Obiekt `hunterSpawn` w edytorze z szansą pojawienia się (np. 50%) i typem broni.
+- Łowca chodzi, szuka wampirów w zasięgu i rzuca czosnkiem co 3 s. Czosnek Łowcy pokonuje Wampirki i Nietoperki, ogłusza większe wampiry na 1 s.
+- Wampiry wybierają cel: najbliższy spośród Lomdi i Łowców / członków pochodu.
+- **Wyssanie NPC:** NPC szarzeje i siada. Zapisuje id wampira, który go wyssał. Pokonanie tego wampira → NPC wstaje w kolorze, Dymek z podziękowaniem i mała nagroda (Pędzle albo Czosnek **[?]**).
+- Lomdi nie rani Łowców, a Łowcy nie ranią Lomdi.
+- Osiągnięcie: „Ratowniczka” – uratuj 10 Łowców.
+
+---
+
+## 13. Podskok radości (moc żółci)
+
+**Cel:** po odzyskaniu żółci Lomdi ma podwójny skok.
+
+- Drugi skok w powietrzu: raz, potem trzeba dotknąć ziemi **albo wampirzej głowy** (jak Zryw).
+- Zryw i Podskok mają osobne ładunki: w jednym skoku można użyć obu.
+- Efekt: żółty błysk i pyłek pod stopami.
+- Analog „Szarych bloków”: Poziom-epilog z samouczkiem Dadi (`dadi-doubleJump`) i nagrodą na wysokiej półce. Proponowana nagroda: Książka od Dadi albo ostatnia notatka Sovereigna **[?]**.
+- Wysokie półki w Poziomach Rozdziałów I–II z sekretami tylko dla Podskoku (powód do powtórek).
+
+---
+
+## 14. Relacje na ostatni Rozdział
+
+- Bechehra i Sovereign to ta sama osoba. Dwa id dla dwóch imion nad kwestiami, ale **jedna Relacja**: `sovereign` dostaje pole `sameAs: "bechehra"`, które przekierowuje Relację.
+- Zapisz w Zapisie flagi potrzebne później: Relacje `trytytka`, `bechehra`, `izabela`, oraz czy Lomdi uratowała wszystkich z pochodu.
+
+### Warunek Blue Prince
+Opcjonalny boss Rozdziału niebieskiego pojawia się, gdy **każda** odpowiedź dana w wyborach z `character: "bechehra"` w Rozdziałach I i II ma `sentiment: -1`. To 6 wyborów: `bechehra-roof`, `bechehra-gossip`, `bechehra-rescue` oraz pochód, ksiądz i poświęcenie z Rozdziału II.
+
+- Nie opieraj tego na liczbie Relacji, bo wartość zależy od Rozdziału I i od ukrytych Odpowiedzi. Sprawdzaj odpowiedzi wprost. Nowy warunek obiektu / sceny:
+
+  ```json
+  "allAnswers": { "character": "bechehra", "sentiment": -1 }
+  ```
+
+  Bez pola `chapter` warunek sprawdza całą grę. Opcjonalne `chapter` zostaje na przyszłość.
+
+- Brzeg: wybór, którego gracz nie zobaczył, **nie** psuje warunku. Wymagane jest co najmniej jedno udzielone −1. Dlatego wybory Bechehry powinny być obowiązkowe (Wyzwalacz, nie NPC). Sprawdź to w Rozdziale I: `1-03` to rozmowa z Dadi; jeśli da się ją ominąć, gracz może dostać Blue Prince bez jednej odpowiedzi. Albo zrobić ją obowiązkową, albo uznać to za dopuszczalne.
+- Odpowiedzi zapisane przed tą zmianą (stare Zapisy) już mają te wybory, więc nic nie trzeba migrować.
+- Walka z Blue Prince daje Osiągnięcie **„Rozdarte serce”**. Osiągnięcie dopisać już teraz jako ukryte („???”), żeby lista była stabilna.
+
+---
+
+## 15. Echa i dziura we wspomnieniu
+
+- **Echo** (Piedmont): postać ze złotą poświatą i 85% krycia. Pole `echo: true` w `characters` daje ten efekt na sprite'cie i portrecie.
+- **Dziura we wspomnieniu** (Lipnica): Ozdoba w kształcie postaci z shaderem szarego szumu, lekko drgająca. Interakcja odpala Scenkę.
+
+---
+
+## 15a. Dusza wraca do domu
+
+Zasada fabularna: pokonany wampir nie ginie. Jego dusza wraca do oryginalnego świata (Krakowa). Proponowany efekt, żeby gracz to widział:
+
+- Po rozpadzie w Pigment z miejsca wampira unosi się mały biały ognik i odlatuje w górę (ok. 1 s, bez wpływu na grę).
+- Przy bossach i mini-bossach ognik jest większy i ma osobną akcję Scenki `release` (`actor`): postać jaśnieje i odlatuje.
+- Ustawienie „Ogranicz błyski” zmniejsza jasność ognika.
+- Do `CONTEXT.md` dopisać przy haśle **Pigment**: „…a dusza wampira wraca do oryginalnego świata”.
+
+---
+
+## 16. Dane bez nowego kodu
+
+- **Hulia**: 12 nowych Przepisów (6 czosnek, 6 cebula) w `recipes`, losowane tylko spośród nieodblokowanych. Żółty motyw: kurkuma, szafran, cytryna; ukłon w stronę Francji (np. aïoli) i Lipnicy.
+- **Jaro**: nowa pula Obrazów Rozdziału II (np. 10 sztuk, te same jakości). Do decyzji: osobna pula czy dołączone do wspólnej.
+- **Safed**: bez zmian. Pojawia się w Poziomach Rozdziału II tak jak w Rozdziale I.
+- **Ruti**: lista sucharów (Dymki w Poziomach i `lines` bossa).
+
+---
+
+## 17. Słowniczek do `CONTEXT.md`
+
+Dopisać: **Trytytka**, **Ruti**, **Łowca**, **Wampirzy strażnik**, **Służby specjalne**, **Nietoperek**, **Arena**, **Mini-boss**, **Pochód**, **Przystanek**, **Fala**, **Wyssanie** (NPC), **Podskok radości**, **Echo**, **Dziura we wspomnieniu**, **Wianek**, **Haczyk**, **Zapas czasu**, **Odcinek**, **Blue Prince**.
+
+---
+
+## Kolejność prac (propozycja)
+
+1. Dane: §0, §2, §3, §14 (walidator i format; bez nowej rozgrywki).
+2. Nowe wampiry (§10) i Łowcy z wysysaniem NPC (§12). Testowalne w istniejących Poziomach.
+3. Arena i mini-boss (§7).
+4. Barwy żółć/pomarańcz (§1) i prolog z Trytytką (§4, §5).
+5. Pochód (§9): najpierw marsz i fale, potem Zapas czasu, wianki i wybór na starcie.
+5a. Noc i świece (§9a).
+6. Boss z przerwaniem (§8).
+7. Podskok radości (§13), malowanie (§11), Echa (§15), ognik duszy (§15a).
+
+---
+
+## Do decyzji
+
+Drobne sprawy techniczne, które można rozstrzygnąć przy implementacji. Propozycja domyślna w nawiasie.
+
+1. §0a: powtórka scenki z Poziomu 1 w Kronice po rozpoznaniu: prawdziwe imię czy alias? (prawdziwe imię)
+2. §4: Pędzle w prologu z Trytytką? (brak)
+3. §5: start Rozdziału II z menu bez Zapisu z Rozdziału I: który wariant Sali Tronowej? (mały)
+4. §7: wbite pędzle Trytytki do zebrania jako Pędzle? (wyłączone)
+5. §9: wybór „przodem / razem” przy powtórce Poziomu z menu: pytać od nowa? (tak, bez zmiany Relacji)
+6. §9a: świeca zapala się Interakcją czy przejściem obok? (do testów)
+7. §10: Służby specjalne skaczą przez dziury? (nie, stają na krawędzi)
+8. §10: Łowca może zerwać maskę Służbom specjalnym? (nie w pierwszej wersji)
+9. §12: nagroda za uratowanie Łowcy: Pędzle czy Czosnek? (Pędzle)
+10. §13: nagroda w Poziomie-epilogu z Podskokiem: Książka od Dadi czy ostatnia notatka Sovereigna?

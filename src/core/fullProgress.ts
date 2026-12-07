@@ -58,6 +58,7 @@ export function fullProgress(chapters: readonly Chapter[], story: Story): Record
     levelDeaths: 0,
     rooms: [],
     dash: true,
+    joy: true,
   };
   const room: RoomData = { owned: [...ROOM_ITEMS.keys()], placed: [], wallpaper: null, flooring: null };
   // Every answer of every choice, as if each had been tried in some game.

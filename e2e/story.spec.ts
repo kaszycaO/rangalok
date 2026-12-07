@@ -47,6 +47,7 @@ async function open(page: Page, objects: object[], tutorials = false, ownStory =
       objects: [{ id: 'start', type: 'start', x: 40, y: FLOOR }, { id: 'finish', type: 'finish', x: 920, y: FLOOR }, ...objects],
     },
   };
+  if (ownStory) await page.route('**/story/chapter-2.json', (route) => route.fulfill({ json: { characters: {}, tutorials: {}, scenes: {} } }));
   if (ownStory) await page.route('**/story/chapter-1.json', (route) => route.fulfill({ json: story }));
   await page.route('**/levels/chapters.json', (route) => route.fulfill({ json: { chapters: [{ id: 'r', name: 'R', levels: ['one'] }] } }));
   await page.route('**/levels/one.json', (route) => route.fulfill({ json: level }));
@@ -200,6 +201,7 @@ test('the chronicle keeps its tabs and buttons on the screen', async ({ page }) 
 test('a kind answer brings garlic and a rangoli drawn in a scene brings colours', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', ({ message }) => errors.push(message));
+  await page.route('**/story/chapter-2.json', (route) => route.fulfill({ json: { characters: {}, tutorials: {}, scenes: {} } }));
   await page.route('**/story/chapter-1.json', (route) => {
     const steps = [
       line('Rysuj.', 'chotu'),
@@ -253,6 +255,7 @@ const book = { title: 'Dziennik', pages: ['Strona pierwsza.', 'Strona druga.'] }
 const recipe = { title: 'Dal tadka', item: 'garlic', dadi: 'Gotuj.', ingredients: ['soczewica'], steps: ['Ugotuj.'] };
 async function openWithBooks(page: Page, objects: object[]): Promise<void> {
   await page.addInitScript(() => (Math.random = () => 0.1));
+  await page.route('**/story/chapter-2.json', (route) => route.fulfill({ json: { characters: {}, tutorials: {}, scenes: {} } }));
   await page.route('**/story/chapter-1.json', (route) => route.fulfill({ json: { ...story, books: { b1: book }, recipes: { r1: recipe } } }));
   await open(page, objects, false, false);
 }
@@ -283,6 +286,7 @@ test('a book is read by interaction, unlocks what comes after it and stays in th
 });
 
 test('Hulia gives two recipes for an onion and a life, saved at once', async ({ page }) => {
+  await page.route('**/story/chapter-2.json', (route) => route.fulfill({ json: { characters: {}, tutorials: {}, scenes: {} } }));
   await page.route('**/story/chapter-1.json', (route) => route.fulfill({ json: { ...story, books: { b1: book }, recipes: { r1: recipe, r2: { ...recipe, title: 'Cebulowe pakory', item: 'onion' } } } }));
   await open(page, [{ id: 'o', type: 'onion', x: 200, y: FLOOR - 2 }, { id: 'h', type: 'cook', x: 300, y: FLOOR }], false, false);
   await place(page, 300);

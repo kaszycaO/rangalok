@@ -42,10 +42,41 @@
     {
       "id": "rozdzial-2",
       "name": "Rozdział 2",
-      "levels": [],
+      "prologue": "plac-nowy",
+      "levels": [
+        "galeria",
+        "przenosiny",
+        "wspolnota",
+        "lipnica",
+        "restauracja"
+      ],
+      "title": "Żółć",
       "color": "#FDB51E",
+      "theme": "ghaty",
       "tagline": "Kto przechowuje żółcień?",
-      "description": "Pierwsza barwa to dopiero początek. Następna czeka gdzieś dalej w Rangaloku."
+      "description": "Rangalok odtwarza wspomnienia Lomdi: wystawę, przenosiny, wspólnotę we Francji i plener w Lipnicy. W każdym czeka zamaskowana wampirzyca, której Lomdi nie poznaje.",
+      "about": {
+        "galeria": {
+          "caption": "Wystawa",
+          "description": "Wystawa o dybuku i Babka, która wygląda jak Dadi. Ruti zwiedza, Pianisty gubi wątek, a zamaskowana wampirzyca rzuca pędzlami."
+        },
+        "przenosiny": {
+          "caption": "Przenosiny",
+          "description": "Lomdi organizuje przenosiny pracowni. Izabela żąda protokołu, a Strażnicy noszą pancerze z teczek."
+        },
+        "wspolnota": {
+          "caption": "Wspólnota",
+          "description": "Noc we Francji. Świece wspólnoty, śpiew w oddali i Służby specjalne w maskach, które przyszły po czosnek."
+        },
+        "lipnica": {
+          "caption": "Lipnica",
+          "description": "Krokusy, plener i honorowe obywatelstwo. Na ławce siedzi szara sylwetka. Ktoś tu był."
+        },
+        "restauracja": {
+          "caption": "Boss",
+          "description": "Stolik dla dwojga. Kelnerką jest Ruti, a z kuchni wychodzi Trytytka."
+        }
+      }
     },
     {
       "id": "rozdzial-3",

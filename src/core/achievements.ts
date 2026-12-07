@@ -16,6 +16,9 @@ export interface Achievement {
   lamps?: string;
 }
 
+/** Hunters to save for „Ratowniczka”, in all games together. */
+export const RESCUES = 10;
+
 /** Ids are stored: do not change them. */
 export const ACHIEVEMENTS = {
   burnout: { title: 'Co Cię nie zabije…', hint: 'Zgódź się o jeden raz za dużo.', secret: true, scene: 'P-08' },
@@ -38,6 +41,13 @@ export const ACHIEVEMENTS = {
   realist: { title: 'Bez taryfy ulgowej', hint: 'Ukończ Rozdział w Trybie Rzeczywistym.' },
   lampsI: { title: 'Pełna iluminacja', hint: 'Zapal wszystkie trzy lampki diya w każdym Poziomie Rozdziału I.', lamps: 'rozdzial-1' },
   paths: { title: 'Wszystkie drogi', hint: 'Poznaj każdą Odpowiedź w fabule.', secret: true },
+  modestDiwali: { title: 'Rząd lampek', hint: 'Zobacz małe Diwali.', scene: 'R2-B-08' },
+  grandDiwali: { title: 'Wielkie Diwali', hint: 'Zobacz wielkie Diwali.', scene: 'R2-B-07' },
+  rescuer: { title: 'Ratowniczka', hint: `Uratuj ${RESCUES} Łowców przed wampirami.` },
+  colorsII: { title: 'Wszystkie wspomnienia', hint: 'Pokonaj w jednej grze każdego wampira Rozdziału II.', chapter: 'rozdzial-2' },
+  lampsII: { title: 'Święto świateł', hint: 'Zapal wszystkie trzy lampki diya w każdym Poziomie Rozdziału II.', lamps: 'rozdzial-2' },
+  /** For the fight with Blue Prince in the blue chapter; listed now so that the list stays stable. */
+  brokenHeart: { title: 'Rozdarte serce', hint: 'Odpowiadaj Bechehrze zawsze najchłodniej, w obu Rozdziałach.', secret: true },
 } satisfies Record<string, Achievement>;
 
 export type AchievementId = keyof typeof ACHIEVEMENTS;
@@ -85,6 +95,18 @@ export class Achievements {
 
   has(id: AchievementId): boolean {
     return this.earned.has(id);
+  }
+
+  /** Adds to a count kept with the achievements, e.g. of hunters saved, and returns it. */
+  tally(name: string, by = 1): number {
+    const key = `${this.key}:${name}`;
+    const now = (Number(this.storage?.getItem(key)) || 0) + by;
+    try {
+      this.storage?.setItem(key, String(now));
+    } catch {
+      // It still counts until the page closes.
+    }
+    return now;
   }
 
   /** Returns those that are new. */

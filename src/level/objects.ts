@@ -47,6 +47,18 @@ export const OBJECTS: Record<ObjectType, ObjectDefinition> = {
   hedgeVampire: { ...grounded, sprite: 'hedge-vampire', width: 16, height: 30 },
   /** Urzędnik: throws folders like Izabela. */
   clerkVampire: { ...grounded, sprite: 'clerk-vampire', width: 16, height: 30 },
+  /** Nietoperek: flies and bites; not a vampire's bat. */
+  batling: { ...item, sprite: 'batling', width: 12, height: 10 },
+  /** Wampirzy strażnik: the first hit takes its armour of folders. */
+  guardVampire: { ...grounded, sprite: 'guard-vampire', width: 16, height: 30 },
+  /** Wampirze służby specjalne: a mask against garlic; always comes at the heroine. */
+  specialVampire: { ...grounded, sprite: 'special-vampire', width: 16, height: 30 },
+  /** Łowca: a resident with garlic who throws it at vampires. */
+  hunter: { ...grounded, sprite: 'npc-hunter', width: 16, height: 30 },
+  /** A candle of the community: lit, it keeps vampires out of its warm light. */
+  candle: { ...grounded, sprite: 'candle', width: 16, height: 16 },
+  /** A mini-boss fight: invisible, see ArenaObject. */
+  arena: { ...marker, single: false, sprite: null, width: 24, height: 40 },
   /** The street artist selling paintings for the room. */
   artist: { ...grounded, sprite: 'npc-artist', width: 16, height: 30 },
   /** Hulia, who gives recipes for onions. */
@@ -56,7 +68,7 @@ export const OBJECTS: Record<ObjectType, ObjectDefinition> = {
 };
 
 /** Objects that may belong to the story only for a while. */
-export const CONDITIONAL: readonly ObjectType[] = ['npc', 'trigger', 'bubble', 'decor', 'brush', 'garlic', 'onion'];
+export const CONDITIONAL: readonly ObjectType[] = ['npc', 'trigger', 'bubble', 'decor', 'brush', 'garlic', 'onion', 'hunter'];
 
 export const npcSprite = (characterId: string): string => `npc-${characterId}`;
 export const decorSprite = (decorId: string): string => `decor-${decorId}`;

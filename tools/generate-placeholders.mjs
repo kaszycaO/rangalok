@@ -425,6 +425,23 @@ saveSheet('clerk-vampire', 32, 32, [
   [...clerk.slice(0, 1), ...shift(clerk.slice(1, 2), 1), ...clerk.slice(2), ['#d9a441', 21, 17, 7, 9], ['#8a5a20', 21, 20, 7, 1]],
   [...clerk, ['#d9a441', 22, 1, 8, 8], ['#8a5a20', 22, 4, 8, 1]],
 ]);
+// ---- Chapter II ----
+// Wampirzy strażnik: a breastplate and a helmet of folders; without them, a bare clerk.
+const guard = recolor(vampire, { '#4a0f3a': '#4a4458', '#1f5f9e': '#e8e4ec', '#ffcc3d': '#c2173f' });
+const armour = [['#d9a441', 8, 13, 16, 11, 10, 0, 12, 3], ['#8a5a20', 8, 16, 16, 1, 8, 20, 16, 1, 10, 2, 12, 1], ['#fff8e6', 10, 14, 3, 2]];
+const bob = (list) => [...list.slice(0, 1), ...shift(list.slice(1, 2), 1), ...list.slice(2)];
+saveSheet('guard-vampire', 32, 32, [[...guard, ...armour], [...bob(guard), ...shift(armour, 1)], guard, bob(guard)]);
+// Wampirze służby specjalne: black uniform and a gas mask against garlic.
+const special = [...recolor(vampire, { '#4a0f3a': '#1d1d24', '#1f5f9e': '#2a2a33', '#ffcc3d': '#57565e' }), ['#6f6b70', 11, 9, 10, 4], ['#3a6b3a', 14, 10, 4, 4], ['#8fc08f', 15, 11, 2, 1], ['#2a2436', 10, 8, 1, 3, 21, 8, 1, 3]];
+saveSheet('special-vampire', 32, 32, [special, bob(special)]);
+// Nietoperek: smaller than a vampire's bat, with yellow eyes.
+const batling = (wing) => [['#3a1a4a', 1, wing, 4, 3, 11, wing, 4, 3], ['#5d2a6b', 5, 5, 6, 6], ['#ffe14a', 6, 7, 1, 1, 9, 7, 1, 1], ['#ffffff', 7, 10, 1, 1, 8, 10, 1, 1]];
+saveSheet('batling', 16, 16, [batling(4), batling(8)]);
+// A candle of the community: out, then a flame that flickers.
+const candle = (flame) => [['#f4ead0', 6, 7, 4, 8], ['#d8cdb2', 9, 7, 1, 8], ['#2a2436', 7, 5, 1, 2], ...(flame === null ? [] : [['#ffb31a', 6, 1 + flame, 3, 4 - flame], ['#fff1a0', 7, 2 + flame, 1, 2]])];
+saveSheet('candle', 16, 16, [candle(null), candle(0), candle(1)]);
+// A soul going home: a small white light.
+save('wisp', 8, 8, (bitmap) => rects(bitmap, [['#fff8e6', 2, 1, 4, 6, 1, 2, 6, 4], ['#ffffff', 3, 2, 2, 3]]));
 const mother = (dy) => [
   ['#a3123f', 12, 24, 24, 10, 7, 31, 34, 16],
   ['#ffc02e', 7, 43, 34, 3],
@@ -540,6 +557,15 @@ const CHARACTERS = {
   artist: { skin: '#b07a4e', dark: '#8c5a36', hair: '#1d1216', top: '#efe2c8', trim: '#c9b48e', scarf: '#ff8a1a', eye: '#2a1420', brow: '#1d1216', hairStyle: 'short', moustache: '#1d1216', hat: 'beret', hatColor: '#c2173f', hatDark: '#8c1d3a', mouth: '#8a3030', splats: true, palette: true },
   safed: { skin: '#c9926a', dark: '#a5734e', hair: '#e4e0e8', top: '#f4f1ea', trim: '#c9c2b8', scarf: '#d3122f', eye: '#2a1420', brow: '#9a94a0', hairStyle: 'bun', earring: true, glasses: true, mouth: '#c2173f' },
   vendor: { skin: '#b5aba8', dark: '#938986', hair: '#5a5453', top: '#8f8a8c', trim: '#c9c4c4', eye: '#b3122f', brow: '#5a5453', hairStyle: 'short', hat: 'cap', mouth: '#6b6567' },
+  // Chapter II.
+  ruti: { skin: '#e8c4a8', dark: '#c4a084', hair: '#d9a441', top: '#ffd23f', trim: '#ff8a1a', scarf: '#ff8a1a', eye: '#e0122f', brow: '#9a7a3c', hairStyle: 'long', ribbon: '#ffd23f', earring: true, mouth: '#c2483c' },
+  pianisty: { skin: '#b5b0b1', dark: '#948f90', hair: '#d0cccd', top: '#5d5a60', trim: '#8e898c', scarf: '#a39e9e', eye: '#3a3638', brow: '#d0cccd', hairStyle: 'short', moustache: '#d0cccd', glasses: true, old: true, mouth: '#6b6567' },
+  'pianisty-color': { skin: '#e0b89a', dark: '#bd9578', hair: '#f4f1ea', top: '#2f5a8f', trim: '#ffc233', scarf: '#c2203c', eye: '#2a1420', brow: '#f4f1ea', hairStyle: 'short', moustache: '#f4f1ea', glasses: true, old: true, mouth: '#a8485a' },
+  piedmont: { skin: '#d9a98a', dark: '#b5866a', hair: '#6b4a2a', top: '#7a5a3a', trim: '#ffd56a', scarf: '#2f8f5b', eye: '#2a1420', brow: '#6b4a2a', hairStyle: 'short', moustache: '#6b4a2a', hat: 'beret', hatColor: '#2f5a3a', hatDark: '#1f3f28', mouth: '#a8485a' },
+  priest: { skin: '#e0bfa5', dark: '#bd9c82', hair: '#8a8586', top: '#1d1730', trim: '#2a2436', collar: '#f4f1ea', eye: '#2a1420', brow: '#8a8586', hairStyle: 'short', old: true, mouth: '#a8485a' },
+  sovereign: { skin: '#d9b39a', dark: '#b5907a', hair: '#2a1d1a', top: '#2a66b8', trim: '#9fd8e6', scarf: '#4da3ff', eye: '#2a4a8a', brow: '#2a1d1a', hairStyle: 'short', mouth: '#a8485a' },
+  hunter: { skin: '#c99272', dark: '#a5704f', hair: '#4a2e22', top: '#6b8f3a', trim: '#f4f1ea', scarf: '#f4f1ea', eye: '#2a1420', brow: '#4a2e22', hairStyle: 'short', hat: 'cap', moustache: '#4a2e22', mouth: '#a8485a' },
+  mayor: { skin: '#e0b89a', dark: '#bd9578', hair: '#8a8586', top: '#2a2436', trim: '#ffc933', collar: '#ffc933', eye: '#2a1420', brow: '#8a8586', hairStyle: 'short', moustache: '#8a8586', old: true, mouth: '#a8485a' },
 };
 
 function portrait(c, finish = true) {

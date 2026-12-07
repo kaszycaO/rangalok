@@ -360,7 +360,7 @@ function scenePreview(sceneId: string): HTMLElement | null {
   const line = (step: Step): string => {
     if ('speaker' in step) return `${nameOf(step.speaker)}: ${quote(step.text)}`;
     if ('narration' in step) return `(${step.narration})`;
-    if ('choice' in step) return `Wybór Lomdi: ${step.options.length} odpowiedzi, Relacja z ${nameOf(step.character)}`;
+    if ('choice' in step) return `Wybór Lomdi: ${step.options.length} odpowiedzi, Relacja z ${(Array.isArray(step.character) ? step.character : [step.character]).map(nameOf).join(', ')}`;
     if (isStage(step)) return `[${step.stage}${step.actor ? `: ${nameOf(step.actor)}` : ''}]`;
     return '';
   };
@@ -471,6 +471,24 @@ function objectExtras(editor: Editor, object: LevelObject): HTMLElement[] {
   if (object.type === 'boss') {
     const checkpoints = editor.level.main.objects.filter(({ type }) => type === 'checkpoint').map(({ id }): Option => [id, id]);
     parts.push(pick('Checkpoint między fazami', object.checkpointId, [['', 'Wybierz'], ...checkpoints], (checkpointId) => change({ checkpointId })));
+  }
+  if (object.type === 'arena') {
+    const characters = Object.entries(story.characters).map(([id, { name }]): Option => [id, `${name} (${id})`]);
+    const scenes = (): Option[] => [['', 'Brak'], ...sceneOptions()];
+    const numbers = (from: number, to: number, step = 1): Option[] => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, index) => String(from + index * step)).map((value): Option => [value, value]);
+    parts.push(
+      create('div', { className: 'who' }, characterPicture(object.characterId), pick('Postać', object.characterId, characters, (characterId) => change({ characterId }))),
+      pick('Szerokość (kratki)', String(object.width), numbers(8, 80, 2), (value) => change({ width: Number(value) })),
+      pick('Trafienia', String(object.hits), numbers(1, 12), (value) => change({ hits: Number(value) })),
+      pick('Tempo', String(object.pace ?? 1), [['0.75', 'Wolniej'], ['1', 'Zwykłe'], ['1.3', 'Szybciej'], ['1.6', 'Bardzo szybko']], (value) => change({ pace: Number(value) })),
+      pick('Maseczka', object.masked ? 'yes' : 'no', [['yes', 'W maseczce'], ['no', 'Bez maseczki']], (value) => change({ masked: value === 'yes' })),
+      section('Ataki', [linesField('Jeden w wierszu: scream, brushes, shield, burst, bat, hair', object.attacks, (attacks) => change({ attacks }))], String(object.attacks.length)),
+      section('Scenki', [
+        pick('Wejście', object.introScene, scenes(), (introScene) => change({ introScene })),
+        pick('Ucieczka', object.fleeScene, scenes(), (fleeScene) => change({ fleeScene })),
+        pick('Rozmowa po ucieczce', object.afterScene, scenes(), (afterScene) => change({ afterScene })),
+      ], object.fleeScene || 'brak'),
+    );
   }
   if (object.type === 'decor') {
     const pictures = Object.keys(assets?.spritesheets ?? {})

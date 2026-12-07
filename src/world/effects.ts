@@ -51,12 +51,12 @@ export function crumbs(scene: Phaser.Scene, x: number, y: number): void {
 }
 
 /** Red comes from all around and gathers in one place. */
-export function redRain(scene: Phaser.Scene, x: number, y: number): void {
+export function redRain(scene: Phaser.Scene, x: number, y: number, colors: readonly [number, number] = [0xe0122f, 0xff5a6e]): void {
   for (let i = 0; i < 60; i++) {
     const angle = Math.random() * Math.PI * 2;
     const distance = 60 + Math.random() * 90;
     const size = 2 + Math.floor(Math.random() * 3);
-    const speck = scene.add.rectangle(x + Math.cos(angle) * distance, y + Math.sin(angle) * distance, size, size, i % 3 ? 0xe0122f : 0xff5a6e).setDepth(3);
+    const speck = scene.add.rectangle(x + Math.cos(angle) * distance, y + Math.sin(angle) * distance, size, size, i % 3 ? colors[0] : colors[1]).setDepth(3);
     scene.tweens.add({ targets: speck, x, y, delay: Math.random() * 400, duration: 700, ease: 'Quad.easeIn', onComplete: () => speck.destroy() });
   }
 }

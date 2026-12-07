@@ -341,6 +341,13 @@ export class View {
     const selected = selection.filter(({ objectId }) => objectId === object.id);
     this.drawSprite(object.type, object, this.spriteOf(object) ?? undefined);
     if (selected.some(({ landing }) => landing === null)) this.outline(this.boxOf(object), '#fff');
+    if (object.type === 'arena') {
+      // Its walls, where the fight shuts her in.
+      const half = (object.width * TILE) / 2;
+      c.setLineDash([4, 3]);
+      this.outline({ left: object.x - half, right: object.x + half, top: object.y - 6 * TILE, bottom: object.y }, '#e2246f');
+      c.setLineDash([]);
+    }
     if (object.type !== 'vampire') return;
     object.landingPoints.forEach((point, index) => {
       const chosen = selected.some(({ landing }) => landing === index);

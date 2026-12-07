@@ -1,0 +1,126 @@
+import { describe, expect, it } from 'vitest';
+import { HEROINE, DOUBLE_JUMP } from '../src/config/gameplay';
+import { JumpController } from '../src/core/jump';
+import { heroineColorOf } from '../src/core/powers';
+import { RED_STEP, YELLOW_STEP } from '../src/core/colorMask';
+import { mergeStories } from '../src/story/merge';
+import { allAnswered, castOf, chapterScenes, lookOf, nameOf, relationValue, rememberNote } from '../src/story/relations';
+import { bossOf, type Story } from '../src/story/types';
+import { validateStory } from '../src/story/validate';
+import { readStory } from '../tools/lib';
+
+const frame = { onGround: false, pressed: false, held: true, velocityY: 0, deltaMs: 16 };
+const empty: Story = { characters: {}, tutorials: {}, scenes: {} };
+
+describe('Podskok radości', () => {
+  it('gives one more jump in the air, lower, and back on landing', () => {
+    const jump = new JumpController();
+    jump.airJumps = 1;
+    expect(jump.update({ ...frame, onGround: true, pressed: true })).toBe(-HEROINE.jumpSpeed);
+    expect(jump.update({ ...frame, velocityY: -100, pressed: true })).toBe(-HEROINE.jumpSpeed * DOUBLE_JUMP.speedFactor);
+    expect(jump.began).toBe('air');
+    expect(jump.update({ ...frame, velocityY: -100, pressed: true })).toBeNull();
+    jump.update({ ...frame, onGround: true });
+    expect(jump.update({ ...frame, velocityY: 50, pressed: true })).not.toBeNull();
+  });
+
+  it('is not there without the yellow', () => {
+    const jump = new JumpController();
+    jump.update({ ...frame, onGround: true });
+    for (let i = 0; i < 10; i++) jump.update({ ...frame, velocityY: 50 });
+    expect(jump.update({ ...frame, velocityY: 50, pressed: true })).toBeNull();
+  });
+
+  it('a finished chapter keeps its colour', () => {
+    expect(heroineColorOf(0, true, true)).toBe(YELLOW_STEP);
+    expect(heroineColorOf(0, true)).toBe(RED_STEP);
+    expect(heroineColorOf(7, true, true)).toBe(7);
+  });
+});
+
+describe('story files', () => {
+  it('are merged; a repeated id or two bosses of one level are errors', () => {
+    const one: Story = { ...empty, characters: { a: { name: 'A' } }, boss: { phases: [], finale: { grand: 'g', modest: 'm', friends: 1 } } };
+    const two: Story = { ...empty, characters: { a: { name: 'B' }, b: { name: 'C' } }, boss: { level: 'x', phases: [], finale: { grand: 'g2', modest: 'm2', friends: 1 } } };
+    const { story, errors } = mergeStories([one, two]);
+    expect(Object.keys(story.characters)).toEqual(['a', 'b']);
+    expect(errors).toHaveLength(1);
+    expect(story.bosses).toHaveLength(2);
+    expect(bossOf(story, 'x')?.finale.grand).toBe('g2');
+    expect(bossOf(story, 'other')?.finale.grand).toBe('g');
+    const three: Story = { ...empty, boss: { level: 'x', phases: [], finale: { grand: 'a', modest: 'b', friends: 1 } } };
+    expect(mergeStories([two, three]).errors.some((error) => error.includes('x'))).toBe(true);
+  });
+
+  it('the real story has a boss for each chapter', () => {
+    const story = readStory();
+    expect(bossOf(story, 'sala-tronowa')?.phases.map(({ character }) => character)).toEqual(['izabela', 'vladimir']);
+    expect(bossOf(story, 'restauracja')?.phases.map(({ character }) => character)).toEqual(['trytytka', 'ruti']);
+  });
+});
+
+describe('characters of the second chapter', () => {
+  const story = readStory();
+  const seen = (...ids: string[]) => (id: string) => ids.includes(id);
+
+  it('Trytytka is the masked vampire until she is recognised', () => {
+    expect(nameOf(story, 'trytytka', seen())).toBe('Zamaskowana Wampirzyca');
+    expect(nameOf(story, 'trytytka', seen('R2-2-03'))).toBe('Trytytka');
+  });
+
+  it('looks change with what has been seen', () => {
+    expect(lookOf(story, 'trytytka', seen())).toBeUndefined();
+    expect(lookOf(story, 'trytytka', seen('R2-P-05'))).toBe('mask');
+    expect(lookOf(story, 'trytytka', seen('R2-P-05', 'R2-4-06'))).toBe('vampire');
+  });
+
+  it('Sovereign shares the Relation of Bechehra', () => {
+    const answered = Object.values(story.scenes)
+      .flatMap(({ steps }) => steps)
+      .find((step) => 'choice' in step && step.character === 'sovereign');
+    const start = relationValue(story, {}, 'bechehra');
+    if (answered && 'choice' in answered) {
+      const best = answered.options.reduce((a, b) => (a.sentiment > b.sentiment ? a : b));
+      expect(relationValue(story, { [answered.choice]: best.id }, 'bechehra')).toBe(start + best.sentiment);
+    }
+    expect(story.characters['sovereign']?.sameAs).toBe('bechehra');
+  });
+
+  it('a choice can be remembered by several, and strongly', () => {
+    expect(rememberNote(['Pianisty', 'Piedmont'], 1)).toBe('Pianisty i Piedmont to zapamiętają');
+    expect(rememberNote(['Izabela'], -3)).toBe('Izabela długo to zapamięta');
+    expect(rememberNote(['Izabela'], 3)).toBe('Izabela dobrze to zapamięta');
+  });
+
+  it('all the coldest answers to someone can be asked for', () => {
+    const coldest = Object.fromEntries(
+      Object.values(story.scenes)
+        .flatMap(({ steps }) => steps)
+        .flatMap((step) => ('choice' in step && [step.character].flat().includes('bechehra') ? [[step.choice, step.options.reduce((a, b) => (a.sentiment < b.sentiment ? a : b)).id]] : [])),
+    );
+    expect(allAnswered(story, coldest, 'bechehra', -1)).toBe(true);
+    expect(allAnswered(story, {}, 'bechehra', -1)).toBe(false);
+  });
+
+  it('each chapter counts its own friends', () => {
+    expect(castOf(story, chapterScenes(story, 0)).has('trytytka')).toBe(false);
+    expect(castOf(story, chapterScenes(story, 1)).has('trytytka')).toBe(true);
+  });
+});
+
+describe('style locks', () => {
+  it('Lomdi cannot laugh before the yellow is back', () => {
+    const story: Story = {
+      ...empty,
+      characters: { lomdi: { name: 'Lomdi' } },
+      chapters: [{ title: 'I', sections: [{ title: 's', scenes: ['a', 'b'] }] }],
+      scenes: {
+        a: { title: 'a', steps: [{ stage: 'bite' }, { speaker: 'lomdi', text: 'Ha!', style: 'laugh' }] },
+        b: { title: 'b', steps: [{ stage: 'regain', color: 'yellow' }, { speaker: 'lomdi', text: 'Ha!', style: 'laugh' }] },
+      },
+    };
+    const errors = validateStory(story).errors.filter((error) => error.includes('laugh') || error.includes('styl'));
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain('a');
+  });
+});

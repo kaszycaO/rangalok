@@ -23,19 +23,29 @@ const GHOST_TIME = 220;
 export class Heroine extends Phaser.Physics.Arcade.Sprite {
   declare body: Phaser.Physics.Arcade.Body;
   /** Walks in her own clothes: the prologue. */
+  /** A walk in the prologue: no jumping. Someone else played there, e.g. Trytytka, walks and jumps, nothing more. */
   private readonly calm: boolean;
   private readonly jump = new JumpController();
   private readonly dash = new DashController();
   private ghostLeft = 0;
   /** She has the dash in this game. */
   canDash = false;
+
+  /** Podskok radości: one more jump in the air. */
+  set canDoubleJump(value: boolean) {
+    this.jump.airJumps = value ? 1 : 0;
+  }
+
+  get canDoubleJump(): boolean {
+    return this.jump.airJumps > 0;
+  }
   /** The haunted poster slows her running on the ground; in the air she is as fast as ever, so every jump still reaches. */
   runFactor = 1;
 
   /** x and y point at the feet. */
-  constructor(scene: Phaser.Scene, x: number, y: number, calm = false) {
-    super(scene, x, y, calm ? 'heroine-modern' : 'heroine');
-    this.calm = calm;
+  constructor(scene: Phaser.Scene, x: number, y: number, calm = false, player?: string) {
+    super(scene, x, y, player !== undefined && scene.textures.exists(player) ? player : calm ? 'heroine-modern' : 'heroine');
+    this.calm = calm && player === undefined;
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.setOrigin(0.5, 1);
@@ -92,10 +102,12 @@ export class Heroine extends Phaser.Physics.Arcade.Sprite {
     });
     if (velocityY !== null) {
       this.body.setVelocityY(velocityY);
-      if (velocityY === -HEROINE.jumpSpeed) {
+      if (this.jump.began !== null) {
         emitSound(this.scene, 'jump');
         // A jump ends the dash and keeps its speed for a moment.
         this.dash.stop();
+        this.body.setAllowGravity(true);
+        if (this.jump.began === 'air') this.joyPuff();
       }
     }
     this.stepDash(input, onGround, direction, deltaMs);
@@ -130,6 +142,16 @@ export class Heroine extends Phaser.Physics.Arcade.Sprite {
       this.ghostLeft = ghostEvery;
       this.leaveGhost();
     }
+  }
+
+  /** A yellow flash and pollen under her feet: the jump of joy. */
+  private joyPuff(): void {
+    for (let i = 0; i < 6; i++) {
+      const dot = this.scene.add.rectangle(this.x + (i - 2.5) * 3, this.y, 2, 2, i % 2 === 0 ? 0xffd23f : 0xfff1a0).setDepth(this.depth - 0.1);
+      this.scene.tweens.add({ targets: dot, y: this.y + 8 + Math.random() * 6, x: dot.x + (i - 2.5) * 2, alpha: 0, duration: 400, onComplete: () => dot.destroy() });
+    }
+    const ghost = this.scene.add.sprite(this.x, this.y, this.texture.key, this.frame.name).setOrigin(0.5, 1).setFlipX(this.flipX).setTint(0xffd23f).setAlpha(0.6).setDepth(this.depth - 0.1);
+    this.scene.tweens.add({ targets: ghost, alpha: 0, duration: GHOST_TIME, onComplete: () => ghost.destroy() });
   }
 
   /** A red trace of her, fading where she was. */
