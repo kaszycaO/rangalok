@@ -566,7 +566,7 @@ export class App {
     });
   }
 
-  onFeat(feat: 'combo' | 'breath'): void {
+  onFeat(feat: 'combo' | 'breath' | 'nobodyLeft'): void {
     this.earn(feat);
   }
 

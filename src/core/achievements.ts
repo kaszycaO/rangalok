@@ -51,6 +51,7 @@ export const ACHIEVEMENTS = {
   rescuer: { title: 'Ratowniczka', hint: `Uratuj ${RESCUES} Łowców przed wampirami.` },
   colorsII: { title: 'Wszystkie wspomnienia', hint: 'Pokonaj w jednej grze każdego wampira Rozdziału II.', chapter: 'rozdzial-2' },
   lampsII: { title: 'Święto świateł', hint: 'Zapal wszystkie trzy lampki diya w każdym Poziomie Rozdziału II.', lamps: 'rozdzial-2' },
+  nobodyLeft: { title: 'Nikt nie został w tyle', hint: 'Doprowadź Pochód od pierwszego Przystanku do celu tak, żeby wampiry nie wyssały nikogo.' },
   /** For the fight with Blue Prince in the blue chapter; listed now so that the list stays stable. */
   brokenHeart: { title: 'Rozdarte serce', hint: 'Odpowiadaj Bechehrze zawsze najchłodniej, w obu Rozdziałach.', secret: true },
 } satisfies Record<string, Achievement>;

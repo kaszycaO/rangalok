@@ -88,7 +88,7 @@ export interface GameEvents {
   /** The heroine has come to Safed, who wants a painting. */
   onGallerist(): void;
   /** Two vampires in one jump or in one breath. */
-  onFeat(feat: 'combo' | 'breath'): void;
+  onFeat(feat: 'combo' | 'breath' | 'nobodyLeft'): void;
   /** A hunter has been saved from the vampire that drained him. */
   onRescue(): void;
   onHurt(deadly: boolean): void;
@@ -1095,6 +1095,7 @@ export class GameScene extends Phaser.Scene {
       const brushes = procession.arrived * PROCESSION.brushesPerMember;
       this.session.addBrushes(brushes);
       if (brushes > 0) this.hud.toast(`Pochód dotarł: +${brushes} Pędzli`, 1600);
+      if (procession.nobodyLeftBehind) this.app.onFeat('nobodyLeft');
     }
     this.playSound('finish');
     this.heroine.showIdle();

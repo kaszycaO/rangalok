@@ -254,7 +254,7 @@ Mechanika już istnieje (NPC + `sceneId` + warunki). Potrzebne tylko dane i jedn
 - **Fala** (definicja: typy, liczba, punkty wejścia, opóźnienia) przypisana do odcinka, startuje z ruszeniem pochodu.
 - **Gryzienie**: wampir celuje w najbliższy cel (Lomdi lub członek pochodu). Ugryzienie członka trwa 1,5 s z widocznym paskiem. Trafienie wampira przerywa. Ukończone ugryzienie wysysa członka (§12).
 - **Porażka**: gdy wyssana jest połowa pochodu naraz → powrót do ostatniego przystanku.
-- **Nagroda**: Pędzle za każdego członka u celu; Osiągnięcie „Nikt nie został w tyle”.
+- **Nagroda**: Pędzle za każdego członka u celu; Osiągnięcie „Nikt nie został w tyle” (zrobione 2026-12-07: `nobodyLeft`, przy Mecie, tylko gdy Pochód szedł od pierwszego Przystanku w tej wizycie i nikogo nie wyssano; powrót do Przystanku po rozpadzie albo wczytanie z dalszego Checkpointu go nie daje).
 - **Bechehra** idzie w pochodzie jako nietykalny członek. Wampiry go ignorują (nie ma koloru). To jest celowe i widoczne.
 - **Pianisty i Piedmont** idą w pochodzie jako nazwani członkowie (portret, Dymki w marszu). Obaj **nietykalni**: parametr członka `untargetable: true` (ten sam co u Bechehry).
   - Pianisty: wampiry, które podejdą, zatrzymują się na chwilę, bo je zagaduje (Dymek o pałacach), potem odchodzą. Czysto wizualny gag, bez wpływu na walkę.

@@ -46,6 +46,8 @@ export interface ProcessionStep extends ProcessionEvents {
 /** Pochód in the world: members walking behind the head, hooks with wreaths, waves of vampires. See ProcessionClock. */
 export class Procession {
   readonly clock: ProcessionClock;
+  /** It set out from its first stop in this visit, not from a later checkpoint. */
+  readonly wholeWay: boolean;
   private readonly scene: Phaser.Scene;
   private readonly settings: ProcessionSettings;
   private readonly members: Member[] = [];
@@ -65,6 +67,7 @@ export class Procession {
     const from = fromStopId !== null && !stops.some(({ id }) => id === fromStopId) ? (stops.at(-1)?.id ?? null) : fromStopId;
     this.clock = new ProcessionClock(stops, waves, from);
     const first = stops[0];
+    this.wholeWay = from === null || from === first?.id;
     this.ground = routeGround(level.main, first ?? { x: 0, y: 0 });
     const marchers = objects.filter((object): object is MarcherObject => object.type === 'marcher');
     const lead = Math.max(...marchers.map(({ x }) => x), first?.x ?? 0);
@@ -166,9 +169,9 @@ export class Procession {
     return this.members.filter(({ biteable, drainedBy }) => biteable && drainedBy === null).length;
   }
 
-  /** Every member arrived, and none was ever drained on the way. */
+  /** It went the whole way and arrived, and no member was ever drained on it. */
   get nobodyLeftBehind(): boolean {
-    return this.members.every(({ drainedBy, wasDrained }) => drainedBy === null && !wasDrained);
+    return this.wholeWay && this.clock.phase === 'done' && this.members.every(({ drainedBy, wasDrained }) => drainedBy === null && !wasDrained);
   }
 
   /** What the HUD shows: Zapas czasu in seconds, and the wreaths she carries. */

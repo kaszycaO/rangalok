@@ -57,6 +57,14 @@ test('walking together, the procession marches to its last stop, which opens the
   await expect.poll(async () => (await procession(page)).phase, { timeout: 12_000 }).toBe('done');
   expect((await state(page)).checkpointId).toBe('s2');
   expect((await procession(page)).arrived).toBe(4);
+  // Nobody was drained on the whole way; a test earns nothing, so the feat is caught on its way.
+  await page.evaluate(() => {
+    const { app } = (window as any).garlicGirl.gameScene;
+    const feats: string[] = ((window as any).feats = []);
+    app.onFeat = (feat: string) => feats.push(feat);
+  });
+  await place(page, 400);
+  await expect.poll(() => page.evaluate(() => (window as any).feats)).toEqual(['nobodyLeft']);
 });
 
 test('going ahead gives Zapas czasu and a wreath to hang on a hook', async ({ page }) => {
