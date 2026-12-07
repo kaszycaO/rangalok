@@ -123,7 +123,7 @@ export const UNMASKED_ATTACKS: readonly MiniAttack[] = ['bat', 'hair'];
 /**
  * A fight in the middle of a level: on entering it the walls close, `introScene` plays and the mini-boss fights;
  * she cannot be beaten: with one hit of `hits` left she runs away (`fleeScene`) and `afterScene` waits for a conversation.
- * Gone once fleeScene is seen.
+ * She fights at every meeting: introScene and fleeScene play again, gone once she has fled in this visit.
  */
 export interface ArenaObject extends BaseObject {
   type: 'arena';

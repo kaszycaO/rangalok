@@ -218,7 +218,8 @@
         "scream": { "frames": [5], "frameRate": 1, "repeat": true },
         "hurt": { "frames": [6], "frameRate": 4, "repeat": true },
         "kneel": { "frames": [7], "frameRate": 1, "repeat": true },
-        "release": { "frames": [8], "frameRate": 1, "repeat": true }
+        "release": { "frames": [8], "frameRate": 1, "repeat": true },
+        "bat": { "frames": [9, 10], "frameRate": 10, "repeat": true }
       }
     },
     "boss-trytytka-mask": {
@@ -235,7 +236,8 @@
         "burstWarning": { "frames": [8], "frameRate": 1, "repeat": true },
         "burst": { "frames": [9], "frameRate": 1, "repeat": true },
         "hurt": { "frames": [10], "frameRate": 4, "repeat": true },
-        "jump": { "frames": [11], "frameRate": 1, "repeat": true }
+        "jump": { "frames": [11], "frameRate": 1, "repeat": true },
+        "bat": { "frames": [12, 13], "frameRate": 10, "repeat": true }
       }
     },
     "batling": { "file": "sprites/batling.png", "frameWidth": 16, "frameHeight": 16, "animations": { "fly": { "frames": [0, 1], "frameRate": 10, "repeat": true } } },

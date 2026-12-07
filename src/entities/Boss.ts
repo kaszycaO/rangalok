@@ -10,6 +10,7 @@ import { Enemy, type EnemyContext, type EnemyPlace, type HitKind } from './Enemy
 
 const BLINK_TIME = 90;
 /** Izabela is in the air for these: she rises, calls her helpers and floats above them. */
+const TRAVEL_AS_BAT: readonly string[] = ['trytytka', 'ruti'];
 const ALOFT: readonly BossMove[] = ['summonWarning', 'summon', 'hover', 'land'];
 /** Tint of Vladimir while he charges and nothing can hurt him. */
 const UNSTOPPABLE_TINT = 0xff8a8a;
@@ -124,6 +125,11 @@ export class Boss extends Enemy implements Actor {
 
   private get flying(): boolean {
     return this.bossId === 'vladimir' && (this.move === 'fly' || this.move === 'escape');
+  }
+
+  /** Trytytka and Ruti cross the arena as bats. */
+  private get travelling(): boolean {
+    return TRAVEL_AS_BAT.includes(this.bossId) && (this.move === 'glide' || this.move === 'escape');
   }
 
   private get aloft(): boolean {
@@ -347,7 +353,7 @@ export class Boss extends Enemy implements Actor {
       this.animate(this.bossId === 'izabela' ? 'summon' : 'crouch');
       return;
     }
-    if (this.flying) {
+    if (this.flying || this.travelling) {
       this.animate('bat');
       return;
     }

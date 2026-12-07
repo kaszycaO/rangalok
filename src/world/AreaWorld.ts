@@ -202,7 +202,7 @@ export class AreaWorld {
       mark.setVisible(this.session.hasNewsFrom(object.type as VendorType));
     }
     for (const npc of this.npcs) {
-      npc.sprite.setVisible(npc.present && this.session.allows(npc.object));
+      npc.sprite.setVisible(npc.present && this.session.allows(npc.object) && !this.waitsForArena(npc.object));
       // A scene of this visit may have changed her, e.g. a bite.
       const look = this.looks(npc.object.characterId);
       if (look !== npc.look) npc.wear(look);
@@ -477,6 +477,11 @@ export class AreaWorld {
   }
 
   /** The visible character of that name, for scenes; the boss plays everyone else. */
+  /** Placed with `after: fleeScene`, she waits until the mini-boss of this visit has fled. */
+  private waitsForArena({ after }: NpcObject): boolean {
+    return after !== undefined && this.arenas.some(({ object }) => object.fleeScene === after);
+  }
+
   /** The mini-boss has run away: her arena is gone. */
   endArena(boss: Boss): void {
     const index = this.arenas.findIndex((arena) => arena.boss === boss);
@@ -659,7 +664,8 @@ export class AreaWorld {
       return this.addEnemy(this.boss);
     }
     if (object.type === 'arena') {
-      if (object.fleeScene !== '' && this.session.hasSeen(object.fleeScene)) return;
+      // She fights at every meeting, but once a visit: gone once she has fled.
+      if (object.fleeScene !== '' && !this.session.awaits(object.fleeScene)) return;
       const half = (object.width * TILE) / 2;
       const boss = new Boss(this.scene, this.place, object, { left: Math.max(0, x - half), right: Math.min(areaSize(this.area).width, x + half) });
       boss.setVisible(false);

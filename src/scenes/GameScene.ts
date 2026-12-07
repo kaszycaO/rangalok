@@ -625,6 +625,8 @@ export class GameScene extends Phaser.Scene {
       }
       case 'flee':
         if (!skipped) this.playSound('bat');
+        // As a bat, when her sheet has one, e.g. Trytytka.
+        pose('bat');
         npc?.sprite.setFlipX(false);
         await move({ x: `+=${LEAVE_DISTANCE}`, alpha: { value: 0, ease: 'Quad.easeIn' } }, LEAVE_TIME);
         npc?.sprite.setVisible(false);
