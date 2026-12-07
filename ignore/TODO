@@ -35,17 +35,8 @@ Zrobione (do przetestowania w grze): nowe pliki fabuły (chapter-2.json scalany 
 ## Do decyzji
 
 1. Szkic fabuły w public/story/chapter-2.json - przeczytać i poprawić teksty (pisałem z Fabuły v0.8).
-2. Trytytka: jak woła Lomdi (`calls`)? Teraz „Lomdi” jako zaślepka.
-3. Zryw trafia teraz wampiry i w trakcie Zrywu nic jej nie gryzie. To działa też w Rozdziale I (zmiana balansu). Zostawić, czy włączyć dopiero od Rozdziału II?
-4. Nagroda za uratowanie Łowcy (Pędzle / Czosnek)? Teraz tylko Dymek z podziękowaniem i licznik do „Ratowniczki”. Uwaga: Łowcy wracają po Checkpoincie, więc Pędzle dałoby się farmić.
-5. Świeca zapala się przejściem obok (nie Interakcją). OK?
-6. Pianisty, Piedmont i Ojciec Benoît nie mają Odpowiedzi z minusem, więc ich Relacja tylko rośnie. Celowo?
-7. „Mól książkowy” i „Wszystkie drogi” liczą teraz też Książki i Odpowiedzi Rozdziału II. Kto miał je z Rozdziału I, ten je zachowuje; nowi muszą przejść oba Rozdziały. OK?
-8. Prolog Rozdziału II: R2-P-01a/b grają jako dialog na początku Krakowa (bez osobnej Sali Tronowej). Wystarczy, czy robić osobne pomieszczenie?
-9. Gracz bez Zapisu z Rozdziału I widzi wariant mały (R2-P-01b). OK?
-10. Wielkie Diwali liczy przyjaciół tylko z Rozdziału II (próg 4 z: Trytytka, Ruti, Pianisty, Piedmont, Bechehra, Ojciec Benoît, Dadi, Chotu, Reżyser, Izabela). Próg OK?
-11. Rozmowa po ucieczce z Areny to NPC z warunkiem „Pojawia się po” Scence ucieczki (walidator pilnuje). OK?
-12. Nagroda w Poziomie-epilogu z Podskokiem: Książka od Dadi czy notatka Sovereigna? (Poziomu-epilogu jeszcze nie ma.)
+
+Rozstrzygnięte 2026-12-07 (wpisane do Mechaniki-Rozdzial-II.md, „Do decyzji”): Trytytka woła „Lomdi”; Zryw bez obrażeń; Czosnek za Łowcę; świeca przejściem; Relacje Pianistego / Piedmonta / Benoît na razie tylko rosną; „Mól książkowy” i „Wszystkie drogi” zablokowane do końca gry (GAME_COMPLETE); prolog jako dialog; wariant mały bez B-07; Diwali bez Trytytki, Ruti i Izabeli; rozmowa po Arenie przez NPC z warunkiem; epilog z Podskokiem daje notatkę Sovereigna.
 
 ## Grafika
 
@@ -60,7 +51,8 @@ Zrobione (do przetestowania w grze): nowe pliki fabuły (chapter-2.json scalany 
 ## Poziomy
 
 1. Szkice z tools/level-generator/chapter2.py (nie nadpisuje istniejących plików bez --force): plac-nowy, galeria, przenosiny, wspolnota, lipnica, restauracja. Do przerobienia w edytorze.
-2. Wysokie półki pod Podskok radości w Poziomach Rozdziałów I–II.
+2. Wysokie półki pod Podskok radości w Poziomach Rozdziału I (w Rozdziale II są: po dwie na Poziom, z Cebulą).
+3. Szare bloki na głównej drodze Rozdziału II? Szare lustro wyłącza Zryw, więc taka ściana zamknęłaby Poziom. Teraz Szare bloki są tylko w skrytkach.
 
 ## Jeszcze nie zrobione
 

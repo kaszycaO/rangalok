@@ -45,7 +45,7 @@ export function parseLevel(input: unknown): { level: Level | null; errors: strin
     errors.push(`formatVersion: oczekiwano ${LEVEL_FORMAT_VERSION}.`);
     return done();
   }
-  checkKeys(input, ['formatVersion', 'id', 'name', 'tutorials', 'heroineColor', 'theme', 'prologue', 'player', 'night', 'taunts', 'textures', 'main', 'hiddenRooms'], 'plansza', errors);
+  checkKeys(input, ['formatVersion', 'id', 'name', 'tutorials', 'heroineColor', 'theme', 'prologue', 'sari', 'player', 'night', 'taunts', 'textures', 'main', 'hiddenRooms'], 'plansza', errors);
   if (input['player'] !== undefined && !(typeof input['player'] === 'string' && LEVEL_ID.test(input['player']))) errors.push('player: wymagane id postaci.');
   if (input['night'] !== undefined && typeof input['night'] !== 'boolean') errors.push('night: wymagane true albo false.');
   const color = input['heroineColor'];
@@ -54,6 +54,7 @@ export function parseLevel(input: unknown): { level: Level | null; errors: strin
   }
   if (input['theme'] !== undefined && !(typeof input['theme'] === 'string' && LEVEL_ID.test(input['theme']))) errors.push('theme: wymagana nazwa motywu.');
   if (input['prologue'] !== undefined && typeof input['prologue'] !== 'boolean') errors.push('prologue: wymagane true albo false.');
+  if (input['sari'] !== undefined && typeof input['sari'] !== 'boolean') errors.push('sari: wymagane true albo false.');
   const taunts = input['taunts'];
   if (taunts !== undefined && !isLines(taunts)) errors.push(`taunts: wymagana lista kwestii do ${MAX_BUBBLE} znaków.`);
   if (input['tutorials'] !== undefined && typeof input['tutorials'] !== 'boolean') errors.push('tutorials: wymagane true albo false.');

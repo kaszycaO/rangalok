@@ -42,7 +42,7 @@
     {
       "id": "rozdzial-2",
       "name": "Rozdział 2",
-      "prologue": "plac-nowy",
+      "prologue": ["sala-holi", "plac-nowy", "sala-holi-powrot"],
       "levels": [
         "galeria",
         "przenosiny",

@@ -5,7 +5,7 @@ import type { AssetManifest } from '../src/core/assets.ts';
 import { SOUND_KEYS } from '../src/config/sounds.ts';
 import { TERRAIN_FRAMES } from '../src/level/terrain.ts';
 import { coloredSprite, decorKey, decorSprite, npcSprite, OBJECTS, portraitSprite } from '../src/level/objects.ts';
-import type { ChapterList, Level } from '../src/level/types.ts';
+import { chapterLevelIds, type ChapterList, type Level } from '../src/level/types.ts';
 import { HEROINE_ID, isChoice, isStage, type Story } from '../src/story/types.ts';
 import { validateLevelStory, validateStory } from '../src/story/validate.ts';
 import { validateLevel } from '../src/level/validate.ts';
@@ -55,7 +55,7 @@ export function validateLevels(publicDir = PUBLIC_DIR): { errors: string[]; warn
   for (const level of levels) errors.push(...validateLevelStory(level, story).map((message) => `${level.id}: ${message}`));
   const { chapters, other = [] } = readJson(`${directory}chapters.json`) as ChapterList;
   for (const chapter of chapters) {
-    for (const id of [...(chapter.prologue ? [chapter.prologue] : []), ...chapter.levels]) {
+    for (const id of chapterLevelIds(chapter)) {
       if (!ids.has(id)) errors.push(`chapters.json: rozdział ${chapter.id} wskazuje brakującą planszę "${id}".`);
     }
   }

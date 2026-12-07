@@ -2,7 +2,7 @@ import './admin.css';
 import { ApiError, createApi, type State } from '../account/api';
 import { newGame, parseSave, type Mode } from '../core/save';
 import { create } from '../ui/dom';
-import type { ChapterList } from '../level/types';
+import { chapterLevelIds, type ChapterList } from '../level/types';
 
 interface Overview {
   accounts: { id: number; nick: string; admin: number; blocked: number; createdAt: number; seenAt: number | null; revision: number }[];
@@ -201,7 +201,7 @@ function scenariosSection({ scenarios }: Overview, levels: string[]): HTMLElemen
 async function refresh(): Promise<void> {
   const overview = await send<Overview>('GET', 'admin/overview');
   const { chapters } = (await (await fetch('../levels/chapters.json')).json()) as ChapterList;
-  const levels = chapters.flatMap(({ prologue, levels: ids }) => [...(prologue === undefined ? [] : [prologue]), ...ids]);
+  const levels = chapters.flatMap(chapterLevelIds);
   content.replaceChildren(
     create('h1', {}, 'Panel Rangaloka'),
     row(create('a', { href: '../' }, 'Gra'), create('a', { href: '../editor/' }, 'Edytor')),

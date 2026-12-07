@@ -7,7 +7,9 @@ import { mergeStories } from '../src/story/merge';
 import { allAnswered, castOf, chapterScenes, lookOf, nameOf, relationValue, rememberNote } from '../src/story/relations';
 import { bossOf, type Story } from '../src/story/types';
 import { validateStory } from '../src/story/validate';
-import { readStory } from '../tools/lib';
+import { heldBack } from '../src/core/achievements';
+import { PUBLIC_DIR, readJson, readStory } from '../tools/lib';
+import { chapterLevelIds, prologuesOf, type ChapterList } from '../src/level/types';
 
 const frame = { onGround: false, pressed: false, held: true, velocityY: 0, deltaMs: 16 };
 const empty: Story = { characters: {}, tutorials: {}, scenes: {} };
@@ -122,5 +124,35 @@ describe('style locks', () => {
     const errors = validateStory(story).errors.filter((error) => error.includes('laugh') || error.includes('styl'));
     expect(errors).toHaveLength(1);
     expect(errors[0]).toContain('a');
+  });
+});
+
+describe('decisions of chapter II', () => {
+  it('achievements counting every chapter wait for the whole game', () => {
+    expect(heldBack('books', false)).toBe(true);
+    expect(heldBack('paths', false)).toBe(true);
+    expect(heldBack('books', true)).toBe(false);
+    expect(heldBack('flawless', false)).toBe(false);
+  });
+
+  it('those absent from the feast must be characters', () => {
+    const story: Story = { ...empty, characters: { a: { name: 'A' } }, scenes: { g: { title: 'g', steps: [] }, m: { title: 'm', steps: [] } } };
+    const absent = (ids: string[]): string[] => validateStory({ ...story, boss: { phases: [], finale: { grand: 'g', modest: 'm', friends: 1, absent: ids } } }).errors.filter((error) => error.includes('absent'));
+    expect(absent(['a'])).toEqual([]);
+    expect(absent(['nobody'])).toHaveLength(1);
+  });
+
+  it('Trytytka, Ruti and Izabela are not at Diwali', () => {
+    const story = readStory();
+    expect(story.bosses?.find(({ finale }) => finale.grand === 'R2-B-07')?.finale.absent).toEqual(['trytytka', 'ruti', 'izabela']);
+  });
+});
+
+describe('prologue in parts', () => {
+  it('Holi, Kraków, Holi again, then the first level', () => {
+    expect(prologuesOf({ prologue: 'pilot' })).toEqual(['pilot']);
+    expect(prologuesOf({})).toEqual([]);
+    const chapters = (readJson(`${PUBLIC_DIR}levels/chapters.json`) as ChapterList).chapters;
+    expect(chapterLevelIds(chapters[1]!).slice(0, 4)).toEqual(['sala-holi', 'plac-nowy', 'sala-holi-powrot', 'galeria']);
   });
 });

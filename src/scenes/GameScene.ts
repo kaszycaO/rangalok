@@ -215,7 +215,7 @@ export class GameScene extends Phaser.Scene {
 
   create(): void {
     const { x, y } = this.returnPoint;
-    this.heroine = new Heroine(this, x, y, this.level.prologue, this.level.player);
+    this.heroine = new Heroine(this, x, y, this.level.prologue, this.level.player, this.level.sari);
     this.heroine.runFactor = this.session.perks.runFactor;
     this.heroine.canDash = this.session.data.dash && !this.level.prologue;
     // Dadi explains the dash the first time she has it.
@@ -991,11 +991,8 @@ export class GameScene extends Phaser.Scene {
       this.hud.toast('Światło zabrało Czosnek!', 1200);
       this.hud.update(this.session);
     }
-    // The dash goes through: whatever it reaches is hit, and nothing it reaches bites.
-    if (this.heroine.dashing) {
-      for (const enemy of this.world.enemies.filter((one) => one.solid && overlaps(one.hitbox, box))) this.strike(enemy, 'dash');
-    }
-    const attacker = this.heroine.dashing ? undefined : this.world.enemies.find((enemy) => enemy.harmful && overlaps(enemy.hitbox, box));
+    // The dash breaks grey blocks only: it neither hurts vampires nor shields from them.
+    const attacker = this.world.enemies.find((enemy) => enemy.harmful && overlaps(enemy.hitbox, box));
     if (!attacker && !this.world.touchesPuddle(box) && !this.fight?.touches(box) && !this.arenaFight?.fight.touches(box)) return;
     const result = this.session.hit();
     if (result === 'ignored') return;
@@ -1230,6 +1227,7 @@ export class GameScene extends Phaser.Scene {
     const finale = last ? this.bossStory?.finale : undefined;
     // Friends of this chapter only: those it lets her meet.
     const cast = finale ? castOf(this.story, chapterScenes(this.story, chapterOfScene(this.story, finale.grand))) : undefined;
+    for (const id of finale?.absent ?? []) cast?.delete(id);
     const grand = finale !== undefined && friendsOf(this.story, (liked) => this.session.allows({ liked }), cast && cast.size > 0 ? cast : undefined) >= finale.friends;
     if (finale) scenes.push(grand ? finale.grand : finale.modest);
     const next = scenes.find((id) => this.story.scenes[id] && this.session.awaits(id));

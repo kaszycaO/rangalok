@@ -274,6 +274,7 @@ function levelSection(editor: Editor): HTMLElement {
     }),
     checkField('Dadi tłumaczy nowości', level.tutorials === true, (tutorials) => editor.apply({ ...editor.level, tutorials })),
     checkField('Wstęp (spacer bez skoku)', level.prologue === true, (prologue) => editor.apply({ ...editor.level, prologue })),
+    ...(level.prologue ? [checkField('Lomdi w sari (wstęp w Rangaloku)', level.sari === true, (sari) => editor.apply({ ...editor.level, sari }))] : []),
     linesField('Okrzyki wampirów (jeden w wierszu)', level.taunts ?? [], (taunts) => {
       const { taunts: _, ...rest } = editor.level;
       editor.apply(taunts.length === 0 ? rest : { ...rest, taunts });

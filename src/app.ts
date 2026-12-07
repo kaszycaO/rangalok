@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { achievement, ACHIEVEMENT_IDS, opensRealMode, provenBy, RESCUES, type Achievement, type AchievementId, type Achievements } from './core/achievements';
+import { achievement, ACHIEVEMENT_IDS, heldBack, opensRealMode, provenBy, RESCUES, type Achievement, type AchievementId, type Achievements } from './core/achievements';
 import { colorsRestored } from './core/colors';
 import { LAMPS, levelSummary, type Records } from './core/summary';
 import { summaryView } from './ui/summary';
@@ -15,7 +15,7 @@ import { newGame, type Mode, type SaveData, SaveStore } from './core/save';
 import { applyFinish, applyGameOver, beginLevel, Session } from './core/session';
 import type { Settings } from './core/settings';
 import { LevelError, loadAllChapters, loadChapters, loadLevel, loadTestLevel, TEST_LEVEL } from './level/load';
-import type { Chapter, Level } from './level/types';
+import { chapterLevelIds, prologuesOf, type Chapter, type Level } from './level/types';
 import type { GameScene } from './scenes/GameScene';
 import { recipePages, scenePages, type Reading } from './story/pages';
 import { recipesOf } from './story/recipes';
@@ -672,7 +672,7 @@ export class App {
   private earn(...ids: AchievementId[]): void {
     const { achievements, awards, chronicle, story } = this.parts;
     if (this.testing) return;
-    awards.announce(achievements.earn([...ids, ...provenBy(chronicle, story)]).map((id) => achievement(id).title));
+    awards.announce(achievements.earn([...ids, ...provenBy(chronicle, story)].filter((id) => !heldBack(id))).map((id) => achievement(id).title));
   }
 
   /** Straight on, without a summary. */
@@ -760,19 +760,19 @@ export class App {
     const number = ROMAN[index] ?? String(index + 1);
     if (!chapter) return '';
     if (this.isChapterDone(save)) return `Rozdz. ${number} ukończony`;
-    if (chapter.prologue === save.levelId) return `Rozdz. ${number} · Pilot`;
+    if (prologuesOf(chapter).includes(save.levelId)) return `Rozdz. ${number} · Pilot`;
     const at = chapter.levels.indexOf(save.levelId);
     return `Rozdz. ${number} · ${at === chapter.levels.length - 1 ? 'Boss' : `Poziom ${at + 1}`}`;
   }
 
   private chapterIndexOf(levelId: string): number {
-    return Math.max(0, this.chapters.findIndex(({ prologue, levels }) => prologue === levelId || levels.includes(levelId)));
+    return Math.max(0, this.chapters.findIndex((chapter) => chapterLevelIds(chapter).includes(levelId)));
   }
 
   /** The levels of every chapter, loaded once, for the cards and the chronicle. */
   private levelData(): Promise<Map<string, Level>> {
     this.levelsLoading ??= (async () => {
-      const ids = this.chapters.flatMap(({ prologue, levels }) => [...(prologue ? [prologue] : []), ...levels]);
+      const ids = this.chapters.flatMap(chapterLevelIds);
       const found = await Promise.all(ids.map((id) => loadLevel(id).catch(() => null)));
       this.levelsLoaded = new Map(found.filter((level) => level !== null).map((level) => [level.id, level]));
       return this.levelsLoaded;
@@ -832,16 +832,17 @@ export class App {
       const previousDone = previous !== undefined && previous.levels.length > 0 && previous.levels.every((id) => save.completed.includes(id));
       const start = (id: string): void => {
         const begin = (): void => {
-          const prologue = chapter.prologue;
-          const first = id === chapter.levels[0] && chapterIndex > 0 && prologue !== undefined && !save.completed.includes(prologue);
-          beginLevel(save, first ? prologue : id);
+          const prologue = prologuesOf(chapter);
+          // Played to its end before: the whole prologue, not only its first part.
+          const first = id === chapter.levels[0] && chapterIndex > 0 && prologue.length > 0 && !save.completed.includes(prologue.at(-1)!);
+          beginLevel(save, first ? prologue[0]! : id);
           this.parts.store.write(save);
           this.playSafely(save);
         };
         if (save.checkpointId === null) begin();
         else this.confirm('Zacząć ten Poziom?', 'Stracisz ostatni Checkpoint.', 'Tak, zacznij', begin, () => this.showLevels(save, chapterIndex));
       };
-      const inPrologue = chapter.prologue === save.levelId;
+      const inPrologue = prologuesOf(chapter).includes(save.levelId);
       const cards = chapter.levels.map((id, index): LevelCard => {
         const level = levels.get(id);
         const boss = index === chapter.levels.length - 1;
@@ -900,8 +901,9 @@ export class App {
   private showNewGame(save: SaveData | null): void {
     const back = (): void => this.showMenu();
     const start = (mode: Mode): void => {
-      const { prologue, levels } = this.chapters[0]!;
-      const data = newGame(mode, prologue ?? levels[0]!, 0, this.parts.chronicle.lasting);
+      const first = this.chapters[0]!;
+      const prologue = prologuesOf(first)[0];
+      const data = newGame(mode, prologue ?? first.levels[0]!, 0, this.parts.chronicle.lasting);
       this.parts.store.write(data);
       if (prologue === undefined || !this.knowsPrologue) this.playSafely(data);
       else this.offerPrologue(data);
@@ -928,9 +930,10 @@ export class App {
     this.parts.screens.show({ id: 'prologue', title: 'Wstęp', backdrop: 'menu', buttons: [], onBack: back, view: dialog('Wstęp', back, 'small', text, actions) });
   }
 
+  /** The whole prologue, also when it has several parts. */
   private skipPrologue(data: SaveData): void {
-    const next = this.nextLevel(data.levelId);
-    if (next !== null) this.finishPrologue(data, next, false);
+    const next = this.chapterOf(data.levelId)?.levels[0];
+    if (next !== undefined) this.finishPrologue(data, next, false);
   }
 
   private showPause(message?: string): void {
@@ -1114,7 +1117,9 @@ export class App {
           achievements: ACHIEVEMENT_IDS.map((id) => {
             const { title, hint, secret } = achievement(id);
             const progress = counted[id];
-            return { title, hint, secret: Boolean(secret), earned: achievements.has(id), ...(progress && progress.need > 0 ? { progress } : {}) };
+            const earned = achievements.has(id);
+            const note = heldBack(id) && !earned ? ' Odblokuje się, gdy gra będzie miała wszystkie Rozdziały.' : '';
+            return { title, hint: hint + note, secret: Boolean(secret), earned, ...(progress && progress.need > 0 ? { progress } : {}) };
           }),
           onPassword: () => account.password(screens, () => again()),
           onAdmin: account.admin ? () => location.assign('admin/') : null,
@@ -1296,13 +1301,15 @@ export class App {
   }
 
   private chapterOf(levelId: string): Chapter | undefined {
-    return this.chapters.find(({ prologue, levels }) => prologue === levelId || levels.includes(levelId));
+    return this.chapters.find((chapter) => chapterLevelIds(chapter).includes(levelId));
   }
 
   private nextLevel(levelId: string): string | null {
-    const levels = this.chapterOf(levelId)?.levels ?? [];
-    // A prologue is not among the levels, so the first one follows it.
-    return levels[levels.indexOf(levelId) + 1] ?? null;
+    const chapter = this.chapterOf(levelId);
+    if (!chapter) return null;
+    // The prologue goes on with its next part, then with the first level.
+    const ids = chapterLevelIds(chapter);
+    return ids[ids.indexOf(levelId) + 1] ?? null;
   }
 
   /** True once the last level is done; until then there is always somewhere to continue. */

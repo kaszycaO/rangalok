@@ -109,6 +109,25 @@ def room_with_book(level_id, name, book, portal_id):
     return room, back
 
 
+def vault(area, col, kind='brush', n=3):
+    """A grey-block vault on the ground: a roof three tiles up, walls two blocks high; only the dash opens it.
+    Lomdi has the dash in every level of this chapter (the red is hers after chapter I)."""
+    area.shelf(col, 3, n + 2)
+    for wall in (col, col + n + 1):
+        for row in (None, -1):
+            area.put('greyBlock', wall, row)
+    for i in range(n):
+        area.put(kind, col + 1 + i)
+
+
+def high_shelf(area, col, kind='onion', n=3):
+    """A shelf five tiles up: one jump rises under four, with Podskok radości (after chapter II) almost seven.
+    No brushes on it: the brush lamp must not wait for a replay. Keep it 8+ tiles from anything three tiles high
+    (a vault roof, a step): from there a jump and the dash could reach it."""
+    area.shelf(col, 5, n)
+    area.put(kind, col + n // 2, -6)
+
+
 def arena(area, col, hits, attacks, intro, flee, after, masked=True, pace=None, width=24):
     data = {'characterId': 'trytytka', 'width': width, 'hits': hits, 'attacks': attacks, 'masked': masked,
             'introScene': intro, 'fleeScene': flee, 'afterScene': after}
@@ -122,13 +141,39 @@ def level(level_id, name, theme, main, rooms=(), **extra):
             'main': main.json(), 'hiddenRooms': [room.json() for room in rooms]}
 
 
-# ---- Prolog: Plac Nowy, Trytytka ----
+# ---- Prolog, część 1: Holi w Sali Tronowej, potem cięcie do Krakowa ----
+def sala_holi():
+    a = Area('main', 'Sala Tronowa', 15, 3)
+    a.flat(40)
+    a.put('start', 3)
+    a.npc(10, 'dadi')
+    a.npc(14, 'chotu')
+    a.npc(18, 'director', after='B-07')
+    # The scene ends the level: "W tym samym czasie. Kraków."
+    a.trigger(6, 'R2-P-01a', after='B-07')
+    a.trigger(6, 'R2-P-01b', until='B-07')
+    return level('sala-holi', 'Holi trwa', 'tron', a, prologue=True, sari=True, textures=['cloth-red'])
+
+
+# ---- Prolog, część 3: powrót na Holi, drzwi galerii ----
+def sala_holi_powrot():
+    a = Area('main', 'Sala Tronowa', 15, 3)
+    a.flat(40)
+    a.put('start', 3)
+    a.trigger(6, 'R2-1-01')
+    a.npc(12, 'dadi')
+    a.npc(16, 'chotu')
+    a.npc(20, 'director', after='B-07')
+    # The doors of the gallery: Poziom 1 begins behind them.
+    a.put('finish', 34)
+    return level('sala-holi-powrot', 'Drzwi w ścianie', 'tron', a, prologue=True, sari=True, textures=['cloth-red'])
+
+
+# ---- Prolog, część 2: Plac Nowy, Trytytka ----
 def plac_nowy():
     a = Area('main', 'Plac Nowy', 16)
     a.flat(200)
     a.put('start', 3)
-    a.trigger(6, 'R2-P-01a', after='B-07')
-    a.trigger(6, 'R2-P-01b', until='B-07')
     a.npc(24, 'vendor')
     a.trigger(20, 'R2-P-02')
     a.say(48, 'trytytka', 'Zapiekanka z pieczarkami. I z czosnkiem. Jak zawsze.', until='R2-P-03')
@@ -144,9 +189,9 @@ def galeria():
     a = Area('main', 'Galeria', 18)
     a.flat(30)
     a.put('start', 3)
-    a.trigger(6, 'R2-1-01')
     a.npc(14, 'dadi', 'R2-1-02')
     a.items('brush', 18, 4)
+    vault(a, 24)
     a.flat(10)
     a.gap(3)
     a.steps(5, 6, 7)
@@ -159,6 +204,7 @@ def galeria():
     a.gap(4)
     a.flat(20)
     a.put('hunter', 76)
+    high_shelf(a, 78)
     a.vampire(84, 80)
     a.put('garlic', 74, -2)
     a.put('checkpoint', 90)
@@ -173,6 +219,7 @@ def galeria():
     arena(a, 122, 3, ['scream', 'brushes'], 'R2-1-06', 'R2-1-07', 'R2-1-08')
     a.npc(132, 'trytytka', 'R2-1-08', after='R2-1-07')
     a.flat(8)
+    vault(a, 140, 'garlic', 1)
     a.steps(5, 6, 5)
     a.put('batling', 145, -5)
     a.put('batling', 152, -4)
@@ -184,6 +231,7 @@ def galeria():
     a.flat(16)
     a.trigger(180, 'R2-1-09')
     a.npc(182, 'dadi')
+    high_shelf(a, 185)
     a.put('finish', 190)
     room, back = room_with_book('galeria', 'Magazyn wystawy', 'book-dybuk', 'portal-galeria')
     return level('galeria', 'Wystawa „Dybuk”', 'rangmahal', a, [room], tutorials=True)
@@ -199,12 +247,14 @@ def przenosiny():
     a.npc(20, 'pianisty', 'R2-2-02')
     a.npc(23, 'piedmont')
     a.flat(14)
+    vault(a, 30)
     a.put('guardVampire', 36)
     a.gap(3)
     a.flat(18)
     a.put('guardVampire', 52)
     a.put('batling', 50, -5)
     a.put('hunter', 47)
+    high_shelf(a, 55)
     a.put('checkpoint', 60)
     a.npc(58, 'bechehra', 'R2-2-04')
     a.flat(6)
@@ -217,11 +267,13 @@ def przenosiny():
     arena(a, 102, 4, ['scream', 'brushes', 'shield'], 'R2-2-03', 'R2-2-05', 'R2-2-06')
     a.npc(112, 'trytytka', 'R2-2-06', after='R2-2-05')
     a.flat(10)
+    vault(a, 122, 'garlic', 1)
     a.gap(3)
     a.flat(24)
     a.put('guardVampire', 136)
     a.put('vampling', 138)
     a.vampire(146, 140)
+    high_shelf(a, 140)
     a.put('checkpoint', 150)
     a.flat(16)
     a.npc(158, 'dadi', 'R2-2-07', after='book-dadi')
@@ -246,6 +298,7 @@ def wspolnota():
     a.flat(20)
     a.put('specialVampire', 48)
     a.put('candle', 44)
+    high_shelf(a, 41)
     a.put('batling', 52, -5)
     a.put('candle', 56)
     a.put('checkpoint', 58)
@@ -263,13 +316,16 @@ def wspolnota():
     a.put('candle', 92)
     a.put('candle', 108)
     a.flat(10)
+    vault(a, 117)
     a.gap(4)
     a.flat(24)
     a.put('specialVampire', 132)
     a.put('batling', 136, -5)
+    high_shelf(a, 133)
     a.put('candle', 131)
     a.put('candle', 140)
     a.put('checkpoint', 144)
+    vault(a, 146, 'garlic', 1)
     a.flat(14)
     a.put('candle', 152)
     a.put('finish', 158)
@@ -285,6 +341,7 @@ def lipnica():
     a.trigger(6, 'R2-4-01')
     a.npc(10, 'piedmont')
     a.npc(18, 'mayor', 'R2-4-02')
+    vault(a, 20)
     a.flat(10)
     a.put('guardVampire', 30)
     a.put('specialVampire', 34)
@@ -294,6 +351,7 @@ def lipnica():
     a.flat(14)
     a.put('hunter', 58)
     a.vampire(62, 56)
+    high_shelf(a, 63)
     a.put('checkpoint', 66)
     a.trigger(68, 'R2-4-03')
     a.put('portal', 70, targetPortalId='portal-lipnica-back', id='portal-lipnica')
@@ -303,11 +361,13 @@ def lipnica():
     arena(a, 92, 5, ['scream', 'brushes', 'shield', 'burst'], 'R2-4-04', 'R2-4-05', 'R2-4-06', pace=1.3)
     a.npc(102, 'trytytka', 'R2-4-06', after='R2-4-05')
     a.flat(10)
+    vault(a, 108, 'garlic', 1)
     a.gap(3)
     a.flat(24)
     a.put('guardVampire', 122)
     a.put('specialVampire', 128)
     a.put('batling', 126, -5)
+    high_shelf(a, 130)
     a.put('checkpoint', 134)
     a.flat(14)
     a.put('finish', 144)
@@ -331,7 +391,7 @@ def restauracja():
     return level('restauracja', 'Restauracja', 'tron', a)
 
 
-DRAFTS = {'plac-nowy': plac_nowy, 'galeria': galeria, 'przenosiny': przenosiny, 'wspolnota': wspolnota,
+DRAFTS = {'sala-holi': sala_holi, 'plac-nowy': plac_nowy, 'sala-holi-powrot': sala_holi_powrot, 'galeria': galeria, 'przenosiny': przenosiny, 'wspolnota': wspolnota,
           'lipnica': lipnica, 'restauracja': restauracja}
 
 

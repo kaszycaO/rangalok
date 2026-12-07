@@ -1,4 +1,4 @@
-import type { Chapter, ChapterList, Level } from './types.ts';
+import { chapterLevelIds, type Chapter, type ChapterList, type Level } from './types.ts';
 import { parseLevel, validateLevel } from './validate.ts';
 
 export class LevelError extends Error {
@@ -57,7 +57,7 @@ export async function loadLevel(id: string): Promise<Level> {
 /** Every level in the game, for the editor. */
 export async function loadLevelIds(base = ''): Promise<string[]> {
   const { chapters, other = [] } = (await fetchJson(`${base}levels/chapters.json`)) as ChapterList;
-  return [...chapters.flatMap(({ prologue, levels }) => [...(prologue ? [prologue] : []), ...levels]), ...other];
+  return [...chapters.flatMap(chapterLevelIds), ...other];
 }
 
 /** Every chapter in play order, also those still to come, for the menu. */

@@ -97,7 +97,7 @@ export const BEHAVIOUR: Partial<Record<ObjectType, string>> = {
   clerkVampire: 'Stoi, a gdy Lomdi podejdzie, po geście rzuca w nią Teczką jak Izabela. Oddech zdmuchuje Teczki.',
   batling: 'Lata falując w obie strony wokół swojego miejsca i rani przy dotyku. Ginie od oddechu i Kołków. Gasi Świece w przelocie.',
   guardVampire: 'Chodzi powoli. Pierwsze trafienie zdejmuje pancerz z teczek, potem przez 2 s jest niewrażliwy. Drugie trafienie go pokonuje.',
-  specialVampire: 'Idzie zawsze w stronę Lomdi i staje na krawędzi. Maska: oddech nie działa, tylko Kołki i Zryw. Ignoruje Świece.',
+  specialVampire: 'Idzie zawsze w stronę Lomdi i staje na krawędzi. Maska: oddech nie działa, tylko Kołki. Ignoruje Świece.',
   hunter: 'Mieszkaniec z czosnkiem; pojawia się co drugi raz. Rzuca czosnkiem w wampiry. Ugryziony szarzeje i siada, wstaje po pokonaniu wampira, który go ugryzł.',
   candle: 'Lomdi zapala ją, przechodząc obok. Wampiry nie wchodzą w jej krąg (poza Służbami specjalnymi). Nietoperki ją gaszą. Ma sens w Poziomie nocnym.',
   arena: 'Walka z mini-bossem. Gdy Lomdi wejdzie, ściany się zamykają i rusza Scenka wejścia. Po zadanej liczbie trafień postać ucieka (Scenka ucieczki). Rozmowę po ucieczce prowadzi NPC tej postaci z warunkiem „Pojawia się po” Scence ucieczki. Postaw Checkpoint tuż przed areną.',

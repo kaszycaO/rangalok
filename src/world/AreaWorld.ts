@@ -685,7 +685,11 @@ export class AreaWorld {
   private readonly hunterHost = {
     defeat: (enemy: Enemy): void => this.defeat(enemy),
     onDrained: (hunter: Hunter): void => void this.scene.events.emit(HUNTER_EVENT, 'drained', hunter),
-    onRescued: (hunter: Hunter): void => void this.scene.events.emit(HUNTER_EVENT, 'rescued', hunter),
+    onRescued: (hunter: Hunter): void => {
+      // His thanks: a clove of garlic left at his feet, once per hunter until the level starts again.
+      this.addObject({ id: `${hunter.object.id}-gift`, type: 'garlic', x: hunter.sprite.x, y: hunter.object.y });
+      this.scene.events.emit(HUNTER_EVENT, 'rescued', hunter);
+    },
   };
 
   /** One of Lomdi's paintings on the canvas of the easel. */

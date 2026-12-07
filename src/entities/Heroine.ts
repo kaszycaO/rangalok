@@ -22,7 +22,6 @@ const GHOST_TIME = 220;
 
 export class Heroine extends Phaser.Physics.Arcade.Sprite {
   declare body: Phaser.Physics.Arcade.Body;
-  /** Walks in her own clothes: the prologue. */
   /** A walk in the prologue: no jumping. Someone else played there, e.g. Trytytka, walks and jumps, nothing more. */
   private readonly calm: boolean;
   private readonly jump = new JumpController();
@@ -42,9 +41,9 @@ export class Heroine extends Phaser.Physics.Arcade.Sprite {
   /** The haunted poster slows her running on the ground; in the air she is as fast as ever, so every jump still reaches. */
   runFactor = 1;
 
-  /** x and y point at the feet. */
-  constructor(scene: Phaser.Scene, x: number, y: number, calm = false, player?: string) {
-    super(scene, x, y, player !== undefined && scene.textures.exists(player) ? player : calm ? 'heroine-modern' : 'heroine');
+  /** x and y point at the feet. In the prologue (`calm`) she walks in her own clothes, unless `sari`. */
+  constructor(scene: Phaser.Scene, x: number, y: number, calm = false, player?: string, sari = false) {
+    super(scene, x, y, player !== undefined && scene.textures.exists(player) ? player : calm && !sari ? 'heroine-modern' : 'heroine');
     this.calm = calm && player === undefined;
     scene.add.existing(this);
     scene.physics.add.existing(this);

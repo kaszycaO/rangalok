@@ -115,6 +115,7 @@ export function validateStory(story: Story): { errors: string[]; warnings: strin
       if (interruptAt !== undefined && !(Number.isInteger(interruptAt) && interruptAt > 0 && interruptAt < (hits ?? Infinity))) errors.push(`boss/${character}: interruptAt to liczba kresek mniejsza od hits.`);
     }
     for (const id of [finale.grand, finale.modest]) if (!story.scenes[id]) errors.push(`boss/finale: nie ma scenki "${id}".`);
+    for (const id of finale.absent ?? []) if (!story.characters[id]) errors.push(`boss/finale: nieznana postać "${id}" w absent.`);
   }
   checkStyleLocks(story, errors);
   const placed = (story.chapters ?? []).flatMap(({ sections }) => sections.flatMap(({ scenes }) => scenes));

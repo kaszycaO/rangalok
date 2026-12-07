@@ -66,7 +66,7 @@ _Avoid_: Strzał, pocisk
 _Avoid_: Akcja, użycie
 
 **Zryw**:
-Krótki doskok Bohaterki przed siebie, raz w powietrzu, który rozbija Szare bloki i trafia wampiry; to Moc czerwieni.
+Krótki doskok Bohaterki przed siebie, raz w powietrzu, który rozbija Szare bloki; wampirów nie rani. To Moc czerwieni.
 _Avoid_: Dash, sprint
 
 **Podskok radości**:
@@ -146,7 +146,7 @@ Wolny wampir w pancerzu z teczek; pierwsze trafienie zdejmuje pancerz i na chwil
 _Avoid_: Ochroniarz, tank
 
 **Służby specjalne**:
-Wampir w masce przeciw czosnkowi, który idzie prosto na Bohaterkę i staje na krawędzi; Czosnkowy oddech na niego nie działa, ignoruje Świece.
+Wampir w masce przeciw czosnkowi, który idzie prosto na Bohaterkę i staje na krawędzi; Czosnkowy oddech na niego nie działa, pokonują go tylko Kołki; ignoruje Świece.
 _Avoid_: Agent, SWAT
 
 **Pigment**:
@@ -166,7 +166,7 @@ _Avoid_: Boss (ten jest na końcu Rozdziału)
 Imię Bohaterki.
 
 **Pilot**:
-Grywalny wstęp w Krakowie przed pierwszym Poziomem, bez wrogów i śmierci.
+Grywalny wstęp w Krakowie przed pierwszym Poziomem, bez wrogów i śmierci. Rozdział może mieć wstęp z kilku Poziomów po kolei (w Rozdziale II: Holi → Kraków → znów Holi).
 
 **Scenka**:
 Przerywnik fabularny, podczas którego gra stoi. Raz obejrzana nie wraca w tej samej grze, oprócz Scenek Bossa, które grają przy każdej walce. Ustawienie „Powtarzaj wszystkie Scenki” każe oglądać wszystkie Scenki za każdym razem, gdy gra się Poziom (raz na wejście do Poziomu).
@@ -272,7 +272,7 @@ Przyjaciółka Lomdi z Krakowa, ugryziona przez Izabelę; w Rozdziale II walczy 
 Przyjaciółka Lomdi, która trzyma jej żółć i śmieje się za dwie; druga faza Bossa Rozdziału II.
 
 **Łowca**:
-Mieszkaniec z czosnkiem, który pojawia się co drugi raz i rzuca czosnkiem w wampiry.
+Mieszkaniec z czosnkiem, który pojawia się co drugi raz i rzuca czosnkiem w wampiry; uratowany zostawia Bohaterce Czosnek.
 
 **Wyssanie**:
 Ugryzienie NPC przez wampira: NPC szarzeje i siada, dopóki Bohaterka nie pokona tego wampira.

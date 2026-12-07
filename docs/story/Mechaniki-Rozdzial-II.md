@@ -146,7 +146,7 @@ Mechanika już istnieje (NPC + `sceneId` + warunki). Potrzebne tylko dane i jedn
   |---|---|---|---|---|
   | **Krzyk** | nabiera powietrza, maska drga | fala dźwięku sunie po ziemi w obie strony; trafienie rani i odrzuca | przeskoczyć falę | Poziom 1 |
   | **Rzut pędzlami** | sięga za plecy | 3 pędzle po łuku, wbijają się w Teren i znikają po 2 s | przejść pod łukiem albo między pędzlami | Poziom 1 |
-  | **Tarcza z teczki** | wyciąga teczkę przed siebie | przez 3 s blokuje trafienia od przodu (oddech, Zryw); teczka miga, gdy się kończy | Kołki z góry albo obejście z tyłu | Poziom 2 |
+  | **Tarcza z teczki** | wyciąga teczkę przed siebie | przez 3 s blokuje trafienia od przodu (oddech); teczka miga, gdy się kończy | Kołki z góry albo obejście z tyłu | Poziom 2 |
   | **Wybuch** | świeci, na ziemi pojawia się krąg (1,5 s) | obrażenia obszarowe w kręgu wokół niej | wyjść z kręgu przed końcem zapowiedzi | Poziom 3 |
 
   - Poziom 4: wszystkie cztery, krótsze przerwy między atakami.
@@ -161,7 +161,7 @@ Mechanika już istnieje (NPC + `sceneId` + warunki). Potrzebne tylko dane i jedn
 
 - Maska to stan postaci: `masked: true` w Arenach Poziomów 1–4, `false` w Bossie. Zmiana stanu przez nową akcję Scenki `unmask` (`actor`): maseczka rozrywa się i spada (zostaje jako Ozdoba na ławce w Lipnicy). Po `unmask` w `afterScene` Poziomu 4 Trytytka do końca gry występuje bez maseczki. Bez maski inny sprite i portret; walidator / dane `pattern` nie powinny pozwolić na Lot i Cios włosami w masce.
 - Trytytka nie ginie od trafień, które nie są ostatnim. Po trafieniu chwilę mruga (jak Strażnik, §10).
-- Czosnkowy oddech i Kołki działają (poza Tarczą i Lotem); Zryw liczy się jako trafienie.
+- Czosnkowy oddech i Kołki działają (poza Tarczą i Lotem). Zryw nie zadaje obrażeń (rozbija tylko Szare bloki).
 
 ---
 
@@ -277,14 +277,14 @@ Wspólne: Szara strefa, Okrzyk, Pigment i Plama jak u pozostałych wampirów. Ka
 
 ### Wampirzy strażnik (`guardVampire`)
 - Chodzi jak Wampirek, ale wolniej. Pancerz z teczek.
-- **Pierwsze trafienie** (oddech, Kołki, Zryw) zdejmuje pancerz bez obrażeń. Przez **2 s** jest niewrażliwy (miga, odpycha Lomdi przy Kołkach, oddech się odbija).
+- **Pierwsze trafienie** (oddech, Kołki) zdejmuje pancerz bez obrażeń. Przez **2 s** jest niewrażliwy (miga, odpycha Lomdi przy Kołkach, oddech się odbija).
 - Drugie trafienie po 2 s go pokonuje.
 - Samouczek: Izabela (`izabela-guardVampire`), nie Dadi.
 
 ### Wampirze służby specjalne (`specialVampire`)
 - Maska przeciwczosnkowa: **odporny na Czosnkowy oddech** (efekt „pff”, maska paruje).
 - **Zawsze idzie w stronę Lomdi** (poziomo; zatrzymuje się na krawędzi, nie skacze **[?]**). Szybszy od Wampirka.
-- Pokonują go Kołki i Zryw.
+- Pokonują go tylko Kołki.
 - Wariant: Łowca może zerwać mu maskę czosnkiem **[?]**.
 
 ### Nietoperek (`batling`)
@@ -314,7 +314,7 @@ Wszystkie typy z Rozdziału I (z Topielcem, Oświetleniowcem, Niewidkiem i Urzę
 - Obiekt `hunterSpawn` w edytorze z szansą pojawienia się (np. 50%) i typem broni.
 - Łowca chodzi, szuka wampirów w zasięgu i rzuca czosnkiem co 3 s. Czosnek Łowcy pokonuje Wampirki i Nietoperki, ogłusza większe wampiry na 1 s.
 - Wampiry wybierają cel: najbliższy spośród Lomdi i Łowców / członków pochodu.
-- **Wyssanie NPC:** NPC szarzeje i siada. Zapisuje id wampira, który go wyssał. Pokonanie tego wampira → NPC wstaje w kolorze, Dymek z podziękowaniem i mała nagroda (Pędzle albo Czosnek **[?]**).
+- **Wyssanie NPC:** NPC szarzeje i siada. Zapisuje id wampira, który go wyssał. Pokonanie tego wampira → NPC wstaje w kolorze, Dymek z podziękowaniem i Czosnek u jego stóp (raz na Łowcę, do restartu Poziomu; Czosnek się nie sumuje, więc nie ma czego farmić).
 - Lomdi nie rani Łowców, a Łowcy nie ranią Lomdi.
 - Osiągnięcie: „Ratowniczka” – uratuj 10 Łowców.
 
@@ -402,15 +402,21 @@ Dopisać: **Trytytka**, **Ruti**, **Łowca**, **Wampirzy strażnik**, **Służby
 
 ## Do decyzji
 
-Drobne sprawy techniczne, które można rozstrzygnąć przy implementacji. Propozycja domyślna w nawiasie.
+Rozstrzygnięte (2026-12-07):
 
-1. §0a: powtórka scenki z Poziomu 1 w Kronice po rozpoznaniu: prawdziwe imię czy alias? (prawdziwe imię)
-2. §4: Pędzle w prologu z Trytytką? (brak)
-3. §5: start Rozdziału II z menu bez Zapisu z Rozdziału I: który wariant Sali Tronowej? (mały)
-4. §7: wbite pędzle Trytytki do zebrania jako Pędzle? (wyłączone)
-5. §9: wybór „przodem / razem” przy powtórce Poziomu z menu: pytać od nowa? (tak, bez zmiany Relacji)
-6. §9a: świeca zapala się Interakcją czy przejściem obok? (do testów)
-7. §10: Służby specjalne skaczą przez dziury? (nie, stają na krawędzi)
-8. §10: Łowca może zerwać maskę Służbom specjalnym? (nie w pierwszej wersji)
-9. §12: nagroda za uratowanie Łowcy: Pędzle czy Czosnek? (Pędzle)
-10. §13: nagroda w Poziomie-epilogu z Podskokiem: Książka od Dadi czy ostatnia notatka Sovereigna?
+1. §0a: powtórka scenki w Kronice po rozpoznaniu pokazuje prawdziwe imię.
+2. §4: w prologu z Trytytką nie ma Pędzli.
+3. §5: bez obejrzanego B-07 (wielkie Holi) prolog gra wariant mały. W praktyce Rozdział II otwiera się tylko po ukończeniu Rozdziału I w tym samym Zapisie, więc wariant zawsze zgadza się z finałem.
+4. §7: wbite pędzle Trytytki nie są do zebrania.
+5. §9: wybór „przodem / razem” przy powtórce Poziomu pada od nowa, bez zmiany Relacji.
+6. §9a: świeca zapala się przejściem obok.
+7. §10: Służby specjalne stają na krawędzi.
+8. §10: Łowca nie zrywa maski (pierwsza wersja).
+9. §12: za uratowanie Łowcy jest Czosnek.
+10. §13: nagroda w Poziomie-epilogu z Podskokiem to ostatnia notatka Sovereigna.
+11. Trytytka woła Lomdi „Lomdi”: po ugryzieniu nie pamięta, więc nie używa zdrobnienia.
+12. Zryw nie zadaje obrażeń i nie chroni przed ugryzieniem; rozbija tylko Szare bloki (jak w Rozdziale I).
+13. „Mól książkowy” i „Wszystkie drogi” są zablokowane, dopóki gra nie ma wszystkich Rozdziałów (`GAME_COMPLETE` w `src/core/achievements.ts`).
+14. Wielkie Diwali: Trytytki, Ruti i Izabeli na nim nie ma (`finale.absent`), więc nie liczą się do progu 4 przyjaciół.
+15. Poziomy Rozdziału II mogą swobodnie używać Szarych bloków (Lomdi ma Zryw od Rozdziału I) i półek dostępnych tylko z Podskokiem radości (nagroda na powtórkę, nigdy Pędzle).
+16. Prolog to trzy Poziomy po kolei (`"prologue": ["sala-holi", "plac-nowy", "sala-holi-powrot"]` w chapters.json): Holi w Sali Tronowej (R2-P-01a/b kończy Poziom) → Kraków jako Trytytka (R2-P-05 kończy Poziom) → powrót na Holi (R2-1-01, Lomdi idzie do drzwi galerii) → Poziom 1. W Sali Tronowej Lomdi chodzi w sari (pole Poziomu `sari`). „Pomiń wstęp” pomija cały prolog.

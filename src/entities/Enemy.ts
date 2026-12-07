@@ -19,7 +19,7 @@ export interface EnemyContext {
 
 export type EnemyType = 'vampling' | 'vampire' | 'vampireMother' | 'waterVampire' | 'lightVampire' | 'hedgeVampire' | 'clerkVampire' | 'batling' | 'guardVampire' | 'specialVampire' | 'boss' | 'arena';
 /** What hit a vampire. */
-export type HitKind = 'breath' | 'stomp' | 'dash';
+export type HitKind = 'breath' | 'stomp';
 /** Where, and in which costume: the sprite of an enemy type. */
 export interface EnemyPlace {
   area: Area;

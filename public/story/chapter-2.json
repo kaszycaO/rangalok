@@ -89,7 +89,7 @@
         "scenes": ["R2-B-06"]
       }
     ],
-    "finale": { "grand": "R2-B-07", "modest": "R2-B-08", "friends": 4 }
+    "finale": { "grand": "R2-B-07", "modest": "R2-B-08", "friends": 4, "absent": ["trytytka", "ruti", "izabela"] }
   },
   "books": {
     "book-dybuk": {
@@ -134,9 +134,11 @@
   "scenes": {
     "R2-P-01a": {
       "title": "Holi trwa",
+      "ends": true,
       "steps": [
         { "narration": "Sala Tronowa. Holi trwa od wczoraj i nikt nie ma ochoty kończyć." },
         { "narration": "Całe miasto tańczy. Chotu sypie proszkiem. Reżyser krzyczy „Akcja!” do każdego, kto przechodzi." },
+        { "stage": "holi", "grand": true },
         { "speaker": "lomdi", "text": "Wszyscy się śmieją. Tańczę, ale nie umiem się zaśmiać.", "style": "thought" },
         { "speaker": "lomdi", "text": "Trytytka by mnie rozśmieszyła. Zawsze umiała. Pewnie szuka mnie po wszystkich pracowniach.", "style": "thought" },
         { "speaker": "lomdi", "text": "Mama pewnie dzwoni… Mam wrażenie, że o kimś zapominam.", "style": "thought" },
@@ -145,9 +147,11 @@
     },
     "R2-P-01b": {
       "title": "Holi w małym gronie",
+      "ends": true,
       "steps": [
         { "narration": "Sala Tronowa. Holi trwa od wczoraj. Garstka przyjaciół tańczy między kolumnami." },
         { "narration": "Dadi rozdaje słodycze. Chotu sypie proszkiem na wszystkich po kolei, dwa razy." },
+        { "stage": "holi" },
         { "speaker": "lomdi", "text": "Wszyscy się śmieją. Tańczę, ale nie umiem się zaśmiać.", "style": "thought" },
         { "speaker": "lomdi", "text": "Trytytka by mnie rozśmieszyła. Zawsze umiała. Pewnie szuka mnie po wszystkich pracowniach.", "style": "thought" },
         { "speaker": "lomdi", "text": "Mama pewnie dzwoni… Mam wrażenie, że o kimś zapominam.", "style": "thought" },
@@ -208,7 +212,7 @@
     "R2-1-01": {
       "title": "Drzwi w ścianie",
       "steps": [
-        { "narration": "Sala Tronowa. W ścianie, gdzie wczoraj nic nie było, stoją drzwi galerii." },
+        { "narration": "Sala Tronowa. Holi wciąż trwa. W ścianie, gdzie wczoraj nic nie było, stoją drzwi galerii." },
         { "speaker": "dadi", "text": "Arre, beti, a to co? Wczoraj tu nie było tego budynku." },
         { "speaker": "lomdi", "text": "Ja go znam. To wystawa, na której byłam z Trytytką." },
         { "speaker": "dadi", "text": "Rangalok ci coś pokazuje. On tak robi, jak ktoś po drugiej stronie się cieszy." },
@@ -486,7 +490,7 @@
       "steps": [
         { "speaker": "dadi", "text": "Maski! Na mój towar! Co za czasy." },
         { "speaker": "dadi", "text": "Służby specjalne Izabeli. Przez maskę czosnek nie przejdzie. Dmuchaj, nie dmuchaj." },
-        { "speaker": "dadi", "text": "Za to idą zawsze prosto na ciebie. Skacz im na głowę, beti. Albo Zryw." }
+        { "speaker": "dadi", "text": "Za to idą zawsze prosto na ciebie. Skacz im na głowę, beti." }
       ]
     },
     "R2-3-03": {
@@ -698,8 +702,7 @@
         { "stage": "lamp" },
         { "narration": "Lomdi stawia jedną lampkę na stoliku dla dwojga. Dla Sovereigna." },
         { "speaker": "lomdi", "text": "Śmieję się. I tęsknię. Chyba. Jeszcze nie wiem, jak to się robi.", "style": "thought" },
-        { "narration": "Na skraju kadru, gdzie zawsze stał Bechehra, płonie jedna lampka." },
-        { "speaker": "izabela", "text": "Śmiej się, złotko. Póki możesz." }
+        { "narration": "Na skraju kadru, gdzie zawsze stał Bechehra, płonie jedna lampka." }
       ]
     },
     "R2-B-08": {
@@ -712,8 +715,7 @@
         { "stage": "lamp" },
         { "narration": "Lomdi stawia jedną lampkę na stoliku dla dwojga. Dla Sovereigna." },
         { "speaker": "lomdi", "text": "Śmieję się. I tęsknię. Chyba. Jeszcze nie wiem, jak to się robi.", "style": "thought" },
-        { "narration": "Na skraju kadru, gdzie zawsze stał Bechehra, płonie jedna lampka." },
-        { "speaker": "izabela", "text": "Śmiej się, złotko. Póki możesz." }
+        { "narration": "Na skraju kadru, gdzie zawsze stał Bechehra, płonie jedna lampka." }
       ]
     },
     "dadi-doubleJump": {

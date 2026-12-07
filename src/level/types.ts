@@ -162,6 +162,8 @@ export interface Level {
   theme?: string;
   /** A calm walk: no jumping, no breath, no death. It ends with a scene instead of a finish. */
   prologue?: boolean;
+  /** In a prologue she walks in her sari, not in her own clothes: the prologue happens in Rangalok, e.g. Holi in chapter II. */
+  sari?: boolean;
   /** Who is played, when not Lomdi: a character id with a sheet of the heroine's animations, e.g. trytytka. */
   player?: string;
   /** Dark: only around the heroine and around lit candles can anything be seen. */
@@ -177,8 +179,8 @@ export interface Level {
 export interface Chapter {
   id: string;
   name: string;
-  /** A level played once before the others. */
-  prologue?: string;
+  /** Played once before the others: one level, or several one after another (e.g. Holi, Kraków, Holi again). */
+  prologue?: string | string[];
   /** Level ids in play order; none while the chapter is still to come. */
   levels: string[];
   /** Its colour's name, shown once the chapter is open, e.g. Czerwień. */
@@ -199,3 +201,9 @@ export interface ChapterList {
   /** Level ids outside chapters, e.g. for tests. */
   other?: string[];
 }
+
+/** The levels of the prologue, in play order. */
+export const prologuesOf = ({ prologue }: Pick<Chapter, 'prologue'>): string[] => (prologue === undefined ? [] : Array.isArray(prologue) ? prologue : [prologue]);
+
+/** Every level of a chapter in play order, its prologue first. */
+export const chapterLevelIds = (chapter: Pick<Chapter, 'prologue' | 'levels'>): string[] => [...prologuesOf(chapter), ...chapter.levels];

@@ -171,8 +171,8 @@ export interface BossStory {
   /** The level of the fight; the one without a level fights in every other. */
   level?: string;
   phases: BossPhase[];
-  /** Last scene: the grand one when at least `friends` characters like the heroine. */
-  finale: { grand: string; modest: string; friends: number };
+  /** Last scene: the grand one when at least `friends` characters like the heroine. `absent`: those not at the feast, who do not count. */
+  finale: { grand: string; modest: string; friends: number; absent?: string[] };
 }
 
 /** A heroine's answer in a conversation with an NPC; the NPC replies with one of `reply`, or not at all. */

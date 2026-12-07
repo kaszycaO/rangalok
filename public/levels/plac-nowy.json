@@ -35,22 +35,6 @@
         "y": 192
       },
       {
-        "id": "main-trigger-1",
-        "type": "trigger",
-        "x": 104,
-        "sceneId": "R2-P-01a",
-        "after": "B-07",
-        "y": 192
-      },
-      {
-        "id": "main-trigger-2",
-        "type": "trigger",
-        "x": 104,
-        "sceneId": "R2-P-01b",
-        "until": "B-07",
-        "y": 192
-      },
-      {
         "id": "main-npc-1",
         "type": "npc",
         "x": 392,
@@ -59,7 +43,7 @@
         "y": 192
       },
       {
-        "id": "main-trigger-3",
+        "id": "main-trigger-1",
         "type": "trigger",
         "x": 328,
         "sceneId": "R2-P-02",
@@ -77,14 +61,14 @@
         "y": 192
       },
       {
-        "id": "main-trigger-4",
+        "id": "main-trigger-2",
         "type": "trigger",
         "x": 1288,
         "sceneId": "R2-P-03",
         "y": 192
       },
       {
-        "id": "main-trigger-5",
+        "id": "main-trigger-3",
         "type": "trigger",
         "x": 2008,
         "sceneId": "R2-P-04",
@@ -100,7 +84,7 @@
         "y": 192
       },
       {
-        "id": "main-trigger-6",
+        "id": "main-trigger-4",
         "type": "trigger",
         "x": 2760,
         "sceneId": "R2-P-05",
