@@ -382,14 +382,14 @@ function checkPortals(level: Level, errors: string[]): void {
     if (!room.objects.some((object) => object.type === 'portal')) errors.push(`${room.id}: brak Portalu.`);
   }
 }
-
+/** Start, the Checkpoints (a stop of a procession is one) on the way and the finish, in the order she meets them. A detour behind the start does not count. */
 /** Start, the Checkpoints on the way and the finish, in the order she meets them. A detour behind the start does not count. */
 function roadStops(area: Area): number[] {
   const start = area.objects.find(({ type }) => type === 'start');
   const finish = area.objects.find(({ type }) => type === 'finish');
   if (!start || !finish) return [];
   const [low, high] = [Math.min(start.x, finish.x), Math.max(start.x, finish.x)];
-  const checkpoints = area.objects.filter(({ type, x }) => type === 'checkpoint' && x > low && x < high).map(({ x }) => x);
+  const checkpoints = area.objects.filter(({ type, x }) => (type === 'checkpoint' || type === 'stop') && x > low && x < high).map(({ x }) => x);
   const direction = finish.x >= start.x ? 1 : -1;
   return [start.x, ...checkpoints.sort((a, b) => (a - b) * direction), finish.x];
 }
