@@ -519,7 +519,7 @@ function objectExtras(editor: Editor, object: LevelObject): HTMLElement[] {
     parts.push(
       create('div', { className: 'who' }, characterPicture(object.characterId), pick('Postać', object.characterId, characters, (characterId) => change({ characterId }))),
       pick('Szerokość (kratki)', String(object.width), numbers(8, 80, 2), (value) => change({ width: Number(value) })),
-      pick('Trafienia', String(object.hits), numbers(1, 12), (value) => change({ hits: Number(value) })),
+      pick('Trafienia', String(object.hits), numbers(2, 12), (value) => change({ hits: Number(value) })),
       pick('Tempo', String(object.pace ?? 1), [['0.75', 'Wolniej'], ['1', 'Zwykłe'], ['1.3', 'Szybciej'], ['1.6', 'Bardzo szybko']], (value) => change({ pace: Number(value) })),
       pick('Maseczka', object.masked ? 'yes' : 'no', [['yes', 'W maseczce'], ['no', 'Bez maseczki']], (value) => change({ masked: value === 'yes' })),
       section('Ataki', [linesField('Jeden w wierszu: scream, brushes, shield, burst, bat, hair', object.attacks, (attacks) => change({ attacks }))], String(object.attacks.length)),

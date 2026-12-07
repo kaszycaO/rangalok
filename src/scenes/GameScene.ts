@@ -1288,7 +1288,7 @@ export class GameScene extends Phaser.Scene {
       onFlash: () => this.seeFlash(boss),
       onAttack: () => {},
     });
-    boss.startPhase(0, { character: object.characterId, hits: object.hits, pattern: patternOf(object.attacks, object.pace), masked: object.masked }, 1);
+    boss.startPhase(0, { character: object.characterId, hits: object.hits, stopAt: BOSS.fleesAt, pattern: patternOf(object.attacks, object.pace), masked: object.masked }, 1);
     boss.fighting = false;
     this.arenaFight = { object, boss, fight, ended: false };
     const { left, right } = boss.arena;

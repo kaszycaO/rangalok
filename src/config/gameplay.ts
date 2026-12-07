@@ -94,6 +94,8 @@ export const VAMPIRE = {
 export const BOSS = {
   /** Hits to take in each phase. */
   hits: 5,
+  /** A mini-boss of an arena cannot be beaten: with this many hits left she runs away. */
+  fleesAt: 1,
   /** How far the arena reaches from the boss's place. */
   arena: { left: 20 * TILE, right: 5 * TILE },
   /** The fight begins this far into the arena. */

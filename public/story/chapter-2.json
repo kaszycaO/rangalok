@@ -325,6 +325,7 @@
     "R2-1-07": {
       "title": "Ucieczka z wystawy",
       "steps": [
+        { "speaker": "trytytka", "text": "Dość! Od twojej twarzy pęka mi głowa." },
         { "stage": "flee", "actor": "trytytka" },
         { "narration": "Wampirzyca znika między obrazami." }
       ]
@@ -435,6 +436,7 @@
     "R2-2-05": {
       "title": "Ucieczka z dziedzińca",
       "steps": [
+        { "speaker": "trytytka", "text": "Dobra, dobra! Remis. Zapisz sobie: remis." },
         { "stage": "flee", "actor": "trytytka" }
       ]
     },
@@ -559,6 +561,7 @@
     "R2-3-05": {
       "title": "Ucieczka w ciemność",
       "steps": [
+        { "speaker": "trytytka", "text": "Za jasno tu od tych świec. Nie widzę, kogo biję." },
         { "stage": "flee", "actor": "trytytka" }
       ]
     },
@@ -626,6 +629,7 @@
     "R2-4-05": {
       "title": "Ucieczka z rynku",
       "steps": [
+        { "speaker": "trytytka", "text": "Starczy! Nie będę się bić przy tej ławce." },
         { "stage": "flee", "actor": "trytytka" }
       ]
     },

@@ -225,7 +225,8 @@ function checkObject(value: unknown, path: string, errors: string[]): void {
     const width = value['width'];
     if (!(Number.isInteger(width) && (width as number) >= 8 && (width as number) <= 80)) errors.push(`${path}.width: wymagana szerokość 8–80 kratek.`);
     const hits = value['hits'];
-    if (!(Number.isInteger(hits) && (hits as number) >= 1 && (hits as number) <= 20)) errors.push(`${path}.hits: wymagana liczba trafień 1–20.`);
+    // With one hit left she runs away, so one is not a fight.
+    if (!(Number.isInteger(hits) && (hits as number) >= 2 && (hits as number) <= 20)) errors.push(`${path}.hits: wymagana liczba trafień 2–20 (ucieka, gdy zostaje jedno).`);
     const pace = value['pace'];
     if (pace !== undefined && !(isNumber(pace) && pace >= 0.5 && pace <= 3)) errors.push(`${path}.pace: wymagana liczba 0,5–3.`);
     if (value['masked'] !== undefined && typeof value['masked'] !== 'boolean') errors.push(`${path}.masked: wymagane true albo false.`);

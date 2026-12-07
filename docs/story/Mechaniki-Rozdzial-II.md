@@ -137,7 +137,7 @@ Mechanika już istnieje (NPC + `sceneId` + warunki). Potrzebne tylko dane i jedn
   - Wejście Lomdi zamyka kamerę i ściany areny, startuje Scenkę `introScene`, pokazuje pasek zdrowia z imieniem.
   - Parametry: `character`, `hits` (Poziomy 1–4: 3/4/4/5), `pattern` (zestaw ataków), `introScene`, `fleeScene`, `afterScene` (Rozmowa po ucieczce).
   - Arena może obejmować Ozdoby z Interakcją (w Lipnicy: ławka z szarą sylwetką, §15). Interakcja w trakcie walki jest wyłączona.
-  - Po `hits` trafieniach: `fleeScene` (akcja `flee`), arena się otwiera, pojawia się `afterScene`.
+  - Nie da się jej pokonać: gdy zostaje jej 1 trafienie z `hits`, przerywa walkę, mówi coś w `fleeScene` i ucieka (akcja `flee`), arena się otwiera, pojawia się `afterScene`.
   - Game over w arenie → ostatni Checkpoint. Projektant stawia Checkpoint tuż przed areną.
   - Pokonana raz arena nie wraca po powrocie do Checkpointa (zapis w Zapisie).
 - **Wygląd i maseczka.** Sprite według projektu autora: kok z zieloną trytytką, szara maseczka „covidowa”, czerwone oczy, błękitna bluza, pomarańczowa torba na skos, czerwone buty. Maseczka jest **kosmetyczna**: nie daje odporności na Czosnkowy oddech (inaczej niż u Służb specjalnych). Potrzebne dwa warianty sprite'a i portretu: w maseczce i bez.
