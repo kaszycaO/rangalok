@@ -42,7 +42,11 @@
     {
       "id": "rozdzial-2",
       "name": "Rozdział 2",
-      "prologue": ["sala-holi", "plac-nowy", "sala-holi-powrot"],
+      "prologue": [
+        "sala-holi",
+        "plac-nowy",
+        "sala-holi-powrot"
+      ],
       "levels": [
         "galeria",
         "przenosiny",
@@ -50,6 +54,7 @@
         "lipnica",
         "restauracja"
       ],
+      "epilogue": "epilog",
       "title": "Żółć",
       "color": "#FDB51E",
       "theme": "ghaty",

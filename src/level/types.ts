@@ -226,8 +226,10 @@ export interface Chapter {
   name: string;
   /** Played once before the others: one level, or several one after another (e.g. Holi, Kraków, Holi again). */
   prologue?: string | string[];
-  /** Level ids in play order; none while the chapter is still to come. */
+  /** Level ids in play order; none while the chapter is still to come. The last one finishes the chapter. */
   levels: string[];
+  /** Played after the chapter is finished, with its new colour, e.g. to learn Podskok radości. */
+  epilogue?: string;
   /** Its colour's name, shown once the chapter is open, e.g. Czerwień. */
   title?: string;
   /** Its colour in the menu, as `#rrggbb`. */
@@ -250,8 +252,12 @@ export interface ChapterList {
 /** The levels of the prologue, in play order. */
 export const prologuesOf = ({ prologue }: Pick<Chapter, 'prologue'>): string[] => (prologue === undefined ? [] : Array.isArray(prologue) ? prologue : [prologue]);
 
-/** Every level of a chapter in play order, its prologue first. */
-export const chapterLevelIds = (chapter: Pick<Chapter, 'prologue' | 'levels'>): string[] => [...prologuesOf(chapter), ...chapter.levels];
+/** Every level of a chapter in play order, its prologue first and its epilogue last. */
+export const chapterLevelIds = (chapter: Pick<Chapter, 'prologue' | 'levels' | 'epilogue'>): string[] => [
+  ...prologuesOf(chapter),
+  ...chapter.levels,
+  ...(chapter.epilogue === undefined ? [] : [chapter.epilogue]),
+];
 
 /** A procession level: it walks by itself from stop to stop, and she keeps the vampires off it. */
 export interface ProcessionSettings {

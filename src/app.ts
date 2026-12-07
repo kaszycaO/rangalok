@@ -622,25 +622,27 @@ export class App {
     }
     const summary = levelSummary(level, data);
     const { brushes } = summary;
-    this.earnAtFinish(data, level, brushes.have === brushes.need && brushes.need > 0, next === null);
+    this.earnAtFinish(data, level, brushes.have === brushes.need && brushes.need > 0, this.endsChapter(level.id));
     void this.earnColors(data);
     const beaten = this.testing ? null : this.parts.records.add(level.id, summary);
     this.earnLamps();
     // A finished chapter gives its colour for good, to every game of the account: the red, and with it the dash.
-    const chapter = next === null ? this.chapters[this.chapterIndexOf(level.id)] : undefined;
+    // Its last level finishes it; the epilogue after it is played with the new colour.
+    const chapter = this.endsChapter(level.id) ? this.chapterOf(level.id) : undefined;
     if (chapter && !this.testing) this.parts.chronicle.addChapter(chapter.id);
     if (chapter === this.chapters[0] && chapter !== undefined) data.dash = true;
     if (chapter === this.chapters[1] && chapter !== undefined) data.joy = true;
     applyFinish(data, next);
     this.save();
     this.freeze();
+    const epilogue = this.chapterOf(level.id)?.epilogue === level.id;
     this.parts.screens.show({
       id: 'finish',
-      title: next === null ? 'Rozdział ukończony!' : 'Poziom ukończony!',
+      title: chapter ? 'Rozdział ukończony!' : epilogue ? 'Epilog ukończony!' : 'Poziom ukończony!',
       body: summaryView(summary, beaten),
       guarded: true,
       buttons: [
-        ...(next === null ? [] : [{ label: 'Następny poziom', onSelect: () => this.playSafely(data) }]),
+        ...(next === null ? [] : [{ label: chapter ? 'Epilog' : 'Następny poziom', onSelect: () => this.playSafely(data) }]),
         { label: 'Menu', onSelect: () => this.showMenu() },
       ],
     });
@@ -818,6 +820,7 @@ export class App {
     if (!chapter) return '';
     if (this.isChapterDone(save)) return `Rozdz. ${number} ukończony`;
     if (prologuesOf(chapter).includes(save.levelId)) return `Rozdz. ${number} · Pilot`;
+    if (chapter.epilogue === save.levelId) return `Rozdz. ${number} · Epilog`;
     const at = chapter.levels.indexOf(save.levelId);
     return `Rozdz. ${number} · ${at === chapter.levels.length - 1 ? 'Boss' : `Poziom ${at + 1}`}`;
   }
@@ -900,24 +903,27 @@ export class App {
         else this.confirm('Zacząć ten Poziom?', 'Stracisz ostatni Checkpoint.', 'Tak, zacznij', begin, () => this.showLevels(save, chapterIndex));
       };
       const inPrologue = prologuesOf(chapter).includes(save.levelId);
-      const cards = chapter.levels.map((id, index): LevelCard => {
+      // The epilogue is the last card, open once the chapter is finished.
+      const ids = [...chapter.levels, ...(chapter.epilogue === undefined ? [] : [chapter.epilogue])];
+      const cards = ids.map((id, index): LevelCard => {
         const level = levels.get(id);
+        const epilogue = id === chapter.epilogue;
         const boss = index === chapter.levels.length - 1;
         const about = chapter.about?.[id];
         const completed = save.completed.includes(id);
         const now = id === save.levelId && !completed;
         // The next one is open too when it was added to the game after the chapter had been finished.
-        const open = completed || now || (!inPrologue && index > 0 && save.completed.includes(chapter.levels[index - 1]!)) || (index === 0 && previousDone);
+        const open = completed || now || (!inPrologue && index > 0 && save.completed.includes(ids[index - 1]!)) || (index === 0 && previousDone);
         const state = completed ? 'done' : now ? 'now' : open ? 'open' : 'locked';
         const checkpoints = (level?.main.objects ?? []).filter(({ type }) => type === 'checkpoint').sort((a, b) => a.x - b.x);
         const checkpoint = now && save.checkpointId !== null ? checkpoints.findIndex((object) => object.id === save.checkpointId) + 1 : 0;
         const books = this.booksIn(level);
         const book = books[0];
         const card: LevelCard = {
-          kicker: boss ? 'BOSS' : `POZIOM ${index + 1}`,
+          kicker: epilogue ? 'EPILOG' : boss ? 'BOSS' : `POZIOM ${index + 1}`,
           title: level?.name ?? id,
           caption: about?.caption ?? level?.name ?? id,
-          mark: boss ? 'B' : String(index + 1),
+          mark: epilogue ? 'E' : boss ? 'B' : String(index + 1),
           description: about?.description ?? '',
           state,
           status: { done: 'UKOŃCZONY', now: checkpoint > 0 ? `W TOKU · CHECKPOINT ${checkpoint}` : 'W TOKU', open: 'OTWARTY', locked: 'ZABLOKOWANY' }[state],
@@ -927,7 +933,7 @@ export class App {
               : state === 'now'
                 ? { label: 'Graj', note: checkpoint > 0 ? `od lampki diya nr ${checkpoint}` : 'od początku', onClick: () => this.playSafely(save) }
                 : { label: state === 'done' ? 'Zagraj ponownie' : 'Graj', onClick: () => start(id) },
-          lockText: inPrologue && index === 0 ? 'Ukończ Pilota' : `Ukończ ${index === 0 ? 'poprzedni Rozdział' : `Poziom ${index}`}`,
+          lockText: epilogue ? 'Ukończ Rozdział' : inPrologue && index === 0 ? 'Ukończ Pilota' : `Ukończ ${index === 0 ? 'poprzedni Rozdział' : `Poziom ${index}`}`,
           backdrop: this.backdropOf(level?.theme),
         };
         if (book !== undefined) card.book = chronicle.hasBook(book) ? (story.books?.[book]?.title ?? '???') : null;
@@ -935,8 +941,8 @@ export class App {
         card.record = record ? { goals: record.goals, time: record.time } : null;
         return card;
       });
-      const current = chapter.levels.indexOf(save.levelId);
-      const first = current >= 0 ? current : Math.max(0, chapter.levels.findIndex((id) => !save.completed.includes(id)));
+      const current = ids.indexOf(save.levelId);
+      const first = current >= 0 ? current : Math.max(0, ids.findIndex((id) => !save.completed.includes(id)));
       const view = levelsView({
         chapter: { number: ROMAN[chapterIndex] ?? String(chapterIndex + 1), title: chapter.title ?? chapter.name, color: chapter.color ?? '#FDB51E' },
         cards,
@@ -1050,6 +1056,7 @@ export class App {
     // Sections of the story are named like the levels.
     const levelNamed = (name: string): Level | undefined => [...levels.values()].find((level) => level.name === name);
     const levelNumber = (id: string): string => {
+      if (this.chapters.some(({ epilogue }) => epilogue === id)) return 'Epilog';
       const chapter = this.chapters.find(({ levels: ids }) => ids.includes(id));
       const at = chapter?.levels.indexOf(id) ?? -1;
       return at < 0 ? '' : at === chapter!.levels.length - 1 ? 'Boss' : `Poziom ${at + 1}`;
@@ -1362,6 +1369,12 @@ export class App {
 
   private chapterOf(levelId: string): Chapter | undefined {
     return this.chapters.find((chapter) => chapterLevelIds(chapter).includes(levelId));
+  }
+
+  /** Its last level, not the epilogue, finishes a chapter. */
+  private endsChapter(levelId: string): boolean {
+    const chapter = this.chapterOf(levelId);
+    return chapter !== undefined && chapter.levels.at(-1) === levelId;
   }
 
   private nextLevel(levelId: string): string | null {

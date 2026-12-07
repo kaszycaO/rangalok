@@ -1467,13 +1467,18 @@ export class GameScene extends Phaser.Scene {
     }
     if (!this.level.tutorials) return;
     const keys = [...this.pendingTutorials, ...this.world.typesNear(x, y)];
-    this.pendingTutorials = [];
-    const scenes = keys.map((key) => this.story.tutorials[key]).filter((id) => id !== undefined && !this.session.hasSeen(id) && !this.askedTutorials.has(id));
+    const waiting = (key: string): boolean => {
+      const id = this.story.tutorials[key];
+      return id !== undefined && !this.session.hasSeen(id) && !this.askedTutorials.has(id);
+    };
+    const scenes = keys.filter(waiting).map((key) => this.story.tutorials[key]);
     // Things done are explained together, things seen one at a time.
     const done = [this.story.tutorials['stomp'], this.story.tutorials['pigment']];
     const together = scenes.filter((id) => done.includes(id));
     const ids = together.length > 0 ? together : scenes.slice(0, 1);
     for (const id of ids) this.askedTutorials.add(id!);
+    // A power not explained yet, e.g. Podskok radości after the dash, waits for the next quiet moment.
+    this.pendingTutorials = this.pendingTutorials.filter(waiting);
     if (ids.length > 0) this.app.onScenes([...new Set(ids)] as string[]);
   }
 

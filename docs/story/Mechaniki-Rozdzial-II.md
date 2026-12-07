@@ -338,6 +338,8 @@ Wszystkie typy z Rozdziału I (z Topielcem, Oświetleniowcem, Niewidkiem i Urzę
 - Drugi skok w powietrzu: raz, potem trzeba dotknąć ziemi **albo wampirzej głowy** (jak Zryw).
 - Zryw i Podskok mają osobne ładunki: w jednym skoku można użyć obu.
 - Efekt: żółty błysk i pyłek pod stopami.
+> **Zrobione (2026-12-07).** Rozdział może mieć `epilogue` w `chapters.json`. Rozdział II ma `epilog` („Poranek po Diwali”). Restauracja nadal kończy Rozdział i daje żółć, a ekran „Rozdział ukończony!” prowadzi przyciskiem „Epilog” dalej. Epilog ma swoją kartę „EPILOG” na liście Poziomów, otwartą po ukończeniu Rozdziału. W Poziomie: Dadi z `dadi-doubleJump` (samouczek i NPC), półka na 4 kratki z Czosnkiem do ćwiczenia, półka na 5 kratek z Cebulą, nad nią druga, na 10 kratek, a na niej Książka `book-sovereign` („Ostatnia notatka”). Przy Mecie Scenka R2-E-01 „Niebieski”. Samouczek mocy czekający w kolejce (np. Podskok po Zrywie) nie przepada już, gdy pierwszeństwo ma inny: zagra przy następnej okazji.
+
 - Analog „Szarych bloków”: Poziom-epilog z samouczkiem Dadi (`dadi-doubleJump`) i nagrodą na wysokiej półce. Proponowana nagroda: Książka od Dadi albo ostatnia notatka Sovereigna **[?]**.
 - Wysokie półki w Poziomach Rozdziałów I–II z sekretami tylko dla Podskoku (powód do powtórek).
 

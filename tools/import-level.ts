@@ -49,8 +49,8 @@ if (exists && !replace) fail(`Plansza "${level.id}" już istnieje. Dodaj --repla
 
 const list = readJson(`${levelsDir}chapters.json`) as ChapterList;
 const owner = list.chapters.find(({ levels }) => levels.includes(level.id));
-// Prologues and levels outside chapters stay where they are.
-const known = list.chapters.some((one) => prologuesOf(one).includes(level.id)) || (list.other ?? []).includes(level.id);
+// Prologues, epilogues and levels outside chapters stay where they are.
+const known = list.chapters.some((one) => prologuesOf(one).includes(level.id) || one.epilogue === level.id) || (list.other ?? []).includes(level.id);
 const chapter = chapterId === undefined ? (owner ?? list.chapters[0]) : list.chapters.find(({ id }) => id === chapterId);
 if (!chapter) fail(`Nie ma rozdziału "${chapterId ?? ''}".`);
 if (owner && owner !== chapter) fail(`Plansza "${level.id}" należy już do rozdziału "${owner.id}".`);

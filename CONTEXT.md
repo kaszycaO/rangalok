@@ -187,6 +187,9 @@ Imię Bohaterki.
 **Pilot**:
 Grywalny wstęp w Krakowie przed pierwszym Poziomem, bez wrogów i śmierci. Rozdział może mieć wstęp z kilku Poziomów po kolei (w Rozdziale II: Holi → Kraków → znów Holi).
 
+**Epilog**:
+Poziom grany po ukończeniu Rozdziału, już z jego nową barwą (pole `epilogue` w `chapters.json`). Rozdział kończy jego ostatni zwykły Poziom, nie Epilog.
+
 **Scenka**:
 Przerywnik fabularny, podczas którego gra stoi. Raz obejrzana nie wraca w tej samej grze, oprócz Scenek Bossa, które grają przy każdej walce. Ustawienie „Powtarzaj wszystkie Scenki” każe oglądać wszystkie Scenki za każdym razem, gdy gra się Poziom (raz na wejście do Poziomu).
 _Avoid_: Cutscenka

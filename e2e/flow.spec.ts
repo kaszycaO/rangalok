@@ -239,3 +239,28 @@ test('settings change the controls and survive a reload', async ({ page }) => {
   expect(dpad.x).toBeGreaterThan(jump.x);
   expect(jump.width).toBeGreaterThan(60);
 });
+
+test('the last level finishes the chapter, and its epilogue follows with the new colour', async ({ page }) => {
+  await page.route('**/levels/chapters.json', (route) =>
+    route.fulfill({ json: { chapters: [{ id: 'r1', name: 'R1', levels: ['one', 'two'], epilogue: 'three' }] } }),
+  );
+  await page.route('**/levels/three.json', (route) => route.fulfill({ json: level('three') }));
+  await page.reload();
+  await newGame(page);
+  await place(page, 920);
+  await choose(page, 'Następny poziom');
+  await eventually(page, 'x').toBe(40);
+  await place(page, 920);
+  await expect(screen(page, 'finish')).toContainText('Rozdział ukończony');
+  expect((await saved(page)).dash).toBe(true);
+  await choose(page, 'Epilog');
+  await eventually(page, 'x').toBe(40);
+  expect((await saved(page)).levelId).toBe('three');
+  await place(page, 920);
+  await expect(screen(page, 'finish')).toContainText('Epilog ukończony');
+  await expect(screen(page, 'finish').getByRole('button', { name: 'Następny poziom' })).toHaveCount(0);
+  await choose(page, 'Menu');
+  await choose(page, 'Kontynuuj');
+  await expect(screen(page, 'levels')).toBeVisible();
+  await expect(page.locator('#screen').getByRole('tab', { name: /^EPILOG:/ })).toBeVisible();
+});

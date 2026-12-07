@@ -410,8 +410,38 @@ def restauracja():
     return level('restauracja', 'Restauracja', 'tron', a)
 
 
+# ---- Epilog: Podskok radości, po rozdziale ----
+def epilog():
+    """The morning after Diwali. Dadi explains Podskok radości; the main way needs one jump, the note waits two shelves up."""
+    a = Area('main', 'Poranek po Diwali', 15, 3)
+    a.flat(18)
+    a.put('start', 3)
+    a.items('brush', 5, 3)
+    a.npc(9, 'dadi', 'dadi-doubleJump')
+    # To try it: four tiles up is out of reach of one jump.
+    a.shelf(13, 4, 3)
+    a.put('garlic', 14, -5)
+    a.vampire(17, 11)
+    a.gap(3)
+    a.steps(4, 5, 4, each=4)
+    a.put('batling', 26, -5)
+    a.flat(22)
+    a.put('checkpoint', 35)
+    a.items('brush', 38, 3)
+    # Sovereign's last note: a shelf five tiles up, then five more.
+    high_shelf(a, 42)
+    a.shelf(47, 10, 3)
+    a.put('book', 48, -10, bookId='book-sovereign')
+    a.vampire(44, 40)
+    a.flat(16)
+    a.put('batling', 58, -5)
+    a.trigger(62, 'R2-E-01')
+    a.put('finish', 66)
+    return level('epilog', 'Poranek po Diwali', 'bazar', a, tutorials=True)
+
+
 DRAFTS = {'sala-holi': sala_holi, 'plac-nowy': plac_nowy, 'sala-holi-powrot': sala_holi_powrot, 'galeria': galeria, 'przenosiny': przenosiny, 'wspolnota': wspolnota,
-          'lipnica': lipnica, 'restauracja': restauracja}
+          'lipnica': lipnica, 'restauracja': restauracja, 'epilog': epilog}
 
 
 def main(args):

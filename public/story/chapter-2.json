@@ -9,7 +9,7 @@
         { "title": "Wspólnota", "scenes": ["R2-3-01", "priest-candle", "R2-3-02", "dadi-specialVampire", "R2-3-03", "R2-3-04", "R2-3-05", "R2-3-06"] },
         { "title": "Plener w Lipnicy", "scenes": ["R2-4-01", "R2-4-02", "R2-4-03", "R2-4-04", "R2-4-05", "R2-4-06"] },
         { "title": "Restauracja", "scenes": ["R2-B-01", "R2-B-03", "R2-B-04", "R2-B-06", "R2-B-07", "R2-B-08"] },
-        { "title": "Podskok radości", "scenes": ["dadi-doubleJump"] }
+        { "title": "Poranek po Diwali", "scenes": ["dadi-doubleJump", "R2-E-01"] }
       ]
     }
   ],
@@ -128,6 +128,15 @@
         "„Pan wójt mówił czterdzieści minut. Przeżyłam. Polecam” – Ruti.\n„Dziękujemy za pierogi” – Lomdi.",
         "„Namalowałam kościółek trzy razy i za każdym razem wyszedł krzywy. Kościółek, nie ja” – [imię rozmazane na szaro].",
         "Ostatni wpis, pismem z „Listy rzeczy”:\n„Siostra tu jest. Nie poznała mnie. Jeśli coś mi się stanie, nie gniewaj się na nią”."
+      ]
+    },
+    "book-sovereign": {
+      "title": "Ostatnia notatka",
+      "pages": [
+        "Lomdi.\nJeśli to czytasz, skaczesz już wyżej niż ja. Zawsze skakałaś. Ja tylko nosiłem drabiny.",
+        "Nie pamiętasz mnie. To nic. Pamiętam za nas dwoje: przenosiny, Wenus bez nosa i kawę, którą wypiłaś za szybko, bo bałaś się, że ucieknę.",
+        "Nie uciekłem. Stałem z boku kadru. Tu też można stać, kiedy nie ma się koloru.",
+        "Śmiej się, nawet jak tęsknisz. Jedno drugiemu nie przeszkadza.\nZakładkę zostaw sobie. Pachnie czosnkiem, więc nikt jej nie ukradnie.\nS."
       ]
     }
   },
@@ -759,6 +768,14 @@
         { "speaker": "lomdi", "text": "To żółć. Radość nie trzyma się ziemi." },
         { "speaker": "dadi", "text": "Raz w powietrzu, potem musisz dotknąć ziemi. Albo wampirzej głowy. Też ziemia, tylko gorsza." },
         { "speaker": "dadi", "text": "Wysokie półki w starych Poziomach czekały na ciebie. Wróć tam kiedyś." }
+      ]
+    },
+    "R2-E-01": {
+      "title": "Niebieski",
+      "steps": [
+        { "narration": "Nad dachami, gdzie zgasła ostatnia lampka, wisi cienka błękitna smuga." },
+        { "speaker": "lomdi", "text": "Barwy nie giną. Ktoś je trzyma.", "style": "thought" },
+        { "speaker": "lomdi", "text": "Trzymaj go dobrze. Przyjdę po niego.", "style": "thought" }
       ]
     }
   }

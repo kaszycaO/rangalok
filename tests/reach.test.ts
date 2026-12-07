@@ -62,7 +62,7 @@ function unreachable(area: Area, twice: boolean): string[] {
 }
 
 const lostIn = (twice: boolean): string[] => {
-  const ids = (readJson(`${PUBLIC_DIR}levels/chapters.json`) as ChapterList).chapters.flatMap(({ levels }) => levels);
+  const ids = (readJson(`${PUBLIC_DIR}levels/chapters.json`) as ChapterList).chapters.flatMap(({ levels, epilogue }) => [...levels, ...(epilogue === undefined ? [] : [epilogue])]);
   return ids.flatMap((id) => {
     const level = readJson(`${PUBLIC_DIR}levels/${id}.json`) as Level;
     return [level.main, ...level.hiddenRooms].flatMap((area) => unreachable(area, twice).map((where) => `${id} ${where}`));
