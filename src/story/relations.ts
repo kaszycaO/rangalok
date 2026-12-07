@@ -68,6 +68,13 @@ export function lookOf({ characters }: Pick<Story, 'characters'>, characterId: s
   return characters[characterId]?.looks?.find(({ after }) => seen(after))?.look;
 }
 
+/** The look after this one, when the mask falls in the middle of a scene: `looks` lists the latest first. */
+export function unmaskedLook({ characters }: Pick<Story, 'characters'>, characterId: string, look: string | undefined): string | undefined {
+  const looks = characters[characterId]?.looks ?? [];
+  const at = looks.findIndex((one) => one.look === look);
+  return at > 0 ? looks[at - 1]!.look : look;
+}
+
 /** What the dialogue says when an answer is remembered, e.g. „Izabela długo to zapamięta”. */
 export function rememberNote(names: readonly string[], sentiment: Sentiment): string {
   const who = names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} i ${names.at(-1)}`;

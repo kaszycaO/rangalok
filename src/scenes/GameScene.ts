@@ -10,14 +10,14 @@ import { FollowAxis } from '../core/follow';
 import { InputState } from '../core/input';
 import type { Session, DeathResult } from '../core/session';
 import { Boss, type PhaseSetup } from '../entities/Boss';
-import type { Actor } from '../entities/Npc';
+import { Npc, type Actor } from '../entities/Npc';
 import { patternOf } from '../core/bossBrain';
 import type { ArenaObject } from '../level/types';
 import type { Enemy, HitKind } from '../entities/Enemy';
 import { Heroine } from '../entities/Heroine';
 import { areaSize, isSolid } from '../level/terrain';
 import type { Area, Level, LevelObject, Point, PortalObject } from '../level/types';
-import { castOf, chapterOfScene, chapterScenes, coloredCharacters, friendsOf, nameOf, worldInColor } from '../story/relations';
+import { castOf, chapterOfScene, chapterScenes, coloredCharacters, friendsOf, lookOf, nameOf, unmaskedLook, worldInColor } from '../story/relations';
 import { bossOf, HEROINE_ID, type BossPhase, type ColorId, type BossStory, type StageStep, type Story } from '../story/types';
 import type { SpeechBubble } from '../ui/bubble';
 import type { Hud } from '../ui/hud';
@@ -392,6 +392,7 @@ export class GameScene extends Phaser.Scene {
       levelId: this.session.data.levelId,
       drawings: this.drawings.all,
       echoes,
+      looks: (id) => lookOf(this.story, id, (scene) => this.session.hasSeen(scene)),
     });
     if (this.level.procession) {
       if (area !== this.level.main) this.procession?.setVisible(false);
@@ -708,6 +709,7 @@ export class GameScene extends Phaser.Scene {
       case 'unmask': {
         if (!npc) return;
         if (npc instanceof Boss) npc.unmask();
+        if (npc instanceof Npc) npc.wear(unmaskedLook(this.story, npc.object.characterId, npc.look));
         if (skipped) return;
         // The mask tears and falls.
         const { x, y } = npc.sprite;
@@ -1456,7 +1458,8 @@ export class GameScene extends Phaser.Scene {
     const bubble = this.bubble.visible ? undefined : this.world.takeBubble(x, y);
     if (bubble) {
       this.taunter = null;
-      this.bubbleAt = bubble.characterId === HEROINE_ID ? null : { x: bubble.x, y: bubble.y };
+      // The one she plays speaks over her head, e.g. Trytytka in Kraków.
+      this.bubbleAt = bubble.characterId === HEROINE_ID || bubble.characterId === this.level.player ? null : { x: bubble.x, y: bubble.y };
       this.bubble.say(bubble.lines[Math.floor(Math.random() * bubble.lines.length)]!);
     }
     else if (!this.bubble.visible && !this.hearVendor(x, y)) this.hearTaunt(x, y);

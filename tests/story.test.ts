@@ -9,7 +9,7 @@ import { applyGameOver, Session } from '../src/core/session';
 import { STARTING_LIVES, TILE } from '../src/config/gameplay';
 import { isSolid } from '../src/level/terrain';
 import type { Level, LevelObject } from '../src/level/types';
-import { coloredCharacters, hasOffended, likesHer, refusal, relationLabel, REFUSAL, relations, relationValue, shownOptions } from '../src/story/relations';
+import { coloredCharacters, hasOffended, likesHer, refusal, relationLabel, REFUSAL, relations, relationValue, shownOptions, unmaskedLook } from '../src/story/relations';
 import { PAGE_SIZE, scenePages } from '../src/story/pages';
 import { recipesOf } from '../src/story/recipes';
 import { moodOf, onionsToGive, pickRecipes, trade, undoTrade } from '../src/story/cook';
@@ -422,4 +422,11 @@ it('a character offers topics: each scene must exist, and conditions are checked
   const level = createLevel();
   level.main.objects.push({ id: 'dadi', type: 'npc', x: 100, y: 100, characterId: 'dadi', sceneId: '', topics: [{ sceneId: 's1' }, { sceneId: 'none' }, { sceneId: 's1', after: 'nothing' }] });
   expect(validateLevelStory(level, story)).toHaveLength(2);
+});
+
+it('a fallen mask shows the next look, which `looks` lists before it', () => {
+  const looks = { characters: { t: { name: 'T', looks: [{ look: 'vampire', after: 'b' }, { look: 'mask', after: 'a' }] } } };
+  expect(unmaskedLook(looks, 't', 'mask')).toBe('vampire');
+  expect(unmaskedLook(looks, 't', 'vampire')).toBe('vampire');
+  expect(unmaskedLook(looks, 'nobody', undefined)).toBeUndefined();
 });

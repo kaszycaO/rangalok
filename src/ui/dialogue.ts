@@ -1,5 +1,5 @@
 import { StoryRunner } from '../story/runner';
-import { lookOf, nameOf, rememberNote, shownOptions } from '../story/relations';
+import { lookOf, nameOf, rememberNote, shownOptions, unmaskedLook } from '../story/relations';
 import { choiceCharacters, HEROINE_ID, isChoice, isStage, type StageStep, type Choices, type ChoiceOption, type Lasting, type ChoiceStep, type Step, type Story } from '../story/types';
 import { shuffled } from '../core/random';
 import { create } from './dom';
@@ -50,6 +50,8 @@ export class Dialogue {
   private colored = new Set<string>();
   /** A recolor has been played: her outfit is in colour from then on. */
   private recolored = false;
+  /** Characters whose mask has fallen in this scene: their next look already. */
+  private unmasked = new Set<string>();
   private runner: StoryRunner | null = null;
   private other: string | null = null;
   private fullText = '';
@@ -101,6 +103,7 @@ export class Dialogue {
       this.runner = null;
       this.colored = new Set(request.colored);
       this.recolored = false;
+      this.unmasked.clear();
       this.other = character;
       delete this.left.dataset['shown'];
       this.staging = false;
@@ -142,6 +145,7 @@ export class Dialogue {
     this.runner = new StoryRunner(request.steps, request.choices, request.readOnly);
     this.colored = new Set(request.colored);
     this.recolored = false;
+    this.unmasked.clear();
     this.other = this.findOther(request.steps);
     // The heroine may look different than in the last conversation.
     delete this.left.dataset['shown'];
@@ -234,6 +238,7 @@ export class Dialogue {
   private afterStage({ stage, actor }: StageStep): void {
     if (stage === 'bloom' && actor !== undefined) this.colored.add(actor);
     if (stage === 'recolor') this.recolored = true;
+    if (stage === 'unmask' && actor !== undefined) this.unmasked.add(actor);
   }
 
   /** Only an outfit of her own has a coloured portrait. */
@@ -245,7 +250,8 @@ export class Dialogue {
   private showPortrait(image: HTMLImageElement, characterId: string | null, speaking: boolean): void {
     image.hidden = characterId === null;
     if (characterId === null) return;
-    const look = characterId === HEROINE_ID ? this.outfit : this.colored.has(characterId) ? 'color' : lookOf(this.story, characterId, this.seen);
+    const later = (look: string | undefined): string | undefined => (this.unmasked.has(characterId) ? unmaskedLook(this.story, characterId, look) : look);
+    const look = characterId === HEROINE_ID ? this.outfit : this.colored.has(characterId) ? 'color' : later(lookOf(this.story, characterId, this.seen));
     const shown = `${characterId} ${look ?? ''}`;
     if (image.dataset['shown'] !== shown) {
       image.dataset['shown'] = shown;

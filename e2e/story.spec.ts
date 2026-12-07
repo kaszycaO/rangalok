@@ -375,3 +375,41 @@ test('a character with topics asks what to talk about, and lets her go without a
   await button.tap();
   await expect(dialogue(page).getByRole('button', { name: 'Pędzel' })).toHaveClass(/seen/);
 });
+
+test('Trytytka wears her own face, then the mask, and the mask falls in the middle of a scene', async ({ page }) => {
+  const said = (text: string) => ({ speaker: 'trytytka', text });
+  const masked = {
+    ...story,
+    characters: { ...story.characters, trytytka: { name: 'Trytytka', looks: [{ look: 'vampire', after: 'unmask' }, { look: 'mask', after: 'bite' }] } },
+    scenes: {
+      ...story.scenes,
+      bite: { title: 'Ugryzienie', steps: [said('Jeszcze ja.')] },
+      unmask: { title: 'Maska', steps: [said('W masce.'), { stage: 'unmask', actor: 'trytytka' }, said('Bez maski.')] },
+    },
+  };
+  await page.route('**/story/chapter-2.json', (route) => route.fulfill({ json: { characters: {}, tutorials: {}, scenes: {} } }));
+  await page.route('**/story/chapter-1.json', (route) => route.fulfill({ json: masked }));
+  await open(page, [
+    { id: 't1', type: 'trigger', x: 300, y: FLOOR, sceneId: 'bite' },
+    { id: 't2', type: 'trigger', x: 500, y: FLOOR, sceneId: 'unmask' },
+    { id: 'n', type: 'npc', x: 560, y: FLOOR, characterId: 'trytytka', sceneId: '', after: 'bite' },
+  ], false, false);
+  const portrait = () => dialogue(page).locator('.portrait.right').getAttribute('data-shown');
+  const sprite = () => page.evaluate(() => (window as any).garlicGirl.gameScene.world.npcs.map((npc: any) => npc.sprite.texture.key));
+  await place(page, 300);
+  await tapTo(page, 'Jeszcze ja.');
+  expect(await portrait()).toBe('trytytka ');
+  await expect(async () => {
+    if (await dialogue(page).isHidden()) return;
+    await tap(page);
+    throw new Error('Still talking');
+  }).toPass({ timeout: 10_000, intervals: [400] });
+  // A new visit of the area shows her as she is now.
+  await place(page, 500);
+  await tapTo(page, 'W masce.');
+  expect(await portrait()).toBe('trytytka mask');
+  expect(await sprite()).toEqual(['npc-trytytka-mask']);
+  await tapTo(page, 'Bez maski.');
+  expect(await portrait()).toBe('trytytka vampire');
+  expect(await sprite()).toEqual(['npc-trytytka-vampire']);
+});

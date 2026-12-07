@@ -54,6 +54,8 @@ export interface AreaLook {
   drawings: readonly Drawing[];
   /** Characters made of memory: golden and see-through. */
   echoes?: ReadonlySet<string>;
+  /** The look each character wears now, see Character.looks. */
+  looks?: (characterId: string) => string | undefined;
 }
 
 /** Sent to the scene when a hunter is bitten or saved. */
@@ -78,6 +80,7 @@ export class AreaWorld {
   private readonly cameras: Cameras;
   private readonly theme: string | undefined;
   private readonly colored: ReadonlySet<string>;
+  private readonly looks: (characterId: string) => string | undefined;
   private readonly inColor: boolean;
   private readonly place: EnemyPlace;
   private readonly decors: { object: DecorObject; sprite: Phaser.GameObjects.Sprite }[] = [];
@@ -132,6 +135,7 @@ export class AreaWorld {
     this.levelId = look.levelId;
     this.drawings = look.drawings;
     this.echoes = look.echoes ?? new Set();
+    this.looks = look.looks ?? (() => undefined);
     this.place = { area, costume: (type) => this.themed(OBJECTS[type].sprite!) };
 
     const { width, height } = areaSize(area);
@@ -199,6 +203,9 @@ export class AreaWorld {
     }
     for (const npc of this.npcs) {
       npc.sprite.setVisible(npc.present && this.session.allows(npc.object));
+      // A scene of this visit may have changed her, e.g. a bite.
+      const look = this.looks(npc.object.characterId);
+      if (look !== npc.look) npc.wear(look);
       const { sceneId } = npc.object;
       npc.step(heroineX, sceneId !== '' && this.session.awaits(sceneId));
     }
@@ -623,7 +630,7 @@ export class AreaWorld {
     const { sprite: plainKey, width, height } = OBJECTS[type];
     const key = plainKey === null ? null : this.themed(plainKey);
     if (object.type === 'npc') {
-      const npc = new Npc(this.scene, object, this.inColor || this.colored.has(object.characterId));
+      const npc = new Npc(this.scene, object, this.inColor || this.colored.has(object.characterId), this.looks(object.characterId));
       if (this.echoes.has(object.characterId)) npc.sprite.setAlpha(0.85).setTint(0xffecb0);
       this.npcs.push(npc);
     }

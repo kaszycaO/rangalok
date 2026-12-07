@@ -163,6 +163,8 @@
     "npc-hunter": { "file": "sprites/npc-hunter.png", "frameWidth": 32, "frameHeight": 32, "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } } },
     "npc-mayor": { "file": "sprites/npc-mayor.png", "frameWidth": 32, "frameHeight": 32, "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } } },
     "npc-trytytka": { "file": "sprites/trytytka.png", "frameWidth": 32, "frameHeight": 32, "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } } },
+    "npc-trytytka-mask": { "file": "sprites/boss-trytytka-mask.png", "frameWidth": 48, "frameHeight": 48, "animations": { "idle": { "frames": [0, 1], "frameRate": 3, "repeat": true } } },
+    "npc-trytytka-vampire": { "file": "sprites/boss-trytytka.png", "frameWidth": 48, "frameHeight": 48, "animations": { "idle": { "frames": [0, 1], "frameRate": 3, "repeat": true } } },
     "trytytka": {
       "file": "sprites/trytytka.png",
       "frameWidth": 32,

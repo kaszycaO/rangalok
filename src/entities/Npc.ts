@@ -20,11 +20,18 @@ export class Npc implements Actor {
   present = true;
   private readonly mark: Phaser.GameObjects.Sprite;
 
-  constructor(scene: Phaser.Scene, object: NpcObject, colored: boolean) {
+  /** Which of the character's looks it wears, e.g. `mask`; see Character.looks. */
+  look: string | undefined;
+  private base: string;
+  private colored = false;
+
+  constructor(scene: Phaser.Scene, object: NpcObject, colored: boolean, look?: string) {
     this.object = object;
-    const { x, y, characterId } = object;
-    this.sprite = scene.add.sprite(x, y, npcSprite(characterId)).setOrigin(0.5, 1);
-    this.dress(npcSprite(characterId));
+    const { x, y } = object;
+    this.look = look;
+    this.base = this.keyOf(scene, look);
+    this.sprite = scene.add.sprite(x, y, this.base).setOrigin(0.5, 1);
+    this.dress(this.base);
     if (colored) this.regainColor();
     this.mark = scene.add.sprite(x, y - MARK_HEIGHT, 'mark').setOrigin(0.5, 1);
     this.mark.play(animationKey('mark', 'loop'));
@@ -36,8 +43,23 @@ export class Npc implements Actor {
   }
 
   regainColor(): void {
-    const key = coloredSprite(npcSprite(this.object.characterId));
+    this.colored = true;
+    const key = coloredSprite(this.base);
     if (this.sprite.scene.textures.exists(key)) this.dress(key);
+  }
+
+  /** Another look in the middle of a scene, e.g. when the mask falls. */
+  wear(look: string | undefined): void {
+    this.look = look;
+    this.base = this.keyOf(this.sprite.scene, look);
+    this.dress(this.base);
+    if (this.colored) this.regainColor();
+  }
+
+  /** `npc-<character>-<look>` where it is drawn, else the plain sheet. */
+  private keyOf(scene: Phaser.Scene, look: string | undefined): string {
+    const plain = npcSprite(this.object.characterId);
+    return look !== undefined && scene.textures.exists(`${plain}-${look}`) ? `${plain}-${look}` : plain;
   }
 
   private dress(key: string): void {
