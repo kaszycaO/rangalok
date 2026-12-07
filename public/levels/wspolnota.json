@@ -305,6 +305,27 @@
         "type": "finish",
         "x": 2528,
         "y": 224
+      },
+      {
+        "id": "ruti-jokes",
+        "type": "bubble",
+        "x": 1000,
+        "y": 224,
+        "characterId": "ruti",
+        "lines": [
+          "Puk, puk. Kto tam? Wampir. Jaki wampir? Wpuść, to ci powiem.",
+          "Lomcia, czemu wampiry są blade? Bo całe dnie w trumnie, a nie na plaży!",
+          "Najgorszy dzień wampira? Dzień Dawcy Krwi. Wszyscy oddają, nikt nie częstuje.",
+          "Co wampir zamawia w barze? Krwawą Mary. Bez czosnku, proszę!",
+          "Wampir u dentysty: „Tylko nie ruszać kłów, to narzędzie pracy”.",
+          "Czemu wampir nie maluje autoportretów? Bo nie widzi się w lustrze!",
+          "Co robi wampir na diecie? Pije krew odtłuszczoną.",
+          "Jak wampir nazywa kanapkę z czosnkiem? Bronią biologiczną.",
+          "Co ma wampir w portfelu? Same krwawe grosze.",
+          "Jaki taniec lubią wampiry? Krwawe tango. Prowadzi ten, kto ma ostrzejsze kły.",
+          "Wampir, który nie gryzie? Bezzębny. Albo dobrze wychowany.",
+          "Lomcia, słyszałaś ten o nietoperzu? Wisi mi to. Hahaha!"
+        ]
       }
     ]
   },

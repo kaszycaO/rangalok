@@ -385,6 +385,8 @@ Zasada fabularna: pokonany wampir nie ginie. Jego dusza wraca do oryginalnego ś
 
 ## 16. Dane bez nowego kodu
 
+> **Zrobione (2026-12-07).** Hulia: 12 Przepisów w `chapter-2.json` (`recipes`). Czosnek: aïoli, rasam, kurczak z czterdziestoma ząbkami, ryż cytrynowy, bombay aloo, żur z Lipnicy. Cebula: pissaladière, kanda poha, pulao szafranowy, placki ziemniaczane, konfitura z cebuli, kadhi pakora. Hulia daje je losowo spośród nieznanych, tak jak dotąd. „Książka kucharska Hulii Nowak” wymaga teraz wszystkich 24. Jaro: 10 Obrazów (5 pospolitych, 3 rzadkie, 1 epicki, 1 legendarny) dołączonych do **wspólnej puli**, bo Pokój to jedna kolekcja; grafiki to placeholdery z `generate-placeholders.mjs`. Ruti: 12 sucharów w Dymku `ruti-jokes` przy jej NPC w Galerii i we Wspólnocie oraz 4 nowe krótkie `lines` bossa.
+
 - **Hulia**: 12 nowych Przepisów (6 czosnek, 6 cebula) w `recipes`, losowane tylko spośród nieodblokowanych. Żółty motyw: kurkuma, szafran, cytryna; ukłon w stronę Francji (np. aïoli) i Lipnicy.
 - **Jaro**: nowa pula Obrazów Rozdziału II (np. 10 sztuk, te same jakości). Do decyzji: osobna pula czy dołączone do wspólnej.
 - **Safed**: bez zmian. Pojawia się w Poziomach Rozdziału II tak jak w Rozdziale I.

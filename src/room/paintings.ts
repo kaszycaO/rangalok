@@ -52,4 +52,15 @@ export const PAINTINGS: readonly Painting[] = [
   painting('grunwald', 'Bitwa pod Czosnkowem', 'epic', '„Bitwa pod Grunwaldem”, Jan Matejko', 40, 24),
   painting('mona', 'Mona Wampira', 'legendary', '„Mona Lisa”, Leonardo da Vinci'),
   painting('lady', 'Dama z nietoperzem', 'legendary', '„Dama z gronostajem”, Leonardo da Vinci'),
+  // Chapter II: one pool with the first, so the room is one collection.
+  painting('boznanska', 'Dziewczynka z czosnkiem', 'common', '„Dziewczynka z chryzantemami”, Olga Boznańska'),
+  painting('gossamer', 'Babie lato z nietoperzem', 'common', '„Babie lato”, Józef Chełmoński', 32, 24),
+  painting('hunters', 'Łowcy na śniegu', 'common', '„Myśliwi na śniegu”, Pieter Bruegel starszy', 32, 24),
+  painting('planty', 'Planty o północy', 'common', '„Planty o świcie”, Stanisław Wyspiański'),
+  painting('picnic', 'Śniadanie na trawie z czosnkiem', 'common', '„Śniadanie na trawie”, Édouard Manet', 32, 24),
+  painting('afternoon', 'Niedzielne popołudnie bez wampirów', 'rare', '„Niedzielne popołudnie na wyspie Grande Jatte”, Georges Seurat', 32, 24),
+  painting('ball', 'Bal w Moulin de l’Ail', 'rare', '„Bal w Moulin de la Galette”, Pierre-Auguste Renoir', 32, 24),
+  painting('stanczyk', 'Stańczyk na wieść o braku czosnku', 'rare', '„Stańczyk”, Jan Matejko'),
+  painting('liberty', 'Czosnek wiodący lud', 'epic', '„Wolność wiodąca lud na barykady”, Eugène Delacroix', 40, 20),
+  painting('overcity', 'Nad miastem z czosnkiem', 'legendary', '„Nad miastem”, Marc Chagall'),
 ];

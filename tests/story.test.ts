@@ -279,10 +279,10 @@ describe('books and recipes', () => {
   const withBook: Story = { ...story, books: { b1: { title: 'B', pages: ['Strona.'] } }, recipes };
   const rolls = (...values: number[]) => () => values.shift()!;
 
-  it('every book lies in one place, in a hidden room or behind grey blocks, and there are six recipes of each kind', () => {
+  it('every book lies in one place, in a hidden room or behind grey blocks, and there are six recipes of each kind in each chapter', () => {
     const real = readStory();
-    expect(recipesOf(real, 'garlic')).toHaveLength(6);
-    expect(recipesOf(real, 'onion')).toHaveLength(6);
+    expect(recipesOf(real, 'garlic')).toHaveLength(12);
+    expect(recipesOf(real, 'onion')).toHaveLength(12);
     const levels: Level[] = ['bazar', 'ghaty', 'rangmahal', 'ogrody'].map((id) => JSON.parse(readFileSync(`public/levels/${id}.json`, 'utf8')));
     const booksOf = (objects: Level['main']['objects']) => objects.flatMap((object) => (object.type === 'book' ? [object] : []));
     const placed = levels.flatMap(({ main, hiddenRooms }) => [main, ...hiddenRooms].flatMap(({ objects }) => booksOf(objects).map(({ bookId }) => bookId)));
