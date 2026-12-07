@@ -440,6 +440,10 @@ saveSheet('batling', 16, 16, [batling(4), batling(8)]);
 // A candle of the community: out, then a flame that flickers.
 const candle = (flame) => [['#f4ead0', 6, 7, 4, 8], ['#d8cdb2', 9, 7, 1, 8], ['#2a2436', 7, 5, 1, 2], ...(flame === null ? [] : [['#ffb31a', 6, 1 + flame, 3, 4 - flame], ['#fff1a0', 7, 2 + flame, 1, 2]])];
 saveSheet('candle', 16, 16, [candle(null), candle(0), candle(1)]);
+// A hook of the procession's route, and a garlic wreath hung on it.
+saveSheet('hook', 16, 16, [[['#6b4a2b', 7, 4, 2, 12], ['#2a2436', 9, 3, 3, 1, 11, 4, 1, 3]]]);
+const wreath = [['#5e7a3a', 3, 2, 10, 2, 2, 4, 2, 8, 12, 4, 2, 8, 3, 12, 10, 2], ['#f4ead0', 3, 5, 3, 3, 10, 5, 3, 3, 6, 11, 4, 3, 2, 8, 3, 3, 11, 8, 3, 3], ['#d8cdb2', 4, 7, 1, 1, 11, 7, 1, 1, 7, 13, 2, 1]];
+saveSheet('wreath', 16, 16, [wreath]);
 // A soul going home: a small white light.
 save('wisp', 8, 8, (bitmap) => rects(bitmap, [['#fff8e6', 2, 1, 4, 6, 1, 2, 6, 4], ['#ffffff', 3, 2, 2, 3]]));
 const mother = (dy) => [

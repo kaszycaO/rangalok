@@ -85,6 +85,7 @@ export class View {
   /** The picture of an object as placed in the level. */
   spriteOf(object: LevelObject): string | null {
     if (object.type === 'npc') return npcSprite(object.characterId);
+    if (object.type === 'marcher' && object.characterId !== undefined) return npcSprite(object.characterId);
     if (object.type === 'decor') return decorKey(object.decorId, (key) => this.sprites.has(key));
     return OBJECTS[object.type].sprite;
   }

@@ -217,6 +217,13 @@ Mechanika już istnieje (NPC + `sceneId` + warunki). Potrzebne tylko dane i jedn
 
 ## 9. Nowy typ Poziomu: Pochód (Przenosiny)
 
+> **Zrobione (2026-12-07).** Pole Poziomu `procession` (`choice`, `ahead`, `scene`, `time`, `wreaths`, `ward`) i obiekty `stop`, `marcher` (`characterId`, `untargetable`), `hook`, `wave` (`enemy`, `count`, `delay`, `every`, `stopId`). Różnice wobec opisu niżej:
+> - Pochód kończy się na **ostatnim Przystanku**, nie na mecie: dalej Poziom toczy się zwyczajnie (w Przenosinach Arena na dziedzińcu). Meta otwiera się po dojściu pochodu. Zwykłe Checkpointy wolno stawiać dopiero za ostatnim Przystankiem.
+> - Pochód sam przechodzi stopnie do 2 kratek i przeskakuje Dziury łukiem; znaczników trasy nie ma.
+> - Wampiry w Poziomie z pochodem celują w najbliższy cel (Lomdi albo członek, którego można ugryźć). Gryzący wampir stoi w miejscu; Pianisty zagaduje wampira na chwilę.
+> - Za każdego zwykłego członka, który doszedł, są 2 Pędzle (przy mecie).
+> - Przy rozpoczęciu Poziomu od nowa Scenka z wyborem gra znowu; nowa Odpowiedź zastępuje starą (Relacja liczy się z ostatniej Odpowiedzi, więc się nie sumuje).
+
 **Cel:** pochód sam idzie przez Poziom, a Lomdi chroni go przed wampirami.
 
 ### Struktura

@@ -33,7 +33,8 @@ export type SimpleObjectType =
   | 'candle'
   | 'artist'
   | 'cook'
-  | 'gallerist';
+  | 'gallerist'
+  | 'hook';
 
 /** When something belongs to the story only for a while. */
 export interface StoryConditions {
@@ -133,8 +134,43 @@ export interface ArenaObject extends BaseObject {
   afterScene: string;
 }
 
+/** A stop of the procession (Przystanek): the march halts here and it is a checkpoint, reached by the procession, not by her. */
+export interface StopObject extends BaseObject {
+  type: 'stop';
+  /** Zapas czasu here in seconds, when she went ahead; the level's when missing. */
+  time?: number;
+  /** Wreaths she takes from the cart here; the level's when missing. */
+  wreaths?: number;
+}
+
+/** A member of the procession; it walks from the first stop to the finish. */
+export interface MarcherObject extends BaseObject {
+  type: 'marcher';
+  /** A named member (portrait, own sprite); a resident when missing. */
+  characterId?: string;
+  /** Vampires ignore it, e.g. Bechehra, Pianisty and Piedmont; it does not count for the defeat. */
+  untargetable?: boolean;
+}
+
+/** Vampires of a wave. */
+export const WAVE_ENEMIES = ['vampling', 'batling', 'guardVampire', 'specialVampire'] as const;
+export type WaveEnemy = (typeof WAVE_ENEMIES)[number];
+
+/** Fala: vampires that come out here once the procession leaves the stop before it (or `stopId`). */
+export interface WaveObject extends BaseObject {
+  type: 'wave';
+  enemy: WaveEnemy;
+  count: number;
+  /** Seconds after the departure before the first one. */
+  delay: number;
+  /** Seconds between them. */
+  every: number;
+  /** The stop whose departure starts it; the nearest stop on its left when missing. */
+  stopId?: string;
+}
+
 /** x and y point at the bottom centre of the object, in pixels. */
-export type LevelObject = SimpleObject | PortalObject | VampireObject | NpcObject | TriggerObject | BubbleObject | DecorObject | BookObject | BossObject | ArenaObject;
+export type LevelObject = SimpleObject | PortalObject | VampireObject | NpcObject | TriggerObject | BubbleObject | DecorObject | BookObject | BossObject | ArenaObject | StopObject | MarcherObject | WaveObject;
 export type ObjectType = LevelObject['type'];
 
 /** One continuous space: the main map or a hidden room. */
@@ -168,6 +204,8 @@ export interface Level {
   player?: string;
   /** Dark: only around the heroine and around lit candles can anything be seen. */
   night?: boolean;
+  /** Pochód: the level is a procession to guard, see ProcessionSettings. */
+  procession?: ProcessionSettings;
   /** What vampires call out when they notice the heroine. */
   taunts?: string[];
   /** Texture ids used by skins and backdrops; see textures.ts. */
@@ -207,3 +245,18 @@ export const prologuesOf = ({ prologue }: Pick<Chapter, 'prologue'>): string[] =
 
 /** Every level of a chapter in play order, its prologue first. */
 export const chapterLevelIds = (chapter: Pick<Chapter, 'prologue' | 'levels'>): string[] => [...prologuesOf(chapter), ...chapter.levels];
+
+/** A procession level: it walks by itself from stop to stop, and she keeps the vampires off it. */
+export interface ProcessionSettings {
+  /** The choice made at the start, and the option that sends her ahead with Zapas czasu; the other marches at once. */
+  choice: string;
+  ahead: string;
+  /** The scene that asks it; it is asked again whenever the level begins anew. */
+  scene: string;
+  /** Zapas czasu at each stop, in seconds, unless the stop has its own. */
+  time: number;
+  /** Wreaths at each stop, unless the stop has its own. */
+  wreaths: number;
+  /** How long a wreath keeps vampires away, in seconds from the departure. */
+  ward: number;
+}

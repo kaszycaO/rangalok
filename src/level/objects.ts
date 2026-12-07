@@ -65,6 +65,14 @@ export const OBJECTS: Record<ObjectType, ObjectDefinition> = {
   cook: { ...grounded, sprite: 'npc-hulia', width: 16, height: 30 },
   /** Safed, who walks around and asks for a painting. */
   gallerist: { ...grounded, sprite: 'npc-safed', width: 16, height: 30 },
+  /** Przystanek of a procession: a checkpoint the procession reaches. */
+  stop: { ...marker, single: false, sprite: 'checkpoint', width: 16, height: 32 },
+  /** A member of a procession. */
+  marcher: { ...grounded, mainOnly: true, sprite: 'npc-resident-1', width: 16, height: 30 },
+  /** Haczyk: a wreath of garlic hangs here. */
+  hook: { ...item, mainOnly: true, sprite: 'hook' },
+  /** Fala: invisible, where the vampires of a wave come out. */
+  wave: { ...item, mainOnly: true, sprite: null, width: 16, height: 16 },
 };
 
 /** Objects that may belong to the story only for a while. */

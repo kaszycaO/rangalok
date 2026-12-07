@@ -51,6 +51,25 @@ Rozlana Przeszkoda, która rani jak dotyk wampira.
 Przeszkoda, która stoi jak Teren, dopóki nie rozbije jej Zryw; wraca przy każdym wejściu do Poziomu.
 _Avoid_: Ściana, kamień
 
+**Pochód**:
+Poziom, w którym grupa członków pochodu sama idzie od Przystanku do Przystanku, a Bohaterka chroni ją przed wampirami; Poziom kończy się dopiero, gdy pochód dojdzie do ostatniego Przystanku.
+_Avoid_: Eskorta, procesja
+
+**Przystanek**:
+Miejsce, w którym pochód staje; jest Checkpointem, ale zalicza go pochód, nie Bohaterka.
+
+**Zapas czasu**:
+Odliczanie na Przystanku, gdy Bohaterka poszła przodem: pochód czeka, a ona może przygotować trasę; po dzwonku pochód rusza.
+
+**Haczyk**:
+Miejsce na trasie pochodu, na którym Bohaterka wiesza Wianek.
+
+**Wianek**:
+Wianek czosnku na Haczyku: wampiry (poza Służbami specjalnymi) nie wchodzą w jego krąg do kilkunastu sekund po wymarszu z Przystanku.
+
+**Fala**:
+Wampiry, które wychodzą po kolei z jednego miejsca, gdy pochód ruszy z Przystanku.
+
 ### Bohaterka
 
 **Bohaterka**:

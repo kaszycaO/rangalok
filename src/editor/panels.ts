@@ -1,4 +1,4 @@
-import type { LevelObject, Point, StoryConditions } from '../level/types';
+import { WAVE_ENEMIES, type LevelObject, type Point, type ProcessionSettings, type StoryConditions } from '../level/types';
 import { LEVEL_ID, validateLevel } from '../level/validate';
 import type { AssetManifest } from '../core/assets';
 import { FULL_COLOR } from '../core/colorMask';
@@ -275,6 +275,7 @@ function levelSection(editor: Editor): HTMLElement {
     checkField('Dadi tłumaczy nowości', level.tutorials === true, (tutorials) => editor.apply({ ...editor.level, tutorials })),
     checkField('Wstęp (spacer bez skoku)', level.prologue === true, (prologue) => editor.apply({ ...editor.level, prologue })),
     ...(level.prologue ? [checkField('Lomdi w sari (wstęp w Rangaloku)', level.sari === true, (sari) => editor.apply({ ...editor.level, sari }))] : []),
+    ...processionFields(editor),
     linesField('Okrzyki wampirów (jeden w wierszu)', level.taunts ?? [], (taunts) => {
       const { taunts: _, ...rest } = editor.level;
       editor.apply(taunts.length === 0 ? rest : { ...rest, taunts });
@@ -283,6 +284,32 @@ function levelSection(editor: Editor): HTMLElement {
       editor.apply({ ...editor.level, heroineColor: Math.min(FULL_COLOR, Math.max(0, value)) }),
     ),
   ], level.id);
+}
+
+const DEFAULT_PROCESSION: ProcessionSettings = { choice: '', ahead: '', scene: '', time: 30, wreaths: 3, ward: 25 };
+
+/** Pochód: whether the level is one, and its settings. */
+function processionFields(editor: Editor): HTMLElement[] {
+  const { procession } = editor.level;
+  const toggle = checkField('Pochód (osłaniaj idących)', procession !== undefined, (on) => {
+    const { procession: _, ...rest } = editor.level;
+    editor.apply(on ? { ...rest, procession: DEFAULT_PROCESSION } : rest);
+  });
+  if (!procession) return [toggle];
+  const change = (part: Partial<ProcessionSettings>): void => editor.apply({ ...editor.level, procession: { ...procession, ...part } });
+  const numbers = (to: number, step: number): Option[] => Array.from({ length: Math.floor(to / step) + 1 }, (_, index): Option => [String(index * step), String(index * step)]);
+  const answers = answerKeys(story).map(([key, text]): Option => [key, `${key}: ${quote(text, 40)}`]);
+  return [
+    toggle,
+    pick('Scenka z wyborem', procession.scene, [['', 'Wybierz'], ...sceneOptions()], (scene) => change({ scene })),
+    pick('Odpowiedź „przodem”', procession.choice === '' ? '' : `${procession.choice}/${procession.ahead}`, [['', 'Wybierz'], ...answers], (key) => {
+      const [choice = '', ahead = ''] = key.split('/');
+      change({ choice, ahead });
+    }),
+    pick('Zapas czasu (s)', String(procession.time), numbers(90, 5), (value) => change({ time: Number(value) })),
+    pick('Wianki na Przystanku', String(procession.wreaths), numbers(10, 1), (value) => change({ wreaths: Number(value) })),
+    pick('Wianek działa po wymarszu (s)', String(procession.ward), numbers(60, 5).slice(1), (value) => change({ ward: Number(value) })),
+  ];
 }
 
 function linesField(label: string, lines: readonly string[], commit: (lines: string[]) => void): HTMLElement {
@@ -489,6 +516,32 @@ function objectExtras(editor: Editor, object: LevelObject): HTMLElement[] {
         pick('Ucieczka', object.fleeScene, scenes(), (fleeScene) => change({ fleeScene })),
         pick('Rozmowa po ucieczce', object.afterScene, scenes(), (afterScene) => change({ afterScene })),
       ], object.fleeScene || 'brak'),
+    );
+  }
+  if (object.type === 'stop') {
+    const fallback = editor.level.procession;
+    const numbers = (to: number, step: number): Option[] => [['', 'Jak w Poziomie'], ...Array.from({ length: Math.floor(to / step) + 1 }, (_, index): Option => [String(index * step), String(index * step)])];
+    parts.push(
+      pick(`Zapas czasu, s (Poziom: ${fallback?.time ?? '–'})`, object.time === undefined ? '' : String(object.time), numbers(90, 5), (value) => change({ time: value === '' ? NaN : Number(value) })),
+      pick(`Wianki (Poziom: ${fallback?.wreaths ?? '–'})`, object.wreaths === undefined ? '' : String(object.wreaths), numbers(10, 1), (value) => change({ wreaths: value === '' ? NaN : Number(value) })),
+    );
+  }
+  if (object.type === 'marcher') {
+    const characters = Object.entries(story.characters).map(([id, { name }]): Option => [id, `${name} (${id})`]);
+    parts.push(
+      create('div', { className: 'who' }, ...(object.characterId ? [characterPicture(object.characterId)] : []), pick('Postać', object.characterId ?? '', [['', 'Mieszkaniec'], ...characters], (characterId) => change({ characterId }))),
+      checkField('Nietykalny', object.untargetable === true, (untargetable) => change({ untargetable })),
+    );
+  }
+  if (object.type === 'wave') {
+    const stops = editor.level.main.objects.filter(({ type }) => type === 'stop').map(({ id }): Option => [id, id]);
+    const seconds = (to: number): Option[] => Array.from({ length: to * 2 + 1 }, (_, index): Option => [String(index / 2), String(index / 2)]);
+    parts.push(
+      pick('Wampiry', object.enemy, WAVE_ENEMIES.map((enemy): Option => [enemy, LABELS[enemy]]), (enemy) => change({ enemy })),
+      pick('Ile', String(object.count), Array.from({ length: 12 }, (_, index): Option => [String(index + 1), String(index + 1)]), (value) => change({ count: Number(value) })),
+      pick('Pierwszy po (s)', String(object.delay), seconds(30), (value) => change({ delay: Number(value) })),
+      pick('Kolejne co (s)', String(object.every), seconds(15), (value) => change({ every: Number(value) })),
+      pick('Rusza z Przystanku', object.stopId ?? '', [['', 'Najbliższego z lewej'], ...stops], (stopId) => change({ stopId })),
     );
   }
   if (object.type === 'decor') {

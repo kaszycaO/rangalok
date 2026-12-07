@@ -3,7 +3,7 @@ import { HEROINE, TILE, VIEW } from '../config/gameplay.ts';
 import { CONDITIONAL, isObjectType, OBJECTS } from './objects.ts';
 import { areaSize, EMPTY, holes, overHole, overlapsTerrain, SOLID, standsOnTerrain } from './terrain.ts';
 import { TEXTURE_LETTERS } from './textures.ts';
-import { LEVEL_FORMAT_VERSION, MINI_ATTACKS, UNMASKED_ATTACKS, type Area, type Level, type LevelObject, type Point } from './types.ts';
+import { LEVEL_FORMAT_VERSION, MINI_ATTACKS, UNMASKED_ATTACKS, WAVE_ENEMIES, type Area, type Level, type LevelObject, type Point } from './types.ts';
 
 export interface ValidationResult {
   /** Present only when there are no errors. */
@@ -45,7 +45,7 @@ export function parseLevel(input: unknown): { level: Level | null; errors: strin
     errors.push(`formatVersion: oczekiwano ${LEVEL_FORMAT_VERSION}.`);
     return done();
   }
-  checkKeys(input, ['formatVersion', 'id', 'name', 'tutorials', 'heroineColor', 'theme', 'prologue', 'sari', 'player', 'night', 'taunts', 'textures', 'main', 'hiddenRooms'], 'plansza', errors);
+  checkKeys(input, ['formatVersion', 'id', 'name', 'tutorials', 'heroineColor', 'theme', 'prologue', 'sari', 'player', 'night', 'procession', 'taunts', 'textures', 'main', 'hiddenRooms'], 'plansza', errors);
   if (input['player'] !== undefined && !(typeof input['player'] === 'string' && LEVEL_ID.test(input['player']))) errors.push('player: wymagane id postaci.');
   if (input['night'] !== undefined && typeof input['night'] !== 'boolean') errors.push('night: wymagane true albo false.');
   const color = input['heroineColor'];
@@ -55,6 +55,18 @@ export function parseLevel(input: unknown): { level: Level | null; errors: strin
   if (input['theme'] !== undefined && !(typeof input['theme'] === 'string' && LEVEL_ID.test(input['theme']))) errors.push('theme: wymagana nazwa motywu.');
   if (input['prologue'] !== undefined && typeof input['prologue'] !== 'boolean') errors.push('prologue: wymagane true albo false.');
   if (input['sari'] !== undefined && typeof input['sari'] !== 'boolean') errors.push('sari: wymagane true albo false.');
+  const procession = input['procession'];
+  if (procession !== undefined) {
+    if (!isRecord(procession)) errors.push('procession: wymagany obiekt.');
+    else {
+      checkKeys(procession, ['choice', 'ahead', 'scene', 'time', 'wreaths', 'ward'], 'procession', errors);
+      for (const key of ['choice', 'ahead', 'scene']) if (typeof procession[key] !== 'string' || procession[key] === '') errors.push(`procession.${key}: wymagane id.`);
+      for (const [key, low, high] of [['time', 0, 300], ['wreaths', 0, 20], ['ward', 1, 300]] as const) {
+        const value = procession[key];
+        if (!(isNumber(value) && value >= low && value <= high)) errors.push(`procession.${key}: wymagana liczba ${low}–${high}.`);
+      }
+    }
+  }
   const taunts = input['taunts'];
   if (taunts !== undefined && !isLines(taunts)) errors.push(`taunts: wymagana lista kwestii do ${MAX_BUBBLE} znaków.`);
   if (input['tutorials'] !== undefined && typeof input['tutorials'] !== 'boolean') errors.push('tutorials: wymagane true albo false.');
@@ -89,6 +101,7 @@ export function validateLevel(input: unknown): ValidationResult {
   checkCounts(level, errors);
   checkPortals(level, errors);
   checkStory(level, errors);
+  checkProcession(level, errors, warnings);
   checkHints(level, warnings);
   return { level: errors.length === 0 ? level : null, errors, warnings };
 }
@@ -210,6 +223,23 @@ function checkObject(value: unknown, path: string, errors: string[]): void {
     } else if (value['masked'] === true && attacks.some((attack) => UNMASKED_ATTACKS.includes(attack))) {
       errors.push(`${path}.attacks: w maseczce nie ma ataków ${UNMASKED_ATTACKS.join(', ')}.`);
     }
+  }
+  if (type === 'stop') {
+    keys.push('time', 'wreaths');
+    if (value['time'] !== undefined && !(isNumber(value['time']) && value['time'] >= 0 && value['time'] <= 300)) errors.push(`${path}.time: wymagana liczba sekund 0–300.`);
+    if (value['wreaths'] !== undefined && !(Number.isInteger(value['wreaths']) && (value['wreaths'] as number) >= 0 && (value['wreaths'] as number) <= 20)) errors.push(`${path}.wreaths: wymagana liczba wianków 0–20.`);
+  }
+  if (type === 'marcher') {
+    keys.push('characterId', 'untargetable');
+    if (value['characterId'] !== undefined && typeof value['characterId'] !== 'string') errors.push(`${path}.characterId: wymagane id postaci.`);
+    if (value['untargetable'] !== undefined && typeof value['untargetable'] !== 'boolean') errors.push(`${path}.untargetable: wymagane true albo false.`);
+  }
+  if (type === 'wave') {
+    keys.push('enemy', 'count', 'delay', 'every', 'stopId');
+    if (!(WAVE_ENEMIES as readonly unknown[]).includes(value['enemy'])) errors.push(`${path}.enemy: wymagany typ wampira (${WAVE_ENEMIES.join(', ')}).`);
+    if (!(Number.isInteger(value['count']) && (value['count'] as number) >= 1 && (value['count'] as number) <= 20)) errors.push(`${path}.count: wymagana liczba wampirów 1–20.`);
+    for (const key of ['delay', 'every']) if (!(isNumber(value[key]) && value[key] >= 0 && value[key] <= 120)) errors.push(`${path}.${key}: wymagana liczba sekund 0–120.`);
+    if (value['stopId'] !== undefined && typeof value['stopId'] !== 'string') errors.push(`${path}.stopId: wymagane id Przystanku.`);
   }
   if (type === 'decor') {
     keys.push('decorId');
@@ -380,5 +410,37 @@ function checkHints(level: Level, warnings: string[]): void {
     for (const [column, size] of holes(area)) {
       if (size > reach) warnings.push(`${area.id}: Dziura od kolumny ${column} ma ${size} kratek, a skok sięga ${reach}.`);
     }
+  }
+}
+
+const PROCESSION_ONLY = ['stop', 'marcher', 'hook', 'wave'] as const;
+/** Members a vampire can bite: the procession needs some, or it cannot be lost. */
+export const MIN_MARCHERS = 4;
+
+function checkProcession(level: Level, errors: string[], warnings: string[]): void {
+  const objects = level.main.objects;
+  if (!level.procession) {
+    for (const type of PROCESSION_ONLY) {
+      if (objects.some((object) => object.type === type)) errors.push(`Obiekt ${type} działa tylko w Poziomie z Pochodem (pole procession).`);
+    }
+    return;
+  }
+  const stops = objects.filter((object) => object.type === 'stop');
+  if (stops.length < 2) errors.push('Pochód: postaw co najmniej dwa Przystanki: pierwszy to miejsce wymarszu, ostatni to cel.');
+  const asks = [level.main, ...level.hiddenRooms].some(({ objects: all }) => all.some((object) => (object.type === 'trigger' || object.type === 'npc') && object.sceneId === level.procession!.scene));
+  if (!asks) errors.push(`Pochód: żadna Scenka ani Postać nie gra „${level.procession.scene}”, więc pochód nie ruszy.`);
+  const biteable = objects.filter((object) => object.type === 'marcher' && !object.untargetable).length;
+  if (biteable < MIN_MARCHERS) errors.push(`Pochód: potrzeba co najmniej ${MIN_MARCHERS} zwykłych członków (bez „nietykalny”), jest ${biteable}.`);
+  const first = Math.min(...stops.map(({ x }) => x));
+  for (const marcher of objects.filter((object) => object.type === 'marcher')) {
+    if (marcher.x > first + TILE * 4) warnings.push(`${marcher.id}: członek pochodu stoi za pierwszym Przystankiem; ustaw go przy nim albo przed nim.`);
+  }
+  for (const wave of objects) {
+    if (wave.type === 'wave' && wave.stopId !== undefined && !stops.some(({ id }) => id === wave.stopId)) errors.push(`${wave.id}: nie ma Przystanku "${wave.stopId}".`);
+  }
+  // Before its end the stops are the checkpoints; after it the level goes on as any other.
+  const last = Math.max(...stops.map(({ x }) => x));
+  for (const checkpoint of objects) {
+    if (checkpoint.type === 'checkpoint' && checkpoint.x < last) errors.push(`${checkpoint.id}: Checkpoint przed ostatnim Przystankiem; w trakcie pochodu Checkpointem jest każdy Przystanek.`);
   }
 }

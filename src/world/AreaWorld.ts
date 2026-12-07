@@ -25,7 +25,7 @@ import { drawingForEasel, EASEL_CANVAS, type Drawing } from '../paint/drawing';
 import { hasCommission } from '../paint/gallerist';
 import { coloredSprite, decorKey, OBJECTS, RANGOLI } from '../level/objects';
 import { areaSize, isSolid, TERRAIN_FRAMES, terrainFrame } from '../level/terrain';
-import type { Area, ArenaObject, BookObject, BubbleObject, DecorObject, LevelObject, NpcObject, ObjectType, PortalObject, SimpleObject, TriggerObject } from '../level/types';
+import type { Area, ArenaObject, WaveEnemy, BookObject, BubbleObject, DecorObject, LevelObject, NpcObject, ObjectType, PortalObject, SimpleObject, TriggerObject } from '../level/types';
 import { backdropFrame, textureAt } from '../level/textures';
 import type { Cameras } from './cameras';
 import { crumbs, emitSound, pigmentBurst, PIGMENTS } from './effects';
@@ -116,6 +116,10 @@ export class AreaWorld {
   private readonly hunters: Hunter[] = [];
   private readonly candles: { object: LevelObject; sprite: Phaser.GameObjects.Sprite; lit: boolean }[] = [];
   private readonly echoes: ReadonlySet<string>;
+  /** Przystanki of a procession: checkpoints the procession reaches, not her. */
+  private readonly stops: { object: LevelObject; sprite: Phaser.GameObjects.Sprite }[] = [];
+  /** Circles vampires keep out of besides the candles', e.g. garlic wreaths of a procession. */
+  wards: { x: number; y: number; radius: number }[] = [];
 
   constructor(scene: Phaser.Scene, area: Area, session: Session, heroine: Heroine, cameras: Cameras, look: AreaLook) {
     this.scene = scene;
@@ -151,7 +155,8 @@ export class AreaWorld {
     this.updateStory(heroine.x);
   }
 
-  step(context: Omit<EnemyContext, 'pace'>): void {
+  /** `aim`: in a procession vampires go for whoever is nearest, so that one stands for her in their context. */
+  step(context: Omit<EnemyContext, 'pace'>, aim?: (enemy: Enemy) => { x: number; y: number }): void {
     // The haunted urn makes vampires faster: their time runs quicker.
     const pace = this.session.perks.enemyPace;
     const fast = { ...context, deltaMs: context.deltaMs * pace, pace };
@@ -162,7 +167,8 @@ export class AreaWorld {
         continue;
       }
       const before = enemy.x;
-      enemy.step(fast);
+      const target = aim?.(enemy);
+      enemy.step(target ? { ...fast, heroineX: target.x, heroineY: target.y } : fast);
       this.keepOutOfLight(enemy, before, fast.deltaMs);
     }
     for (const hunter of this.hunters) hunter.step(context.deltaMs, this.enemies);
@@ -265,11 +271,11 @@ export class AreaWorld {
   /** A vampire that fears the light does not walk into it; one caught inside steps out. */
   private keepOutOfLight(enemy: Enemy, before: number, deltaMs: number): void {
     if (!enemy.fearsLight || enemy.enemyType === 'boss' || enemy.enemyType === 'arena') return;
-    const lights = this.litCandles;
+    const lights = [...this.litCandles.map((light) => ({ ...light, radius: CANDLE.radius })), ...this.wards];
     if (lights.length === 0) return;
     const { top, bottom } = enemy.hitbox;
     const y = (top + bottom) / 2;
-    const inside = (x: number): { x: number; y: number } | undefined => lights.find((light) => Math.hypot(light.x - x, light.y - y) < CANDLE.radius);
+    const inside = (x: number): { x: number; y: number } | undefined => lights.find((light) => Math.hypot(light.x - x, light.y - y) < light.radius);
     const light = inside(enemy.x);
     if (!light) return;
     if (enemy instanceof Vampling) {
@@ -362,9 +368,26 @@ export class AreaWorld {
     return this.checkpoints.find(({ box }) => overlaps(box, heroine))?.object;
   }
 
+  /** A vampire of a procession's wave; it belongs to no level object, so nothing remembers it. */
+  spawnEnemy(type: WaveEnemy, x: number, y: number): Enemy {
+    const object = { id: '', type, x, y } as const;
+    const enemy =
+      type === 'vampling'
+        ? new Vampling(this.scene, this.place, x, y, null)
+        : type === 'batling'
+          ? new Batling(this.scene, this.place, object)
+          : type === 'guardVampire'
+            ? new GuardVampire(this.scene, this.place, object)
+            : new SpecialVampire(this.scene, this.place, object);
+    (enemy as { levelId: string | null }).levelId = null;
+    this.addEnemy(enemy);
+    pigmentBurst(this.scene, x, y - 12);
+    return enemy;
+  }
+
   /** Raises the flag of the active checkpoint only. */
   showCheckpoint(id: string | null): void {
-    for (const { object, sprite } of this.checkpoints) {
+    for (const { object, sprite } of [...this.checkpoints, ...this.stops]) {
       sprite.play(animationKey(sprite.texture.key, object.id === id ? 'reached' : 'idle'), true);
     }
   }
@@ -585,6 +608,12 @@ export class AreaWorld {
 
   private addObject(object: LevelObject): void {
     const { id, type, x, y } = object;
+    // The procession has its own members, hooks and waves, see Procession.
+    if (type === 'marcher' || type === 'hook' || type === 'wave') return;
+    if (type === 'stop') {
+      this.stops.push({ object, sprite: this.addSprite(x, y, this.themed('checkpoint'), false) });
+      return;
+    }
     const { sprite: plainKey, width, height } = OBJECTS[type];
     const key = plainKey === null ? null : this.themed(plainKey);
     if (object.type === 'npc') {

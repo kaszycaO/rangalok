@@ -1,0 +1,85 @@
+import { expect as baseExpect, test, type Page } from './fixtures';
+
+const expect = baseExpect.configure({ timeout: 15_000 });
+const FLOOR = 192;
+const PROCESSION = { choice: 'procession-start', ahead: 'ahead', scene: 'R2-2-02', time: 3, wreaths: 1, ward: 20 };
+
+/** A flat procession: two stops 12 tiles apart, four residents and a hook; the choice scene waits far behind. */
+async function play(page: Page, extra: object[] = []): Promise<void> {
+  const terrain = Array.from({ length: 16 }, (_, row) => (row >= 12 ? '#' : '.').repeat(80));
+  const level = {
+    formatVersion: 1,
+    id: 'e2e',
+    name: 'E2E',
+    procession: PROCESSION,
+    main: {
+      id: 'main',
+      name: 'Main',
+      terrain,
+      objects: [
+        { id: 'start', type: 'start', x: 120, y: FLOOR },
+        { id: 'ask', type: 'trigger', x: 1200, y: FLOOR, sceneId: PROCESSION.scene },
+        ...[40, 56, 72, 88].map((x, index) => ({ id: `m${index}`, type: 'marcher', x, y: FLOOR })),
+        { id: 's1', type: 'stop', x: 104, y: FLOOR },
+        { id: 'hook', type: 'hook', x: 160, y: FLOOR },
+        { id: 's2', type: 'stop', x: 296, y: FLOOR },
+        { id: 'finish', type: 'finish', x: 400, y: FLOOR },
+        ...extra,
+      ],
+    },
+    hiddenRooms: [],
+  };
+  await page.route('**/levels/e2e.json', (route) => route.fulfill({ json: level }));
+  await page.goto('/?level=e2e');
+  await expect.poll(async () => (await state(page).catch(() => null))?.onGround).toBe(true);
+}
+
+const state = (page: Page): Promise<any> => page.evaluate(() => (window as any).garlicGirl.gameScene.heroineState);
+const procession = async (page: Page): Promise<any> => (await state(page)).procession;
+/** As if the scene had been played and answered. */
+const choose = (page: Page, option: string) =>
+  page.evaluate(([choice, id, scene]) => {
+    const { session } = (window as any).garlicGirl.gameScene;
+    session.data.choices[choice!] = id;
+    session.markPlayed(scene);
+  }, [PROCESSION.choice, option, PROCESSION.scene] as const);
+const place = (page: Page, x: number) => page.evaluate((px) => (window as any).garlicGirl.gameScene.heroine.respawn(px, 192), x);
+
+test('walking together, the procession marches to its last stop, which opens the finish', async ({ page }) => {
+  await play(page);
+  expect((await procession(page)).phase).toBe('waiting');
+  // The finish waits for the procession.
+  await place(page, 400);
+  await expect(page.locator('#toast')).toHaveText('Najpierw musi tu dojść pochód.');
+  await place(page, 200);
+  await choose(page, 'together');
+  await expect.poll(async () => (await procession(page)).phase).toBe('march');
+  await expect.poll(async () => (await procession(page)).phase, { timeout: 12_000 }).toBe('done');
+  expect((await state(page)).checkpointId).toBe('s2');
+  expect((await procession(page)).arrived).toBe(4);
+});
+
+test('going ahead gives Zapas czasu and a wreath to hang on a hook', async ({ page }) => {
+  await play(page);
+  await choose(page, 'ahead');
+  await expect.poll(async () => (await procession(page)).phase).toBe('prep');
+  await expect(page.locator('[data-hud="time"]')).toBeVisible();
+  expect((await procession(page)).wreaths).toBe(1);
+  await place(page, 160);
+  await page.keyboard.press('KeyE');
+  await expect.poll(async () => (await procession(page)).wreaths).toBe(0);
+  // The bell, and off they go.
+  await expect.poll(async () => (await procession(page)).phase).toBe('march');
+  await expect(page.locator('[data-hud="time"]')).toBeHidden();
+});
+
+test('vampires bite members, and with half of them drained it falls apart', async ({ page }) => {
+  await play(page, [
+    { id: 'v1', type: 'vampling', x: 56, y: FLOOR },
+    { id: 'v2', type: 'vampling', x: 88, y: FLOOR },
+  ]);
+  await place(page, 250);
+  await expect.poll(async () => (await procession(page)).arrived, { timeout: 8000 }).toBeLessThan(4);
+  // Falling apart begins it anew: everyone stands again.
+  await expect.poll(async () => (await procession(page))?.arrived, { timeout: 12_000 }).toBe(4);
+});

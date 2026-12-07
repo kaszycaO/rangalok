@@ -23,6 +23,8 @@ import type { SpeechBubble } from '../ui/bubble';
 import type { Hud } from '../ui/hud';
 import type { TouchControls } from '../ui/touchControls';
 import { AreaWorld, HUNTER_EVENT } from '../world/AreaWorld';
+import { Procession } from '../world/Procession';
+import { PROCESSION } from '../core/procession';
 import { BossFight } from '../world/BossFight';
 import { DANCE_BEAT, Holi } from '../world/holi';
 import { Night } from '../world/night';
@@ -146,6 +148,10 @@ export class GameScene extends Phaser.Scene {
   private visitor: Phaser.GameObjects.Sprite | null = null;
   private holi: Holi | null = null;
   private night: Night | null = null;
+  /** Pochód of this level; it outlives a visit to a hidden room, not a return to a stop. */
+  private procession: Procession | null = null;
+  /** Until the finish may say again that the procession is not there yet. */
+  private waitToastLeft = 0;
   /** Diwali has been lit in this area. */
   private diwali = false;
   private cloud!: Phaser.GameObjects.Sprite;
@@ -207,6 +213,8 @@ export class GameScene extends Phaser.Scene {
     this.arenaFight = null;
     this.holi = null;
     this.night = null;
+    this.procession = null;
+    this.waitToastLeft = 0;
     this.diwali = false;
     this.visitor = null;
     this.stompedNow = 0;
@@ -267,15 +275,21 @@ export class GameScene extends Phaser.Scene {
     });
     if (this.heroine.dashing) this.breakBlocks(delta);
     const { worldView } = this.cameras.main;
-    this.world.step({
-      deltaMs: delta,
-      heroineX: this.heroine.x,
-      heroineY: this.heroine.feet.y,
-      view: { left: worldView.left, right: worldView.right, top: worldView.top, bottom: worldView.bottom },
-    });
+    const marching = this.marching;
+    this.world.step(
+      {
+        deltaMs: delta,
+        heroineX: this.heroine.x,
+        heroineY: this.heroine.feet.y,
+        view: { left: worldView.left, right: worldView.right, top: worldView.top, bottom: worldView.bottom },
+      },
+      marching ? (enemy) => marching.aim(enemy, this.heroine.feet) : undefined,
+    );
+    this.updateProcession(delta);
     this.fight?.step(delta * this.session.perks.enemyPace, this.heroine.feet);
     this.arenaFight?.fight.step(delta * this.session.perks.enemyPace, this.heroine.feet);
     this.stepPhysics(time, delta);
+    this.keepNearProcession();
     this.world.removeFallen();
     this.followHeroine(delta);
     if (this.night) {
@@ -318,6 +332,14 @@ export class GameScene extends Phaser.Scene {
       brushes: this.session.brushes,
       hasGarlic: this.session.hasGarlic,
       stunned: this.stunLeft > 0,
+      procession: this.procession && {
+        phase: this.procession.clock.phase,
+        head: this.procession.clock.head,
+        wreaths: this.procession.clock.wreaths,
+        timeLeft: this.procession.clock.timeLeft,
+        arrived: this.procession.arrived,
+      },
+      checkpointId: this.session.data.checkpointId,
       boss: this.world.boss && { id: this.world.boss.bossId, hitsLeft: this.world.boss.hitsLeft, fighting: this.world.boss.fighting, move: this.world.boss.move },
       enemies: this.world.enemies.map(({ enemyType, harmful, x: enemyX, y: enemyY }) => ({
         type: enemyType,
@@ -347,7 +369,8 @@ export class GameScene extends Phaser.Scene {
 
   private get checkpoint(): LevelObject | undefined {
     const { checkpointId } = this.session.data;
-    return this.level.main.objects.find(({ type, id }) => type === 'checkpoint' && id === checkpointId);
+    // In a procession the stops are the checkpoints.
+    return this.level.main.objects.find(({ type, id }) => (type === 'checkpoint' || type === 'stop') && id === checkpointId);
   }
 
   private enter(area: Area, { x, y }: Point): void {
@@ -357,6 +380,7 @@ export class GameScene extends Phaser.Scene {
     this.bubble.clear();
     this.taunter = null;
     this.heroine.respawn(x, y);
+    const echoes = new Set(Object.entries(this.story.characters).filter(([, { echo }]) => echo === true).map(([id]) => id));
     this.currentWorld = new AreaWorld(this, area, this.session, this.heroine, this.view, {
       theme: this.level.theme,
       textures: this.level.textures ?? [],
@@ -365,8 +389,13 @@ export class GameScene extends Phaser.Scene {
       inColor: this.inColor,
       levelId: this.session.data.levelId,
       drawings: this.drawings.all,
-      echoes: new Set(Object.entries(this.story.characters).filter(([, { echo }]) => echo === true).map(([id]) => id)),
+      echoes,
     });
+    if (this.level.procession) {
+      if (area !== this.level.main) this.procession?.setVisible(false);
+      else if (this.procession) this.procession.rebind(this.world);
+      else this.procession = new Procession(this, this.level, this.world, this.session.data.checkpointId, echoes);
+    }
     const plain = backgroundKey(this.manifest, this.level.theme, area !== this.level.main);
     const key = this.inColor && this.manifest.backgrounds[coloredSprite(plain)] ? coloredSprite(plain) : plain;
     this.background?.destroy();
@@ -1020,7 +1049,12 @@ export class GameScene extends Phaser.Scene {
     this.app.onHurt(true);
     if (result === 'died') this.app.onDeath();
     this.time.delayedCall(delay, () => {
-      if (result === 'died') this.transition(() => this.enter(this.level.main, this.returnPoint));
+      if (result === 'died') {
+        this.transition(() => {
+          this.dropProcession();
+          this.enter(this.level.main, this.returnPoint);
+        });
+      }
       else {
         this.playSound('gameOver');
         this.app.onGameOver();
@@ -1039,15 +1073,91 @@ export class GameScene extends Phaser.Scene {
       this.playSound('checkpoint');
       this.app.onCheckpoint();
     }
-    if (this.world.touchesFinish(box)) this.finish();
+    if (!this.world.touchesFinish(box)) return;
+    const procession = this.marching;
+    if (procession && procession.clock.phase !== 'done') {
+      if (this.waitToastLeft === 0) this.hud.toast('Najpierw musi tu dojść pochód.', 1400);
+      this.waitToastLeft = 1600;
+      return;
+    }
+    this.finish();
   }
 
   private finish(): void {
     this.stopPlay();
+    const procession = this.marching;
+    if (procession) {
+      const brushes = procession.arrived * PROCESSION.brushesPerMember;
+      this.session.addBrushes(brushes);
+      if (brushes > 0) this.hud.toast(`Pochód dotarł: +${brushes} Pędzli`, 1600);
+    }
     this.playSound('finish');
     this.heroine.showIdle();
     this.view.front.flash(FINISH_TIME / 2, 255, 241, 214);
     this.time.delayedCall(FINISH_TIME, () => this.app.onFinish());
+  }
+
+  // ---- Pochód ----
+
+  /** The procession, while she is in the main map with it. */
+  private get marching(): Procession | null {
+    return this.procession && this.world.area === this.level.main ? this.procession : null;
+  }
+
+  /** It is gone with a return to a stop: the next one begins there, in order. */
+  private dropProcession(): void {
+    this.procession?.destroy();
+    this.procession = null;
+    this.hud.showProcession(null);
+  }
+
+  private updateProcession(delta: number): void {
+    this.waitToastLeft = Math.max(0, this.waitToastLeft - delta);
+    const procession = this.marching;
+    if (!procession) {
+      this.hud.showProcession(null);
+      return;
+    }
+    const settings = this.level.procession!;
+    // The choice counts once its scene has played in this visit: a level begun anew asks again.
+    if (procession.clock.phase === 'waiting' && !this.session.awaits(settings.scene) && this.session.data.choices[settings.choice] !== undefined) {
+      procession.begin(this.session.data.choices[settings.choice] === settings.ahead);
+    }
+    const events = procession.step(delta);
+    if (events.arrived) {
+      this.session.data.checkpointId = events.arrived;
+      this.world.showCheckpoint(events.arrived);
+      this.playSound('checkpoint');
+      this.app.onCheckpoint();
+    }
+    if (events.bell) {
+      this.playSound('shutter');
+      this.hud.toast('Dzwonek! Pochód rusza.', 1400);
+    }
+    if (events.done) this.hud.toast('Pochód doszedł na miejsce!', 1400);
+    this.hud.showProcession(procession.state);
+    if (events.fellApart && !this.inTransition) {
+      this.stopPlay();
+      this.hud.toast('Pochód się rozpadł. Wracamy na Przystanek.', 1800);
+      this.playSound('hurt');
+      this.time.delayedCall(BITE.duration, () =>
+        this.transition(() => {
+          this.dropProcession();
+          this.enter(this.level.main, this.returnPoint);
+        }),
+      );
+    }
+  }
+
+  /** One screen behind the last member at most, and one ahead of the head while it marches. */
+  private keepNearProcession(): void {
+    const procession = this.marching;
+    if (!procession) return;
+    const { left, right } = procession.limits(this.view.width);
+    const x = Phaser.Math.Clamp(this.heroine.x, left, right ?? Infinity);
+    if (x === this.heroine.x) return;
+    this.heroine.setX(x);
+    this.heroine.body.setVelocityX(0);
   }
 
   // ---- Boss ----
@@ -1414,7 +1524,9 @@ export class GameScene extends Phaser.Scene {
     const vendor = onGround ? this.world.vendorAt(x, y) : undefined;
     const gallerist = onGround ? this.world.galleristAt(x, y) : undefined;
     const portal = onGround ? this.world.portalAt(x, y) : undefined;
-    this.touch.setInteractVisible(npc !== undefined || book !== undefined || vendor !== undefined || gallerist !== undefined || portal !== undefined);
+    const hook = this.marching?.hookAt(x, y);
+    const call = this.marching?.canCall(x) === true;
+    this.touch.setInteractVisible(npc !== undefined || book !== undefined || vendor !== undefined || gallerist !== undefined || portal !== undefined || hook !== undefined || call);
     // A scene waiting right here goes first.
     if (!this.controls.consume('interact') || this.world.sceneWaitsAt(x)) return;
     if (npc) this.app.onScenes([npc.sceneId]);
@@ -1427,6 +1539,11 @@ export class GameScene extends Phaser.Scene {
     } else if (gallerist) {
       this.bubble.clear();
       this.app.onGallerist();
+    }
+    else if (hook) this.marching!.hang(hook);
+    else if (call) {
+      this.marching!.call();
+      this.hud.toast('Ruszamy!', 1000);
     }
     else if (portal) this.usePortal(portal);
   }

@@ -1226,7 +1226,10 @@ export class App {
       return allAnswered(story, data.choices, character, sentiment, index < 0 ? undefined : chapterScenes(story, index));
     };
     // The bosses' scenes play at every fight; every scene with the setting.
-    this.session.replay(this.parts.settings.replayScenes ? 'all' : bossScenes(this.parts.story, [level]));
+    const replayed = this.parts.settings.replayScenes ? 'all' : bossScenes(this.parts.story, [level]);
+    // A procession begun anew asks its choice again.
+    if (replayed !== 'all' && level.procession && data.checkpointId === null) replayed.add(level.procession.scene);
+    this.session.replay(replayed);
     this.clearInput();
     const color = level.heroineColor ?? FULL_COLOR;
     // A test has the dash, but shows the colours the level gives her.

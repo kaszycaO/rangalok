@@ -226,6 +226,8 @@
     "special-vampire": { "file": "sprites/special-vampire.png", "frameWidth": 32, "frameHeight": 32, "animations": { "walk": { "frames": [0, 1], "frameRate": 6, "repeat": true } } },
     "candle": { "file": "sprites/candle.png", "frameWidth": 16, "frameHeight": 16, "animations": { "out": { "frames": [0], "frameRate": 1, "repeat": false }, "lit": { "frames": [1, 2], "frameRate": 5, "repeat": true } } },
     "wisp": { "file": "sprites/wisp.png", "frameWidth": 8, "frameHeight": 8 },
+    "hook": { "file": "sprites/hook.png", "frameWidth": 16, "frameHeight": 16 },
+    "wreath": { "file": "sprites/wreath.png", "frameWidth": 16, "frameHeight": 16 },
     "npc-wolodia": {
       "file": "sprites/npc-wolodia.png",
       "frameWidth": 32,

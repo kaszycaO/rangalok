@@ -38,6 +38,8 @@ html, body {
 #hud span { display: flex; align-items: center; gap: 4px; }
 #hud img { width: 24px; height: 24px; image-rendering: pixelated; }
 #hud img.missing { opacity: 0.25; filter: grayscale(1); }
+#hud span[hidden] { display: none; }
+#hud [data-hud='time'].short b { color: #ff6b80; }
 #boss {
   position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; translate: -50% 0; padding: 2px 14px 6px;
   font: 24px/1.1 var(--pixel-font); text-align: center; color: #fff1d6; background: rgb(43 8 43 / 0.75); border: 3px solid #c2173f;

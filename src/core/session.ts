@@ -63,6 +63,11 @@ export class Session {
     );
   }
 
+  /** A reward without an item, e.g. from a procession that arrived. */
+  addBrushes(count: number): void {
+    this.data.brushes += count;
+  }
+
   get brushes(): number {
     return this.data.brushes;
   }

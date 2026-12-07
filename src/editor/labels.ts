@@ -33,6 +33,10 @@ export const LABELS: Record<ObjectType, string> = {
   artist: 'Uliczny artysta',
   cook: 'Hulia',
   gallerist: 'Safed',
+  stop: 'Przystanek',
+  marcher: 'Członek pochodu',
+  hook: 'Haczyk',
+  wave: 'Fala',
 };
 
 /** Polish names of decor pictures, by decorId; others are shown by their id. */
@@ -108,5 +112,9 @@ export const BEHAVIOUR: Partial<Record<ObjectType, string>> = {
   boss: 'Izabela, a po niej Vladimir. Plansza kończy się po ich pokonaniu.',
   artist: 'Sprzedaje Malunki do Pokoju. Interakcja otwiera handel.',
   cook: 'Hulia daje Przepis za Cebulę i życie.',
+  stop: 'Tylko w Pochodzie. Pochód staje tu i rusza dalej; to Checkpoint, ale zalicza go pochód, nie Lomdi. Pierwszy (najbardziej z lewej) to miejsce wymarszu, ostatni to cel: tam pochód się kończy, a meta otwiera się dopiero po jego dojściu. Może mieć własny Zapas czasu i liczbę wianków.',
+  marcher: 'Tylko w Pochodzie. Idzie sam od pierwszego do ostatniego Przystanku. Postaw go przy pierwszym Przystanku albo przed nim. Nietykalnego (Bechehra, Pianisty, Piedmont) wampiry nie gryzą i nie liczy się do porażki.',
+  hook: 'Tylko w Pochodzie. Interakcja wiesza tu wianek czosnku: wampiry (poza Służbami specjalnymi) nie wchodzą w jego krąg do kilkunastu sekund po wymarszu.',
+  wave: 'Tylko w Pochodzie. Niewidoczna. Wampiry wychodzą stąd po kolei, gdy pochód ruszy z Przystanku na lewo od niej (albo z wybranego).',
   gallerist: 'Safed chodzi wokół swojego miejsca i prosi o Malunek; płaci Pędzlami. Jedna na planszę.',
 };
