@@ -746,6 +746,9 @@ export class GameScene extends Phaser.Scene {
         await wait(900);
         return;
       }
+      case 'paint':
+        // The easel is a screen of the app, see App.paintInScene.
+        return;
       case 'redEyes': {
         if (!npc) return;
         const { x, y } = npc.sprite;

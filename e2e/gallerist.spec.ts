@@ -116,3 +116,46 @@ test('Safed pays for a painting, leaves, and the painting hangs on the easels', 
   expect(await page.evaluate(() => (window as any).garlicGirl.gameScene.currentWorld.gallerist)).toBeNull();
   expect(await page.evaluate(() => (window as any).garlicGirl.game.textures.getTextureKeys().filter((key: string) => key.startsWith('drawing-')).length)).toBe(1);
 });
+
+test('a scene can open the easel: Pianisty gets his palace without pay, and the scene goes on', async ({ page }) => {
+  const terrain = Array.from({ length: 16 }, (_, row) => (row >= 12 ? '#' : '.').repeat(40));
+  const level = {
+    formatVersion: 1,
+    id: 'e2e',
+    name: 'E2E',
+    main: {
+      id: 'main',
+      name: 'Main',
+      terrain,
+      objects: [
+        { id: 'start', type: 'start', x: 40, y: 192 },
+        { id: 'pianisty', type: 'npc', x: 120, y: 192, characterId: 'pianisty', sceneId: '' },
+        { id: 'finish', type: 'finish', x: 600, y: 192 },
+      ],
+    },
+    hiddenRooms: [],
+  };
+  await page.route('**/levels/e2e.json', (route) => route.fulfill({ json: level }));
+  await page.goto('/?level=e2e');
+  await expect.poll(() => page.evaluate(() => (window as any).garlicGirl?.gameScene.heroineState?.onGround).catch(() => false)).toBe(true);
+  // The scene plays as a trigger would play it.
+  await page.evaluate(() => (window as any).garlicGirl.gameScene.app.onScenes(['R2-1-05']));
+  await listen(page, 'Lomdi maluje pałac');
+  await expect(async () => {
+    if (await screen(page, 'paint').isVisible()) return;
+    await tapDialogue(page);
+    throw new Error('No easel yet');
+  }).toPass({ timeout: 10_000, intervals: [400] });
+  await expect(dialogue(page)).toBeHidden();
+  await expect(page.locator('#screen')).toContainText('pałac w Stradamiu');
+  // Too little paint: the easel stays.
+  await page.locator('#screen').getByRole('button', { name: 'Oddaj obraz' }).tap();
+  await expect(screen(page, 'paint')).toBeVisible();
+  await page.getByRole('button', { name: 'Pędzel 5' }).tap();
+  await paint(page, 4);
+  await expect(page.locator('#screen .reward')).toHaveText('Gotowy do oddania.');
+  await page.locator('#screen').getByRole('button', { name: 'Oddaj obraz' }).tap();
+  await expect(screen(page, 'paint')).toBeHidden();
+  // The scene goes on where it stopped.
+  await expect(dialogue(page)).toContainText('krzywa rynna', { timeout: 5000 });
+});

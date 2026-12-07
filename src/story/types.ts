@@ -24,7 +24,7 @@ export interface Narration {
   narration: string;
 }
 
-export const STAGE_ACTIONS = ['vanish', 'approach', 'leave', 'enter', 'slam', 'bite', 'eat', 'draw', 'bloom', 'flash', 'retreat', 'ambush', 'rescue', 'drain', 'white', 'wait', 'appear', 'flee', 'burst', 'regain', 'holi', 'dance', 'glimpse', 'collapse', 'come', 'laugh', 'recolor', 'shield', 'face', 'crumble', 'scream', 'kneel', 'unmask', 'release', 'diwali', 'lamp', 'redEyes'] as const;
+export const STAGE_ACTIONS = ['vanish', 'approach', 'leave', 'enter', 'slam', 'bite', 'eat', 'draw', 'bloom', 'flash', 'retreat', 'ambush', 'rescue', 'drain', 'white', 'wait', 'appear', 'flee', 'burst', 'regain', 'holi', 'dance', 'glimpse', 'collapse', 'come', 'laugh', 'recolor', 'shield', 'face', 'crumble', 'scream', 'kneel', 'unmask', 'release', 'diwali', 'lamp', 'redEyes', 'paint'] as const;
 /** Stage actions that need an actor. */
 export const ACTED: readonly (typeof STAGE_ACTIONS)[number][] = ['vanish', 'approach', 'leave', 'eat', 'draw', 'bloom', 'retreat', 'appear', 'flee', 'burst', 'glimpse', 'come', 'laugh', 'shield', 'face', 'crumble', 'scream', 'kneel', 'unmask', 'release', 'redEyes'];
 
@@ -44,7 +44,8 @@ export interface StageStep {
    * a moment; crumble: the actor falls apart into a streak of `color` that floats away; scream: the actor screams and
    * the screen shakes; kneel; unmask: the actor's mask tears and falls; release: the actor's soul brightens and flies
    * home; diwali: lamps, rangoli and, with `grand`, fireworks over the whole city; lamp: the heroine sets down one lamp;
-   * redEyes: the actor's eyes burn red while everything else goes grey.
+   * redEyes: the actor's eyes burn red while everything else goes grey; paint: the easel opens and Lomdi paints `subject`,
+   * as for Safed but without pay; the scene goes on when the painting is given or she walks away.
    */
   stage: (typeof STAGE_ACTIONS)[number];
   /** Character id of an NPC in the same area. */
@@ -54,6 +55,8 @@ export interface StageStep {
   grand?: boolean;
   /** regain: which colour comes back, red when missing; crumble: the colour of the streak. */
   color?: ColorId;
+  /** paint: what to paint, e.g. „pałac w Stradamiu”. */
+  subject?: string;
 }
 
 export interface ChoiceOption {

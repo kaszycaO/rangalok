@@ -20,6 +20,8 @@ export const newPaintState = (): PaintState => ({ cells: emptyCells(), color: PA
 export interface PaintOptions {
   title: string;
   subject: string;
+  /** Safed pays for it; a gift for a friend shows no reward. */
+  paid?: boolean;
   /** The painting is handed over. */
   onDone: () => void;
   onLeave: () => void;
@@ -28,7 +30,7 @@ export interface PaintOptions {
 const rewardText = (reward: number): string => (reward === 0 ? 'Za mało farby na obraz.' : `Nagroda: ${reward} Pędzli`);
 
 /** The easel: a canvas painted with a finger or the mouse, eight colours that mix like paint, four brushes. */
-export function showPaint(screens: Screens, state: PaintState, { title, subject, onDone, onLeave }: PaintOptions): void {
+export function showPaint(screens: Screens, state: PaintState, { title, subject, paid = true, onDone, onLeave }: PaintOptions): void {
   const canvas = create('canvas', { className: 'canvas', width: WIDTH, height: HEIGHT });
   canvas.setAttribute('aria-label', `Płótno: ${subject}`);
   const context = canvas.getContext('2d');
@@ -92,7 +94,7 @@ export function showPaint(screens: Screens, state: PaintState, { title, subject,
   const update = (): void => {
     draw();
     const value = rewardFor(state.cells);
-    reward.textContent = rewardText(value);
+    reward.textContent = paid || value === 0 ? rewardText(value) : 'Gotowy do oddania.';
     current.style.backgroundColor = state.color;
     swatches.replaceChildren(...PALETTE.map(({ color, name }) => swatch(color, name)));
     // Empty places show how many mixes can be kept.

@@ -307,6 +307,8 @@ Wszystkie typy z Rozdziału I (z Topielcem, Oświetleniowcem, Niewidkiem i Urzę
 
 ## 11. Malowanie dla Pianistego
 
+> **Zrobione (2026-12-07).** Akcja sceny `paint` z polem `subject` otwiera Sztalugę Safed w środku Rozmowy; Dialog chowa się na ten czas i wraca po oddaniu obrazu. Bez zapłaty (napis „Gotowy do oddania.”). Za mało farby: Sztaluga zostaje otwarta i można malować dalej. Wyjście ze Sztalugi też pozwala scenie iść dalej, żeby fabuła nie utknęła. Obraz trafia do obrazów Lomdi tak jak zlecenia Safed. W R2-1-05 akcja stoi po narracji „Lomdi maluje pałac…”, przed `bloom` Pianistego. Na razie bez osobnej grafiki wzorca: motyw jest podany słowami.
+
 - **Ta sama minigra co w zleceniach Safed**, z nowym motywem: **pałac w Stradamiu**. Bez nowej mechaniki, tylko nowe dane i grafika obrazu.
 - Wywołanie z Rozmowy z Pianistym: scenka przed minigrą (Pianisty opowiada o pałacach), minigra, scenka po (akcja `bloom` dla Pianistego, `regains`).
 - Różnice wobec zlecenia Safed: brak zapłaty w Pędzlach (nagrodą jest kolor Pianistego) i brak porażki, która blokuje fabułę. Jeśli minigra Safed może się nie udać, tu przy porażce można spróbować od razu jeszcze raz.

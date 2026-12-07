@@ -224,6 +224,10 @@ export class App {
       colored: coloredCharacters(story, (id) => data.scenes.includes(id)),
       seen: (id) => data.scenes.includes(id),
       onStage: async (step, skipped) => {
+        if (step.stage === 'paint') {
+          if (!skipped) await this.paintInScene(step.subject ?? '');
+          return;
+        }
         game.scene.resume('game');
         await scene.perform(step, skipped);
         game.scene.pause('game');
@@ -474,6 +478,39 @@ export class App {
       subject,
       onLeave: () => this.leaveVendor(),
       onDone: () => this.handOver(),
+    });
+  }
+
+  /** A painting asked in a scene, e.g. the palace for Pianisty: no pay, no failure; too little paint only asks for more. */
+  private paintInScene(subject: string): Promise<void> {
+    const { dialogue, drawings, screens, playSound } = this.parts;
+    const state = newPaintState();
+    dialogue.setHidden(true);
+    return new Promise((resolve) => {
+      const done = (): void => {
+        screens.hide();
+        dialogue.setHidden(false);
+        resolve();
+      };
+      const open = (): void =>
+        showPaint(screens, state, {
+          title: 'Sztaluga',
+          subject,
+          paid: false,
+          onLeave: done,
+          onDone: () => {
+            if (rewardFor(state.cells) === 0) {
+              this.parts.hud.toast('Za mało farby na obraz. Maluj dalej.', 1600);
+              open();
+              return;
+            }
+            // Kept among her paintings, as Safed's are; a test keeps nothing.
+            if (!this.testing) drawings.add(encode(state.cells, subject));
+            playSound('page');
+            done();
+          },
+        });
+      open();
     });
   }
 

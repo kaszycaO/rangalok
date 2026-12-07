@@ -150,6 +150,11 @@ export class Dialogue {
     return this.request?.seen ?? (() => false);
   }
 
+  /** Out of the way while a screen of the scene is open, e.g. the easel. */
+  setHidden(hidden: boolean): void {
+    this.root.hidden = hidden;
+  }
+
   private async perform(step: StageStep): Promise<void> {
     this.type('');
     this.speaker.textContent = '';
