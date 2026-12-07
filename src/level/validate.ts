@@ -196,6 +196,18 @@ function checkObject(value: unknown, path: string, errors: string[]): void {
     keys.push('sceneId');
     if (typeof value['sceneId'] !== 'string') errors.push(`${path}.sceneId: wymagane id scenki.`);
   }
+  if (type === 'npc') {
+    keys.push('topics');
+    const topics = value['topics'];
+    const topicKeys = ['sceneId', 'after', 'until', 'liked', 'answered'];
+    const fine = (topic: unknown): boolean =>
+      isRecord(topic) &&
+      typeof topic['sceneId'] === 'string' &&
+      topic['sceneId'] !== '' &&
+      Object.keys(topic).every((key) => topicKeys.includes(key)) &&
+      topicKeys.slice(1).every((key) => topic[key] === undefined || (typeof topic[key] === 'string' && topic[key] !== ''));
+    if (topics !== undefined && !(Array.isArray(topics) && topics.every(fine))) errors.push(`${path}.topics: wymagana lista { sceneId, after?, until?, liked?, answered? }.`);
+  }
   if (CONDITIONAL.includes(type)) {
     keys.push('after', 'until', 'liked', 'answered', 'allAnswers');
     for (const key of ['after', 'until', 'liked', 'answered']) {

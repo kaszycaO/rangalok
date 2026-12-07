@@ -25,6 +25,14 @@ export interface DialogueRequest {
   onEnd: () => void;
 }
 
+/** A choice of conversations; see Dialogue.ask. */
+export interface TopicRequest extends Pick<DialogueRequest, 'outfit' | 'hero' | 'colored' | 'seen'> {
+  /** Who offers them, on the right. */
+  character: string;
+  /** Titles, and whether she has heard it already. */
+  topics: { text: string; seen: boolean }[];
+}
+
 /** Letters per second. */
 const TYPING_SPEED = 55;
 /** The player may still be hammering the jump button. */
@@ -78,6 +86,51 @@ export class Dialogue {
       void this.skipAhead();
     });
     window.addEventListener('keydown', (event) => this.onKey(event), { capture: true });
+  }
+
+  /**
+   * Which conversation, by its title; null when she leaves without one.
+   * Looks like the answers of a choice, though nothing is remembered.
+   */
+  ask(request: TopicRequest): Promise<number | null> {
+    return new Promise((resolve) => {
+      let chosen: number | null = null;
+      const { character, topics, ...looks } = request;
+      // Leaving and skipping end it like a conversation.
+      this.request = { ...looks, steps: [], choices: {}, onEnd: () => resolve(chosen) };
+      this.runner = null;
+      this.colored = new Set(request.colored);
+      this.recolored = false;
+      this.other = character;
+      delete this.left.dataset['shown'];
+      this.staging = false;
+      this.openedAt = performance.now();
+      this.note.hidden = true;
+      this.root.hidden = false;
+      this.root.classList.remove('staging');
+      this.root.classList.add('choosing');
+      this.showPortrait(this.left, this.hero, true);
+      this.showPortrait(this.right, character, false);
+      this.speaker.textContent = '';
+      this.root.dataset['side'] = 'left';
+      this.text.className = '';
+      this.type('');
+      const pick = (index: number | null) => (event: Event): void => {
+        event.stopPropagation();
+        if (this.guarded) return;
+        chosen = index;
+        this.end();
+      };
+      const buttons = topics.map(({ text, seen }, index) => {
+        const button = create('button', { type: 'button', className: seen ? 'seen' : '' }, text);
+        button.addEventListener('click', pick(index));
+        return button;
+      });
+      const leave = create('button', { type: 'button', className: 'leave' }, 'Nic, dziękuję');
+      leave.addEventListener('click', pick(null));
+      this.answers.replaceChildren(...buttons, leave);
+      buttons[0]?.focus({ preventScroll: true });
+    });
   }
 
   get active(): boolean {

@@ -24,6 +24,8 @@ import {
   updateArea,
   type Layer,
   type Selected,
+  parseTopic,
+  topicLine,
 } from './operations';
 import type { Stamp } from './stamps';
 import type { View } from './view';
@@ -488,6 +490,16 @@ function objectExtras(editor: Editor, object: LevelObject): HTMLElement[] {
         ...sharedScene(editor, object, object.sceneId),
       ], object.sceneId === '' ? 'brak' : object.sceneId),
     );
+    if (object.type === 'npc') {
+      const topics = object.topics ?? [];
+      parts.push(
+        section('Tematy do wyboru', [
+          linesField('Scenka w wierszu, po niej warunki: po=, do=, lubi=, odp=', topics.map(topicLine), (lines) =>
+            change({ topics: lines.flatMap((line) => parseTopic(line) ?? []) }),
+          ),
+        ], String(topics.length)),
+      );
+    }
   }
   if (object.type === 'bubble') {
     parts.push(section('Kwestie', [linesField('Jedna w wierszu, losowana', object.lines, (lines) => change({ lines }))], String(object.lines.length)));

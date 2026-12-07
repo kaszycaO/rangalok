@@ -430,7 +430,13 @@ export class AreaWorld {
     return this.npcs
       .filter(({ sprite }) => sprite.visible)
       .map(({ object }) => object)
-      .find((npc) => npc.sceneId !== '' && Math.abs(npc.x - x) < STORY.talkRange && Math.abs(npc.y - y) < TILE);
+      .find((npc) => this.topicsOf(npc).length > 0 && Math.abs(npc.x - x) < STORY.talkRange && Math.abs(npc.y - y) < TILE);
+  }
+
+  /** The scenes this character can talk about now: her scene, then the topics whose conditions are met. */
+  topicsOf(npc: NpcObject): string[] {
+    const topics = (npc.topics ?? []).filter((topic) => this.session.allows(topic)).map(({ sceneId }) => sceneId);
+    return [...new Set([npc.sceneId, ...topics])].filter((id) => id !== '');
   }
 
   /** The scene whose column the heroine has reached, even if she jumped over it and has only landed now. */

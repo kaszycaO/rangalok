@@ -417,3 +417,9 @@ describe('scenes played again', () => {
     expect(session.hasSeen('new')).toBe(true);
   });
 });
+
+it('a character offers topics: each scene must exist, and conditions are checked like an object\'s', () => {
+  const level = createLevel();
+  level.main.objects.push({ id: 'dadi', type: 'npc', x: 100, y: 100, characterId: 'dadi', sceneId: '', topics: [{ sceneId: 's1' }, { sceneId: 'none' }, { sceneId: 's1', after: 'nothing' }] });
+  expect(validateLevelStory(level, story)).toHaveLength(2);
+});

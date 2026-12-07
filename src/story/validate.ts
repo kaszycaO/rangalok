@@ -226,6 +226,16 @@ export const answerKeys = (story: Story): [string, string][] =>
     steps.flatMap((step) => (isChoice(step) ? step.options.map(({ id, text }): [string, string] => [`${step.choice}/${id}`, text]) : [])),
   );
 
+/** The conditions of an object, or of one of its topics, refer only to what the story has. */
+function checkConditions(id: string, { after, until, liked, answered, allAnswers }: StoryConditions, story: Story, errors: string[]): void {
+  if (allAnswers !== undefined && !story.characters[allAnswers.character]) errors.push(`${id}: allAnswers wskazuje nieznaną postać "${allAnswers.character}".`);
+  for (const other of [after, until]) {
+    if (other !== undefined && !story.scenes[other] && !story.books?.[other]) errors.push(`${id}: nie ma scenki ani Książki "${other}".`);
+  }
+  if (liked !== undefined && story.characters[liked]?.relation === undefined) errors.push(`${id}: "${liked}" nie ma Relacji.`);
+  if (answered !== undefined && !answerKeys(story).some(([key]) => key === answered)) errors.push(`${id}: nie ma Odpowiedzi "${answered}".`);
+}
+
 /** Checks that a level refers only to what the story has. */
 export function validateLevelStory(level: Level, story: Story): string[] {
   const errors: string[] = [];
@@ -240,15 +250,15 @@ export function validateLevelStory(level: Level, story: Story): string[] {
         const talks = [level.main, ...level.hiddenRooms].some(({ objects }) => objects.some((other) => other.type === 'npc' && other.sceneId === object.afterScene));
         if (object.afterScene !== '' && !talks) errors.push(`${object.id}: Rozmowa po ucieczce "${object.afterScene}" czeka przy NPC: postaw NPC z tą Scenką i warunkiem „Pojawia się po” ${object.fleeScene || 'Scence ucieczki'}.`);
       }
-      const { after, until, liked, answered, allAnswers } = object as StoryConditions;
-      if (allAnswers !== undefined && !story.characters[allAnswers.character]) errors.push(`${object.id}: allAnswers wskazuje nieznaną postać "${allAnswers.character}".`);
-      for (const id of [after, until]) {
-        if (id !== undefined && !story.scenes[id] && !story.books?.[id]) errors.push(`${object.id}: nie ma scenki ani Książki "${id}".`);
+      checkConditions(object.id, object as StoryConditions, story, errors);
+      if (object.type === 'npc') {
+        for (const topic of object.topics ?? []) {
+          if (!story.scenes[topic.sceneId]) errors.push(`${object.id}: nie ma scenki "${topic.sceneId}" wśród tematów.`);
+          checkConditions(`${object.id}/${topic.sceneId}`, topic, story, errors);
+        }
       }
       if (object.type === 'boss' && bossOf(story, level.id)?.phases.length !== 2) errors.push(`${object.id}: fabuła musi mieć dwie fazy Bossa (boss.phases).`);
       if (object.type === 'book' && !story.books?.[object.bookId]) errors.push(`${object.id}: nie ma Książki "${object.bookId}".`);
-      if (liked !== undefined && story.characters[liked]?.relation === undefined) errors.push(`${object.id}: "${liked}" nie ma Relacji.`);
-      if (answered !== undefined && !answerKeys(story).some(([key]) => key === answered)) errors.push(`${object.id}: nie ma Odpowiedzi "${answered}".`);
       if ((object.type === 'npc' || object.type === 'bubble') && !story.characters[object.characterId]) {
         errors.push(`${object.id}: nie ma postaci "${object.characterId}".`);
       }

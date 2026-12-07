@@ -2,7 +2,7 @@ import { TILE, VIEW } from '../config/gameplay';
 import { OBJECTS } from '../level/objects';
 import { TEXTURE_LETTERS } from '../level/textures';
 import { EMPTY, SOLID } from '../level/terrain';
-import type { Area, Level, LevelObject, ObjectType, Point, PortalObject } from '../level/types';
+import type { Area, Level, LevelObject, ObjectType, Point, PortalObject, Topic } from '../level/types';
 import { HEROINE_ID } from '../story/types';
 import { MAX_COLUMNS, MAX_ROWS } from '../level/validate';
 
@@ -189,12 +189,17 @@ export function addObject(level: Level, areaId: string, type: ObjectType, point:
 }
 
 /** Changes the story part of an NPC, a trigger or a bubble, the checkpoint of a boss or the picture of a decor. An empty condition is removed. */
-export function setStory(level: Level, areaId: string, objectId: string, change: { characterId?: string; sceneId?: string; lines?: string[]; after?: string; until?: string; liked?: string; answered?: string; bookId?: string; checkpointId?: string; decorId?: string; introScene?: string; fleeScene?: string; afterScene?: string; width?: number; hits?: number; attacks?: string[]; masked?: boolean; pace?: number; time?: number; wreaths?: number; untargetable?: boolean; enemy?: string; count?: number; delay?: number; every?: number; stopId?: string }): Level {
+export function setStory(level: Level, areaId: string, objectId: string, change: { characterId?: string; sceneId?: string; lines?: string[]; after?: string; until?: string; liked?: string; answered?: string; bookId?: string; checkpointId?: string; decorId?: string; introScene?: string; fleeScene?: string; afterScene?: string; width?: number; hits?: number; attacks?: string[]; masked?: boolean; pace?: number; time?: number; wreaths?: number; untargetable?: boolean; enemy?: string; count?: number; delay?: number; every?: number; stopId?: string; topics?: Topic[] }): Level {
   return updateObjects(level, areaId, (objects) =>
     objects.map((object) => {
       if (object.id !== objectId) return object;
       // An empty condition, or an empty optional field of the procession, is removed.
-      const changed = Object.entries({ ...object, ...change }).filter(([key, value]) => !(['after', 'until', 'liked', 'answered', 'stopId', 'characterId'].includes(key) && value === '') && !(['time', 'wreaths'].includes(key) && Number.isNaN(value)));
+      const changed = Object.entries({ ...object, ...change }).filter(
+        ([key, value]) =>
+          !(['after', 'until', 'liked', 'answered', 'stopId', 'characterId'].includes(key) && value === '') &&
+          !(['time', 'wreaths'].includes(key) && Number.isNaN(value)) &&
+          !(key === 'topics' && Array.isArray(value) && value.length === 0),
+      );
       return Object.fromEntries(changed) as unknown as LevelObject;
     }),
   );
@@ -355,4 +360,25 @@ export function addRoom(level: Level): { level: Level; id: string } {
 
 export function removeRoom(level: Level, roomId: string): Level {
   return unlinkMissing({ ...level, hiddenRooms: level.hiddenRooms.filter(({ id }) => id !== roomId) });
+}
+
+/** How a topic is written in the editor: its scene, then `po=`, `do=`, `lubi=`, `odp=` conditions. */
+const TOPIC_WORDS = { po: 'after', do: 'until', lubi: 'liked', odp: 'answered' } as const;
+
+export function topicLine(topic: Topic): string {
+  const words = Object.entries(TOPIC_WORDS).flatMap(([word, key]) => (topic[key] === undefined ? [] : [`${word}=${topic[key]}`]));
+  return [topic.sceneId, ...words].join(' ');
+}
+
+/** A topic from its line; words that mean nothing are left out. */
+export function parseTopic(line: string): Topic | null {
+  const [sceneId, ...words] = line.trim().split(/\s+/);
+  if (sceneId === undefined || sceneId === '') return null;
+  const topic: Topic = { sceneId };
+  for (const word of words) {
+    const [name, value] = word.split('=');
+    const key = TOPIC_WORDS[name as keyof typeof TOPIC_WORDS];
+    if (key !== undefined && value) topic[key] = value;
+  }
+  return topic;
 }

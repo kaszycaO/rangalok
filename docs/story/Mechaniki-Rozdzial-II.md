@@ -123,6 +123,8 @@ Mechanika już istnieje (NPC + `sceneId` + warunki). Potrzebne tylko dane i jedn
 
 - W każdym Poziomie NPC Dadi z Rozmową zależną od postępu.
 - Rozmowa „Dlaczego nic nie powiedziałaś wcześniej?”: `after: book-dadi`. Bez przeczytanego zeszytu: inna Rozmowa (`until: book-dadi`), w której Dadi pyta, czy Lomdi wróciła do szarych kamieni.
+> **Zrobione (2026-12-07).** Pole NPC `topics`: lista `{ sceneId, after?, until?, liked?, answered? }`. Gdy dostępna jest więcej niż jedna Rozmowa (`sceneId` NPC i Tematy z warunkami spełnionymi), Interakcja pokazuje tytuły Scenek jak przyciski Odpowiedzi, plus „Nic, dziękuję”. Temat wysłuchany już wcześniej jest bledszy. Wybór nie jest zapisywany i nie ma sentymentu. W edytorze: sekcja „Tematy do wyboru”, w każdym wierszu Scenka i warunki `po=`, `do=`, `lubi=`, `odp=`. Dadi z Tematami stoi w Galerii (nowa „Babka z obrazu” R2-1-10, Nietoperek, Łowcy) i w Przenosinach (R2-2-07 albo R2-2-08 zależnie od zeszytu, nowa „Ostatni w pochodzie” R2-2-09, Łowcy; dwa NPC Dadi połączone w jeden).
+
 - **Nowe:** NPC z listą Rozmów do wyboru (temat rozmowy jako pierwszy wybór bez sentymentu), żeby Dadi mogła mieć kilka tematów w jednym miejscu. Jeśli to za dużo pracy: jedna Rozmowa na Poziom.
 
 ---

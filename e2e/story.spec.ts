@@ -347,3 +347,31 @@ test('books and recipes fit a small phone', async ({ page }) => {
     await fits();
   }
 });
+
+test('a character with topics asks what to talk about, and lets her go without a word', async ({ page }) => {
+  await open(page, [{ id: 'n', type: 'npc', x: 300, y: FLOOR, characterId: 'dadi', sceneId: 'talk', topics: [{ sceneId: 'about-brush' }, { sceneId: 'about-stomp', after: 'nothing' }] }]);
+  await place(page, 300);
+  const button = page.locator('[data-action="interact"]');
+  await expect(button).toBeVisible();
+  await page.waitForTimeout(700);
+  await button.tap();
+  const answers = dialogue(page).locator('.answers button');
+  // A topic whose condition is not met is not offered.
+  await expect(answers).toHaveText(['Rozmowa próbna', 'Pędzel', 'Nic, dziękuję']);
+  await page.waitForTimeout(400);
+  await dialogue(page).getByRole('button', { name: 'Nic, dziękuję' }).tap();
+  await expect(dialogue(page)).toBeHidden();
+  await expect(button).toBeVisible();
+  await button.tap();
+  await page.waitForTimeout(400);
+  await dialogue(page).getByRole('button', { name: 'Pędzel' }).tap();
+  await expect(dialogue(page)).toContainText('To pędzel.');
+  await expect(async () => {
+    if (await dialogue(page).isHidden()) return;
+    await tap(page);
+    throw new Error('Still talking');
+  }).toPass({ timeout: 10_000, intervals: [400] });
+  // Heard already: still offered, only paler.
+  await button.tap();
+  await expect(dialogue(page).getByRole('button', { name: 'Pędzel' })).toHaveClass(/seen/);
+});

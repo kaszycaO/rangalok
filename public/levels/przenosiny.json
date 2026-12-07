@@ -392,18 +392,24 @@
         "type": "npc",
         "x": 2600,
         "characterId": "dadi",
-        "sceneId": "R2-2-07",
-        "after": "book-dadi",
-        "y": 224
-      },
-      {
-        "id": "main-npc-4",
-        "type": "npc",
-        "x": 2600,
-        "characterId": "dadi",
-        "sceneId": "R2-2-08",
-        "until": "book-dadi",
-        "y": 224
+        "sceneId": "",
+        "y": 224,
+        "topics": [
+          {
+            "sceneId": "R2-2-07",
+            "after": "book-dadi"
+          },
+          {
+            "sceneId": "R2-2-08",
+            "until": "book-dadi"
+          },
+          {
+            "sceneId": "R2-2-09"
+          },
+          {
+            "sceneId": "dadi-hunter"
+          }
+        ]
       },
       {
         "id": "main-finish-1",

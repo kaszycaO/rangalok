@@ -194,6 +194,9 @@ _Avoid_: Cutscenka
 **Rozmowa**:
 Wymiana kwestii Bohaterki z postacią, zwykle rozpoczęta Interakcją.
 
+**Temat**:
+Jedna z kilku Rozmów, które postać ma do wyboru; Bohaterka wybiera ją po tytule. Wybór Tematu nie jest Odpowiedzią i nic nie zmienia w Relacji.
+
 **Dymek**:
 Kwestia pojawiająca się nad postacią bez zatrzymywania gry.
 

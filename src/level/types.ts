@@ -71,6 +71,13 @@ export interface NpcObject extends BaseObject, StoryConditions {
   characterId: string;
   /** Empty when the character has nothing to say. */
   sceneId: string;
+  /** More conversations to choose from by their titles, the scene above first; each with its own conditions. */
+  topics?: Topic[];
+}
+
+/** One of the conversations a character offers. */
+export interface Topic extends Pick<StoryConditions, 'after' | 'until' | 'liked' | 'answered'> {
+  sceneId: string;
 }
 
 /** Plays a scene once, when the heroine crosses its column. */

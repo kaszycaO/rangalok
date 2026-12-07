@@ -265,6 +265,26 @@ export class App {
     });
   }
 
+  /** She chooses what to talk about; leaving without a word is allowed. */
+  onTopics(characterId: string, ids: string[]): void {
+    const { story, dialogue } = this.parts;
+    const { data } = this.session!;
+    const seen = (id: string): boolean => data.scenes.includes(id);
+    this.freeze();
+    void dialogue
+      .ask({
+        character: characterId,
+        topics: ids.map((id) => ({ text: story.scenes[id]?.title ?? id, seen: seen(id) })),
+        ...outfitOf(story.scenes[ids[0]!]),
+        colored: coloredCharacters(story, seen),
+        seen,
+      })
+      .then((index) => {
+        if (index === null) this.resume();
+        else this.onScenes([ids[index]!]);
+      });
+  }
+
   onBook(id: string): void {
     const { story, chronicle } = this.parts;
     const book = story.books?.[id];

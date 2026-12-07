@@ -331,7 +331,18 @@
         "x": 2920,
         "characterId": "dadi",
         "sceneId": "",
-        "y": 224
+        "y": 224,
+        "topics": [
+          {
+            "sceneId": "R2-1-10"
+          },
+          {
+            "sceneId": "dadi-batling"
+          },
+          {
+            "sceneId": "dadi-hunter"
+          }
+        ]
       },
       {
         "id": "main-onion-2",

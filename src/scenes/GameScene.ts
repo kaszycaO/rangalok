@@ -78,6 +78,8 @@ export interface GameEvents {
   onCheckpoint(): void;
   /** Scenes to play one after another while the game stands still; `insist` plays them whatever the Relation. */
   onScenes(ids: string[], insist?: boolean): void;
+  /** Several conversations to choose from; see NpcObject.topics. */
+  onTopics(characterId: string, ids: string[]): void;
   onBook(id: string): void;
   /** The heroine has come to look at the street artist's paintings. */
   onArtist(): void;
@@ -1532,7 +1534,11 @@ export class GameScene extends Phaser.Scene {
     this.touch.setInteractVisible(npc !== undefined || book !== undefined || vendor !== undefined || gallerist !== undefined || portal !== undefined || hook !== undefined || call);
     // A scene waiting right here goes first.
     if (!this.controls.consume('interact') || this.world.sceneWaitsAt(x)) return;
-    if (npc) this.app.onScenes([npc.sceneId]);
+    if (npc) {
+      const topics = this.world.topicsOf(npc);
+      if (topics.length > 1) this.app.onTopics(npc.characterId, topics);
+      else this.app.onScenes(topics);
+    }
     else if (book) this.app.onBook(book.bookId);
     else if (vendor) {
       this.bubble.clear();

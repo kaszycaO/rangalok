@@ -4,8 +4,8 @@
       "title": "Rozdział II",
       "sections": [
         { "title": "W tym samym czasie", "scenes": ["R2-P-01a", "R2-P-01b", "R2-P-02", "R2-P-03", "R2-P-04", "R2-P-05"] },
-        { "title": "Wystawa „Dybuk”", "scenes": ["R2-1-01", "R2-1-02", "R2-1-03", "dadi-batling", "dadi-hunter", "R2-1-04", "R2-1-05", "R2-1-06", "R2-1-07", "R2-1-08", "R2-1-09"] },
-        { "title": "Przenosiny", "scenes": ["R2-2-01", "izabela-guardVampire", "R2-2-02", "R2-2-04", "R2-2-03", "R2-2-05", "R2-2-06", "R2-2-07", "R2-2-08"] },
+        { "title": "Wystawa „Dybuk”", "scenes": ["R2-1-01", "R2-1-02", "R2-1-03", "dadi-batling", "dadi-hunter", "R2-1-04", "R2-1-05", "R2-1-06", "R2-1-07", "R2-1-08", "R2-1-09", "R2-1-10"] },
+        { "title": "Przenosiny", "scenes": ["R2-2-01", "izabela-guardVampire", "R2-2-02", "R2-2-04", "R2-2-03", "R2-2-05", "R2-2-06", "R2-2-07", "R2-2-08", "R2-2-09"] },
         { "title": "Wspólnota", "scenes": ["R2-3-01", "priest-candle", "R2-3-02", "dadi-specialVampire", "R2-3-03", "R2-3-04", "R2-3-05", "R2-3-06"] },
         { "title": "Plener w Lipnicy", "scenes": ["R2-4-01", "R2-4-02", "R2-4-03", "R2-4-04", "R2-4-05", "R2-4-06"] },
         { "title": "Restauracja", "scenes": ["R2-B-01", "R2-B-03", "R2-B-04", "R2-B-06", "R2-B-07", "R2-B-08"] },
@@ -333,6 +333,16 @@
         { "speaker": "dadi", "text": "Jak będziesz jej szukać, szukaj w swoich wspomnieniach. Tu wszystko przychodzi z nich." }
       ]
     },
+    "R2-1-10": {
+      "title": "Babka z obrazu",
+      "steps": [
+        { "speaker": "lomdi", "text": "Dadi, w galerii wisi babka na obrazie. Wygląda zupełnie jak ty." },
+        { "speaker": "dadi", "text": "Arre, beti. Każda babka wygląda jak ja. To babki się do mnie upodobniają." },
+        { "speaker": "lomdi", "text": "Ona nawet tak samo marszczy brwi." },
+        { "speaker": "dadi", "text": "Bo malarz nie zapłacił za czosnek. Pamiętam tę minę." },
+        { "speaker": "lomdi", "text": "Nie wiem, czy ona żartuje.", "style": "thought" }
+      ]
+    },
     "R2-2-01": {
       "title": "Protokół przekazania",
       "steps": [
@@ -448,6 +458,15 @@
         { "speaker": "dadi", "text": "Beti, a wróciłaś do tych szarych kamieni w Sali Tronowej?" },
         { "speaker": "lomdi", "text": "Jeszcze nie. A co tam jest?" },
         { "speaker": "dadi", "text": "Zeszyt. Mój. Przeczytaj, a potem porozmawiamy. Wcześniej nie." }
+      ]
+    },
+    "R2-2-09": {
+      "title": "Ostatni w pochodzie",
+      "steps": [
+        { "speaker": "dadi", "text": "Widziałaś ten pochód, beti? Idą jak na odpust, tylko bez straganów." },
+        { "speaker": "lomdi", "text": "Pilnuję, żeby nikt nie został w tyle." },
+        { "speaker": "dadi", "text": "Dobrze robisz. Wampir zawsze gryzie ostatniego." },
+        { "speaker": "dadi", "text": "Na bazarze jest tak samo. Kto przychodzi ostatni, płaci najwięcej." }
       ]
     },
     "R2-3-01": {

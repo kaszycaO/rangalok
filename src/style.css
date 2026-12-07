@@ -159,6 +159,8 @@ body:has(#screen:not([data-screen='menu'])) #install-hint { display: none; }
 /* Shown only thanks to a good Relation. */
 #dialogue .answers button.unlocked { background: #ffd27a; border-color: #b0306a; }
 #dialogue .answers button:active { background: #fff1d6; }
+/* A conversation heard already, or none at all. */
+#dialogue .answers button:is(.seen, .leave) { background: #e0c9a0; }
 #dialogue.choosing { cursor: default; }
 #dialogue .skip { position: absolute; top: max(6px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); color: #fff1d6; background: rgb(43 8 43 / 0.9); border-color: #fff1d6; }
 #dialogue .note { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 50%; translate: -50% 0; padding: 2px 14px; font-size: 24px; background: #2b082b; border: 3px solid #ffb31a; }
