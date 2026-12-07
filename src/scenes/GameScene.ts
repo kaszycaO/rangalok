@@ -486,6 +486,15 @@ export class GameScene extends Phaser.Scene {
         if (!npc) resolve();
         else this.tweens.add({ targets: npc.sprite, ...config, duration: skipped ? 1 : duration, onComplete: () => resolve() });
       });
+    /** Plays the actor's own frame for the step, when its sheet has one. */
+    const pose = (name: string): boolean => {
+      const sprite = npc?.sprite;
+      if (!(sprite instanceof Phaser.GameObjects.Sprite)) return false;
+      const key = animationKey(sprite.texture.key, name);
+      if (!this.anims.exists(key)) return false;
+      sprite.play(key, true);
+      return true;
+    };
     switch (stage) {
       case 'vanish':
         await move({ alpha: 0 }, VANISH_TIME);
@@ -704,7 +713,8 @@ export class GameScene extends Phaser.Scene {
         await wait(700);
         return;
       case 'kneel':
-        await move({ scaleY: 0.78, y: '+=1' }, 400);
+        if (pose('kneel')) await wait(400);
+        else await move({ scaleY: 0.78, y: '+=1' }, 400);
         return;
       case 'unmask': {
         if (!npc) return;
@@ -726,7 +736,8 @@ export class GameScene extends Phaser.Scene {
         // Her soul goes home, to the world she came from.
         if (!npc) return;
         const { x, y } = npc.sprite;
-        npc.sprite.setTint(0xfff6c8).setTintMode(Phaser.TintModes.FILL);
+        // A sheet with its own frame glows by itself.
+        if (!pose('release')) npc.sprite.setTint(0xfff6c8).setTintMode(Phaser.TintModes.FILL);
         if (!skipped) {
           this.playSound('bloom');
           const soul = this.add.sprite(x, y - 20, this.textures.exists('wisp') ? 'wisp' : 'mark').setDepth(3).setScale(2);

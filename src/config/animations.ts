@@ -15,6 +15,7 @@ export const REQUIRED_ANIMATIONS: Record<string, readonly string[]> = {
   candle: ['out', 'lit'],
   'boss-trytytka': ['idle', 'hurt', 'jump', 'bat'],
   'boss-trytytka-mask': ['idle', 'hurt', 'jump'],
+  'boss-ruti': ['idle', 'jokeWarning', 'joke', 'screamWarning', 'scream', 'hurt', 'kneel', 'release'],
   trytytka: ['idle', 'run', 'jump', 'fall', 'stomp', 'breath', 'bitten'],
   'npc-artist': ['idle'],
   'npc-safed': ['idle'],

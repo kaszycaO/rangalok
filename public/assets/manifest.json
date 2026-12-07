@@ -206,6 +206,21 @@
         "jump": { "frames": [15], "frameRate": 1, "repeat": true }
       }
     },
+    "boss-ruti": {
+      "file": "sprites/boss-ruti.png",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "animations": {
+        "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true },
+        "jokeWarning": { "frames": [2], "frameRate": 1, "repeat": true },
+        "joke": { "frames": [3], "frameRate": 1, "repeat": true },
+        "screamWarning": { "frames": [4], "frameRate": 1, "repeat": true },
+        "scream": { "frames": [5], "frameRate": 1, "repeat": true },
+        "hurt": { "frames": [6], "frameRate": 4, "repeat": true },
+        "kneel": { "frames": [7], "frameRate": 1, "repeat": true },
+        "release": { "frames": [8], "frameRate": 1, "repeat": true }
+      }
+    },
     "boss-trytytka-mask": {
       "file": "sprites/boss-trytytka-mask.png",
       "frameWidth": 48,
