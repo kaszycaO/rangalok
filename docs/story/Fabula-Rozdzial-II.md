@@ -129,10 +129,10 @@ Dadi: „Arre, beti, a to co? Wczoraj tu nie było tego budynku”. Lomdi: „Ja
 
 | Poziom | Wspomnienie | Nowości | Trytytka | Książka |
 |---|---|---|---|---|
-| 1 | Wystawa „Dybuk” (galeria) | Nietoperek, Łowcy | Mini-boss (3 trafienia) | *O duchach w cudzych ciałach* |
-| 2 | Przenosiny ASP | Pochód, Strażnik, Izabela | Mini-boss (4 trafienia) | *Lista rzeczy do przeniesienia* |
-| 3 | Wspólnota we Francji | Służby specjalne, noc i świece | Mini-boss (4 trafienia) | *Reguła wspólnoty* |
-| 4 | Plener w Lipnicy Murowanej | Wszystko naraz; dziura we wspomnieniu | Mini-boss (5 trafień) | *Księga gości Lipnicy* |
+| 1 | Wystawa „Dybuk” (galeria) | Nietoperek, Łowcy | Mini-boss (4 trafienia, nie do pokonania) | *O duchach w cudzych ciałach* |
+| 2 | Przenosiny ASP | Pochód, Strażnik, Izabela | Mini-boss (5 trafień) | *Lista rzeczy do przeniesienia* |
+| 3 | Wspólnota we Francji | Służby specjalne, noc i świece | Mini-boss (6 trafień) | *Reguła wspólnoty* |
+| 4 | Plener w Lipnicy Murowanej | Wszystko naraz; dziura we wspomnieniu | Mini-boss (7 trafień) | *Księga gości Lipnicy* |
 | B | Restauracja | Boss dwufazowy z przerwaniem | Faza 1 | – |
 
 ### Poziom 1 – Wystawa „Dybuk”
@@ -142,7 +142,7 @@ Galeria z wystawą o dybuku: duchu zmarłego, który wnika w żywego i nim zawł
 - **Ruti** zwiedza wystawę. Lomdi: „Ruti?! Też cię ugryzła?”. Ruti: „Wyobraź sobie! Ale ja się nie przejmuję”. Pierwszy suchar. Lomdi nie umie się zaśmiać, Ruti śmieje się za dwie.
 - **Pianisty** oprowadza po pustych salach i gubi wątek. Lomdi maluje mu obraz pałacu w Stradamiu (Scenka albo minigra, zob. Mechaniki §11). Pianisty odzyskuje kolor ⚑.
 - **Dadi** tłumaczy Nietoperki („ten gryzie, nie myl z nietoperzem od wampira”) i Łowców („moi klienci, poczuli się bohaterami”).
-- **Mini-boss: Zamaskowana Wampirzyca.** Lomdi jej nie poznaje. Wampirzyca krzyczy i rzuca pędzlami. Po 3 trafieniach ucieka.
+- **Mini-boss: Zamaskowana Wampirzyca.** Lomdi jej nie poznaje. Wampirzyca krzyczy i rzuca pędzlami. Nie da się jej pokonać: po 4 trafieniach, z ostatnim punktem życia, rzuca coś na odchodne i ucieka (tak samo w Poziomach 2–4).
 - **Rozmowa przy ucieczce** (Relacja Trytytki pod nazwą Zamaskowanej Wampirzycy). Wampirzyca: „Zostaw mnie! Mam cię tylko zatrzymać!”. Wybór: „Nie chcę z tobą walczyć” (+1) / „Kto ci kazał?” (0) / „Uciekaj, póki możesz!” (−1).
 - **Po ucieczce** Lomdi (myśl): „Zielona trytytka we włosach… Gdzie ja to już widziałam?”. Na podłodze zostaje zgubiona trytytka (Ozdoba). Gracz, który grał prologiem, wie więcej niż Lomdi.
 - **Książka:** *O duchach w cudzych ciałach*. Ugryziony nie pamięta bliskich, bo pamięć bliskich mieszka w barwach. Barwa rozbłyska, kiedy się ją zabiera (zapowiedź finału).
@@ -163,7 +163,7 @@ Lomdi organizowała przenosiny z jednego budynku do drugiego i tam poznała Sove
 - **Bechehra w pochodzie:** bez twarzy niesie największy obraz. Wampiry go omijają, bo nie ma koloru do wyssania. Lomdi (myśl): „Kto nam wtedy pomagał nieść ten obraz? Nie pamiętam twarzy”.
   - Wybór (Relacja z Bechehrą): „Pomóc ci z tym obrazem?” (+1) / „Uważaj na ramę” (0) / „Nie pchaj się, to moja grupa” (−1).
 - **Ruti** niesie drabinę i opowiada suchary pochodowi.
-- **Mini-boss: Trytytka** na dziedzińcu nowego budynku, 4 trafienia. Na wejściu do areny Lomdi ją rozpoznaje: „Trytytka?! To ty byłaś w galerii!”. Od teraz kwestie, pasek zdrowia i wpis w Kronice mają jej imię.
+- **Mini-boss: Trytytka** na dziedzińcu nowego budynku, 5 trafień. Na wejściu do areny Lomdi ją rozpoznaje: „Trytytka?! To ty byłaś w galerii!”. Od teraz kwestie, pasek zdrowia i wpis w Kronice mają jej imię.
 - **Rozmowa po ucieczce** (pierwsza pod jej imieniem): „Byłyśmy razem na wystawie o dybuku. Mówiłaś, że Babka patrzy jak twoja ciocia”. Trytytka się waha, oczy na sekundę gasną (Dymek: „…ciocia?”). Potem drugie wspomnienie: „Nosiłyśmy razem tę sztalugę. Przewróciłaś się na schodach i śmiałaś się pół godziny”.
 - **Książka:** *Lista rzeczy do przeniesienia*. Obce pismo. Sztalugi, gipsy, prasa graficzna… a na końcu: „Zapytać ją o kawę po przenosinach”. Gracz może się domyślić, kim jest Bechehra.
 
@@ -175,7 +175,7 @@ Mała miejscowość, wspólnota chrześcijańska. Poziom mistyczny: noc, świece
   - Wybór (Relacja z Bechehrą, jak plotka u Dadi w 1-03): „Modlił się o mnie?” (+1) / „Dziwny człowiek” (0) / „Niech się ode mnie odczepi” (−1).
 - Wspólnota ukrywa grządki czosnku (francuski *ail*), więc przychodzą **Służby specjalne** w maskach. Dadi: „Maski! Na mój towar! Co za czasy”.
 - **Ruti** „na rekolekcjach” opowiada suchar Ojcu Benoît. Ksiądz się nie śmieje, tylko patrzy na nią długo. Ruti pierwszy raz milknie.
-- **Mini-boss: Trytytka**, 4 trafienia, pierwszy raz z Wybuchem. Rozmowa: „Śpiewałaś najgłośniej i najbardziej fałszywie”. Trytytka: „Nie umiem śpiewać”. Lomdi: „No właśnie”.
+- **Mini-boss: Trytytka**, 6 trafień, pierwszy raz z Wybuchem. Rozmowa: „Śpiewałaś najgłośniej i najbardziej fałszywie”. Trytytka: „Nie umiem śpiewać”. Lomdi: „No właśnie”.
 - **Książka:** *Reguła wspólnoty*. Radości nie można posiadać, tylko oddawać. Kto trzyma cudzą radość, śmieje się za dwoje, a wokół niego kwitną cudze wspomnienia. To podpowiedź, kto trzyma żółć.
 
 ### Poziom 4 – Plener w Lipnicy Murowanej ⚑
@@ -184,7 +184,7 @@ Ciepło, krokusy, mnóstwo kwiatów, dobrzy ludzie. W tle drewniany kościółek
 - **Piedmont** jako przewodnik. Rady o życiu i sztuce. Razem wspominają plener.
 - **Uroczystość nadania honorowego obywatelstwa** losowym mieszkańcom. Długa, nudna i wyjątkowa. Gag: wójt wyczytuje przypadkowych ludzi z tłumu (w każdej grze innych), jeden z nich to uratowany Łowca, który nie ma pojęcia, za co. Komiczna Scenka: przemówienie trwa i trwa. Myśli Lomdi, szepty Piedmonta, Ruti śmieje się w najmniej odpowiednich momentach.
 - **Dziura we wspomnieniu ⚑:** Trytytka była na tym plenerze, a jej nie ma. Na ławce obok Lomdi siedzi szara sylwetka. Piedmont: „Tu ktoś siedział, prawda? Ja nie pamiętam kto. Bo ty nie pamiętasz”. Lomdi: „Pamiętam. Ona nie pamięta mnie”.
-- **Mini-boss: Trytytka**, 5 trafień, wszystkie cztery ataki w szybszym tempie. Arena obejmuje ławkę z szarą sylwetką. Wampirza Trytytka walczy obok samej siebie z tamtego dnia ⚑.
+- **Mini-boss: Trytytka**, 7 trafień, wszystkie cztery ataki w szybszym tempie. Arena obejmuje ławkę z szarą sylwetką. Wampirza Trytytka walczy obok samej siebie z tamtego dnia ⚑.
 - **Rozmowa po ucieczce:** Lomdi wskazuje ławkę: „To ty. Tam siedziałaś”. Trytytka patrzy na sylwetkę dłużej niż kiedykolwiek. **Maseczka rozrywa się** i spada na ławkę ⚑. Lomdi pierwszy raz widzi jej twarz w Rangaloku. Trytytka zasłania usta ręką i ucieka. Maseczka zostaje na ławce obok szarej sylwetki.
 - **Książka:** *Księga gości Lipnicy*. Wpisy z pleneru. Imię Trytytki jest rozmazane na szaro. Ostatni wpis, pismem z *Listy rzeczy*: „Siostra tu jest. Nie poznała mnie. Jeśli coś mi się stanie, nie gniewaj się na nią”.
 

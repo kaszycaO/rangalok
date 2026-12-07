@@ -135,7 +135,7 @@ Mechanika już istnieje (NPC + `sceneId` + warunki). Potrzebne tylko dane i jedn
 
 - Nowy obiekt edytora **Arena**: prostokąt (kolumny od–do).
   - Wejście Lomdi zamyka kamerę i ściany areny, startuje Scenkę `introScene`, pokazuje pasek zdrowia z imieniem.
-  - Parametry: `character`, `hits` (Poziomy 1–4: 3/4/4/5), `pattern` (zestaw ataków), `introScene`, `fleeScene`, `afterScene` (Rozmowa po ucieczce).
+  - Parametry: `character`, `hits` (Poziomy 1–4: 5/6/7/8 na pasku; ucieka z ostatnim punktem, więc trafić trzeba 4/5/6/7), `pace` (1,1/1,2/1,3/1,5), `pattern` (zestaw ataków), `introScene`, `fleeScene`, `afterScene` (Rozmowa po ucieczce).
   - Arena może obejmować Ozdoby z Interakcją (w Lipnicy: ławka z szarą sylwetką, §15). Interakcja w trakcie walki jest wyłączona.
   - Nie da się jej pokonać: gdy zostaje jej 1 trafienie z `hits`, przerywa walkę, mówi coś w `fleeScene` i ucieka (akcja `flee`), arena się otwiera, pojawia się `afterScene`.
   - Game over w arenie → ostatni Checkpoint. Projektant stawia Checkpoint tuż przed areną.
