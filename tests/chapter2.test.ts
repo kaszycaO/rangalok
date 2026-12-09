@@ -65,15 +65,16 @@ describe('characters of the second chapter', () => {
   const story = readStory();
   const seen = (...ids: string[]) => (id: string) => ids.includes(id);
 
-  it('Trytytka is the masked vampire until she is recognised', () => {
+  it('Trytytka is the masked vampire until her mask breaks in Lipnica', () => {
     expect(nameOf(story, 'trytytka', seen())).toBe('Zamaskowana Wampirzyca');
-    expect(nameOf(story, 'trytytka', seen('R2-2-03'))).toBe('Trytytka');
+    expect(nameOf(story, 'trytytka', seen('R2-2-03', 'R2-3-05', 'R2-4-04'))).toBe('Zamaskowana Wampirzyca');
+    expect(nameOf(story, 'trytytka', seen('R2-4-05'))).toBe('Trytytka');
   });
 
   it('looks change with what has been seen', () => {
     expect(lookOf(story, 'trytytka', seen())).toBeUndefined();
     expect(lookOf(story, 'trytytka', seen('R2-P-05'))).toBe('mask');
-    expect(lookOf(story, 'trytytka', seen('R2-P-05', 'R2-4-06'))).toBe('vampire');
+    expect(lookOf(story, 'trytytka', seen('R2-P-05', 'R2-4-05'))).toBe('vampire');
   });
 
   it('Trytytka has her mask in every scene up to Lipnica, also played again after the whole chapter', () => {

@@ -184,7 +184,6 @@ plinth(352, G - 3, 2)
 plinth(371, G - 3, 2)
 hang('painting', [349, 358, 366, 375], G - 6)
 decor([('statue', 345, G), ('statue', 380, G), ('bench', 362, G)])
-L.move('main-npc-5', 377, G)
 
 # --- 8. the garlic vault, then the vitrines over the hole, under the lights --------------------------------
 hall(384, 456, 6, BLUE, TEAL, arches=0)

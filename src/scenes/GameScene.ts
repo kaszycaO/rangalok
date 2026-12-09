@@ -141,7 +141,7 @@ export class GameScene extends Phaser.Scene {
   private breath!: BreathController;
   private fight: BossFight | null = null;
   /** A mini-boss fight going on in an arena. */
-  private arenaFight: { object: ArenaObject; boss: Boss; fight: BossFight; ended: boolean } | null = null;
+  private arenaFight: { object: ArenaObject; boss: Boss; fight: BossFight; ended: boolean; closing: boolean } | null = null;
   private stunLeft = 0;
   /** Vampires defeated in this jump and in this breath. */
   private stompedNow = 0;
@@ -1295,11 +1295,12 @@ export class GameScene extends Phaser.Scene {
     body.setBoundsRectangle(new Phaser.Geom.Rectangle(arena.left, 0, arena.right - arena.left, areaSize(this.world.area).height));
   }
 
-  /** A mini-boss: walls close when she walks in, and open when the mini-boss runs away. */
+  /** A mini-boss: Mury Areny fall when she comes near, and crumble when the mini-boss runs away. */
   private updateArena(): void {
     const current = this.arenaFight;
     if (current) {
       const { boss, object, fight } = current;
+      if (current.closing) return;
       if (!boss.fighting && !boss.beaten && !current.ended) {
         // The scene of the entrance is over.
         boss.fighting = true;
@@ -1312,7 +1313,7 @@ export class GameScene extends Phaser.Scene {
       this.bubble.clear();
       this.confine(null);
       this.app.onMusic(this.level.theme ?? 'main');
-      // The conversation after it waits with an NPC placed with `after: fleeScene`.
+      // Her escape: a word, the choice of the Relation, and away.
       const scenes = [object.fleeScene].filter((id) => id !== '' && this.story.scenes[id] && this.session.awaits(id));
       fight.destroy();
       this.arenaFight = null;
@@ -1336,11 +1337,17 @@ export class GameScene extends Phaser.Scene {
     });
     boss.startPhase(0, { character: object.characterId, hits: object.hits, stopAt: BOSS.fleesAt, pattern: patternOf(object.attacks, object.pace), masked: object.masked }, 1);
     boss.fighting = false;
-    this.arenaFight = { object, boss, fight, ended: false };
+    const opening = { object, boss, fight, ended: false, closing: true };
+    this.arenaFight = opening;
     this.confine(boss.arena);
-    this.showBossBar(boss);
-    this.playSound('slam');
-    if (object.introScene !== '' && this.session.awaits(object.introScene)) this.app.onScenes([object.introScene], true);
+    this.world.closeArena(boss, () => {
+      if (this.arenaFight !== opening) return;
+      opening.closing = false;
+      this.view.shake(this, 200, 3);
+      this.playSound('slam');
+      this.showBossBar(boss);
+      if (object.introScene !== '' && this.session.awaits(object.introScene)) this.app.onScenes([object.introScene], true);
+    });
   }
 
   private hearBoss(boss: Boss, lines: readonly string[], chance: number): void {

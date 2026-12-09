@@ -240,16 +240,6 @@
         "masked": true,
         "introScene": "R2-1-06",
         "fleeScene": "R2-1-07",
-        "afterScene": "R2-1-08",
-        "y": 224
-      },
-      {
-        "id": "main-npc-5",
-        "type": "npc",
-        "x": 2120,
-        "characterId": "trytytka",
-        "sceneId": "R2-1-08",
-        "after": "R2-1-07",
         "y": 224
       },
       {

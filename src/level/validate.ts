@@ -220,9 +220,9 @@ function checkObject(value: unknown, path: string, errors: string[]): void {
     }
   }
   if (type === 'arena') {
-    keys.push('characterId', 'width', 'hits', 'attacks', 'pace', 'masked', 'introScene', 'fleeScene', 'afterScene');
+    keys.push('characterId', 'width', 'hits', 'attacks', 'pace', 'masked', 'introScene', 'fleeScene');
     if (typeof value['characterId'] !== 'string') errors.push(`${path}.characterId: wymagane id postaci.`);
-    for (const key of ['introScene', 'fleeScene', 'afterScene']) if (typeof value[key] !== 'string') errors.push(`${path}.${key}: wymagane id scenki (może być puste).`);
+    for (const key of ['introScene', 'fleeScene']) if (typeof value[key] !== 'string') errors.push(`${path}.${key}: wymagane id scenki (może być puste).`);
     const width = value['width'];
     if (!(Number.isInteger(width) && (width as number) >= 8 && (width as number) <= 80)) errors.push(`${path}.width: wymagana szerokość 8–80 kratek.`);
     const hits = value['hits'];

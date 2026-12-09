@@ -17,7 +17,7 @@ Kolejność sekcji jest sugerowaną kolejnością prac: od danych i fabuły do n
 
   | id | name | relation | uwagi |
   |---|---|---|---|
-  | `trytytka` | Trytytka | 1 | `calls` do ustalenia; po ugryzieniu nie pamięta. Do rozpoznania występuje jako „Zamaskowana Wampirzyca” (§0a). |
+  | `trytytka` | Trytytka | 1 | `calls` do ustalenia; po ugryzieniu nie pamięta. Do pęknięcia Półmaski w Lipnicy występuje jako „Zamaskowana Wampirzyca” (§0a). |
   | `ruti` | Rutidvora | 4 | `calls`: „Lomcia” |
   | `pianisty` | Pianisty | 1 | `regains`: scenka malowania |
   | `piedmont` | Piedmont | 5 | Echo (`echo: true`, §15) |
@@ -31,7 +31,7 @@ Kolejność sekcji jest sugerowaną kolejnością prac: od danych i fabuły do n
   "trytytka": {
     "name": "Trytytka",
     "relation": 1,
-    "alias": { "name": "Zamaskowana Wampirzyca", "until": "R2-2-03" }
+    "alias": { "name": "Zamaskowana Wampirzyca", "until": "R2-4-05" }
   }
   ```
 
@@ -135,13 +135,13 @@ Mechanika już istnieje (NPC + `sceneId` + warunki). Potrzebne tylko dane i jedn
 
 - Nowy obiekt edytora **Arena**: prostokąt (kolumny od–do).
   - Wejście Lomdi zamyka kamerę i ściany areny, startuje Scenkę `introScene`, pokazuje pasek zdrowia z imieniem.
-  - Parametry: `character`, `hits` (Poziomy 1–4: 5/6/7/8 na pasku; ucieka z ostatnim punktem, więc trafić trzeba 4/5/6/7), `pace` (1,1/1,2/1,3/1,5), `pattern` (zestaw ataków), `introScene`, `fleeScene`, `afterScene` (Rozmowa po ucieczce).
+  - Parametry: `character`, `hits` (Poziomy 1–4: 5/6/7/8 na pasku; ucieka z ostatnim punktem, więc trafić trzeba 4/5/6/7), `pace` (1,1/1,2/1,3/1,5), `pattern` (zestaw ataków), `introScene`, `fleeScene` (ucieczka z wyborem do Relacji; bez Rozmowy po walce, zob. niżej).
   - Arena może obejmować Ozdoby z Interakcją (w Lipnicy: ławka z szarą sylwetką, §15). Interakcja w trakcie walki jest wyłączona.
-  - Nie da się jej pokonać: gdy zostaje jej 1 trafienie z `hits`, przerywa walkę, mówi coś w `fleeScene` i ucieka (akcja `flee`), arena się otwiera, pojawia się `afterScene`.
+  - Nie da się jej pokonać: gdy zostaje jej 1 trafienie z `hits`, przerywa walkę, mówi coś w `fleeScene`, gracz wybiera Odpowiedź i ona ucieka (akcja `flee`), Mury Areny się rozsypują.
   - Game over w arenie → ostatni Checkpoint. Projektant stawia Checkpoint tuż przed areną.
   - Pokonana raz arena nie wraca po powrocie do Checkpointa (zapis w Zapisie).
-- **Wygląd i maseczka.** Sprite według projektu autora: kok z zieloną trytytką, szara maseczka „covidowa”, czerwone oczy, błękitna bluza, pomarańczowa torba na skos, czerwone buty. Maseczka jest **kosmetyczna**: nie daje odporności na Czosnkowy oddech (inaczej niż u Służb specjalnych). Potrzebne dwa warianty sprite'a i portretu: w maseczce i bez.
-- **Imię na pasku zdrowia** bierze się z `alias` (§0a): w Poziomie 1 „Zamaskowana Wampirzyca”, od rozpoznania w Poziomie 2 „Trytytka”.
+- **Wygląd i Półmaska.** Sprite według projektu autora: rude kręcone włosy w koku z zieloną trytytką, czarna Półmaska z filtrami (jak na portrecie `trytytka-mask.png`), czerwone oczy, błękitna bluza, pomarańczowa torba na skos, czerwone buty. Półmaska jest **kosmetyczna**: nie daje odporności na Czosnkowy oddech (inaczej niż u Służb specjalnych). Potrzebne dwa warianty sprite'a i portretu: w maseczce i bez.
+- **Imię na pasku zdrowia** bierze się z `alias` (§0a): w Poziomach 1–4 „Zamaskowana Wampirzyca”. Prawdziwe imię pojawia się dopiero, gdy Półmaska pęknie w Lipnicy.
 - **Ataki Trytytki w masce (mini-boss).** Każdy ma zapowiedź gestem, jak u Bossa. Kolejność odblokowania to propozycja:
 
   | Atak | Zapowiedź | Działanie | Jak uniknąć / skontrować | Od |
@@ -161,9 +161,17 @@ Mechanika już istnieje (NPC + `sceneId` + warunki). Potrzebne tylko dane i jedn
   | **Lot jako nietoperz** | owija się płaszczem | zamienia się w nietoperza, krąży nad areną i nurkuje na Lomdi. Ten nietoperz **rani** (inaczej niż Nietoperz Wampira). W locie odporna na Kołki | uskoczyć przed nurkowaniem; Czosnkowy oddech ją strąca: ląduje ogłuszona na 2 s (okno na trafienie) |
   | **Cios włosami** | odrzuca włosy do tyłu | szybki zamach długimi włosami przed sobą (bicz, krótki zasięg) | przeskoczyć albo odsunąć się poza zasięg |
 
-- Maska to stan postaci: `masked: true` w Arenach Poziomów 1–4, `false` w Bossie. Zmiana stanu przez nową akcję Scenki `unmask` (`actor`): maseczka rozrywa się i spada (zostaje jako Ozdoba na ławce w Lipnicy). Po `unmask` w `afterScene` Poziomu 4 Trytytka do końca gry występuje bez maseczki. Bez maski inny sprite i portret; walidator / dane `pattern` nie powinny pozwolić na Lot i Cios włosami w masce.
+- Maska to stan postaci: `masked: true` w Arenach Poziomów 1–4, `false` w Bossie. Zmiana stanu przez nową akcję Scenki `unmask` (`actor`): Półmaska pęka i spada (zostaje jako Ozdoba na ławce w Lipnicy). Po `unmask` w `fleeScene` Poziomu 4 Trytytka do końca gry występuje bez Półmaski. Bez maski inny sprite i portret; walidator / dane `pattern` nie powinny pozwolić na Lot i Cios włosami w masce.
 - Trytytka nie ginie od trafień, które nie są ostatnim. Po trafieniu chwilę mruga (jak Strażnik, §10).
 - Czosnkowy oddech i Kołki działają (poza Tarczą i Lotem). Zryw nie zadaje obrażeń (rozbija tylko Szare bloki).
+
+- **Ustalenia z 2026-12-07 (zastępują wcześniejsze punkty tej sekcji, gdzie się różnią):**
+  - **Spotkanie.** Trytytka stoi w Arenie widoczna od wejścia do Poziomu, w Półmasce, bez wykrzyknika (jak Izabela). Gdy Lomdi podejdzie, sama rusza `introScene`, a po bokach spadają z nieba dwa **Mury Areny**: szare, ale Zryw ich nie rozbija. Tylko dwie pionowe ściany, bez platform w środku. Po ucieczce Mury się rozsypują.
+  - **Bez Rozmowy po walce.** Nie ma NPC `trytytka` z `afterScene` ani wykrzyknika. Wybór do Relacji (`trytytka-1…4`) jest w `fleeScene`: walka staje, krótka wymiana zdań, wybór, ucieczka. Gracz nie może go ominąć. Pole `afterScene` znika z Areny.
+  - **Lomdi nie wie, że to Trytytka, aż do Lipnicy.** Alias trwa do pęknięcia Półmaski. Lomdi rozmawia z nią jak z obcą wampirzycą, która ma ją „zatrzymać”, i niczego nie podejrzewa. Wskazówki są tylko dla gracza (zielona trytytka na podłodze, rude loki). Sceny R2-2-03…06, R2-3-04…06 i R2-4-04/05 do przepisania; id wyborów i sentymenty zostają, zmienia się tekst (ADR 0003). „To ty” i `unmask` przechodzą do `fleeScene` Lipnicy.
+  - **Ataki:** Poziom 1 Krzyk i Pędzle, Poziom 2 + Tarcza, Poziom 3 + Wybuch, Poziom 4 (Lipnica) te same cztery, bez nowego ataku, szybsze tempo i więcej trafień. Lot i Cios włosami tylko u Bossa.
+  - **Sprite.** `boss-trytytka-mask.png` przerysowany na podstawie `boss-trytytka.png` (te same 16 klatek i włosy) z czarną Półmaską z filtrem; w masce bez klatek Ciosu włosami. Arkusz z kucykiem i jasną maseczką odpadł.
+  - **Zrobione (2026-12-07).** Arena wcześniej w ogóle nie powstawała (obiekt bez sprite'a kończył `addObject` za wcześnie), więc żadna walka z Trytytką się nie odpalała. Naprawione razem z powyższym; test `e2e/arena.spec.ts`.
 
 ---
 
@@ -206,7 +214,7 @@ Mechanika już istnieje (NPC + `sceneId` + warunki). Potrzebne tylko dane i jedn
   | `crumble` | postać rozpada się w barwną smugę, która odpływa (nie Pigment na ziemi) | `actor`, `color` |
   | `scream` | krzyk, drgania ekranu | `actor` |
   | `kneel` | postać klęka | `actor` |
-  | `unmask` | maseczka postaci rozrywa się i spada; postać zostaje bez maski | `actor` |
+  | `unmask` | maska postaci pęka i spada; postać zostaje bez maski | `actor` |
   | `release` | dusza postaci jaśnieje i odlatuje do oryginalnego świata (§15a) | `actor` |
   | `diwali` | zapalają się lampki diya, rangoli, fajerwerki; `"grand": true` – całe miasto i fajerwerki, bez – garstka przyjaciół i rząd lampek | – |
   | `lamp` | Lomdi stawia jedną lampkę (dla Sovereigna) | – |
@@ -245,6 +253,8 @@ Mechanika już istnieje (NPC + `sceneId` + warunki). Potrzebne tylko dane i jedn
 - **[?]** Przy powtórce Poziomu z menu: proponuję pytać od nowa (Poziom zaczyna się od zera), ale bez zmiany Relacji, tak jak przy powtórkach innych wyborów.
 
 ### Wianki czosnku
+> **Zmienione (2026-12-09).** Haczyk stoi przy Fali, a wianek na nim blokuje na zawsze Fale do 2 kratek obok: ich wampiry już nie wyjdą (a powieszony w trakcie Fali zatrzymuje resztę). Kręgu odstraszania i pola `ward` już nie ma. Wianki (`procession.wreaths`, w Przenosinach 6) są na cały Pochód, nie na Przystanek; po powrocie na Przystanek Lomdi ma tyle, ile miała, gdy pochód tam doszedł. Wieszać można w Zapasie czasu i w marszu. Nad Haczykiem, przy którym wianek jeszcze coś da, świeci wykrzyknik (tylko gdy Lomdi ma wianki). Fal Służb specjalnych nie da się zablokować.
+
 - Na trasie **haczyki** (obiekt `hook`). Na starcie odcinka Lomdi bierze z wozu **zapas wianków** (np. 3; liczba per odcinek, widoczna w HUD).
 - Interakcja przy haczyku wiesza wianek. Wianek odstrasza wampiry w promieniu (nie wchodzą w strefę, a te w środku uciekają) przez czas do ustalenia (np. 25 s od ruszenia pochodu, nie od powieszenia, żeby wieszanie w Zapasie czasu się opłacało).
 - Wieszać można też w trakcie marszu, ale wtedy wampiry już atakują. Na tym polega utrata przewagi.
@@ -253,8 +263,6 @@ Mechanika już istnieje (NPC + `sceneId` + warunki). Potrzebne tylko dane i jedn
 ### Walka
 - **Fala** (definicja: typy, liczba, punkty wejścia, opóźnienia) przypisana do odcinka, startuje z ruszeniem pochodu.
 - **Gryzienie**: wampir celuje w najbliższy cel (Lomdi lub członek pochodu). Ugryzienie członka trwa 1,5 s z widocznym paskiem. Trafienie wampira przerywa. Ukończone ugryzienie wysysa członka (§12).
-> **Zmienione (2026-12-09).** Haczyk stoi przy Fali, a wianek na nim blokuje na zawsze Fale do 2 kratek obok: ich wampiry już nie wyjdą (a powieszony w trakcie Fali zatrzymuje resztę). Kręgu odstraszania i pola `ward` już nie ma. Wianki (`procession.wreaths`, w Przenosinach 6) są na cały Pochód, nie na Przystanek; po powrocie na Przystanek Lomdi ma tyle, ile miała, gdy pochód tam doszedł. Wieszać można w Zapasie czasu i w marszu. Nad Haczykiem, przy którym wianek jeszcze coś da, świeci wykrzyknik (tylko gdy Lomdi ma wianki). Fal Służb specjalnych nie da się zablokować.
-
 - **Porażka**: gdy wyssana jest połowa pochodu naraz → powrót do ostatniego przystanku.
 - **Nagroda**: Pędzle za każdego członka u celu; Osiągnięcie „Nikt nie został w tyle” (zrobione 2026-12-07: `nobodyLeft`, przy Mecie, tylko gdy Pochód szedł od pierwszego Przystanku w tej wizycie i nikogo nie wyssano; powrót do Przystanku po rozpadzie albo wczytanie z dalszego Checkpointu go nie daje).
 - **Bechehra** idzie w pochodzie jako nietykalny członek. Wampiry go ignorują (nie ma koloru). To jest celowe i widoczne.

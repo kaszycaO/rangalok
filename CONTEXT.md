@@ -173,7 +173,11 @@ Chmura farby, w którą rozpada się pokonany wampir; nie zostawia przedmiotów,
 _Avoid_: Krew, zwłoki, loot
 
 **Arena**:
-Miejsce walki z Mini-bossem w środku Poziomu; po wejściu ściany się zamykają, a po ucieczce Mini-bossa Arena znika na stałe.
+Miejsce walki z Mini-bossem w środku Poziomu. Mini-boss stoi w niej widoczny, bez znaku Interakcji; gdy Bohaterka podejdzie, sama rusza Scenka, a po bokach spadają z nieba dwa Mury Areny. Po ucieczce Mini-bossa Mury się rozsypują, a Arena znika na stałe.
+
+**Mur Areny**:
+Szara ściana zamykająca Arenę z boku na czas walki; Zryw jej nie rozbija.
+_Avoid_: Szary blok (ten rozbija Zryw), ściana areny
 
 **Mini-boss**:
 Postać walcząca w Arenie, np. Trytytka; po zadanej liczbie trafień ucieka, nie ginie.
@@ -291,7 +295,12 @@ Finał Rozdziału, wielki albo mały, zależnie od Relacji: Holi w Rozdziale I, 
 Święto Rozdziału II: lampki diya, a w wielkim także fajerwerki nad całym miastem.
 
 **Trytytka**:
-Przyjaciółka Lomdi z Krakowa, ugryziona przez Izabelę; w Rozdziale II walczy jako Mini-boss, do rozpoznania jako „Zamaskowana Wampirzyca”.
+Przyjaciółka Lomdi z Krakowa, ugryziona przez Izabelę; w Rozdziale II walczy jako Mini-boss w czarnej Półmasce z filtrami. Ani Lomdi, ani gracz nie wiedzą, że to ona, dopóki Półmaska nie pęknie w Lipnicy; do tej chwili jest „Zamaskowaną Wampirzycą”.
+_Avoid_: Rozpoznanie w Przenosinach
+
+**Półmaska**:
+Czarna maska z filtrami na ustach i nosie Trytytki; kosmetyczna, nie chroni przed Czosnkowym oddechem.
+_Avoid_: Maseczka, maseczka covidowa
 
 **Ruti**:
 Przyjaciółka Lomdi, która trzyma jej żółć i śmieje się za dwie; druga faza Bossa Rozdziału II.

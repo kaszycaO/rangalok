@@ -151,7 +151,6 @@ candle(None, 272, G)
 candle(None, 296, G)
 L.add('garlic', 284, G)
 decor([('bench', 280, G), ('lantern', 276, G - 3), ('lantern', 292, G - 3), ('marigolds', 287, G)])
-L.move('main-npc-4', 300, G)
 
 # --- 7. over the roofs of the village: alleys between them, masks below -------------------------------------------------------
 houses = [(306, G - 3, 7, YELLOW, RED_ROOF), (318, G - 5, 6, BLUE, GREY_ROOF), (329, G - 7, 7, PINK, TEAL_ROOF),

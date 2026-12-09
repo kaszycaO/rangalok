@@ -170,6 +170,17 @@ export class Boss extends Enemy implements Actor {
     if (this.scene.anims.exists(idle)) this.play(idle, true);
   }
 
+  /** A mini-boss waits in her arena before the fight, in her own look, doing nothing. */
+  standBy(character: BossId, masked: boolean): void {
+    this.character = character;
+    this.masked = masked;
+    this.fighting = false;
+    // At rest until the fight gives her a pattern.
+    this.brain = new BossBrain(character, 1);
+    this.dress(character);
+    this.appear(this.object.x);
+  }
+
   /** Her mask has fallen: the other sheet from now on. */
   unmask(): void {
     this.masked = false;

@@ -166,7 +166,6 @@ L.add('garlic', 316, G)
 L.deco('bench', 324, G)                                       # where the grey silhouette sits (R2-4-04)
 L.deco('half-mask', 324, G, after='R2-4-05')                 # the Półmaska she left on it
 decor([('fountain', 318, G), ('lamp', 309, G), ('lamp', 339, G), ('urn', 330, G)])
-L.move('main-npc-3', 342, G)
 
 # --- 7. the orchard behind the square: the garlic vault, holes between the beds, guards and masks ------------------------------------
 L.house(346, 10, 12, PLANK, RED_ROOF, window=LIT, door=DOOR)

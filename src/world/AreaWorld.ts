@@ -38,6 +38,8 @@ const PORTAL_RANGE = TILE;
 const BOOK_MARK_HEIGHT = 18;
 const VENDOR_MARK_HEIGHT = 34;
 const BACKDROP_TINT = 0xcfc6d2;
+/** Mury Areny: darker than a grey block, since the dash does not break them. */
+const ARENA_WALL = { tint: 0x9a92a4, fall: 380, stagger: 22, rise: 6 * TILE };
 /** Around a sprite, to draw its silhouette as a black outline behind it. */
 const OUTLINE_OFFSETS: readonly [number, number][] = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
 /** Obstacles get an outline, so they read as different from decor even when they share a look. */
@@ -113,8 +115,10 @@ export class AreaWorld {
   private finish: Box | null = null;
   private items: Item[] = [];
   boss: Boss | null = null;
-  /** Mini-boss fights not yet won, each with its own Boss, hidden until the fight. */
+  /** Mini-boss fights not yet won, each with its own Boss, standing in her arena until the fight. */
   readonly arenas: { object: ArenaObject; boss: Boss }[] = [];
+  /** Mury Areny of the arenas whose fight goes on. */
+  private readonly walls = new Map<Boss, Phaser.GameObjects.Sprite[]>();
   /** Safed, while she waits for a painting here. */
   gallerist: Gallerist | null = null;
   private readonly levelId: string;
@@ -205,7 +209,7 @@ export class AreaWorld {
       mark.setVisible(this.session.hasNewsFrom(object.type as VendorType));
     }
     for (const npc of this.npcs) {
-      npc.sprite.setVisible(npc.present && this.session.allows(npc.object) && !this.waitsForArena(npc.object));
+      npc.sprite.setVisible(npc.present && this.session.allows(npc.object));
       // A scene of this visit may have changed her, e.g. a bite.
       const look = this.looks(npc.object.characterId);
       if (look !== npc.look) npc.wear(look);
@@ -489,19 +493,41 @@ export class AreaWorld {
     return index < 0 ? undefined : this.bubbles.splice(index, 1)[0];
   }
 
-  /** The visible character of that name, for scenes; the boss plays everyone else. */
-  /** Placed with `after: fleeScene`, she waits until the mini-boss of this visit has fled. */
-  private waitsForArena({ after }: NpcObject): boolean {
-    return after !== undefined && this.arenas.some(({ object }) => object.fleeScene === after);
+  /** Two Mury Areny fall from the sky on both sides of the arena, the lowest block first; `onClosed` once they stand. */
+  closeArena(boss: Boss, onClosed: () => void): void {
+    const { left, right } = boss.arena;
+    const floor = boss.object.y;
+    const count = Math.max(1, Math.ceil(floor / TILE));
+    const blocks: Phaser.GameObjects.Sprite[] = [];
+    let falling = 2 * count;
+    for (const x of [left - TILE / 2, right + TILE / 2]) {
+      for (let i = 0; i < count; i++) {
+        const y = floor - TILE / 2 - i * TILE;
+        const block = this.scene.add.sprite(x, y - floor - ARENA_WALL.rise, 'grey-block').setTint(ARENA_WALL.tint).setDepth(1);
+        blocks.push(block);
+        this.sprites.push(block);
+        this.scene.tweens.add({ targets: block, y, duration: ARENA_WALL.fall, delay: i * ARENA_WALL.stagger, ease: 'Quad.easeIn', onComplete: () => void (--falling === 0 && onClosed()) });
+      }
+    }
+    this.walls.set(boss, blocks);
   }
 
-  /** The mini-boss has run away: her arena is gone. */
+  /** The mini-boss has run away: her arena is gone and its walls crumble. */
   endArena(boss: Boss): void {
     const index = this.arenas.findIndex((arena) => arena.boss === boss);
     if (index >= 0) this.arenas.splice(index, 1);
     if (boss.active) this.removeEnemy(boss);
+    for (const [i, block] of (this.walls.get(boss) ?? []).entries()) {
+      this.scene.time.delayedCall(i % 4 * 60, () => {
+        if (!block.active) return;
+        crumbs(this.scene, block.x, block.y);
+        this.scene.tweens.add({ targets: block, y: block.y + TILE, alpha: 0, angle: (Math.random() * 2 - 1) * 30, duration: 420, ease: 'Quad.easeIn', onComplete: () => block.destroy() });
+      });
+    }
+    this.walls.delete(boss);
   }
 
+  /** The visible character of that name, for scenes; the boss plays everyone else. */
   actor(characterId: string): Actor | undefined {
     const npc = this.npcs.find(({ object, sprite }) => object.characterId === characterId && sprite.visible);
     const arena = this.arenas.find(({ object, boss }) => object.characterId === characterId && boss.present);
@@ -664,6 +690,16 @@ export class AreaWorld {
       this.decors.push({ object, sprite: decor });
       return;
     }
+    // An arena has no sprite of its own: its mini-boss is the one drawn.
+    if (object.type === 'arena') {
+      // She fights at every meeting, but once a visit: gone once she has fled.
+      if (object.fleeScene !== '' && !this.session.awaits(object.fleeScene)) return;
+      const half = (object.width * TILE) / 2;
+      const boss = new Boss(this.scene, this.place, object, { left: Math.max(0, x - half), right: Math.min(areaSize(this.area).width, x + half) });
+      boss.standBy(object.characterId, object.masked === true);
+      this.arenas.push({ object, boss });
+      return this.addEnemy(boss);
+    }
     if (key === null || type === 'npc' || this.session.isDefeated(id) || this.session.isCollected(id) || this.session.isBroken(id)) return;
     if (object.type === 'gallerist') {
       // One per level; she does not come back once she has her painting.
@@ -675,16 +711,6 @@ export class AreaWorld {
       const arena = { left: x - BOSS.arena.left, right: Math.min(areaSize(this.area).width, x + BOSS.arena.right) };
       this.boss = new Boss(this.scene, this.place, object, arena, object.checkpointId);
       return this.addEnemy(this.boss);
-    }
-    if (object.type === 'arena') {
-      // She fights at every meeting, but once a visit: gone once she has fled.
-      if (object.fleeScene !== '' && !this.session.awaits(object.fleeScene)) return;
-      const half = (object.width * TILE) / 2;
-      const boss = new Boss(this.scene, this.place, object, { left: Math.max(0, x - half), right: Math.min(areaSize(this.area).width, x + half) });
-      boss.setVisible(false);
-      boss.present = false;
-      this.arenas.push({ object, boss });
-      return this.addEnemy(boss);
     }
     if (type === 'vampling') return this.addEnemy(new Vampling(this.scene, this.place, x, y, id));
     if (type === 'vampire') return this.addEnemy(new Vampire(this.scene, this.place, object));

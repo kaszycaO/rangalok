@@ -122,7 +122,8 @@ export const UNMASKED_ATTACKS: readonly MiniAttack[] = ['bat', 'hair'];
 
 /**
  * A fight in the middle of a level: on entering it the walls close, `introScene` plays and the mini-boss fights;
- * she cannot be beaten: with one hit of `hits` left she runs away (`fleeScene`) and `afterScene` waits for a conversation.
+ * She stands in it before the fight, with no mark to talk: coming near drops Mury Areny on both sides and plays `introScene`.
+ * She cannot be beaten: with one hit of `hits` left she runs away in `fleeScene`, which holds the choice of her Relation.
  * She fights at every meeting: introScene and fleeScene play again, gone once she has fled in this visit.
  */
 export interface ArenaObject extends BaseObject {
@@ -139,7 +140,6 @@ export interface ArenaObject extends BaseObject {
   masked?: boolean;
   introScene: string;
   fleeScene: string;
-  afterScene: string;
 }
 
 /** A stop of the procession (Przystanek): the march halts here and it is a checkpoint, reached by the procession, not by her. */

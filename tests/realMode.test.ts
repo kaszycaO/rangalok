@@ -62,9 +62,9 @@ describe('Real mode', () => {
     expect([...ids].sort()).toEqual(['B-01', 'B-03', 'B-07', 'B-08', 'B-09']);
   });
 
-  it('a mini-boss fights at every meeting: her entrance and flight play again, not the talk after', () => {
+  it('a mini-boss fights at every meeting: her entrance and flight play again', () => {
     const area = (objects: unknown[]) => ({ objects }) as unknown as Level['main'];
-    const level = { main: area([{ type: 'arena', introScene: '2-06', fleeScene: '2-07', afterScene: '2-08' }, { type: 'npc', sceneId: '2-08' }]), hiddenRooms: [] } as unknown as Level;
+    const level = { main: area([{ type: 'arena', introScene: '2-06', fleeScene: '2-07' }]), hiddenRooms: [] } as unknown as Level;
     expect([...bossScenes({}, [level])].sort()).toEqual(['2-06', '2-07']);
   });
 

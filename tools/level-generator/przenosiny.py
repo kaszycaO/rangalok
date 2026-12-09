@@ -169,7 +169,6 @@ L.plat(320, G - 3, 3, PLANK)
 L.add('garlic', 310, G)
 decor([('statue', 297, G), ('easel', 305, G), ('paper-tower', 315, G), ('statue', 326, G), ('banner', 301, G - 3),
        ('banner', 321, G - 3)])
-L.move('main-npc-2', 324, G)
 
 # --- 7. Zasadzka: the yard of the builders, a clerk on the crates ---------------------------------------------
 L.house(330, 40, 6, MARBLE, TEAL_ROOF, window=WINDOW, door=DOOR, step=5)

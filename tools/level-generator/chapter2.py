@@ -128,9 +128,9 @@ def high_shelf(area, col, kind='onion', n=3):
     area.put(kind, col + n // 2, -6)
 
 
-def arena(area, col, hits, attacks, intro, flee, after, masked=True, pace=None, width=24):
+def arena(area, col, hits, attacks, intro, flee, masked=True, pace=None, width=24):
     data = {'characterId': 'trytytka', 'width': width, 'hits': hits, 'attacks': attacks, 'masked': masked,
-            'introScene': intro, 'fleeScene': flee, 'afterScene': after}
+            'introScene': intro, 'fleeScene': flee}
     if pace:
         data['pace'] = pace
     return area.put('arena', col, **data)
@@ -216,8 +216,7 @@ def galeria():
     a.flat(6)
     a.put('checkpoint', 109)
     a.flat(26)
-    arena(a, 122, 3, ['scream', 'brushes'], 'R2-1-06', 'R2-1-07', 'R2-1-08')
-    a.npc(132, 'trytytka', 'R2-1-08', after='R2-1-07')
+    arena(a, 122, 3, ['scream', 'brushes'], 'R2-1-06', 'R2-1-07')
     a.flat(8)
     vault(a, 140, 'garlic', 1)
     a.steps(5, 6, 5)
@@ -266,8 +265,8 @@ def przenosiny():
     a.gap(3)
     a.flat(18)
     a.put('hook', 45)
-    a.put('hook', 55)
     wave(a, 45, 'vampling', 3, 6, 3)
+    a.put('hook', 55)
     wave(a, 55, 'batling', 2, 10, 4, above=4)
     a.put('hunter', 50)
     high_shelf(a, 52)
@@ -284,8 +283,7 @@ def przenosiny():
     a.flat(10)
     a.put('stop', 100, id='przenosiny-stop-3', time=0)
     a.flat(26)
-    arena(a, 116, 4, ['scream', 'brushes', 'shield'], 'R2-2-03', 'R2-2-05', 'R2-2-06')
-    a.npc(126, 'trytytka', 'R2-2-06', after='R2-2-05')
+    arena(a, 116, 4, ['scream', 'brushes', 'shield'], 'R2-2-03', 'R2-2-05')
     a.gap(3)
     a.flat(24)
     a.put('checkpoint', 134)
@@ -330,8 +328,7 @@ def wspolnota():
     a.flat(10)
     a.put('checkpoint', 85)
     a.flat(26)
-    arena(a, 100, 4, ['scream', 'brushes', 'shield', 'burst'], 'R2-3-04', 'R2-3-05', 'R2-3-06')
-    a.npc(110, 'trytytka', 'R2-3-06', after='R2-3-05')
+    arena(a, 100, 4, ['scream', 'brushes', 'shield', 'burst'], 'R2-3-04', 'R2-3-05')
     a.put('candle', 92)
     a.put('candle', 108)
     a.flat(10)
@@ -377,8 +374,7 @@ def lipnica():
     a.flat(8)
     a.put('checkpoint', 78)
     a.flat(26)
-    arena(a, 92, 5, ['scream', 'brushes', 'shield', 'burst'], 'R2-4-04', 'R2-4-05', 'R2-4-06', pace=1.3)
-    a.npc(102, 'trytytka', 'R2-4-06', after='R2-4-05')
+    arena(a, 92, 5, ['scream', 'brushes', 'shield', 'burst'], 'R2-4-04', 'R2-4-05', pace=1.3)
     a.flat(10)
     vault(a, 108, 'garlic', 1)
     a.gap(3)

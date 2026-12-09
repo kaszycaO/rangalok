@@ -245,10 +245,8 @@ export function validateLevelStory(level: Level, story: Story): string[] {
         errors.push(`${object.id}: nie ma scenki "${object.sceneId}".`);
       }
       if (object.type === 'arena') {
-        for (const id of [object.introScene, object.fleeScene, object.afterScene]) if (id !== '' && !story.scenes[id]) errors.push(`${object.id}: nie ma scenki "${id}".`);
+        for (const id of [object.introScene, object.fleeScene]) if (id !== '' && !story.scenes[id]) errors.push(`${object.id}: nie ma scenki "${id}".`);
         if (!story.characters[object.characterId]) errors.push(`${object.id}: nie ma postaci "${object.characterId}".`);
-        const talks = [level.main, ...level.hiddenRooms].some(({ objects }) => objects.some((other) => other.type === 'npc' && other.sceneId === object.afterScene));
-        if (object.afterScene !== '' && !talks) errors.push(`${object.id}: Rozmowa po ucieczce "${object.afterScene}" czeka przy NPC: postaw NPC z tą Scenką i warunkiem „Pojawia się po” ${object.fleeScene || 'Scence ucieczki'}.`);
       }
       checkConditions(object.id, object as StoryConditions, story, errors);
       if (object.type === 'npc') {
