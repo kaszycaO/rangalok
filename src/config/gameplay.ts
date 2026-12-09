@@ -219,3 +219,15 @@ export const DOUBLE_JUMP = { speedFactor: 0.85 } as const;
 
 /** A soul going home from a defeated vampire. */
 export const WISP = { time: 1000, rise: 70 } as const;
+
+/** Fale: the server simulates every match in fixed steps of this length, and clients predict with the same. */
+export const MATCH = { stepMs: 1000 / 60 } as const;
+
+/** Fale: how far a vampire jumps between ledges, in tiles; a Dzielnica must let them follow a player everywhere. (balans) */
+export const WAVE_VAMPIRE_JUMP = { rise: 3, distance: 4 } as const;
+
+/**
+ * Fale: the most Ulepszenia give a player, which a Dzielnica must allow for: Żółć III (two jumps in the air),
+ * Sprężyna (+1 tile), three times Lekkie stopy (+10% each) and Czerwień II (a longer Zryw, `dashFactor` is balans).
+ */
+export const PLAYER_LIMITS = { airJumps: 2, springTiles: 1, runFactor: 1.3, dashFactor: 1.5 } as const;

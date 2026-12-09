@@ -1,0 +1,730 @@
+# Fale – tryb wieloosobowy: specyfikacja (v0.4)
+
+Tryb przetrwania dla 1–4 graczy online (w duchu „Zombies” z Call of Duty): zamknięta Dzielnica, coraz trudniejsze Fale wampirów, sklep w przerwach, wskrzeszanie i ranking.
+
+> **v0.2:** Szare bloki dzielą Dzielnicę na Strefy, a Punkty wejścia za blokami działają dopiero po ich rozbiciu (§4.3).
+> **v0.3:** wpisane odpowiedzi na „Do decyzji”. Nowe: mieszanie kolorów w kreatorze (§2.1), szybsze wskrzeszanie we dwoje i we troje (§3.3), Sovereign jako Sprzedawca ulepszeń (§7.1), Błękit zamiast Pomarańczu (§7.3), pauza w Przerwie także w multi (§10).
+> **v0.4:** rozstrzygnięte ostatnie sprawy: Sovereign pod własnym imieniem, pauza blokuje wszystkie akcje, Błękit bez zmian względem propozycji.
+
+Słownictwo jak w `CONTEXT.md`. Nowe hasła na końcu (§16).
+Wszystkie decyzje są rozstrzygnięte (v0.4). Liczby oznaczone *(balans)* to propozycje startowe do testów.
+
+> **Nazwa trybu.** W `CONTEXT.md` **Tryb** oznacza już poziom trudności (Łatwy / Klasyczny), a **Poziom** to etap Rozdziału. Dlatego tryb nazywa się **Fale**, jego etap to **Fala**, a obszar gry to **Dzielnica**. Słowa „tryb Fal”, „poziom” i „mapa” w tym znaczeniu nie trafiają do kodu ani UI.
+
+---
+
+## 0. Ustalenia (z rozmowy)
+
+| Temat | Decyzja |
+|---|---|
+| Gracze | 1–4, tylko online, każdy ma własną kamerę. Crossplay komputer ↔ telefon/tablet. |
+| Postać | Własna: Manekin kolorowany strefami z palety albo gotowy sprite. Wszystkie korzystają z tego samego zestawu animacji. |
+| Gotowe sprite'y | Odblokowane w fabule, kupowane za Pędzle w Sklepie i zdobywane za Osiągnięcia oraz kamienie milowe Fal. |
+| Zdrowie | 3 serca. Czosnek odblokowuje oddech i przyjmuje 1 trafienie zamiast serca. |
+| Cebula | Samowskrzeszenie: po powaleniu gracz wstaje sam. Cebula się zużywa. |
+| Powalenie | 30 s na wskrzeszenie (przytrzymanie Interakcji). Potem gracz jest wyłączony do następnej Fali. |
+| Koniec | Wszyscy gracze powaleni lub wyłączeni → koniec meczu, wynik do Rankingu. |
+| Fale | Fale 1–20 opisane ręcznie w JSON, potem wzór bez końca. Co 10. Fala to Fala bossa. |
+| Wampiry | Zwykłe typy z Rozdziałów I i II, Wampirza Mama, bossowie. Cel: najbliższy gracz. Uciekają przed zionięciem. |
+| Ruch wampirów | Graf nawigacji (chodzenie, skok, zeskok). Walidator nie przepuści Dzielnicy z miejscem niedostępnym dla wampirów. |
+| Szare bloki | Dzielą Dzielnicę na Strefy jak drzwi w CoD. Rozbija się je Zrywem (Czerwień). Punkty wejścia i inne obiekty za blokami nie działają, dopóki ich Strefa nie zostanie otwarta. |
+| Pędzle | Tylko na mecz, każdy gracz ma swoje, bez przekazywania. Za zabójstwo i za Falę. |
+| NPC | Tylko w Przerwie: Dadi (Czosnek), Hulia (Cebula i Zupa cebulowa), Sovereign – Sprzedawca ulepszeń (losowa trójka + przelosowanie), Uliczny artysta (Hazard: taniej, ale może wypaść nic albo coś bezużytecznego). |
+| Przerwa | 30 s albo wcześniej, gdy wszyscy wcisną „Gotowe”. |
+| Sieć | Backend symuluje cały mecz (autorytatywny serwer), klient przewiduje własny ruch. |
+| Poczekalnia | Kod, host wybiera Dzielnicę, powrót po rozłączeniu, publiczne wyszukiwanie gry. Bez dołączania w trakcie meczu. |
+| Ranking | Dwie tabele: Fala (remis: czas) i Punkty. Podział wg Dzielnicy i liczby graczy (1/2/3/4). |
+| Znajomi | Nick z numerem (`Lomdi#4821`) albo „Dodaj” po meczu; status: offline / w menu / w grze; zaproszenia do Poczekalni. |
+| Gracze między sobą | Bez friendly fire. Skok koledze na głowę = podbicie. Emotki i pingi, bez czatu tekstowego. |
+| Dostęp | Od razu, dla każdego zalogowanego. |
+| Na start | 1 Dzielnica. |
+| Nagrody poza meczem | Osiągnięcia Fal, sprite'y za kamienie milowe, Obrazy / Wystrój do Pokoju. |
+
+---
+
+## 1. Przebieg meczu
+
+```
+Poczekalnia ─► Odliczanie 3 s ─► Przerwa 0 (krótka, 10 s, NPC dostępni)
+   ┌──────────────────────────────────────────────────────────┐
+   ▼                                                          │
+ Fala n ──(wszystkie wampiry Fali pokonane)──► Przerwa ──(30 s / wszyscy Gotowi)──┘
+   │
+   └─(wszyscy powaleni lub wyłączeni)──► Koniec meczu ─► Podsumowanie ─► Ranking
+```
+
+- **Start:** każdy gracz ma 3 serca i 1 Czosnek, 0 Pędzli i żadnych ulepszeń. Pojawia się na jednym z 4 **Punktów startu** Dzielnicy.
+- **Fala** kończy się, gdy pokonane są wszystkie wampiry wliczane do Fali (§5.4). Licznik w HUD: „Fala 7 · zostało 9”.
+- **Przerwa:** pojawiają się NPC, gracze kupują. Na początku Przerwy:
+  - powaleni wstają z 1 sercem,
+  - wyłączeni wracają na Punkt startu z pełnymi sercami, bez Czosnku i bez Cebuli, z zachowanymi Pędzlami i ulepszeniami,
+  - każdy żywy gracz dostaje +1 serce (do maksimum).
+- **Koniec meczu:** w chwili, gdy żaden gracz nie stoi na nogach (każdy jest powalony bez Cebuli, wyłączony albo nieobecny po rozłączeniu, §11.4). Kamera pokazuje Dzielnicę, która gaśnie do szarości (zgodnie z motywem gry), potem Podsumowanie.
+
+### 1.1 Podsumowanie
+
+- Wynik drużyny: osiągnięta Fala, czas, Punkty; miejsce w obu tabelach Rankingu (jeśli weszło do top 100) albo pozycja względna („lepszy niż 64% drużyn”).
+- Dla każdego gracza: zabójstwa, wskrzeszenia, powalenia, zarobione Pędzle, najlepsze ulepszenie.
+- Przy współgraczach przycisk **„Dodaj do znajomych”** (§13).
+- Przyciski: „Zagraj ponownie” (ta sama Poczekalnia, ten sam skład), „Menu”.
+- Nowe Osiągnięcia i nagrody za kamienie milowe (§15) jako plakietki.
+
+---
+
+## 2. Postać gracza
+
+### 2.1 Manekin i strefy
+
+- Jeden **Manekin**: wspólny szkielet, hitbox i zestaw animacji (stanie, bieg, skok, spadanie, zionięcie, rzut, Kołki, Zryw, Podskok, powalenie, wskrzeszanie, emotki). Wszystkie postacie w Falach mają **identyczną fizykę i hitbox**, więc ruch i balans są wspólne.
+- Sprite Manekina ma **maskę stref** (osobna tekstura z indeksem strefy w kanale). Shader podmienia kolor strefy na kolor wybrany z palety, z cieniowaniem z oryginału (jasność piksela × kolor).
+- Strefy *(propozycja)*: skóra, włosy, oczy, góra stroju, dół stroju, buty, dodatek (szal / dupatta / opaska).
+- **Paleta:** kolory z palety gry + **mieszanie**, jak farby na palecie malarza:
+  - gracz wybiera 2 lub 3 kolory z palety i proporcje (suwaki w krokach 10%); wynik trafia na „paletkę” jako własny odcień,
+  - mieszanie liczone w przestrzeni OKLab (miesza się naturalniej niż RGB, bez szarego „błota” w środku),
+  - do 8 własnych odcieni na paletce; zapisane z projektem postaci jako zwykłe kolory RGB,
+  - nie ma dowolnego koła kolorów: każdy odcień da się wymieszać z palety, więc postacie pasują do świata.
+- Kreator: okno nad przyciemnionym Pokojem (jak Nowa gra). Podgląd postaci z animacją biegu, strefy po lewej, paleta po prawej, „Losuj”, „Zapisz”.
+- Konto przechowuje do **3 projektów** postaci. W Poczekalni gracz wybiera, którą gra.
+
+### 2.2 Gotowe sprite'y
+
+- Gotowy sprite to pełna postać (np. Dadi, Hulia, Izabela, Wołodia, Trytytka) narysowana **na szkielecie Manekina**: te same klatki animacji, ten sam hitbox, punkt zaczepienia zionięcia w tym samym miejscu.
+- Kolory gotowego sprite'a są stałe; strefy można zmieniać tylko w Manekinie.
+- Źródła:
+
+  | Źródło | Zasada |
+  |---|---|
+  | Fabuła | Sprite postaci odblokowuje się, gdy jej wpis pojawi się w Kronice → Relacje (np. po pierwszej Rozmowie). |
+  | Sklep | Nowa kategoria **„Postacie”** w istniejącym Sklepie, płatna Pędzlami z bieżącej gry fabularnej (jak Wystrój). Kupiony sprite należy do konta i zostaje po Nowej grze. |
+  | Osiągnięcia / kamienie milowe | Np. Fala 10 / 20 / 30 (§15). |
+
+- Sprite'y bossów i postaci z sekretem fabularnym (np. Sovereign, Blue Prince) odblokowują się dopiero po odpowiedniej Scence, żeby nie zdradzić fabuły.
+
+### 2.3 Nad postacią
+
+- Nick (bez numeru) i pasek serc współgraczy nad ich głowami. Każdy gracz ma kolorową obwódkę (1–4), żeby odróżnić podobnie pokolorowane postacie.
+- Kupione Barwy (§7.3) dają postaci delikatną poświatę w danym kolorze. Zniknięcie (Błękit) to efekt shadera na całym sprite'cie, bez nowych klatek animacji.
+
+---
+
+## 3. Zdrowie, Czosnek, Cebula, powalenie
+
+### 3.1 Serca i Czosnek
+
+- **3 serca** (maks. 5 z ulepszeniami).
+- **Czosnek** (jak w fabule, najwyżej 1 naraz; ulepszenie „Zapas” daje 2):
+  - bez Czosnku **nie ma zionięcia** (ani rzucania ząbkami, §7.4); zostają Kołki i kupione Barwy,
+  - trafienie przy Czosnku zabiera Czosnek zamiast serca,
+  - po trafieniu ok. 1 s nietykalności (miganie), jak w fabule.
+- Terpentyna (jeśli jest w Dzielnicy) rani jak w fabule.
+- **Leczenie serc:** +1 na początku Przerwy i **Zupa cebulowa** u Hulii (12 Pędzli, +1 serce); poza tym ulepszenia wsparcia (§7.5) i Lampka diya (§7.6).
+
+### 3.2 Powalenie
+
+- Utrata ostatniego serca → **Powalenie**: postać leży, może się bardzo wolno czołgać (ok. 20% prędkości chodu), nie atakuje i nie kupuje. Nad nią licznik 30 s.
+- Powalona postać **stopniowo szarzeje** przez 30 s (motyw Szarej strefy). Wskrzeszenie przywraca kolory.
+- **Wampiry ignorują powalonych** (nie dobijają, nie kucają przy nich).
+- Po 30 s bez pomocy → **Wyłączenie**: postać rozpada się w szary Pigment, gracz ogląda współgraczy (przełączanie kamery ←/→) i wraca w najbliższej Przerwie (§1).
+
+### 3.3 Wskrzeszanie
+
+- Inny gracz stoi przy powalonym i **przytrzymuje Interakcję** (E / przycisk pada / przycisk dotykowy) przez **3 s** *(balans)*. Pasek postępu nad obojgiem.
+- Wskrzeszający nie może się ruszać ani atakować; trafienie przerywa i zeruje pasek.
+- Wskrzeszony wstaje z **1 sercem**, bez Czosnku (chyba że ulepszenie, §7.5), z 2 s nietykalności.
+- Nagroda: +3 Pędzle i Punkty za wskrzeszenie (§8).
+- **Wskrzeszanie razem:** każdy kolejny gracz przytrzymujący Interakcję przy tym samym powalonym przyspiesza je o 50%:
+
+  | Wskrzeszających | Tempo | Czas (bazowo 3 s) |
+  |---|---|---|
+  | 1 | ×1,0 | 3 s |
+  | 2 | ×1,5 | 2 s |
+  | 3 | ×2,0 | 1,5 s |
+
+  - Tempo = 1 + 0,5 × (liczba wskrzeszających − 1). „Szybkie ręce” (§7.5) mnożą tempo danego gracza ×2 przed zsumowaniem, np. Szybkie ręce + zwykły gracz = 2,0 + 0,5 = ×2,5.
+  - Trafiony wskrzeszający wypada z sumy (pasek nie zeruje się, dopóki ktoś jeszcze trzyma); pasek zeruje się, gdy puszczą wszyscy.
+  - Pędzle i Punkty za wskrzeszenie dostaje każdy, kto trzymał w chwili ukończenia.
+
+### 3.4 Cebula (samowskrzeszenie)
+
+- Najwyżej 1 Cebula naraz (widoczna w HUD przy sercach).
+- Powalenie z Cebulą: postać upada na 3 s, potem wstaje sama z 2 sercami i 2 s nietykalności. Cebula znika.
+- W grze solo Cebula jest jedynym ratunkiem przed końcem meczu.
+
+---
+
+## 4. Dzielnica (obszar gry)
+
+### 4.1 Zawartość (edytor Poziomów, nowy typ dokumentu `"kind": "district"`)
+
+| Obiekt | Liczba | Uwagi |
+|---|---|---|
+| Teren, Tło, Ozdoby | – | Jak w Poziomach; Motyw (np. Bazar). |
+| **Punkt startu** | 4 | Gdzie pojawiają się gracze. |
+| **Punkt wejścia** | 6–12 | Skąd wchodzą wampiry (brama, zaułek, cień). Parametr: `types` (opcjonalnie, np. tylko Nietoperki z dachu). Należy do Strefy (§4.3). |
+| **Szary blok** | dowolnie | Jak w fabule; rozbijany Zrywem. Granica między Strefami (§4.3). |
+| Punkt lądowania | dowolnie | Dla Wampira przenoszącego się jako Nietoperz, jak w fabule. |
+| **Stanowisko NPC** | 4 | Dadi, Hulia, Sovereign (Sprzedawca ulepszeń), Uliczny artysta. Stałe miejsca. |
+| **Miejsce Wampirzej Mamy** | 2–4 | Gdzie Fala może postawić Mamę. |
+| **Haczyk** | 4–8 | Miejsca na Pomocników (§7.6). |
+| **Arena bossa** | 0–1 | Opcjonalny prostokąt, do którego wchodzi boss; bez zamykania ścian. |
+
+- **Bez Dziur** (walidator: błąd). Upadek w Dziurę w trybie z powalaniem byłby niejasny.
+- Rozmiar Dzielnicy na start *(propozycja)*: ok. 3–4 szerokości ekranu × 2 wysokości ekranu, kilka pięter platform, pętla bez ślepych zaułków. Podział *(propozycja)*: Strefa startowa ok. 1,5 ekranu + 2–3 Strefy za Szarymi blokami.
+
+### 4.2 Graf nawigacji i walidacja dostępności
+
+- Edytor przy zapisie buduje **graf nawigacji**: węzły = odcinki stałego gruntu (ciągi kafli, na których da się stać); krawędzie:
+  - `walk` – sąsiednie odcinki na tej samej wysokości,
+  - `jump` – skok do odcinka w zasięgu parametrów skoku wampira (wysokość ≤ H, odległość ≤ D kafli),
+  - `drop` – zeskok z krawędzi,
+  - `bat` – tylko dla Wampira: między dowolnym odcinkiem a Punktem lądowania.
+- Graf jest zapisany w pliku Dzielnicy (serwer go nie liczy), a walidator i serwer używają tego samego kodu.
+- **Reguła dostępności** (z założeń: „zawsze musi być dojście”). Przy Szarych blokach musi być spełniona dla **każdego** stanu bloków, do którego mogą doprowadzić gracze (szczegóły w §4.3):
+  1. Każdy odcinek, na którym może stanąć **gracz** (z uwzględnieniem Podskoku radości, Zrywu i podbicia od kolegi), musi być osiągalny dla **chodzącego wampira** (`walk`/`jump`/`drop`) z co najmniej jednego Punktu wejścia.
+  2. Z każdego odcinka da się wrócić do reszty grafu (brak pułapek, z których wampir nie wyjdzie).
+  3. Każde Stanowisko NPC, Haczyk i Punkt startu stoi na odcinku spełniającym 1 i 2.
+- Walidator (`npm run validate`) pokazuje nieosiągalne odcinki na czerwono w edytorze i odrzuca Dzielnicę.
+- **Ważne dla zasięgu gracza:** jeśli gracz z Podskokiem i Zrywem dosięga wyżej niż skok wampira, walidator liczy osiągalność gracza z **maksymalnymi** zdolnościami. Projektant musi wtedy dać wampirom drogę (schody, rampa, niższa platforma) albo obniżyć półkę.
+
+
+### 4.3 Szare bloki i Strefy
+
+**Cel:** jak drzwi w CoD Zombies. Drużyna zaczyna w małej części Dzielnicy i otwiera kolejne części, rozbijając Szare bloki Zrywem. Więcej miejsca i lepsze obiekty kosztują więcej wejść dla wampirów.
+
+**Szary blok w Falach**
+- Działa jak w fabule: rozbija go Zryw (Czerwień I, §7.3). Oddech, ząbki, Kołki ani wampiry go nie niszczą.
+- Rozbity blok nie wraca do końca meczu. Rozbić go może każdy gracz z Czerwienią, w Przerwie albo w trakcie Fali.
+- Blok ustawiony na granicy Strefy ma plakietkę (np. pęknięcia z prześwitem koloru), żeby było widać, że coś za nim jest. Blok tylko dekoracyjny (wewnątrz Strefy) nie zmienia niczego poza Terenem.
+
+**Strefy**
+- Edytor sam wyznacza **Strefy**: części grafu nawigacji połączone ze sobą, gdy wszystkie Szare bloki są całe. Strefa z Punktami startu to **Strefa startowa**.
+- Projektant nadaje Strefom nazwy do HUD (np. „Kramy”, „Dachy”, „Świątynia”). Liczba Stref jest dowolna.
+- Strefa jest **otwarta**, gdy da się do niej dojść ze Strefy startowej przez rozbite bloki. Strefa startowa jest otwarta od początku.
+- Każdy obiekt należący do zamkniętej Strefy jest **nieaktywny**:
+
+  | Obiekt w zamkniętej Strefie | Zachowanie |
+  |---|---|
+  | Punkt wejścia | nie wypuszcza wampirów |
+  | Miejsce Wampirzej Mamy | Fala nie stawia tam Mamy |
+  | Punkt lądowania | Wampir nie przelatuje tam jako Nietoperz |
+  | Stanowisko NPC | NPC się tam nie pojawia |
+  | Haczyk | nie można postawić Pomocnika |
+  | Arena bossa | boss wchodzi z Punktu wejścia w otwartej Strefie |
+
+- **Otwarcie w trakcie Fali:** obiekty nowej Strefy działają od razu. Kolejne wampiry Fali mogą wyjść z jej Punktów wejścia, a ścieżki wampirów przeliczają się z nowym grafem.
+- Nietoperki latają tylko nad otwartymi Strefami. Zamknięta Strefa jest dla nich przeszkodą jak Teren.
+- Zamknięta Strefa jest przyciemniona i zamglona (widać sylwetki Ozdób). Po rozbiciu bloku mgła się rozwiewa, a HUD pokazuje „Otwarto: Świątynia”.
+
+**Po co otwierać (projekt Dzielnicy)**
+- W dalszych Strefach stoją rzeczy, których nie ma w startowej, np. Stanowisko Ulicznego artysty (Hazard), więcej Haczyków, Lampki diya, wygodniejsze miejsca do obrony.
+- Każda otwarta Strefa dodaje Punkty wejścia, więc wampiry przychodzą z większej liczby stron. To jest koszt otwarcia.
+
+**Czerwień musi być dostępna**
+- Bez Zrywu nie da się otworzyć żadnej Strefy, a Czerwień jest ulepszeniem. Dlatego **Czerwień I jest stałą ofertą u Sprzedawcy ulepszeń**, poza losową trójką, za 40 Pędzli *(balans)*. Wyższe poziomy Czerwieni dalej pojawiają się w trójce.
+- Wystarczy jeden gracz z Czerwienią na drużynę.
+
+**Walidacja (uzupełnia §4.2)**
+1. **Strefa startowa** zawiera: 4 Punkty startu, co najmniej 3 Punkty wejścia, Stanowiska Dadi, Hulii i Sprzedawcy ulepszeń (inaczej drużyna nie kupi Czerwieni i utknie).
+2. **Szczelność:** gdy bloki są całe, gracz z największym możliwym zasięgiem (Podskok ×2, Zryw, Sprężyna, podbicie od kolegi) nie wyjdzie poza otwarte Strefy. Ściana z bloków musi więc sięgać Terenu albo sufitu; walidator pokazuje na czerwono, którędy da się ją przeskoczyć.
+3. **Każda Strefa osobno** spełnia regułę 2 z §4.2: z każdego jej odcinka wampir wróci do reszty Strefy.
+4. **Przejście przez rozbity blok** jest dwukierunkowe dla chodzącego wampira (krawędzie w obie strony). Blok w podłodze, przez który da się tylko zeskoczyć, to błąd, chyba że obok jest inna droga powrotu.
+5. Przy spełnieniu 1–4 reguła dostępności z §4.2 jest spełniona dla każdego zestawu otwartych Stref, więc walidator nie musi sprawdzać wszystkich kombinacji.
+- Każdy obiekt Dzielnicy dostaje w pliku pole `zone` wyliczone przez edytor (projektant go nie wpisuje). Szary blok dostaje `between: ["kramy", "swiatynia"]`.
+
+```json
+"zones": {
+  "start":     { "name": "Bazar", "start": true },
+  "kramy":     { "name": "Kramy" },
+  "swiatynia": { "name": "Świątynia" }
+},
+"greyBlocks": [
+  { "id": "gb-1", "tiles": [[40, 12], [40, 13], [40, 14]], "between": ["start", "kramy"] }
+],
+"spawns": [
+  { "id": "sp-5", "x": 58, "y": 14, "zone": "kramy" }
+]
+```
+
+---
+
+## 5. Wampiry w Falach
+
+### 5.1 Wybór celu
+
+- Cel = **najbliższy gracz po długości ścieżki w grafie** (nie w linii prostej, z aktualnym stanem Szarych bloków), spośród graczy stojących na nogach (nie powalonych, nie wyłączonych, nie nieobecnych).
+- Przeliczane co 0,5 s; zmiana celu tylko, gdy nowy jest bliżej o ≥ 20% (histereza, żeby wampir nie „drgał” między dwoma graczami).
+- Dotychczasowe zachowania typów zostają, ale **„losowe chodzenie” zastępuje dążenie do celu**. Wampirek w Falach umie skakać według krawędzi `jump` (w fabule bez zmian).
+- Wampir (dorosły) nadal przenosi się jako Nietoperz: wybiera Punkt lądowania najbliższy celowi, gdy ścieżka pieszo jest dłuższa niż X.
+
+### 5.2 Ucieczka przed zionięciem
+
+- Wampir, który znajdzie się w stożku zionięcia **dowolnego** gracza albo do 1 kafla przed nim, wycofuje się od źródła przez 1,5 s *(balans)*, potem wybiera cel od nowa.
+- Nie uciekają: Służby specjalne (maska), bossowie, Wampirza Mama (statyczna).
+- Rzut ząbkami (§7.4) nie wywołuje ucieczki, bo to pocisk, nie chmura.
+
+### 5.3 Typy
+
+| Typ | W Falach | Od Fali *(propozycja)* |
+|---|---|---|
+| Wampirek | podstawowy, dąży do celu | 1 |
+| Nietoperek | lata, rani przy dotyku; ignoruje graf (lot) | 3 |
+| Wampir | dąży pieszo, skrót jako Nietoperz | 4 |
+| Wampirzy strażnik | pancerz z teczek (2 trafienia) | 5 |
+| Urzędnik, Topielec, Niewidek, Oświetleniowiec | zachowanie jak w Rozdziale I, cel = najbliższy gracz | 6–9 |
+| Służby specjalne | odporne na oddech, nie uciekają | 12 |
+| Wampirza Mama | statyczna, tworzy Wampirki (§5.4) | 14 |
+| **Boss** | co 10. Fala (§6) | 10, 20, 30… |
+
+### 5.4 Pojawianie się i liczenie
+
+- Wampiry wychodzą z Punktów wejścia w odstępach `spawnEvery` (losowo z zakresu), z krótką animacją wyjścia (0,5 s, wtedy nie ranią).
+- Punkt wejścia jest aktywny, gdy jego **Strefa jest otwarta** (§4.3) i żaden gracz nie stoi bliżej niż 6 kafli *(balans)*. Gdy wszystkie Punkty w otwartych Strefach są zbyt blisko graczy, wybierany jest najdalszy z nich.
+- **Limit żywych naraz** (`maxAlive`): reszta Fali czeka w kolejce. To chroni wydajność i czytelność ekranu.
+- **Wampirza Mama** liczy się do Fali jako 1 wampir. Jej Wampirki **nie** liczą się do Fali i rozpadają się w Pigment, gdy Mama zostanie pokonana. Mama tworzy Wampirka co 2–5 s, dopóki nie ma trzech żywych (jak w fabule).
+- Wampir, który utknął (brak postępu po ścieżce przez 10 s), znika i wraca do kolejki.
+
+### 5.5 Definicja Fal 1–20
+
+Plik `public/waves/waves.json`, wspólny dla Dzielnic; Dzielnica może nadpisać wybrane Fale polem `waves` w swoim pliku. Liczby dla **1 gracza** *(balans)*:
+
+| Fala | Wampirów | Typy (wagi losowania) | Uwagi |
+|---|---|---|---|
+| 1 | 6 | Wampirek 100 | |
+| 2 | 8 | Wampirek 100 | |
+| 3 | 10 | Wampirek 80, Nietoperek 20 | |
+| 4 | 12 | Wampirek 65, Nietoperek 15, Wampir 20 | |
+| 5 | 13 | + Strażnik 10 | gwarantowany 1 Strażnik |
+| 6 | 14 | + Urzędnik | |
+| 7 | 15 | + Topielec | |
+| 8 | 16 | + Niewidek | |
+| 9 | 18 | + Oświetleniowiec | |
+| 10 | Boss + 6 | eskorta: Wampirek | **Fala bossa** |
+| 11 | 19 | mieszanka 1–9 | |
+| 12 | 20 | + Służby specjalne 8 | |
+| 13 | 21 | | |
+| 14 | 22 | + Wampirza Mama ×1 | |
+| 15 | 24 | więcej Strażników i Służb | |
+| 16–19 | 25 → 30 | Mama ×1–2, rosnące wagi trudnych typów | |
+| 20 | Boss + 10 | eskorta: mieszanka | **Fala bossa** |
+
+Przykładowy wpis:
+
+```json
+{
+  "wave": 5,
+  "count": 13,
+  "maxAlive": 8,
+  "spawnEvery": [1.2, 2.5],
+  "types": { "wampirek": 50, "batling": 15, "wampir": 25, "guardVampire": 10 },
+  "guaranteed": { "guardVampire": 1 },
+  "mothers": 0,
+  "boss": null
+}
+```
+
+Walidator: suma wag > 0, typy istnieją, `guaranteed` ≤ `count`, Fala bossa ma `boss`.
+
+### 5.6 Skalowanie wg liczby graczy
+
+| Gracze | Liczba wampirów | `maxAlive` | Trafienia bossa |
+|---|---|---|---|
+| 1 | ×1,0 | 8 | ×1,0 |
+| 2 | ×1,6 | 12 | ×1,75 |
+| 3 | ×2,2 | 16 | ×2,5 |
+| 4 | ×2,8 | 20 | ×3,25 |
+
+- Liczba graczy = gracze w meczu na początku Fali (wyłączeni się liczą, ci, którzy odeszli, już nie).
+- Zaokrąglenie w górę. *(balans)*
+
+### 5.7 Fale po 20 (wzór)
+
+- `count(w) = ceil(count(20) × 1,10^(w−20))`, z limitem `maxAlive` bez zmian (Fala trwa dłużej, ekran się nie zapycha).
+- Prędkość wampirów +1,5% na Falę, najwyżej +30%.
+- Wagi przesuwają się o 2 pkt na Falę od Wampirków do trudnych typów (Strażnik, Służby, Wampir).
+- Od Fali 25 co 5 Fal dochodzi **modyfikator elitarny** losowany dla części wampirów (np. 10%, potem więcej):
+  - *Pancerny* – pierwsze trafienie zdejmuje pancerz (jak Strażnik),
+  - *Szybki* – +25% prędkości,
+  - *Uparty* – nie ucieka przed zionięciem.
+- Elitarne mają złotą obwódkę i dają ×2 Pędzli i Punktów.
+
+---
+
+## 6. Fale bossa
+
+- Co 10. Fala. Boss wchodzi do Areny bossa (jeśli jest) albo z najdalszego Punktu wejścia; ściany się nie zamykają.
+- Pula na start: **Trytytka w masce** (Fala 10, ataki mini-bossa z Rozdziału II §7), **Trytytka bez maski** (Fala 20), potem rotacja: Izabela (Fala 30), Vladimir (Fala 40), od nowa od Trytytki w masce. Ataki i zapowiedzi gestem jak w fabule; Izabela i Vladimir potrzebują wersji ataków z Rozdziału I bez Scenek i bez wyborów.
+- Trafienia do pokonania = bazowe (fabuła) × mnożnik graczy (§5.6) × (1 + 0,1 × numer cyklu po Fali 20).
+- Boss wybiera cel jak zwykłe wampiry (najbliższy gracz po ścieżce), ale nie ucieka.
+- Bez Scenek i bez wyborów: tylko Dymki bossa (`lines`). Fale nie zmieniają Relacji ani fabuły.
+- Pokonanie: każdy żywy gracz +20 Pędzli, Punkty dla drużyny (§8). Ognik duszy (Rozdział II §15a).
+
+---
+
+## 7. Sklep w Przerwie i ulepszenia
+
+### 7.1 NPC
+
+Wszyscy NPC są odporni na wampiry (fabularnie: nie mają koloru do wyssania albo „pachną czosnkiem”) i pojawiają się tylko w Przerwie, na Stanowiskach NPC. W trakcie Fali Stanowiska są puste (zamknięte kramy).
+
+| NPC | Sprzedaje | Interfejs |
+|---|---|---|
+| **Dadi** | Czosnek | Interakcja = od razu kup (jeśli stać i jest miejsce). |
+| **Hulia** | Cebula (30), Zupa cebulowa (12) | Małe okno z 2 pozycjami. Dymki „Mysza!”. |
+| **Sovereign** (Sprzedawca ulepszeń) | 3 losowe ulepszenia na gracza + stała oferta Czerwieni I (§4.3) | Okno z trzema kartami, „Kup”, „Przelosuj (N)”. |
+| **Uliczny artysta** (Sadak Kalakaar) | **Hazard**: losowanie ulepszenia | Okno „Los z płótna”: płacisz, płótno się odsłania. |
+
+- **Sovereign i fabuła.** Sovereign nie ma koloru, więc wampiry go ignorują (jak Bechehrę w Pochodzie, Rozdział II §9). Występuje pod własnym imieniem od pierwszego meczu: samo imię nie zdradza fabuły, bo sekretem jest dopiero to, że Sovereign i Bechehra to ta sama osoba. Wygląd, portret i Dymki Sovereigna w Falach nie mogą tego zdradzać.
+- Każdy gracz kupuje dla siebie; okno sklepu jest tylko jego, a gra w tle trwa (Przerwa liczy czas).
+- Kupowanie przy NPC na telefonie: przycisk Interakcji otwiera okno; karty duże (cele ≥ 44 px).
+
+### 7.2 Losowa trójka i przelosowanie
+
+- Każdy gracz widzi **swoją** trójkę. Nowa trójka na początku każdej Przerwy.
+- **Przelosuj:** 5 Pędzli, każde kolejne w tej samej Przerwie +5 *(balans)*.
+- Rzadkość jak przy Obrazach: Common / Rare / Epic / Legendary, szanse 60 / 25 / 11 / 4%. Od Fali 10 szanse rosną dla wyższych jakości: 50 / 30 / 14 / 6% *(balans)*.
+- Ceny *(balans)*: Common 20, Rare 40, Epic 80, Legendary 150.
+- Ulepszenie poziomowane (np. Barwa I → II → III) pojawia się w trójce jako kolejny poziom tego, co gracz już ma. Maksymalny poziom wypada z losowania.
+
+### 7.3 Barwy (moce z fabuły)
+
+Barwy w Falach są **kupowane w meczu**, niezależnie od postępu w fabule.
+
+| Barwa | Poziom I | Poziom II | Poziom III |
+|---|---|---|---|
+| **Czerwień** | Zryw (jak w fabule); rozbija Szare bloki. Stała oferta u Sprzedawcy (§4.3) | dłuższy Zryw, krótszy odstęp | Zryw zostawia czerwony ślad, który przez 1 s rani wampiry |
+| **Żółć** | Podskok radości (podwójny skok) | lądowanie po Podskoku odpycha pobliskie wampiry | drugi Podskok w powietrzu |
+| **Błękit** | **Zniknięcie**: 2 s niewidzialności i nietykalności, odnowienie 8 s | odnowienie 6 s | 3 s działania; wampiry, którym zniknął cel, stoją zdezorientowane 1 s |
+
+**Błękit – Zniknięcie (przygotowanie do Rozdziału III):**
+- Moc trzeciej Barwy, z której Lomdi skorzysta w Rozdziale III. W Falach pojawia się od razu. **Kod mocy ma być wspólny dla Fal i fabuły**, a w fabule odblokuje się po odzyskaniu błękitu.
+- Osobny przycisk („Błękit”; na telefonie przycisk przy skoku). Postać staje się półprzezroczysta i błękitnawa dla siebie i współgraczy, a z punktu widzenia wampirów znika.
+- Przez 2 s:
+  - wampiry nie wybierają gracza na cel; te, które go goniły, wybierają cel od nowa (§5.1), a wobec braku innych celów stoją,
+  - gracz jest nietykalny (dotyk wampira, ataki bossa, Terpentyna),
+  - gracz może się ruszać, skakać i wskrzeszać. Wskrzeszanie pod Zniknięciem jest bezpieczne, bo trafienie nie przerywa.
+- **Atak w trakcie Zniknięcia** (oddech, ząbki, Zryw, Kołki) kończy niewidzialność, ale nietykalność trwa do końca czasu działania.
+- Odnowienie liczy się od końca działania. HUD: ikona Błękitu z licznikiem.
+- Do `Jak-pisac-dialogi.md` / Mechanik Rozdziału III: styl `longing` dla Lomdi zostaje zablokowany do odzyskania błękitu (Rozdział II §2), niezależnie od Fal.
+- Pomarańcz na razie nie ma mocy i nie występuje w Falach.
+
+### 7.4 Zionięcie i alternatywne zionięcie
+
+**Modyfikacje zionięcia** (każda do 3 poziomów, chyba że zaznaczono):
+
+| Ulepszenie | Działanie | Jakość |
+|---|---|---|
+| Dalej | +25% zasięgu na poziom | Common |
+| Szerzej | szerszy stożek | Common |
+| Dłużej | +30% czasu zionięcia | Common |
+| Oddech jak smok | krótszy odstęp między zionięciami | Rare |
+| Odrzut | zionięcie odpycha wampiry | Rare |
+| Chmura | po zionięciu zostaje obłok czosnku na 2 s (rani wchodzących) | Epic |
+| Przez maskę | oddech działa na Służby specjalne (1 poziom) | Legendary |
+
+**Alternatywne zionięcie: Ząbki czosnku** (Epic):
+
+- Po zakupie gracz **przełącza** między oddechem a rzutem (przycisk „Zmień”; na telefonie przycisk przy ataku). Ząbki nie zastępują oddechu na stałe.
+- Rzut: ząbek leci po łuku, pokonuje pierwszego trafionego wampira (Strażnikowi zdejmuje pancerz), zasięg ok. 2× oddechu. Wymaga Czosnku, jak oddech.
+- Ulepszenia ząbków: *Seria* (3 ząbki wachlarzem), *Rykoszet* (odbija się raz od Terenu), *Rozprysk* (mały obszar przy trafieniu), *Mina* (ząbek leży 5 s i rozpryskuje się, gdy wampir na niego wejdzie).
+
+### 7.5 Wsparcie drużyny
+
+| Ulepszenie | Działanie | Jakość |
+|---|---|---|
+| Szybkie ręce | wskrzeszanie 3 s → 1,5 s | Rare |
+| Czosnek na drogę | wskrzeszony przez ciebie wstaje z Czosnkiem | Rare |
+| Ciepła zupa | na początku Przerwy +1 serce wszystkim graczom w promieniu 6 kafli | Epic |
+| Okrzyk Dadi | przy wskrzeszaniu wampiry w pobliżu się odsuwają | Epic |
+
+### 7.6 Pomocnicy na mapie
+
+- Stawiani na **Haczykach** Dzielnicy (Interakcja przy wolnym Haczyku w Przerwie albo w trakcie Fali). Działają do końca **następnej** Fali.
+- Najwyżej 1 Pomocnik na gracza naraz.
+
+| Pomocnik | Działanie |
+|---|---|
+| **Wianek czosnku** | promień 3 kafli, wampiry do niego nie wchodzą, a te w środku uciekają; Służby specjalne go ignorują (jak w Rozdziale II §9) |
+| **Lampka diya** | promień 3 kafli, gracze w środku odzyskują 1 serce co 10 s; nie odstrasza wampirów |
+
+- **Zgodność z regułą dostępności:** strefa Wianka jest czasowa, ma mały promień, a Służby specjalne ją ignorują, więc nie tworzy trwałego miejsca bez dojścia. Walidator Dzielnicy pilnuje, żeby Haczyki nie stały w wąskich gardłach (np. jedyne przejście na piętro).
+
+### 7.7 Pasywy postaci
+
+| Ulepszenie | Działanie | Jakość |
+|---|---|---|
+| Mocne serce | +1 maks. serce (do 2 razy) | Rare |
+| Lekkie stopy | +10% prędkości biegu (do 3 razy) | Common |
+| Sprężyna | +1 kafel wysokości skoku (1 poziom; walidator Dzielnicy to uwzględnia, §4.2) | Rare |
+| Łowczyni | +20% Pędzli za zabójstwa (do 2 razy) | Common |
+| Zapas | można nosić 2 Czosnki | Rare |
+
+### 7.8 Klątwy
+
+- Pojawiają się w trójce jako osobny rodzaj karty (fioletowa ramka). **Kosztują 0 Pędzli** i dają nagrodę za utrudnienie.
+- Działają **tylko na gracza, który je wybrał**, żeby nie karać drużyny.
+
+| Klątwa | Utrudnienie | Nagroda |
+|---|---|---|
+| Krucha | −1 maks. serce | +50% Pędzli za zabójstwa |
+| Bez czosnku | Dadi nie sprzedaje ci Czosnku przez 2 Fale | kolejne ulepszenie Legendary w trójce |
+| Wampirzy magnes | wampiry wolą cię jako cel (+30% do „bliskości”) | ×2 Punktów za zabójstwa |
+| Pośpiech | twoja Przerwa trwa 15 s, nie możesz klikać „Gotowe” | −30% cen u Sprzedawcy |
+
+### 7.9 Hazard u Ulicznego artysty
+
+- Cena losowania: 12 Pędzli *(balans)*, rośnie o 4 przy każdym losowaniu w tym samym meczu.
+- Wynik *(balans)*:
+
+  | Wynik | Szansa |
+  |---|---|
+  | **Puste płótno** (nic) | 30% |
+  | **Bezużyteczne** (żart bez wpływu na grę, np. „Oddech pachnie fiołkami”, kapelusz z czosnku, pigment w kropki) | 20% |
+  | Common / Rare | 38% |
+  | Epic | 9% |
+  | Legendary | 3% |
+
+- Bezużyteczne są widoczne kosmetycznie do końca meczu. Pełna lista śmiesznych przedmiotów do napisania (dane, nie kod).
+- Hazard nie daje Klątw.
+
+---
+
+## 8. Pędzle i Punkty
+
+| Zdarzenie | Pędzle (zdobywa) | Punkty (drużyna) |
+|---|---|---|
+| Wampirek, Nietoperek | 1 (zabójca) | 10 |
+| Wampir, Urzędnik, Topielec, Niewidek, Oświetleniowiec | 2 | 20 |
+| Strażnik, Służby specjalne | 3 | 30 |
+| Wampirza Mama | 5 | 50 |
+| Elitarny | ×2 | ×2 |
+| Boss | 20 (każdy żywy) | 500 × numer cyklu |
+| Wskrzeszenie | 3 (każdy wskrzeszający) | 50 |
+| Koniec Fali | 5 + nr Fali (każdy żywy, także powalony; bez wyłączonych) | 100 × nr Fali |
+| Fala bez żadnego powalenia | – | +50% Punktów za Falę |
+
+- „Zabójca” = gracz, którego atak zadał ostatnie trafienie. Bez asyst w pierwszej wersji.
+- Pędzle meczu **zerują się po meczu** i nie trafiają do fabuły ani na konto.
+- Ceny *(balans)*: Czosnek 8, Cebula 30, Zupa cebulowa 12.
+
+---
+
+## 9. Gracze między sobą
+
+- **Bez friendly fire:** oddech, ząbki, Kołki, Zryw i ślad Czerwieni nie działają na graczy.
+- **Podbicie:** gracz spadający na głowę innego gracza odbija się jak od wampira (wysokość jak przy Kołkach), bez obrażeń i bez Kołków. Poza tym gracze się przenikają. Podbicie **nie** odnawia ładunków Zrywu i Podskoku (inaczej łatwo wejść tam, gdzie wampiry nie sięgną).
+- **Pingi i emotki:** koło wyboru (klawisz / przycisk pada / przycisk dotykowy):
+  - pingi z markerem w świecie i na krawędzi ekranu: „Tutaj!”, „Pomocy!”, „Wampir!”, „Idę do sklepu”, „Gotowe”,
+  - emotki postaci (animacja Manekina + dymek z ikoną): machanie, taniec, „Dzięki!”, „Ups”.
+- Limit: 3 pingi / 5 s na gracza (anty-spam). W Ustawieniach: „Wycisz pingi graczy”.
+
+---
+
+## 10. HUD i sterowanie
+
+- **HUD gracza:** serca, Czosnek (i drugi przy „Zapasie”), Cebula, Pędzle, aktywne ulepszenia (ikony z poziomem), przełącznik oddech/ząbki.
+- **HUD meczu:** „Fala n”, „zostało X”, w Przerwie licznik czasu i „Gotowe 2/4”.
+- **Współgracze:** lewy górny róg: nick, kolor obwódki, serca, stan (powalony z licznikiem / wyłączony / rozłączony). Strzałki na krawędzi ekranu wskazują powalonych.
+- **Sterowanie dotykowe:** jak w fabule + przytrzymanie Interakcji (wskrzeszanie), koło pingów, przycisk „Zmień” przy ząbkach, przycisk Błękitu, „Gotowe” i „Pauza” w Przerwie.
+- **Pauza:** tylko w **Przerwie**, w solo i w multi. W trakcie Fali menu otwiera się nad grą, a mecz toczy się dalej.
+  - Pauza zatrzymuje licznik Przerwy na serwerze i **blokuje wszystkie akcje**: ruch, zakupy, Interakcje, pingi i „Gotowe”. Otwarte okna sklepu są nieaktywne. Wszyscy widzą „Pauza – Lomdi#4821”.
+  - Wznawia gracz, który zatrzymał, albo każdy inny po 15 s. Pauza kończy się sama po 2 min.
+  - W multi każdy gracz może zatrzymać grę raz na Przerwę, żeby nikt jej nie przeciągał.
+  - Pauza w meczu publicznym (Szybka gra) działa tak samo.
+  - Czas pauzy nie wlicza się do czasu w Rankingu.
+
+---
+
+## 11. Sieć i backend
+
+### 11.1 Model
+
+- **Serwer autorytatywny.** Serwer meczu liczy całą symulację: ruch i kolizje graczy, wampiry, ataki, ekonomię, Fale, wynik. Klient wysyła tylko **wejście** (klawisze/przyciski z numerem klatki), a dostaje **stan**.
+- **Stały krok symulacji:** 60 Hz na serwerze; wysyłka stanu do klientów 20–30 Hz *(do testów)*.
+- **Klient:**
+  - **przewiduje własny ruch** (te same reguły fizyki), a po każdym stanie z serwera koryguje się (rekoncyliacja: cofa do potwierdzonego stanu i odtwarza niepotwierdzone wejścia),
+  - innych graczy i wampiry pokazuje z **interpolacją** ok. 100 ms w przeszłości,
+  - efekty natychmiastowe (animacja zionięcia, dźwięk) odpala od razu, ale trafienia i śmierci wampirów potwierdza serwer.
+- **Kompensacja opóźnienia dla ataków:** serwer sprawdza trafienie zionięciem względem pozycji wampirów sprzed RTT/2 gracza (najwyżej 150 ms). Bez tego gracz z większym pingiem „spudłuje” w widoczne wampiry.
+- **Kołki i podbicie** rozstrzyga serwer. Klient przewiduje odbicie własnej postaci; jeśli serwer nie potwierdzi, korekta.
+
+### 11.2 Wspólny kod symulacji (wymaganie architektoniczne)
+
+- Logika rozgrywki (fizyka, AI wampirów, ataki, Fale, ekonomia) musi działać **bez renderowania** w Node.js na serwerze i w przeglądarce w kliencie, z jednego źródła.
+- To prawdopodobnie największa praca: obecny kod Poziomów trzeba rozdzielić na **symulację** (czyste dane i krok `step(state, inputs)`) i **prezentację** (sprite'y, shadery, dźwięk). Proponuję osobny ADR (np. `adr/0005-serwer-meczow-fale.md`) przed implementacją, z porównaniem: własny serwer na WebSocketach vs gotowy framework pokojów (np. Colyseus).
+- Losowość tylko z ziarna meczu po stronie serwera (trójki ulepszeń, Hazard, wybór typów wampirów).
+
+### 11.3 Usługi backendu
+
+| Usługa | Odpowiada za | Stan |
+|---|---|---|
+| **Konta** | logowanie, nick + numer | istnieje (ADR 0004); dochodzi numer `#0000` |
+| **Poczekalnie** | tworzenie, kody, skład, host, gotowość, publiczne wyszukiwanie | pamięć (np. Redis), krótkotrwały |
+| **Serwer meczu** | symulacja meczu, 1 proces obsługuje wiele meczów | pamięć |
+| **Obecność** | status znajomych (offline / w menu / w grze) | pamięć, heartbeat |
+| **Znajomi** | zaproszenia do znajomych, lista, blokowanie | baza |
+| **Wyniki i Ranking** | zapis meczu, tabele, statystyki konta | baza |
+| **Kosmetyka** | projekty postaci, posiadane sprite'y | baza (przy koncie) |
+
+### 11.4 Rozłączenie i powrót
+
+- Rozłączony gracz ma **60 s** na powrót *(balans)*. W tym czasie jego postać jest **nieobecna**: znika z planszy (półprzezroczysta sylwetka w miejscu rozłączenia), wampiry jej nie celują, nie może zginąć, nie zbiera Pędzli za Fale.
+- Powrót: klient po ponownym połączeniu dostaje pełny stan (także rozbite bloki i otwarte Strefy), a postać wraca w miejscu sylwetki z 1 s nietykalności. Jeśli rozłączenie zdarzyło się w powaleniu, wraca powalona z resztą licznika.
+- Po 60 s gracz **opuszcza mecz** (jego Pędzle i ulepszenia przepadają; w Podsumowaniu „opuścił w Fali n”).
+- Jeśli wszyscy pozostali są powaleni lub wyłączeni, a jedyny „stojący” jest nieobecny → koniec meczu (nieobecność nie przedłuża gry).
+- Wszyscy rozłączeni naraz → serwer czeka 60 s, potem kończy mecz i zapisuje wynik.
+
+### 11.5 Wiadomości (szkic protokołu)
+
+| Kierunek | Wiadomość | Zawartość |
+|---|---|---|
+| K → S | `input` | numer klatki, przyciski, kierunek |
+| K → S | `interact` / `buy` / `reroll` / `gamble` / `ready` / `ping` / `emote` | id i parametry |
+| S → K | `snapshot` | numer klatki, ostatnie potwierdzone wejście gracza, pozycje i stany obiektów (delta) |
+| S → K | `event` | zdarzenia jednorazowe: zabójstwo, powalenie, zakup, rozbicie bloku i otwarcie Strefy, start Fali, koniec meczu |
+| S → K | `shop` | prywatna trójka gracza, ceny |
+| S ↔ K | `hello` / `resume` | wersja protokołu, token sesji meczu |
+
+- **Wersja protokołu** w `hello`: niezgodny klient dostaje „Zaktualizuj grę” zamiast błędu w trakcie meczu.
+
+---
+
+## 12. Poczekalnia i dołączanie
+
+### 12.1 Poczekalnia
+
+- **„Fale”** w menu (nowa pozycja paska: Rozdziały, **Fale**, Kronika | Urządź, Sklep | Nowa gra) otwiera ekran z przyciskami: **Utwórz**, **Dołącz kodem**, **Szybka gra** (publiczne), **Ranking**, **Postać** (kreator).
+- **Utwórz:** gracz zostaje hostem; Poczekalnia dostaje **kod 6 znaków** bez mylących znaków (bez 0/O, 1/I/L), np. `K7Q-3MX`. Kod ważny, dopóki Poczekalnia istnieje.
+- Ustawienia hosta: Dzielnica (na start 1), **Publiczna / Prywatna**.
+- Widok: 4 miejsca z postaciami graczy na tle Dzielnicy, nicki, wybór projektu postaci, „Gotowe”. Host ma „Start”, aktywny, gdy wszyscy gotowi (albo gdy jest sam).
+- Host wychodzi → hostem zostaje najdłużej obecny gracz.
+- Host może wyrzucić gracza (przed startem).
+- **Bez dołączania w trakcie meczu.** W trakcie meczu Poczekalnia jest zamknięta. Po meczu „Zagraj ponownie” wraca do tej samej Poczekalni.
+
+### 12.2 Szybka gra (publiczne wyszukiwanie)
+
+- Dołącza do publicznej Poczekalni, która jeszcze nie wystartowała i ma wolne miejsce (najpierw najpełniejsze). Gdy brak – tworzy nową publiczną.
+- W publicznej Poczekalni: jeśli są ≥ 2 osoby i wszyscy gotowi, start po 10 s odliczania nawet bez hosta (żeby nikt nie blokował).
+- Publiczne mecze liczą się do Rankingu tak samo.
+
+---
+
+## 13. Znajomi
+
+- **Identyfikator:** nick + 4 cyfry, np. `Lomdi#4821`. Numer nadaje serwer przy tworzeniu nicku; para nick+numer jest unikalna. Ten format widać w Koncie i na liście znajomych.
+- **Dodawanie:**
+  - wpisanie `nick#numer` → zaproszenie, które druga strona przyjmuje albo odrzuca,
+  - przycisk „Dodaj do znajomych” przy współgraczach w Podsumowaniu meczu.
+- **Lista znajomych:** nowa ikona w prawym górnym rogu (obok Konta). Panel z boku nad Pokojem:
+  - sekcje: Zaproszenia (przychodzące / wysłane), Znajomi,
+  - przy znajomym **status**: *offline*, *w menu*, *w grze* (bez szczegółów, czy to fabuła czy Fale),
+  - akcje: „Zaproś” (gdy ja mam Poczekalnię, a znajomy jest online), „Usuń”, „Zablokuj”.
+- **Zaproszenie do gry:** znajomy dostaje powiadomienie (toast) „Lomdi#4821 zaprasza do Fal” z „Dołącz” / „Odrzuć”. Ważne 2 min. Gdy znajomy jest w meczu lub w Scence, powiadomienie czeka do powrotu do menu. „Dołącz” = wejście do Poczekalni z kodem.
+- Zapraszać może każdy członek Poczekalni.
+- Limit 100 znajomych. Zablokowany gracz nie może zaprosić ani wysłać zaproszenia do znajomych.
+- Ustawienia → Konto: „Pokazuj mój status znajomym” (wł./wył.).
+
+---
+
+## 14. Ranking i statystyki
+
+### 14.1 Ranking
+
+- Wpis Rankingu = **drużyna z jednego meczu**: nicki i postacie (zrzut projektu z chwili meczu), Dzielnica, liczba graczy, osiągnięta Fala, czas do końca ostatniej ukończonej Fali, Punkty, data.
+- **Dwie tabele:**
+  1. **Fala:** najwyższa ukończona Fala; remis rozstrzyga krótszy czas.
+  2. **Punkty:** suma Punktów meczu (§8).
+- **Podział:** Dzielnica × liczba graczy (1 / 2 / 3 / 4). Na start: 1 Dzielnica × 4 × 2 tabele = 8 tabel.
+- Liczba graczy wpisu = **najwięcej graczy naraz w meczu** (gracz, który odszedł, nie obniża kategorii).
+- Widok: top 100 + własny najlepszy wpis z pozycją. Każdy wynik drużyny to osobny wpis, więc gracz może wystąpić kilka razy z różnymi składami. **Ten sam skład** (te same konta w tej samej Dzielnicy i kategorii) ma w tabeli tylko swój najlepszy wynik.
+- Wynik liczy i zapisuje **wyłącznie serwer meczu**, więc klient nie może go podrobić.
+- Zmiana balansu (np. nowe Fale 1–20) może wymagać **sezonu** Rankingu; pole `balanceVersion` we wpisie od początku, sezony później.
+
+### 14.2 Statystyki konta
+
+W Koncie nowa zakładka **„Fale”**: rozegrane mecze, najlepsza Fala (wg liczby graczy), suma zabójstw, wskrzeszeń, powaleń, ulubione ulepszenie.
+
+---
+
+## 15. Nagrody poza meczem i Osiągnięcia
+
+### 15.1 Kamienie milowe
+
+Za **pierwsze** osiągnięcie Fali (w dowolnym składzie):
+
+| Fala | Nagroda *(propozycja)* |
+|---|---|
+| 10 | sprite „Lomdi w stroju bazarowym” |
+| 15 | Obraz do Pokoju (osobna pula „Oblężenie”, np. 5 Obrazów) |
+| 20 | sprite Trytytki (w masce) |
+| 25 | Wystrój: „Wieniec czosnku nad drzwiami” |
+| 30 | sprite Trytytki bez maski (tylko gdy gracz obejrzał `unmask` w fabule; inaczej później) |
+
+Nagrody należą do konta (jak Pokój) i zostają po Nowej grze.
+
+### 15.2 Osiągnięcia Fal *(propozycje nazw)*
+
+| Osiągnięcie | Warunek |
+|---|---|
+| Pierwsza zmiana | Przetrwaj Falę 5 |
+| Bazarowa straż | Przetrwaj Falę 20 |
+| Anioł stróż | Wskrześ 50 graczy (łącznie) |
+| Samotna wilczyca | Przetrwaj Falę 15 solo |
+| Hazardzistka | Wylosuj Legendary u Ulicznego artysty |
+| Niewidzialna ręka | Wskrześ gracza pod Zniknięciem, gdy obok są 3 wampiry |
+| Puste płótno | Wylosuj „nic” 3 razy w jednym meczu |
+| Na krawędzi | Wstań z Cebuli 5 razy w jednym meczu |
+| Przeklęta | Ukończ Falę 15 z 3 Klątwami |
+| Cała czwórka | Przetrwaj Falę 10 w 4 osoby bez wyłączenia nikogo |
+| Dzielnica bez tajemnic | Otwórz wszystkie Strefy przed Falą 10 |
+| Za zamkniętymi drzwiami | Przetrwaj Falę 15, nie otwierając żadnej Strefy |
+
+---
+
+## 16. Słowniczek do `CONTEXT.md`
+
+Nowa sekcja **„### Fale”**:
+
+- **Fale**: tryb wieloosobowy (1–4 graczy online), w którym drużyna broni się w Dzielnicy przed coraz trudniejszymi Falami wampirów. _Avoid_: Tryb Fal, survival, zombies (bo **Tryb** = trudność).
+- **Fala**: jedna runda Fal; kończy się, gdy wszystkie jej wampiry są pokonane. (To samo słowo co w Pochodzie z Rozdziału II: zestaw wampirów z punktami wejścia.)
+- **Dzielnica**: zamknięty obszar gry w Falach, np. Bazar. _Avoid_: Mapa, plansza, Poziom.
+- **Punkt wejścia**: miejsce w Dzielnicy, z którego wychodzą wampiry; działa tylko w otwartej Strefie. _Avoid_: Spawn.
+- **Strefa**: część Dzielnicy oddzielona Szarymi blokami; otwiera się po rozbiciu bloku Zrywem. _Avoid_: Pokój (to Pokój Lomdi w menu), sektor.
+- **Szary blok**: (hasło ogólne, jeśli go jeszcze nie ma) blok Terenu, który rozbija tylko Zryw. W Falach dzieli Dzielnicę na Strefy.
+- **Przerwa**: czas między Falami, kiedy działają NPC i sklep.
+- **Powalenie**: stan gracza po utracie ostatniego serca; czeka 30 s na Wskrzeszenie.
+- **Wskrzeszenie**: podniesienie powalonego gracza przez przytrzymanie Interakcji. _Avoid_: Revive.
+- **Wyłączenie**: koniec gry gracza do następnej Przerwy, gdy nikt go nie wskrzesił.
+- **Manekin**: wspólny szkielet postaci w Falach, kolorowany strefami.
+- **Postać gracza**: Manekin z kolorami gracza albo gotowy sprite. _Avoid_: Awatar (to obrazek w Koncie).
+- **Zniknięcie** (roboczo): moc Błękitu – 2 s niewidzialności i nietykalności; w Falach od razu, w fabule od Rozdziału III.
+- **Ulepszenie**: zakup w meczu Fal zmieniający zdolności gracza do końca meczu.
+- **Klątwa**: darmowe Ulepszenie z utrudnieniem i nagrodą.
+- **Hazard**: losowanie Ulepszenia u Ulicznego artysty.
+- **Pomocnik**: Wianek albo Lampka postawiona na Haczyku w Dzielnicy.
+- **Poczekalnia**: miejsce zbierania drużyny przed meczem, z kodem. _Avoid_: Lobby.
+- **Ranking**: tabele najlepszych wyników Fal. _Avoid_: Leaderboard.
+- **Znajomy**: inne konto dodane przez `nick#numer`.
+
+---
+
+## Kolejność prac (propozycja)
+
+1. **ADR serwera meczów** i wydzielenie symulacji od prezentacji (§11.2). Bez tego reszta nie ruszy.
+2. Dzielnica w edytorze: nowe obiekty, graf nawigacji, walidator dostępności, Strefy i Szare bloki z walidacją szczelności (§4).
+3. Serwer meczu **solo**: Fale 1–10 z JSON, wybór celu i ucieczka (§5), serca, Czosnek, koniec meczu (§1, §3).
+4. **Multi 2–4:** przewidywanie i rekoncyliacja, interpolacja, Poczekalnia z kodem (§11, §12.1). Testy z symulowanym pingiem 150 ms i 2% utraty pakietów.
+5. Powalenie, Wskrzeszanie, Cebula, podbicie, pingi i emotki (§3, §9).
+6. Przerwa i NPC: Dadi, Hulia, Sprzedawca z trójką, Hazard (§7.1–7.2, §7.9).
+7. Ulepszenia partiami: zionięcie i ząbki → Czerwień i otwieranie Stref (§4.3) → pozostałe Barwy → wsparcie → pasywy → Pomocnicy → Klątwy (§7).
+8. Fale 11–20, wzór po 20, Fale bossa (§5.5–5.7, §6).
+9. Wyniki, Ranking i statystyki (§14).
+10. Rozłączanie i powrót (§11.4).
+11. Kreator postaci, gotowe sprite'y, kategoria „Postacie” w Sklepie (§2).
+12. Znajomi, obecność, zaproszenia (§13).
+13. Szybka gra, Osiągnięcia, kamienie milowe (§12.2, §15).
+
+---
+
+## Do decyzji
+
+Brak otwartych spraw. Liczby oznaczone *(balans)* czekają na testy.

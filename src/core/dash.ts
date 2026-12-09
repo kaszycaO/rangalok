@@ -1,4 +1,4 @@
-import { HEROINE } from '../config/gameplay';
+import { HEROINE } from '../config/gameplay.ts';
 
 export interface DashInput {
   /** She has the dash in this game. */

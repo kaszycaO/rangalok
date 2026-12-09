@@ -1,4 +1,4 @@
-import { DOUBLE_JUMP, HEROINE } from '../config/gameplay';
+import { DOUBLE_JUMP, HEROINE } from '../config/gameplay.ts';
 
 export interface JumpInput {
   onGround: boolean;

@@ -9,6 +9,7 @@ import { chapterLevelIds, type ChapterList, type Level } from '../src/level/type
 import { HEROINE_ID, isChoice, isStage, type Story } from '../src/story/types.ts';
 import { validateLevelStory, validateStory } from '../src/story/validate.ts';
 import { validateLevel } from '../src/level/validate.ts';
+import { validateDistrict } from '../src/district/validate.ts';
 import { mergeStories, STORY_FILES } from '../src/story/merge.ts';
 
 export const PUBLIC_DIR = fileURLToPath(new URL('../public/', import.meta.url));
@@ -61,6 +62,27 @@ export function validateLevels(publicDir = PUBLIC_DIR): { errors: string[]; warn
   }
   for (const id of other) if (!ids.has(id)) errors.push(`chapters.json: brak planszy "${id}".`);
   return { errors, warnings };
+}
+
+/** Checks every Dzielnica of Fale, in public/districts/. */
+export function validateDistricts(publicDir = PUBLIC_DIR): string[] {
+  const directory = `${publicDir}districts/`;
+  if (!existsSync(directory)) return [];
+  const errors: string[] = [];
+  for (const file of readdirSync(directory)) {
+    if (!file.endsWith('.json')) continue;
+    let input: unknown;
+    try {
+      input = readJson(directory + file);
+    } catch (error) {
+      errors.push(`${file}: ${(error as Error).message}`);
+      continue;
+    }
+    const result = validateDistrict(input);
+    errors.push(...result.errors.map((message) => `${file}: ${message}`));
+    if (result.district && result.district.id !== file.slice(0, -'.json'.length)) errors.push(`${file}: id Dzielnicy to "${result.district.id}".`);
+  }
+  return errors;
 }
 
 /** Checks that every asset exists, fits its frames and covers every object. */

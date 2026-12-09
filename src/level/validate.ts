@@ -24,12 +24,12 @@ const MAX_OBJECTS = 2000;
 /** Most columns of the road from the start to the finish without a Checkpoint. */
 export const CHECKPOINT_GAP = 150;
 
-type Json = Record<string, unknown>;
-const isRecord = (value: unknown): value is Json =>
+export type Json = Record<string, unknown>;
+export const isRecord = (value: unknown): value is Json =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const isLines = (value: unknown): boolean =>
   Array.isArray(value) && value.every((line) => typeof line === 'string' && line.length <= MAX_BUBBLE);
-const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+export const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
 /** Longest flat jump, in whole tiles. */
 const jumpTiles = (): number =>
@@ -108,13 +108,13 @@ export function validateLevel(input: unknown): ValidationResult {
   return { level: errors.length === 0 ? level : null, errors, warnings };
 }
 
-function checkKeys(value: Json, allowed: string[], path: string, errors: string[]): void {
+export function checkKeys(value: Json, allowed: string[], path: string, errors: string[]): void {
   for (const key of Object.keys(value)) {
     if (!allowed.includes(key)) errors.push(`${path}: nieznane pole "${key}".`);
   }
 }
 
-function checkName(value: unknown, path: string, errors: string[]): void {
+export function checkName(value: unknown, path: string, errors: string[]): void {
   if (typeof value !== 'string' || value.trim() === '' || value.length > 80) {
     errors.push(`${path}: wymagany tekst do 80 znaków.`);
   }
@@ -130,17 +130,7 @@ function checkArea(value: unknown, path: string, errors: string[], textureCount:
   checkName(value['name'], `${path}.name`, errors);
   checkTerrain(value['terrain'], `${path}.terrain`, errors);
 
-  for (const key of ['skin', 'backdrop']) {
-    const rows = value[key];
-    const terrain = value['terrain'];
-    if (rows === undefined || !Array.isArray(terrain)) continue;
-    const letters = EMPTY + TEXTURE_LETTERS.slice(0, textureCount);
-    const fits =
-      Array.isArray(rows) &&
-      rows.length === terrain.length &&
-      rows.every((row) => typeof row === 'string' && row.length === terrain[0]?.length && [...row].every((letter) => letters.includes(letter)));
-    if (!fits) errors.push(`${path}.${key}: wymagane wiersze wielkości Terenu, złożone z "${EMPTY}" i liter tekstur.`);
-  }
+  checkLayers(value, path, errors, textureCount);
 
   const objects = value['objects'];
   if (!Array.isArray(objects)) {
@@ -152,7 +142,22 @@ function checkArea(value: unknown, path: string, errors: string[], textureCount:
   }
 }
 
-function checkTerrain(value: unknown, path: string, errors: string[]): void {
+/** The skin and the backdrop: rows as large as the terrain, of the level's texture letters. */
+export function checkLayers(value: Json, path: string, errors: string[], textureCount: number): void {
+  for (const key of ['skin', 'backdrop']) {
+    const rows = value[key];
+    const terrain = value['terrain'];
+    if (rows === undefined || !Array.isArray(terrain)) continue;
+    const letters = EMPTY + TEXTURE_LETTERS.slice(0, textureCount);
+    const fits =
+      Array.isArray(rows) &&
+      rows.length === terrain.length &&
+      rows.every((row) => typeof row === 'string' && row.length === terrain[0]?.length && [...row].every((letter) => letters.includes(letter)));
+    if (!fits) errors.push(`${path}${path === '' ? '' : '.'}${key}: wymagane wiersze wielkości Terenu, złożone z "${EMPTY}" i liter tekstur.`);
+  }
+}
+
+export function checkTerrain(value: unknown, path: string, errors: string[]): void {
   const minColumns = VIEW.minWidth / TILE;
   const minRows = VIEW.minHeight / TILE;
   if (!Array.isArray(value) || value.length < minRows || value.length > MAX_ROWS) {
