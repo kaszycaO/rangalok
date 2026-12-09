@@ -169,6 +169,11 @@ export function coloredCharacters({ characters }: Story, seen: (sceneId: string)
   return new Set(Object.entries(characters).flatMap(([id, { regains }]) => (regains !== undefined && seen(regains) ? [id] : [])));
 }
 
+/** Characters whose scene of regaining colours is still to come: they stay grey until it plays. */
+export function greyCharacters({ characters }: Story, seen: (sceneId: string) => boolean): Set<string> {
+  return new Set(Object.entries(characters).flatMap(([id, { regains }]) => (regains !== undefined && !seen(regains) ? [id] : [])));
+}
+
 /** The heroine and the world are in colour for good: a seen scene or a given answer had a recolor. */
 export function worldInColor({ scenes }: Story, choices: Choices, seen: (sceneId: string) => boolean): boolean {
   const recolors = (steps: readonly Step[]): boolean => steps.some((step) => isStage(step) && step.stage === 'recolor');

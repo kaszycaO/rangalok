@@ -305,7 +305,14 @@
       "title": "Pałac w Stradamiu",
       "steps": [
         { "narration": "Lomdi maluje pałac: biel, złote okna, zielony park i niebo nad stawem." },
-        { "stage": "paint", "subject": "pałac w Stradamiu" },
+        {
+          "stage": "paint",
+          "subject": "pałac w Stradamiu",
+          "left": [
+            { "speaker": "pianisty", "text": "Przykro mi, proszę pani. Nic nie pamiętam. Ani pałacu, ani koloru." },
+            { "speaker": "pianisty", "text": "Gdyby jednak pani go namalowała… Bardzo proszę. Poczekam tutaj." }
+          ]
+        },
         { "speaker": "pianisty", "text": "To… to jest on. Nawet ta krzywa rynna." },
         { "stage": "bloom", "actor": "pianisty" },
         { "speaker": "pianisty", "text": "Pamiętam! Wszystko pamiętam. Proszę państwa, sala trzecia: dybuk!" },

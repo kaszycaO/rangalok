@@ -117,6 +117,19 @@ test('Safed pays for a painting, leaves, and the painting hangs on the easels', 
   expect(await page.evaluate(() => (window as any).garlicGirl.game.textures.getTextureKeys().filter((key: string) => key.startsWith('drawing-')).length)).toBe(1);
 });
 
+const pianistyLook = (page: Page): Promise<string> =>
+  page.evaluate(() => (window as any).garlicGirl.gameScene.currentWorld.npcs.find((npc: any) => npc.object.characterId === 'pianisty').sprite.texture.key);
+
+async function toEasel(page: Page): Promise<void> {
+  await page.evaluate(() => (window as any).garlicGirl.gameScene.app.onScenes(['R2-1-05']));
+  await listen(page, 'Lomdi maluje pałac');
+  await expect(async () => {
+    if (await screen(page, 'paint').isVisible()) return;
+    await tapDialogue(page);
+    throw new Error('No easel yet');
+  }).toPass({ timeout: 10_000, intervals: [400] });
+}
+
 test('a scene can open the easel: Pianisty gets his palace without pay, and the scene goes on', async ({ page }) => {
   const terrain = Array.from({ length: 16 }, (_, row) => (row >= 12 ? '#' : '.').repeat(40));
   const level = {
@@ -138,14 +151,17 @@ test('a scene can open the easel: Pianisty gets his palace without pay, and the 
   await page.route('**/levels/e2e.json', (route) => route.fulfill({ json: level }));
   await page.goto('/?level=e2e');
   await expect.poll(() => page.evaluate(() => (window as any).garlicGirl?.gameScene.heroineState?.onGround).catch(() => false)).toBe(true);
-  // The scene plays as a trigger would play it.
-  await page.evaluate(() => (window as any).garlicGirl.gameScene.app.onScenes(['R2-1-05']));
-  await listen(page, 'Lomdi maluje pałac');
-  await expect(async () => {
-    if (await screen(page, 'paint').isVisible()) return;
-    await tapDialogue(page);
-    throw new Error('No easel yet');
-  }).toPass({ timeout: 10_000, intervals: [400] });
+  expect(await pianistyLook(page)).toBe('npc-pianisty');
+  // The scene plays as a trigger would play it. Walking away: he stays grey, is sorry and asks again.
+  await toEasel(page);
+  await page.locator('#screen').getByRole('button', { name: 'Odejdź' }).tap();
+  await expect(dialogue(page)).toContainText('Nic nie pamiętam', { timeout: 5000 });
+  await listen(page);
+  await expect(dialogue(page)).toBeHidden();
+  expect(await pianistyLook(page)).toBe('npc-pianisty');
+  expect(await page.evaluate(() => (window as any).garlicGirl.gameScene.session.hasSeen('R2-1-05'))).toBe(false);
+  // Asked again, she paints it.
+  await toEasel(page);
   await expect(dialogue(page)).toBeHidden();
   await expect(page.locator('#screen')).toContainText('pałac w Stradamiu');
   // Too little paint: the easel stays.
@@ -156,6 +172,9 @@ test('a scene can open the easel: Pianisty gets his palace without pay, and the 
   await expect(page.locator('#screen .reward')).toHaveText('Gotowy do oddania.');
   await page.locator('#screen').getByRole('button', { name: 'Oddaj obraz' }).tap();
   await expect(screen(page, 'paint')).toBeHidden();
-  // The scene goes on where it stopped.
+  // The scene goes on where it stopped, and he regains his colours.
   await expect(dialogue(page)).toContainText('krzywa rynna', { timeout: 5000 });
+  await listen(page);
+  await expect(dialogue(page)).toBeHidden();
+  expect(await pianistyLook(page)).toBe('npc-pianisty-color');
 });

@@ -17,7 +17,7 @@ import type { Enemy, HitKind } from '../entities/Enemy';
 import { Heroine } from '../entities/Heroine';
 import { areaSize, isSolid } from '../level/terrain';
 import type { Area, Level, LevelObject, Point, PortalObject } from '../level/types';
-import { castOf, chapterOfScene, chapterScenes, coloredCharacters, friendsOf, lookOf, nameOf, unmaskedLook, worldInColor } from '../story/relations';
+import { castOf, chapterOfScene, chapterScenes, coloredCharacters, friendsOf, greyCharacters, lookOf, nameOf, unmaskedLook, worldInColor } from '../story/relations';
 import { bossOf, HEROINE_ID, type BossPhase, type ColorId, type BossStory, type StageStep, type Story } from '../story/types';
 import type { SpeechBubble } from '../ui/bubble';
 import type { Hud } from '../ui/hud';
@@ -392,6 +392,7 @@ export class GameScene extends Phaser.Scene {
       textures: this.level.textures ?? [],
       specs: this.manifest.textures,
       colored: coloredCharacters(this.story, (id) => this.session.hasSeen(id)),
+      grey: greyCharacters(this.story, (id) => this.session.hasSeen(id)),
       inColor: this.inColor,
       levelId: this.session.data.levelId,
       drawings: this.drawings.all,

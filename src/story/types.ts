@@ -45,7 +45,8 @@ export interface StageStep {
    * the screen shakes; kneel; unmask: the actor's mask tears and falls; release: the actor's soul brightens and flies
    * home; diwali: lamps, rangoli and, with `grand`, fireworks over the whole city; lamp: the heroine sets down one lamp;
    * redEyes: the actor's eyes burn red while everything else goes grey; paint: the easel opens and Lomdi paints `subject`,
-   * as for Safed but without pay; the scene goes on when the painting is given or she walks away.
+   * as for Safed but without pay; the scene goes on when the painting is given. When she walks away, `left` is said
+   * instead of the rest and the scene is not seen: it plays again next time.
    */
   stage: (typeof STAGE_ACTIONS)[number];
   /** Character id of an NPC in the same area. */
@@ -57,6 +58,8 @@ export interface StageStep {
   color?: ColorId;
   /** paint: what to paint, e.g. „pałac w Stradamiu”. */
   subject?: string;
+  /** paint: what is said instead of the rest of the scene when she walks away from the easel. */
+  left?: Step[];
 }
 
 export interface ChoiceOption {

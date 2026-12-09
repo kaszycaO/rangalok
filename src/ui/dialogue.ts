@@ -19,8 +19,8 @@ export interface DialogueRequest {
   colored?: ReadonlySet<string>;
   /** Scenes seen and books read: aliases and looks of characters depend on them; none when missing. */
   seen?: (sceneId: string) => boolean;
-  /** Plays what happens between lines, or only its result when skipped. */
-  onStage?: (step: StageStep, skipped: boolean) => Promise<void>;
+  /** Plays what happens between lines, or only its result when skipped; `left` when she walked away from the easel. */
+  onStage?: (step: StageStep, skipped: boolean) => Promise<void | 'left'>;
   onChoose?: (step: ChoiceStep, option: ChoiceOption) => void;
   onEnd: () => void;
 }
@@ -216,11 +216,14 @@ export class Dialogue {
     this.type('');
     this.speaker.textContent = '';
     this.staging = true;
-    await this.request?.onStage?.(step, false);
-    this.afterStage(step);
+    const left = (await this.request?.onStage?.(step, false)) === 'left';
     this.staging = false;
     this.openedAt = performance.now();
-    this.runner?.advance();
+    if (left) this.runner?.divert(step.left ?? []);
+    else {
+      this.afterStage(step);
+      this.runner?.advance();
+    }
     this.render();
   }
 

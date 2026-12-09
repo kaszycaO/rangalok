@@ -212,6 +212,8 @@ export class App {
     const refused = found.map(({ content }) => (insist ? null : refusal(story, data.choices, content, data.lasting)));
     const open = found.filter((_, index) => refused[index] === null);
     const scenes = open.map(({ content }) => content);
+    // Walking away from the easel leaves its scene, and every one after it, to be played again.
+    let leftAt: number | null = null;
     this.freeze();
     dialogue.play({
       steps: found.flatMap(({ content }, index) => {
@@ -225,8 +227,9 @@ export class App {
       seen: seenBefore(story, found[0]?.id, (id) => data.scenes.includes(id)),
       onStage: async (step, skipped) => {
         if (step.stage === 'paint') {
-          if (!skipped) await this.paintInScene(step.subject ?? '');
-          return;
+          if (skipped || (await this.paintInScene(step.subject ?? ''))) return;
+          leftAt = found.findIndex(({ content }) => content.steps.includes(step));
+          return 'left';
         }
         game.scene.resume('game');
         await scene.perform(step, skipped);
@@ -244,7 +247,7 @@ export class App {
         this.save();
       },
       onEnd: () => {
-        for (const { id } of open) {
+        for (const { id } of open.filter((scene) => leftAt === null || found.indexOf(scene) < leftAt)) {
           this.session!.markPlayed(id);
           if (!this.testing) chronicle.addScene(id, data.choices);
         }
@@ -501,23 +504,23 @@ export class App {
     });
   }
 
-  /** A painting asked in a scene, e.g. the palace for Pianisty: no pay, no failure; too little paint only asks for more. */
-  private paintInScene(subject: string): Promise<void> {
+  /** A painting asked in a scene, e.g. the palace for Pianisty: no pay, no failure; too little paint only asks for more. True when it is given. */
+  private paintInScene(subject: string): Promise<boolean> {
     const { dialogue, drawings, screens, playSound } = this.parts;
     const state = newPaintState();
     dialogue.setHidden(true);
     return new Promise((resolve) => {
-      const done = (): void => {
+      const done = (given: boolean): void => {
         screens.hide();
         dialogue.setHidden(false);
-        resolve();
+        resolve(given);
       };
       const open = (): void =>
         showPaint(screens, state, {
           title: 'Sztaluga',
           subject,
           paid: false,
-          onLeave: done,
+          onLeave: () => done(false),
           onDone: () => {
             if (rewardFor(state.cells) === 0) {
               this.parts.hud.toast('Za mało farby na obraz. Maluj dalej.', 1600);
@@ -527,7 +530,7 @@ export class App {
             // Kept among her paintings, as Safed's are; a test keeps nothing.
             if (!this.testing) drawings.add(encode(state.cells, subject));
             playSound('page');
-            done();
+            done(true);
           },
         });
       open();

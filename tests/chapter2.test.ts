@@ -4,8 +4,9 @@ import { JumpController } from '../src/core/jump';
 import { heroineColorOf } from '../src/core/powers';
 import { RED_STEP, YELLOW_STEP } from '../src/core/colorMask';
 import { mergeStories } from '../src/story/merge';
-import { allAnswered, castOf, chapterScenes, lookOf, nameOf, relationValue, rememberNote, seenBefore, unmaskedLook } from '../src/story/relations';
-import { bossOf, type Story } from '../src/story/types';
+import { allAnswered, castOf, chapterScenes, greyCharacters, lookOf, nameOf, relationValue, rememberNote, seenBefore, unmaskedLook } from '../src/story/relations';
+import { bossOf, type StageStep, type Step, type Story } from '../src/story/types';
+import { StoryRunner } from '../src/story/runner';
 import { validateStory } from '../src/story/validate';
 import { heldBack } from '../src/core/achievements';
 import { PUBLIC_DIR, readJson, readStory } from '../tools/lib';
@@ -186,5 +187,47 @@ describe('prologue in parts', () => {
     expect(prologuesOf({})).toEqual([]);
     const chapters = (readJson(`${PUBLIC_DIR}levels/chapters.json`) as ChapterList).chapters;
     expect(chapterLevelIds(chapters[1]!).slice(0, 4)).toEqual(['sala-holi', 'plac-nowy', 'sala-holi-powrot', 'galeria']);
+  });
+});
+
+describe('the easel in a scene', () => {
+  const steps: Step[] = [
+    { speaker: 'pianisty', text: 'Namaluje pani?' },
+    { stage: 'paint', subject: 'pałac', left: [{ speaker: 'pianisty', text: 'Nic nie pamiętam.' }] },
+    { stage: 'bloom', actor: 'pianisty' },
+    { speaker: 'pianisty', text: 'Pamiętam!' },
+  ];
+
+  it('is never skipped: skipping stops before it', () => {
+    const runner = new StoryRunner(steps, {});
+    expect(runner.skip()).toEqual([]);
+    expect(runner.current).toMatchObject({ stage: 'paint' });
+  });
+
+  it('walking away says the left lines instead of the rest, without the bloom', () => {
+    const runner = new StoryRunner(steps, {});
+    runner.advance();
+    runner.divert((runner.current as StageStep).left ?? []);
+    expect(runner.current).toEqual({ speaker: 'pianisty', text: 'Nic nie pamiętam.' });
+    runner.advance();
+    expect(runner.current).toBeNull();
+  });
+
+  it('has only lines after walking away, and only on the easel', () => {
+    const story: Story = { ...empty, characters: { pianisty: { name: 'Pianisty' } }, scenes: { s: { title: 's', steps } } };
+    expect(validateStory(story).errors).toEqual([]);
+    const wrong: Story = {
+      ...story,
+      scenes: { s: { title: 's', steps: [{ stage: 'paint', subject: 'p', left: [{ stage: 'bloom', actor: 'pianisty' }] }, { stage: 'wait', left: [] }] } },
+    };
+    expect(validateStory(wrong).errors).toHaveLength(2);
+  });
+
+  it('Pianisty stays grey until he gets his palace, and says why when she walks away', () => {
+    const story = readStory();
+    expect(greyCharacters(story, () => false).has('pianisty')).toBe(true);
+    expect(greyCharacters(story, (id) => id === 'R2-1-05').has('pianisty')).toBe(false);
+    const paint = story.scenes['R2-1-05']!.steps.find((step) => 'stage' in step && step.stage === 'paint') as StageStep;
+    expect(paint.left?.length).toBeGreaterThan(0);
   });
 });
