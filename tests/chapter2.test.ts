@@ -4,7 +4,7 @@ import { JumpController } from '../src/core/jump';
 import { heroineColorOf } from '../src/core/powers';
 import { RED_STEP, YELLOW_STEP } from '../src/core/colorMask';
 import { mergeStories } from '../src/story/merge';
-import { allAnswered, castOf, chapterScenes, lookOf, nameOf, relationValue, rememberNote, seenBefore } from '../src/story/relations';
+import { allAnswered, castOf, chapterScenes, lookOf, nameOf, relationValue, rememberNote, seenBefore, unmaskedLook } from '../src/story/relations';
 import { bossOf, type Story } from '../src/story/types';
 import { validateStory } from '../src/story/validate';
 import { heldBack } from '../src/core/achievements';
@@ -74,6 +74,20 @@ describe('characters of the second chapter', () => {
     expect(lookOf(story, 'trytytka', seen())).toBeUndefined();
     expect(lookOf(story, 'trytytka', seen('R2-P-05'))).toBe('mask');
     expect(lookOf(story, 'trytytka', seen('R2-P-05', 'R2-4-06'))).toBe('vampire');
+  });
+
+  it('Trytytka has her mask in every scene up to Lipnica, also played again after the whole chapter', () => {
+    const order = (story.chapters ?? []).flatMap(({ sections }) => sections);
+    const masked = order.filter(({ title }) => ['Wystawa „Dybuk”', 'Przenosiny', 'Wspólnota', 'Plener w Lipnicy'].includes(title)).flatMap(({ scenes }) => scenes);
+    const hers = masked.filter((id) => JSON.stringify(story.scenes[id]?.steps ?? []).includes('"trytytka"'));
+    expect(hers.length).toBeGreaterThan(6);
+    const everything = () => true;
+    for (const id of hers) expect([id, lookOf(story, 'trytytka', seenBefore(story, id, everything))]).toEqual([id, 'mask']);
+    // In Lipnica her mask falls: the rest of that scene and everything after show her face.
+    const unmasking = hers.filter((id) => story.scenes[id]!.steps.some((step) => 'stage' in step && step.stage === 'unmask'));
+    expect(unmasking).toHaveLength(1);
+    expect(unmaskedLook(story, 'trytytka', 'mask')).toBe('vampire');
+    expect(lookOf(story, 'trytytka', seenBefore(story, 'R2-B-01', everything))).toBe('vampire');
   });
 
   it('a scene replayed later still shows names and looks of its time', () => {

@@ -108,14 +108,22 @@ test('both phases, the checkpoint between them and the end', async ({ page }) =>
   expect(errors).toEqual([]);
 });
 
-test('a game resumed between the phases begins with the second, and scenes seen before are not repeated', async ({ page }) => {
+test('a game resumed between the phases begins with the second, and the boss scenes play again', async ({ page }) => {
   test.setTimeout(150_000);
   await open(page, { checkpointId: CHECKPOINT, scenes: ['first', 'second', 'modest'], choices: { c: 'rude' } });
   await enterArena(page);
   await protect(page);
   await expect(page.locator('#boss')).toContainText('Vladimir');
   await fight(page);
-  await expect(page.locator('#screen[data-screen="finish"]')).toBeVisible({ timeout: 20_000 });
+  // Scenes of a boss come back every time; the first phase's is not played, she began with the second.
+  const said: string[] = [];
+  await watch(page, async () => {
+    said.push((await dialogue(page).textContent()) ?? '');
+    return page.locator('#screen[data-screen="finish"]').isVisible();
+  });
+  expect(said.some((text) => text.includes('To moje.'))).toBe(true);
+  expect(said.some((text) => text.includes('Małe Holi.'))).toBe(true);
+  expect(said.some((text) => text.includes('Dość!'))).toBe(false);
 });
 
 test('garlic of the arena comes back, and there is no way out during the fight', async ({ page }) => {
