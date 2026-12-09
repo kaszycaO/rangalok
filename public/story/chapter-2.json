@@ -4,10 +4,10 @@
       "title": "Rozdział II",
       "sections": [
         { "title": "W tym samym czasie", "scenes": ["R2-P-01a", "R2-P-01b", "R2-P-02", "R2-P-03", "R2-P-04", "R2-P-05"] },
-        { "title": "Wystawa „Dybuk”", "scenes": ["R2-1-01", "R2-1-02", "R2-1-03", "dadi-batling", "dadi-hunter", "R2-1-04", "R2-1-05", "R2-1-06", "R2-1-07", "R2-1-08", "R2-1-09", "R2-1-10"] },
-        { "title": "Przenosiny", "scenes": ["R2-2-01", "izabela-guardVampire", "R2-2-02", "R2-2-04", "R2-2-03", "R2-2-05", "R2-2-06", "R2-2-07", "R2-2-08", "R2-2-09"] },
-        { "title": "Wspólnota", "scenes": ["R2-3-01", "priest-candle", "R2-3-02", "dadi-specialVampire", "R2-3-03", "R2-3-04", "R2-3-05", "R2-3-06"] },
-        { "title": "Plener w Lipnicy", "scenes": ["R2-4-01", "R2-4-02", "R2-4-03", "R2-4-04", "R2-4-05", "R2-4-06"] },
+        { "title": "Wystawa „Dybuk”", "scenes": ["R2-1-01", "R2-1-02", "R2-1-03", "dadi-batling", "dadi-hunter", "R2-1-04", "R2-1-05", "R2-1-06", "R2-1-07", "R2-1-09", "R2-1-10"] },
+        { "title": "Przenosiny", "scenes": ["R2-2-01", "izabela-guardVampire", "R2-2-02", "R2-2-04", "R2-2-03", "R2-2-05", "R2-2-07", "R2-2-08", "R2-2-09"] },
+        { "title": "Wspólnota", "scenes": ["R2-3-01", "priest-candle", "R2-3-02", "dadi-specialVampire", "R2-3-03", "R2-3-04", "R2-3-05"] },
+        { "title": "Plener w Lipnicy", "scenes": ["R2-4-01", "R2-4-02", "R2-4-03", "R2-4-04", "R2-4-05"] },
         { "title": "Restauracja", "scenes": ["R2-B-01", "R2-B-03", "R2-B-04", "R2-B-06", "R2-B-07", "R2-B-08"] },
         { "title": "Poranek po Diwali", "scenes": ["dadi-doubleJump", "R2-E-01"] }
       ]
@@ -21,11 +21,11 @@
       "about": "Najlepsza przyjaciółka z Krakowa i siostra Sovereigna. Widzi świat w kolorach. Nie je czosnku, „bo potem nikt ze mną nie gada”.",
       "alias": {
         "name": "Zamaskowana Wampirzyca",
-        "until": "R2-2-03",
-        "about": "Wampirzyca w szarej maseczce, z zieloną trytytką we włosach. Ma cię „tylko zatrzymać”."
+        "until": "R2-4-05",
+        "about": "Wampirzyca w czarnej półmasce, z zieloną trytytką we włosach. Ma cię „tylko zatrzymać”."
       },
       "looks": [
-        { "look": "vampire", "after": "R2-4-06" },
+        { "look": "vampire", "after": "R2-4-05" },
         { "look": "mask", "after": "R2-P-05" }
       ]
     },
@@ -316,23 +316,16 @@
     "R2-1-06": {
       "title": "Zamaskowana Wampirzyca",
       "steps": [
-        { "narration": "Między gablotami stoi wampirzyca w szarej maseczce. We włosach ma zieloną trytytkę." },
+        { "narration": "Między gablotami stoi wampirzyca w czarnej półmasce z filtrami. Rude loki ma upięte w kok." },
         { "speaker": "trytytka", "text": "Ty. Ze zdjęcia. Mam cię zatrzymać." },
         { "speaker": "lomdi", "text": "Zatrzymać? Ja tylko zwiedzam." },
         { "speaker": "trytytka", "text": "To zwiedzaj szybciej. Nie mogę długo patrzeć na twoją twarz. Boli mnie od niej głowa." }
       ]
     },
     "R2-1-07": {
-      "title": "Ucieczka z wystawy",
-      "steps": [
-        { "speaker": "trytytka", "text": "Dość! Od twojej twarzy pęka mi głowa." },
-        { "stage": "flee", "actor": "trytytka" },
-        { "narration": "Wampirzyca znika między obrazami." }
-      ]
-    },
-    "R2-1-08": {
       "title": "Zielona trytytka",
       "steps": [
+        { "speaker": "trytytka", "text": "Dość! Od twojej twarzy pęka mi głowa." },
         { "speaker": "trytytka", "text": "Zostaw mnie! Mam cię tylko zatrzymać!" },
         {
           "choice": "trytytka-1",
@@ -343,16 +336,16 @@
             { "id": "run", "text": "Uciekaj, póki możesz!", "sentiment": -1, "reply": [{ "speaker": "trytytka", "text": "Uciekam, bo chcę. Nie dlatego, że mi kazałaś." }] }
           ]
         },
-        { "stage": "vanish", "actor": "trytytka" },
-        { "narration": "Na podłodze zostaje zielona trytytka." },
-        { "speaker": "lomdi", "text": "Zielona trytytka we włosach… Gdzie ja to już widziałam?", "style": "thought" }
+        { "stage": "flee", "actor": "trytytka" },
+        { "narration": "Wampirzyca znika między obrazami. Na podłodze zostaje zielona trytytka." },
+        { "speaker": "lomdi", "text": "Wampirzyca spina kok trytytką. Rangalok nie przestaje mnie zaskakiwać.", "style": "thought" }
       ]
     },
     "R2-1-09": {
       "title": "Skrót przez bazar",
       "steps": [
         { "speaker": "dadi", "text": "Znowu ja. Skrót przez bazar, beti. Bazar ma skróty wszędzie." },
-        { "speaker": "lomdi", "text": "Dadi, ta wampirzyca w maseczce. Wiesz, kto to?" },
+        { "speaker": "lomdi", "text": "Dadi, ta wampirzyca w czarnej masce. Wiesz, kto to?" },
         { "speaker": "dadi", "text": "Nowa. Izabela gryzie teraz ludzi z waszej strony. Czuje, że ktoś jej depcze po piętach." },
         { "speaker": "dadi", "text": "Jak będziesz jej szukać, szukaj w swoich wspomnieniach. Tu wszystko przychodzi z nich." }
       ]
@@ -425,38 +418,32 @@
       ]
     },
     "R2-2-03": {
-      "title": "Trytytka?!",
+      "title": "Znowu ona",
       "steps": [
-        { "narration": "Na dziedzińcu nowego budynku czeka wampirzyca w maseczce. Zielona trytytka trzyma jej kok." },
-        { "speaker": "lomdi", "text": "Kok, trytytka, rude loki… Trytytka?! To ty byłaś w galerii!" },
-        { "speaker": "trytytka", "text": "Nie wiem, kim jest Trytytka. Wiem, kim jesteś ty. Celem." },
-        { "speaker": "lomdi", "text": "Celem? Pożyczałaś ode mnie gumkę na każdych zajęciach." }
+        { "narration": "Na dziedzińcu nowego budynku czeka wampirzyca w półmasce. W koku ma nową zieloną trytytkę." },
+        { "speaker": "lomdi", "text": "Znowu ty. Zgubiłaś coś w galerii. Zieloną trytytkę." },
+        { "speaker": "trytytka", "text": "Mam ich pełną kieszeń. Ciągle je gubię." },
+        { "speaker": "lomdi", "text": "Czego ode mnie chcesz?" },
+        { "speaker": "trytytka", "text": "Niczego. Ty jesteś celem. Cel się nie pyta." }
       ]
     },
     "R2-2-05": {
-      "title": "Ucieczka z dziedzińca",
+      "title": "Remis",
       "steps": [
         { "speaker": "trytytka", "text": "Dobra, dobra! Remis. Zapisz sobie: remis." },
-        { "stage": "flee", "actor": "trytytka" }
-      ]
-    },
-    "R2-2-06": {
-      "title": "Wspomnienia",
-      "steps": [
-        { "speaker": "lomdi", "text": "Byłyśmy razem na wystawie o dybuku. Mówiłaś, że Babka patrzy jak twoja ciocia." },
-        { "narration": "Wampirzyca się waha. Na sekundę jej oczy gasną." },
-        { "speaker": "trytytka", "text": "…ciocia?" },
-        { "speaker": "lomdi", "text": "Nosiłyśmy razem tę sztalugę. Przewróciłaś się na schodach i śmiałaś się pół godziny." },
+        { "speaker": "lomdi", "text": "Remis? Ledwo stoisz." },
+        { "speaker": "trytytka", "text": "Stoję idealnie. To dziedziniec jest krzywy." },
         {
           "choice": "trytytka-2",
           "character": "trytytka",
           "options": [
-            { "id": "remember", "text": "Przypomnij sobie. Proszę.", "sentiment": 1, "reply": [{ "speaker": "trytytka", "text": "Próbuję. Tam jest tylko szaro." }] },
-            { "id": "stairs", "text": "Te schody dalej tam są. Możesz sprawdzić.", "sentiment": 0, "reply": [{ "speaker": "trytytka", "text": "Nie będę sprawdzać schodów na rozkaz celu." }] },
-            { "id": "give-up", "text": "Dobra. Nie pamiętasz, to nie pamiętaj.", "sentiment": -1, "reply": [{ "speaker": "trytytka", "text": "Nie będę." }] }
+            { "id": "remember", "text": "Nie musisz robić, co ci każą.", "sentiment": 1, "reply": [{ "speaker": "trytytka", "text": "Muszę. Jak nie słucham, w głowie robi mi się szaro." }] },
+            { "id": "stairs", "text": "Następnym razem weź kogoś do pomocy.", "sentiment": 0, "reply": [{ "speaker": "trytytka", "text": "Nie potrzebuję pomocy. Potrzebuję, żebyś stała w miejscu." }] },
+            { "id": "give-up", "text": "Następnym razem nie będzie remisu.", "sentiment": -1, "reply": [{ "speaker": "trytytka", "text": "Zobaczymy." }] }
           ]
         },
-        { "stage": "vanish", "actor": "trytytka" }
+        { "stage": "flee", "actor": "trytytka" },
+        { "narration": "Wampirzyca przeskakuje mur. Zostaje po niej zapach terpentyny." }
       ]
     },
     "R2-2-07": {
@@ -551,36 +538,33 @@
       ]
     },
     "R2-3-04": {
-      "title": "Trytytka przy świecach",
+      "title": "Przy świecach",
       "steps": [
         { "narration": "Za świecami, na granicy światła, płoną dwa czerwone punkty." },
         { "speaker": "trytytka", "text": "Znowu ty. Dlaczego za każdym razem, jak cię widzę, coś mi się śni?" },
-        { "speaker": "lomdi", "text": "Bo się znamy. Od pierwszego roku." }
+        { "speaker": "lomdi", "text": "Bo za każdym razem rzucasz we mnie pędzlami. Mnie też by się śniło." },
+        { "speaker": "trytytka", "text": "Szare sny. Tylko ty jedna masz w nich kolory." }
       ]
     },
     "R2-3-05": {
-      "title": "Ucieczka w ciemność",
-      "steps": [
-        { "speaker": "trytytka", "text": "Za jasno tu od tych świec. Nie widzę, kogo biję." },
-        { "stage": "flee", "actor": "trytytka" }
-      ]
-    },
-    "R2-3-06": {
       "title": "Najbardziej fałszywie",
       "steps": [
-        { "speaker": "lomdi", "text": "Byłyśmy tu razem. Śpiewałaś najgłośniej i najbardziej fałszywie." },
+        { "speaker": "trytytka", "text": "Za jasno tu od tych świec. Nie widzę, kogo biję." },
+        { "narration": "Wampirzyca kuca za świecą i nuci coś pod nosem. Fałszywie." },
+        { "speaker": "lomdi", "text": "Ty nucisz?" },
         { "speaker": "trytytka", "text": "Nie umiem śpiewać." },
-        { "speaker": "lomdi", "text": "No właśnie." },
+        { "speaker": "lomdi", "text": "Słychać." },
         {
           "choice": "trytytka-3",
           "character": "trytytka",
           "options": [
-            { "id": "sing", "text": "Zaśpiewaj ze mną. Jedną zwrotkę.", "sentiment": 1, "reply": [{ "narration": "Trytytka nuci pół taktu. Fałszywie. Urywa i patrzy na swoje ręce." }] },
-            { "id": "candles", "text": "Zapalałaś tu świece. Pamiętasz?", "sentiment": 0, "reply": [{ "speaker": "trytytka", "text": "Świece parzą. Nie lubię świec." }] },
+            { "id": "sing", "text": "Nuć dalej. Jedną zwrotkę.", "sentiment": 1, "reply": [{ "narration": "Wampirzyca nuci pół taktu. Fałszywie. Urywa i patrzy na swoje ręce." }] },
+            { "id": "candles", "text": "Zgaś świecę, jak ci przeszkadza.", "sentiment": 0, "reply": [{ "speaker": "trytytka", "text": "Świece parzą. Nie lubię świec." }] },
             { "id": "mock", "text": "Lepiej nie śpiewaj. Wampiry mają czułe uszy.", "sentiment": -1, "reply": [{ "speaker": "trytytka", "text": "Ty też nie śpiewaj. Ani nic nie mów." }] }
           ]
         },
-        { "stage": "vanish", "actor": "trytytka" }
+        { "stage": "flee", "actor": "trytytka" },
+        { "narration": "Wampirzyca ucieka w ciemność. Jeszcze długo słychać fałszywe nucenie." }
       ]
     },
     "R2-4-01": {
@@ -615,42 +599,39 @@
       "steps": [
         { "narration": "Na ławce obok miejsca Lomdi siedzi szara sylwetka. Lekko drga, jak obraz w złym telewizorze." },
         { "speaker": "piedmont", "text": "Tu ktoś siedział, prawda? Ja nie pamiętam kto. Bo ty nie pamiętasz." },
-        { "speaker": "lomdi", "text": "Pamiętam. Ona nie pamięta mnie." }
+        { "speaker": "lomdi", "text": "Ktoś bliski. Wiem, że ktoś bliski. Nie widzę twarzy." }
       ]
     },
     "R2-4-04": {
-      "title": "Obok samej siebie",
+      "title": "Obok szarej sylwetki",
       "steps": [
-        { "narration": "Trytytka stoi przy ławce. Obok niej szara sylwetka: ona sama z tamtego dnia." },
+        { "narration": "Wampirzyca w półmasce stoi przy ławce. Obok niej siedzi szara sylwetka. Mają taki sam kok." },
         { "speaker": "trytytka", "text": "Ostatni raz. Potem dasz mi spokój." },
-        { "speaker": "lomdi", "text": "Ostatni raz mówiłaś tak o pierogach. Zjadłaś dwanaście." }
+        { "speaker": "lomdi", "text": "Zgoda. Ostatni raz." }
       ]
     },
     "R2-4-05": {
-      "title": "Ucieczka z rynku",
-      "steps": [
-        { "speaker": "trytytka", "text": "Starczy! Nie będę się bić przy tej ławce." },
-        { "stage": "flee", "actor": "trytytka" }
-      ]
-    },
-    "R2-4-06": {
       "title": "To ty",
       "steps": [
-        { "speaker": "lomdi", "text": "To ty. Tam siedziałaś." },
-        { "narration": "Trytytka patrzy na szarą sylwetkę dłużej niż kiedykolwiek." },
+        { "speaker": "trytytka", "text": "Starczy! Nie będę się bić przy tej ławce." },
+        { "narration": "Wampirzyca zerka na szarą sylwetkę i nuci pod nosem. Fałszywie." },
+        { "speaker": "lomdi", "text": "Najbardziej fałszywie na świecie. Tak śpiewała tylko jedna osoba.", "style": "thought" },
+        { "narration": "Szara sylwetka drga. Na sekundę ma rude loki, kok i zieloną trytytkę." },
+        { "speaker": "lomdi", "text": "To ty. Tam siedziałaś. Trytytka." },
         { "stage": "unmask", "actor": "trytytka" },
-        { "narration": "Maseczka pęka i spada na ławkę. Lomdi pierwszy raz widzi jej twarz w Rangaloku." },
+        { "narration": "Półmaska pęka i spada na ławkę. Lomdi pierwszy raz widzi jej twarz w Rangaloku." },
         {
           "choice": "trytytka-4",
           "character": "trytytka",
           "options": [
             { "id": "face", "text": "Cześć, Trytytko. Tęskniłam.", "sentiment": 1, "reply": [{ "speaker": "trytytka", "text": "Nie mów tak. Nie wiem, co z tym zrobić." }] },
-            { "id": "mask", "text": "Maseczka i tak nie chroniła przed czosnkiem.", "sentiment": 0, "reply": [{ "speaker": "trytytka", "text": "Wiem. Nosiłam ją, żebyś mnie nie poznała." }] },
-            { "id": "ugly", "text": "Lepiej wyglądałaś w maseczce.", "sentiment": -1, "reply": [{ "speaker": "trytytka", "text": "A ty lepiej wyglądałaś na zdjęciu." }] }
+            { "id": "mask", "text": "Maska i tak nie chroniła przed czosnkiem.", "sentiment": 0, "reply": [{ "speaker": "trytytka", "text": "Wiem. Nosiłam ją, żebyś mnie nie poznała." }] },
+            { "id": "ugly", "text": "Lepiej wyglądałaś w masce.", "sentiment": -1, "reply": [{ "speaker": "trytytka", "text": "A ty lepiej wyglądałaś na zdjęciu." }] }
           ]
         },
-        { "narration": "Trytytka zasłania usta ręką i ucieka. Maseczka zostaje na ławce obok szarej sylwetki." },
-        { "stage": "vanish", "actor": "trytytka" }
+        { "narration": "Trytytka zasłania usta ręką." },
+        { "stage": "flee", "actor": "trytytka" },
+        { "narration": "Półmaska zostaje na ławce obok szarej sylwetki." }
       ]
     },
     "R2-B-01": {
@@ -661,7 +642,7 @@
         { "speaker": "ruti", "text": "Stolik dla dwojga? A gdzie druga osoba? Hahaha!" },
         { "speaker": "lomdi", "text": "Ruti? Jesteś kelnerką?" },
         { "speaker": "ruti", "text": "Dzisiaj tak! Polecam zupę dnia. W środku nie ma muchy, sprawdzałam. Hahaha!" },
-        { "narration": "Drzwi kuchni otwierają się z hukiem. Wychodzi Trytytka. Bez maseczki." },
+        { "narration": "Drzwi kuchni otwierają się z hukiem. Wychodzi Trytytka. Bez maski." },
         { "stage": "appear", "actor": "trytytka" },
         { "speaker": "trytytka", "text": "Dość. Izabela mówi, że to ostatnia szansa. Dla nas obu." }
       ]

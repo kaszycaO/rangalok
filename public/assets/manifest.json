@@ -235,8 +235,8 @@
         "throw": { "frames": [7], "frameRate": 1, "repeat": true },
         "burstWarning": { "frames": [8], "frameRate": 1, "repeat": true },
         "burst": { "frames": [9], "frameRate": 1, "repeat": true },
-        "hurt": { "frames": [10], "frameRate": 4, "repeat": true },
-        "jump": { "frames": [11], "frameRate": 1, "repeat": true },
+        "hurt": { "frames": [14], "frameRate": 4, "repeat": true },
+        "jump": { "frames": [15], "frameRate": 1, "repeat": true },
         "bat": { "frames": [12, 13], "frameRate": 10, "repeat": true }
       }
     },

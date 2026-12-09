@@ -892,7 +892,6 @@
         "masked": true,
         "introScene": "R2-4-04",
         "fleeScene": "R2-4-05",
-        "afterScene": "R2-4-06",
         "pace": 1.5,
         "y": 336
       },
@@ -944,15 +943,6 @@
         "x": 5288,
         "y": 336,
         "decorId": "urn"
-      },
-      {
-        "id": "main-npc-3",
-        "type": "npc",
-        "x": 5480,
-        "characterId": "trytytka",
-        "sceneId": "R2-4-06",
-        "after": "R2-4-05",
-        "y": 336
       },
       {
         "id": "main-greyBlock-5",
