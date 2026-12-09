@@ -50,6 +50,7 @@ export const DECOR_LABELS: Record<string, string> = {
   kiosk: 'Kiosk',
   lamp: 'Latarnia',
   bench: 'Ławka',
+  'half-mask': 'Półmaska Trytytki (pęknięta)',
   painting: 'Obraz',
   desk: 'Biurko',
   boat: 'Łódka',

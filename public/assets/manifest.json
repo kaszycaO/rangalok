@@ -401,6 +401,7 @@
     "decor-lamp-color": { "file": "sprites/decor-lamp-color.png", "frameWidth": 16, "frameHeight": 64 },
     "decor-bench": { "file": "sprites/decor-bench.png", "frameWidth": 32, "frameHeight": 16 },
     "decor-bench-color": { "file": "sprites/decor-bench-color.png", "frameWidth": 32, "frameHeight": 16 },
+    "decor-half-mask": { "file": "sprites/decor-half-mask.png", "frameWidth": 32, "frameHeight": 16 },
     "decor-painting": { "file": "sprites/decor-painting.png", "frameWidth": 32, "frameHeight": 32 },
     "decor-painting-color": { "file": "sprites/decor-painting-color.png", "frameWidth": 32, "frameHeight": 32 },
     "decor-desk": { "file": "sprites/decor-desk.png", "frameWidth": 48, "frameHeight": 32 },

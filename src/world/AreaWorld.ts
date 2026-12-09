@@ -23,13 +23,16 @@ import { Vampling } from '../entities/Vampling';
 import { Gallerist } from '../entities/Gallerist';
 import { drawingForEasel, EASEL_CANVAS, type Drawing } from '../paint/drawing';
 import { hasCommission } from '../paint/gallerist';
-import { coloredSprite, decorKey, OBJECTS, RANGOLI } from '../level/objects';
+import { coloredSprite, decorKey, HALF_MASK, OBJECTS, RANGOLI } from '../level/objects';
 import { areaSize, isSolid, TERRAIN_FRAMES, terrainFrame } from '../level/terrain';
 import type { Area, ArenaObject, WaveEnemy, BookObject, BubbleObject, DecorObject, LevelObject, NpcObject, ObjectType, PortalObject, SimpleObject, TriggerObject } from '../level/types';
 import { backdropFrame, textureAt } from '../level/textures';
 import type { Cameras } from './cameras';
 import { crumbs, emitSound, pigmentBurst, PIGMENTS } from './effects';
 import { drawingTexture } from './easels';
+
+/** How far from the one unmasked her fallen mask may lie, in pixels. */
+const MASK_REACH = 320;
 
 const PORTAL_RANGE = TILE;
 const BOOK_MARK_HEIGHT = 18;
@@ -84,6 +87,8 @@ export class AreaWorld {
   private readonly inColor: boolean;
   private readonly place: EnemyPlace;
   private readonly decors: { object: DecorObject; sprite: Phaser.GameObjects.Sprite }[] = [];
+  /** Decors a scene has already shown before the story allows them, e.g. a mask that has just fallen. */
+  private readonly shownEarly = new Set<string>();
   private readonly terrain: Phaser.Tilemaps.TilemapLayer;
   private readonly terrainOutline: Phaser.GameObjects.Graphics;
   private readonly obstacles: Phaser.Physics.Arcade.StaticGroup;
@@ -195,7 +200,7 @@ export class AreaWorld {
   /** Shows what belongs to the story now. */
   private updateStory(heroineX: number): void {
     for (const { object, mark } of this.books) mark.setVisible(!this.session.hasSeen(object.bookId));
-    for (const { object, sprite } of this.decors) sprite.setVisible(this.session.allows(object));
+    for (const { object, sprite } of this.decors) sprite.setVisible(this.shownEarly.has(object.id) || this.session.allows(object));
     for (const { object, sprite } of this.items) sprite.setVisible(this.session.allows(object));
     for (const { object, sprite, mark } of this.vendors) {
       sprite.setFlipX(heroineX < object.x);
@@ -324,6 +329,16 @@ export class AreaWorld {
       .filter(({ object, sprite }) => object.decorId === RANGOLI && sprite.visible)
       .map(({ sprite }) => sprite)
       .sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
+  }
+
+  /** The hidden torn mask nearest to a place, within reach of the one who lost it; shown from now on. */
+  dropMask(x: number): Phaser.GameObjects.Sprite | undefined {
+    const found = this.decors
+      .filter(({ object, sprite }) => object.decorId === HALF_MASK && !sprite.visible && Math.abs(sprite.x - x) < MASK_REACH)
+      .sort((a, b) => Math.abs(a.sprite.x - x) - Math.abs(b.sprite.x - x))[0];
+    if (!found) return undefined;
+    this.shownEarly.add(found.object.id);
+    return found.sprite.setVisible(true);
   }
 
   /** Someone who has just noticed the heroine. */

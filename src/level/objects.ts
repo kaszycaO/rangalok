@@ -85,6 +85,8 @@ export const decorKey = (decorId: string, exists: (key: string) => boolean): str
   exists(decorSprite(decorId)) ? decorSprite(decorId) : decorId;
 /** The decor drawn step by step in a scene. */
 export const RANGOLI = 'rangoli';
+/** A torn mask lying where it fell, shown by the `unmask` stage before its scene ends. */
+export const HALF_MASK = 'half-mask';
 export const portraitSprite = (characterId: string): string => `portrait-${characterId}`;
 /** A character who has regained the colours. */
 export const coloredSprite = (sprite: string): string => `${sprite}-color`;

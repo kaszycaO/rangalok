@@ -722,9 +722,21 @@ export class GameScene extends Phaser.Scene {
         if (!npc) return;
         if (npc instanceof Boss) npc.unmask();
         if (npc instanceof Npc) npc.wear(unmaskedLook(this.story, npc.object.characterId, npc.look));
-        if (skipped) return;
-        // The mask tears and falls.
         const { x, y } = npc.sprite;
+        // Where it is to stay, e.g. on the Lipnica bench: it lies there from now on.
+        const fallen = this.world.dropMask(x);
+        if (skipped) return;
+        if (fallen) {
+          // It tears off her face and lands where it lies.
+          const rest = { x: fallen.x, y: fallen.y };
+          fallen.setPosition(x, y - 20).setAngle(-30);
+          this.tweens.add({ targets: fallen, x: rest.x, angle: 0, duration: 700, ease: 'Sine.easeOut' });
+          this.tweens.add({ targets: fallen, y: rest.y, duration: 700, ease: 'Bounce.easeOut' });
+          this.playSound('page');
+          await wait(800);
+          return;
+        }
+        // The mask tears and falls.
         for (const side of [-1, 1]) {
           const piece = this.add.rectangle(x + side * 3, y - 26, 5, 4, 0x9a9aa2).setDepth(3);
           this.tweens.add({ targets: piece, x: piece.x + side * 10, y, angle: side * 160, duration: 700, ease: 'Bounce.easeOut' });

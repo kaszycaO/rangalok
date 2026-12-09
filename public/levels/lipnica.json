@@ -910,6 +910,14 @@
         "decorId": "bench"
       },
       {
+        "id": "main-decor-57",
+        "type": "decor",
+        "x": 5192,
+        "y": 336,
+        "decorId": "half-mask",
+        "after": "R2-4-05"
+      },
+      {
         "id": "main-decor-38",
         "type": "decor",
         "x": 5096,
