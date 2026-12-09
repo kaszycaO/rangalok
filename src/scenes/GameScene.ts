@@ -17,7 +17,7 @@ import type { Enemy, HitKind } from '../entities/Enemy';
 import { Heroine } from '../entities/Heroine';
 import { areaSize, isSolid } from '../level/terrain';
 import type { Area, Level, LevelObject, Point, PortalObject } from '../level/types';
-import { castOf, chapterOfScene, chapterScenes, coloredCharacters, friendsOf, greyCharacters, lookOf, nameOf, unmaskedLook, worldInColor } from '../story/relations';
+import { castOf, chapterOfScene, chapterScenes, coloredCharacters, friendsOf, greyCharacters, lookOf, nameOf, seenBefore, unmaskedLook, worldInColor } from '../story/relations';
 import { bossOf, HEROINE_ID, type BossPhase, type ColorId, type BossStory, type StageStep, type Story } from '../story/types';
 import type { SpeechBubble } from '../ui/bubble';
 import type { Hud } from '../ui/hud';
@@ -1277,9 +1277,12 @@ export class GameScene extends Phaser.Scene {
     return false;
   }
 
+  /** The name of its time, as in the fight's scenes: a replayed fight with the masked one keeps her alias. */
   private showBossBar(boss: Boss): void {
-    const character = boss.mini ? (this.arenaFight?.object.characterId ?? '') : (this.phaseOf(boss)?.character ?? '');
-    const name = nameOf(this.story, character, (id) => this.session.hasSeen(id));
+    const arena = boss.mini ? this.arenaFight?.object : undefined;
+    const character = boss.mini ? (arena?.characterId ?? '') : (this.phaseOf(boss)?.character ?? '');
+    const scene = boss.mini ? arena?.introScene || arena?.fleeScene : this.phaseOf(boss)?.scenes[0];
+    const name = nameOf(this.story, character, seenBefore(this.story, scene || undefined, (id) => this.session.hasSeen(id)));
     this.hud.showBoss({ name, left: boss.hitsLeft, all: boss.hits });
   }
 

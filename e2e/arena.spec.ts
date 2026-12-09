@@ -22,7 +22,7 @@ const story = {
   },
 };
 
-async function open(page: Page): Promise<void> {
+async function open(page: Page, played: object = story): Promise<void> {
   const terrain = Array.from({ length: 16 }, (_, row) => (row >= 12 ? '#' : '.').repeat(40));
   const objects = [
     { id: 'start', type: 'start', x: 40, y: FLOOR },
@@ -32,7 +32,7 @@ async function open(page: Page): Promise<void> {
   ];
   const level = { formatVersion: 1, id: 'one', name: 'One', hiddenRooms: [], main: { id: 'main', name: 'Main', terrain, objects } };
   await page.route('**/story/chapter-2.json', (route) => route.fulfill({ json: { characters: {}, tutorials: {}, scenes: {} } }));
-  await page.route('**/story/chapter-1.json', (route) => route.fulfill({ json: story }));
+  await page.route('**/story/chapter-1.json', (route) => route.fulfill({ json: played }));
   await page.route('**/levels/chapters.json', (route) => route.fulfill({ json: { chapters: [{ id: 'r', name: 'R', levels: ['one'] }] } }));
   await page.route('**/levels/one.json', (route) => route.fulfill({ json: level }));
   await page.goto('/');
@@ -112,4 +112,19 @@ test('she waits in her mask, walls fall as Lomdi comes near, and she runs away w
   const save = await page.evaluate(() => JSON.parse(localStorage.getItem('garlic-girl:save') ?? 'null'));
   expect(save.choices).toMatchObject({ t: 'kind' });
   expect(errors).toEqual([]);
+});
+
+test('a fight played again names her as she was then: the mask comes off only later in the story', async ({ page }) => {
+  // As in the chapter: the alias holds until a scene after this fight, which has already been seen in an earlier game.
+  const later = {
+    ...story,
+    characters: { ...story.characters, trytytka: { ...story.characters.trytytka, alias: { name: 'Zamaskowana Wampirzyca', until: 'unmask' } } },
+    chapters: [{ title: 'R', sections: [{ title: 'Jedna', scenes: ['intro', 'flee', 'unmask'] }] }],
+    scenes: { ...story.scenes, unmask: { title: 'To ty', steps: [said('To ja.')] } },
+  };
+  await open(page, later);
+  await page.evaluate(() => (window as any).garlicGirl.gameScene.session.data.scenes.push('unmask'));
+  await page.evaluate(([x, y]) => (window as any).garlicGirl.gameScene.heroine.respawn(x, y), [280, FLOOR] as const);
+  await expect(page.locator('#boss')).toBeVisible();
+  await expect(page.locator('#boss b')).toHaveText('Zamaskowana Wampirzyca');
 });
