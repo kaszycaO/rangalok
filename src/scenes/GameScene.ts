@@ -381,6 +381,7 @@ export class GameScene extends Phaser.Scene {
     this.settleLeft = STORY.settleTime;
     this.bubble.clear();
     this.taunter = null;
+    this.confine(null);
     this.heroine.respawn(x, y);
     const echoes = new Set(Object.entries(this.story.characters).filter(([, { echo }]) => echo === true).map(([id]) => id));
     this.currentWorld = new AreaWorld(this, area, this.session, this.heroine, this.view, {
@@ -1273,6 +1274,19 @@ export class GameScene extends Phaser.Scene {
     this.hud.showBoss({ name, left: boss.hitsLeft, all: boss.hits });
   }
 
+  /**
+   * Keeps the heroine between the walls of a fight, or lets her go with null. Only her: the world's bounds would also
+   * pull every vampling of the level, which keeps to them, into the arena and drop it on her head.
+   */
+  private confine(arena: { left: number; right: number } | null): void {
+    const { body } = this.heroine;
+    if (!arena) {
+      body.setBoundsRectangle();
+      return;
+    }
+    body.setBoundsRectangle(new Phaser.Geom.Rectangle(arena.left, 0, arena.right - arena.left, areaSize(this.world.area).height));
+  }
+
   /** A mini-boss: walls close when she walks in, and open when the mini-boss runs away. */
   private updateArena(): void {
     const current = this.arenaFight;
@@ -1288,8 +1302,7 @@ export class GameScene extends Phaser.Scene {
       fight.clear();
       this.hud.showBoss(null);
       this.bubble.clear();
-      const { width, height } = areaSize(this.world.area);
-      this.physics.world.setBounds(0, 0, width, height, true, true, false, false);
+      this.confine(null);
       this.app.onMusic(this.level.theme ?? 'main');
       // The conversation after it waits with an NPC placed with `after: fleeScene`.
       const scenes = [object.fleeScene].filter((id) => id !== '' && this.story.scenes[id] && this.session.awaits(id));
@@ -1316,8 +1329,7 @@ export class GameScene extends Phaser.Scene {
     boss.startPhase(0, { character: object.characterId, hits: object.hits, stopAt: BOSS.fleesAt, pattern: patternOf(object.attacks, object.pace), masked: object.masked }, 1);
     boss.fighting = false;
     this.arenaFight = { object, boss, fight, ended: false };
-    const { left, right } = boss.arena;
-    this.physics.world.setBounds(left, 0, right - left, areaSize(this.world.area).height, true, true, false, false);
+    this.confine(boss.arena);
     this.showBossBar(boss);
     this.playSound('slam');
     if (object.introScene !== '' && this.session.awaits(object.introScene)) this.app.onScenes([object.introScene], true);
@@ -1353,9 +1365,8 @@ export class GameScene extends Phaser.Scene {
     }
     if (boss.fighting || x < boss.arena.left + BOSS.entry || this.world.sceneWaitsAt(x)) return;
     boss.fighting = true;
-    const { left, right } = boss.arena;
     // No way back until it is over.
-    this.physics.world.setBounds(left, 0, right - left, areaSize(this.world.area).height, true, true, false, false);
+    this.confine(boss.arena);
     this.showBossBar(boss);
     this.playSound('slam');
   }

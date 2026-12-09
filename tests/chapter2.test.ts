@@ -4,7 +4,7 @@ import { JumpController } from '../src/core/jump';
 import { heroineColorOf } from '../src/core/powers';
 import { RED_STEP, YELLOW_STEP } from '../src/core/colorMask';
 import { mergeStories } from '../src/story/merge';
-import { allAnswered, castOf, chapterScenes, lookOf, nameOf, relationValue, rememberNote } from '../src/story/relations';
+import { allAnswered, castOf, chapterScenes, lookOf, nameOf, relationValue, rememberNote, seenBefore } from '../src/story/relations';
 import { bossOf, type Story } from '../src/story/types';
 import { validateStory } from '../src/story/validate';
 import { heldBack } from '../src/core/achievements';
@@ -74,6 +74,23 @@ describe('characters of the second chapter', () => {
     expect(lookOf(story, 'trytytka', seen())).toBeUndefined();
     expect(lookOf(story, 'trytytka', seen('R2-P-05'))).toBe('mask');
     expect(lookOf(story, 'trytytka', seen('R2-P-05', 'R2-4-06'))).toBe('vampire');
+  });
+
+  it('a scene replayed later still shows names and looks of its time', () => {
+    const tale = {
+      chapters: [{ title: 'II', sections: [{ title: 'Wystawa', scenes: ['meet'] }, { title: 'Lipnica', scenes: ['unmask', 'after'] }] }],
+      characters: { trytytka: { name: 'Trytytka', alias: { name: 'Zamaskowana', until: 'unmask' }, looks: [{ look: 'vampire', after: 'unmask' }, { look: 'mask', after: 'start' }] } },
+    } as unknown as Story;
+    const all = seen('start', 'meet', 'unmask', 'after', 'topic');
+    const atGallery = seenBefore(tale, 'meet', all);
+    expect(lookOf(tale, 'trytytka', atGallery)).toBe('mask');
+    expect(nameOf(tale, 'trytytka', atGallery)).toBe('Zamaskowana');
+    // Her own scene: the mask falls in it.
+    expect(lookOf(tale, 'trytytka', seenBefore(tale, 'unmask', all))).toBe('mask');
+    expect(lookOf(tale, 'trytytka', seenBefore(tale, 'after', all))).toBe('vampire');
+    // Outside the chronicle's order: what has been seen.
+    expect(seenBefore(tale, 'topic', all)('unmask')).toBe(true);
+    expect(seenBefore(tale, 'meet', all)('topic')).toBe(true);
   });
 
   it('Sovereign shares the Relation of Bechehra', () => {

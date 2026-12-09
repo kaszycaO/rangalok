@@ -21,7 +21,7 @@ import { recipePages, scenePages, type Reading } from './story/pages';
 import { recipesOf } from './story/recipes';
 import { COOK_ID, moodOf, onionsToGive, RECIPES_PER_ONION, trade, undoTrade } from './story/cook';
 import type { SoundKey } from './config/sounds';
-import { allAnswered, castOf, chapterScenes, coloredCharacters, friendsOf, hasOffended, lastingRelations, likesHer, lookOf, nameOf, refusal, relations } from './story/relations';
+import { allAnswered, castOf, chapterScenes, coloredCharacters, friendsOf, hasOffended, lastingRelations, likesHer, lookOf, nameOf, refusal, relations, seenBefore } from './story/relations';
 import type { RoomView } from './room/view';
 import { DECOR } from './room/catalog';
 import { mainMenu } from './ui/menu/mainMenu';
@@ -222,7 +222,7 @@ export class App {
       choices: data.choices,
       lasting: data.lasting,
       colored: coloredCharacters(story, (id) => data.scenes.includes(id)),
-      seen: (id) => data.scenes.includes(id),
+      seen: seenBefore(story, found[0]?.id, (id) => data.scenes.includes(id)),
       onStage: async (step, skipped) => {
         if (step.stage === 'paint') {
           if (!skipped) await this.paintInScene(step.subject ?? '');
@@ -1103,7 +1103,7 @@ export class App {
           watch: () => {
             screens.hide();
             const shown = coloredCharacters(story, (other) => other !== id && chronicle.hasScene(other));
-            dialogue.play({ steps: scene!.steps, ...outfitOf(scene), choices: chronicle.choicesOf(id), colored: shown, seen: (other) => chronicle.hasScene(other), readOnly: true, onEnd: again });
+            dialogue.play({ steps: scene!.steps, ...outfitOf(scene), choices: chronicle.choicesOf(id), colored: shown, seen: seenBefore(story, id, (other) => chronicle.hasScene(other)), readOnly: true, onEnd: again });
           },
         };
       });

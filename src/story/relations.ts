@@ -63,6 +63,21 @@ export function nameOf({ characters }: Pick<Story, 'characters'>, characterId: s
   return character.alias && !seen(character.alias.until) ? character.alias.name : character.name;
 }
 
+/**
+ * What had been seen when this scene happens: a scene later in the story does not count, even when it was seen in an
+ * earlier game or before a level was replayed, so that names and looks in the scene are those of its time.
+ * Scenes outside the chronicle's order (topics, tutorials) keep counting as seen.
+ */
+export function seenBefore({ chapters = [] }: Pick<Story, 'chapters'>, sceneId: string | undefined, seen: (sceneId: string) => boolean): (other: string) => boolean {
+  const order = chapters.flatMap(({ sections }) => sections.flatMap(({ scenes }) => scenes));
+  const at = sceneId === undefined ? -1 : order.indexOf(sceneId);
+  if (at < 0) return seen;
+  return (other) => {
+    const when = order.indexOf(other);
+    return seen(other) && (when < 0 || when < at);
+  };
+}
+
 /** Their look now, e.g. `mask`: the last of their looks whose scene has been seen; none when missing. */
 export function lookOf({ characters }: Pick<Story, 'characters'>, characterId: string, seen: (sceneId: string) => boolean): string | undefined {
   return characters[characterId]?.looks?.find(({ after }) => seen(after))?.look;
