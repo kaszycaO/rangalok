@@ -109,8 +109,22 @@
         "id": "main-decor-9",
         "type": "decor",
         "x": 168,
-        "y": 240,
-        "decorId": "painting"
+        "y": 248,
+        "decorId": "babka"
+      },
+      {
+        "id": "main-decor-pot-half-1",
+        "type": "decor",
+        "x": 104,
+        "y": 232,
+        "decorId": "pot-half"
+      },
+      {
+        "id": "main-decor-pot-half-2",
+        "type": "decor",
+        "x": 232,
+        "y": 224,
+        "decorId": "pot-half"
       },
       {
         "id": "main-decor-10",

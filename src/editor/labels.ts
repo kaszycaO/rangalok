@@ -77,6 +77,9 @@ export const DECOR_LABELS: Record<string, string> = {
   throne: 'Tron',
   'paper-tower': 'Wieża papierów',
   banner: 'Proporzec',
+  babka: 'Babka (obraz z wystawy „Dybuk”)',
+  'pot-half': 'Przepołowiony garnek na ścianę',
+  frame: 'Obraz z grafiką',
 };
 
 /** A few words to find a character by, beside the name. */

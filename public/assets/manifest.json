@@ -573,6 +573,12 @@
     "decor-throne": { "file": "sprites/decor-throne.png", "frameWidth": 64, "frameHeight": 64 },
     "decor-paper-tower": { "file": "sprites/decor-paper-tower.png", "frameWidth": 32, "frameHeight": 64 },
     "decor-banner": { "file": "sprites/decor-banner.png", "frameWidth": 32, "frameHeight": 64 },
+    "decor-babka": { "file": "sprites/decor-babka.png", "frameWidth": 64, "frameHeight": 56 },
+    "decor-babka-color": { "file": "sprites/decor-babka-color.png", "frameWidth": 64, "frameHeight": 56 },
+    "decor-pot-half": { "file": "sprites/decor-pot-half.png", "frameWidth": 22, "frameHeight": 26 },
+    "decor-pot-half-color": { "file": "sprites/decor-pot-half-color.png", "frameWidth": 22, "frameHeight": 26 },
+    "decor-frame": { "file": "sprites/decor-frame.png", "frameWidth": 40, "frameHeight": 32 },
+    "decor-frame-color": { "file": "sprites/decor-frame-color.png", "frameWidth": 40, "frameHeight": 32 },
     "vampling-tron": {
       "file": "sprites/vampling-ogrody.png",
       "frameWidth": 32,

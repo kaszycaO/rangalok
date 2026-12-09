@@ -188,15 +188,15 @@ export function addObject(level: Level, areaId: string, type: ObjectType, point:
   return { level: updateObjects(level, areaId, (objects) => [...objects, object]), id: object.id };
 }
 
-/** Changes the story part of an NPC, a trigger or a bubble, the checkpoint of a boss or the picture of a decor. An empty condition is removed. */
-export function setStory(level: Level, areaId: string, objectId: string, change: { characterId?: string; sceneId?: string; lines?: string[]; after?: string; until?: string; liked?: string; answered?: string; bookId?: string; checkpointId?: string; decorId?: string; introScene?: string; fleeScene?: string; width?: number; hits?: number; attacks?: string[]; masked?: boolean; pace?: number; time?: number; untargetable?: boolean; enemy?: string; count?: number; delay?: number; every?: number; stopId?: string; topics?: Topic[] }): Level {
+/** Changes the story part of an NPC, a trigger or a bubble, the checkpoint of a boss or the picture of a decor. An empty condition or image is removed. */
+export function setStory(level: Level, areaId: string, objectId: string, change: { characterId?: string; sceneId?: string; lines?: string[]; after?: string; until?: string; liked?: string; answered?: string; bookId?: string; checkpointId?: string; decorId?: string; introScene?: string; fleeScene?: string; width?: number; hits?: number; attacks?: string[]; masked?: boolean; pace?: number; time?: number; untargetable?: boolean; enemy?: string; count?: number; delay?: number; every?: number; stopId?: string; topics?: Topic[]; image?: string }): Level {
   return updateObjects(level, areaId, (objects) =>
     objects.map((object) => {
       if (object.id !== objectId) return object;
       // An empty condition, or an empty optional field of the procession, is removed.
       const changed = Object.entries({ ...object, ...change }).filter(
         ([key, value]) =>
-          !(['after', 'until', 'liked', 'answered', 'stopId', 'characterId'].includes(key) && value === '') &&
+          !(['after', 'until', 'liked', 'answered', 'stopId', 'characterId', 'image'].includes(key) && value === '') &&
           !(key === 'time' && Number.isNaN(value)) &&
           !(key === 'topics' && Array.isArray(value) && value.length === 0),
       );

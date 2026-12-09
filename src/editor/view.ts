@@ -2,6 +2,7 @@ import { TILE } from '../config/gameplay';
 import type { AssetManifest, TextureSpec } from '../core/assets';
 import { boxAt, type Box } from '../core/box';
 import { decorKey, npcSprite, OBJECTS } from '../level/objects';
+import { framedCanvas, pictureKey } from '../level/picture';
 import { areaSize, EMPTY, isSolid, terrainFrame } from '../level/terrain';
 import { backdropFrame, textureAt } from '../level/textures';
 import type { Area, LevelObject, ObjectType, Point } from '../level/types';
@@ -29,7 +30,7 @@ export interface Scene {
 }
 
 interface Sprite {
-  image: HTMLImageElement;
+  image: CanvasImageSource;
   width: number;
   height: number;
 }
@@ -86,8 +87,27 @@ export class View {
   spriteOf(object: LevelObject): string | null {
     if (object.type === 'npc') return npcSprite(object.characterId);
     if (object.type === 'marcher' && object.characterId !== undefined) return npcSprite(object.characterId);
-    if (object.type === 'decor') return decorKey(object.decorId, (key) => this.sprites.has(key));
+    if (object.type === 'decor') return (object.image && this.picture(object.image)) ?? decorKey(object.decorId, (key) => this.sprites.has(key));
     return OBJECTS[object.type].sprite;
+  }
+
+  /** Uploaded pictures being framed: until one is ready its decor shows its own sheet. */
+  private readonly framing = new Set<string>();
+
+  /** The sheet of an uploaded picture in its frame, grey as the editor shows the world; null until it is ready. */
+  private picture(url: string): string | null {
+    const key = pictureKey(url, false);
+    if (this.sprites.has(key)) return key;
+    if (!this.framing.has(key)) {
+      this.framing.add(key);
+      framedCanvas(url, false)
+        .then((canvas) => {
+          this.sprites.set(key, { image: canvas, width: canvas.width, height: canvas.height });
+          this.invalidate();
+        })
+        .catch(() => console.warn('Nie wczytano wgranej grafiki.'));
+    }
+    return null;
   }
 
   /** What the pointer can grab: the picture of a character or a decor, the rules' size of anything else. */

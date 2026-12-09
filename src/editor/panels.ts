@@ -6,6 +6,7 @@ import { EMPTY_STORY } from '../story/load';
 import { isStage, type Step, type Story } from '../story/types';
 import { answerKeys, validateLevelStory } from '../story/validate';
 import { CONDITIONAL } from '../level/objects';
+import { DEFAULT_PICTURE_SIZE, MAX_PICTURE_URL, PICTURE_DECOR, PICTURE_SIZES, shrinkUpload } from '../level/picture';
 import { create } from '../ui/dom';
 import { LAYER_NAMES, portraitOf, renderCatalog } from './catalog';
 import type { Editor, Tool } from './editor';
@@ -558,6 +559,7 @@ function objectExtras(editor: Editor, object: LevelObject): HTMLElement[] {
       .filter((key) => LEVEL_ID.test(key) && key !== 'terrain' && !key.startsWith('terrain-') && !key.startsWith('texture-'))
       .map((key): Option => (key.startsWith('decor-') ? [key.slice('decor-'.length), key.slice('decor-'.length), 'Ozdoby'] : [key, key, 'Inne grafiki']));
     parts.push(pick('Wygląd', object.decorId, pictures, (decorId) => change({ decorId })));
+    if (object.decorId === PICTURE_DECOR || object.image !== undefined) parts.push(pictureSection(object.image, (image) => change({ image })));
   }
   if (CONDITIONAL.includes(object.type)) {
     const conditions = object as StoryConditions;
@@ -576,6 +578,33 @@ function objectExtras(editor: Editor, object: LevelObject): HTMLElement[] {
     );
   }
   return parts;
+}
+
+/** Longest side of the next uploaded picture; kept between pictures, so a series comes out alike. */
+let pictureSize: number = DEFAULT_PICTURE_SIZE;
+
+/** Obraz z grafiką: the uploaded picture, made small and kept in the level; an empty one is removed. */
+function pictureSection(image: string | undefined, commit: (image: string) => void): HTMLElement {
+  const input = create('input', { type: 'file', accept: 'image/*' });
+  input.addEventListener('change', async () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      const url = await shrinkUpload(file, pictureSize);
+      if (url.length > MAX_PICTURE_URL) alert('Ta grafika jest za duża nawet po zmniejszeniu. Wybierz mniejszy rozmiar.');
+      else commit(url);
+    } catch {
+      alert('Nie udało się wczytać tej grafiki. Spróbuj pliku PNG albo JPG.');
+    }
+  });
+  const sizes = PICTURE_SIZES.map((size): Option => [String(size), `${size} px`]);
+  return section('Grafika', [
+    ...(image ? [create('img', { className: 'upload-preview', src: image, alt: 'Wgrana grafika' })] : []),
+    pick('Dłuższy bok', String(pictureSize), sizes, (size) => (pictureSize = Number(size))),
+    create('label', {}, create('span', {}, image ? 'Zmień grafikę' : 'Wgraj grafikę'), input),
+    ...(image ? [button('Usuń grafikę', () => commit(''))] : []),
+    create('p', { className: 'hint' }, 'Grafika zmniejsza się do wybranego rozmiaru i zapisuje w planszy; rama dorysowuje się sama. W szarym świecie obraz jest szary, w kolorowym kolorowy. Żeby zmienić rozmiar, wgraj grafikę jeszcze raz.'),
+  ], image ? 'wgrana' : 'brak');
 }
 
 export function findProblems(editor: Editor): { errors: string[]; warnings: string[] } {

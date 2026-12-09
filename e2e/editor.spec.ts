@@ -242,6 +242,27 @@ test('the tools stay at the top and the catalog finds characters and decors', as
   await expect(page.locator('#problems')).toContainText('poprawna');
 });
 
+test('a framed picture takes an uploaded image, made small, and loses it again', async ({ page }) => {
+  await page.getByLabel('Szukaj w katalogu').fill('grafiką');
+  await tool(page, 'Obraz z grafiką');
+  await click(page, 300, 100);
+  const inspector = page.locator('#inspector');
+  await inspector.getByLabel('Dłuższy bok').selectOption('24');
+  await inspector.getByLabel('Wgraj grafikę').setInputFiles('public/assets/sprites/decor-babka-color.png');
+  await expect.poll(async () => (await ofType(page, 'decor'))[0]?.image ?? '').toMatch(/^data:image\/png;base64,/);
+  const size = await page.evaluate(async (url: string) => {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    return [image.naturalWidth, image.naturalHeight];
+  }, (await ofType(page, 'decor'))[0].image);
+  expect(size).toEqual([24, 21]);
+  await expect(inspector.getByRole('img', { name: 'Wgrana grafika' })).toBeVisible();
+  await expect(page.locator('#problems')).toContainText('poprawna');
+  await inspector.getByRole('button', { name: 'Usuń grafikę' }).click();
+  expect((await ofType(page, 'decor'))[0]).not.toHaveProperty('image');
+});
+
 test('the area grows on the left and its objects move with it', async ({ page }) => {
   const before = (await ofType(page, 'start'))[0].x;
   await page.locator('#inspector').getByRole('button', { name: '+ Lewo' }).click();
