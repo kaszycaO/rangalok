@@ -2,7 +2,7 @@ import { expect as baseExpect, test, type Page } from './fixtures';
 
 const expect = baseExpect.configure({ timeout: 15_000 });
 const FLOOR = 192;
-const PROCESSION = { choice: 'procession-start', ahead: 'ahead', scene: 'R2-2-02', time: 3, wreaths: 1, ward: 20 };
+const PROCESSION = { choice: 'procession-start', ahead: 'ahead', scene: 'R2-2-02', time: 3, wreaths: 1 };
 
 /** A flat procession: two stops 12 tiles apart, four residents and a hook; the choice scene waits far behind. */
 async function play(page: Page, extra: object[] = []): Promise<void> {
@@ -67,8 +67,8 @@ test('walking together, the procession marches to its last stop, which opens the
   await expect.poll(() => page.evaluate(() => (window as any).feats)).toEqual(['nobodyLeft']);
 });
 
-test('going ahead gives Zapas czasu and a wreath to hang on a hook', async ({ page }) => {
-  await play(page);
+test('going ahead gives Zapas czasu and a wreath to hang on a hook, which stops the wave by it for good', async ({ page }) => {
+  await play(page, [{ id: 'w', type: 'wave', x: 168, y: FLOOR, enemy: 'vampling', count: 2, delay: 0.5, every: 0.5 }]);
   await choose(page, 'ahead');
   await expect.poll(async () => (await procession(page)).phase).toBe('prep');
   await expect(page.locator('[data-hud="time"]')).toBeVisible();
@@ -79,6 +79,8 @@ test('going ahead gives Zapas czasu and a wreath to hang on a hook', async ({ pa
   // The bell, and off they go.
   await expect.poll(async () => (await procession(page)).phase).toBe('march');
   await expect(page.locator('[data-hud="time"]')).toBeHidden();
+  await page.waitForTimeout(1500);
+  expect((await state(page)).enemies).toEqual([]);
 });
 
 test('vampires bite members, and with half of them drained it falls apart', async ({ page }) => {

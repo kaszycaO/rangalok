@@ -147,8 +147,6 @@ export interface StopObject extends BaseObject {
   type: 'stop';
   /** Zapas czasu here in seconds, when she went ahead; the level's when missing. */
   time?: number;
-  /** Wreaths she takes from the cart here; the level's when missing. */
-  wreaths?: number;
 }
 
 /** A member of the procession; it walks from the first stop to the finish. */
@@ -269,8 +267,6 @@ export interface ProcessionSettings {
   scene: string;
   /** Zapas czasu at each stop, in seconds, unless the stop has its own. */
   time: number;
-  /** Wreaths at each stop, unless the stop has its own. */
+  /** Wreaths she takes from the cart at the start, for the whole way; a hook with one stops the waves by it for good. */
   wreaths: number;
-  /** How long a wreath keeps vampires away, in seconds from the departure. */
-  ward: number;
 }

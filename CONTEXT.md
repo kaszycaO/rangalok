@@ -62,10 +62,10 @@ Miejsce, w którym pochód staje; jest Checkpointem, ale zalicza go pochód, nie
 Odliczanie na Przystanku, gdy Bohaterka poszła przodem: pochód czeka, a ona może przygotować trasę; po dzwonku pochód rusza.
 
 **Haczyk**:
-Miejsce na trasie pochodu, na którym Bohaterka wiesza Wianek.
+Miejsce przy Fali na trasie pochodu, na którym Bohaterka wiesza Wianek; gdy wianek coś tam da, świeci nad nim wykrzyknik.
 
 **Wianek**:
-Wianek czosnku na Haczyku: wampiry (poza Służbami specjalnymi) nie wchodzą w jego krąg do kilkunastu sekund po wymarszu z Przystanku.
+Wianek czosnku na Haczyku: Fale obok niego (poza Służbami specjalnymi) już nigdy nie wypuszczą wampirów. Zapas wianków jest jeden na cały Pochód.
 
 **Fala**:
 Wampiry, które wychodzą po kolei z jednego miejsca, gdy pochód ruszy z Przystanku.
@@ -327,7 +327,7 @@ Czas na Przystanku, gdy Bohaterka idzie przodem, zanim Pochód ruszy.
 Miejsce na trasie Pochodu, gdzie można powiesić Wianek.
 
 **Wianek**:
-Wianek czosnku na Haczyku; odstrasza wampiry w swoim promieniu.
+Wianek czosnku na Haczyku; blokuje na zawsze Fale obok niego.
 
 **Blue Prince**:
 Opcjonalny boss Rozdziału niebieskiego; pojawia się, gdy wszystkie odpowiedzi dla Bechehry były najchłodniejsze.

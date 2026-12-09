@@ -126,8 +126,6 @@ export class AreaWorld {
   private readonly echoes: ReadonlySet<string>;
   /** Przystanki of a procession: checkpoints the procession reaches, not her. */
   private readonly stops: { object: LevelObject; sprite: Phaser.GameObjects.Sprite }[] = [];
-  /** Circles vampires keep out of besides the candles', e.g. garlic wreaths of a procession. */
-  wards: { x: number; y: number; radius: number }[] = [];
 
   constructor(scene: Phaser.Scene, area: Area, session: Session, heroine: Heroine, cameras: Cameras, look: AreaLook) {
     this.scene = scene;
@@ -283,7 +281,7 @@ export class AreaWorld {
   /** A vampire that fears the light does not walk into it; one caught inside steps out. */
   private keepOutOfLight(enemy: Enemy, before: number, deltaMs: number): void {
     if (!enemy.fearsLight || enemy.enemyType === 'boss' || enemy.enemyType === 'arena') return;
-    const lights = [...this.litCandles.map((light) => ({ ...light, radius: CANDLE.radius })), ...this.wards];
+    const lights = this.litCandles.map((light) => ({ ...light, radius: CANDLE.radius }));
     if (lights.length === 0) return;
     const { top, bottom } = enemy.hitbox;
     const y = (top + bottom) / 2;

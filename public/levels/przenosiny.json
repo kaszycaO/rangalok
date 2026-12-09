@@ -10,8 +10,7 @@
     "ahead": "ahead",
     "scene": "R2-2-02",
     "time": 30,
-    "wreaths": 2,
-    "ward": 25
+    "wreaths": 6
   },
   "main": {
     "id": "main",
@@ -181,12 +180,6 @@
         "decorId": "papers"
       },
       {
-        "id": "main-hook-1",
-        "type": "hook",
-        "x": 504,
-        "y": 304
-      },
-      {
         "id": "main-brush-10",
         "type": "brush",
         "x": 784,
@@ -241,6 +234,12 @@
         "y": 272
       },
       {
+        "id": "main-hook-1",
+        "type": "hook",
+        "x": 824,
+        "y": 304
+      },
+      {
         "id": "main-wave-1",
         "type": "wave",
         "x": 824,
@@ -251,15 +250,15 @@
         "y": 304
       },
       {
-        "id": "main-hook-2",
-        "type": "hook",
-        "x": 840,
-        "y": 304
-      },
-      {
         "id": "main-hunter-1",
         "type": "hunter",
         "x": 888,
+        "y": 304
+      },
+      {
+        "id": "main-hook-2",
+        "type": "hook",
+        "x": 1360,
         "y": 304
       },
       {
@@ -309,6 +308,12 @@
         "y": 296
       },
       {
+        "id": "main-hook-3",
+        "type": "hook",
+        "x": 1160,
+        "y": 304
+      },
+      {
         "id": "main-wave-3",
         "type": "wave",
         "x": 1160,
@@ -323,12 +328,6 @@
         "type": "onion",
         "x": 1288,
         "y": 222
-      },
-      {
-        "id": "main-hook-3",
-        "type": "hook",
-        "x": 1384,
-        "y": 304
       },
       {
         "id": "main-decor-7",
@@ -452,7 +451,6 @@
         "id": "przenosiny-stop-2",
         "type": "stop",
         "x": 1864,
-        "wreaths": 3,
         "y": 304
       },
       {
@@ -486,7 +484,7 @@
       {
         "id": "main-hook-4",
         "type": "hook",
-        "x": 2184,
+        "x": 2280,
         "y": 240
       },
       {
@@ -498,6 +496,12 @@
         "count": 1,
         "delay": 3,
         "every": 1
+      },
+      {
+        "id": "main-hook-5",
+        "type": "hook",
+        "x": 2408,
+        "y": 240
       },
       {
         "id": "main-wave-7",
@@ -642,6 +646,12 @@
         "y": 250
       },
       {
+        "id": "main-hook-6",
+        "type": "hook",
+        "x": 2824,
+        "y": 304
+      },
+      {
         "id": "main-wave-4",
         "type": "wave",
         "x": 2824,
@@ -662,17 +672,10 @@
         "y": 304
       },
       {
-        "id": "main-hook-5",
-        "type": "hook",
-        "x": 3048,
-        "y": 304
-      },
-      {
         "id": "przenosiny-stop-4",
         "type": "stop",
         "x": 3208,
-        "y": 304,
-        "wreaths": 3
+        "y": 304
       },
       {
         "id": "main-decor-19",
@@ -879,22 +882,10 @@
         "y": 250
       },
       {
-        "id": "main-hook-6",
-        "type": "hook",
-        "x": 3416,
-        "y": 304
-      },
-      {
         "id": "main-hook-7",
         "type": "hook",
-        "x": 3816,
-        "y": 304
-      },
-      {
-        "id": "main-hook-8",
-        "type": "hook",
-        "x": 4200,
-        "y": 304
+        "x": 3592,
+        "y": 256
       },
       {
         "id": "main-wave-8",
@@ -905,6 +896,12 @@
         "count": 4,
         "delay": 5,
         "every": 3
+      },
+      {
+        "id": "main-hook-8",
+        "type": "hook",
+        "x": 3848,
+        "y": 304
       },
       {
         "id": "main-wave-9",
@@ -925,6 +922,12 @@
         "count": 2,
         "delay": 14,
         "every": 5
+      },
+      {
+        "id": "main-hook-9",
+        "type": "hook",
+        "x": 4360,
+        "y": 304
       },
       {
         "id": "main-wave-11",

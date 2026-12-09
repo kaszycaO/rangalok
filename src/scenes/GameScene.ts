@@ -152,6 +152,8 @@ export class GameScene extends Phaser.Scene {
   private night: Night | null = null;
   /** Pochód of this level; it outlives a visit to a hidden room, not a return to a stop. */
   private procession: Procession | null = null;
+  /** Her wreaths as the procession reached a stop: what she has again when it begins there anew. */
+  private wreathsAt: { stopId: string; wreaths: number } | null = null;
   /** Until the finish may say again that the procession is not there yet. */
   private waitToastLeft = 0;
   /** Diwali has been lit in this area. */
@@ -216,6 +218,7 @@ export class GameScene extends Phaser.Scene {
     this.holi = null;
     this.night = null;
     this.procession = null;
+    this.wreathsAt = null;
     this.waitToastLeft = 0;
     this.diwali = false;
     this.visitor = null;
@@ -398,7 +401,11 @@ export class GameScene extends Phaser.Scene {
     if (this.level.procession) {
       if (area !== this.level.main) this.procession?.setVisible(false);
       else if (this.procession) this.procession.rebind(this.world);
-      else this.procession = new Procession(this, this.level, this.world, this.session.data.checkpointId, echoes);
+      else {
+        const from = this.session.data.checkpointId;
+        const wreaths = this.wreathsAt !== null && this.wreathsAt.stopId === from ? this.wreathsAt.wreaths : this.level.procession.wreaths;
+        this.procession = new Procession(this, this.level, this.world, from, echoes, wreaths);
+      }
     }
     const plain = backgroundKey(this.manifest, this.level.theme, area !== this.level.main);
     const key = this.inColor && this.manifest.backgrounds[coloredSprite(plain)] ? coloredSprite(plain) : plain;
@@ -1159,6 +1166,7 @@ export class GameScene extends Phaser.Scene {
     }
     const events = procession.step(delta);
     if (events.arrived) {
+      this.wreathsAt = { stopId: events.arrived, wreaths: procession.clock.wreaths };
       this.session.data.checkpointId = events.arrived;
       this.world.showCheckpoint(events.arrived);
       this.playSound('checkpoint');

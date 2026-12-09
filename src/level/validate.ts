@@ -1,9 +1,10 @@
 import { FULL_COLOR } from '../core/colorMask.ts';
+import { wavesAtHook } from '../core/procession.ts';
 import { HEROINE, TILE, VIEW } from '../config/gameplay.ts';
 import { CONDITIONAL, isObjectType, OBJECTS } from './objects.ts';
 import { areaSize, EMPTY, holes, overHole, overlapsTerrain, SOLID, standsOnTerrain } from './terrain.ts';
 import { TEXTURE_LETTERS } from './textures.ts';
-import { LEVEL_FORMAT_VERSION, MINI_ATTACKS, UNMASKED_ATTACKS, WAVE_ENEMIES, type Area, type Level, type LevelObject, type Point } from './types.ts';
+import { LEVEL_FORMAT_VERSION, MINI_ATTACKS, UNMASKED_ATTACKS, WAVE_ENEMIES, type Area, type Level, type LevelObject, type Point, type WaveObject } from './types.ts';
 
 export interface ValidationResult {
   /** Present only when there are no errors. */
@@ -59,9 +60,9 @@ export function parseLevel(input: unknown): { level: Level | null; errors: strin
   if (procession !== undefined) {
     if (!isRecord(procession)) errors.push('procession: wymagany obiekt.');
     else {
-      checkKeys(procession, ['choice', 'ahead', 'scene', 'time', 'wreaths', 'ward'], 'procession', errors);
+      checkKeys(procession, ['choice', 'ahead', 'scene', 'time', 'wreaths'], 'procession', errors);
       for (const key of ['choice', 'ahead', 'scene']) if (typeof procession[key] !== 'string' || procession[key] === '') errors.push(`procession.${key}: wymagane id.`);
-      for (const [key, low, high] of [['time', 0, 300], ['wreaths', 0, 20], ['ward', 1, 300]] as const) {
+      for (const [key, low, high] of [['time', 0, 300], ['wreaths', 0, 20]] as const) {
         const value = procession[key];
         if (!(isNumber(value) && value >= low && value <= high)) errors.push(`procession.${key}: wymagana liczba ${low}–${high}.`);
       }
@@ -238,9 +239,8 @@ function checkObject(value: unknown, path: string, errors: string[]): void {
     }
   }
   if (type === 'stop') {
-    keys.push('time', 'wreaths');
+    keys.push('time');
     if (value['time'] !== undefined && !(isNumber(value['time']) && value['time'] >= 0 && value['time'] <= 300)) errors.push(`${path}.time: wymagana liczba sekund 0–300.`);
-    if (value['wreaths'] !== undefined && !(Number.isInteger(value['wreaths']) && (value['wreaths'] as number) >= 0 && (value['wreaths'] as number) <= 20)) errors.push(`${path}.wreaths: wymagana liczba wianków 0–20.`);
   }
   if (type === 'marcher') {
     keys.push('characterId', 'untargetable');
@@ -450,6 +450,10 @@ function checkProcession(level: Level, errors: string[], warnings: string[]): vo
   }
   for (const wave of objects) {
     if (wave.type === 'wave' && wave.stopId !== undefined && !stops.some(({ id }) => id === wave.stopId)) errors.push(`${wave.id}: nie ma Przystanku "${wave.stopId}".`);
+  }
+  const waves = objects.filter((object): object is WaveObject => object.type === 'wave');
+  for (const hook of objects) {
+    if (hook.type === 'hook' && wavesAtHook(hook, waves).length === 0) warnings.push(`${hook.id}: przy Haczyku nie ma Fali do zablokowania (do 2 kratek, bez Służb specjalnych); wianek nic tu nie da.`);
   }
   // Before its end the stops are the checkpoints; after it the level goes on as any other.
   const last = Math.max(...stops.map(({ x }) => x));

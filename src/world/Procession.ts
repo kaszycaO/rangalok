@@ -2,12 +2,12 @@ import Phaser from 'phaser';
 import { TILE } from '../config/gameplay';
 import { animationKey } from '../core/assets';
 import { boxAt, overlaps } from '../core/box';
-import { fallsApart, PROCESSION, ProcessionClock, routeGround, stopsOf, type ProcessionEvents } from '../core/procession';
+import { fallsApart, PROCESSION, ProcessionClock, routeGround, stopsOf, wavesAtHook, type ProcessionEvents } from '../core/procession';
 import type { Enemy } from '../entities/Enemy';
 import { npcSprite, OBJECTS } from '../level/objects';
-import type { Level, MarcherObject, ProcessionSettings, SimpleObject, WaveObject } from '../level/types';
+import type { Level, MarcherObject, SimpleObject, WaveObject } from '../level/types';
 import type { AreaWorld } from './AreaWorld';
-import { crumbs, emitSound, pigmentBurst } from './effects';
+import { emitSound, pigmentBurst } from './effects';
 
 const GREY = 0x8a8a8a;
 const SIT = 6;
@@ -34,8 +34,10 @@ interface Hook {
   object: SimpleObject;
   sprite: Phaser.GameObjects.Sprite;
   wreath: Phaser.GameObjects.Sprite | null;
-  /** The stop of the segment it was hung in. */
-  stop: number;
+  /** The waves a wreath here stops for good. */
+  waves: WaveObject[];
+  /** Over a hook where a wreath would still help, while she has one. */
+  mark: Phaser.GameObjects.Text;
 }
 
 export interface ProcessionStep extends ProcessionEvents {
@@ -49,23 +51,22 @@ export class Procession {
   /** It set out from its first stop in this visit, not from a later checkpoint. */
   readonly wholeWay: boolean;
   private readonly scene: Phaser.Scene;
-  private readonly settings: ProcessionSettings;
   private readonly members: Member[] = [];
   private readonly hooks: Hook[] = [];
   private readonly ground: (x: number) => number;
   private readonly chatted = new WeakSet<Enemy>();
   private world: AreaWorld;
 
-  constructor(scene: Phaser.Scene, level: Level, world: AreaWorld, fromStopId: string | null, echoes: ReadonlySet<string>) {
+  /** `wreaths`: her stock as the procession sets out from `fromStopId`. */
+  constructor(scene: Phaser.Scene, level: Level, world: AreaWorld, fromStopId: string | null, echoes: ReadonlySet<string>, wreaths: number) {
     this.scene = scene;
     this.world = world;
-    this.settings = level.procession!;
     const { objects } = level.main;
-    const stops = stopsOf(objects, this.settings);
+    const stops = stopsOf(objects, level.procession!);
     const waves = objects.filter((object): object is WaveObject => object.type === 'wave');
     // A checkpoint past the last stop: the procession has arrived already.
     const from = fromStopId !== null && !stops.some(({ id }) => id === fromStopId) ? (stops.at(-1)?.id ?? null) : fromStopId;
-    this.clock = new ProcessionClock(stops, waves, from);
+    this.clock = new ProcessionClock(stops, waves, from, wreaths);
     const first = stops[0];
     this.wholeWay = from === null || from === first?.id;
     this.ground = routeGround(level.main, first ?? { x: 0, y: 0 });
@@ -85,7 +86,11 @@ export class Procession {
     for (const object of objects) {
       if (object.type !== 'hook') continue;
       const sprite = scene.add.sprite(object.x, object.y, 'hook').setOrigin(0.5, 1).setDepth(-0.4);
-      this.hooks.push({ object: object as SimpleObject, sprite, wreath: null, stop: 0 });
+      const mark = scene.add
+        .text(object.x, object.y - 22, '!', { fontFamily: 'system-ui, sans-serif', fontSize: '12px', fontStyle: 'bold', color: '#ffd84a', stroke: '#3a0f35', strokeThickness: 3 })
+        .setOrigin(0.5, 1).setDepth(3).setResolution(4).setVisible(false);
+      scene.tweens.add({ targets: mark, y: mark.y - 3, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      this.hooks.push({ object: object as SimpleObject, sprite, wreath: null, waves: wavesAtHook(object, waves), mark });
     }
   }
 
@@ -101,9 +106,10 @@ export class Procession {
       sprite.setVisible(visible);
       bar.setVisible(visible);
     }
-    for (const { sprite, wreath } of this.hooks) {
+    for (const { sprite, wreath, mark } of this.hooks) {
       sprite.setVisible(visible);
       wreath?.setVisible(visible);
+      if (!visible) mark.setVisible(false);
     }
   }
 
@@ -117,7 +123,7 @@ export class Procession {
     for (const wave of events.spawns) this.world.spawnEnemy(wave.enemy, wave.x, wave.y);
     const marching = this.clock.phase === 'march';
     for (const member of this.members) this.walk(member, deltaMs, marching);
-    this.updateWards();
+    for (const hook of this.hooks) hook.mark.setVisible(this.useful(hook));
     const drained = this.members.filter(({ biteable, drainedBy }) => biteable && drainedBy !== null).length;
     if (fallsApart(drained, this.members.filter(({ biteable }) => biteable).length)) events.fellApart = true;
     return events;
@@ -142,15 +148,15 @@ export class Procession {
     return { left: rear - viewWidth, right: this.clock.phase === 'march' ? this.clock.head + viewWidth : null };
   }
 
-  /** A free hook in reach, while she has a wreath. */
+  /** A hook in reach where a wreath would still stop a wave, while she has one. */
   hookAt(x: number, y: number): Hook | undefined {
-    if (this.clock.wreaths === 0 || this.clock.phase === 'waiting' || this.clock.phase === 'done') return undefined;
-    return this.hooks.find(({ object, wreath }) => wreath === null && Math.abs(object.x - x) < PROCESSION.hookRange && Math.abs(object.y - 8 - y) < TILE * 2.5);
+    return this.hooks.find((hook) => this.useful(hook) && Math.abs(hook.object.x - x) < PROCESSION.hookRange && Math.abs(hook.object.y - 8 - y) < TILE * 2.5);
   }
 
+  /** The wreath stays for good, and so do the waves it stopped. */
   hang(hook: Hook): void {
-    this.clock.wreaths--;
-    hook.stop = this.clock.stop;
+    this.clock.block(hook.waves);
+    hook.mark.setVisible(false);
     hook.wreath = this.scene.add.sprite(hook.object.x, hook.object.y - 2, 'wreath').setOrigin(0.5, 1).setDepth(-0.3);
     emitSound(this.scene, 'garlic');
   }
@@ -186,10 +192,18 @@ export class Procession {
       sprite.destroy();
       bar.destroy();
     }
-    for (const { sprite, wreath } of this.hooks) {
+    for (const { sprite, wreath, mark } of this.hooks) {
       sprite.destroy();
       wreath?.destroy();
+      mark.destroy();
     }
+  }
+
+  /** Free, with a wave by it that could still come out, and she has a wreath; only while the procession is under way. */
+  private useful(hook: Hook): boolean {
+    const { phase, wreaths } = this.clock;
+    if (wreaths === 0 || hook.wreath !== null || phase === 'waiting' || phase === 'done' || !hook.sprite.visible) return false;
+    return hook.waves.some((wave) => this.clock.open(wave));
   }
 
   private walk(member: Member, deltaMs: number, marching: boolean): void {
@@ -257,23 +271,5 @@ export class Procession {
     const { x, y } = member.sprite;
     const text = this.scene.add.text(x, y - 34, CHAT.lines[Math.floor(Math.random() * CHAT.lines.length)]!, { fontFamily: 'system-ui, sans-serif', fontSize: '8px', color: '#fff', stroke: '#3a0f35', strokeThickness: 2 }).setOrigin(0.5, 1).setDepth(3).setResolution(4);
     this.scene.tweens.add({ targets: text, y: text.y - 10, alpha: { from: 1, to: 0 }, delay: 1200, duration: 500, onComplete: () => text.destroy() });
-  }
-
-  /** Wreaths keep vampires away from when they are hung until `ward` seconds after the procession left their stop. */
-  private updateWards(): void {
-    const wards: { x: number; y: number; radius: number }[] = [];
-    for (const hook of this.hooks) {
-      if (!hook.wreath) continue;
-      const ends = this.clock.wardEnds(hook.stop, this.settings.ward);
-      if (ends !== null && this.clock.now >= ends) {
-        crumbs(this.scene, hook.object.x, hook.object.y - 8);
-        hook.wreath.destroy();
-        // Spent: the hook is free for another wreath.
-        hook.wreath = null;
-        continue;
-      }
-      wards.push({ x: hook.object.x, y: hook.object.y - 8, radius: PROCESSION.wardRadius });
-    }
-    this.world.wards = wards;
   }
 }

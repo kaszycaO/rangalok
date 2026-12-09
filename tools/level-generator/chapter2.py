@@ -238,7 +238,7 @@ def galeria():
 
 
 # ---- Poziom 2: Przenosiny: Pochód od Przystanku do Przystanku, potem dziedziniec nowego budynku ----
-PROCESSION = {'choice': 'procession-start', 'ahead': 'ahead', 'scene': 'R2-2-02', 'time': 30, 'wreaths': 2, 'ward': 25}
+PROCESSION = {'choice': 'procession-start', 'ahead': 'ahead', 'scene': 'R2-2-02', 'time': 30, 'wreaths': 6}
 
 
 def wave(area, col, enemy, count, delay, every, above=0):
@@ -261,24 +261,24 @@ def przenosiny():
     a.put('marcher', 21)
     a.put('stop', 23, id='przenosiny-stop-1')
     a.flat(14)
-    a.put('hook', 31)
+    a.put('hook', 37)
     wave(a, 37, 'guardVampire', 1, 4, 1)
     a.gap(3)
     a.flat(18)
-    a.put('hook', 47)
+    a.put('hook', 45)
+    a.put('hook', 55)
     wave(a, 45, 'vampling', 3, 6, 3)
     wave(a, 55, 'batling', 2, 10, 4, above=4)
     a.put('hunter', 50)
     high_shelf(a, 52)
     a.trigger(58, 'R2-2-04')
     a.flat(6)
-    a.put('stop', 62, id='przenosiny-stop-2', wreaths=3)
+    a.put('stop', 62, id='przenosiny-stop-2')
     a.put('portal', 65, targetPortalId='portal-przenosiny-back', id='portal-przenosiny')
     a.steps(5, 6, 7, 6)
     a.items('brush', 68, 6, 2)
-    a.put('hook', 75)
     a.flat(10)
-    a.put('hook', 86)
+    a.put('hook', 88)
     wave(a, 88, 'vampling', 3, 3, 3)
     wave(a, 91, 'specialVampire', 2, 12, 6)
     a.flat(10)

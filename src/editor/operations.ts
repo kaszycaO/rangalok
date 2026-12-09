@@ -189,7 +189,7 @@ export function addObject(level: Level, areaId: string, type: ObjectType, point:
 }
 
 /** Changes the story part of an NPC, a trigger or a bubble, the checkpoint of a boss or the picture of a decor. An empty condition is removed. */
-export function setStory(level: Level, areaId: string, objectId: string, change: { characterId?: string; sceneId?: string; lines?: string[]; after?: string; until?: string; liked?: string; answered?: string; bookId?: string; checkpointId?: string; decorId?: string; introScene?: string; fleeScene?: string; afterScene?: string; width?: number; hits?: number; attacks?: string[]; masked?: boolean; pace?: number; time?: number; wreaths?: number; untargetable?: boolean; enemy?: string; count?: number; delay?: number; every?: number; stopId?: string; topics?: Topic[] }): Level {
+export function setStory(level: Level, areaId: string, objectId: string, change: { characterId?: string; sceneId?: string; lines?: string[]; after?: string; until?: string; liked?: string; answered?: string; bookId?: string; checkpointId?: string; decorId?: string; introScene?: string; fleeScene?: string; afterScene?: string; width?: number; hits?: number; attacks?: string[]; masked?: boolean; pace?: number; time?: number; untargetable?: boolean; enemy?: string; count?: number; delay?: number; every?: number; stopId?: string; topics?: Topic[] }): Level {
   return updateObjects(level, areaId, (objects) =>
     objects.map((object) => {
       if (object.id !== objectId) return object;
@@ -197,7 +197,7 @@ export function setStory(level: Level, areaId: string, objectId: string, change:
       const changed = Object.entries({ ...object, ...change }).filter(
         ([key, value]) =>
           !(['after', 'until', 'liked', 'answered', 'stopId', 'characterId'].includes(key) && value === '') &&
-          !(['time', 'wreaths'].includes(key) && Number.isNaN(value)) &&
+          !(key === 'time' && Number.isNaN(value)) &&
           !(key === 'topics' && Array.isArray(value) && value.length === 0),
       );
       return Object.fromEntries(changed) as unknown as LevelObject;

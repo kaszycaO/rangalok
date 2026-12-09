@@ -253,6 +253,8 @@ Mechanika już istnieje (NPC + `sceneId` + warunki). Potrzebne tylko dane i jedn
 ### Walka
 - **Fala** (definicja: typy, liczba, punkty wejścia, opóźnienia) przypisana do odcinka, startuje z ruszeniem pochodu.
 - **Gryzienie**: wampir celuje w najbliższy cel (Lomdi lub członek pochodu). Ugryzienie członka trwa 1,5 s z widocznym paskiem. Trafienie wampira przerywa. Ukończone ugryzienie wysysa członka (§12).
+> **Zmienione (2026-12-09).** Haczyk stoi przy Fali, a wianek na nim blokuje na zawsze Fale do 2 kratek obok: ich wampiry już nie wyjdą (a powieszony w trakcie Fali zatrzymuje resztę). Kręgu odstraszania i pola `ward` już nie ma. Wianki (`procession.wreaths`, w Przenosinach 6) są na cały Pochód, nie na Przystanek; po powrocie na Przystanek Lomdi ma tyle, ile miała, gdy pochód tam doszedł. Wieszać można w Zapasie czasu i w marszu. Nad Haczykiem, przy którym wianek jeszcze coś da, świeci wykrzyknik (tylko gdy Lomdi ma wianki). Fal Służb specjalnych nie da się zablokować.
+
 - **Porażka**: gdy wyssana jest połowa pochodu naraz → powrót do ostatniego przystanku.
 - **Nagroda**: Pędzle za każdego członka u celu; Osiągnięcie „Nikt nie został w tyle” (zrobione 2026-12-07: `nobodyLeft`, przy Mecie, tylko gdy Pochód szedł od pierwszego Przystanku w tej wizycie i nikogo nie wyssano; powrót do Przystanku po rozpadzie albo wczytanie z dalszego Checkpointu go nie daje).
 - **Bechehra** idzie w pochodzie jako nietykalny członek. Wampiry go ignorują (nie ma koloru). To jest celowe i widoczne.

@@ -16,8 +16,8 @@ export const PROCESSION = {
   callRange: 2 * TILE,
   /** A hook is reached from this far. */
   hookRange: TILE,
-  /** A wreath keeps vampires out of this circle. */
-  wardRadius: 56,
+  /** A wreath on a hook stops the waves this near it, for good. */
+  blockRange: 2 * TILE,
 } as const;
 
 export type ProcessionPhase = 'waiting' | 'prep' | 'march' | 'done';
@@ -28,7 +28,6 @@ export interface Stop {
   y: number;
   /** Zapas czasu in milliseconds; 0 when she walks with them. */
   time: number;
-  wreaths: number;
 }
 
 /** What one step brought. */
@@ -56,7 +55,15 @@ interface Running {
 export function stopsOf(objects: readonly { type: string }[], settings: ProcessionSettings): Stop[] {
   return (objects.filter((object) => object.type === 'stop') as StopObject[])
     .sort((a, b) => a.x - b.x)
-    .map(({ id, x, y, time, wreaths }) => ({ id, x, y, time: (time ?? settings.time) * 1000, wreaths: wreaths ?? settings.wreaths }));
+    .map(({ id, x, y, time }) => ({ id, x, y, time: (time ?? settings.time) * 1000 }));
+}
+
+/** Special services wear masks: a wreath does not stop them. */
+export const blockable = (wave: WaveObject): boolean => wave.enemy !== 'specialVampire';
+
+/** The waves a wreath on this hook stops. */
+export function wavesAtHook(hook: { x: number }, waves: readonly WaveObject[]): WaveObject[] {
+  return waves.filter((wave) => blockable(wave) && Math.abs(wave.x - hook.x) <= PROCESSION.blockRange);
 }
 
 /** The stop whose departure starts a wave: its own, or the nearest on its left (the first when none is). */
@@ -84,21 +91,38 @@ export class ProcessionClock {
   head: number;
   /** Zapas czasu left, in milliseconds. */
   timeLeft = 0;
-  /** Wreaths she still carries. */
-  wreaths = 0;
-  /** Milliseconds since the procession entered the level, and when it left each stop. */
+  /** Wreaths she still carries: one stock for the whole way. */
+  wreaths: number;
+  /** Milliseconds since the procession entered the level. */
   now = 0;
-  readonly departures = new Map<number, number>();
   private ahead = false;
   private readonly waves: readonly WaveObject[];
   private running: Running[] = [];
+  /** Waves a wreath has stopped for good. */
+  private readonly blocked = new Set<string>();
+  /** Waves all of whose vampires have come out, or whose segment is behind. */
+  private readonly ended = new Set<string>();
 
-  constructor(stops: readonly Stop[], waves: readonly WaveObject[], fromStopId: string | null) {
+  constructor(stops: readonly Stop[], waves: readonly WaveObject[], fromStopId: string | null, wreaths: number) {
     this.stops = stops;
     this.waves = waves;
+    this.wreaths = wreaths;
     const from = stops.findIndex(({ id }) => id === fromStopId);
     this.stop = Math.max(0, from);
     this.head = stops[this.stop]?.x ?? 0;
+    for (const wave of waves) if (stopOfWave(wave, stops) < this.stop) this.ended.add(wave.id);
+  }
+
+  /** A wreath could still stop this wave: some of its vampires have yet to come out. */
+  open(wave: WaveObject): boolean {
+    return blockable(wave) && !this.blocked.has(wave.id) && !this.ended.has(wave.id);
+  }
+
+  /** A wreath hung: these waves send out no more vampires. */
+  block(waves: readonly WaveObject[]): void {
+    this.wreaths = Math.max(0, this.wreaths - 1);
+    for (const wave of waves) if (blockable(wave)) this.blocked.add(wave.id);
+    this.running = this.running.filter(({ wave }) => !this.blocked.has(wave.id));
   }
 
   /** The choice is known: she went ahead, or they walk together. */
@@ -154,22 +178,16 @@ export class ProcessionClock {
         run.left--;
         run.next += Math.max(run.wave.every * 1000, 1);
       }
+      if (run.left === 0) this.ended.add(run.wave.id);
     }
     this.running = this.running.filter(({ left }) => left > 0);
     return events;
-  }
-
-  /** When a wreath hung during this stop's segment stops working; null while the procession still stands there. */
-  wardEnds(stop: number, ward: number): number | null {
-    const departed = this.departures.get(stop);
-    return departed === undefined ? null : departed + ward * 1000;
   }
 
   private arriveAt(index: number): void {
     this.stop = index;
     const stop = this.stops[index];
     this.head = stop?.x ?? this.head;
-    this.wreaths = stop?.wreaths ?? 0;
     if (this.ahead && stop && stop.time > 0) {
       this.phase = 'prep';
       this.timeLeft = stop.time;
@@ -179,9 +197,10 @@ export class ProcessionClock {
   private depart(): void {
     this.phase = 'march';
     this.timeLeft = 0;
-    this.departures.set(this.stop, this.now);
     for (const wave of this.waves) {
-      if (stopOfWave(wave, this.stops) === this.stop) this.running.push({ wave, next: wave.delay * 1000, left: wave.count });
+      if (stopOfWave(wave, this.stops) !== this.stop || this.blocked.has(wave.id)) continue;
+      if (wave.count > 0) this.running.push({ wave, next: wave.delay * 1000, left: wave.count });
+      else this.ended.add(wave.id);
     }
   }
 }

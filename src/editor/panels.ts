@@ -288,7 +288,7 @@ function levelSection(editor: Editor): HTMLElement {
   ], level.id);
 }
 
-const DEFAULT_PROCESSION: ProcessionSettings = { choice: '', ahead: '', scene: '', time: 30, wreaths: 3, ward: 25 };
+const DEFAULT_PROCESSION: ProcessionSettings = { choice: '', ahead: '', scene: '', time: 30, wreaths: 6 };
 
 /** Pochód: whether the level is one, and its settings. */
 function processionFields(editor: Editor): HTMLElement[] {
@@ -309,8 +309,7 @@ function processionFields(editor: Editor): HTMLElement[] {
       change({ choice, ahead });
     }),
     pick('Zapas czasu (s)', String(procession.time), numbers(90, 5), (value) => change({ time: Number(value) })),
-    pick('Wianki na Przystanku', String(procession.wreaths), numbers(10, 1), (value) => change({ wreaths: Number(value) })),
-    pick('Wianek działa po wymarszu (s)', String(procession.ward), numbers(60, 5).slice(1), (value) => change({ ward: Number(value) })),
+    pick('Wianki na cały Pochód', String(procession.wreaths), numbers(20, 1), (value) => change({ wreaths: Number(value) })),
   ];
 }
 
@@ -535,7 +534,6 @@ function objectExtras(editor: Editor, object: LevelObject): HTMLElement[] {
     const numbers = (to: number, step: number): Option[] => [['', 'Jak w Poziomie'], ...Array.from({ length: Math.floor(to / step) + 1 }, (_, index): Option => [String(index * step), String(index * step)])];
     parts.push(
       pick(`Zapas czasu, s (Poziom: ${fallback?.time ?? '–'})`, object.time === undefined ? '' : String(object.time), numbers(90, 5), (value) => change({ time: value === '' ? NaN : Number(value) })),
-      pick(`Wianki (Poziom: ${fallback?.wreaths ?? '–'})`, object.wreaths === undefined ? '' : String(object.wreaths), numbers(10, 1), (value) => change({ wreaths: value === '' ? NaN : Number(value) })),
     );
   }
   if (object.type === 'marcher') {
