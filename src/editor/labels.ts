@@ -80,6 +80,7 @@ export const DECOR_LABELS: Record<string, string> = {
   babka: 'Babka (obraz z wystawy „Dybuk”)',
   'pot-half': 'Przepołowiony garnek na ścianę',
   frame: 'Obraz z grafiką',
+  'frame-color': 'Obraz z grafiką (zawsze w kolorze)',
 };
 
 /** A few words to find a character by, beside the name. */

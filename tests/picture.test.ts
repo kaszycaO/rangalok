@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitPicture, FRAME, framePicture, greyOf, MAX_PICTURE_URL, pictureKey } from '../src/level/picture';
+import { fitPicture, FRAME, framePicture, greyOf, MAX_PICTURE_URL, pictureInColor, pictureKey, takesPicture } from '../src/level/picture';
 import type { Level } from '../src/level/types';
 import { validateLevel } from '../src/level/validate';
 import { setStory } from '../src/editor/operations';
@@ -42,6 +42,15 @@ describe('Obraz z grafiką', () => {
     expect(pictureKey(url, false)).toBe(pictureKey(url, false));
     expect(pictureKey(url, true)).toBe(`${pictureKey(url, false)}-color`);
     expect(pictureKey('data:image/png;base64,AAAB', false)).not.toBe(pictureKey(url, false));
+  });
+
+  it('hangs in the grey frame and in the coloured one, which stays in colour in a grey world', () => {
+    expect(takesPicture('frame')).toBe(true);
+    expect(takesPicture('frame-color')).toBe(true);
+    expect(takesPicture('painting')).toBe(false);
+    expect(pictureInColor('frame', false)).toBe(false);
+    expect(pictureInColor('frame', true)).toBe(true);
+    expect(pictureInColor('frame-color', false)).toBe(true);
   });
 });
 

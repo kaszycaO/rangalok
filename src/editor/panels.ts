@@ -6,7 +6,7 @@ import { EMPTY_STORY } from '../story/load';
 import { isStage, type Step, type Story } from '../story/types';
 import { answerKeys, validateLevelStory } from '../story/validate';
 import { CONDITIONAL } from '../level/objects';
-import { DEFAULT_PICTURE_SIZE, MAX_PICTURE_URL, PICTURE_DECOR, PICTURE_SIZES, shrinkUpload } from '../level/picture';
+import { DEFAULT_PICTURE_SIZE, MAX_PICTURE_URL, PICTURE_SIZES, shrinkUpload, takesPicture } from '../level/picture';
 import { create } from '../ui/dom';
 import { LAYER_NAMES, portraitOf, renderCatalog } from './catalog';
 import type { Editor, Tool } from './editor';
@@ -559,7 +559,7 @@ function objectExtras(editor: Editor, object: LevelObject): HTMLElement[] {
       .filter((key) => LEVEL_ID.test(key) && key !== 'terrain' && !key.startsWith('terrain-') && !key.startsWith('texture-'))
       .map((key): Option => (key.startsWith('decor-') ? [key.slice('decor-'.length), key.slice('decor-'.length), 'Ozdoby'] : [key, key, 'Inne grafiki']));
     parts.push(pick('Wygląd', object.decorId, pictures, (decorId) => change({ decorId })));
-    if (object.decorId === PICTURE_DECOR || object.image !== undefined) parts.push(pictureSection(object.image, (image) => change({ image })));
+    if (takesPicture(object.decorId) || object.image !== undefined) parts.push(pictureSection(object.image, (image) => change({ image })));
   }
   if (CONDITIONAL.includes(object.type)) {
     const conditions = object as StoryConditions;

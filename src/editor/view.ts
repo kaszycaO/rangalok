@@ -2,7 +2,7 @@ import { TILE } from '../config/gameplay';
 import type { AssetManifest, TextureSpec } from '../core/assets';
 import { boxAt, type Box } from '../core/box';
 import { decorKey, npcSprite, OBJECTS } from '../level/objects';
-import { framedCanvas, pictureKey } from '../level/picture';
+import { framedCanvas, pictureInColor, pictureKey } from '../level/picture';
 import { areaSize, EMPTY, isSolid, terrainFrame } from '../level/terrain';
 import { backdropFrame, textureAt } from '../level/textures';
 import type { Area, LevelObject, ObjectType, Point } from '../level/types';
@@ -87,20 +87,20 @@ export class View {
   spriteOf(object: LevelObject): string | null {
     if (object.type === 'npc') return npcSprite(object.characterId);
     if (object.type === 'marcher' && object.characterId !== undefined) return npcSprite(object.characterId);
-    if (object.type === 'decor') return (object.image && this.picture(object.image)) ?? decorKey(object.decorId, (key) => this.sprites.has(key));
+    if (object.type === 'decor') return (object.image && this.picture(object.image, pictureInColor(object.decorId, false))) ?? decorKey(object.decorId, (key) => this.sprites.has(key));
     return OBJECTS[object.type].sprite;
   }
 
   /** Uploaded pictures being framed: until one is ready its decor shows its own sheet. */
   private readonly framing = new Set<string>();
 
-  /** The sheet of an uploaded picture in its frame, grey as the editor shows the world; null until it is ready. */
-  private picture(url: string): string | null {
-    const key = pictureKey(url, false);
+  /** The sheet of an uploaded picture in its frame, grey as the editor shows the world unless the frame is coloured; null until it is ready. */
+  private picture(url: string, inColor: boolean): string | null {
+    const key = pictureKey(url, inColor);
     if (this.sprites.has(key)) return key;
     if (!this.framing.has(key)) {
       this.framing.add(key);
-      framedCanvas(url, false)
+      framedCanvas(url, inColor)
         .then((canvas) => {
           this.sprites.set(key, { image: canvas, width: canvas.width, height: canvas.height });
           this.invalidate();
