@@ -946,17 +946,50 @@ export class App {
         card.record = record ? { goals: record.goals, time: record.time } : null;
         return card;
       });
+      // A later chapter's prologue is a card of its own before the first level, to be played again.
+      const pilot = chapterIndex > 0 ? this.pilotCard(save, chapter, levels, previousDone, start) : null;
       const current = ids.indexOf(save.levelId);
       const first = current >= 0 ? current : Math.max(0, ids.findIndex((id) => !save.completed.includes(id)));
       const view = levelsView({
         chapter: { number: ROMAN[chapterIndex] ?? String(chapterIndex + 1), title: chapter.title ?? chapter.name, color: chapter.color ?? '#FDB51E' },
-        cards,
-        start: first,
+        cards: pilot ? [pilot, ...cards] : cards,
+        start: pilot ? (inPrologue ? 0 : first + 1) : first,
         brushes: save.brushes,
         onBack: back,
       });
       this.parts.screens.show({ id: 'levels', title: 'Poziomy', backdrop: 'menu', buttons: [], view: view.element, onKey: view.onKey, onBack: back });
     });
+  }
+
+  /** The whole prologue of a chapter, from its first part: open with the chapter, played again once finished. */
+  private pilotCard(save: SaveData, chapter: Chapter, levels: Map<string, Level>, previousDone: boolean, start: (id: string) => void): LevelCard | null {
+    const prologue = prologuesOf(chapter);
+    const id = prologue[0];
+    if (id === undefined) return null;
+    // The level the heroine is not, e.g. Plac Nowy, where Trytytka is played.
+    const level = levels.get(prologue.find((part) => levels.get(part)?.player !== undefined) ?? id);
+    const about = chapter.about?.[id];
+    const now = prologue.includes(save.levelId);
+    const done = !now && save.completed.includes(prologue.at(-1)!);
+    const open = done || now || previousDone || save.completed.includes(chapter.levels[0] ?? '');
+    const state = now ? 'now' : done ? 'done' : open ? 'open' : 'locked';
+    return {
+      kicker: 'PILOT',
+      title: level?.name ?? id,
+      caption: about?.caption ?? 'Pilot',
+      mark: 'P',
+      description: about?.description ?? '',
+      state,
+      status: { done: 'UKOŃCZONY', now: 'W TOKU', open: 'OTWARTY', locked: 'ZABLOKOWANY' }[state],
+      action:
+        state === 'locked'
+          ? null
+          : state === 'now'
+            ? { label: 'Graj', onClick: () => this.playSafely(save) }
+            : { label: done ? 'Zagraj ponownie' : 'Graj', onClick: () => start(id) },
+      lockText: 'Ukończ poprzedni Rozdział',
+      backdrop: this.backdropOf(level?.theme),
+    };
   }
 
   /** Chapters are not loaded while testing, so there is no menu to return to. */

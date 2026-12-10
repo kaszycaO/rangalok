@@ -61,6 +61,10 @@
       "tagline": "Kto przechowuje żółcień?",
       "description": "Rangalok odtwarza wspomnienia Lomdi: wystawę, przenosiny, wspólnotę we Francji i plener w Lipnicy. W każdym czeka zamaskowana wampirzyca, której Lomdi nie poznaje.",
       "about": {
+        "sala-holi": {
+          "caption": "Kraków",
+          "description": "Holi w Rangaloku, a w Krakowie Trytytka szuka Lomdi. Plac Nowy, zapiekanka bez czosnku i ludzie z czerwonymi oczami."
+        },
         "galeria": {
           "caption": "Wystawa",
           "description": "Wystawa o dybuku i Babka, która wygląda jak Dadi. Ruti zwiedza, Pianisty gubi wątek, a zamaskowana wampirzyca rzuca pędzlami."
