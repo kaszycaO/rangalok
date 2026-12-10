@@ -575,6 +575,8 @@ Barwy w Falach są **kupowane w meczu**, niezależnie od postępu w fabule.
 - Po 60 s gracz **opuszcza mecz** (jego Pędzle i ulepszenia przepadają; w Podsumowaniu „opuścił w Fali n”).
 - Jeśli wszyscy pozostali są powaleni lub wyłączeni, a jedyny „stojący” jest nieobecny → koniec meczu (nieobecność nie przedłuża gry).
 - Wszyscy rozłączeni naraz → serwer czeka 60 s, potem kończy mecz i zapisuje wynik.
+- **Martwe łącze** (np. telefon przełączył się z Wi-Fi na dane): serwer uznaje gniazdo za zerwane po 10 s ciszy, a strona po 4 s bez wiadomości sama łączy się ponownie. Nowe połączenie tego samego konta przejmuje miejsce od starego, nawet jeśli serwer nie zauważył jeszcze jego zamknięcia.
+- Gdy powrót się nie uda, ekran „Nie udało się wrócić” ma przycisk **Połącz ponownie** (i „Wróć do Fal”).
 
 ### 11.5 Wiadomości (szkic protokołu)
 

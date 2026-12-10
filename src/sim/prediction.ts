@@ -34,6 +34,9 @@ export class Predictor {
   offsetY = 0;
   /** Size of the last correction, in px. */
   lastCorrection = 0;
+  /** Where she was before the last step: a drawn frame falls between two steps (see drawnAt). */
+  private previousX = 0;
+  private previousY = 0;
 
   constructor(district: District) {
     this.district = district;
@@ -45,6 +48,8 @@ export class Predictor {
     const character = this.character;
     if (!character) return null;
     const previousBottom = character.mover.body.y;
+    this.previousX = character.mover.body.x;
+    this.previousY = previousBottom;
     const events = stepCharacter(character, input, this.grid, MATCH.stepMs, frozen, reviving);
     // The bounce off a friend's head, as the server will judge it (§11.1).
     const bounce = character.state === 'standing' ? bounceOffHeads(character.mover, previousBottom, heads) : null;
@@ -67,17 +72,37 @@ export class Predictor {
       }
     }
     this.character = character;
-    if (!before) return;
+    if (!before) {
+      this.previousX = character.mover.body.x;
+      this.previousY = character.mover.body.y;
+      return;
+    }
     const dx = before.x - character.mover.body.x;
     const dy = before.y - character.mover.body.y;
     this.lastCorrection = Math.hypot(dx, dy);
     if (this.lastCorrection > SNAP) {
       this.offsetX = 0;
       this.offsetY = 0;
+      this.previousX = character.mover.body.x;
+      this.previousY = character.mover.body.y;
     } else {
+      // Drawn where she was: the correction fades out through the offset.
       this.offsetX += dx;
       this.offsetY += dy;
+      this.previousX -= dx;
+      this.previousY -= dy;
     }
+  }
+
+  /**
+   * Where to draw her: `part` of the way from the step before to the last one, with the fading correction. A screen
+   * faster or more uneven than the 60 steps a second (a phone) would otherwise see her, and the camera on her, jump.
+   */
+  drawnAt(part: number): { x: number; y: number } | null {
+    const character = this.character;
+    if (!character) return null;
+    const { x, y } = character.mover.body;
+    return { x: this.previousX + (x - this.previousX) * part + this.offsetX, y: this.previousY + (y - this.previousY) * part + this.offsetY };
   }
 
   /** The smoothing of corrections, once a drawn frame. */

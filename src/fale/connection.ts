@@ -11,6 +11,8 @@ export class FaleConnection {
   private ready: Promise<boolean> | null = null;
   /** Why it closed, for the screen to say. */
   closed: 'update' | 'lost' | null = null;
+  /** performance.now() of the last message from the server. */
+  heardAt = 0;
 
   /** True once the server has greeted; false when it cannot be reached or wants a newer game. */
   open(): Promise<boolean> {
@@ -23,6 +25,7 @@ export class FaleConnection {
     this.ready = new Promise<boolean>((resolve) => {
       socket.addEventListener('open', () => this.send({ type: 'hello', version: PROTOCOL_VERSION }));
       socket.addEventListener('message', ({ data }) => {
+        this.heardAt = performance.now();
         let message: ServerMessage;
         try {
           message = JSON.parse(String(data)) as ServerMessage;

@@ -371,7 +371,12 @@ export const SHOP = {
 export const BREAK_PAUSE = { othersAfter: 15_000, longest: 120_000 } as const;
 
 /** Fale §11.4: how long a disconnected player may come back, and how long she is safe once back. (balans) */
-export const DISCONNECT = { back: 60_000, safe: 1000 } as const;
+/**
+ * `back`: a lost line keeps her place this long. `safe`: a moment of safety when she is back. `silent`: a socket that
+ * has said nothing in a Mecz this long is taken for dead (a phone that changed networks leaves one behind).
+ * `quiet`: the page takes the line for lost when the server says nothing this long in a Mecz.
+ */
+export const DISCONNECT = { back: 60_000, safe: 1000, silent: 10_000, quiet: 4000 } as const;
 
 /** Fale §7.3–7.8: what each level of an Ulepszenie does. (balans) */
 export const UPGRADE_EFFECTS = {

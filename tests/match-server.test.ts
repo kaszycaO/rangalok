@@ -331,6 +331,36 @@ describe('the match server', () => {
     expect((await lobbyOf(again, ({ members }) => members.length === 1)).members).toMatchObject([{ nick: 'Lomdi', ready: false }]);
   });
 
+  it('gives her the seat back from a socket that has not been seen to close, and closes one that went silent (§11.4)', async () => {
+    const cookie = signIn('Lomdi');
+    const host = await connect(cookie);
+    host.say({ type: 'hello', version: PROTOCOL_VERSION });
+    await host.next('hi');
+    host.say({ type: 'create', district: 'bazar', public: false });
+    await lobbyOf(host);
+    host.say({ type: 'start' });
+    await host.next('welcome');
+    const game = [...matches.running.values()][0]!;
+
+    // A new network: the old socket still looks open to the server.
+    const again = await connect(cookie);
+    again.say({ type: 'hello', version: PROTOCOL_VERSION });
+    expect(await again.next('welcome')).toMatchObject({ you: 0 });
+    expect(await host.next('left')).toEqual({ type: 'left', reason: 'elsewhere' });
+    await settle();
+    expect(game.seats[0]!.client?.socket.readyState).toBe(WebSocket.OPEN);
+    matches.step();
+    expect(game.match.players[0]).toMatchObject({ awayLeft: 0, left: null });
+
+    // Silent for too long: taken for dead, she is away and has her minute.
+    time += DISCONNECT.silent + 1;
+    for (let step = 0; step < 60; step++) matches.step();
+    await settle();
+    matches.step();
+    expect(game.seats[0]!.client).toBeNull();
+    expect(game.match.players[0]!.awayLeft).toBeGreaterThan(0);
+  });
+
   it('shows everyone her Postać, and lets her wear a bought one only (§2)', async () => {
     const host = await player('Lomdi');
     const look = { kind: 'manekin', colors: { ...DEFAULT_COLORS, top: '#4d9a3a' } } as const;

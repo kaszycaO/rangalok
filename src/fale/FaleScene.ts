@@ -615,6 +615,8 @@ export class FaleScene extends Phaser.Scene {
     this.hud.beginWorld();
     const { from, to, part } = moment;
     const mix = (a: number, b: number): number => a + (b - a) * part;
+    // Between her last two steps: the time left over is that part of the next one.
+    const drawn = this.predictor.drawnAt(Math.min(1, this.behind / MATCH.stepMs));
     latest.players.forEach((current, index) => {
       const own = index === this.you ? this.predictor.character : null;
       const after = to.players[index] ?? current;
@@ -622,8 +624,8 @@ export class FaleScene extends Phaser.Scene {
       const view: PlayerView = own
         ? {
             ...current,
-            x: own.mover.body.x + this.predictor.offsetX,
-            y: own.mover.body.y + this.predictor.offsetY,
+            x: drawn?.x ?? own.mover.body.x + this.predictor.offsetX,
+            y: drawn?.y ?? own.mover.body.y + this.predictor.offsetY,
             velocityX: own.mover.body.velocityX,
             velocityY: own.mover.body.velocityY,
             facing: own.mover.facing,

@@ -80,6 +80,10 @@ export class FaleMode {
   private nicks: string[] = [];
   /** The line is gone in a Mecz: trying to get back within the minute (§11.4). */
   private reconnecting = false;
+  /** Watches the line in a Mecz: a phone that changed networks may never hear its old socket close. */
+  private watchdog: ReturnType<typeof setInterval> | undefined;
+  /** Hidden, the page hears late: back in view it gets the time to catch up before the line counts as dead. */
+  private shownAt = 0;
   private readonly districts = new Map<string, District>();
   private readonly wheel: SignalWheel;
   private readonly hud: FaleHud;
@@ -100,6 +104,7 @@ export class FaleMode {
 
   constructor(parts: FaleParts) {
     this.parts = parts;
+    document.addEventListener('visibilitychange', () => (this.shownAt = performance.now()));
     parts.pauseButton.addEventListener('click', () => {
       if (this.playing) this.showGameMenu();
     });
@@ -166,6 +171,7 @@ export class FaleMode {
       case 'welcome':
         this.reconnecting = false;
         void this.startMatch(message);
+        this.watch();
         return;
       case 'snapshot':
         this.view = message.view;
@@ -484,13 +490,14 @@ export class FaleMode {
 
   /** The server keeps her place for a minute; it sends the match again once she is back (§11.4). */
   private async reconnect(): Promise<void> {
+    if (this.reconnecting) return;
     this.reconnecting = true;
     const until = Date.now() + DISCONNECT.back;
     const quit = (): void => {
       this.reconnecting = false;
       this.connection.send({ type: 'leave' });
       this.lobby = null;
-      this.stopMatch();
+      if (this.playing) this.stopMatch();
       this.exit();
     };
     this.parts.screens.show({
@@ -502,19 +509,47 @@ export class FaleMode {
       buttons: [{ label: 'Opuść mecz', onSelect: quit }],
     });
     const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
-    while (this.reconnecting && Date.now() < until) {
+    // Greeted without a welcome a few times: the match is over or her place is gone.
+    let greeted = 0;
+    while (this.reconnecting && Date.now() < until && greeted < 3) {
       if (await this.connection.open()) {
-        // Her seat comes back with a welcome; without one the match is gone.
+        greeted++;
+        // Her seat comes back with a welcome.
+        await wait(3000);
+      } else {
         await wait(2000);
-        break;
       }
-      await wait(2000);
     }
     if (!this.reconnecting) return;
     this.reconnecting = false;
     this.lobby = null;
     if (this.playing) this.stopMatch();
-    this.showHome('Mecz toczy się dalej bez ciebie albo już się skończył.');
+    this.parts.screens.show({
+      id: 'fale-lost',
+      title: 'Nie udało się wrócić',
+      text: ['Nie udało się wrócić do meczu. Jeśli trwa, a od rozłączenia nie minęła minuta, spróbuj jeszcze raz.'],
+      backdrop: 'menu',
+      onBack: () => this.showHome(null),
+      buttons: [
+        { label: 'Połącz ponownie', onSelect: () => void this.reconnect() },
+        { label: 'Wróć do Fal', onSelect: () => this.showHome(null) },
+      ],
+    });
+  }
+
+  /** In a Mecz the server speaks 20 times a second: silence means the line is dead, though no one has said so. */
+  private watch(): void {
+    clearInterval(this.watchdog);
+    this.shownAt = performance.now();
+    this.watchdog = setInterval(() => {
+      if (!this.playing) {
+        clearInterval(this.watchdog);
+        return;
+      }
+      if (this.over || this.reconnecting || document.hidden || performance.now() - Math.max(this.connection.heardAt, this.shownAt) < DISCONNECT.quiet) return;
+      this.connection.close();
+      void this.reconnect();
+    }, 1000);
   }
 
   private stopMatch(): void {

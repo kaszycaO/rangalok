@@ -143,6 +143,23 @@ describe('prediction and reconciliation (§11.1)', () => {
     expect(Math.max(...corrections)).toBeLessThan(2 * TILE);
   });
 
+  it('draws her between her last two steps, so a screen faster than the steps sees no jumps', () => {
+    const predictor = new Predictor(STREET);
+    const match = quietMatch();
+    stepMatch(match, [NO_INPUT, NO_INPUT]);
+    predictor.reconcile(0, characterData(match.players[0]!), 1, 'standing', []);
+    for (let frame = 1; frame <= 20; frame++) predictor.step(frame, { ...NO_INPUT, direction: 1 }, false);
+    const before = predictor.drawnAt(0)!.x;
+    const after = predictor.drawnAt(1)!.x;
+    expect(after).toBe(predictor.character!.mover.body.x);
+    expect(after).toBeGreaterThan(before);
+    expect(predictor.drawnAt(0.5)!.x).toBeCloseTo((before + after) / 2);
+    // A correction does not move the drawn place: it fades out instead.
+    const drawnBefore = predictor.drawnAt(0.5)!.x;
+    predictor.reconcile(0, { ...characterData(match.players[0]!) }, 1, 'standing', []);
+    if (predictor.lastCorrection <= 2 * TILE) expect(predictor.drawnAt(0.5)!.x).toBeCloseTo(drawnBefore);
+  });
+
   it('smooths a correction away over a few frames', () => {
     const { predictor } = play(150, 0.02);
     predictor.offsetX = 6;

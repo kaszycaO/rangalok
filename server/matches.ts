@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { DatabaseSync } from 'node:sqlite';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { MATCH } from '../src/config/gameplay.ts';
+import { DISCONNECT, MATCH } from '../src/config/gameplay.ts';
 import type { District } from '../src/district/types.ts';
 import { validateDistrict } from '../src/district/validate.ts';
 import { InputQueue } from '../src/sim/inputs.ts';
@@ -48,6 +48,8 @@ interface Client {
   rtt: number;
   /** What the Poczekalnia was last told of it, so a small change does not redraw everyone's screen. */
   toldRtt: number;
+  /** When it last said anything: in a Mecz it answers a ping every second. */
+  heardAt: number;
 }
 
 /** A player's place in a running Mecz; the client is gone while she is disconnected. */
@@ -150,6 +152,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     const seats = lobby.members.map(({ connection, look }): Seat => ({ client: connection, account: connection.account, look, inputs: new InputQueue(), commands: [], rtt: 0 }));
     const looks = seats.map(({ look }) => look);
     const game: Running = { lobby, match, seats, events: [], startedAt: now() };
+    for (const seat of seats) seat.client!.heardAt = now();
     running.set(lobby, game);
     tell(lobby);
     seats.forEach((seat, you) => send(seat.client!.socket, { type: 'welcome', you, district: district.id, stepMs: MATCH.stepMs, nicks, looks }));
@@ -231,7 +234,14 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
         continue;
       }
       if (match.frame % snapshotEvery === 0) snapshot(game);
-      if (match.frame % PING_EVERY === 0) for (const seat of seats) if (seat.client) send(seat.client.socket, { type: 'ping', time: now() });
+      if (match.frame % PING_EVERY === 0) {
+        for (const seat of seats) {
+          if (!seat.client) continue;
+          // Silent too long: a dead line (a phone that changed networks). Closed, she is away and may come back (§11.4).
+          if (now() - seat.client.heardAt > DISCONNECT.silent) seat.client.socket.terminate();
+          else send(seat.client.socket, { type: 'ping', time: now() });
+        }
+      }
     }
   };
 
@@ -289,12 +299,22 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     place.seat.commands = [{ type: 'away' }];
   };
 
-  /** Back within the minute: her seat, the whole state, and a moment of safety (§11.4). */
+  /**
+   * Back within the minute: her seat, the whole state, and a moment of safety (§11.4). A seat still held by another
+   * socket of hers is taken over: after a change of network the old one may not have been seen to close yet.
+   */
   const rejoin = (client: Client): boolean => {
     for (const game of running.values()) {
       const index = game.seats.findIndex((seat) => seat.account.id === client.account.id);
       const seat = game.seats[index];
-      if (!seat || seat.client || game.match.players[index]!.left !== null) continue;
+      if (!seat || seat.client === client || game.match.players[index]!.left !== null) continue;
+      const old = seat.client;
+      if (old) {
+        seat.client = null;
+        send(old.socket, { type: 'left', reason: 'elsewhere' });
+        old.socket.terminate();
+      }
+      client.heardAt = now();
       seat.client = client;
       seat.inputs = new InputQueue();
       seat.commands = [{ type: 'back' }];
@@ -383,8 +403,9 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
 
   const play = (socket: WebSocket, account: Account): void => {
-    const client: Client = { socket, account, greeted: false, look: DEFAULT_LOOK, rtt: 0, toldRtt: 0 };
+    const client: Client = { socket, account, greeted: false, look: DEFAULT_LOOK, rtt: 0, toldRtt: 0, heardAt: now() };
     socket.on('message', (data) => {
+      client.heardAt = now();
       const message = parseClientMessage(String(data));
       if (!message) {
         send(socket, { type: 'error', code: 'bad-message' });
