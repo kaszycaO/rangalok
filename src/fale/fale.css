@@ -292,7 +292,8 @@
 .fh-mate.gone { opacity: 0.6; }
 .fh-mate .fh-ready { margin-left: 4px; }
 .fh-mate .fale-hearts .fale-icon { --scale: 1.5 !important; }
-.fh-center { position: absolute; left: 50%; top: var(--hud-top); translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+/* Centred without a transform: the Gotowe bar inside is fixed to the screen on a phone. */
+.fh-center { position: absolute; left: 0; right: 0; top: var(--hud-top); display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .fh-phase-plate { display: flex; flex-direction: column; gap: 6px; padding: 8px 16px 10px; min-width: 250px; box-sizing: border-box; }
 .fh-phase-plate.break { width: 340px; }
 .fh-phase-plate.row { flex-direction: row; align-items: center; gap: 10px; padding: 8px 16px; min-width: 0; font-size: 18px; }
@@ -322,6 +323,8 @@
 .fh-right { position: absolute; right: var(--hud-right); top: var(--hud-top); display: flex; gap: 10px; }
 /* Room for the button of the full screen in the corner. */
 body:has(#fullscreen:not([hidden])) .fh-right { right: calc(var(--hud-right) + 58px); }
+/* In a match the fullscreen button keeps to the very corner, beside the HUD's own buttons. */
+body:has(.fale-hud:not([hidden])) #fullscreen { right: max(10px, env(safe-area-inset-right)); }
 .fh-points { display: flex; align-items: center; gap: 8px; padding: 0 14px; height: 46px; box-sizing: border-box; }
 .fh-points b { font-size: 22px; }
 .fh-button { position: relative; width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; padding: 0; }
@@ -664,4 +667,48 @@ body:has(#fullscreen:not([hidden])) .fh-right { right: calc(var(--hud-right) + 5
   #screen.laid-out .fale-end-head { flex-wrap: wrap; row-gap: 4px; }
   #screen.laid-out .fale-end-head .fale-place-tag { display: none; }
   #screen.laid-out .fale-end-actions { position: sticky; bottom: calc(-1 * max(10px, var(--safe-bottom))); padding: 8px 0 max(10px, var(--safe-bottom)); margin-bottom: calc(-1 * max(10px, var(--safe-bottom))); background: linear-gradient(transparent, rgb(22 10 20 / 0.95) 30%); }
+}
+
+/* ---- Phone sideways (canvas "Zasady telefonu"): the HUD in one line at the top, 24 px from the edges, smaller
+   icons; the Pingi button at the right edge at the height of the thumb; Gotowe and Pauza up right in a Przerwa. ---- */
+@media (max-height: 500px) {
+  .fale-hud { --hud-top: max(8px, env(safe-area-inset-top)); --hud-left: max(24px, env(safe-area-inset-left)); --hud-right: max(24px, env(safe-area-inset-right)); font-size: 14px; }
+  .fh-left { gap: 5px; }
+  .fh-me { gap: 7px; padding: 4px 9px 4px 4px; }
+  .fh-me .fale-number.l { width: 22px; height: 22px; font-size: 14px; }
+  .fh-me b { font-size: 17px; }
+  .fh-divider { width: 2px; height: 18px; }
+  .fh-mates { flex-direction: row; flex-wrap: wrap; gap: 5px; max-width: 300px; }
+  .fh-mate { width: auto; padding: 3px 7px 3px 3px; gap: 3px; }
+  .fh-mate .fh-nick { font-size: 12px; max-width: 64px; }
+  .fh-mate-text { font-size: 11px; }
+  .fh-mate.bad .fh-mate-text { font-size: 12px; }
+  .fh-mate .fale-hearts .fale-icon { --scale: 1 !important; }
+  .fh-mate.bad .fh-drain { margin-left: 0; }
+  .fh-center { gap: 5px; }
+  .fh-phase-plate { min-width: 156px; padding: 4px 10px 6px; gap: 4px; }
+  .fh-phase-plate.break { width: 176px; }
+  .fh-phase-row { gap: 6px; }
+  .fh-phase-row .fale-icon { --scale: 1.5 !important; }
+  .fh-phase-name { font-size: 18px; }
+  .fh-phase-name.break { font-size: 16px; }
+  .fh-clock { font-size: 20px; }
+  .fh-left-count { font-size: 13px; }
+  .fh-left-count b { font-size: 16px; }
+  .fh-segments { gap: 2px; }
+  .fh-segments span { height: 5px; }
+  .fh-phase-row.small { font-size: 11px; }
+  .fh-ready-count, .fh-phase-row.small .fh-dots { display: none; }
+  .fh-points { height: 44px; padding: 0 10px; }
+  .fh-points b { font-size: 16px; }
+  .fh-button { width: 44px; height: 44px; }
+  .fh-right { gap: 6px; }
+  .fh-wheel { position: fixed; right: var(--hud-right); bottom: calc(max(24px, env(safe-area-inset-bottom)) + 184px); }
+  .fale-hud[data-phase='break'] .fh-points { display: none; }
+  .fale-hud .fh-break { position: fixed; top: var(--hud-top); right: calc(var(--hud-right) + 50px); padding: 0; gap: 6px; background: none; border: 0; box-shadow: none; }
+  body:has(#fullscreen:not([hidden])) .fale-hud .fh-break { right: calc(var(--hud-right) + 108px); }
+  .fh-break button { height: 44px; }
+  .fh-break .fh-ready-button { min-width: 0; padding: 0 12px; font-size: 16px; }
+  .fh-break .fh-pause-button { width: 44px; padding: 0; justify-content: center; }
+  .fh-break .fh-pause-button :is(.fh-hint, .fh-pause-text) { display: none; }
 }

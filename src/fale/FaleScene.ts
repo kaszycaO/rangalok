@@ -5,7 +5,7 @@ import { HEDGE_VAMPIRE, HEROINE, LIGHT_VAMPIRE, MATCH, SHOP, TILE, UPGRADE_EFFEC
 import { boxAt, type Box } from '../core/box';
 import { animationKey } from '../core/assets';
 import type { InputState } from '../core/input';
-import type { TouchControls } from '../ui/touchControls';
+import type { InteractLook, TouchControls } from '../ui/touchControls';
 import type { District, StationNpc } from '../district/types';
 import { blockTile, greyBlocks } from '../district/zones';
 import { OBJECTS } from '../level/objects';
@@ -315,6 +315,11 @@ export class FaleScene extends Phaser.Scene {
       const me = this.snapshots.latest?.players[this.you];
       this.touch.setActionVisible('swap', own.hasCloves);
       this.touch.setActionVisible('vanish', Boolean(me && levelOf(me.upgrades, 'blue') > 0));
+      if (me) {
+        this.touch.setSwapLabel(me.weapon === 'breath' ? 'Ząbki' : 'Oddech');
+        this.touch.setVanishWait(me.vanishLeft <= 0 && me.vanishCooldown > 0 ? me.vanishCooldown / 1000 : null);
+      }
+      this.touch.setInteractLook(this.interactLook());
     }
     this.draw(delta);
   }
@@ -365,6 +370,23 @@ export class FaleScene extends Phaser.Scene {
   }
 
   /** The NPC whose Stanowisko she stands at, in a Przerwa. */
+  /** What Interakcja does where she stands, for its button on a phone (canvas: Kup, Wskrześ, Postaw). */
+  private interactLook(): InteractLook | null {
+    const own = this.predictor.character;
+    const view = this.snapshots.latest;
+    const me = view?.players[this.you];
+    if (!own || !view || !me || own.state !== 'standing') return null;
+    const feet = own.mover.body;
+    const fallen = view.players.find((player, index) => index !== this.you && player.state === 'downed' && player.away === 0 && reaches(feet, player));
+    if (fallen) return { label: 'Wskrześ', icon: 'help', hold: fallen.revive, revive: true };
+    if (this.nearHook()) return { label: 'Postaw', icon: 'pin' };
+    const station = this.nearStation();
+    if (station === 'artist') return { label: 'Losuj', icon: 'brush' };
+    if (station) return { label: 'Kup', icon: station === 'dadi' ? 'garlic' : 'bag' };
+    if (view.phase === 'break' && !me.ready && levelOf(me.upgrades, 'hurry') === 0) return { label: 'Gotowe', icon: 'check' };
+    return null;
+  }
+
   private nearStation(): StationNpc | null {
     const own = this.predictor.character;
     const view = this.snapshots.latest;

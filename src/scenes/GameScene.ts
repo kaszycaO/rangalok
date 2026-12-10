@@ -1596,6 +1596,22 @@ export class GameScene extends Phaser.Scene {
     const hook = this.marching?.hookAt(x, y);
     const call = this.marching?.canCall(x) === true;
     this.touch.setInteractVisible(npc !== undefined || book !== undefined || vendor !== undefined || gallerist !== undefined || portal !== undefined || hook !== undefined || call);
+    // On a phone its button says what it does here, in the order the press below picks.
+    this.touch.setInteractLook(
+      npc
+        ? { label: 'Rozmowa', icon: 'hello' }
+        : book
+          ? { label: 'Czytaj', icon: 'check' }
+          : vendor || gallerist
+            ? { label: 'Sklep', icon: 'bag' }
+            : hook
+              ? { label: 'Powieś', icon: 'pin' }
+              : call
+                ? { label: 'Ruszamy', icon: 'help' }
+                : portal
+                  ? { label: 'Wejdź', icon: 'pin' }
+                  : null,
+    );
     // A scene waiting right here goes first.
     if (!this.controls.consume('interact') || this.world.sceneWaitsAt(x)) return;
     if (npc) {

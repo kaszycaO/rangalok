@@ -463,6 +463,9 @@ export class FaleMode {
     touch.setVisible(false);
     touch.setActionVisible('swap', false);
     touch.setActionVisible('vanish', false);
+    touch.setInteractLook(null);
+    touch.setSwapLabel('Zmień');
+    touch.setVanishWait(null);
     pauseButton.hidden = true;
     this.hud.setVisible(false);
     this.wheel.close();

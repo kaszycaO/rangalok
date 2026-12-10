@@ -9,9 +9,26 @@ export interface TouchControls {
   setActionVisible(action: 'vanish' | 'swap', visible: boolean): void;
   /** cooldown: 1 right after a breath, 0 when ready. */
   setBreath(available: boolean, cooldown: number): void;
+  /** What Interakcja does here, read off its button (Kup, Wskrześ, Postaw…); null for the plain one. */
+  setInteractLook(look: InteractLook | null): void;
+  /** The attack Zmień switches to. */
+  setSwapLabel(text: string): void;
+  /** Seconds until Błękit is back, or null when it is ready. */
+  setVanishWait(seconds: number | null): void;
   /** Drops every active touch, e.g. when the game pauses. */
   reset(): void;
 }
+
+export interface InteractLook {
+  label: string;
+  /** An icon of assets/ui. */
+  icon: string;
+  /** Wskrześ: held, its progress fills the button from below. */
+  hold?: number;
+  revive?: boolean;
+}
+
+const PLAIN_INTERACT: InteractLook = { label: 'Interakcja', icon: 'hello' };
 
 /** DOM buttons over the canvas: they follow safe areas and stay sharp at any zoom. */
 export function createTouchControls(root: HTMLElement, input: InputState): TouchControls {
@@ -21,6 +38,9 @@ export function createTouchControls(root: HTMLElement, input: InputState): Touch
   const interact = root.querySelector<HTMLButtonElement>('[data-action="interact"]')!;
   const breath = root.querySelector<HTMLButtonElement>('[data-action="breath"]')!;
   const dash = root.querySelector<HTMLButtonElement>('[data-action="dash"]')!;
+  const swapLabel = root.querySelector<HTMLElement>('[data-action="swap"] .label')!;
+  const vanishWait = root.querySelector<HTMLElement>('[data-action="vanish"] .wait')!;
+  let interactLook = '';
   const releases = new Set<() => void>();
   const actionReleases = new Map<Action, () => void>();
   let breathLook = '';
@@ -112,6 +132,27 @@ export function createTouchControls(root: HTMLElement, input: InputState): Touch
       // Not the disabled attribute: it would swallow the event that releases a held button.
       breath.setAttribute('aria-disabled', String(!available || cooldown > 0));
       breath.style.setProperty('--cooldown', `${cooldown * 360}deg`);
+    },
+    setInteractLook(look) {
+      const shown = look ?? PLAIN_INTERACT;
+      const key = JSON.stringify(shown);
+      if (key === interactLook) return;
+      interactLook = key;
+      interact.setAttribute('aria-label', shown.label);
+      interact.querySelector('.label')!.textContent = shown.label;
+      const image = interact.querySelector<HTMLImageElement>('.icon')!;
+      const source = `assets/ui/${shown.icon}.png`;
+      if (image.getAttribute('src') !== source) image.setAttribute('src', source);
+      interact.classList.toggle('context', look !== null && !look.revive);
+      interact.classList.toggle('revive', Boolean(look?.revive));
+      interact.style.setProperty('--hold', `${Math.round((shown.hold ?? 0) * 100)}%`);
+    },
+    setSwapLabel(text) {
+      if (swapLabel.textContent !== text) swapLabel.textContent = text;
+    },
+    setVanishWait(seconds) {
+      const text = seconds === null ? '' : String(Math.ceil(seconds));
+      if (vanishWait.textContent !== text) vanishWait.textContent = text;
     },
     reset() {
       for (const release of releases) release();

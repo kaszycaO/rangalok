@@ -119,7 +119,7 @@ export class FaleHud {
 
   constructor(actions: HudActions) {
     this.actions = actions;
-    this.wheelButton = create('button', { type: 'button', className: 'fh-button fale-plate' }, uiIcon('pin'), keyBadge('wheel'));
+    this.wheelButton = create('button', { type: 'button', className: 'fh-button fh-wheel fale-plate' }, uiIcon('pin'), keyBadge('wheel'));
     this.wheelButton.setAttribute('aria-label', 'Pingi i emotki');
     // A thumb holds it and slides to a Ping; a mouse clicks it open.
     this.wheelButton.addEventListener('pointerdown', (event) => {
@@ -205,6 +205,8 @@ export class FaleHud {
     const { view, you } = frame;
     const me = view.players[you];
     if (!me) return;
+    // The phone lays the top out by the phase (canvas: Gotowe and Pauza up right in a Przerwa).
+    if (this.root.dataset['phase'] !== view.phase) this.root.dataset['phase'] = view.phase;
     this.drawMe(me, frame);
     this.drawMates(frame);
     this.drawPhase(frame);
@@ -459,7 +461,7 @@ export class FaleHud {
       if (me.ready) ready.append(uiIcon('check'), 'Gotowe');
       else ready.append(hurry ? 'Pośpiech: bez Gotowe' : 'Gotowe', ...(hurry ? [] : [keyBadge('interact')]));
       ready.addEventListener('click', this.actions.onReady);
-      const pause = create('button', { type: 'button', className: 'fh-pause-button', disabled: this.paused || Boolean(view.pause) }, icon('pause', 16), 'Pauza', create('span', { className: 'fh-hint' }, this.paused ? 'użyta' : '1×'));
+      const pause = create('button', { type: 'button', className: 'fh-pause-button', disabled: this.paused || Boolean(view.pause) }, icon('pause', 16), create('span', { className: 'fh-pause-text' }, 'Pauza'), create('span', { className: 'fh-hint' }, this.paused ? 'użyta' : '1×'));
       pause.setAttribute('aria-label', this.paused ? 'Pauza – już użyta w tej Przerwie' : 'Pauza – raz na Przerwę');
       pause.addEventListener('click', this.actions.onPause);
       return [ready, pause];

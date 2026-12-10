@@ -27,16 +27,16 @@
     </div>
     <div id="controls" hidden>
       <div id="dpad">
-        <div class="button" data-direction="left" aria-label="W lewo">◀&#xFE0E;</div>
-        <div class="button" data-direction="right" aria-label="W prawo">▶&#xFE0E;</div>
+        <div class="button" data-direction="left" aria-label="W lewo"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17 4h-3v2h-3v2H8v2H6v4h2v2h3v2h3v2h3z"/></svg></div>
+        <div class="button" data-direction="right" aria-label="W prawo"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4h3v2h3v2h3v2h2v4h-2v2h-3v2h-3v2H7z"/></svg></div>
       </div>
       <div id="actions">
-        <button class="button" data-action="interact" aria-label="Interakcja" hidden>E</button>
-        <button class="button" data-action="dash" aria-label="Zryw" hidden>»</button>
-        <button class="button" data-action="swap" aria-label="Zmień" hidden>⇄</button>
-        <button class="button" data-action="vanish" aria-label="Błękit" hidden>◌</button>
-        <button class="button" data-action="breath" aria-label="Czosnkowy oddech" aria-disabled="true">≋</button>
-        <button class="button" data-action="jump" aria-label="Skok">▲&#xFE0E;</button>
+        <button class="button" data-action="interact" aria-label="Interakcja" hidden><span class="hold"></span><img class="icon" src="assets/ui/hello.png" alt=""><span class="label">Interakcja</span></button>
+        <button class="button" data-action="dash" aria-label="Zryw" hidden><img class="icon" src="assets/ui/red.png" alt=""></button>
+        <button class="button" data-action="swap" aria-label="Zmień atak" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 6h12V3h2v2h2v2h2v2h-2v2h-2v2h-2v-3H4zm16 12H8v3H6v-2H4v-2H2v-2h2v-2h2v-2h2v3h12z"/></svg><span class="label">Zmień</span></button>
+        <button class="button" data-action="vanish" aria-label="Błękit" hidden><img class="icon" src="assets/ui/blue.png" alt=""><span class="wait"></span></button>
+        <button class="button" data-action="breath" aria-label="Czosnkowy oddech" aria-disabled="true"><img class="icon" src="assets/ui/garlic.png" alt=""></button>
+        <button class="button" data-action="jump" aria-label="Skok"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 20h4v-9h3V9h-2V7h-2V5h-2v2H9v2H7v2h3z"/></svg></button>
       </div>
     </div>
     <button id="pause" class="corner" aria-label="Pauza" hidden>II</button>
