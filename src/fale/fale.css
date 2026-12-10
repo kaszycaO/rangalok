@@ -359,6 +359,22 @@ body:has(.fale-hud:not([hidden])) #fullscreen { right: max(10px, env(safe-area-i
 .fh-up { padding: 2px 8px; background: rgb(22 10 20 / 0.85); border: 2px solid var(--quality, var(--f-muted)); font-size: 13px; font-weight: 600; width: max-content; }
 .fh-up.helper { border-color: var(--f-yellow); color: var(--f-yellow); }
 .fh-up.junk { border-style: dashed; border-color: var(--f-dark-hi); color: var(--f-faint); }
+/* Touch only: Ulepszenia under her plate, in a window (the gear bottom right is under the buttons). */
+.fh-ups-touch { display: none; position: relative; }
+.fh-ups-button { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 10px 0 6px; font-size: 14px; font-weight: 600; }
+.fh-ups-button b { font-size: 16px; color: var(--f-yellow); }
+.fh-ups-button.on { border-color: var(--f-yellow); }
+.fh-ups-panel {
+  position: absolute; left: 0; top: calc(100% + 6px); z-index: 2; pointer-events: auto; width: 280px; box-sizing: border-box; padding: 6px 8px 8px;
+  /* Ends above the arrows of the touch controls, bottom left. */
+  max-height: calc(100dvh - 250px); min-height: 120px; display: flex; flex-direction: column; gap: 6px;
+}
+.fh-ups-panel[hidden] { display: none; }
+.fh-ups-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fale-hud .fh-ups-close { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; padding: 0; background: var(--f-dark); border: 2px solid var(--f-ink-dark); }
+.fh-ups-list { display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+.fh-ups-row { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.fh-ups-line { font-size: 12px; color: var(--f-muted-2); padding-left: 4px; }
 .fh-break { display: flex; align-items: center; gap: 8px; padding: 6px; }
 .fh-break .fh-key { position: static; }
 .fh-break[hidden] { display: none; }
@@ -404,7 +420,9 @@ body:has(.fale-hud:not([hidden])) #fullscreen { right: max(10px, env(safe-area-i
 /* Touch: the buttons show the attack and the Barwy; no keys. */
 @media (any-pointer: coarse) {
   .fale-hud .fh-key, .fale-hud .fale-key.fh-key { display: none; }
-  .fh-attack, .fh-power { display: none; }
+  .fh-attack, .fh-power, .fh-gear .fh-ups { display: none; }
+  .fh-ups-touch { display: block; }
+  .fh-ups-touch[hidden] { display: none; }
 }
 
 /* ---- Wheel of Pingi and emotki ---- */
@@ -752,4 +770,7 @@ body:has(.fale-hud:not([hidden])) #fullscreen { right: max(10px, env(safe-area-i
   .fh-break .fh-ready-button { min-width: 0; padding: 0 12px; font-size: 16px; }
   .fh-break .fh-pause-button { width: 44px; padding: 0; justify-content: center; }
   .fh-break .fh-pause-button :is(.fh-hint, .fh-pause-text) { display: none; }
+  .fh-ups-button { height: 36px; font-size: 13px; }
+  .fh-ups-panel { width: min(470px, calc(100vw - 2 * var(--hud-left))); max-height: calc(100dvh - 205px); }
+  .fh-ups-list { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 6px 10px; }
 }

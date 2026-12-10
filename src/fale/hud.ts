@@ -8,7 +8,7 @@ import { keyLabel, type KeyAction } from '../core/keys';
 import type { StationNpc } from '../district/types';
 import type { HelperKind } from '../sim/match';
 import type { MatchView, PlayerView } from '../sim/protocol';
-import { cardName, levelOf, UPGRADE_IDS, UPGRADES, type UpgradeDefinition } from '../sim/upgrades';
+import { cardName, levelOf, UPGRADE_IDS, UPGRADES, type UpgradeDefinition, type UpgradeId } from '../sim/upgrades';
 import { create } from '../ui/dom';
 import { icon } from '../ui/menu/kit';
 import type { WaveBoss } from '../sim/waves';
@@ -98,6 +98,11 @@ export class FaleHud {
   private readonly points = new Part(create('div', { className: 'fh-points fale-plate' }));
   private readonly count = new Part(create('div', { className: 'fh-count' }));
   private readonly gear = new Part(create('div', { className: 'fh-gear' }));
+  /** On a touch screen the buttons cover the Ulepszenia bottom right: a button under her plate shows them in a window. */
+  private readonly upsTouch = create('div', { className: 'fh-ups-touch' });
+  private readonly upsButton = new Part(create('button', { type: 'button', className: 'fh-ups-button fale-plate' }));
+  private readonly upsPanel = new Part(create('div', { className: 'fh-ups-panel fale-plate', role: 'dialog' }));
+  private upsOpen = false;
   private readonly breakBar = new Part(create('div', { className: 'fh-break fale-plate' }));
   private readonly toasts = create('div', { className: 'fh-toasts', role: 'status' });
   private readonly world = create('div', { className: 'fh-world' });
@@ -135,11 +140,16 @@ export class FaleHud {
     this.menuButton = create('button', { type: 'button', className: 'fh-button fale-plate' }, icon('pause', 20));
     this.menuButton.setAttribute('aria-label', 'Menu (mecz trwa dalej)');
     this.menuButton.addEventListener('click', actions.onMenu);
+    this.upsButton.node.setAttribute('aria-expanded', 'false');
+    this.upsButton.node.addEventListener('click', () => this.setUpsOpen(!this.upsOpen));
+    this.upsPanel.node.setAttribute('aria-label', 'Twoje ulepszenia');
+    this.upsPanel.node.hidden = true;
+    this.upsTouch.append(this.upsButton.node, this.upsPanel.node);
     this.root = create(
       'div',
       { id: 'fale-hud', className: 'fale-hud', hidden: true },
       this.world,
-      create('div', { className: 'fh-left' }, this.me.node, this.meState.node, this.mates.node),
+      create('div', { className: 'fh-left' }, this.me.node, this.upsTouch, this.meState.node, this.mates.node),
       create('div', { className: 'fh-center' }, this.phase.node, this.breakBar.node, this.toasts),
       create('div', { className: 'fh-right' }, this.points.node, this.wheelButton, this.menuButton),
       this.count.node,
@@ -165,7 +175,8 @@ export class FaleHud {
       this.breakOf = -1;
       this.paused = false;
       this.brushes = -1;
-      for (const part of [this.me, this.meState, this.mates, this.phase, this.points, this.count, this.gear, this.breakBar]) part.clear();
+      this.setUpsOpen(false);
+      for (const part of [this.me, this.meState, this.mates, this.phase, this.points, this.count, this.gear, this.breakBar, this.upsButton, this.upsPanel]) part.clear();
     }
   }
 
@@ -214,7 +225,46 @@ export class FaleHud {
     this.points.draw(String(view.points), () => [uiIcon('gem', { alt: 'Punkty' }), create('b', {}, grouped(view.points))]);
     this.drawCount(frame, delta);
     this.drawGear(me, frame);
+    this.drawUpsTouch(me);
     this.drawBreak(me, frame);
+  }
+
+  private setUpsOpen(open: boolean): void {
+    this.upsOpen = open;
+    this.upsPanel.node.hidden = !open;
+    this.upsButton.node.setAttribute('aria-expanded', String(open));
+    this.upsButton.node.classList.toggle('on', open);
+  }
+
+  /** The button under her plate and its window: every Ulepszenie she has, with what each level does. */
+  private drawUpsTouch(me: PlayerView): void {
+    const owned = UPGRADE_IDS.filter((id) => levelOf(me.upgrades, id) > 0 && (UPGRADES[id] as UpgradeDefinition).group !== 'helper');
+    const count = owned.length + (me.helper ? 1 : 0) + me.junk.length;
+    this.upsTouch.hidden = count === 0;
+    if (count === 0 && this.upsOpen) this.setUpsOpen(false);
+    this.upsButton.draw(String(count), () => [uiIcon('bag', { alt: '' }), create('span', {}, 'Ulepszenia'), create('b', {}, String(count))]);
+    this.upsButton.node.setAttribute('aria-label', `Ulepszenia: ${count}`);
+    const key = JSON.stringify([owned.map((id) => [id, levelOf(me.upgrades, id)]), me.helper, me.junk, keyLabel('interact')]);
+    this.upsPanel.draw(key, () => {
+      const close = create('button', { type: 'button', className: 'fh-ups-close' }, icon('close', 16));
+      close.setAttribute('aria-label', 'Zamknij');
+      close.addEventListener('click', () => this.setUpsOpen(false));
+      const rows = owned.map((id: UpgradeId) => {
+        const definition: UpgradeDefinition = UPGRADES[id];
+        const level = levelOf(me.upgrades, id);
+        const row = create(
+          'div',
+          { className: 'fh-ups-row' },
+          create('b', { className: 'fh-up' }, cardName(id, level)),
+          ...definition.levels.slice(0, level).map((line) => create('span', { className: 'fh-ups-line' }, line)),
+        );
+        row.style.setProperty('--quality', definition.group === 'curse' ? CURSE_COLOR : QUALITY_COLORS[definition.quality]);
+        return row;
+      });
+      if (me.helper) rows.push(create('div', { className: 'fh-ups-row helper' }, create('b', { className: 'fh-up helper' }, me.helper === 'wreath' ? 'Wianek' : 'Lampka'), create('span', { className: 'fh-ups-line' }, 'Postaw go przy Haczyku.')));
+      for (const junk of me.junk) rows.push(create('div', { className: 'fh-ups-row' }, create('b', { className: 'fh-up junk' }, junk)));
+      return [create('div', { className: 'fh-ups-head' }, create('span', { className: 'fale-caption' }, 'TWOJE ULEPSZENIA'), close), create('div', { className: 'fh-ups-list' }, ...rows)];
+    });
   }
 
   private drawMe(me: PlayerView, frame: HudFrame): void {
