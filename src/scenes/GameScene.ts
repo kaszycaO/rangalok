@@ -20,6 +20,7 @@ import type { Area, Level, LevelObject, Point, PortalObject } from '../level/typ
 import { castOf, chapterOfScene, chapterScenes, coloredCharacters, friendsOf, greyCharacters, lookOf, nameOf, seenBefore, unmaskedLook, worldInColor } from '../story/relations';
 import { bossOf, HEROINE_ID, type BossPhase, type ColorId, type BossStory, type StageStep, type Story } from '../story/types';
 import type { SpeechBubble } from '../ui/bubble';
+import type { SmallBubbles } from '../ui/lines';
 import type { Hud } from '../ui/hud';
 import type { TouchControls } from '../ui/touchControls';
 import { AreaWorld, HUNTER_EVENT } from '../world/AreaWorld';
@@ -35,6 +36,7 @@ import { Background } from '../world/Background';
 import { coloredSprite, npcSprite } from '../level/objects';
 import type { Drawing } from '../paint/drawing';
 import { crumbs, pigmentBurst, redRain, SOUND_EVENT, snapFangs } from '../world/effects';
+import { LINE_EVENT, sayAbove, type Speaker } from '../world/lines';
 
 const FADE_TIME = 250;
 const FINISH_TIME = 900;
@@ -126,6 +128,7 @@ export class GameScene extends Phaser.Scene {
   private app!: GameEvents;
   private audio!: Sounds;
   private bubble!: SpeechBubble;
+  private lines!: SmallBubbles;
   private story!: Story;
   private drawings!: { readonly all: readonly Drawing[] };
   /** Where the bubble points; null is the heroine. */
@@ -186,9 +189,10 @@ export class GameScene extends Phaser.Scene {
     this.currentWorld?.gallerist?.leave();
   }
 
-  connect(hud: Hud, app: GameEvents, audio: Sounds, bubble: SpeechBubble, story: Story, drawings: { readonly all: readonly Drawing[] }): void {
+  connect(hud: Hud, app: GameEvents, audio: Sounds, bubble: SpeechBubble, lines: SmallBubbles, story: Story, drawings: { readonly all: readonly Drawing[] }): void {
     this.drawings = drawings;
     this.bubble = bubble;
+    this.lines = lines;
     this.story = story;
     this.hud = hud;
     this.app = app;
@@ -254,12 +258,15 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.events.on(SOUND_EVENT, this.playSound, this);
+    this.events.on(LINE_EVENT, this.sayLine, this);
     this.events.on(HUNTER_EVENT, this.onHunter, this);
     this.scale.on(Phaser.Scale.Events.RESIZE, this.fitCamera, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.bubble.clear();
+      this.lines.clear();
       this.hud.showBoss(null);
       this.events.off(SOUND_EVENT, this.playSound, this);
+      this.events.off(LINE_EVENT, this.sayLine, this);
       this.events.off(HUNTER_EVENT, this.onHunter, this);
       this.scale.off(Phaser.Scale.Events.RESIZE, this.fitCamera, this);
     });
@@ -1230,8 +1237,7 @@ export class GameScene extends Phaser.Scene {
     this.app.onRescue();
     const { x, y } = hunter.sprite;
     pigmentBurst(this, x, y - 16);
-    const thanks = this.add.text(x, y - 34, HUNTER_THANKS[Math.floor(Math.random() * HUNTER_THANKS.length)]!, { fontFamily: 'system-ui, sans-serif', fontSize: '8px', color: '#fff', stroke: '#3a0f35', strokeThickness: 2 }).setOrigin(0.5, 1).setDepth(3).setResolution(4);
-    this.tweens.add({ targets: thanks, y: thanks.y - 12, alpha: { from: 1, to: 0 }, delay: 1400, duration: 600, onComplete: () => thanks.destroy() });
+    sayAbove(this, hunter.sprite, HUNTER_THANKS[Math.floor(Math.random() * HUNTER_THANKS.length)]!);
   }
 
   /** The boss of this level: each chapter has its own. */
@@ -1602,6 +1608,11 @@ export class GameScene extends Phaser.Scene {
       x: (x - camera.scrollX) * zoom,
       y: (y - HEROINE.body.height - 10 - camera.scrollY) * zoom,
     });
+    this.lines.update(delta, (worldX, worldY) => ({ x: (worldX - camera.scrollX) * zoom, y: (worldY - camera.scrollY) * zoom }));
+  }
+
+  private sayLine(speaker: Speaker, text: string): void {
+    this.lines.say(speaker, text);
   }
 
   private updateInteraction(): void {

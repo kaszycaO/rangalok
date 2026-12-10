@@ -125,3 +125,18 @@ test('a member marked as coloured walks in its colours, the others as they are',
   expect(looks.p).toBe('npc-pianisty-color');
   expect(looks.b).toBe('npc-pianisty');
 });
+
+test('Pianisty chats with a vampire by him, in a small Dymek above his head', async ({ page }) => {
+  // At the head of the procession, by the first stop.
+  await play(page, [{ id: 'p', type: 'marcher', x: 100, y: FLOOR, characterId: 'pianisty', untargetable: true }]);
+  await place(page, 600);
+  // Every small Dymek shown, however short: a slow test browser may miss it between two looks.
+  await page.evaluate(() => {
+    const shown: string[] = ((window as any).shown = []);
+    new MutationObserver(() => {
+      for (const line of document.querySelectorAll<HTMLElement>('#lines .line')) if (!line.hidden && !shown.includes(line.textContent!)) shown.push(line.textContent!);
+    }).observe(document.getElementById('lines')!, { childList: true, attributes: true, subtree: true });
+  });
+  await page.evaluate((floor) => (window as any).garlicGirl.gameScene.world.spawnEnemy('vampling', 112, floor), FLOOR);
+  await expect.poll(() => page.evaluate(() => (window as any).shown)).toEqual([expect.stringMatching(/Stradami|kolumnad/)]);
+});

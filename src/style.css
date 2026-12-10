@@ -115,6 +115,14 @@ body:has(#screen:not([data-screen='menu'])) #install-hint { display: none; }
 [data-action='interact'] { border-color: #ffb31a; color: #ffb31a; }
 [data-action='dash'] { border-color: #e2243e; color: #ff6b80; }
 
+/* Small Dymki above characters, several at once (src/ui/lines.ts), styled like those of the multiplayer. */
+#lines { position: fixed; inset: 0; pointer-events: none; }
+#lines .line {
+  position: absolute; top: 0; left: 0; width: max-content; max-width: min(34vw, 300px); padding: 1px 8px;
+  font: 18px/1.1 var(--pixel-font); text-align: center; color: #2a1426; background: #ffebc9;
+  box-shadow: 0 2px 0 rgb(22 10 20 / 0.5); transition: opacity 300ms;
+}
+#lines .line.fading { opacity: 0; }
 #bubble {
   position: fixed; top: 0; left: 0; width: max-content; max-width: min(46vw, 420px); padding: 4px 12px;
   font: 22px/1.15 var(--pixel-font); text-align: center; color: #3a0f35; background: #fff1d6;

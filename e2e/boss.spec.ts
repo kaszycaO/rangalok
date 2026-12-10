@@ -202,3 +202,22 @@ test('three helpers come at once', async ({ page }) => {
   await page.evaluate(() => (window as any).garlicGirl.gameScene.fight.onSummon((window as any).garlicGirl.gameScene.world.boss));
   expect((await state(page)).enemies.filter(({ type }: any) => type === 'vampling')).toHaveLength(3);
 });
+
+test('a thrown joke is told in a small Dymek above the boss, not written on the paper', async ({ page }) => {
+  await open(page, { scenes: ['meet'], choices: { c: 'kind' } });
+  await protect(page);
+  await enterArena(page);
+  // As Ruti throws: the joke is one of the lines of her phase.
+  // Every small Dymek shown, however short: a slow test browser may miss it between two looks.
+  await page.evaluate(() => {
+    const shown: string[] = ((window as any).shown = []);
+    new MutationObserver(() => {
+      for (const line of document.querySelectorAll<HTMLElement>('#lines .line')) if (!line.hidden && !shown.includes(line.textContent!)) shown.push(line.textContent!);
+    }).observe(document.getElementById('lines')!, { childList: true, attributes: true, subtree: true });
+    const { gameScene } = (window as any).garlicGirl;
+    const { boss } = gameScene.world;
+    Object.defineProperty(boss, 'bossId', { value: 'ruti' });
+    gameScene.fight.onThrow(boss);
+  });
+  await expect.poll(() => page.evaluate(() => (window as any).shown)).toEqual(['Na wczoraj!']);
+});

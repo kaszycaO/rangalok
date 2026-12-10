@@ -23,6 +23,7 @@ import { GameScene } from './scenes/GameScene';
 import { portraitSprite } from './level/objects';
 import { loadStory } from './story/load';
 import { SpeechBubble } from './ui/bubble';
+import { SmallBubbles } from './ui/lines';
 import { Dialogue } from './ui/dialogue';
 import { blockBrowserGestures, fullscreenSwitch, getStorage, setupFullscreen, setupRotateButton } from './ui/browser';
 import { Achievements } from './core/achievements';
@@ -194,7 +195,7 @@ async function onAssetsReady(): Promise<void> {
     pauseButton: element('pause'),
     menuOnly: element('menu-only'),
   });
-  gameScene.connect(hud, app, audio, new SpeechBubble(element('bubble')), story, drawings);
+  gameScene.connect(hud, app, audio, new SpeechBubble(element('bubble')), new SmallBubbles(element('lines')), story, drawings);
   element('screen').addEventListener('click', ({ target }) => {
     if (target instanceof Element && target.closest('button')) audio.play('button');
   });

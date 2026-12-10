@@ -8,6 +8,7 @@ import { coloredSprite, npcSprite, OBJECTS } from '../level/objects';
 import type { Level, MarcherObject, SimpleObject, WaveObject } from '../level/types';
 import type { AreaWorld } from './AreaWorld';
 import { emitSound, pigmentBurst } from './effects';
+import { sayAbove } from './lines';
 
 const GREY = 0x8a8a8a;
 const SIT = 6;
@@ -269,8 +270,6 @@ export class Procession {
     if (!near) return;
     this.chatted.add(near);
     near.stunLeft = Math.max(near.stunLeft, CHAT.time);
-    const { x, y } = member.sprite;
-    const text = this.scene.add.text(x, y - 34, CHAT.lines[Math.floor(Math.random() * CHAT.lines.length)]!, { fontFamily: 'system-ui, sans-serif', fontSize: '8px', color: '#fff', stroke: '#3a0f35', strokeThickness: 2 }).setOrigin(0.5, 1).setDepth(3).setResolution(4);
-    this.scene.tweens.add({ targets: text, y: text.y - 10, alpha: { from: 1, to: 0 }, delay: 1200, duration: 500, onComplete: () => text.destroy() });
+    sayAbove(this.scene, member.sprite, CHAT.lines[Math.floor(Math.random() * CHAT.lines.length)]!);
   }
 }

@@ -5,14 +5,14 @@ import type { Boss, BossHost } from '../entities/Boss';
 import { Vampling } from '../entities/Vampling';
 import type { AreaWorld } from './AreaWorld';
 import { crumbs, emitSound } from './effects';
+import { sayAbove } from './lines';
 
 interface Folder {
   sprite: Phaser.GameObjects.Sprite | Phaser.GameObjects.Rectangle;
   velocityX: number;
   velocityY: number;
-  /** A brush sticks in the ground for a while; a joke carries its words. */
+  /** A brush sticks in the ground for a while. */
   kind: 'folder' | 'brush' | 'joke';
-  label?: Phaser.GameObjects.Text;
 }
 
 /** A wave of a scream along the ground. */
@@ -68,7 +68,6 @@ export class BossFight implements BossHost {
       sprite.x += folder.velocityX * seconds;
       sprite.y += folder.velocityY * seconds;
       sprite.rotation += seconds * 7 * Math.sign(folder.velocityX || 1);
-      folder.label?.setPosition(sprite.x, sprite.y - 10);
       if (sprite.y >= this.boss.object.y - 4) this.drop(folder, true);
     }
     const { left, right } = this.boss.arena;
@@ -120,10 +119,7 @@ export class BossFight implements BossHost {
   }
 
   destroy(): void {
-    for (const { sprite, label } of this.folders) {
-      sprite.destroy();
-      label?.destroy();
-    }
+    for (const { sprite } of this.folders) sprite.destroy();
     this.folders = [];
     for (const { shape } of this.waves) shape.destroy();
     this.waves = [];
@@ -151,14 +147,11 @@ export class BossFight implements BossHost {
       kind === 'joke'
         ? this.scene.add.rectangle(x, y, 10, 7, 0xe8d3a0).setStrokeStyle(1, 0x8a6a3a).setDepth(2)
         : this.scene.add.sprite(x, y, kind === 'brush' && this.scene.textures.exists('trytytka-brush') ? 'trytytka-brush' : 'folder').setDepth(2);
-    const words = kind === 'joke' ? this.hooks.joke?.() : undefined;
-    const label = words
-      ? this.scene.add.text(x, y - 10, words, { fontFamily: 'system-ui, sans-serif', fontSize: '8px', color: '#ffd23f', stroke: '#3a0f35', strokeThickness: 2 }).setOrigin(0.5, 1).setDepth(3).setResolution(4)
-      : undefined;
+    // She tells the joke as she throws it; the paper flies without words.
+    if (kind === 'joke') sayAbove(this.scene, boss, this.hooks.joke?.() ?? '');
     this.folders.push({
       sprite,
       kind,
-      label,
       velocityX: (toX - x) / time,
       velocityY: (toY - y) / time - (BOSS.folderGravity * time) / 2,
     });
@@ -196,7 +189,6 @@ export class BossFight implements BossHost {
 
   private drop(folder: Folder, landed = false): void {
     this.folders.splice(this.folders.indexOf(folder), 1);
-    folder.label?.destroy();
     const { sprite } = folder;
     if (landed && folder.kind === 'brush' && sprite instanceof Phaser.GameObjects.Sprite) {
       // Stuck in the ground, harmless, for a while.
