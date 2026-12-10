@@ -1,18 +1,17 @@
 import type Phaser from 'phaser';
 import type { InputState } from '../core/input';
 import type { Settings } from '../core/settings';
-import { EMOTES, PINGS, type Signal } from '../sim/signals';
 import type { District, StationNpc } from '../district/types';
 import { BREAK_PAUSE, DISCONNECT } from '../config/gameplay';
 import type { MatchEvent } from '../sim/match';
 import type { LobbyView, MatchView, ServerMessage, ShopView } from '../sim/protocol';
-import { create } from '../ui/dom';
 import type { Screens } from '../ui/screens';
 import type { TouchControls } from '../ui/touchControls';
 import { FaleConnection, type FaleMessage } from './connection';
 import type { FaleSceneData } from './FaleScene';
 import { DISTRICTS, districtName, homeView, LOBBY_ERRORS, lobbyView } from './screens';
 import { FaleHud } from './hud';
+import { SignalWheel } from './wheel';
 import { actionOf } from '../core/keys';
 import { pauseScreen, shopScreen } from './shopScreens';
 import { rankingView, summaryView } from './rankingScreens';
@@ -49,12 +48,6 @@ export interface FaleParts {
   onResult: () => void;
 }
 
-/** The wheel of Pingi and emotki, in the order of the keys 1–9 (§9). */
-const SIGNALS: Signal[] = [
-  ...(Object.keys(PINGS) as (keyof typeof PINGS)[]).map((id): Signal => ({ kind: 'ping', id })),
-  ...(Object.keys(EMOTES) as (keyof typeof EMOTES)[]).map((id): Signal => ({ kind: 'emote', id })),
-];
-
 const LEFT: Record<Extract<ServerMessage, { type: 'left' }>['reason'], string | null> = {
   kicked: 'Host wyrzucił cię z Poczekalni.',
   elsewhere: 'Fale są otwarte w innej karcie.',
@@ -80,8 +73,7 @@ export class FaleMode {
   /** The line is gone in a Mecz: trying to get back within the minute (§11.4). */
   private reconnecting = false;
   private readonly districts = new Map<string, District>();
-  private readonly wheel: HTMLElement;
-  private readonly wheelButton: HTMLButtonElement;
+  private readonly wheel: SignalWheel;
   private readonly hud: FaleHud;
   /** Her seat in the match, and what the server last showed. */
   private you = 0;
@@ -97,51 +89,30 @@ export class FaleMode {
       if (this.playing) this.showGameMenu();
     });
     this.hud = new FaleHud({
-      onWheel: () => this.toggleWheel(),
+      onWheel: (thumb) => (thumb ? this.wheel.open('pointer', thumb) : this.wheel.toggle()),
       onMenu: () => this.showGameMenu(),
       onReady: () => this.connection.send({ type: 'ready' }),
       onPause: () => this.connection.send({ type: 'pause' }),
     });
-    this.wheel = this.makeWheel();
-    this.wheelButton = create('button', { type: 'button', className: 'corner fale-wheel-button', hidden: true }, '!');
-    this.wheelButton.setAttribute('aria-label', 'Pingi i emotki');
-    this.wheelButton.addEventListener('click', () => this.toggleWheel());
-    document.body.append(this.wheel, this.wheelButton);
+    this.wheel = new SignalWheel(
+      (signal) => this.connection.send({ type: 'signal', ...signal } as Parameters<FaleConnection['send']>[0]),
+      (text) => this.hud.toast(text, 'bad'),
+    );
     window.addEventListener('keydown', ({ code, repeat }) => {
       if (!this.playing || this.parts.screens.current !== null || repeat) return;
       if (code === 'Escape') {
-        if (!this.wheel.hidden) this.toggleWheel(false);
+        if (this.wheel.isOpen) this.wheel.close();
         else this.showGameMenu();
       } else if (actionOf(code) === 'wheel') {
-        this.toggleWheel();
+        if (this.wheel.isOpen) this.wheel.close();
+        else this.wheel.open('key');
       } else if (/^Digit[1-9]$/.test(code)) {
-        const signal = SIGNALS[Number(code.slice(5)) - 1];
-        if (signal) this.signal(signal);
+        this.wheel.fire(Number(code.slice(5)) - 1);
       }
     });
-  }
-
-  private makeWheel(): HTMLElement {
-    const buttons = SIGNALS.map((signal, index) => {
-      const text = signal.kind === 'ping' ? PINGS[signal.id] : EMOTES[signal.id];
-      const node = create('button', { type: 'button', className: `fale-signal ${signal.kind}` }, create('kbd', {}, String(index + 1)), text);
-      node.style.setProperty('--turn', `${(index / SIGNALS.length) * 360}deg`);
-      node.addEventListener('click', () => this.signal(signal));
-      return node;
+    window.addEventListener('keyup', ({ code }) => {
+      if (actionOf(code) === 'wheel') this.wheel.keyUp();
     });
-    const wheel = create('div', { className: 'fale-wheel', hidden: true }, ...buttons);
-    wheel.setAttribute('role', 'menu');
-    wheel.setAttribute('aria-label', 'Pingi i emotki');
-    return wheel;
-  }
-
-  private toggleWheel(open = this.wheel.hidden): void {
-    this.wheel.hidden = !open;
-  }
-
-  private signal(signal: Signal): void {
-    this.connection.send({ type: 'signal', ...signal } as Parameters<FaleConnection['send']>[0]);
-    this.toggleWheel(false);
   }
 
   /** `exit` goes back to the main menu. */
@@ -441,7 +412,6 @@ export class FaleMode {
     touch.setInteractVisible(true);
     // The HUD has its own buttons for the menu and the Pingi.
     pauseButton.hidden = true;
-    this.wheelButton.hidden = true;
     this.hud.setVisible(true);
   }
 
@@ -488,9 +458,8 @@ export class FaleMode {
     touch.setActionVisible('swap', false);
     touch.setActionVisible('vanish', false);
     pauseButton.hidden = true;
-    this.wheelButton.hidden = true;
     this.hud.setVisible(false);
-    this.toggleWheel(false);
+    this.wheel.close();
   }
 
   private onEvent(event: MatchEvent): void {

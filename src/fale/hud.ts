@@ -13,7 +13,8 @@ import { icon } from '../ui/menu/kit';
 import { clock, grouped, hearts, playerColor, playerNumber, playerTag, uiIcon, type UiIcon } from './ui';
 
 export interface HudActions {
-  onWheel: () => void;
+  /** With the place of the thumb when held on a touch screen. */
+  onWheel: (thumb: { x: number; y: number } | null) => void;
   onMenu: () => void;
   onReady: () => void;
   onPause: () => void;
@@ -117,7 +118,16 @@ export class FaleHud {
     this.actions = actions;
     this.wheelButton = create('button', { type: 'button', className: 'fh-button fale-plate' }, uiIcon('pin'), keyBadge('wheel'));
     this.wheelButton.setAttribute('aria-label', 'Pingi i emotki');
-    this.wheelButton.addEventListener('click', actions.onWheel);
+    // A thumb holds it and slides to a Ping; a mouse clicks it open.
+    this.wheelButton.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'mouse') return;
+      event.preventDefault();
+      const box = this.wheelButton.getBoundingClientRect();
+      actions.onWheel({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
+    });
+    this.wheelButton.addEventListener('click', (event) => {
+      if ((event as PointerEvent).pointerType === 'mouse' || event.detail === 0) actions.onWheel(null);
+    });
     this.menuButton = create('button', { type: 'button', className: 'fh-button fale-plate' }, icon('pause', 20));
     this.menuButton.setAttribute('aria-label', 'Menu (mecz trwa dalej)');
     this.menuButton.addEventListener('click', actions.onMenu);

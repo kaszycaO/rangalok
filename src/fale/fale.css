@@ -403,3 +403,70 @@ body:has(#fullscreen:not([hidden])) .fh-right { right: calc(var(--hud-right) + 5
   .fale-hud .fh-key, .fale-hud .fale-key.fh-key { display: none; }
   .fh-attack, .fh-power { display: none; }
 }
+
+/* ---- Wheel of Pingi and emotki ---- */
+.fale-wheel {
+  --cx: 50vw; --cy: 50vh; --r: 172px;
+  position: fixed; inset: 0; color: var(--f-light); font: 16px/1.2 var(--pixel-font); font-size-adjust: ex-height 0.5; touch-action: none;
+}
+.fale-wheel[hidden] { display: none; }
+.fw-back { position: absolute; inset: 0; background: rgb(22 10 20 / 0.45); }
+.fw-ring::before, .fw-ring::after {
+  content: ''; position: absolute; left: var(--cx); top: var(--cy); translate: -50% -50%;
+  clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+}
+.fw-ring::before { width: calc(var(--r) * 2 + 120px); height: calc(var(--r) * 2 + 120px); background: var(--f-ink-dark); }
+.fw-ring::after {
+  width: calc(var(--r) * 2 + 112px); height: calc(var(--r) * 2 + 112px);
+  background: conic-gradient(from var(--turn, -20deg) at 50% 50%, rgb(253 181 30 / 0.3) 0deg 40deg, transparent 40deg 360deg), rgb(30 16 36 / 0.94);
+}
+.fw-item {
+  position: absolute; z-index: 1; translate: -50% -50%; width: 68px; height: 68px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: var(--f-light); color: var(--f-ink); border: 3px solid var(--f-ink-dark); box-shadow: 0 4px 0 var(--f-ink-dark); cursor: pointer; font: inherit;
+  transition: scale 0.08s steps(2);
+}
+.fw-item.emote { background: var(--f-mint); }
+.fw-item.on { background: var(--f-yellow); scale: 1.14; }
+.fw-short { font-size: 12px; font-weight: 700; white-space: nowrap; }
+.fw-number { position: absolute; left: -8px; top: -8px; padding: 0 4px; background: var(--f-ink); color: var(--f-light); font-size: 12px; font-weight: 700; }
+.fw-info {
+  position: absolute; left: var(--cx); top: var(--cy); translate: -50% -50%; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  width: 190px; padding: 10px; text-align: center; background: none; border: 0; box-shadow: none;
+}
+.fw-info-icon { display: flex; align-items: center; justify-content: center; }
+.fw-info-text { display: flex; flex-direction: column; gap: 3px; }
+.fw-info-text small { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: var(--f-yellow); }
+.fw-info-text small.emote { color: var(--f-mint); }
+.fw-info-text b { font-size: 24px; line-height: 1; }
+.fw-info-text span { font-size: 13px; color: var(--f-muted); }
+.fw-help { position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); translate: -50% 0; display: flex; align-items: center; gap: 16px; padding: 8px 14px; white-space: nowrap; font-size: 14px; }
+.fw-help b.ping { color: var(--f-yellow); }
+.fw-help b.emote { color: var(--f-mint); }
+.fw-help .fale-key { margin-right: 4px; }
+.fw-charge-row { display: flex; align-items: center; gap: 6px; }
+.fw-charges { display: flex; gap: 4px; }
+.fw-charges span { width: 12px; height: 12px; box-sizing: border-box; border: 2px solid var(--f-ink-dark); background: var(--f-dark); }
+.fw-charges span.on { background: var(--f-yellow); }
+/* Phone: arcs by the thumb at the right edge, what is chosen to the left. */
+.fale-wheel.edge .fw-ring::before { width: 450px; height: 450px; }
+.fale-wheel.edge .fw-ring::after { width: 442px; height: 442px; background: rgb(30 16 36 / 0.92); }
+.fale-wheel.edge .fw-item { width: 54px; height: 54px; }
+.fale-wheel.edge .fw-item .fale-icon { --scale: 2 !important; }
+.fale-wheel.edge .fw-number { display: none; }
+.fale-wheel.edge .fw-info {
+  left: calc(var(--cx) - 330px); translate: -100% -50%; flex-direction: row; text-align: left; width: 280px;
+  background: rgb(30 16 36 / 0.92); border: 3px solid var(--f-ink-dark); box-shadow: inset 0 3px 0 var(--f-dark), 0 3px 0 var(--f-ink-dark);
+}
+.fale-wheel.edge .fw-info-icon { width: 52px; height: 52px; flex: none; background: var(--f-light); border: 3px solid var(--f-ink-dark); }
+.fale-wheel.edge .fw-info-icon.emote { background: var(--f-mint); }
+.fale-wheel.edge .fw-info-icon .fale-icon { --scale: 3 !important; }
+.fale-wheel.edge .fw-info-text b { font-size: 20px; }
+.fale-wheel.edge .fw-help { left: max(24px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); bottom: auto; translate: none; font-size: 12px; gap: 10px; }
+@media (any-pointer: coarse) { .fw-number { display: none; } }
+@media (max-height: 500px) {
+  .fw-item { width: 54px; height: 54px; }
+  .fw-item .fale-icon { --scale: 2 !important; }
+  .fw-info-text b { font-size: 18px; }
+  .fw-help { font-size: 12px; gap: 10px; }
+  .fw-legend { display: none; }
+}
