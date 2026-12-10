@@ -10,6 +10,8 @@ export const QUICK_START = 10_000;
 export interface Member<C> {
   id: number;
   nick: string;
+  /** nick#1234, when the account has one. */
+  tag: string | null;
   ready: boolean;
   /** Postać gracza she plays (§2). */
   look: Look;
@@ -194,14 +196,15 @@ export class Lobbies<C> {
     else lobby.startsAt ??= this.now() + QUICK_START;
   }
 
-  view(lobby: Lobby<C>, account: number): LobbyView {
+  /** `ms` gives the round trip of a member's connection, when known. */
+  view(lobby: Lobby<C>, account: number, ms: (connection: C) => number | null = () => null): LobbyView {
     return {
       code: lobby.code,
       district: lobby.district,
       public: lobby.public,
       host: 0,
       you: lobby.members.findIndex(({ id }) => id === account),
-      members: lobby.members.map(({ nick, ready, look }) => ({ nick, ready, look })),
+      members: lobby.members.map(({ nick, tag, ready, look, connection }) => ({ nick, tag, ready, look, ms: ms(connection) })),
       playing: lobby.playing,
       startsIn: lobby.startsAt === null ? null : Math.max(0, lobby.startsAt - this.now()),
     };

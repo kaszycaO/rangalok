@@ -13,7 +13,7 @@ import type { MatchSummary } from './ranking.ts';
 import { isSignal, type Signal } from './signals.ts';
 
 /** Raised whenever a message changes; a client of another version is told to update (Fale §11.5). */
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 4;
 
 /** Players in a Poczekalnia and a Mecz. */
 export const LOBBY_SIZE = 4;
@@ -50,8 +50,12 @@ export type ClientMessage =
 
 export interface LobbyMember {
   nick: string;
+  /** nick#1234 of Znajomi (§13), when the account has one. */
+  tag: string | null;
   ready: boolean;
   look: Look;
+  /** Round trip to the match server in ms; null until measured. */
+  ms: number | null;
 }
 
 /** A Poczekalnia as its members see it. */

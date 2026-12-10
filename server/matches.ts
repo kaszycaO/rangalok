@@ -44,6 +44,10 @@ interface Client {
   greeted: boolean;
   /** Her Postać (§2), as she last chose it. */
   look: Look;
+  /** Round trip, smoothed, in ms; 0 before the first pong. */
+  rtt: number;
+  /** What the Poczekalnia was last told of it, so a small change does not redraw everyone's screen. */
+  toldRtt: number;
 }
 
 /** A player's place in a running Mecz; the client is gone while she is disconnected. */
@@ -131,8 +135,12 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     return district;
   };
 
+  const rttOf = (client: Client): number | null => (client.rtt > 0 ? Math.round(client.rtt) : null);
   const tell = (lobby: Lobby<Client>): void => {
-    for (const member of lobby.members) send(member.connection.socket, { type: 'lobby', lobby: lobbies.view(lobby, member.id) });
+    for (const member of lobby.members) {
+      member.connection.toldRtt = member.connection.rtt;
+    }
+    for (const member of lobby.members) send(member.connection.socket, { type: 'lobby', lobby: lobbies.view(lobby, member.id, rttOf) });
   };
 
   const begin = (lobby: Lobby<Client>): void => {
@@ -199,8 +207,14 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     game.events = [];
   };
 
+  let lobbyFrame = 0;
   const step = (): void => {
     for (const lobby of lobbies.due()) begin(lobby);
+    // The Poczekalnia shows everyone's ping (canvas: Poczekalnia).
+    lobbyFrame++;
+    if (lobbyFrame % PING_EVERY === 0) {
+      for (const lobby of lobbies.all) if (!lobby.playing) for (const { connection } of lobby.members) send(connection.socket, { type: 'ping', time: now() });
+    }
     for (const game of running.values()) {
       const { match, seats } = game;
       const commands = seats.flatMap((seat, player) => seat.commands.splice(0).map((command) => ({ ...command, player }) as MatchCommand));
@@ -305,7 +319,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
 
   const lobbyMessage = (client: Client, message: Exclude<ClientMessage, { type: 'hello' | 'input' | 'pong' | SeatCommand['type'] }>): void => {
     const { account } = client;
-    const member = { id: account.id, nick: account.nick, look: client.look, connection: client };
+    const member = { id: account.id, nick: account.nick, tag: tagOf(account.id), look: client.look, connection: client };
     const error = (code: Extract<ServerMessage, { type: 'error' }>['code']): void => send(client.socket, { type: 'error', code });
     switch (message.type) {
       case 'create':
@@ -368,7 +382,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
 
   const play = (socket: WebSocket, account: Account): void => {
-    const client: Client = { socket, account, greeted: false, look: DEFAULT_LOOK };
+    const client: Client = { socket, account, greeted: false, look: DEFAULT_LOOK, rtt: 0, toldRtt: 0 };
     socket.on('message', (data) => {
       const message = parseClientMessage(String(data));
       if (!message) {
@@ -387,6 +401,12 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
         return;
       }
       if (!client.greeted) return;
+      if (message.type === 'pong') {
+        const rtt = Math.max(0, now() - message.time);
+        client.rtt = client.rtt === 0 ? rtt : client.rtt * 0.7 + rtt * 0.3;
+        const lobby = lobbies.of(client.account.id);
+        if (lobby && !lobby.playing && (client.toldRtt === 0 || Math.abs(client.rtt - client.toldRtt) >= 15)) tell(lobby);
+      }
       if (message.type === 'input' || message.type === 'pong' || MATCH_COMMANDS.has(message.type)) {
         const place = seatOf(client);
         if (!place) return;

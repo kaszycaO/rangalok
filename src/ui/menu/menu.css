@@ -566,30 +566,12 @@ body:has(#screen[data-screen='shop']:not([hidden])) #room { width: calc(100% - v
 .book .chip.sentiment-0 { background: #ff8fa3; } .book .chip.sentiment-1 { background: #d8cdb2; } .book .chip.sentiment-2 { background: #8fe0b0; }
 
 /* ---- Fale: home, Poczekalnia, summary (docs/Fale-multiplayer.md §12) ---- */
-.fale-row { display: flex; gap: 12px; align-items: stretch; flex-wrap: wrap; }
-.fale-row > * { flex: 1 1 160px; }
-.fale-code-input { min-height: 44px; padding: 6px 12px; font: 700 22px var(--pixel-font); letter-spacing: 0.15em; text-transform: uppercase; color: var(--light); background: var(--ink-dark); border: 3px solid var(--ink); }
-.fale-code-input:focus { outline: 3px solid var(--yellow); outline-offset: 0; }
 .fale-message { margin: 0; color: #ff8fa3; font-size: 15px; }
-.fale-lobby { width: min(100%, 760px) !important; }
-.fale-code-row { display: flex; justify-content: flex-start; align-items: center; gap: 14px; flex-wrap: wrap; }
-#screen .fale-code { min-height: 44px; padding: 4px 16px; font: 700 30px var(--pixel-font); letter-spacing: 0.18em; color: var(--ink); background: var(--yellow); border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink-dark); cursor: copy; }
-.fale-starts { margin: 0; color: var(--yellow); font-size: 16px; }
-.fale-places { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
-.fale-place { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 132px; padding: 12px 8px; background: var(--ink); border: 3px solid var(--player, var(--dark)); }
-.fale-place.empty { border-style: dashed; border-color: var(--dark); color: var(--muted); justify-content: center; }
-.fale-figure { width: 32px; height: 48px; background: var(--heroine) center bottom / contain no-repeat; image-rendering: pixelated; filter: drop-shadow(0 0 0 var(--player)); }
-.fale-nick { font-size: 17px; font-weight: 700; text-align: center; overflow-wrap: anywhere; }
-.fale-ready { font-size: 13px; letter-spacing: 0.08em; color: var(--muted); }
-.fale-ready.on { color: #8fe0b0; }
-.fale-kick { position: absolute; top: 4px; right: 4px; min-width: 32px !important; min-height: 32px !important; padding: 2px !important; }
-.fale-settings { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; align-items: center; }
 .fale-team { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .fale-team li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 10px; background: var(--ink); }
 .fale-summary { width: min(100%, 760px) !important; }
 /* ---- Postać gracza: the creator (docs/Fale-multiplayer.md §2.1) ---- */
 .look-preview { image-rendering: pixelated; flex: none; }
-.fale-place .look-preview { width: 64px; height: 64px; }
 .fale-creator { width: min(100%, 940px) !important; }
 .creator { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; }
 .creator-body { display: grid; grid-template-columns: minmax(140px, 1fr) auto minmax(220px, 1.6fr); gap: 16px; align-items: start; }

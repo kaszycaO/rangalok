@@ -57,7 +57,7 @@ test('friends add each other by nick#numer and one invites the other into Fale',
   await openFale(host);
   await host.locator('#screen').getByRole('button', { name: 'Utwórz' }).click();
   await expect(screen(host, 'fale-lobby')).toBeVisible();
-  await host.locator('#screen').getByRole('button', { name: 'Zaproś' }).click();
+  await host.locator('#screen').getByRole('button', { name: 'Zaproś', exact: true }).click();
   await expect(screen(host, 'friends-invite')).toBeVisible();
   await host.locator('#screen').getByRole('button', { name: 'Zaproś' }).click();
   await expect(host.locator('#screen [role="status"]')).toHaveText(/^Zaproszono/);

@@ -1,9 +1,9 @@
 import { LOBBY_SIZE, showCode, type LobbyView } from '../sim/protocol';
 import { create } from '../ui/dom';
-import { button, choice, dialog, icon, toggle } from '../ui/menu/kit';
+import { button, choice, icon } from '../ui/menu/kit';
 import { readyOf, type Look } from '../sim/looks';
 import { lookPreview } from './lookSheets';
-import { PLAYER_COLORS, uiIcon } from './ui';
+import { PLAYER_COLORS, playerNumber, uiIcon } from './ui';
 
 /** Dzielnice to choose from; Fale start with one (§0). */
 export const DISTRICTS: readonly { id: string; name: string }[] = [{ id: 'bazar', name: 'Bazar' }];
@@ -199,73 +199,152 @@ export interface LobbySpec {
   onLeave: () => void;
 }
 
+/** Three bars of signal, from the round trip. */
+function signal(ms: number | null): HTMLElement {
+  const bars = ms === null ? 0 : ms < 80 ? 3 : ms < 160 ? 2 : 1;
+  const node = create('span', { className: 'fale-signal-bars', title: ms === null ? 'Ping nieznany' : `${ms} ms` });
+  for (let bar = 0; bar < 3; bar++) node.append(create('span', { className: bar < bars ? 'on' : '' }));
+  return node;
+}
+
 /** Four places with the players, the code to share, and the host's settings (§12.1). */
 export function lobbyView(spec: LobbySpec): HTMLElement {
   const { lobby } = spec;
   const host = lobby.you === lobby.host;
   const me = lobby.members[lobby.you];
+  const others = lobby.members.filter((_, index) => index !== lobby.host);
+  const waiting = others.filter(({ ready }) => !ready);
+  const allReady = waiting.length === 0;
+  const designs = spec.designs.length;
+
   const places = Array.from({ length: LOBBY_SIZE }, (_, index) => {
     const member = lobby.members[index];
     const place = create('li', { className: `fale-place${member ? '' : ' empty'}` });
     place.style.setProperty('--player', PLAYER_COLORS[index]!);
     if (!member) {
-      place.append(create('span', { className: 'fale-nick' }, 'Wolne miejsce'));
+      place.append(
+        create('span', { className: 'fale-number free' }, String(index + 1)),
+        create('b', {}, 'Wolne miejsce'),
+        create('span', { className: 'fale-hint' }, lobby.public ? 'Ktoś z Szybkiej gry może tu dołączyć.' : 'Wyślij kod albo zaproś kogoś z listy znajomych.'),
+        ...(spec.onInvite && !lobby.public ? [button('Zaproś znajomego', { onClick: spec.onInvite })] : []),
+      );
       return place;
     }
-    place.append(
-      lookPreview(member.look, { scale: 2 }),
-      create('span', { className: 'fale-nick' }, member.nick),
-      create('b', { className: `fale-ready${member.ready || index === lobby.host ? ' on' : ''}` }, index === lobby.host ? 'Host' : member.ready ? 'Gotowy' : 'Czeka'),
-    );
-    if (host && index !== lobby.you) place.append(button(null, { icon: 'close', label: `Wyrzuć ${member.nick}`, className: 'square fale-kick', onClick: () => spec.onKick(index) }));
+    const you = index === lobby.you;
+    if (you) place.classList.add('you');
+    const head = create('div', { className: 'fale-place-head' }, playerNumber(index, 'l'), create('b', { className: 'fale-nick' }, member.nick));
+    if (member.tag) head.append(create('span', { className: 'fale-place-tag' }, member.tag.slice(member.tag.indexOf('#'))));
+    if (index === lobby.host) head.append(uiIcon('crown', { alt: 'Host', className: 'fale-host' }));
+    else if (host && !you) head.append(button(null, { icon: 'close', label: `Wyrzuć ${member.nick}`, className: 'fale-kick', onClick: () => spec.onKick(index) }));
+
+    const stage = create('div', { className: 'fale-place-stage' }, create('span', { className: 'fale-floor' }), lookPreview(member.look, { scale: 3 }));
+    if (you && designs > 1 && !lobby.playing) {
+      const turn = (step: number): void => spec.onLook((spec.chosen + step + designs) % designs);
+      stage.append(
+        create('span', { className: 'fale-place-note' }, `Projekt ${spec.chosen + 1} z ${designs}`),
+        button(null, { icon: 'back', label: 'Poprzedni projekt postaci', className: 'fale-turn prev', onClick: () => turn(-1) }),
+        button(null, { icon: 'next', label: 'Następny projekt postaci', className: 'fale-turn next', onClick: () => turn(1) }),
+      );
+    } else if (!you) {
+      stage.append(create('span', { className: 'fale-place-note left' }, member.ms === null ? '' : `${member.ms} ms`), signal(member.ms));
+    }
+
+    const foot = create('div', { className: 'fale-place-foot' });
+    if (index === lobby.host) {
+      foot.append(create('div', { className: 'fale-status host' }, uiIcon('crown'), 'HOST'));
+    } else if (you) {
+      const ready = button(member.ready ? 'Gotowe' : 'Gotowe', { kind: member.ready ? 'dark' : 'main', className: `fale-ready-button${member.ready ? ' on' : ''}`, onClick: () => spec.onReady(!member.ready) });
+      if (member.ready) ready.prepend(uiIcon('check'));
+      ready.setAttribute('aria-pressed', String(member.ready));
+      ready.dataset['focus'] = '';
+      foot.append(ready);
+    } else {
+      foot.append(create('div', { className: `fale-status${member.ready ? ' on' : ''}` }, ...(member.ready ? [uiIcon('check'), 'GOTOWE'] : ['Wybiera postać…'])));
+    }
+    place.append(head, stage, foot);
     return place;
   });
 
-  const settings = create(
+  const copy = button('Kopiuj', { icon: 'copy', label: 'Kopiuj kod' });
+  copy.addEventListener('click', () => {
+    void navigator.clipboard?.writeText(showCode(lobby.code)).then(() => {
+      copy.querySelector('span')!.textContent = 'Skopiowano';
+    }, () => undefined);
+  });
+  const codePanel = create(
     'div',
-    { className: 'fale-settings' },
-    create('span', { className: 'ui-label' }, 'Dzielnica'),
-    host
-      ? choice(DISTRICTS.map(({ id, name }) => ({ id, label: name })), lobby.district, spec.onDistrict, { role: 'radio', label: 'Dzielnica' })
-      : create('b', {}, districtName(lobby.district)),
-    create('span', { className: 'ui-label' }, 'Publiczna'),
-    host ? toggle('Publiczna', lobby.public, spec.onPublic) : create('b', {}, lobby.public ? 'Tak' : 'Nie'),
+    { className: 'fale-code-panel' },
+    create('span', { className: 'fale-code-text' }, create('small', {}, 'KOD'), create('b', { className: 'fale-code' }, showCode(lobby.code))),
+    copy,
+    ...(spec.onInvite ? [button('Zaproś', { kind: 'main', icon: 'friends', onClick: spec.onInvite })] : []),
   );
+  const title = create(
+    'div',
+    { className: 'fale-lobby-title' },
+    create('h1', { id: 'screen-title', className: 'ui-title' }, lobby.public ? 'Poczekalnia publiczna' : 'Poczekalnia'),
+    create('span', {}, `Fale · ${districtName(lobby.district)} · ${lobby.members.length} z ${LOBBY_SIZE} miejsc`),
+  );
+  const header = create('header', { className: 'fale-lobby-head' }, button('Wyjdź', { icon: 'back', onClick: spec.onLeave }), title, codePanel);
 
-  if (spec.designs.length > 1 && me && !lobby.playing) {
-    settings.append(
-      create('span', { className: 'ui-label' }, 'Postać'),
-      choice(spec.designs.map((_, index) => ({ id: String(index), label: `Projekt ${index + 1}` })), String(spec.chosen), (id) => spec.onLook(Number(id)), { role: 'radio', label: 'Postać' }),
-    );
-  }
-
-  const others = lobby.members.filter((_, index) => index !== lobby.host);
-  const allReady = others.every(({ ready }) => ready);
-  const actions = create('div', { className: 'ui-actions' }, button('Opuść', { icon: 'back', onClick: spec.onLeave }));
-  if (spec.onInvite) actions.append(button('Zaproś', { onClick: spec.onInvite }));
+  const settings = create('div', { className: 'fale-host-settings' }, create('span', { className: 'fale-caption' }, host ? 'USTAWIENIA HOSTA' : 'USTAWIENIA'));
   if (host) {
-    const start = button(allReady ? 'Start' : 'Czekam na gotowość', { kind: 'main', icon: 'next', iconAfter: true, disabled: !allReady, onClick: spec.onStart });
-    start.dataset['focus'] = '';
-    actions.append(start);
-  } else if (me) {
-    const ready = button(me.ready ? 'Nie gotowy' : 'Gotowe', { kind: me.ready ? 'dark' : 'main', icon: 'check', onClick: () => spec.onReady(!me.ready) });
-    ready.dataset['focus'] = '';
-    actions.append(ready);
+    settings.append(
+      DISTRICTS.length > 1
+        ? choice(DISTRICTS.map(({ id, name }) => ({ id, label: name })), lobby.district, spec.onDistrict, { role: 'radio', label: 'Dzielnica' })
+        : create('span', { className: 'fale-setting' }, 'Dzielnica: ', create('b', {}, districtName(lobby.district))),
+      choice(
+        [
+          { id: 'private', label: 'Prywatna' },
+          { id: 'public', label: 'Publiczna' },
+        ],
+        lobby.public ? 'public' : 'private',
+        (id) => spec.onPublic(id === 'public'),
+        { role: 'radio', label: 'Widoczność', className: 'fale-visibility' },
+      ),
+    );
+  } else {
+    settings.append(create('span', { className: 'fale-setting' }, 'Dzielnica: ', create('b', {}, districtName(lobby.district))), create('span', { className: 'fale-setting' }, create('b', {}, lobby.public ? 'Publiczna' : 'Prywatna')));
   }
 
-  const code = create('button', { type: 'button', className: 'fale-code', title: 'Skopiuj kod' }, showCode(lobby.code));
-  code.addEventListener('click', () => void navigator.clipboard?.writeText(showCode(lobby.code)).catch(() => undefined));
-  const startsIn = lobby.startsIn === null ? [] : [create('p', { className: 'fale-starts' }, `Start za ${Math.ceil(lobby.startsIn / 1000)} s`)];
-  return dialog(
-    lobby.public ? 'Poczekalnia publiczna' : 'Poczekalnia',
-    spec.onLeave,
-    'fale-lobby',
-    create('div', { className: 'fale-code-row' }, create('span', { className: 'ui-label' }, 'Kod'), code, ...startsIn),
+  const names = waiting.map(({ nick }) => nick).join(', ');
+  const wait =
+    lobby.startsIn !== null
+      ? `Start za ${Math.ceil(lobby.startsIn / 1000)} s`
+      : host
+        ? lobby.members.length === 1
+          ? 'Możesz zagrać solo albo poczekać na drużynę.'
+          : allReady
+            ? 'Wszyscy gotowi. Ruszamy, kiedy chcesz.'
+            : `Czekamy na: ${names}`
+        : me?.ready
+          ? allReady
+            ? 'Wszyscy gotowi. Host zaraz startuje.'
+            : `Czekamy na: ${names}`
+          : 'Kliknij Gotowe, kiedy wybierzesz postać.';
+  const footer = create('footer', { className: 'fale-lobby-foot' }, settings, create('p', { className: 'fale-wait', role: 'status' }, wait));
+  if (host) {
+    const start = button(allReady ? `Start · ${lobby.members.length} ${lobby.members.length === 1 ? 'gracz' : 'graczy'}` : 'Start', {
+      kind: 'main',
+      icon: 'next',
+      iconAfter: true,
+      className: 'fale-start',
+      disabled: !allReady,
+      onClick: spec.onStart,
+    });
+    start.dataset['focus'] = '';
+    footer.append(start);
+  }
+
+  const screen = create(
+    'div',
+    { className: 'fale-lobby-screen' },
+    header,
     create('ol', { className: 'fale-places' }, ...places),
-    settings,
     ...(spec.message ? [create('p', { className: 'fale-message', role: 'alert' }, spec.message)] : []),
-    actions,
+    footer,
   );
+  screen.style.backgroundImage = 'linear-gradient(rgb(22 10 20 / 0.62), rgb(22 10 20 / 0.62)), url(assets/backgrounds/bazar-stalls.png)';
+  return screen;
 }
 
 /** Words for what the server refused. */

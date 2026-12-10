@@ -56,7 +56,7 @@ test('two friends meet by a code and play a Mecz of Fale', async ({ browser }) =
   await expect(screen(friend, 'fale-lobby')).toBeVisible();
   await expect(host.locator('.fale-place:not(.empty)')).toHaveCount(2);
   await expect(host.locator('.fale-place .look-preview')).toHaveCount(2);
-  await expect(host.locator('#screen').getByRole('button', { name: 'Czekam na gotowość' })).toBeDisabled();
+  await expect(host.locator('#screen').getByRole('button', { name: 'Start', exact: true })).toBeDisabled();
 
   await friend.locator('#screen').getByRole('button', { name: 'Gotowe' }).click();
   await host.locator('#screen').getByRole('button', { name: 'Start' }).click();
