@@ -28,7 +28,7 @@ async function newPlayer(browser: Browser, name: string): Promise<Page> {
 async function openFale(page: Page): Promise<void> {
   const tab = page.locator('#screen .dock-tab');
   if ((await tab.getAttribute('aria-expanded')) === 'false') await tab.click();
-  await page.locator('#dock').getByRole('button', { name: 'Fale', exact: true }).click();
+  await page.locator('#dock').getByRole('button', { name: 'Multiplayer', exact: true }).click();
   await expect(screen(page, 'fale')).toBeVisible();
 }
 

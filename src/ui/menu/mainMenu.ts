@@ -10,8 +10,8 @@ export interface MainMenuSpec {
   whereNext: string | null;
   onContinue: () => void;
   onChapters: () => void;
-  /** Fale: the waves for 1–4 players online. */
-  onFale: () => void;
+  /** Multiplayer: for now only Fale, the waves for 1–4 players online. */
+  onMultiplayer: () => void;
   onChronicle: () => void;
   onFurnish: () => void;
   /** Null without a save: there are no brushes to spend. */
@@ -81,11 +81,13 @@ export function mainMenu(spec: MainMenuSpec): HTMLElement {
     'nav',
     { id: 'dock', className: 'dock-bar' },
     tile('chapters', 'Rozdziały', spec.onChapters),
-    tile('waves', 'Fale', spec.onFale),
     tile('chronicle', 'Kronika', spec.onChronicle),
     create('i', { className: 'dock-gap' }),
     tile('furnish', 'Urządź', spec.onFurnish),
     ...(spec.onShop ? [tile('shop', 'Sklep', spec.onShop)] : []),
+    create('i', { className: 'dock-gap' }),
+    // Its own part: more modes than Fale will come, chosen in the Poczekalnia.
+    tile('waves', 'Multiplayer', spec.onMultiplayer),
     create('i', { className: 'dock-gap' }),
     tile('plus', 'Nowa gra', spec.onNewGame, 'quiet'),
   );

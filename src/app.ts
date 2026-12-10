@@ -786,7 +786,7 @@ export class App {
         whereNext: save ? this.whereNext(save) : null,
         onContinue: () => (save ? (this.isChapterDone(save) ? this.showLevels(save, this.chapterIndexOf(save.levelId)) : this.playSafely(save)) : this.showNewGame(null)),
         onChapters: () => this.showChapters(save),
-        onFale: () => void this.parts.fale.open(back),
+        onMultiplayer: () => void this.parts.fale.open(back),
         onChronicle: () => this.showChronicle(save, back),
         onFurnish: () => this.showFurnishing(save),
         onShop: save ? () => this.showShop(save, back) : null,
