@@ -3,6 +3,7 @@ import type { InputState } from '../core/input';
 import type { Settings } from '../core/settings';
 import type { District, StationNpc } from '../district/types';
 import { BREAK_PAUSE, DISCONNECT } from '../config/gameplay';
+import type { Look } from '../sim/looks';
 import type { MatchEvent } from '../sim/match';
 import type { LobbyView, MatchView, ServerMessage, ShopView } from '../sim/protocol';
 import type { Screens } from '../ui/screens';
@@ -80,6 +81,7 @@ export class FaleMode {
   private view: MatchView | null = null;
   private shop: ShopView | null = null;
   private districtTitle = '';
+  private looks: readonly Look[] = [];
   /** The NPC whose window is open, and what it showed, to redraw it only on a change. */
   private station: StationNpc | null = null;
   private shown = '';
@@ -387,6 +389,7 @@ export class FaleMode {
     this.over = null;
     this.summary = null;
     this.nicks = welcome.nicks;
+    this.looks = welcome.looks;
     this.you = welcome.you;
     this.view = null;
     this.shop = null;
@@ -493,7 +496,7 @@ export class FaleMode {
       backdrop: 'dim',
       buttons: [],
       onBack: again,
-      view: summaryView({ ...result, nicks: this.nicks, summary: this.summary, you: this.you, onAgain: again, onMenu: menu, onFriend: (tag) => this.parts.friends.add(tag) }),
+      view: summaryView({ ...result, nicks: this.nicks, looks: this.looks, district: this.districtTitle, summary: this.summary, you: this.you, onAgain: again, onMenu: menu, onFriend: (tag) => this.parts.friends.add(tag) }),
     });
   }
 

@@ -2,19 +2,16 @@
 import type { Send } from '../account/api';
 import { achievement } from '../core/achievements';
 import { FEAT_ACHIEVEMENT } from './rewards';
-import { formatTime, RANKING_SIZE, type FaleStats, type MatchSummary, type RankingEntry, type RankingTable, type RankingView, type Standing } from '../sim/ranking';
+import { formatTime, RANKING_SIZE, SIEGE_WAVE, type FaleStats, type MatchSummary, type PlayerSummary, type RankingEntry, type RankingTable, type RankingView, type Standing } from '../sim/ranking';
 import { create } from '../ui/dom';
-import { button, choice, dialog } from '../ui/menu/kit';
+import { button, choice, dialog, icon } from '../ui/menu/kit';
 import { DISTRICTS } from './screens';
-import { PLAYER_COLORS } from './ui';
+import { lookPreview } from './lookSheets';
+import { grouped, PLAYER_COLORS, playerNumber, uiIcon } from './ui';
+import { READY_IDS, readyOf } from '../sim/looks';
+import type { Look } from '../sim/looks';
 
 const TABLE_NAMES: Record<RankingTable, string> = { wave: 'Fala', points: 'Punkty' };
-
-/** "1. miejsce" in the top 100, or how many teams it beats. */
-function standingText(standing: Standing): string {
-  if (standing.place !== null) return `${standing.place}. miejsce`;
-  return `lepiej niż ${standing.betterThan}% drużyn`;
-}
 
 export interface SummarySpec {
   /** The match as the last snapshot showed it, before the server's summary comes. */
@@ -22,6 +19,8 @@ export interface SummarySpec {
   time: number;
   points: number;
   nicks: string[];
+  looks: readonly (Look | null)[];
+  district: string;
   summary: MatchSummary | null;
   you: number;
   /** Dodaj do znajomych (§1.1): resolves with what to say. */
@@ -30,62 +29,147 @@ export interface SummarySpec {
   onMenu: () => void;
 }
 
-/** §1.1: what the team reached and where it stands, then everyone's numbers. */
+/** "#38" in the top 100, else how many teams it beats. */
+const shortStanding = (standing: Standing): string => (standing.place !== null ? `#${standing.place}` : `lepiej niż ${standing.betterThan}%`);
+
+/** "Ania#2210" → "#2210". */
+const tagNumber = (tag: string | null): string => (tag && tag.includes('#') ? tag.slice(tag.indexOf('#')) : '');
+
+/** One title for each player, from what she did most in the team; none alone. */
+function awardsOf(players: readonly PlayerSummary[]): (string | null)[] {
+  const awards: (string | null)[] = players.map(() => null);
+  if (players.length < 2) return awards;
+  const titles: [keyof Pick<PlayerSummary, 'revives' | 'kills' | 'earned'>, string][] = [
+    ['revives', 'ANIOŁ STRÓŻ'],
+    ['kills', 'NAJWIĘCEJ ZABÓJSTW'],
+    ['earned', 'NAJWIĘCEJ PĘDZLI'],
+  ];
+  for (const [key, title] of titles) {
+    const most = Math.max(...players.map((player) => player[key]));
+    if (most <= 0) continue;
+    const best = players.findIndex((player, index) => player[key] === most && awards[index] === null);
+    if (best >= 0 && players.filter((player) => player[key] === most).length === 1) awards[best] = title;
+  }
+  return awards;
+}
+
+/** NOWE NAGRODY: Osiągnięcia proven in this match and the Kamienie milowe it has reached (§15). */
+function rewardsPlate(wave: number, mine: PlayerSummary | undefined): HTMLElement {
+  const items: HTMLElement[] = [];
+  for (const id of READY_IDS) {
+    const unlock = readyOf(id).unlock;
+    if (unlock.kind !== 'milestone' || unlock.wave > wave || unlock.after !== undefined) continue;
+    items.push(rewardItem('milestone', `KAMIEŃ MILOWY · FALA ${unlock.wave}`, `Postać: ${readyOf(id).name}`));
+  }
+  if (wave >= SIEGE_WAVE) items.push(rewardItem('milestone', `OBLĘŻENIE · FALA ${SIEGE_WAVE}`, 'Obraz Oblężenia do Pokoju'));
+  for (const feat of mine?.feats ?? []) {
+    const { title, hint } = achievement(FEAT_ACHIEVEMENT[feat]);
+    items.push(rewardItem('feat', 'OSIĄGNIĘCIE', title, hint));
+  }
+  const next = READY_IDS.map((id) => readyOf(id).unlock).flatMap((unlock) => (unlock.kind === 'milestone' && unlock.wave > wave ? [unlock.wave] : []));
+  if (items.length === 0) {
+    items.push(create('p', { className: 'fale-reward-none' }, next.length > 0 ? `Następny Kamień milowy: Fala ${Math.min(...next)}.` : 'Tym razem bez nowych nagród.'));
+  }
+  return create(
+    'div',
+    { className: 'fale-rewards fale-plate' },
+    create('span', { className: 'fale-caption' }, 'NAGRODY Z MECZU'),
+    ...items,
+    create('span', { className: 'fale-reward-note' }, 'Pędzle meczu przepadają. Nagrody zostają na koncie, a te już zdobyte nie wracają drugi raz.'),
+  );
+}
+
+function rewardItem(kind: 'milestone' | 'feat', caption: string, title: string, hint?: string): HTMLElement {
+  return create(
+    'div',
+    { className: `fale-reward ${kind}` },
+    uiIcon(kind === 'milestone' ? 'gem' : 'check', { scale: 3 }),
+    create('span', {}, create('small', {}, caption), create('b', {}, title), ...(hint ? [create('span', {}, hint)] : [])),
+  );
+}
+
+/** §1.1: what the team reached and where it stands, then everyone's numbers, as on the canvas. */
 export function summaryView(spec: SummarySpec): HTMLElement {
   const { summary } = spec;
-  const lead = create('p', { className: 'lead' }, `Pokonane Fale: ${spec.wave} · Punkty: ${spec.points} · Czas: ${formatTime(spec.time)}`);
-  const standings = !summary
-    ? create('p', { className: 'faint small' }, 'Zapisuję wynik…')
-    : summary.standings
-      ? create(
-          'div',
-          { className: 'fale-standings' },
-          ...(['wave', 'points'] as const).map((table) => create('div', {}, create('span', { className: 'ui-label' }, `Ranking · ${TABLE_NAMES[table]}`), create('b', {}, standingText(summary.standings![table])))),
-        )
-      : create('p', { className: 'faint small' }, 'Wyniku nie udało się zapisać w Rankingu.');
   const players = summary?.players ?? spec.nicks.map((nick) => ({ nick, kills: 0, revives: 0, downs: 0, earned: 0, best: null, left: null, tag: null, feats: [] }));
-  const rows = players.map((player, index) => {
-    const row = create(
-      'li',
-      { className: `fale-player${index === spec.you ? ' you' : ''}` },
-      create('b', { className: 'fale-nick' }, player.nick),
-      ...(summary
-        ? [
-            create('span', {}, `Zabójstwa ${player.kills}`),
-            create('span', {}, `Wskrzeszenia ${player.revives}`),
-            create('span', {}, `Powalenia ${player.downs}`),
-            create('span', {}, `Pędzle ${player.earned}`),
-            create('span', { className: 'fale-best' }, player.left !== null ? `Wyjście w Fali ${player.left}` : (player.best ?? 'bez Ulepszeń')),
-            ...player.feats.map((feat) => create('span', { className: 'fale-feat', title: achievement(FEAT_ACHIEVEMENT[feat]).hint }, achievement(FEAT_ACHIEVEMENT[feat]).title)),
-          ]
-        : []),
+  const count = players.length;
+  const title = create(
+    'div',
+    { className: 'fale-end-title' },
+    create('span', { className: 'fale-end-kicker' }, 'KONIEC MECZU · DZIELNICA ZGASŁA'),
+    create('h1', { id: 'screen-title', className: 'fale-end-wave' }, `Fala ${spec.wave}`),
+    create('span', { className: 'fale-end-meta' }, `${spec.district} · ${count === 1 ? 'solo' : `${count} graczy`} · czas ${formatTime(spec.time)}`),
+  );
+  const points = create(
+    'div',
+    { className: 'fale-end-plate fale-plate' },
+    uiIcon('gem', { scale: 3 }),
+    create('span', {}, create('span', { className: 'fale-caption' }, 'PUNKTY DRUŻYNY'), create('b', { className: 'big' }, grouped(spec.points))),
+  );
+  const standings = summary?.standings;
+  const ranking = create(
+    'div',
+    { className: 'fale-end-plate fale-plate fale-standings' },
+    icon('trophy', 30),
+    create(
+      'span',
+      {},
+      create('span', { className: 'fale-caption' }, `RANKING · ${count === 1 ? 'SOLO' : `${count} GRACZY`}`),
+      !summary
+        ? create('span', { className: 'faint' }, 'Zapisuję wynik…')
+        : standings
+          ? create('b', {}, `Fale ${shortStanding(standings.wave)} · Punkty ${shortStanding(standings.points)}`)
+          : create('span', { className: 'faint' }, 'Wyniku nie udało się zapisać w Rankingu.'),
+    ),
+  );
+  const awards = awardsOf(players);
+  const cards = players.map((player, index) => {
+    const head = create(
+      'div',
+      { className: 'fale-end-head' },
+      playerNumber(index),
+      create('b', {}, player.nick),
+      create('span', { className: 'fale-place-tag' }, tagNumber(player.tag)),
+      ...(awards[index] ? [create('span', { className: 'fale-award' }, awards[index])] : []),
     );
-    if (summary && index !== spec.you && player.tag) {
+    const look = spec.looks[index];
+    const stage = create('div', { className: 'fale-end-stage' }, create('span', { className: 'fale-floor' }), ...(look ? [lookPreview(look, { scale: 3 })] : []));
+    const stats: [string, string][] = [
+      ['Zabójstwa', String(player.kills)],
+      ['Wskrzeszenia', String(player.revives)],
+      ['Powalenia', String(player.downs)],
+      ['Pędzle zdobyte', String(player.earned)],
+      player.left !== null ? ['Wyjście', `w Fali ${player.left}`] : ['Najlepsze', player.best ?? 'bez Ulepszeń'],
+    ];
+    const list = create('dl', { className: 'fale-end-stats' }, ...stats.flatMap(([name, value]) => [create('dt', {}, name), create('dd', {}, summary ? value : '…')]));
+    let foot: HTMLElement;
+    if (index === spec.you) foot = create('span', { className: 'fale-end-you' }, 'To ty');
+    else if (summary && player.tag) {
       const tag = player.tag;
-      const add = button('Dodaj do znajomych', {
-        icon: 'friends',
+      const add = button('+ Dodaj do znajomych', {
         className: 'fale-friend',
         onClick: () => {
           add.disabled = true;
-          void spec.onFriend(tag).then((text) => add.replaceWith(create('span', { className: 'faint small' }, text)));
+          void spec.onFriend(tag).then((text) => add.replaceWith(create('span', { className: 'fale-end-you' }, text)));
         },
       });
-      row.append(add);
-    }
-    row.style.setProperty('--player', PLAYER_COLORS[index] ?? PLAYER_COLORS[0]);
-    return row;
+      foot = add;
+    } else foot = create('span', { className: 'fale-end-you' }, player.left !== null ? 'Poza meczem' : '');
+    const card = create('div', { className: `fale-end-card fale-plate${index === spec.you ? ' you' : ''}` }, head, stage, list, create('div', { className: 'fale-end-foot' }, foot));
+    card.style.setProperty('--player', PLAYER_COLORS[index] ?? PLAYER_COLORS[0]);
+    return card;
   });
-  const again = button('Zagraj ponownie', { kind: 'main', icon: 'next', iconAfter: true, onClick: spec.onAgain });
+  const again = button(count === 1 ? 'Zagraj ponownie' : 'Zagraj ponownie · ten sam skład', { kind: 'main', icon: 'next', iconAfter: true, onClick: spec.onAgain, label: 'Zagraj ponownie' });
   again.dataset['focus'] = '';
-  return dialog(
-    'Koniec meczu',
-    spec.onAgain,
-    'fale-summary',
-    lead,
-    standings,
-    create('ul', { className: 'fale-team' }, ...rows),
-    create('div', { className: 'ui-actions' }, button('Menu', { onClick: spec.onMenu }), again),
+  const view = create(
+    'section',
+    { className: 'fale-end-screen' },
+    create('header', { className: 'fale-end-top' }, title, points, ranking),
+    create('div', { className: `fale-end-grid players-${count}` }, ...cards, rewardsPlate(spec.wave, players[spec.you])),
+    create('div', { className: 'fale-end-actions' }, button('Menu', { onClick: spec.onMenu }), again),
   );
+  view.setAttribute('aria-labelledby', 'screen-title');
+  return view;
 }
 
 export interface RankingSpec {
