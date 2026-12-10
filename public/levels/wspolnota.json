@@ -1390,6 +1390,12 @@
         "x": 7624,
         "y": 336,
         "decorId": "lantern"
+      },
+      {
+        "id": "garlic-1be17ud",
+        "x": 824,
+        "y": 304,
+        "type": "garlic"
       }
     ],
     "skin": [

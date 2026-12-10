@@ -1352,6 +1352,12 @@
         "x": 8584,
         "y": 336,
         "decorId": "marigolds"
+      },
+      {
+        "id": "garlic-lnf3qc",
+        "x": 1720,
+        "y": 336,
+        "type": "garlic"
       }
     ],
     "skin": [
