@@ -1,4 +1,4 @@
-import type { SoundKey } from '../config/sounds';
+import { SOUND_VOLUME, type SoundKey } from '../config/sounds';
 import type { AssetManifest } from './assets';
 import type { Settings } from './settings';
 
@@ -107,7 +107,13 @@ export class AudioPlayer {
     if (!buffer || !this.effects || this.context?.state !== 'running') return;
     const source = this.context.createBufferSource();
     source.buffer = buffer;
-    source.connect(this.effects);
+    const volume = SOUND_VOLUME[key];
+    if (volume === undefined) source.connect(this.effects);
+    else {
+      const gain = this.context.createGain();
+      gain.gain.value = volume;
+      source.connect(gain).connect(this.effects);
+    }
     source.start();
   }
 
