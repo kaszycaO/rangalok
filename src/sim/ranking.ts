@@ -46,6 +46,8 @@ export interface PlayerSummary {
   best: string | null;
   /** The Fala she left the match in (§11.4). */
   left: number | null;
+  /** `Nick#1234`, to add her as a friend (§13). */
+  tag: string | null;
 }
 
 export interface MatchSummary {

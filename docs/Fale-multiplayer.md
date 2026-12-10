@@ -720,7 +720,7 @@ Nowa sekcja **„### Fale”**:
 9. Wyniki, Ranking i statystyki (§14). - Done
 10. Rozłączanie i powrót (§11.4). - Done
 11. Kreator postaci, gotowe sprite'y, kategoria „Postacie” w Sklepie (§2). - Done
-12. Znajomi, obecność, zaproszenia (§13).
+12. Znajomi, obecność, zaproszenia (§13). - Done
 13. Szybka gra, Osiągnięcia, kamienie milowe (§12.2, §15).
 
 ---

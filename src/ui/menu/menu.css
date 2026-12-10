@@ -645,3 +645,31 @@ body:has(#screen[data-screen='shop']:not([hidden])) #room { width: calc(100% - v
   .fale-places { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fale-place { min-height: 84px; flex-direction: row; }
 }
+
+/* ---- Znajomi (docs/Fale-multiplayer.md §13) ---- */
+.friends-window { width: min(100%, 640px) !important; }
+.friends { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; }
+.friends h2 { font-size: 18px; letter-spacing: 0.04em; margin: 6px 0 0; }
+.friend-me { margin: 0; }
+.friend-tag-input { min-height: 44px; padding: 6px 12px; font: 600 18px var(--pixel-font); color: var(--light); background: var(--ink-dark); border: 3px solid var(--ink); }
+.friend-tag-input:focus { outline: 3px solid var(--yellow); outline-offset: 0; }
+.friend-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.friend-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 6px 10px; background: var(--ink); }
+.friend-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#screen.laid-out .friend-actions :is(.ui-main, .ui-dark) { min-height: 38px; padding: 0 12px; font-size: 15px; }
+.friend-status { font-size: 14px; color: var(--muted); }
+.friend-status.menu { color: #8fe0b0; }
+.friend-status.game { color: var(--yellow); }
+#screen.laid-out .badged { position: relative; }
+#screen.laid-out .badged::after { content: ''; position: absolute; top: 4px; right: 4px; width: 10px; height: 10px; background: #ff4f6d; border: 2px solid var(--ink-dark); }
+#screen.laid-out .fale-friend { min-height: 34px; padding: 0 10px; font-size: 13px; }
+.game-invite {
+  position: fixed; z-index: 60; top: 12px; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 10px 14px; font: 600 16px var(--pixel-font); color: var(--light); background: var(--ink); border: 3px solid var(--yellow); box-shadow: 0 4px 0 var(--ink-dark);
+}
+.game-invite[hidden] { display: none; }
+.game-invite p { margin: 0; }
+.game-invite .ui-actions { display: flex; gap: 8px; }
+.game-invite button { min-height: 40px; padding: 0 14px; font: inherit; cursor: pointer; }
+.game-invite .ui-main { color: var(--ink); background: var(--yellow); border: 3px solid var(--ink); }
+.game-invite .ui-dark { color: var(--light); background: var(--dark); border: 3px solid var(--ink-dark); }

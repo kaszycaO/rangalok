@@ -21,6 +21,8 @@ export interface SummarySpec {
   nicks: string[];
   summary: MatchSummary | null;
   you: number;
+  /** Dodaj do znajomych (§1.1): resolves with what to say. */
+  onFriend: (tag: string) => Promise<string>;
   onAgain: () => void;
   onMenu: () => void;
 }
@@ -38,7 +40,7 @@ export function summaryView(spec: SummarySpec): HTMLElement {
           ...(['wave', 'points'] as const).map((table) => create('div', {}, create('span', { className: 'ui-label' }, `Ranking · ${TABLE_NAMES[table]}`), create('b', {}, standingText(summary.standings![table])))),
         )
       : create('p', { className: 'faint small' }, 'Wyniku nie udało się zapisać w Rankingu.');
-  const players = summary?.players ?? spec.nicks.map((nick) => ({ nick, kills: 0, revives: 0, downs: 0, earned: 0, best: null, left: null }));
+  const players = summary?.players ?? spec.nicks.map((nick) => ({ nick, kills: 0, revives: 0, downs: 0, earned: 0, best: null, left: null, tag: null }));
   const rows = players.map((player, index) => {
     const row = create(
       'li',
@@ -54,6 +56,18 @@ export function summaryView(spec: SummarySpec): HTMLElement {
           ]
         : []),
     );
+    if (summary && index !== spec.you && player.tag) {
+      const tag = player.tag;
+      const add = button('Dodaj do znajomych', {
+        icon: 'friends',
+        className: 'fale-friend',
+        onClick: () => {
+          add.disabled = true;
+          void spec.onFriend(tag).then((text) => add.replaceWith(create('span', { className: 'faint small' }, text)));
+        },
+      });
+      row.append(add);
+    }
     row.style.setProperty('--player', PLAYER_COLORS[index] ?? PLAYER_COLORS[0]);
     return row;
   });

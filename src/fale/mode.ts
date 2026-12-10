@@ -33,6 +33,8 @@ export interface FaleParts {
   nick: string;
   /** Her Postacie (§2). */
   characters: CharacterStore;
+  /** Znajomi (§13). */
+  friends: { showInvites: (code: string, back: () => void) => void; add: (tag: string) => Promise<string> };
   unlocked: () => ReadonlySet<ReadyId>;
 }
 
@@ -216,7 +218,7 @@ export class FaleMode {
         onKick: (player) => send({ type: 'kick', player }),
         onPublic: (open) => send({ type: 'settings', public: open }),
         onDistrict: (district) => send({ type: 'settings', district }),
-        onInvite: null,
+        onInvite: () => this.parts.friends.showInvites(lobby.code, () => this.show()),
         designs: this.parts.characters.characters.designs,
         chosen: this.parts.characters.characters.chosen,
         onLook: (index) => {
@@ -255,6 +257,18 @@ export class FaleMode {
       }),
     });
     this.message = null;
+  }
+
+  /** Straight into a Poczekalnia by its code: an invitation of a friend (§13). */
+  async join(code: string, exit: () => void): Promise<void> {
+    if (this.playing) return;
+    if (!this.active) await this.open(exit);
+    this.connection.send({ type: 'join', code });
+  }
+
+  /** In a Mecz now, or with its summary up. */
+  get inMatch(): boolean {
+    return this.playing;
   }
 
   private sendLook(): void {
@@ -462,7 +476,7 @@ export class FaleMode {
       backdrop: 'dim',
       buttons: [],
       onBack: again,
-      view: summaryView({ ...result, nicks: this.nicks, summary: this.summary, you: this.you, onAgain: again, onMenu: menu }),
+      view: summaryView({ ...result, nicks: this.nicks, summary: this.summary, you: this.you, onAgain: again, onMenu: menu, onFriend: (tag) => this.parts.friends.add(tag) }),
     });
   }
 

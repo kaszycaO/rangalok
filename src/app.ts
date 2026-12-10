@@ -106,7 +106,13 @@ export interface AppParts {
   /** Elements that make sense only in the main menu. */
   menuOnly: HTMLElement;
   /** Fale, the game for 1–4 online (docs/Fale-multiplayer.md). */
-  fale: { open: (exit: () => void) => Promise<void> };
+  fale: { open: (exit: () => void) => Promise<void>; join: (code: string, exit: () => void) => Promise<void> };
+  /** Znajomi (§13 of Fale). */
+  friends: {
+    show: (back: () => void) => void;
+    requests: number;
+    statusVisible: { get: () => Promise<boolean>; set: (visible: boolean) => Promise<void> } | null;
+  };
 }
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
@@ -786,9 +792,16 @@ export class App {
         onShop: save ? () => this.showShop(save, back) : null,
         onNewGame: () => this.showNewGame(save),
         onAccount: () => this.showAccount(),
+        onFriends: () => this.parts.friends.show(back),
+        friendRequests: this.parts.friends.requests,
         onSettings: () => this.showSettings(back),
       }),
     });
+  }
+
+  /** From an invitation of a friend: into Fale and her Poczekalnia (§13). */
+  joinFale(code: string): void {
+    void this.parts.fale.join(code, () => this.showMenu());
   }
 
   private showFurnishing(save: SaveData | null): void {
@@ -1234,7 +1247,7 @@ export class App {
       backdrop: this.backdrop,
       buttons: [],
       onBack: back,
-      view: settingsView({ settings, onChange: onSettingsChange, build: describeBuild(__BUILD__), fullscreen, onClose: back }),
+      view: settingsView({ settings, onChange: onSettingsChange, build: describeBuild(__BUILD__), fullscreen, onClose: back, statusVisible: this.parts.friends.statusVisible }),
     });
   }
 

@@ -13,6 +13,7 @@ import { MATCH_PATH, parseClientMessage, PROTOCOL_VERSION, shopOf, viewOf, type 
 import { parseWaves, type WaveDefinition } from '../src/sim/waves.ts';
 import { Lobbies, type Lobby } from './lobbies.ts';
 import { createFaleStore, type TeamResult } from './fale.ts';
+import { prepareFriends } from './friends.ts';
 import { bestUpgrade, type MatchSummary } from '../src/sim/ranking.ts';
 import { characterItem, DEFAULT_LOOK, readyOf, type Look } from '../src/sim/looks.ts';
 import { signedIn } from './sessions.ts';
@@ -100,6 +101,11 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
   const running = new Map<Lobby<Client>, Running>();
   const lobbies = new Lobbies<Client>({ random: (below) => randomInt(below), now });
   const fale = createFaleStore(db);
+  prepareFriends(db);
+  const tagOf = (account: number): string | null => {
+    const row = db.prepare('SELECT nick, tag FROM accounts WHERE id = ?').get(account) as { nick: string; tag: number | null } | undefined;
+    return row?.tag ? `${row.nick}#${row.tag}` : null;
+  };
 
   /** A Dzielnica from the game's files, only when it is valid. */
   const districtOf = (id: string): District | null => {
@@ -163,7 +169,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
       time: over.time,
       points: over.points,
       standings,
-      players: match.players.map(({ nick, kills, revives, downs, earned, upgrades, left }) => ({ nick, kills, revives, downs, earned, best: bestUpgrade(upgrades), left })),
+      players: match.players.map(({ nick, kills, revives, downs, earned, upgrades, left }, index) => ({ nick, kills, revives, downs, earned, best: bestUpgrade(upgrades), left, tag: tagOf(seats[index]!.account.id) })),
     };
     for (const seat of seats) if (seat.client) send(seat.client.socket, { type: 'result', summary });
   };

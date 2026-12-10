@@ -3,6 +3,8 @@ export type State = Record<string, unknown>;
 export interface Profile {
   id: number;
   nick: string;
+  /** `Nick#1234`, for friends (§13 of Fale). */
+  tag: string;
   admin: boolean;
   revision: number;
   /** The write that made this revision; null when the admin did. */

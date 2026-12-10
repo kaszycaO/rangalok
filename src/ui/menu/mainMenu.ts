@@ -18,6 +18,9 @@ export interface MainMenuSpec {
   onShop: (() => void) | null;
   onNewGame: () => void;
   onAccount: () => void;
+  /** Znajomi (§13 of Fale); with the number of requests waiting. */
+  onFriends: () => void;
+  friendRequests: number;
   onSettings: () => void;
 }
 
@@ -69,6 +72,7 @@ export function mainMenu(spec: MainMenuSpec): HTMLElement {
     'div',
     { className: 'menu-corner' },
     ...(spec.brushes === null ? [] : [brushCount(spec.brushes)]),
+    button(null, { icon: 'friends', label: spec.friendRequests > 0 ? `Znajomi, zaproszenia: ${spec.friendRequests}` : 'Znajomi', onClick: spec.onFriends, className: `square${spec.friendRequests > 0 ? ' badged' : ''}` }),
     button(null, { icon: 'account', label: 'Konto', onClick: spec.onAccount, className: 'square' }),
     button(null, { icon: 'settings', label: 'Ustawienia', onClick: spec.onSettings, className: 'square' }),
   );

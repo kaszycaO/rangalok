@@ -131,6 +131,27 @@ describe('Fale', () => {
   });
 });
 
+describe('Znajomi', () => {
+  it('ask, answer, invite into a Poczekalnia and say where they are', async () => {
+    const lomdi = new Client();
+    const ruti = new Client();
+    const me = await lomdi.join('Lomdi');
+    const her = await ruti.join('Ruti');
+    expect(me.tag).toMatch(/^Lomdi#\d{4}$/);
+    expect((await lomdi.send('POST', 'friends', { tag: 'Ruti#0000' })).body.error).toBe('no-player');
+    expect((await lomdi.send('POST', 'friends', { tag: her.tag })).body).toEqual({ result: 'sent' });
+    expect((await ruti.send('POST', 'presence', { status: 'menu' })).body).toEqual({ invites: [], requests: 1 });
+    expect((await ruti.send('POST', 'friends/answer', { id: me.id, accept: true })).status).toBe(200);
+    expect((await lomdi.send('POST', 'friends/invite', { id: her.id, code: 'abc' })).status).toBe(400);
+    expect((await lomdi.send('POST', 'friends/invite', { id: her.id, code: 'ABCDEF' })).status).toBe(200);
+    const { invites } = (await ruti.send('POST', 'presence', { status: 'game' })).body;
+    expect(invites).toMatchObject([{ from: me.tag, code: 'ABCDEF' }]);
+    expect((await lomdi.send('GET', 'friends')).body.friends).toEqual([{ id: her.id, tag: her.tag, status: 'game' }]);
+    expect((await ruti.send('POST', 'presence', { status: 'away' })).status).toBe(400);
+    expect((await new Client().send('GET', 'friends')).status).toBe(401);
+  });
+});
+
 describe('admin', () => {
   it('is only for admins', async () => {
     const client = new Client();

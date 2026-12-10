@@ -2,7 +2,7 @@ import { DEFAULT_SETTINGS, SETTING_RANGES, type RangeSetting, type Settings, typ
 import { create } from '../dom';
 import { button, choice, dialog, labelled, toggle } from './kit';
 
-type Tab = 'sound' | 'video' | 'controls' | 'game';
+type Tab = 'sound' | 'video' | 'controls' | 'game' | 'account';
 
 const KEYS: [string, string][] = [
   ['Ruch', '← → · A D'],
@@ -23,6 +23,8 @@ export interface SettingsSpec {
   fullscreen: { on: () => boolean; toggle: () => void } | null;
   onClose: () => void;
   tab?: Tab;
+  /** Whether friends see her status (§13): kept on the server. Null without one. */
+  statusVisible: { get: () => Promise<boolean>; set: (visible: boolean) => Promise<void> } | null;
 }
 
 function slider(settings: Settings, key: RangeSetting, label: string, onChange: () => void, note?: string): HTMLElement {
@@ -69,6 +71,18 @@ export function settingsView(spec: SettingsSpec): HTMLElement {
         create('p', { className: 'section' }, 'FALE'),
         switcher(settings, 'mutePings', 'Wycisz pingi graczy', onChange, 'Pingi i emotki innych graczy nie pojawiają się.'),
       );
+    } else if (tab === 'account') {
+      const visible = spec.statusVisible;
+      if (!visible) {
+        pane.replaceChildren(create('p', { className: 'faint' }, 'Bez połączenia z serwerem.'));
+      } else {
+        const row = create('div', { className: 'set' }, labelled('Pokazuj mój status znajomym', 'Offline, w menu albo w grze.'), create('span', { className: 'faint' }, '…'));
+        pane.replaceChildren(row);
+        void visible.get().then(
+          (on) => row.lastElementChild!.replaceWith(toggle('Pokazuj mój status znajomym', on, (next) => void visible.set(next).catch(() => undefined))),
+          () => (row.lastElementChild!.textContent = 'Brak połączenia z serwerem.'),
+        );
+      }
     } else {
       const keys = create('div', { className: 'keys' }, create('span', { className: 'head' }, 'AKCJA'), create('span', { className: 'head' }, 'KLAWIATURA'));
       for (const [action, key] of KEYS) keys.append(create('span', {}, action), create('kbd', {}, key));
@@ -88,6 +102,7 @@ export function settingsView(spec: SettingsSpec): HTMLElement {
           { id: 'video', label: 'Obraz' },
           { id: 'controls', label: 'Sterowanie' },
           { id: 'game', label: 'Gra' },
+          { id: 'account', label: 'Konto' },
         ],
         tab,
         (id) => {

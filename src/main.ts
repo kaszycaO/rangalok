@@ -23,6 +23,7 @@ import { GameScene } from './scenes/GameScene';
 import { FaleScene } from './fale/FaleScene';
 import { FaleMode } from './fale/mode';
 import { CharacterStore, unlockedCharacters } from './fale/characters';
+import { Friends } from './friends/friends';
 import { faleStatsRows } from './fale/rankingScreens';
 import type { FaleStats } from './sim/ranking';
 import { portraitSprite } from './level/objects';
@@ -142,6 +143,28 @@ async function onAssetsReady(): Promise<void> {
   const store = new SaveStore(gameStorage);
   const drawings = new DrawingStore(gameStorage);
   const chronicle = new Chronicle(gameStorage);
+  const menuOnly = element('menu-only');
+  let joinFale: (code: string) => void = () => undefined;
+  const friends = new Friends({
+    send,
+    screens,
+    inMenu: () => !menuOnly.hidden && screens.current !== null && !fale.inMatch,
+    joinFale: (code) => joinFale(code),
+  });
+  const fale = new FaleMode({
+    game,
+    screens,
+    input,
+    touch,
+    menuOnly,
+    pauseButton: element('pause'),
+    settings,
+    send,
+    nick: profile.nick,
+    characters: new CharacterStore(gameStorage),
+    unlocked: () => unlockedCharacters(story, (id) => chronicle.hasScene(id), (id) => room.owns(id)),
+    friends,
+  });
   const watch = new UpdateWatch(__BUILD__, () => fetchBuild(), () => app.onUpdate());
   const app = new App({
     game,
@@ -178,7 +201,7 @@ async function onAssetsReady(): Promise<void> {
     onRoomChange: () => roomView.show(room.room),
     account: {
       isOutdated: () => cloud.outdated,
-      nick: profile.nick,
+      nick: profile.tag ?? profile.nick,
       admin: Boolean(profile.admin),
       status: () =>
         cloud.outdated
@@ -201,13 +224,11 @@ async function onAssetsReady(): Promise<void> {
     },
     pauseButton: element('pause'),
     menuOnly: element('menu-only'),
-    fale: new FaleMode({ game, screens, input, touch, menuOnly: element('menu-only'), pauseButton: element('pause'), settings,
-      send,
-      nick: profile.nick,
-      characters: new CharacterStore(gameStorage),
-      unlocked: () => unlockedCharacters(story, (id) => chronicle.hasScene(id), (id) => room.owns(id)),
-    }),
+    fale,
+    friends,
   });
+  joinFale = (code) => app.joinFale(code);
+  if (testLevelId === null) friends.start();
   gameScene.connect(hud, app, audio, new SpeechBubble(element('bubble')), story, drawings);
   element('screen').addEventListener('click', ({ target }) => {
     if (target instanceof Element && target.closest('button')) audio.play('button');

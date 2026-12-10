@@ -8,6 +8,7 @@ const ICONS = {
   close: '<path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" d="M5 5l14 14M19 5 5 19"/>',
   brush: '<g fill="none" stroke="#FDB51E" stroke-width="2.5" stroke-linecap="square"><path d="M4 20c3 0 5-1 5-3.5S7.5 13 6.5 13 4 14 4 16.5z"/><path d="M9.5 14.5 19 5l1.5 1.5-9.5 9.5"/></g>',
   account: '<g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></g>',
+  friends: '<g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"><circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 20c0-3.5 3-5 6-5s6 1.5 6 5M15 14.5c3.5 0 6.5 1.5 6.5 5"/></g>',
   settings: '<g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></g>',
   chapters: '<g fill="none" stroke="#FDB51E" stroke-width="2.5" stroke-linecap="square"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></g>',
   chronicle: '<g fill="none" stroke="#FDB51E" stroke-width="2.5" stroke-linecap="square"><path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3z"/><path d="M21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/></g>',
