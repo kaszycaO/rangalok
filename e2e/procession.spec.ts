@@ -113,3 +113,15 @@ test('an arena stays shut until the procession has reached its last stop', async
   await place(page, 900);
   await expect.poll(fighting, { timeout: 8000 }).toBe(true);
 });
+
+test('a member marked as coloured walks in its colours, the others as they are', async ({ page }) => {
+  await play(page, [
+    { id: 'p', type: 'marcher', x: 24, y: FLOOR, characterId: 'pianisty', untargetable: true, colored: true },
+    { id: 'b', type: 'marcher', x: 8, y: FLOOR, characterId: 'pianisty', untargetable: true },
+  ]);
+  const looks = await page.evaluate(() =>
+    Object.fromEntries((window as any).garlicGirl.gameScene.procession.members.map(({ object, sprite }: any) => [object.id, sprite.texture.key])),
+  );
+  expect(looks.p).toBe('npc-pianisty-color');
+  expect(looks.b).toBe('npc-pianisty');
+});

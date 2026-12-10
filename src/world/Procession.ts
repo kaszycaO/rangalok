@@ -4,7 +4,7 @@ import { animationKey } from '../core/assets';
 import { boxAt, overlaps } from '../core/box';
 import { fallsApart, PROCESSION, ProcessionClock, routeGround, stopsOf, wavesAtHook, type ProcessionEvents } from '../core/procession';
 import type { Enemy } from '../entities/Enemy';
-import { npcSprite, OBJECTS } from '../level/objects';
+import { coloredSprite, npcSprite, OBJECTS } from '../level/objects';
 import type { Level, MarcherObject, SimpleObject, WaveObject } from '../level/types';
 import type { AreaWorld } from './AreaWorld';
 import { emitSound, pigmentBurst } from './effects';
@@ -75,7 +75,8 @@ export class Procession {
     marchers.forEach((object, index) => {
       const offset = object.x - lead;
       const x = this.clock.head + offset;
-      const key = object.characterId !== undefined && scene.textures.exists(npcSprite(object.characterId)) ? npcSprite(object.characterId) : `npc-resident-${(index % RESIDENTS) + 1}`;
+      const plain = object.characterId !== undefined && scene.textures.exists(npcSprite(object.characterId)) ? npcSprite(object.characterId) : `npc-resident-${(index % RESIDENTS) + 1}`;
+      const key = object.colored === true && scene.textures.exists(coloredSprite(plain)) ? coloredSprite(plain) : plain;
       const sprite = scene.add.sprite(x, this.ground(x), key).setOrigin(0.5, 1).setDepth(0.5);
       if (object.characterId !== undefined && echoes.has(object.characterId)) sprite.setAlpha(0.85).setTint(0xffecb0);
       const idle = animationKey(key, 'idle');

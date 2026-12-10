@@ -541,6 +541,7 @@ function objectExtras(editor: Editor, object: LevelObject): HTMLElement[] {
     parts.push(
       create('div', { className: 'who' }, ...(object.characterId ? [characterPicture(object.characterId)] : []), pick('Postać', object.characterId ?? '', [['', 'Mieszkaniec'], ...characters], (characterId) => change({ characterId }))),
       checkField('Nietykalny', object.untargetable === true, (untargetable) => change({ untargetable })),
+      checkField('Kolorowy', object.colored === true, (colored) => change({ colored })),
     );
   }
   if (object.type === 'wave') {

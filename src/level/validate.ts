@@ -244,9 +244,10 @@ function checkObject(value: unknown, path: string, errors: string[]): void {
     if (value['time'] !== undefined && !(isNumber(value['time']) && value['time'] >= 0 && value['time'] <= 300)) errors.push(`${path}.time: wymagana liczba sekund 0–300.`);
   }
   if (type === 'marcher') {
-    keys.push('characterId', 'untargetable');
+    keys.push('characterId', 'untargetable', 'colored');
     if (value['characterId'] !== undefined && typeof value['characterId'] !== 'string') errors.push(`${path}.characterId: wymagane id postaci.`);
     if (value['untargetable'] !== undefined && typeof value['untargetable'] !== 'boolean') errors.push(`${path}.untargetable: wymagane true albo false.`);
+    if (value['colored'] !== undefined && typeof value['colored'] !== 'boolean') errors.push(`${path}.colored: wymagane true albo false.`);
   }
   if (type === 'wave') {
     keys.push('enemy', 'count', 'delay', 'every', 'stopId');

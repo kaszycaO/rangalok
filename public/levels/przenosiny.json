@@ -91,6 +91,7 @@
         "x": 248,
         "characterId": "pianisty",
         "untargetable": true,
+        "colored": true,
         "y": 304
       },
       {

@@ -158,6 +158,8 @@ export interface MarcherObject extends BaseObject {
   characterId?: string;
   /** Vampires ignore it, e.g. Bechehra, Pianisty and Piedmont; it does not count for the defeat. */
   untargetable?: boolean;
+  /** Walks in its colours whatever the world and the story, e.g. Pianisty in Przenosiny; needs a `-color` sprite. */
+  colored?: boolean;
 }
 
 /** Vampires of a wave. */
