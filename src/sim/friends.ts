@@ -6,6 +6,8 @@ export const GAME_INVITE_TIME = 2 * 60 * 1000;
 /** The page says where she is this often; a friend heard of later than ONLINE_TIME ago is offline. */
 export const PRESENCE_EVERY = 30 * 1000;
 export const ONLINE_TIME = 75 * 1000;
+/** In the menus the page asks this often, so an invitation from a Poczekalnia shows soon. */
+export const INVITES_EVERY = 5 * 1000;
 
 /** Where she is: no more than that, not whether it is the story or Fale (§13). */
 export type Presence = 'menu' | 'game';

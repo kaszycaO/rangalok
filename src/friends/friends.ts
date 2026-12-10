@@ -1,6 +1,6 @@
 /** Znajomi on the page (docs/Fale-multiplayer.md §13): the panel, requests, presence and invitations to Fale. */
 import { ApiError, type Send } from '../account/api';
-import { PRESENCE_EVERY, type FriendList, type FriendStatus, type GameInvite, type Person, type Presence, type PresenceAnswer } from '../sim/friends';
+import { INVITES_EVERY, PRESENCE_EVERY, type FriendList, type FriendStatus, type GameInvite, type Person, type Presence, type PresenceAnswer } from '../sim/friends';
 import { create } from '../ui/dom';
 import { button, dialog } from '../ui/menu/kit';
 import type { Screens } from '../ui/screens';
@@ -33,6 +33,8 @@ export class Friends {
   private invites: GameInvite[] = [];
   private shown: number | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
+  /** When the server was last asked. */
+  private beatAt = 0;
   /** What the server heard last, to tell it again at once when it changes. */
   private reported: Presence | null = null;
   /** Requests for friendship waiting, for the badge. */
@@ -52,7 +54,9 @@ export class Friends {
     beat();
     this.timer = setInterval(beat, PRESENCE_EVERY);
     setInterval(() => {
-      if (this.status() !== this.reported) beat();
+      // In the menus, invitations are asked for more often than she says where she is.
+      const due = this.parts.inMenu() && !document.hidden && Date.now() - this.beatAt >= INVITES_EVERY;
+      if (this.status() !== this.reported || due) beat();
       // An invitation waiting for the menu shows as soon as she is back there.
       this.showInvite();
     }, 1000);
@@ -63,6 +67,7 @@ export class Friends {
   }
 
   private async beat(): Promise<void> {
+    this.beatAt = Date.now();
     const status = this.status();
     this.reported = status;
     try {
