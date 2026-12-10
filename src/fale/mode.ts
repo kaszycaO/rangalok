@@ -2,9 +2,10 @@ import type Phaser from 'phaser';
 import type { InputState } from '../core/input';
 import type { Settings } from '../core/settings';
 import { EMOTES, PINGS, type Signal } from '../sim/signals';
-import type { District } from '../district/types';
+import type { District, StationNpc } from '../district/types';
+import { BREAK_PAUSE } from '../config/gameplay';
 import type { MatchEvent } from '../sim/match';
-import type { LobbyView, MatchView, ServerMessage } from '../sim/protocol';
+import type { LobbyView, MatchView, ServerMessage, ShopView } from '../sim/protocol';
 import { create } from '../ui/dom';
 import { button, dialog } from '../ui/menu/kit';
 import type { Screens } from '../ui/screens';
@@ -12,6 +13,7 @@ import type { TouchControls } from '../ui/touchControls';
 import { FaleConnection, type FaleMessage } from './connection';
 import type { FaleSceneData } from './FaleScene';
 import { DISTRICTS, homeView, LOBBY_ERRORS, lobbyView } from './screens';
+import { pauseScreen, shopScreen } from './shopScreens';
 
 export interface FaleParts {
   game: Phaser.Game;
@@ -51,6 +53,13 @@ export class FaleMode {
   private readonly districts = new Map<string, District>();
   private readonly wheel: HTMLElement;
   private readonly wheelButton: HTMLButtonElement;
+  /** Her seat in the match, and what the server last showed. */
+  private you = 0;
+  private view: MatchView | null = null;
+  private shop: ShopView | null = null;
+  /** The NPC whose window is open, and what it showed, to redraw it only on a change. */
+  private station: StationNpc | null = null;
+  private shown = '';
 
   constructor(parts: FaleParts) {
     this.parts = parts;
@@ -130,6 +139,11 @@ export class FaleMode {
         return;
       case 'welcome':
         void this.startMatch(message);
+        return;
+      case 'snapshot':
+        this.view = message.view;
+        this.shop = message.shop;
+        this.refresh();
         return;
       case 'error':
         this.message = LOBBY_ERRORS[message.code] ?? message.code;
@@ -215,13 +229,79 @@ export class FaleMode {
     return district;
   }
 
+  /** Keeps the window of an NPC and the Pauza in step with the match. */
+  private refresh(): void {
+    const { screens } = this.parts;
+    const view = this.view;
+    const me = view?.players[this.you];
+    if (!this.playing || this.over || !view || !me) return;
+    const send = this.connection.send.bind(this.connection);
+    if (view.pause) {
+      const wait = BREAK_PAUSE.othersAfter - view.pause.elapsed;
+      const canResume = view.pause.by === this.you || wait <= 0;
+      const by = view.players[view.pause.by]?.nick ?? 'Ktoś';
+      const spec = pauseScreen(by, canResume, wait, send);
+      this.showOnce(JSON.stringify(spec.text) + canResume, () => screens.show(spec));
+      return;
+    }
+    if (screens.current === 'fale-pause') {
+      screens.hide();
+      this.shown = '';
+      this.parts.input.clear();
+    }
+    if (screens.current !== 'fale-shop' || !this.station) return;
+    if (view.phase !== 'break' || !this.shop || me.state !== 'standing') {
+      this.closeStation();
+      return;
+    }
+    const npc = this.station;
+    const shop = this.shop;
+    this.showOnce(JSON.stringify([shop, me.brushes, me.garlic, me.hearts, me.onions]), () => screens.show(shopScreen(npc, shop, me, send, () => this.closeStation())));
+  }
+
+  /** Shows a screen again only when it changed, keeping the button in focus. */
+  private showOnce(key: string, show: () => void): void {
+    if (key === this.shown) return;
+    const buttons = (): HTMLButtonElement[] => [...document.querySelectorAll<HTMLButtonElement>('#screen button')];
+    const focused = buttons().indexOf(document.activeElement as HTMLButtonElement);
+    this.shown = key;
+    show();
+    if (focused >= 0) buttons()[focused]?.focus({ preventScroll: true });
+  }
+
+  private openStation(npc: StationNpc): void {
+    if (this.parts.screens.current !== null) return;
+    // Dadi sells at once, without a window (§7.1).
+    if (npc === 'dadi') {
+      this.connection.send({ type: 'buy', item: 'garlic' });
+      return;
+    }
+    this.station = npc;
+    this.shown = '';
+    this.parts.input.clear();
+    this.parts.screens.show({ id: 'fale-shop', title: '', buttons: [] });
+    this.refresh();
+  }
+
+  private closeStation(): void {
+    this.station = null;
+    this.shown = '';
+    if (this.parts.screens.current === 'fale-shop') this.parts.screens.hide();
+    this.parts.input.clear();
+  }
+
   private async startMatch(welcome: Extract<ServerMessage, { type: 'welcome' }>): Promise<void> {
     const { game, screens, touch, menuOnly, pauseButton, input } = this.parts;
     this.playing = true;
     this.over = false;
+    this.you = welcome.you;
+    this.view = null;
+    this.shop = null;
+    this.station = null;
+    this.shown = '';
     const district = await this.districtOf(welcome.district);
     if (!this.playing) return;
-    const data: FaleSceneData = { connection: this.connection, welcome, district, onEvent: (event, view) => this.onEvent(event, view), settings: this.parts.settings };
+    const data: FaleSceneData = { connection: this.connection, welcome, district, onEvent: (event, view) => this.onEvent(event, view), settings: this.parts.settings, openStation: (npc) => this.openStation(npc) };
     input.clear();
     game.scene.start('fale', data);
     screens.hide();
@@ -294,14 +374,20 @@ export class FaleMode {
       this.stopMatch();
       this.exit();
     };
+    const inBreak = this.view?.phase === 'break';
+    const pause = (): void => {
+      screens.hide();
+      this.connection.send({ type: 'pause' });
+    };
     screens.show({
       id: 'fale-menu',
       title: 'Mecz trwa',
-      text: ['Mecz toczy się dalej, gdy to menu jest otwarte.'],
+      text: [inBreak ? 'W Przerwie możesz raz zatrzymać grę dla wszystkich.' : 'Mecz toczy się dalej, gdy to menu jest otwarte.'],
       backdrop: 'dim',
       onBack: back,
       buttons: [
         { label: 'Wróć do gry', onSelect: back },
+        ...(inBreak ? [{ label: 'Pauza', hint: 'Raz na Przerwę, najwyżej 2 min.', onSelect: pause }] : []),
         { label: 'Opuść mecz', onSelect: quit },
       ],
     });

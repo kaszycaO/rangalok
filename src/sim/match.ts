@@ -1,4 +1,7 @@
-import { BOSS, BREATH, CLERK_VAMPIRE, HEROINE, MATCH, STOMP, TILE, WAVES, WAVE_REWARDS, WAVE_TRAITS, WAVE_VAMPIRES } from '../config/gameplay.ts';
+import { BOSS, BREAK_PAUSE, BREATH, CLERK_VAMPIRE, HEROINE, MATCH, SHOP, STOMP, TILE, WAVES, WAVE_REWARDS, WAVE_TRAITS, WAVE_VAMPIRES } from '../config/gameplay.ts';
+import type { StationNpc } from '../district/types.ts';
+import { deal, emptyShop, gamble, gamblePrice, redPrice, rerollPrice, type PlayerShop } from './shop.ts';
+import { cardName, levelOf, type Owned, type UpgradeId } from './upgrades.ts';
 import { BreathController } from '../core/breath.ts';
 import { boxAt, isStomp, overlaps, type Box } from '../core/box.ts';
 import { NavGraph, VAMPIRE_REACH } from '../district/navigation.ts';
@@ -45,6 +48,17 @@ export interface MatchPlayer extends Character {
   reviveRate: number;
   /** Frames of her last Pingi and emotki. */
   signals: number[];
+  /** Ulepszenia and Klątwy she has, by level (§7). */
+  upgrades: Owned;
+  shop: PlayerShop;
+  /** Hazard draws in this match: each costs more. */
+  gambles: number;
+  /** Bezużyteczne from the Uliczny artysta, kept for the look. */
+  junk: string[];
+  /** Bez czosnku: Dadi sells her none while the Fala is this or lower. */
+  noGarlicUntil: number;
+  /** She has paused this Przerwa already. */
+  pausedBreak: boolean;
   /** Feet at the bottom of the previous step, for stomps. */
   previousBottom: number;
   /** An Oświetleniowiec's light took her Czosnek: not again for a while. */
@@ -68,6 +82,11 @@ export type MatchEvent =
   | { type: 'onion'; player: number }
   | { type: 'revived'; player: number; by: number[] }
   | { type: 'boost'; player: number }
+  | { type: 'bought'; player: number; item: ShopItem; name: string; price: number }
+  | { type: 'gambled'; player: number; price: number; result: 'blank' | 'junk' | 'upgrade'; name: string }
+  | { type: 'refused'; player: number; reason: Refusal }
+  | { type: 'paused'; player: number }
+  | { type: 'resumed'; player: number }
   | ({ type: 'signal'; player: number; x: number; y: number } & Signal)
   | { type: 'breath'; player: number }
   | { type: 'jump'; player: number; air: boolean }
@@ -79,7 +98,27 @@ export type MatchEvent =
   | { type: 'over'; wave: number; points: number; time: number };
 
 /** Something a player asks for besides moving. */
-export type MatchCommand = { player: number; type: 'ready' } | ({ player: number; type: 'signal' } & Signal);
+/** What she buys at a Stanowisko: from Dadi, Hulia, or Sovereign (Czerwień I or a card of her three). */
+export type ShopItem = 'garlic' | 'onion' | 'soup' | 'red' | UpgradeId;
+export type Refusal = 'brushes' | 'full' | 'far' | 'closed' | 'curse';
+
+type PlainCommand = 'ready' | 'reroll' | 'gamble' | 'pause' | 'resume';
+
+export type MatchCommand =
+  | { [T in PlainCommand]: { player: number; type: T } }[PlainCommand]
+  | ({ player: number; type: 'signal' } & Signal)
+  | { player: number; type: 'buy'; item: 'garlic' | 'onion' | 'soup' | 'red' }
+  | { player: number; type: 'buy'; item: 'card'; card: number };
+
+/** Words for Hazard and Pędzle, from public/waves/junk.json; these when there is none. */
+export const DEFAULT_JUNK = ['Oddech pachnie fiołkami', 'Kapelusz z czosnku', 'Pigment w kropki'];
+
+interface Station {
+  npc: StationNpc;
+  x: number;
+  y: number;
+  zone: string | null;
+}
 
 interface Entry {
   object: EntryObject;
@@ -119,6 +158,12 @@ export interface Match {
   grid: TileGrid;
   graph: NavGraph;
   entries: Entry[];
+  stations: Station[];
+  junk: readonly string[];
+  /** A Przerwa stopped by a player (§10). */
+  pause: { by: number; elapsed: number } | null;
+  /** Time of this Przerwa, without its pauses. */
+  breakElapsed: number;
   /** Punkty lądowania with their Strefa. */
   landings: { x: number; y: number; zone: string | null }[];
   turpentine: Box[];
@@ -145,9 +190,10 @@ export interface MatchOptions {
   waves: readonly WaveDefinition[];
   seed: number;
   nicks: string[];
+  junk?: readonly string[];
 }
 
-export function createMatch({ district, waves, seed, nicks }: MatchOptions): Match {
+export function createMatch({ district, waves, seed, nicks, junk = DEFAULT_JUNK }: MatchOptions): Match {
   const layout = new ZoneLayout(district);
   const broken = new Set<string>();
   const grid = districtGrid(district, broken);
@@ -179,6 +225,12 @@ export function createMatch({ district, waves, seed, nicks }: MatchOptions): Mat
       reviveBlocked: false,
       reviveRate: 1,
       signals: [],
+      upgrades: {},
+      shop: emptyShop(),
+      gambles: 0,
+      junk: [],
+      noGarlicUntil: 0,
+      pausedBreak: false,
       previousBottom: y,
       drainedLeft: 0,
       startX: x,
@@ -205,6 +257,10 @@ export function createMatch({ district, waves, seed, nicks }: MatchOptions): Mat
     entries: district.objects
       .filter((object): object is EntryObject => object.type === 'entry')
       .map((object) => ({ object, zone: layout.zoneOf(object) })),
+    stations: district.objects.flatMap((object) => (object.type === 'station' ? [{ npc: object.npc, x: object.x, y: object.y, zone: layout.zoneOf(object) }] : [])),
+    junk,
+    pause: null,
+    breakElapsed: 0,
     landings: district.objects.filter(({ type }) => type === 'landing').map((object) => ({ x: object.x, y: object.y, zone: layout.zoneOf(object) })),
     turpentine: district.objects.filter(({ type }) => type === 'turpentine').map(({ x, y }) => boxAt(x, y, width, height)),
     folders: [],
@@ -274,7 +330,12 @@ function startBreak(match: Match, length: number): void {
     } else {
       player.hearts = Math.min(player.maxHearts, player.hearts + 1);
     }
+    player.pausedBreak = false;
+    player.shop.rerolls = 0;
+    deal(match.dice, player.upgrades, player.shop, match.wave);
   });
+  match.breakElapsed = 0;
+  match.pause = null;
   setPhase(match, 'break', length);
 }
 
@@ -645,6 +706,138 @@ function endWave(match: Match): void {
   startBreak(match, WAVES.break);
 }
 
+/** The Stanowisko of this NPC she stands at, in an open Strefa. */
+function atStation(match: Match, player: MatchPlayer, npc: StationNpc): boolean {
+  const { x, y } = player.mover.body;
+  return match.stations.some(
+    (station) => station.npc === npc && station.zone !== null && match.open.has(station.zone) && Math.abs(station.x - x) <= SHOP.reach && Math.abs(station.y - y) <= TILE,
+  );
+}
+
+/** Bez czosnku: no Czosnek from Dadi in the Przerwa she took it and the next one. */
+export const garlicCursed = (match: Match, player: MatchPlayer): boolean => player.noGarlicUntil > 0 && match.wave <= player.noGarlicUntil;
+
+/** Pośpiech: her Przerwa is 15 s, the shop closes for her after that (§7.8). */
+const HURRY_BREAK = 15_000;
+const shopClosed = (match: Match, player: MatchPlayer): boolean => levelOf(player.upgrades, 'hurry') > 0 && match.breakElapsed >= HURRY_BREAK;
+
+/** What an Ulepszenie changes at once; the rest is read where it acts. */
+function applyUpgrade(match: Match, player: MatchPlayer, id: UpgradeId): void {
+  player.upgrades[id] = levelOf(player.upgrades, id) + 1;
+  switch (id) {
+    case 'red':
+      player.mover.canDash = true;
+      break;
+    case 'strongHeart':
+      player.maxHearts++;
+      player.hearts++;
+      break;
+    case 'fragile':
+      player.maxHearts = Math.max(1, player.maxHearts - 1);
+      player.hearts = Math.min(player.hearts, player.maxHearts);
+      break;
+    case 'stock':
+      player.maxGarlic = 2;
+      break;
+    case 'noGarlic':
+      player.noGarlicUntil = match.wave + 1;
+      player.shop.legendaryNext = true;
+      break;
+    case 'quickHands':
+      player.reviveRate = 2;
+      break;
+    default:
+  }
+}
+
+/** Buying, Przelosowanie and Hazard at the Stanowiska of a Przerwa (§7.1, §7.2, §7.9). */
+function shopCommand(match: Match, index: number, command: Extract<MatchCommand, { type: 'buy' | 'reroll' | 'gamble' }>): void {
+  const player = match.players[index]!;
+  const refuse = (reason: Refusal): void => void match.events.push({ type: 'refused', player: index, reason });
+  if (match.phase !== 'break' || !isStanding(player) || shopClosed(match, player)) return refuse('closed');
+  const pay = (price: number): boolean => {
+    if (player.brushes < price) {
+      refuse('brushes');
+      return false;
+    }
+    player.brushes -= price;
+    return true;
+  };
+  const bought = (item: ShopItem, name: string, price: number): void => void match.events.push({ type: 'bought', player: index, item, name, price });
+  if (command.type === 'gamble') {
+    if (!atStation(match, player, 'artist')) return refuse('far');
+    const price = gamblePrice(player.gambles);
+    if (!pay(price)) return;
+    player.gambles++;
+    const result = gamble(match.dice, player.upgrades, match.junk);
+    if (result.kind === 'upgrade') applyUpgrade(match, player, result.id);
+    if (result.kind === 'junk' && !player.junk.includes(result.name)) player.junk.push(result.name);
+    const name = result.kind === 'upgrade' ? cardName(result.id, levelOf(player.upgrades, result.id)) : result.kind === 'junk' ? result.name : 'Puste płótno';
+    match.events.push({ type: 'gambled', player: index, price, result: result.kind, name });
+    return;
+  }
+  if (command.type === 'reroll') {
+    if (!atStation(match, player, 'sovereign')) return refuse('far');
+    if (!pay(rerollPrice(player.shop))) return;
+    player.shop.rerolls++;
+    deal(match.dice, player.upgrades, player.shop, match.wave);
+    return;
+  }
+  switch (command.item) {
+    case 'garlic':
+      if (!atStation(match, player, 'dadi')) return refuse('far');
+      if (garlicCursed(match, player)) return refuse('curse');
+      if (player.garlic >= player.maxGarlic) return refuse('full');
+      if (!pay(SHOP.garlic)) return;
+      player.garlic++;
+      return bought('garlic', 'Czosnek', SHOP.garlic);
+    case 'onion':
+      if (!atStation(match, player, 'hulia')) return refuse('far');
+      if (player.onions >= 1) return refuse('full');
+      if (!pay(SHOP.onion)) return;
+      player.onions++;
+      return bought('onion', 'Cebula', SHOP.onion);
+    case 'soup':
+      if (!atStation(match, player, 'hulia')) return refuse('far');
+      if (player.hearts >= player.maxHearts) return refuse('full');
+      if (!pay(SHOP.soup)) return;
+      player.hearts++;
+      return bought('soup', 'Zupa cebulowa', SHOP.soup);
+    case 'red': {
+      if (!atStation(match, player, 'sovereign')) return refuse('far');
+      if (levelOf(player.upgrades, 'red') > 0) return refuse('full');
+      const price = redPrice(player.upgrades);
+      if (!pay(price)) return;
+      applyUpgrade(match, player, 'red');
+      return bought('red', cardName('red', 1), price);
+    }
+    case 'card': {
+      if (!atStation(match, player, 'sovereign')) return refuse('far');
+      const card = player.shop.cards[command.card];
+      if (!card) return refuse('full');
+      if (!pay(card.price)) return;
+      player.shop.cards[command.card] = null;
+      applyUpgrade(match, player, card.id);
+      return bought(card.id, cardName(card.id, card.level), card.price);
+    }
+  }
+}
+
+/** Pauza (§10): only in a Przerwa, once a Przerwa each; the one who paused resumes, anyone after 15 s. */
+function pauseCommand(match: Match, index: number, type: 'pause' | 'resume'): void {
+  const player = match.players[index]!;
+  if (type === 'pause') {
+    if (match.phase !== 'break' || match.pause || player.pausedBreak) return;
+    player.pausedBreak = true;
+    match.pause = { by: index, elapsed: 0 };
+    match.events.push({ type: 'paused', player: index });
+    return;
+  }
+  if (!match.pause || (match.pause.by !== index && match.pause.elapsed < BREAK_PAUSE.othersAfter)) return;
+  match.pause = null;
+  match.events.push({ type: 'resumed', player: index });
+}
+
 /** A Ping or an emotka, unless she has sent too many lately (§9). */
 function signal(match: Match, index: number, given: Signal): void {
   const player = match.players[index]!;
@@ -661,12 +854,30 @@ export function stepMatch(match: Match, inputs: readonly PlayerInput[], commands
   match.events = [];
   if (match.phase === 'over') return;
   match.frame++;
-  if (match.phase !== 'countdown') match.time += MATCH.stepMs;
   for (const command of commands) {
     const player = match.players[command.player];
     if (!player) continue;
-    if (command.type === 'ready' && match.phase === 'break') player.ready = true;
+    if (command.type === 'pause' || command.type === 'resume') pauseCommand(match, command.player, command.type);
+    // A pause stops everything but itself.
+    else if (match.pause) continue;
+    else if (command.type === 'ready' && match.phase === 'break' && levelOf(player.upgrades, 'hurry') === 0) player.ready = true;
     else if (command.type === 'signal' && player.state !== 'out') signal(match, command.player, command);
+    else if (command.type === 'buy' || command.type === 'reroll' || command.type === 'gamble') shopCommand(match, command.player, command);
+  }
+  if (match.pause) {
+    match.pause.elapsed += MATCH.stepMs;
+    if (match.pause.elapsed >= BREAK_PAUSE.longest) {
+      match.events.push({ type: 'resumed', player: match.pause.by });
+      match.pause = null;
+    }
+    // Nothing moves and the Przerwa's time stands still; it does not count for the Ranking either.
+    return;
+  }
+  if (match.phase !== 'countdown') match.time += MATCH.stepMs;
+  if (match.phase === 'break') match.breakElapsed += MATCH.stepMs;
+  for (const player of match.players) {
+    // Pośpiech: she cannot say Gotowe, her 15 s say it for her.
+    if (match.phase === 'break' && levelOf(player.upgrades, 'hurry') > 0) player.ready = match.breakElapsed >= HURRY_BREAK;
   }
 
   match.phaseLeft -= MATCH.stepMs;

@@ -9,7 +9,7 @@ import { validateDistrict } from '../src/district/validate.ts';
 import { InputQueue } from '../src/sim/inputs.ts';
 import { createMatch, MAX_LAG, stepMatch, type Match, type MatchCommand, type MatchEvent } from '../src/sim/match.ts';
 import { characterData } from '../src/sim/player.ts';
-import { MATCH_PATH, parseClientMessage, PROTOCOL_VERSION, viewOf, type ClientMessage, type ServerMessage } from '../src/sim/protocol.ts';
+import { MATCH_PATH, parseClientMessage, PROTOCOL_VERSION, shopOf, viewOf, type ClientMessage, type ServerMessage } from '../src/sim/protocol.ts';
 import { parseWaves, type WaveDefinition } from '../src/sim/waves.ts';
 import { Lobbies, type Lobby } from './lobbies.ts';
 import { signedIn } from './sessions.ts';
@@ -48,7 +48,11 @@ interface Seat {
   rtt: number;
 }
 
-type SeatCommand = { type: 'ready' } | ({ type: 'signal' } & Signal);
+type SeatCommand =
+  | { type: 'ready' | 'reroll' | 'gamble' | 'pause' | 'resume' }
+  | ({ type: 'signal' } & Signal)
+  | { type: 'buy'; item: 'garlic' | 'onion' | 'soup' | 'red' }
+  | { type: 'buy'; item: 'card'; card: number };
 
 interface Running {
   lobby: Lobby<Client>;
@@ -70,6 +74,8 @@ export interface MatchServer {
 const DISTRICT_ID = /^[a-z0-9-]{1,40}$/;
 /** After a long stall the matches slow down instead of running many steps at once. */
 const MAX_STEPS = 5;
+/** Messages that go to the Mecz as commands of her seat. */
+const MATCH_COMMANDS = new Set<string>(['ready', 'signal', 'buy', 'reroll', 'gamble', 'pause', 'resume']);
 /** Steps between two pings, for the ping of every player (§11.1). */
 const PING_EVERY = 60;
 
@@ -80,6 +86,8 @@ const send = (socket: WebSocket, message: ServerMessage): void => {
 /** The match process of Fale (ADR 0005): Poczekalnie and every Mecz in memory, stepped 60 times a second. */
 export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery = 3, clock = true, now = Date.now }: MatchServerOptions): MatchServer {
   const waves: readonly WaveDefinition[] = parseWaves(JSON.parse(readFileSync(`${publicDir}waves/waves.json`, 'utf8')));
+  const junkPath = `${publicDir}waves/junk.json`;
+  const junk = existsSync(junkPath) ? (JSON.parse(readFileSync(junkPath, 'utf8')) as { items: { name: string }[] }).items.map(({ name }) => name) : undefined;
   const districts = new Map<string, District>();
   const running = new Map<Lobby<Client>, Running>();
   const lobbies = new Lobbies<Client>({ random: (below) => randomInt(below), now });
@@ -110,7 +118,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
   const begin = (lobby: Lobby<Client>): void => {
     const district = districtOf(lobby.district)!;
     const nicks = lobby.members.map(({ nick }) => nick);
-    const match = createMatch({ district, waves, seed: randomInt(2 ** 31), nicks });
+    const match = createMatch({ district, waves, seed: randomInt(2 ** 31), nicks, ...(junk ? { junk } : {}) });
     const seats = lobby.members.map(({ connection }): Seat => ({ client: connection, account: connection.account, inputs: new InputQueue(), commands: [], rtt: 0 }));
     const game: Running = { lobby, match, seats, events: [] };
     running.set(lobby, game);
@@ -131,7 +139,8 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
       if (!seat.client) return;
       const player = game.match.players[index]!;
       const me = player.state === 'out' ? null : characterData(player);
-      send(seat.client.socket, { type: 'snapshot', ack: seat.inputs.ack, view, events: game.events, me });
+      const shop = game.match.phase === 'break' ? shopOf(game.match, player) : null;
+      send(seat.client.socket, { type: 'snapshot', ack: seat.inputs.ack, view, events: game.events, me, shop });
     });
     game.events = [];
   };
@@ -187,7 +196,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     leave(old);
   };
 
-  const lobbyMessage = (client: Client, message: Exclude<ClientMessage, { type: 'hello' | 'input' | 'ready' | 'signal' | 'pong' }>): void => {
+  const lobbyMessage = (client: Client, message: Exclude<ClientMessage, { type: 'hello' | 'input' | 'pong' | SeatCommand['type'] }>): void => {
     const { account } = client;
     const member = { id: account.id, nick: account.nick, connection: client };
     const error = (code: Extract<ServerMessage, { type: 'error' }>['code']): void => send(client.socket, { type: 'error', code });
@@ -263,17 +272,15 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
         return;
       }
       if (!client.greeted) return;
-      if (message.type === 'input' || message.type === 'ready' || message.type === 'signal' || message.type === 'pong') {
+      if (message.type === 'input' || message.type === 'pong' || MATCH_COMMANDS.has(message.type)) {
         const place = seatOf(client);
         if (!place) return;
         const { seat, game, index } = place;
         if (message.type === 'input') {
           const { direction, jump, dash, breath, interact } = message;
           seat.inputs.push(message.frame, { direction, jump, dash, breath, interact });
-        } else if (message.type === 'ready') {
-          seat.commands.push({ type: 'ready' });
-        } else if (message.type === 'signal') {
-          seat.commands.push({ type: 'signal', kind: message.kind, id: message.id } as SeatCommand);
+        } else if (message.type !== 'pong') {
+          seat.commands.push(message as SeatCommand);
         } else {
           const rtt = Math.max(0, now() - message.time);
           seat.rtt = seat.rtt === 0 ? rtt : seat.rtt * 0.7 + rtt * 0.3;
@@ -281,7 +288,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
         }
         return;
       }
-      lobbyMessage(client, message);
+      lobbyMessage(client, message as Parameters<typeof lobbyMessage>[1]);
     });
     socket.on('close', () => leave(client));
   };

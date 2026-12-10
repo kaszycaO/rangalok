@@ -714,7 +714,7 @@ Nowa sekcja **„### Fale”**:
 3. Serwer meczu **solo**: Fale 1–10 z JSON, wybór celu i ucieczka (§5), serca, Czosnek, koniec meczu (§1, §3). - Done
 4. **Multi 2–4:** przewidywanie i rekoncyliacja, interpolacja, Poczekalnia z kodem (§11, §12.1). Testy z symulowanym pingiem 150 ms i 2% utraty pakietów. - Done
 5. Powalenie, Wskrzeszanie, Cebula, podbicie, pingi i emotki (§3, §9). - Done
-6. Przerwa i NPC: Dadi, Hulia, Sprzedawca z trójką, Hazard (§7.1–7.2, §7.9).
+6. Przerwa i NPC: Dadi, Hulia, Sprzedawca z trójką, Hazard (§7.1–7.2, §7.9). - Done
 7. Ulepszenia partiami: zionięcie i ząbki → Czerwień i otwieranie Stref (§4.3) → pozostałe Barwy → wsparcie → pasywy → Pomocnicy → Klątwy (§7).
 8. Fale 11–20, wzór po 20, Fale bossa (§5.5–5.7, §6).
 9. Wyniki, Ranking i statystyki (§14).

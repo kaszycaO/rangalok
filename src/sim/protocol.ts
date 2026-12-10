@@ -1,6 +1,10 @@
 import { isHidden, lightSpot, type WaveVampireType } from './vampire.ts';
-import { vampiresLeft, type Match, type MatchEvent, type MatchPhase, type PlayerState } from './match.ts';
+import { garlicCursed, vampiresLeft, type Match, type MatchEvent, type MatchPhase, type MatchPlayer, type PlayerState } from './match.ts';
+import type { StationNpc } from '../district/types.ts';
 import type { CharacterData, PlayerInput } from './player.ts';
+import { gamblePrice, redPrice, rerollPrice, type Card } from './shop.ts';
+import { levelOf, type Owned } from './upgrades.ts';
+import { SHOP } from '../config/gameplay.ts';
 import { isSignal, type Signal } from './signals.ts';
 
 /** Raised whenever a message changes; a client of another version is told to update (Fale §11.5). */
@@ -28,6 +32,13 @@ export type ClientMessage =
   | ({ type: 'input'; frame: number } & PlayerInput)
   | { type: 'ready' }
   | ({ type: 'signal' } & Signal)
+  /** In a Przerwa (§7, §10). */
+  | { type: 'buy'; item: 'garlic' | 'onion' | 'soup' | 'red' }
+  | { type: 'buy'; item: 'card'; card: number }
+  | { type: 'reroll' }
+  | { type: 'gamble' }
+  | { type: 'pause' }
+  | { type: 'resume' }
   | { type: 'pong'; time: number };
 
 export interface LobbyMember {
@@ -77,6 +88,24 @@ export interface PlayerView {
   revive: number;
   /** Holding Interakcja over a fallen player. */
   reviving: boolean;
+  maxGarlic: number;
+  upgrades: Owned;
+  /** Bezużyteczne: worn for the look. */
+  junk: string[];
+}
+
+/** Her own shop of the Przerwa, only to her (§7.2, §11.5). */
+export interface ShopView {
+  cards: (Card | null)[];
+  reroll: number;
+  gamble: number;
+  /** Czerwień I, until she has it. */
+  red: number | null;
+  garlic: number;
+  onion: number;
+  soup: number;
+  /** Bez czosnku: Dadi sells her nothing now. */
+  noGarlic: boolean;
 }
 
 export interface VampireView {
@@ -112,6 +141,10 @@ export interface MatchView {
   players: PlayerView[];
   vampires: VampireView[];
   folders: { x: number; y: number }[];
+  /** Stanowiska NPC in open Strefy: the NPC stand there in a Przerwa. */
+  stations: { npc: StationNpc; x: number; y: number }[];
+  /** Pauza of a Przerwa: who, and how long it has lasted. */
+  pause: { by: number; elapsed: number } | null;
 }
 
 export type ServerMessage =
@@ -121,7 +154,7 @@ export type ServerMessage =
   | { type: 'left'; reason: 'kicked' | 'elsewhere' | 'left' }
   | { type: 'welcome'; you: number; district: string; stepMs: number; nicks: string[] }
   /** `ack`: the last input frame of this player the server has used; `me`: her own character, to predict from. */
-  | { type: 'snapshot'; ack: number; view: MatchView; events: MatchEvent[]; me: CharacterData | null }
+  | { type: 'snapshot'; ack: number; view: MatchView; events: MatchEvent[]; me: CharacterData | null; shop: ShopView | null }
   | { type: 'ping'; time: number }
   | { type: 'update' }
   | { type: 'error'; code: 'bad-message' | LobbyError };
@@ -170,6 +203,9 @@ export function viewOf(match: Match): MatchView {
       rising: player.onionLeft > 0,
       revive: round(player.revive),
       reviving: player.reviving !== null,
+      maxGarlic: player.maxGarlic,
+      upgrades: { ...player.upgrades },
+      junk: [...player.junk],
     })),
     vampires: match.vampires.map((vampire) => ({
       id: vampire.id,
@@ -186,6 +222,21 @@ export function viewOf(match: Match): MatchView {
       light: lightOf(vampire),
     })),
     folders: match.folders.map(({ x, y }) => ({ x: round(x), y: round(y) })),
+    stations: match.stations.filter(({ zone }) => zone !== null && match.open.has(zone)).map(({ npc, x, y }) => ({ npc, x, y })),
+    pause: match.pause ? { ...match.pause } : null,
+  };
+}
+
+export function shopOf(match: Match, player: MatchPlayer): ShopView {
+  return {
+    cards: player.shop.cards.map((card) => (card ? { ...card } : null)),
+    reroll: rerollPrice(player.shop),
+    gamble: gamblePrice(player.gambles),
+    red: levelOf(player.upgrades, 'red') > 0 ? null : redPrice(player.upgrades),
+    garlic: SHOP.garlic,
+    onion: SHOP.onion,
+    soup: SHOP.soup,
+    noGarlic: garlicCursed(match, player),
   };
 }
 
@@ -232,6 +283,16 @@ export function parseClientMessage(text: string): ClientMessage | null {
       return Number.isInteger(message['player']) ? { type: 'kick', player: message['player'] as number } : null;
     case 'start':
     case 'leave':
+      return { type: message['type'] };
+    case 'buy': {
+      const item = message['item'];
+      if (item === 'card') return Number.isInteger(message['card']) ? { type: 'buy', item, card: message['card'] as number } : null;
+      return item === 'garlic' || item === 'onion' || item === 'soup' || item === 'red' ? { type: 'buy', item } : null;
+    }
+    case 'reroll':
+    case 'gamble':
+    case 'pause':
+    case 'resume':
       return { type: message['type'] };
     case 'signal':
       return isSignal(message['kind'], message['id']) ? ({ type: 'signal', kind: message['kind'], id: message['id'] } as ClientMessage) : null;

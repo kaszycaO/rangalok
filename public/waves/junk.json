@@ -1,0 +1,13 @@
+{
+  "formatVersion": 1,
+  "items": [
+    { "id": "violets", "name": "Oddech pachnie fiołkami" },
+    { "id": "garlicHat", "name": "Kapelusz z czosnku" },
+    { "id": "dots", "name": "Pigment w kropki" },
+    { "id": "squeak", "name": "Buty, które piszczą" },
+    { "id": "moustache", "name": "Wąsy z farby" },
+    { "id": "halo", "name": "Aureola z rzodkiewek" },
+    { "id": "echo", "name": "Echo, które zawsze się spóźnia" },
+    { "id": "confetti", "name": "Konfetti przy każdym skoku" }
+  ]
+}

@@ -332,3 +332,32 @@ export const WAVE_REWARDS = {
   /** Every player who held Interakcja till the end; Punkty once. */
   revive: [3, 50],
 } as const;
+
+/** Fale §7–§8: the shop of a Przerwa, in Pędzle. (balans) */
+export const SHOP = {
+  garlic: 8,
+  onion: 30,
+  soup: 12,
+  /** Czerwień I, always offered outside the three: without the Zryw no Strefa opens (§4.3). */
+  red: 40,
+  prices: { common: 20, rare: 40, epic: 80, legendary: 150 },
+  /** Chances of each quality in the three, before and from Fala 10. */
+  odds: { common: 60, rare: 25, epic: 11, legendary: 4 },
+  lateOdds: { common: 50, rare: 30, epic: 14, legendary: 6 },
+  lateFrom: 10,
+  /** How often a card of the three is a Klątwa. */
+  curseChance: 0.12,
+  reroll: 5,
+  /** Hazard: the first draw, and how much more each next one in the match costs. */
+  gamble: 12,
+  gambleStep: 4,
+  /** Hazard: what a draw gives, in percent. */
+  gambleOdds: { blank: 30, junk: 20, plain: 38, epic: 9, legendary: 3 },
+  /** How near a Stanowisko she must stand to buy, in px. */
+  reach: 28,
+  /** Pośpiech: −30% at Sovereign. */
+  hurryDiscount: 0.7,
+} as const;
+
+/** Fale §10: the pause of a Przerwa. */
+export const BREAK_PAUSE = { othersAfter: 15_000, longest: 120_000 } as const;

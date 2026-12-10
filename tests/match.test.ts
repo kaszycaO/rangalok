@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BOSS, CLERK_VAMPIRE, MATCH, STOMP, TILE, WAVES, WAVE_REWARDS, WAVE_TRAITS } from '../src/config/gameplay';
+import { BOSS, BREAK_PAUSE, CLERK_VAMPIRE, MATCH, SHOP, STOMP, TILE, WAVES, WAVE_REWARDS, WAVE_TRAITS } from '../src/config/gameplay';
+import { gamblePrice, priceOf } from '../src/sim/shop';
+import { UPGRADES, type UpgradeId } from '../src/sim/upgrades';
 import { validateDistrict } from '../src/district/validate';
 import { createMatch, stepMatch, vampiresLeft, type Match, type MatchCommand, type MatchEvent } from '../src/sim/match';
 import { NO_INPUT, type PlayerInput } from '../src/sim/player';
@@ -609,5 +611,168 @@ describe('players together (§9)', () => {
     expect(events[0]).toMatchObject({ player: 0, kind: 'ping', id: 'help' });
     run(match, seconds(5000));
     expect(run(match, 1, NO_INPUT, [{ player: 0, type: 'signal', kind: 'emote', id: 'thanks' }])).toContainEqual(expect.objectContaining({ kind: 'emote', id: 'thanks' }));
+  });
+});
+
+describe('the shop of a Przerwa (§7)', () => {
+  /** Przerwa 0, everyone with Pędzle, standing at `column`. */
+  function inBreak(column: number, nicks = ['Lomdi'], seed = 7): Match {
+    const match = newMatch(seed, nicks);
+    run(match, seconds(WAVES.countdown) + 2);
+    expect(match.phase).toBe('break');
+    match.phaseLeft = Infinity;
+    for (const player of match.players) {
+      player.brushes = 500;
+      player.mover.body.x = at(column);
+    }
+    return match;
+  }
+  const command = (match: Match, made: MatchCommand): MatchEvent[] => run(match, 1, NO_INPUT, [made]);
+
+  it('sells Czosnek at Dadi only, and only with the Pędzle for it', () => {
+    const match = inBreak(9);
+    const player = match.players[0]!;
+    player.garlic = 0;
+    expect(command(match, { player: 0, type: 'buy', item: 'garlic' })).toContainEqual(expect.objectContaining({ type: 'bought', item: 'garlic', price: SHOP.garlic }));
+    expect(player.garlic).toBe(1);
+    expect(player.brushes).toBe(500 - SHOP.garlic);
+    expect(command(match, { player: 0, type: 'buy', item: 'garlic' })).toContainEqual({ type: 'refused', player: 0, reason: 'full' });
+    player.garlic = 0;
+    player.mover.body.x = at(4);
+    expect(command(match, { player: 0, type: 'buy', item: 'garlic' })).toContainEqual({ type: 'refused', player: 0, reason: 'far' });
+    player.mover.body.x = at(9);
+    player.brushes = 3;
+    expect(command(match, { player: 0, type: 'buy', item: 'garlic' })).toContainEqual({ type: 'refused', player: 0, reason: 'brushes' });
+    expect(player.garlic).toBe(0);
+  });
+
+  it('heals with Zupa cebulowa and keeps one Cebula at Hulia', () => {
+    const match = inBreak(10);
+    const player = match.players[0]!;
+    player.hearts = 1;
+    command(match, { player: 0, type: 'buy', item: 'soup' });
+    expect(player.hearts).toBe(2);
+    command(match, { player: 0, type: 'buy', item: 'onion' });
+    expect(player.onions).toBe(1);
+    expect(command(match, { player: 0, type: 'buy', item: 'onion' })).toContainEqual({ type: 'refused', player: 0, reason: 'full' });
+  });
+
+  it('offers Czerwień I outside the three, which gives the Zryw', () => {
+    const match = inBreak(11);
+    const player = match.players[0]!;
+    expect(player.shop.cards.some((card) => card?.id === 'red')).toBe(false);
+    expect(player.mover.canDash).toBe(false);
+    command(match, { player: 0, type: 'buy', item: 'red' });
+    expect(player.mover.canDash).toBe(true);
+    expect(player.upgrades.red).toBe(1);
+    expect(player.brushes).toBe(500 - SHOP.red);
+  });
+
+  it("deals each player her own three, sells a card once, and a Przelosowanie costs more each time", () => {
+    const match = inBreak(11, ['Lomdi', 'Ruti']);
+    const [first, second] = match.players;
+    expect(first!.shop.cards).toHaveLength(3);
+    expect(new Set(first!.shop.cards.map((card) => card!.id)).size).toBe(3);
+    expect(first!.shop.cards).not.toEqual(second!.shop.cards);
+    const card = first!.shop.cards[1]!;
+    command(match, { player: 0, type: 'buy', item: 'card', card: 1 });
+    expect(first!.upgrades[card.id]).toBe(1);
+    expect(first!.shop.cards[1]).toBeNull();
+    expect(command(match, { player: 0, type: 'buy', item: 'card', card: 1 })).toContainEqual({ type: 'refused', player: 0, reason: 'full' });
+    const before = first!.brushes;
+    command(match, { player: 0, type: 'reroll' });
+    command(match, { player: 0, type: 'reroll' });
+    expect(before - first!.brushes).toBe(SHOP.reroll + 2 * SHOP.reroll);
+    expect(first!.shop.cards.every((one) => one !== null)).toBe(true);
+  });
+
+  it('lets the Uliczny artysta draw only once his Strefa is open, dearer each time', () => {
+    const match = inBreak(20);
+    const player = match.players[0]!;
+    player.brushes = 5000;
+    expect(command(match, { player: 0, type: 'gamble' })).toContainEqual({ type: 'refused', player: 0, reason: 'far' });
+    match.open.add('kramy');
+    const draws = Array.from({ length: 30 }, () => command(match, { player: 0, type: 'gamble' }).find(({ type }) => type === 'gambled'));
+    expect(draws.every(Boolean)).toBe(true);
+    expect(player.gambles).toBe(30);
+    expect(5000 - player.brushes).toBe(Array.from({ length: 30 }, (_, index) => gamblePrice(index)).reduce((sum, price) => sum + price, 0));
+    const results = new Set(draws.map((draw) => (draw as Extract<MatchEvent, { type: 'gambled' }>).result));
+    expect(results).toEqual(new Set(['blank', 'junk', 'upgrade']));
+    expect(Object.keys(player.upgrades).some((id) => UPGRADES[id as UpgradeId].group === 'curse')).toBe(false);
+  });
+
+  it('shuts the shop outside a Przerwa', () => {
+    const match = inBreak(9);
+    match.phase = 'wave';
+    expect(command(match, { player: 0, type: 'buy', item: 'garlic' })).toContainEqual({ type: 'refused', player: 0, reason: 'closed' });
+  });
+
+  it('keeps Klątwy: Bez czosnku closes Dadi, Pośpiech says Gotowe after 15 s', () => {
+    const match = inBreak(9, ['Lomdi', 'Ruti']);
+    const [first, second] = match.players;
+    first!.shop.cards[0] = { id: 'noGarlic', level: 1, price: 0 };
+    second!.shop.cards[0] = { id: 'hurry', level: 1, price: 0 };
+    second!.mover.body.x = at(11);
+    first!.mover.body.x = at(11);
+    run(match, 1, NO_INPUT, [
+      { player: 0, type: 'buy', item: 'card', card: 0 },
+      { player: 1, type: 'buy', item: 'card', card: 0 },
+    ]);
+    expect(first!.brushes).toBe(500);
+    expect(first!.shop.legendaryNext).toBe(true);
+    first!.mover.body.x = at(9);
+    first!.garlic = 0;
+    expect(command(match, { player: 0, type: 'buy', item: 'garlic' })).toContainEqual({ type: 'refused', player: 0, reason: 'curse' });
+    expect(priceOf(second!.upgrades, 'far')).toBe(Math.round(SHOP.prices.common * SHOP.hurryDiscount));
+    command(match, { player: 1, type: 'ready' });
+    expect(second!.ready).toBe(false);
+    run(match, seconds(15_000));
+    expect(second!.ready).toBe(true);
+    expect(command(match, { player: 1, type: 'reroll' })).toContainEqual({ type: 'refused', player: 1, reason: 'closed' });
+  });
+});
+
+describe('the Pauza of a Przerwa (§10)', () => {
+  function paused(): Match {
+    const match = newMatch(7, ['Lomdi', 'Ruti']);
+    run(match, seconds(WAVES.countdown) + 2);
+    expect(match.phase).toBe('break');
+    return match;
+  }
+
+  it('stops the Przerwa and its time; the one who paused resumes, once a Przerwa', () => {
+    const match = paused();
+    const left = match.phaseLeft;
+    const time = match.time;
+    expect(run(match, 1, NO_INPUT, [{ player: 0, type: 'pause' }])).toContainEqual({ type: 'paused', player: 0 });
+    run(match, 100, { ...NO_INPUT, direction: 1 });
+    expect(match.phaseLeft).toBe(left);
+    expect(match.time).toBe(time);
+    expect(match.pause).not.toBeNull();
+    run(match, 1, NO_INPUT, [{ player: 1, type: 'resume' }]);
+    expect(match.pause).not.toBeNull();
+    run(match, 1, NO_INPUT, [{ player: 0, type: 'resume' }]);
+    expect(match.pause).toBeNull();
+    run(match, 1, NO_INPUT, [{ player: 0, type: 'pause' }]);
+    expect(match.pause).toBeNull();
+  });
+
+  it('lets the others resume after 15 s, and ends by itself after 2 min', () => {
+    const match = paused();
+    run(match, 1, NO_INPUT, [{ player: 0, type: 'pause' }]);
+    run(match, seconds(BREAK_PAUSE.othersAfter));
+    run(match, 1, NO_INPUT, [{ player: 1, type: 'resume' }]);
+    expect(match.pause).toBeNull();
+    run(match, 1, NO_INPUT, [{ player: 1, type: 'pause' }]);
+    const events = run(match, seconds(BREAK_PAUSE.longest) + 1);
+    expect(events).toContainEqual({ type: 'resumed', player: 1 });
+    expect(match.pause).toBeNull();
+  });
+
+  it('is not there in a Fala', () => {
+    const match = paused();
+    match.phase = 'wave';
+    run(match, 1, NO_INPUT, [{ player: 0, type: 'pause' }]);
+    expect(match.pause).toBeNull();
   });
 });

@@ -53,6 +53,35 @@ test('two friends meet by a code and play a Mecz of Fale', async ({ browser }) =
   await expect.poll(() => playing(friend)).toBe(true);
   await expect(host.locator('#screen')).toBeHidden();
 
+  // In Przerwa 0 the host walks to Sovereign and sees her own three (§7.2).
+  const ownX = (): Promise<number> =>
+    host.evaluate(() => (window as unknown as { garlicGirl: { game: { scene: { getScene: (key: string) => { predictor: { character: { mover: { body: { x: number } } } } } } } } }).garlicGirl.game.scene.getScene('fale').predictor.character.mover.body.x);
+  await host.waitForTimeout(3500);
+  // Short steps, so she stops at the Stanowisko.
+  for (let tries = 0; tries < 60 && (await ownX()) < 270; tries++) {
+    await host.keyboard.down('ArrowRight');
+    await host.waitForTimeout(60);
+    await host.keyboard.up('ArrowRight');
+  }
+  await host.waitForTimeout(300);
+  expect(Math.abs((await ownX()) - 280)).toBeLessThan(28);
+  await host.keyboard.press('KeyE');
+  await expect(screen(host, 'fale-shop')).toBeVisible();
+  await expect(host.locator('#screen h1')).toHaveText('Sovereign');
+  await expect(host.locator('#screen').getByRole('button', { name: /Czerwień I · 40 Pędzli/ })).toBeDisabled();
+  await expect(host.locator('#screen').getByRole('button', { name: /Przelosuj/ })).toBeVisible();
+  await host.locator('#screen').getByRole('button', { name: 'Zamknij' }).click();
+  await expect(host.locator('#screen')).toBeHidden();
+
+  // Pauza of the Przerwa stops it for the friend too (§10).
+  await host.keyboard.press('Escape');
+  await host.locator('#screen').getByRole('button', { name: /Pauza/ }).click();
+  await expect(screen(friend, 'fale-pause')).toBeVisible();
+  await expect(friend.locator('#screen h1')).toHaveText(/^Pauza – host/);
+  await expect(friend.locator('#screen').getByRole('button', { name: 'Wznów' })).toBeDisabled();
+  await host.locator('#screen').getByRole('button', { name: 'Wznów' }).click();
+  await expect(friend.locator('#screen')).toBeHidden();
+
   // Out of the match: the friend is told nothing breaks, the host plays on.
   await friend.keyboard.press('Escape');
   await friend.locator('#screen').getByRole('button', { name: 'Opuść mecz' }).click();

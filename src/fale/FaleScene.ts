@@ -1,10 +1,10 @@
 import Phaser from 'phaser';
-import { HEDGE_VAMPIRE, HEROINE, LIGHT_VAMPIRE, MATCH, TILE, WAVES } from '../config/gameplay';
+import { HEDGE_VAMPIRE, HEROINE, LIGHT_VAMPIRE, MATCH, SHOP, TILE, WAVES } from '../config/gameplay';
 import { boxAt, type Box } from '../core/box';
 import { animationKey } from '../core/assets';
 import type { InputState } from '../core/input';
 import type { TouchControls } from '../ui/touchControls';
-import type { District } from '../district/types';
+import type { District, StationNpc } from '../district/types';
 import { blockTile, greyBlocks } from '../district/zones';
 import { OBJECTS } from '../level/objects';
 import { TERRAIN_FRAMES, terrainFrame } from '../level/terrain';
@@ -16,6 +16,7 @@ import { Predictor } from '../sim/prediction';
 import type { MatchView, PlayerView, ServerMessage, VampireView } from '../sim/protocol';
 import type { FaleConnection, FaleMessage } from './connection';
 import { PLAYER_COLORS } from './screens';
+import { NPC_NAMES, REFUSALS } from './shopScreens';
 
 /** How far in the past the others are drawn, so there are always two snapshots to draw between. */
 const INTERPOLATION = 100;
@@ -34,6 +35,8 @@ export interface FaleSceneData {
   onEvent: (event: MatchEvent, view: MatchView) => void;
   /** Read every frame: the settings may change in the pause. */
   settings: { mutePings: boolean };
+  /** Interakcja at a Stanowisko in a Przerwa (§7.1). */
+  openStation: (npc: StationNpc) => void;
 }
 
 /** A Ping on the map, or an emotka over a player, for a while. */
@@ -81,6 +84,9 @@ export class FaleScene extends Phaser.Scene {
   /** Arrows at the edge of the screen to the fallen and to Pingi. */
   private arrows!: Phaser.GameObjects.Graphics;
   private marks: Mark[] = [];
+  /** NPC at their Stanowiska, shown in a Przerwa. */
+  private stationSprites = new Map<string, Phaser.GameObjects.Sprite>();
+  private stationHint!: Phaser.GameObjects.Text;
   private onionIcons: Phaser.GameObjects.Image[] = [];
   /** Wyłączona: whom she watches (§3.2), and the last direction pressed to change it. */
   private watching: number | null = null;
@@ -108,6 +114,7 @@ export class FaleScene extends Phaser.Scene {
     this.figures = [];
     this.marks = [];
     this.onionIcons = [];
+    this.stationSprites.clear();
     this.watching = null;
     this.vampires.clear();
     this.blocks.clear();
@@ -120,6 +127,7 @@ export class FaleScene extends Phaser.Scene {
     this.beams = this.add.graphics().setDepth(1);
     this.bars = this.add.graphics().setDepth(5);
     this.arrows = this.add.graphics().setScrollFactor(0).setDepth(9);
+    this.stationHint = this.add.text(0, 0, '', { ...FONT, fontSize: '12px' }).setOrigin(0.5, 1).setDepth(8);
     this.hud = this.add.text(6, 4, '', FONT).setScrollFactor(0).setDepth(10);
     this.banner = this.add.text(0, 0, '', { ...FONT, fontSize: '24px' }).setScrollFactor(0).setDepth(10).setOrigin(0.5);
     this.stopListening = this.data_.connection.listen((message) => this.receive(message));
@@ -172,6 +180,11 @@ export class FaleScene extends Phaser.Scene {
     else if (event.type === 'revived' && event.player === this.you) say('Wskrzeszona!');
     else if (event.type === 'onion' && event.player === this.you) say('Cebula! Zaraz wstaniesz.');
     else if (event.type === 'signal') this.mark(event);
+    else if (event.type === 'bought' && event.player === this.you) say(`Kupione: ${event.name}`);
+    else if (event.type === 'gambled' && event.player === this.you) say(event.result === 'blank' ? 'Puste płótno…' : `Z płótna: ${event.name}`);
+    else if (event.type === 'refused' && event.player === this.you) say(REFUSALS[event.reason] ?? 'Nie można.');
+    else if (event.type === 'paused') say('Pauza');
+    else if (event.type === 'resumed') say('Gramy dalej!');
     else if (event.type === 'over') this.result = event;
   }
 
@@ -209,9 +222,13 @@ export class FaleScene extends Phaser.Scene {
   private stepOwn(delta: number): void {
     const input = this.controls;
     const phase = this.snapshots.latest?.phase;
-    if (input.consume('interact') && phase === 'break') this.data_.connection.send({ type: 'ready' });
+    if (input.consume('interact') && phase === 'break') {
+      const station = this.nearStation();
+      if (station) this.data_.openStation(station);
+      else this.data_.connection.send({ type: 'ready' });
+    }
     this.behind = Math.min(this.behind + delta, MOST_STEPS * MATCH.stepMs);
-    const frozen = phase === undefined || phase === 'countdown' || phase === 'over';
+    const frozen = phase === undefined || phase === 'countdown' || phase === 'over' || Boolean(this.snapshots.latest?.pause);
     while (this.behind >= MATCH.stepMs) {
       this.behind -= MATCH.stepMs;
       // A press shorter than a step still counts.
@@ -226,6 +243,33 @@ export class FaleScene extends Phaser.Scene {
       this.predictor.step(this.frame, buttons, frozen, this.surroundings(buttons.interact));
       this.data_.connection.send({ type: 'input', frame: this.frame, ...buttons });
     }
+  }
+
+  /** The NPC whose Stanowisko she stands at, in a Przerwa. */
+  private nearStation(): StationNpc | null {
+    const own = this.predictor.character;
+    const view = this.snapshots.latest;
+    if (!own || !view || view.phase !== 'break' || own.state !== 'standing') return null;
+    const { x, y } = own.mover.body;
+    return view.stations.find((station) => Math.abs(station.x - x) <= SHOP.reach && Math.abs(station.y - y) <= TILE)?.npc ?? null;
+  }
+
+  private drawStations(view: MatchView): void {
+    const shown = view.phase === 'break';
+    for (const station of view.stations) {
+      const key = `${station.npc}-${station.x}-${station.y}`;
+      let sprite = this.stationSprites.get(key);
+      if (!sprite) {
+        sprite = this.add.sprite(station.x, station.y, `npc-${station.npc}`, 0).setOrigin(0.5, 1).setDepth(2);
+        if (this.anims.exists(animationKey(`npc-${station.npc}`, 'idle'))) sprite.play(animationKey(`npc-${station.npc}`, 'idle'));
+        this.stationSprites.set(key, sprite);
+      }
+      sprite.setVisible(shown);
+    }
+    const near = this.nearStation();
+    const at = near ? view.stations.find(({ npc }) => npc === near) : null;
+    this.stationHint.setVisible(Boolean(at));
+    if (near && at) this.stationHint.setText(`E: ${NPC_NAMES[near]}`).setPosition(at.x, at.y - 34);
   }
 
   /** Where the others are now, as drawn: whom she may revive and whose heads she may bounce off. */
@@ -297,6 +341,7 @@ export class FaleScene extends Phaser.Scene {
       const fallen = latest.players.filter(({ state }, at) => state === 'downed' && at !== index).sort((a, b) => b.revive - a.revive)[0];
       if (fallen && fallen.revive > 0) this.drawBar(figure.sprite.x, figure.sprite.y - 40, fallen.revive);
     });
+    this.drawStations(latest);
     this.drawMarks();
     this.drawFallenArrows(latest);
     this.follow(latest);
@@ -501,6 +546,7 @@ export class FaleScene extends Phaser.Scene {
           ? ' · Wyłączona: ← → zmienia gracza'
           : '';
     const onions = me.onions > 0 ? `  Cebula ${me.onions}` : '';
-    return `${phase}\n${hearts}  Czosnek ${me.garlic}${onions}  Pędzle ${me.brushes}  Punkty ${view.points}${state}`;
+    const junk = me.junk.length > 0 ? `\n${me.junk.join(' · ')}` : '';
+    return `${phase}\n${hearts}  Czosnek ${me.garlic}${onions}  Pędzle ${me.brushes}  Punkty ${view.points}${state}${junk}`;
   }
 }
