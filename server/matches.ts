@@ -201,7 +201,8 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
       if (!seat.client) return;
       const player = game.match.players[index]!;
       const me = player.state === 'out' ? null : characterData(player);
-      const shop = game.match.phase === 'break' ? shopOf(game.match, player) : null;
+      // In a Fala for Dadi's price, who sells then too (§7.1).
+      const shop = game.match.phase === 'break' || game.match.phase === 'wave' ? shopOf(game.match, player) : null;
       send(seat.client.socket, { type: 'snapshot', ack: seat.inputs.ack, view, events: game.events, me, shop });
     });
     game.events = [];

@@ -364,7 +364,7 @@ Walidator: suma wag > 0, typy istnieją, `guaranteed` ≤ `count`, Fala bossa ma
 
 ### 7.1 NPC
 
-Wszyscy NPC są odporni na wampiry (fabularnie: nie mają koloru do wyssania albo „pachną czosnkiem”) i pojawiają się tylko w Przerwie, na Stanowiskach NPC. W trakcie Fali Stanowiska są puste (zamknięte kramy).
+Wszyscy NPC są odporni na wampiry (fabularnie: nie mają koloru do wyssania albo „pachną czosnkiem”) i pojawiają się w Przerwie, na Stanowiskach NPC. W trakcie Fali Stanowiska są puste (zamknięte kramy) – **poza Dadi**: jej stragan jest otwarty zawsze, bo bez Czosnku niektórych wampirów (np. skaczącego pionowo) nie da się pokonać.
 
 | NPC | Sprzedaje | Interfejs |
 |---|---|---|

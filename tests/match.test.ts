@@ -734,9 +734,18 @@ describe('the shop of a Przerwa (§7)', () => {
     expect(Object.keys(player.upgrades).some((id) => UPGRADES[id as UpgradeId].group === 'curse')).toBe(false);
   });
 
-  it('shuts the shop outside a Przerwa', () => {
+  it('shuts the shop outside a Przerwa, but Dadi sells Czosnek in a Fala too', () => {
     const match = inBreak(9);
     match.phase = 'wave';
+    match.players[0]!.garlic = 0;
+    expect(command(match, { player: 0, type: 'buy', item: 'garlic' })).toContainEqual(expect.objectContaining({ type: 'bought', item: 'garlic' }));
+    match.players[0]!.mover.body.x = at(10);
+    // A Fala without vampires ends at the next step: it is set again.
+    match.phase = 'wave';
+    expect(command(match, { player: 0, type: 'buy', item: 'onion' })).toContainEqual({ type: 'refused', player: 0, reason: 'closed' });
+    match.phase = 'countdown';
+    match.players[0]!.mover.body.x = at(9);
+    match.players[0]!.garlic = 0;
     expect(command(match, { player: 0, type: 'buy', item: 'garlic' })).toContainEqual({ type: 'refused', player: 0, reason: 'closed' });
   });
 

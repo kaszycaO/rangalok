@@ -1378,11 +1378,16 @@ export function applyUpgrade(match: Match, player: MatchPlayer, id: UpgradeId): 
 /** One Pomocnik a player at a time, held or put up (§7.6). */
 const hasHelper = (match: Match, index: number): boolean => match.players[index]!.helper !== null || match.helpers.some(({ owner }) => owner === index);
 
-/** Buying, Przelosowanie and Hazard at the Stanowiska of a Przerwa (§7.1, §7.2, §7.9). */
+/**
+ * Buying, Przelosowanie and Hazard at the Stanowiska of a Przerwa (§7.1, §7.2, §7.9). Dadi keeps her stall open in a
+ * Fala too: without Czosnek some vampires cannot be beaten at all.
+ */
 function shopCommand(match: Match, index: number, command: Extract<MatchCommand, { type: 'buy' | 'reroll' | 'gamble' }>): void {
   const player = match.players[index]!;
   const refuse = (reason: Refusal): void => void match.events.push({ type: 'refused', player: index, reason });
-  if (match.phase !== 'break' || !isStanding(player) || shopClosed(match, player)) return refuse('closed');
+  const garlic = command.type === 'buy' && command.item === 'garlic';
+  const open = garlic ? match.phase === 'break' || match.phase === 'wave' : match.phase === 'break' && !shopClosed(match, player);
+  if (!open || !isStanding(player)) return refuse('closed');
   const pay = (price: number): boolean => {
     if (player.brushes < price) {
       refuse('brushes');

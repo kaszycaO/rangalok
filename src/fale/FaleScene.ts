@@ -33,6 +33,8 @@ const DOWNED_TINT = 0x8a8a8a;
 const FONT = { fontFamily: '"Jersey 10"', fontSize: '16px', color: '#ffffff', stroke: '#000000', strokeThickness: 3 };
 /** At most this many steps of her own in one drawn frame, after a stall. */
 const MOST_STEPS = 5;
+/** The Stanowiska stand in a Przerwa; Dadi keeps hers open in a Fala too, for Czosnek (§7.1). */
+const isOpen = (npc: StationNpc, phase: MatchView['phase']): boolean => phase === 'break' || (npc === 'dadi' && phase === 'wave');
 /** ms of each half of a blink of a vampire that nothing hurts for now. */
 const SHAKEN_BLINK = 90;
 
@@ -272,9 +274,6 @@ export class FaleScene extends Phaser.Scene {
       case 'bought':
         if (mine) say(`Kupione: ${event.name}${event.price > 0 ? ` · −${event.price}` : ''}`, 'good', 'brush');
         return;
-      case 'gambled':
-        if (mine) say(event.result === 'blank' ? 'Puste płótno…' : `Z płótna: ${event.name}`, event.result === 'upgrade' ? 'good' : 'plain', 'brush');
-        return;
       case 'refused':
         if (mine) say(REFUSALS[event.reason] ?? 'Nie można.', 'bad');
         return;
@@ -386,9 +385,6 @@ export class FaleScene extends Phaser.Scene {
       case 'bought':
         play(event.item === 'garlic' ? 'garlic' : event.item === 'onion' ? 'onion' : 'brush');
         return;
-      case 'gambled':
-        play(event.result === 'upgrade' ? 'bloom' : event.result === 'junk' ? 'shutter' : 'page');
-        return;
       case 'refused':
         play('slam');
         return;
@@ -486,11 +482,15 @@ export class FaleScene extends Phaser.Scene {
   private stepOwn(delta: number): void {
     const input = this.controls;
     const phase = this.snapshots.latest?.phase;
-    if (input.consume('interact') && phase === 'break') {
+    const pressed = input.consume('interact');
+    if (pressed && phase === 'break') {
       const station = this.nearStation();
       if (station) this.data_.openStation(station);
       // At a Haczyk with a Pomocnik in hand, the press puts it up: the server sees it in the input.
       else if (!this.nearHook()) this.data_.connection.send({ type: 'ready' });
+    } else if (pressed && phase === 'wave' && this.interactLook()?.label === 'Kup') {
+      // Dadi sells in a Fala too; a fallen friend at her stall comes first (held, for Wskrzeszenie).
+      this.data_.openStation('dadi');
     }
     this.behind = Math.min(this.behind + delta, MOST_STEPS * MATCH.stepMs);
     const frozen = phase === undefined || phase === 'countdown' || phase === 'over' || Boolean(this.snapshots.latest?.pause);
@@ -551,13 +551,12 @@ export class FaleScene extends Phaser.Scene {
   private nearStation(): StationNpc | null {
     const own = this.predictor.character;
     const view = this.snapshots.latest;
-    if (!own || !view || view.phase !== 'break' || own.state !== 'standing') return null;
+    if (!own || !view || own.state !== 'standing') return null;
     const { x, y } = own.mover.body;
-    return view.stations.find((station) => Math.abs(station.x - x) <= SHOP.reach && Math.abs(station.y - y) <= TILE)?.npc ?? null;
+    return view.stations.find((station) => isOpen(station.npc, view.phase) && Math.abs(station.x - x) <= SHOP.reach && Math.abs(station.y - y) <= TILE)?.npc ?? null;
   }
 
   private drawStations(view: MatchView): void {
-    const shown = view.phase === 'break';
     const near = this.nearStation();
     for (const station of view.stations) {
       const key = `${station.npc}-${station.x}-${station.y}`;
@@ -567,8 +566,9 @@ export class FaleScene extends Phaser.Scene {
         if (this.anims.exists(animationKey(`npc-${station.npc}`, 'idle'))) sprite.play(animationKey(`npc-${station.npc}`, 'idle'));
         this.stationSprites.set(key, sprite);
       }
-      sprite.setVisible(shown);
-      if (!shown || !this.onScreen(station.x, station.y, 24)) continue;
+      const open = isOpen(station.npc, view.phase);
+      sprite.setVisible(open);
+      if (!open || !this.onScreen(station.x, station.y, 24)) continue;
       const here = near === station.npc;
       // At a Stanowisko only its prompt: the names of the next ones would cover it.
       if (near && !here) continue;
