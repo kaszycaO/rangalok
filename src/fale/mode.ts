@@ -15,7 +15,7 @@ import { DISTRICTS, districtName, homeView, LOBBY_ERRORS, lobbyView } from './sc
 import { FaleHud } from './hud';
 import { SignalWheel } from './wheel';
 import { actionOf } from '../core/keys';
-import { gameMenuScreen, pauseScreen, setBreakClock, shopScreen } from './shopScreens';
+import { gameMenuScreen, pauseScreen, setBreakClock, shopScreen, type Drawn } from './shopScreens';
 import { rankingView, summaryView } from './rankingScreens';
 import { creatorView } from './creatorScreen';
 import type { CharacterStore } from './characters';
@@ -92,6 +92,8 @@ export class FaleMode {
   /** The NPC whose window is open, and what it showed, to redraw it only on a change. */
   private station: StationNpc | null = null;
   private shown = '';
+  /** Her last Los z płótna while the artist's window is open: shown there until it closes. */
+  private drawn: Drawn | null = null;
   /** How loud the music was last asked to be in the match. */
   private musicLevel = 0;
 
@@ -369,7 +371,10 @@ export class FaleMode {
     }
     const npc = this.station;
     const shop = this.shop;
-    this.showOnce(JSON.stringify([shop, me.brushes, me.garlic, me.hearts, me.onions, me.upgrades]), () => screens.show(shopScreen(npc, shop, me, view.phaseLeft, send, () => this.closeStation())));
+    const drawn = this.drawn;
+    this.showOnce(JSON.stringify([shop, me.brushes, me.garlic, me.hearts, me.onions, me.upgrades, drawn?.event]), () => screens.show(shopScreen(npc, shop, me, view.phaseLeft, send, () => this.closeStation(), drawn)));
+    // The card turns over once; later redraws show it still.
+    if (drawn) drawn.fresh = false;
     setBreakClock(view.phaseLeft);
   }
 
@@ -391,6 +396,7 @@ export class FaleMode {
       return;
     }
     this.station = npc;
+    this.drawn = null;
     this.shown = '';
     this.parts.input.clear();
     this.parts.screens.show({ id: 'fale-shop', title: '', buttons: [] });
@@ -399,6 +405,7 @@ export class FaleMode {
 
   private closeStation(): void {
     this.station = null;
+    this.drawn = null;
     this.shown = '';
     if (this.parts.screens.current === 'fale-shop') this.parts.screens.hide();
     this.parts.input.clear();
@@ -502,6 +509,11 @@ export class FaleMode {
   }
 
   private onEvent(event: MatchEvent): void {
+    if (event.type === 'gambled' && event.player === this.you && this.station === 'artist') {
+      // A new object each draw, so the window shows it even when the same thing comes twice.
+      this.drawn = { event: { ...event }, fresh: true };
+      this.shown = '';
+    }
     if (event.type === 'over') {
       this.over = event;
       this.music();

@@ -119,7 +119,8 @@ export type MatchEvent =
   | { type: 'soul'; x: number; y: number }
   | { type: 'attack'; id: number; move: BossMove }
   | { type: 'bought'; player: number; item: ShopItem; name: string; price: number }
-  | { type: 'gambled'; player: number; price: number; result: 'blank' | 'junk' | 'upgrade'; name: string }
+  /** `id`: the Ulepszenie drawn, for its card in the window. */
+  | { type: 'gambled'; player: number; price: number; result: 'blank' | 'junk' | 'upgrade'; name: string; id: UpgradeId | null }
   | { type: 'refused'; player: number; reason: Refusal }
   | { type: 'paused'; player: number }
   | { type: 'resumed'; player: number }
@@ -1404,7 +1405,7 @@ function shopCommand(match: Match, index: number, command: Extract<MatchCommand,
     if (result.kind === 'upgrade' && UPGRADES[result.id].quality === 'legendary') player.feats.legendary = true;
     if (result.kind === 'junk' && !player.junk.includes(result.name)) player.junk.push(result.name);
     const name = result.kind === 'upgrade' ? cardName(result.id, levelOf(player.upgrades, result.id)) : result.kind === 'junk' ? result.name : 'Puste płótno';
-    match.events.push({ type: 'gambled', player: index, price, result: result.kind, name });
+    match.events.push({ type: 'gambled', player: index, price, result: result.kind, name, id: result.kind === 'upgrade' ? result.id : null });
     return;
   }
   if (command.type === 'reroll') {

@@ -1,6 +1,7 @@
 import type { StationNpc } from '../district/types';
 import type { ClientMessage, PlayerView, ShopView } from '../sim/protocol';
-import { cardName, QUALITY_NAMES, nextLevelText, UPGRADES, type UpgradeDefinition, type UpgradeId } from '../sim/upgrades';
+import type { MatchEvent } from '../sim/match';
+import { cardName, levelOf, QUALITY_NAMES, nextLevelText, UPGRADES, type UpgradeDefinition, type UpgradeId } from '../sim/upgrades';
 import { create } from '../ui/dom';
 import { button, icon } from '../ui/menu/kit';
 import type { ScreenSpec } from '../ui/screens';
@@ -120,11 +121,52 @@ function windowOf(npc: StationNpc, brushes: number, left: number, close: () => v
   return create('div', { className: 'ui-shade fale-shade' }, section);
 }
 
+/** What her last Los z płótna gave, shown in the artist's window; `fresh` only the first time it is drawn. */
+export interface Drawn {
+  event: Extract<MatchEvent, { type: 'gambled' }>;
+  fresh: boolean;
+}
+
+/** The canvas taken off: what was under the cloth, on a card beside the Los (§7.9). */
+function drawnCard({ event, fresh }: Drawn, me: PlayerView): HTMLElement {
+  let rarity: Rarity = 'common';
+  let kind = 'PUSTE';
+  let art: UiIcon = 'oops';
+  let name = 'Puste płótno';
+  let level: string | undefined;
+  let text = 'Pod chustą nic. Może następnym razem.';
+  if (event.result === 'junk') {
+    rarity = 'goods';
+    kind = 'DROBIAZG';
+    art = 'gem';
+    name = event.name;
+    text = 'Bez mocy, ale twój. Widać go przy twoich Ulepszeniach.';
+  } else if (event.id) {
+    const definition: UpgradeDefinition = UPGRADES[event.id];
+    const now = levelOf(me.upgrades, event.id);
+    rarity = definition.quality;
+    kind = RARITY_NAMES[definition.quality];
+    art = UPGRADE_ICONS[event.id] ?? GROUP_ICONS[definition.group];
+    name = definition.name;
+    level = cardName(event.id, Math.max(1, now)).slice(definition.name.length).trim() || undefined;
+    text = definition.levels[Math.max(0, Math.min(definition.levels.length, now) - 1)] ?? '';
+  }
+  const head = create('div', { className: 'fs-card-head' }, create('span', {}, 'TWÓJ LOS'), create('span', {}, kind));
+  const nameLine = create('span', { className: 'fs-card-name' }, create('b', {}, name), ...(level ? [create('span', { className: 'fs-card-level' }, level)] : []));
+  const body = create('div', { className: 'fs-card-body' }, nameLine, create('span', { className: 'fs-card-text' }, text));
+  const verdict = event.result === 'upgrade' ? 'Działa od razu!' : event.result === 'junk' ? 'Do kolekcji' : 'Nic tym razem';
+  const foot = create('div', { className: 'fs-card-foot' }, create('span', { className: 'fs-drawn-verdict' }, verdict));
+  const node = create('div', { className: `fs-card drawn ${rarity} result-${event.result}${fresh ? ' fresh' : ''}` }, head, create('div', { className: 'fs-card-art' }, uiIcon(art, { scale: 5 })), body, foot);
+  node.setAttribute('role', 'status');
+  node.setAttribute('aria-label', `Twój los: ${event.name}`);
+  return node;
+}
+
 const backIn = (left: number): HTMLElement =>
   create('span', { className: 'fs-note right' }, 'Gra w tle trwa – wampiry wrócą za ', create('b', { className: 'fs-seconds' }, String(Math.ceil(left / 1000))), ' s.');
 
 /** The window of an NPC in a Przerwa. Dadi has none: she sells at once (§7.1). */
-export function shopScreen(npc: StationNpc, shop: ShopView, me: PlayerView, left: number, send: Send, close: () => void): ScreenSpec {
+export function shopScreen(npc: StationNpc, shop: ShopView, me: PlayerView, left: number, send: Send, close: () => void, drawn: Drawn | null = null): ScreenSpec {
   const cards: CardSpec[] = [];
   let footer: HTMLElement | null = null;
   let extra: HTMLElement | null = null;
@@ -230,7 +272,9 @@ export function shopScreen(npc: StationNpc, shop: ShopView, me: PlayerView, left
       break;
   }
   if (!footer) footer = create('footer', { className: 'fs-foot' }, backIn(left));
-  const grid = create('div', { className: `fs-cards count-${cards.length}` }, ...cards.map((spec) => card(spec, me.brushes)));
+  const shown = cards.map((spec) => card(spec, me.brushes));
+  if (npc === 'artist' && drawn) shown.push(drawnCard(drawn, me));
+  const grid = create('div', { className: `fs-cards count-${shown.length}` }, ...shown);
   return { id: 'fale-shop', title: NPC_NAMES[npc], backdrop: 'dim', buttons: [], onBack: close, view: windowOf(npc, me.brushes, left, close, grid, footer, extra) };
 }
 

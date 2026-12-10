@@ -505,6 +505,14 @@ body:has(.fale-hud:not([hidden])) #fullscreen { right: max(10px, env(safe-area-i
 #screen.laid-out .fs-card.curse { --rarity: var(--f-curse); }
 #screen.laid-out .fs-card.goods { --rarity: var(--f-mint); }
 #screen.laid-out .fs-card.bought { opacity: 0.55; animation: none; }
+/* The Los z płótna: the canvas turns over, then the card shines in its rarity. */
+#screen.laid-out .fs-card.drawn { animation: none; }
+#screen.laid-out .fs-card.drawn.fresh { animation: fs-flip 0.35s steps(5), fs-reveal 0.6s 0.35s steps(4) 2; }
+#screen.laid-out .fs-card.drawn.fresh .fs-card-art .fale-icon { animation: fale-pop 0.5s 0.3s both, fale-bob 1.4s 0.8s steps(2) infinite; }
+#screen.laid-out .fs-card.drawn .fs-card-foot { display: flex; align-items: center; justify-content: center; min-height: 48px; }
+#screen.laid-out .fs-drawn-verdict { color: var(--rarity); font-size: 18px; font-weight: 700; letter-spacing: 0.06em; }
+#screen.laid-out .fs-card.drawn.result-blank { --rarity: #8d7f8a; }
+@keyframes fs-reveal { 0%, 100% { box-shadow: 0 0 0 3px var(--f-ink-dark), 0 7px 0 var(--f-ink-dark); } 50% { box-shadow: 0 0 0 6px var(--rarity), 0 7px 0 var(--f-ink-dark); } }
 #screen.laid-out .fs-card-head { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; background: var(--rarity); color: var(--f-ink-dark); font-size: 13px; font-weight: 700; letter-spacing: 0.1em; }
 #screen.laid-out .fs-card-art { height: 96px; display: flex; align-items: center; justify-content: center; background: var(--f-ink-dark); }
 #screen.laid-out .fs-card-art .fale-icon { animation: fale-bob 1.4s steps(2) infinite; }

@@ -8,6 +8,7 @@ import { validateDistrict } from '../src/district/validate';
 import { applyUpgrade, breathArea, createMatch, eliteShare, featsOf, stepMatch, vampiresLeft, type Match, type MatchCommand, type MatchEvent } from '../src/sim/match';
 import { NO_INPUT, type PlayerInput } from '../src/sim/player';
 import { createDice, roll } from '../src/sim/random';
+import { viewOf } from '../src/sim/protocol';
 import { createVampire, isHidden, lightSpot, makeElite, type WaveVampireType } from '../src/sim/vampire';
 import { parseWaves, validateWaves, waveAt, waveSize, type WaveBoss, type WaveDefinition } from '../src/sim/waves';
 import { drawn } from './drawn';
@@ -263,6 +264,8 @@ describe('a Mecz', () => {
     const events = run(match, 1, { ...NO_INPUT, breath: true });
     expect(events).toContainEqual({ type: 'armour', id: guard });
     expect(vampire(match, guard)!.fleeLeft).toBeGreaterThan(0);
+    // The clients see that nothing hurts it for a moment.
+    expect(viewOf(match).vampires.find(({ id }) => id === guard)!.shaken).toBe(true);
   });
 
   it('makes vampires just past the breath run from it', () => {
@@ -723,6 +726,8 @@ describe('the shop of a Przerwa (§7)', () => {
     expect(5000 - player.brushes).toBe(Array.from({ length: 30 }, (_, index) => gamblePrice(index)).reduce((sum, price) => sum + price, 0));
     const results = new Set(draws.map((draw) => (draw as Extract<MatchEvent, { type: 'gambled' }>).result));
     expect(results).toEqual(new Set(['blank', 'junk', 'upgrade']));
+    // The window shows the card of the Ulepszenie drawn.
+    for (const draw of draws as Extract<MatchEvent, { type: 'gambled' }>[]) expect(draw.id !== null).toBe(draw.result === 'upgrade');
     const blanks = draws.filter((draw) => (draw as Extract<MatchEvent, { type: 'gambled' }>).result === 'blank').length;
     expect(player.feats.blanks).toBe(blanks);
     expect(featsOf(match, 0, 20).includes('blanks')).toBe(blanks >= 3);

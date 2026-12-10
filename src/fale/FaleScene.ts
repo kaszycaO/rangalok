@@ -33,6 +33,8 @@ const DOWNED_TINT = 0x8a8a8a;
 const FONT = { fontFamily: '"Jersey 10"', fontSize: '16px', color: '#ffffff', stroke: '#000000', strokeThickness: 3 };
 /** At most this many steps of her own in one drawn frame, after a stall. */
 const MOST_STEPS = 5;
+/** ms of each half of a blink of a vampire that nothing hurts for now. */
+const SHAKEN_BLINK = 90;
 
 
 export interface FaleSceneData {
@@ -238,6 +240,12 @@ export class FaleScene extends Phaser.Scene {
       case 'crumbled':
         for (const id of event.ids) this.dying.set(id, 'crumbled');
         return;
+      case 'armour': {
+        // Its armour falls off in pieces.
+        const sprite = this.vampires.get(event.id);
+        if (sprite) crumbs(this, sprite.x, sprite.y - sprite.displayHeight / 2);
+        return;
+      }
       case 'cleared':
         say(`Fala ${event.wave} przetrwana! +${event.points}${event.flawless ? ' · bez powalenia' : ''}`, 'good', 'gem');
         return;
@@ -891,7 +899,10 @@ export class FaleScene extends Phaser.Scene {
       const y = mix(before.y, vampire.y);
       sprite.setPosition(x, y).setFlipX(vampire.facing < 0);
       const away = vampire.move === 'bat' || vampire.move === 'fly';
-      sprite.setAlpha(vampire.emerging ? 0.4 : vampire.hidden ? Math.max(HEDGE_VAMPIRE.alpha, 0.12) : away ? 0.5 : 1);
+      const alpha = vampire.emerging ? 0.4 : vampire.hidden ? Math.max(HEDGE_VAMPIRE.alpha, 0.12) : away ? 0.5 : 1;
+      // Just hit, armour down: it blinks while nothing hurts it, as the Strażnik in the story (GuardVampire).
+      const blink = vampire.shaken && Math.floor(this.time.now / SHAKEN_BLINK) % 2 === 0;
+      sprite.setAlpha(blink ? alpha * 0.35 : alpha);
       if (vampire.elite) {
         // Elitarny: a gold frame (§5.7).
         const { width, height } = sprite.getBounds();

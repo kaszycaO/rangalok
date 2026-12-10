@@ -13,7 +13,7 @@ import type { MatchSummary } from './ranking.ts';
 import { isSignal, type Signal } from './signals.ts';
 
 /** Raised whenever a message changes; a client of another version is told to update (Fale §11.5). */
-export const PROTOCOL_VERSION = 4;
+export const PROTOCOL_VERSION = 5;
 
 /** Players in a Poczekalnia and a Mecz. */
 export const LOBBY_SIZE = 4;
@@ -153,6 +153,8 @@ export interface VampireView {
   move: BossMove | null;
   hits: number;
   elite: Elite | null;
+  /** Just hit, its armour fell: nothing hurts it for a moment. */
+  shaken: boolean;
 }
 
 /** What a client sees of a match: enough to draw it. */
@@ -265,6 +267,7 @@ export function viewOf(match: Match): MatchView {
       move: vampire.brain?.move ?? null,
       hits: vampire.hits,
       elite: vampire.elite,
+      shaken: vampire.shakenLeft > 0,
     })),
     folders: match.folders.map(({ x, y }) => ({ x: round(x), y: round(y) })),
     stations: match.stations.filter(({ zone }) => zone !== null && match.open.has(zone)).map(({ npc, x, y }) => ({ npc, x, y })),
