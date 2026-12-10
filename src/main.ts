@@ -142,7 +142,7 @@ async function onAssetsReady(): Promise<void> {
     input,
     touch,
     playSound: (key) => audio.play(key),
-    playMusic: (theme) => audio.playMusic(theme),
+    playMusic: (...keys) => audio.playMusic(...keys),
     screens,
     hud,
     dialogue: new Dialogue(element('dialogue'), story, (id, look) => icon(portraitSprite(look === undefined ? id : `${id}-${look}`))),

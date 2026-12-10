@@ -696,7 +696,11 @@
     "ogrody": { "file": "sounds/music-ogrody.wav" },
     "tron": { "file": "sounds/music-tron.wav" },
     "holi": { "file": "sounds/music-holi.wav" },
-    "vladimir": { "file": "sounds/music-vladimir.wav" }
+    "vladimir": { "file": "sounds/music-vladimir.wav" },
+    "galeria": { "file": "sounds/galeria.wav" },
+    "lipnica": { "file": "sounds/lipnica.wav" },
+    "przenosiny": { "file": "sounds/przenosiny.wav" },
+    "restauracja": { "file": "sounds/restauracja.wav" }
   },
   "textures": {
     "wall-brick": { "sheet": "texture-wall-brick", "label": "Cegła", "group": "Ściany" },

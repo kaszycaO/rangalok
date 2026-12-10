@@ -55,7 +55,7 @@ Tła są w `backgrounds`, od najdalszej warstwy. `parallax` 0 stoi, 1 porusza si
 
 ### Motywy i ozdoby
 
-Pole „Motyw” planszy (`theme`) wybiera tło `backgrounds.<motyw>` i `backgrounds.<motyw>-room` (pomieszczenia), muzykę `music.<motyw>` oraz grafiki z dopiskiem motywu, np. `terrain-bazar` albo `portal-krakow`. Czego motyw nie ma, to bierze wspólne. Ozdoby to grafiki `decor-<nazwa>`: wystarczy dodać wpis w manifeście, a pojawią się w edytorze. Jako ozdoby można też stawiać inne grafiki, zob. Edytor.
+Pole „Motyw” planszy (`theme`) wybiera tło `backgrounds.<motyw>` i `backgrounds.<motyw>-room` (pomieszczenia), muzykę `music.<motyw>` (chyba że w `music` jest utwór o id planszy, np. `music.przenosiny`: wtedy gra ten) oraz grafiki z dopiskiem motywu, np. `terrain-bazar` albo `portal-krakow`. Czego motyw nie ma, to bierze wspólne. Ozdoby to grafiki `decor-<nazwa>`: wystarczy dodać wpis w manifeście, a pojawią się w edytorze. Jako ozdoby można też stawiać inne grafiki, zob. Edytor.
 
 Wampiry też mogą mieć kostiumy motywu, np. `vampire-rangmahal` z tymi samymi animacjami.
 

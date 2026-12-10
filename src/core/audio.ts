@@ -19,8 +19,8 @@ export class AudioPlayer {
   private hidden = false;
   private tracks: AssetManifest['music'] | null = null;
   private base = '';
-  /** The menu's track first, so the main one does not start before it. */
-  private wanted = 'menu';
+  /** The first of these the manifest has plays. The menu's track first, so the main one does not start before it. */
+  private wanted: readonly string[] = ['menu'];
   private playing: { key: string; source: AudioBufferSourceNode; gain: GainNode } | null = null;
 
   constructor() {
@@ -65,23 +65,27 @@ export class AudioPlayer {
     await this.changeTrack();
   }
 
-  /** Themes without their own track keep the main one. */
-  playMusic(theme = 'main'): void {
-    this.wanted = theme;
+  /** The first of `keys` that has a track, e.g. a level's own and then its theme's; without any, the main one. */
+  playMusic(...keys: (string | undefined)[]): void {
+    this.wanted = keys.filter((key) => key !== undefined);
     void this.changeTrack();
+  }
+
+  private wantedKey(tracks: AssetManifest['music']): string {
+    return this.wanted.find((key) => tracks[key]) ?? 'main';
   }
 
   private async changeTrack(): Promise<void> {
     const { context, tracks, music } = this;
     if (!context || !tracks || !music) return;
-    const key = tracks[this.wanted] ? this.wanted : 'main';
+    const key = this.wantedKey(tracks);
     if (this.playing?.key === key) return;
     const name = `music:${key}`;
     const buffer = this.buffers.get(name) ?? (await this.fetchBuffer(context, this.base + tracks[key]!.file));
     if (!buffer) return;
     this.buffers.set(name, buffer);
     // Something else may be wanted by now, or the same started meanwhile.
-    if (key !== (tracks[this.wanted] ? this.wanted : 'main') || this.playing?.key === key) return;
+    if (key !== this.wantedKey(tracks) || this.playing?.key === key) return;
     const now = context.currentTime;
     if (this.playing) {
       const { source, gain } = this.playing;

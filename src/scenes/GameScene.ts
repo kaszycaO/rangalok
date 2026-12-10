@@ -97,7 +97,8 @@ export interface GameEvents {
   onFinish(): void;
   /** The heroine has regained colours. */
   onColor(step: number): void;
-  onMusic(key: string): void;
+  /** The first of these with a track plays. */
+  onMusic(...keys: (string | undefined)[]): void;
 }
 
 export interface Sounds {
@@ -1246,7 +1247,7 @@ export class GameScene extends Phaser.Scene {
     const { character = 'izabela', hits = BOSS.hits, interruptAt } = this.bossStory?.phases[phase] ?? {};
     const setup: PhaseSetup = { character, hits, stopAt: interruptAt };
     boss.startPhase(phase, setup, patience);
-    this.app.onMusic(this.phaseOf(boss)?.music ?? this.level.theme ?? 'main');
+    this.app.onMusic(this.phaseOf(boss)?.music, this.level.id, this.level.theme);
   }
 
   private phaseOf(boss: Boss): BossPhase | undefined {
@@ -1316,7 +1317,7 @@ export class GameScene extends Phaser.Scene {
       this.hud.showBoss(null);
       this.bubble.clear();
       this.confine(null);
-      this.app.onMusic(this.level.theme ?? 'main');
+      this.app.onMusic(this.level.id, this.level.theme);
       // Her escape: a word, the choice of the Relation, and away.
       const scenes = [object.fleeScene].filter((id) => id !== '' && this.story.scenes[id] && this.session.awaits(id));
       fight.destroy();

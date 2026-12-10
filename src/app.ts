@@ -98,7 +98,8 @@ export interface AppParts {
     install: () => Promise<boolean>;
   };
   playSound: (key: SoundKey) => void;
-  playMusic: (theme?: string) => void;
+  /** The first of these with a track plays; see AudioPlayer.playMusic. */
+  playMusic: (...keys: (string | undefined)[]) => void;
   setHeroineColor: (step: number) => void;
   pauseButton: HTMLElement;
   /** Elements that make sense only in the main menu. */
@@ -655,8 +656,8 @@ export class App {
     this.parts.setHeroineColor(step);
   }
 
-  onMusic(key: string): void {
-    this.parts.playMusic(key);
+  onMusic(...keys: (string | undefined)[]): void {
+    this.parts.playMusic(...keys);
   }
 
   /** The story has come to a bad end: the game begins anew, only the chronicle remembers. */
@@ -1302,7 +1303,8 @@ export class App {
     // A test has the dash, but shows the colours the level gives her.
     this.parts.setHeroineColor(level.prologue || this.testing ? color : heroineColorOf(color, red, yellow));
     this.setLook(level.prologue === true);
-    this.parts.playMusic(level.theme);
+    // A level's own track, else its theme's.
+    this.parts.playMusic(level.id, level.theme);
     game.scene.start('game', { level, session: this.session, fromWhite });
     this.playing = true;
     menuOnly.hidden = true;
