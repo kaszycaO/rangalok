@@ -77,6 +77,8 @@ export interface Chase {
   /** Punkty lądowania in open Strefy. */
   landings: readonly { x: number; y: number }[];
   dice: Dice;
+  /** How much nearer each player seems: Wampirzy magnes (§7.8). 1 when missing. */
+  pull?: readonly number[];
 }
 
 export const isFlier = (type: WaveVampireType): boolean => type === 'batling';
@@ -140,9 +142,10 @@ export function lightSpot(vampire: WaveVampire): Box | null {
 export type HitResult = 'none' | 'armour' | 'defeated' | 'hurt';
 
 /** A hit by the breath or a stomp. Armour or a mask may take it. */
-export function hitVampire(vampire: WaveVampire, kind: 'breath' | 'stomp'): HitResult {
+/** `breath` is any garlic: the breath, Ząbki, Chmura; `mask` lets it through the mask of Służby (§7.4). `trail` of Czerwień III hurts all. */
+export function hitVampire(vampire: WaveVampire, kind: 'breath' | 'stomp' | 'trail', mask = false): HitResult {
   if (!isAwake(vampire) || vampire.shakenLeft > 0 || vampire.hits <= 0) return 'none';
-  if (kind === 'breath' && WAVE_VAMPIRES[vampire.type].breathProof) return 'none';
+  if (kind === 'breath' && WAVE_VAMPIRES[vampire.type].breathProof && !mask) return 'none';
   if (kind === 'stomp' && WAVE_VAMPIRES[vampire.type].stompProof) return 'none';
   vampire.shownLeft = HEDGE_VAMPIRE.shownTime;
   if (vampire.armour > 0) {
@@ -184,11 +187,12 @@ function chooseTarget(vampire: WaveVampire, chase: Chase, segment: number | null
   let currentCost = Infinity;
   chase.targets.forEach((target, index) => {
     if (!target) return;
-    const cost = isFlier(vampire.type)
+    const way = isFlier(vampire.type)
       ? Math.hypot(target.x - body.x, target.y - body.y)
       : segment === null
         ? Infinity
         : (chase.fields[index]?.from(segment, body.x)?.cost ?? Infinity);
+    const cost = way * (chase.pull?.[index] ?? 1);
     if (index === vampire.target) currentCost = cost;
     if (cost < bestCost) {
       best = index;

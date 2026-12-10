@@ -277,8 +277,8 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
         if (!place) return;
         const { seat, game, index } = place;
         if (message.type === 'input') {
-          const { direction, jump, dash, breath, interact } = message;
-          seat.inputs.push(message.frame, { direction, jump, dash, breath, interact });
+          const { direction, jump, dash, breath, interact, vanish, swap } = message;
+          seat.inputs.push(message.frame, { direction, jump, dash, breath, interact, vanish: vanish ?? false, swap: swap ?? false });
         } else if (message.type !== 'pong') {
           seat.commands.push(message as SeatCommand);
         } else {

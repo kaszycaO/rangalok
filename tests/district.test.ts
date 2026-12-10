@@ -181,4 +181,15 @@ describe('the Dzielnica validator', () => {
     const errors = errorsOf(drawn(rows));
     expect(errors).toContain('e-10-3 (entry): stoi poza Strefami: wampiry tu nie dojdą albo tej części brakuje znacznika Strefy.');
   });
+
+  it('finds a Haczyk on the only way up, where a Wianek would shut vampires out', () => {
+    // A ledge 3 tiles up is the only way onto a roof 3 tiles higher.
+    const rows = withRows(BAZAR, {
+      4: '#..........K...G.............#',
+      5: '#........#####.G.............#',
+      7: '#....K.........G.............#',
+    });
+    const hooks = errorsOf(drawn(rows)).filter((error) => error.includes('wąskim gardle'));
+    expect(hooks).toEqual(['k-5-7 (hook): Haczyk stoi w wąskim gardle Strefy „Bazar”: Wianek odciąłby wampirom część Strefy. Przesuń go z jedynej drogi.']);
+  });
 });

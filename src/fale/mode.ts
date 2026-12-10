@@ -318,6 +318,8 @@ export class FaleMode {
     this.playing = false;
     game.scene.stop('fale');
     touch.setVisible(false);
+    touch.setActionVisible('swap', false);
+    touch.setActionVisible('vanish', false);
     pauseButton.hidden = true;
     this.wheelButton.hidden = true;
     this.toggleWheel(false);

@@ -10,6 +10,7 @@ const KEYS: [string, string][] = [
   ['Czosnkowy oddech', 'X'],
   ['Interakcja (przytrzymaj: wskrzeszanie)', 'E'],
   ['Fale: pingi i emotki', 'Q · 1–9'],
+  ['Fale: Błękit · Zmień (oddech/ząbki)', 'V · R'],
   ['Pauza', 'Esc · P'],
 ];
 

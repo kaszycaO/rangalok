@@ -1,5 +1,5 @@
 /** Checks a Dzielnica: its file, then the rules of docs/Fale-multiplayer.md §4. Messages are in Polish: the designer reads them. */
-import { TILE } from '../config/gameplay.ts';
+import { TILE, UPGRADE_EFFECTS } from '../config/gameplay.ts';
 import { MAX_PICTURE_URL, PICTURE_URL } from '../level/picture.ts';
 import { areaSize, overlapsTerrain, SOLID, standsOnTerrain } from '../level/terrain.ts';
 import { TEXTURE_LETTERS } from '../level/textures.ts';
@@ -194,6 +194,27 @@ class ZoneRules {
       this.checkTight(players, inZone, name);
     }
     for (const group of blockGroups(this.district)) this.checkBroken(group);
+    this.checkHooks();
+  }
+
+  /** A Wianek on a Haczyk must not shut vampires off a part of its Strefa: no Haczyk on its only way (§7.6). */
+  private checkHooks(): void {
+    const { graph } = this.layout;
+    for (const hook of this.district.objects.filter(({ type }) => type === 'hook')) {
+      const zone = this.layout.zone(this.layout.zoneOf(hook) ?? '');
+      const below = graph.segmentBelow(hook.x, hook.y);
+      // A Wianek reaches 3 tiles each way: a longer ledge stays open past it.
+      if (!zone || !below || (below.last - below.first + 1) * TILE > 2 * UPGRADE_EFFECTS.helper.reach + TILE) continue;
+      const inZone = new Set(zone.segments.filter((index) => index !== below.index));
+      const start = zone.root !== below.index ? zone.root : [...inZone][0];
+      if (start === undefined) continue;
+      const allowed = (index: number): boolean => inZone.has(index);
+      const there = graph.reachable([start], allowed);
+      const back = graph.reachable([start], allowed, true);
+      if ([...inZone].every((index) => there.has(index) && back.has(index))) continue;
+      this.errors.push(`${label(hook)}: Haczyk stoi w wąskim gardle Strefy „${zone.name}”: Wianek odciąłby wampirom część Strefy. Przesuń go z jedynej drogi.`);
+      this.marked.push(below);
+    }
   }
 
   /** One wall broken alone: the Strefy it joins, together (§4.3 rule 4). Other walls follow from these (rule 5). */

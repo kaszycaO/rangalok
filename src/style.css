@@ -333,3 +333,5 @@ body:has(#screen[data-screen='paint']) :is(#hud, #fullscreen) { visibility: hidd
 .fale-signal.emote { background: #8fe0b0; }
 .fale-signal kbd { margin-right: 6px; font: inherit; opacity: 0.6; }
 @media (any-pointer: coarse) { .fale-signal kbd { display: none; } }
+[data-action='vanish'] { border-color: #4da3ff; color: #8fc8ff; }
+[data-action='swap'] { border-color: #8fe0b0; color: #8fe0b0; }

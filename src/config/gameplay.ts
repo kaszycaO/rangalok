@@ -361,3 +361,30 @@ export const SHOP = {
 
 /** Fale §10: the pause of a Przerwa. */
 export const BREAK_PAUSE = { othersAfter: 15_000, longest: 120_000 } as const;
+
+/** Fale §7.3–7.8: what each level of an Ulepszenie does. (balans) */
+export const UPGRADE_EFFECTS = {
+  red: { dashTime: 220, dashCooldown: 250, trailTime: 1000 },
+  /** Żółć II: landing after a Podskok pushes vampires this near away. */
+  yellow: { landingPush: 48 },
+  blue: { time: [2000, 2000, 3000], cooldown: [8000, 6000, 6000], confused: 1000 },
+  far: 0.25,
+  wide: 0.35,
+  long: 0.3,
+  dragon: 0.2,
+  /** Odrzut: px/s a vampire in the breath is pushed. */
+  push: [50, 80, 110],
+  cloud: { time: [2000, 3000, 3000], grow: [1, 1, 1.5] },
+  /** Ząbki: a throw over an arc, about twice the reach of the breath. */
+  clove: { speedX: 200, speedY: 80, gravity: 500, cooldown: 700, fan: 0.25, splash: 22, mineTime: 5000, size: 6 },
+  warmSoup: { reach: 6 * TILE },
+  dadiShout: { reach: 3 * TILE, every: 500 },
+  helper: { reach: 3 * TILE, hook: 20, diyaEvery: 10_000 },
+  lightFeet: 0.1,
+  /** Sprężyna: one more tile of jump. */
+  spring: TILE,
+  huntress: 0.2,
+  fragile: 0.5,
+  /** Wampirzy magnes: she seems this much nearer to vampires. */
+  magnet: 0.3,
+} as const;

@@ -16,6 +16,8 @@ export class JumpController {
   /** Jumps she may make in the air, e.g. one with Podskok radości; landing or a stomp gives them back. */
   airJumps = 0;
   private airLeft = 0;
+  /** Speed of a jump from the ground; higher with Sprężyna in Fale. */
+  speed: number = HEROINE.jumpSpeed;
   /** What the last update began: a jump from the ground, one in the air, or nothing. */
   began: 'ground' | 'air' | null = null;
 
@@ -31,7 +33,7 @@ export class JumpController {
       this.coyoteLeft = 0;
       this.rising = true;
       this.began = 'ground';
-      return -HEROINE.jumpSpeed;
+      return -this.speed;
     }
     // Only a fresh press in the air, not one buffered before landing.
     if (pressed && !onGround && this.airLeft > 0) {
@@ -39,7 +41,7 @@ export class JumpController {
       this.airLeft--;
       this.rising = true;
       this.began = 'air';
-      return -HEROINE.jumpSpeed * DOUBLE_JUMP.speedFactor;
+      return -this.speed * DOUBLE_JUMP.speedFactor;
     }
     if (this.rising && velocityY >= 0) this.rising = false;
     if (this.rising && !held) {

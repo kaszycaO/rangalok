@@ -1,7 +1,7 @@
-import { BOSS, BREAK_PAUSE, BREATH, CLERK_VAMPIRE, HEROINE, MATCH, SHOP, STOMP, TILE, WAVES, WAVE_REWARDS, WAVE_TRAITS, WAVE_VAMPIRES } from '../config/gameplay.ts';
+import { BOSS, BREAK_PAUSE, BREATH, CLERK_VAMPIRE, HEROINE, MATCH, SHOP, STOMP, TILE, UPGRADE_EFFECTS, WAVES, WAVE_REWARDS, WAVE_TRAITS, WAVE_VAMPIRES } from '../config/gameplay.ts';
 import type { StationNpc } from '../district/types.ts';
 import { deal, emptyShop, gamble, gamblePrice, redPrice, rerollPrice, type PlayerShop } from './shop.ts';
-import { cardName, levelOf, type Owned, type UpgradeId } from './upgrades.ts';
+import { cardName, levelOf, UPGRADES, type Owned, type UpgradeId } from './upgrades.ts';
 import { BreathController } from '../core/breath.ts';
 import { boxAt, isStomp, overlaps, type Box } from '../core/box.ts';
 import { NavGraph, VAMPIRE_REACH } from '../district/navigation.ts';
@@ -59,6 +59,19 @@ export interface MatchPlayer extends Character {
   noGarlicUntil: number;
   /** She has paused this Przerwa already. */
   pausedBreak: boolean;
+  /** Zniknięcie of Błękit: how long it lasts yet, and then how long until the next (§7.3). */
+  vanishLeft: number;
+  vanishCooldown: number;
+  /** Vampires do not see her; an attack ends it, while she stays untouchable till vanishLeft runs out. */
+  hidden: boolean;
+  /** A Pomocnik bought, not put up yet (§7.6). */
+  helper: HelperKind | null;
+  /** Żółć II: she has jumped in the air and pushes vampires away where she lands. */
+  airborne: boolean;
+  /** Okrzyk Dadi: until the next shout. */
+  shoutLeft: number;
+  /** Where her breath reached last: the Chmura stays there (§7.4). */
+  lastBreath: Box | null;
   /** Feet at the bottom of the previous step, for stomps. */
   previousBottom: number;
   /** An Oświetleniowiec's light took her Czosnek: not again for a while. */
@@ -82,6 +95,12 @@ export type MatchEvent =
   | { type: 'onion'; player: number }
   | { type: 'revived'; player: number; by: number[] }
   | { type: 'boost'; player: number }
+  | { type: 'vanished'; player: number }
+  | { type: 'appeared'; player: number }
+  | { type: 'threw'; player: number }
+  | { type: 'placed'; player: number; kind: HelperKind }
+  | { type: 'healed'; player: number }
+  | { type: 'pushed'; player: number }
   | { type: 'bought'; player: number; item: ShopItem; name: string; price: number }
   | { type: 'gambled'; player: number; price: number; result: 'blank' | 'junk' | 'upgrade'; name: string }
   | { type: 'refused'; player: number; reason: Refusal }
@@ -98,6 +117,42 @@ export type MatchEvent =
   | { type: 'over'; wave: number; points: number; time: number };
 
 /** Something a player asks for besides moving. */
+export type HelperKind = 'wreath' | 'diya';
+
+/** A Pomocnik on a Haczyk, until the end of the Fala `until` (§7.6). */
+export interface Helper {
+  id: number;
+  owner: number;
+  kind: HelperKind;
+  x: number;
+  y: number;
+  until: number;
+  /** Lampka diya: until the next heart. */
+  healLeft: number;
+}
+
+/** A Ząbek in flight, or lying as a Mina (§7.4). */
+export interface Clove {
+  id: number;
+  owner: number;
+  x: number;
+  y: number;
+  velocityX: number;
+  velocityY: number;
+  bounced: boolean;
+  /** Lying as a Mina: how long yet; null while it flies. */
+  mineLeft: number | null;
+}
+
+/** A Chmura after a breath, or a stretch of the trail of Czerwień III: it hurts vampires for a while. */
+export interface Hazard {
+  owner: number;
+  box: Box;
+  left: number;
+  /** Vampires it has hurt already: once each. */
+  hit: number[];
+}
+
 /** What she buys at a Stanowisko: from Dadi, Hulia, or Sovereign (Czerwień I or a card of her three). */
 export type ShopItem = 'garlic' | 'onion' | 'soup' | 'red' | UpgradeId;
 export type Refusal = 'brushes' | 'full' | 'far' | 'closed' | 'curse';
@@ -168,6 +223,12 @@ export interface Match {
   landings: { x: number; y: number; zone: string | null }[];
   turpentine: Box[];
   folders: Folder[];
+  /** Haczyki in their Strefa, for the Pomocnicy. */
+  hooks: { x: number; y: number; zone: string | null }[];
+  helpers: Helper[];
+  cloves: Clove[];
+  clouds: Hazard[];
+  trails: Hazard[];
   players: MatchPlayer[];
   vampires: WaveVampire[];
   nextId: number;
@@ -231,6 +292,16 @@ export function createMatch({ district, waves, seed, nicks, junk = DEFAULT_JUNK 
       junk: [],
       noGarlicUntil: 0,
       pausedBreak: false,
+      hasCloves: false,
+      weapon: 'breath',
+      cloveLeft: 0,
+      vanishLeft: 0,
+      vanishCooldown: 0,
+      hidden: false,
+      helper: null,
+      airborne: false,
+      shoutLeft: 0,
+      lastBreath: null,
       previousBottom: y,
       drainedLeft: 0,
       startX: x,
@@ -264,6 +335,11 @@ export function createMatch({ district, waves, seed, nicks, junk = DEFAULT_JUNK 
     landings: district.objects.filter(({ type }) => type === 'landing').map((object) => ({ x: object.x, y: object.y, zone: layout.zoneOf(object) })),
     turpentine: district.objects.filter(({ type }) => type === 'turpentine').map(({ x, y }) => boxAt(x, y, width, height)),
     folders: [],
+    hooks: district.objects.filter(({ type }) => type === 'hook').map((object) => ({ x: object.x, y: object.y, zone: layout.zoneOf(object) })),
+    helpers: [],
+    cloves: [],
+    clouds: [],
+    trails: [],
     players,
     vampires: [],
     nextId: 1,
@@ -326,6 +402,7 @@ function startBreak(match: Match, length: number): void {
       player.garlic = 0;
       player.mover = createPlayer(player.startX, player.startY);
       player.previousBottom = player.startY;
+      refreshStats(player);
       match.events.push({ type: 'up', player: index });
     } else {
       player.hearts = Math.min(player.maxHearts, player.hearts + 1);
@@ -334,6 +411,16 @@ function startBreak(match: Match, length: number): void {
     player.shop.rerolls = 0;
     deal(match.dice, player.upgrades, player.shop, match.wave);
   });
+  // Ciepła zupa: a heart more to everyone near her (§7.5).
+  for (const giver of match.players) {
+    if (levelOf(giver.upgrades, 'warmSoup') === 0 || !isStanding(giver)) continue;
+    for (const player of match.players) {
+      const { body } = player.mover;
+      if (isStanding(player) && Math.hypot(body.x - giver.mover.body.x, body.y - giver.mover.body.y) <= UPGRADE_EFFECTS.warmSoup.reach) {
+        player.hearts = Math.min(player.maxHearts, player.hearts + 1);
+      }
+    }
+  }
   match.breakElapsed = 0;
   match.pause = null;
   setPhase(match, 'break', length);
@@ -379,8 +466,10 @@ export function breathArea(match: Match, player: MatchPlayer): Box | null {
   const mouthX = body.x + facing * 6;
   const mouthY = body.y - BREATH.mouth;
   const row = Math.floor(mouthY / TILE);
-  let reach: number = BREATH.reach;
-  for (let distance = 0; distance < BREATH.reach; distance++) {
+  const longest = BREATH.reach * (1 + UPGRADE_EFFECTS.far * levelOf(player.upgrades, 'far'));
+  const height = BREATH.height * (1 + UPGRADE_EFFECTS.wide * levelOf(player.upgrades, 'wide'));
+  let reach = longest;
+  for (let distance = 0; distance < longest; distance++) {
     if (match.grid.isSolid(Math.floor((mouthX + facing * distance) / TILE), row)) {
       reach = Math.max(1, distance);
       break;
@@ -389,8 +478,8 @@ export function breathArea(match: Match, player: MatchPlayer): Box | null {
   return {
     left: facing > 0 ? mouthX : mouthX - reach,
     right: facing > 0 ? mouthX + reach : mouthX,
-    top: mouthY - BREATH.height / 2,
-    bottom: mouthY + BREATH.height / 2,
+    top: mouthY - height / 2,
+    bottom: mouthY + height / 2,
   };
 }
 
@@ -402,16 +491,22 @@ function defeat(match: Match, vampire: WaveVampire, by: number | null): void {
   if (vampire.type === 'boss') {
     for (const player of match.players) if (isStanding(player)) player.brushes += brushes;
     match.points += points * cycle;
+    match.events.push({ type: 'defeated', id: vampire.id, by, brushes, points: points * cycle });
   } else {
-    if (by !== null) match.players[by]!.brushes += brushes;
-    match.points += points;
+    const killer = by === null ? null : match.players[by]!;
+    // Łowczyni and Krucha pay more Pędzle, Wampirzy magnes more Punkty (§7.7, §7.8).
+    const level = (id: UpgradeId): number => (killer ? levelOf(killer.upgrades, id) : 0);
+    const paid = Math.round(brushes * (1 + UPGRADE_EFFECTS.huntress * level('huntress') + UPGRADE_EFFECTS.fragile * level('fragile')));
+    const scored = points * (level('magnet') > 0 ? 2 : 1);
+    if (killer) killer.brushes += paid;
+    match.points += scored;
+    match.events.push({ type: 'defeated', id: vampire.id, by, brushes: paid, points: scored });
   }
   if (by !== null) match.players[by]!.kills++;
-  match.events.push({ type: 'defeated', id: vampire.id, by, brushes, points: vampire.type === 'boss' ? points * cycle : points });
 }
 
-function strike(match: Match, vampire: WaveVampire, kind: 'breath' | 'stomp', by: number): void {
-  const result = hitVampire(vampire, kind);
+function strike(match: Match, vampire: WaveVampire, kind: 'breath' | 'stomp' | 'trail', by: number): void {
+  const result = hitVampire(vampire, kind, levelOf(match.players[by]!.upgrades, 'mask') > 0);
   if (result === 'defeated') defeat(match, vampire, by);
   else if (result === 'armour') {
     match.events.push({ type: 'armour', id: vampire.id });
@@ -504,7 +599,8 @@ function stepRevives(match: Match): void {
     // Steps of 1/60 s do not add up to 1 exactly.
     if (fallen.revive < 1 - 1e-9) return;
     standUp(fallen, 1);
-    fallen.garlic = 0;
+    // Czosnek na drogę (§7.5).
+    fallen.garlic = helpers.some((at) => levelOf(match.players[at]!.upgrades, 'garlicGift') > 0) ? 1 : 0;
     for (const at of helpers) {
       const helper = match.players[at]!;
       helper.brushes += WAVE_REWARDS.revive[0];
@@ -560,6 +656,9 @@ function stepPlayers(match: Match, inputs: readonly PlayerInput[]): void {
   match.players.forEach((player, index) => {
     if (player.state === 'out') return;
     const input = frozen ? NO_INPUT : (inputs[index] ?? NO_INPUT);
+    const pressed = (key: 'vanish' | 'interact'): boolean => Boolean(input[key]) && !player.mover.held[key];
+    stepVanish(match, player, index, pressed('vanish'));
+    if (pressed('interact')) placeHelper(match, player, index);
     player.invulnerableLeft = Math.max(0, player.invulnerableLeft - MATCH.stepMs);
     player.previousBottom = player.mover.body.y;
     if (player.state === 'downed' && player.onionLeft > 0) {
@@ -582,8 +681,240 @@ function stepPlayers(match: Match, inputs: readonly PlayerInput[]): void {
     if (moved.breathed) match.events.push({ type: 'breath', player: index });
     if (moved.jumped) match.events.push({ type: 'jump', player: index, air: moved.jumped === 'air' });
     if (moved.dashed) match.events.push({ type: 'dash', player: index });
+    if (moved.threw) throwCloves(match, player, index);
+    // An attack ends Zniknięcie (§7.3).
+    if (moved.breathed || moved.dashed || moved.threw) appear(match, player, index);
     breakBlocks(match, player);
+    afterMoving(match, player, index, moved.jumped === 'air');
   });
+}
+
+/** Numbers that follow from her Ulepszenia: again after each one, and when she comes back in (§7). */
+function refreshStats(player: MatchPlayer): void {
+  const level = (id: UpgradeId): number => levelOf(player.upgrades, id);
+  const { mover, breath } = player;
+  mover.canDash = level('red') > 0;
+  mover.dash.time = level('red') >= 2 ? UPGRADE_EFFECTS.red.dashTime : HEROINE.dash.time;
+  mover.dash.cooldown = level('red') >= 2 ? UPGRADE_EFFECTS.red.dashCooldown : HEROINE.dash.cooldown;
+  mover.jump.airJumps = level('yellow') >= 3 ? 2 : level('yellow') >= 1 ? 1 : 0;
+  mover.runSpeed = HEROINE.runSpeed * (1 + UPGRADE_EFFECTS.lightFeet * level('lightFeet'));
+  mover.jump.speed = level('spring') > 0 ? Math.sqrt(HEROINE.jumpSpeed ** 2 + 2 * HEROINE.gravity * UPGRADE_EFFECTS.spring) : HEROINE.jumpSpeed;
+  breath.duration = BREATH.duration * (1 + UPGRADE_EFFECTS.long * level('long'));
+  breath.cooldown = BREATH.cooldown * (1 - UPGRADE_EFFECTS.dragon * level('dragon'));
+  player.hasCloves = level('cloves') > 0;
+  player.reviveRate = level('quickHands') > 0 ? 2 : 1;
+  player.maxGarlic = level('stock') > 0 ? 2 : 1;
+}
+
+/** Zniknięcie of Błękit (§7.3): untouchable for its time, unseen until she attacks. */
+function stepVanish(match: Match, player: MatchPlayer, index: number, pressed: boolean): void {
+  if (player.vanishLeft > 0) {
+    player.vanishLeft -= MATCH.stepMs;
+    if (player.vanishLeft <= 0) {
+      player.vanishLeft = 0;
+      player.vanishCooldown = UPGRADE_EFFECTS.blue.cooldown[levelOf(player.upgrades, 'blue') - 1] ?? 0;
+      appear(match, player, index);
+    }
+    return;
+  }
+  player.vanishCooldown = Math.max(0, player.vanishCooldown - MATCH.stepMs);
+  const level = levelOf(player.upgrades, 'blue');
+  if (!pressed || level === 0 || !isStanding(player) || player.vanishCooldown > 0) return;
+  player.vanishLeft = UPGRADE_EFFECTS.blue.time[level - 1]!;
+  player.hidden = true;
+  player.invulnerableLeft = Math.max(player.invulnerableLeft, player.vanishLeft);
+  for (const vampire of match.vampires) {
+    if (vampire.target !== index) continue;
+    vampire.target = null;
+    vampire.targetCost = Infinity;
+    if (level >= 3) vampire.restLeft = Math.max(vampire.restLeft, UPGRADE_EFFECTS.blue.confused);
+  }
+  match.events.push({ type: 'vanished', player: index });
+}
+
+function appear(match: Match, player: MatchPlayer, index: number): void {
+  if (!player.hidden) return;
+  player.hidden = false;
+  match.events.push({ type: 'appeared', player: index });
+}
+
+/** A Pomocnik she holds goes up on a free Haczyk she stands at, in a Przerwa or a Fala (§7.6). */
+function placeHelper(match: Match, player: MatchPlayer, index: number): void {
+  if (!player.helper || !isStanding(player) || (match.phase !== 'break' && match.phase !== 'wave')) return;
+  const hook = freeHook(match, player.mover.body);
+  if (!hook) return;
+  match.helpers.push({ id: match.nextId++, owner: index, kind: player.helper, x: hook.x, y: hook.y, until: match.wave + 1, healLeft: UPGRADE_EFFECTS.helper.diyaEvery });
+  match.events.push({ type: 'placed', player: index, kind: player.helper });
+  player.helper = null;
+}
+
+/** A Haczyk of an open Strefa near these feet with no Pomocnik on it. */
+export function freeHook(match: Pick<Match, 'hooks' | 'open' | 'helpers'>, { x, y }: { x: number; y: number }): { x: number; y: number } | null {
+  return (
+    match.hooks.find(
+      (one) =>
+        one.zone !== null &&
+        match.open.has(one.zone) &&
+        Math.abs(one.x - x) <= UPGRADE_EFFECTS.helper.hook &&
+        Math.abs(one.y - y) <= TILE &&
+        !match.helpers.some((helper) => helper.x === one.x && helper.y === one.y),
+    ) ?? null
+  );
+}
+
+const nearVampires = (match: Match, x: number, y: number, reach: number): WaveVampire[] =>
+  match.vampires.filter((vampire) => Math.hypot(vampire.body.x - x, vampire.body.y - vampire.body.height / 2 - y) <= reach);
+
+/** Żółć II, Czerwień III and Okrzyk Dadi: what her moving does around her. */
+function afterMoving(match: Match, player: MatchPlayer, index: number, jumpedInAir: boolean): void {
+  const { body, dash } = player.mover;
+  if (jumpedInAir && levelOf(player.upgrades, 'yellow') >= 2) player.airborne = true;
+  if (player.airborne && body.blocked.down) {
+    player.airborne = false;
+    for (const vampire of nearVampires(match, body.x, body.y - body.height / 2, UPGRADE_EFFECTS.yellow.landingPush)) scareVampire(vampire, body.x);
+    match.events.push({ type: 'pushed', player: index });
+  }
+  if (dash.active && levelOf(player.upgrades, 'red') >= 3) {
+    match.trails.push({ owner: index, box: bodyBox(body), left: UPGRADE_EFFECTS.red.trailTime, hit: [] });
+  }
+  if (player.reviving !== null && levelOf(player.upgrades, 'dadiShout') > 0) {
+    player.shoutLeft -= MATCH.stepMs;
+    if (player.shoutLeft <= 0) {
+      player.shoutLeft = UPGRADE_EFFECTS.dadiShout.every;
+      for (const vampire of nearVampires(match, body.x, body.y - body.height / 2, UPGRADE_EFFECTS.dadiShout.reach)) scareVampire(vampire, body.x);
+    }
+  } else {
+    player.shoutLeft = 0;
+  }
+}
+
+/** Ząbki czosnku: one, or three in a fan with Seria, over an arc (§7.4). */
+function throwCloves(match: Match, player: MatchPlayer, index: number): void {
+  const { body, facing } = player.mover;
+  const { speedX, speedY, fan } = UPGRADE_EFFECTS.clove;
+  const count = levelOf(player.upgrades, 'series') > 0 ? 3 : 1;
+  for (let at = 0; at < count; at++) {
+    const lift = count === 1 ? 1 : 1 + (at - 1) * fan * 2;
+    match.cloves.push({
+      id: match.nextId++,
+      owner: index,
+      x: body.x + facing * 6,
+      y: body.y - BREATH.mouth,
+      velocityX: facing * speedX,
+      velocityY: -speedY * lift,
+      bounced: false,
+      mineLeft: null,
+    });
+  }
+  match.events.push({ type: 'threw', player: index });
+}
+
+const cloveBox = ({ x, y }: Clove): Box => boxAt(x, y + UPGRADE_EFFECTS.clove.size / 2, UPGRADE_EFFECTS.clove.size, UPGRADE_EFFECTS.clove.size);
+
+/** Rozprysk, and every Mina: the vampires near it are hit too. */
+function burst(match: Match, clove: Clove): void {
+  for (const vampire of nearVampires(match, clove.x, clove.y, UPGRADE_EFFECTS.clove.splash)) {
+    if (match.vampires.includes(vampire)) strike(match, vampire, 'breath', clove.owner);
+  }
+}
+
+function stepCloves(match: Match): void {
+  const seconds = MATCH.stepMs / 1000;
+  const solid = (x: number, y: number): boolean => match.grid.isSolid(Math.floor(x / TILE), Math.floor(y / TILE));
+  for (const clove of [...match.cloves]) {
+    const owner = match.players[clove.owner]!;
+    const gone = (): void => void match.cloves.splice(match.cloves.indexOf(clove), 1);
+    const box = cloveBox(clove);
+    const hit = match.vampires.find((vampire) => isAwake(vampire) && overlaps(bodyBox(vampire.body), box));
+    if (clove.mineLeft !== null) {
+      clove.mineLeft -= MATCH.stepMs;
+      if (hit) burst(match, clove);
+      if (hit || clove.mineLeft <= 0) gone();
+      continue;
+    }
+    if (hit) {
+      strike(match, hit, 'breath', clove.owner);
+      if (levelOf(owner.upgrades, 'splash') > 0) burst(match, clove);
+      gone();
+      continue;
+    }
+    clove.velocityY += UPGRADE_EFFECTS.clove.gravity * seconds;
+    const x = clove.x + clove.velocityX * seconds;
+    const y = clove.y + clove.velocityY * seconds;
+    if (solid(x, y)) {
+      if (levelOf(owner.upgrades, 'ricochet') > 0 && !clove.bounced) {
+        // Rykoszet: once, off the side it hit.
+        clove.bounced = true;
+        const side = solid(x, clove.y);
+        const floor = solid(clove.x, y);
+        if (side || !floor) clove.velocityX = -clove.velocityX;
+        if (floor || !side) clove.velocityY = -clove.velocityY * 0.6;
+      } else if (levelOf(owner.upgrades, 'mine') > 0) {
+        clove.mineLeft = UPGRADE_EFFECTS.clove.mineTime;
+      } else {
+        gone();
+      }
+      continue;
+    }
+    clove.x = x;
+    clove.y = y;
+    if (y > match.grid.height + TILE) gone();
+  }
+}
+
+/** Chmury and the trail of Czerwień III: each hurts a vampire once (§7.3, §7.4). */
+function stepHazards(match: Match): void {
+  for (const [list, kind] of [
+    [match.clouds, 'breath'],
+    [match.trails, 'trail'],
+  ] as const) {
+    for (const hazard of list) {
+      hazard.left -= MATCH.stepMs;
+      for (const vampire of [...match.vampires]) {
+        if (hazard.hit.includes(vampire.id) || !overlaps(bodyBox(vampire.body), hazard.box)) continue;
+        hazard.hit.push(vampire.id);
+        strike(match, vampire, kind, hazard.owner);
+      }
+    }
+  }
+  match.clouds = match.clouds.filter(({ left }) => left > 0);
+  match.trails = match.trails.filter(({ left }) => left > 0);
+}
+
+/** Wianek keeps vampires out, but not Służby; Lampka diya gives a heart every 10 s (§7.6). */
+function stepHelpers(match: Match): void {
+  const { reach, diyaEvery } = UPGRADE_EFFECTS.helper;
+  for (const helper of match.helpers) {
+    const y = helper.y - TILE / 2;
+    if (helper.kind === 'wreath') {
+      for (const vampire of nearVampires(match, helper.x, y, reach)) {
+        if (vampire.type !== 'specialVampire' && vampire.type !== 'boss') scareVampire(vampire, helper.x);
+      }
+      continue;
+    }
+    helper.healLeft -= MATCH.stepMs;
+    if (helper.healLeft > 0) continue;
+    helper.healLeft = diyaEvery;
+    match.players.forEach((player, index) => {
+      const { body } = player.mover;
+      if (!isStanding(player) || player.hearts >= player.maxHearts || Math.hypot(body.x - helper.x, body.y - TILE / 2 - y) > reach) return;
+      player.hearts++;
+      match.events.push({ type: 'healed', player: index });
+    });
+  }
+}
+
+/** Odrzut: the breath pushes a vampire, unless a wall stands behind it (§7.4). */
+function push(match: Match, vampire: WaveVampire, distance: number): void {
+  if (vampire.type === 'boss' || distance === 0) return;
+  const { body } = vampire;
+  const x = body.x + distance;
+  const edge = x + (Math.sign(distance) * body.width) / 2;
+  const column = Math.floor(edge / TILE);
+  for (let row = Math.floor((body.y - body.height) / TILE); row <= Math.floor((body.y - 1) / TILE); row++) {
+    if (match.grid.isSolid(column, row)) return;
+  }
+  body.x = x;
 }
 
 function stepVampires(match: Match): void {
@@ -599,7 +930,8 @@ function stepVampires(match: Match): void {
   const chase: Chase = {
     graph: match.graph,
     grid: match.grid,
-    targets: match.players.map((player) => (isStanding(player) ? feetOf(player) : null)),
+    targets: match.players.map((player) => (isStanding(player) && !player.hidden ? feetOf(player) : null)),
+    pull: match.players.map((player) => (levelOf(player.upgrades, 'magnet') > 0 ? 1 / (1 + UPGRADE_EFFECTS.magnet) : 1)),
     fields: match.fields,
     landings: match.landings.filter(({ zone }) => zone !== null && match.open.has(zone)),
     dice: match.dice,
@@ -662,12 +994,26 @@ function fight(match: Match): void {
     if (!isStanding(player)) return;
     const area = breathArea(match, player);
     if (area) match.folders = match.folders.filter((folder) => !overlaps(folderBox(folder), area));
+    const cloud = levelOf(player.upgrades, 'cloud');
+    if (!area && player.lastBreath && cloud > 0) {
+      // Chmura: the breath stays where it reached, a little bigger at III.
+      const grow = UPGRADE_EFFECTS.cloud.grow[cloud - 1]!;
+      const { left, right, top, bottom } = player.lastBreath;
+      const [x, y, width, height] = [(left + right) / 2, (top + bottom) / 2, (right - left) * grow, (bottom - top) * grow];
+      const box = { left: x - width / 2, right: x + width / 2, top: y - height / 2, bottom: y + height / 2 };
+      match.clouds.push({ owner: index, box, left: UPGRADE_EFFECTS.cloud.time[cloud - 1]!, hit: [] });
+    }
+    player.lastBreath = area;
     if (area) {
       const { facing } = player.mover;
       const near = { ...area, left: area.left - (facing < 0 ? TILE : 0), right: area.right + (facing > 0 ? TILE : 0) };
+      const pushed = levelOf(player.upgrades, 'push');
       for (const vampire of [...match.vampires]) {
         const seen = seenBox(match, vampire, player.lag);
-        if (overlaps(seen, area)) strike(match, vampire, 'breath', index);
+        if (overlaps(seen, area)) {
+          strike(match, vampire, 'breath', index);
+          if (pushed > 0 && match.vampires.includes(vampire)) push(match, vampire, (facing * UPGRADE_EFFECTS.push[pushed - 1]! * MATCH.stepMs) / 1000);
+        }
         if (match.vampires.includes(vampire) && overlaps(seen, near)) scareVampire(vampire, player.mover.body.x);
       }
     }
@@ -680,6 +1026,7 @@ function fight(match: Match): void {
     if (stomped.length > 0) {
       for (const vampire of stomped) strike(match, vampire, 'stomp', index);
       bouncePlayer(player.mover, player.mover.held.jump ? STOMP.highBounceSpeed : STOMP.bounceSpeed);
+      appear(match, player, index);
       match.events.push({ type: 'stomp', player: index });
       return;
     }
@@ -702,6 +1049,8 @@ function endWave(match: Match): void {
   match.points += points;
   for (const player of match.players) if (player.state !== 'out') player.brushes += 5 + match.wave;
   match.rankedTime = match.time;
+  // Pomocnicy stand to the end of the Fala after the one they were put up for.
+  match.helpers = match.helpers.filter(({ until }) => until > match.wave);
   match.events.push({ type: 'cleared', wave: match.wave, points, flawless });
   startBreak(match, WAVES.break);
 }
@@ -722,12 +1071,9 @@ const HURRY_BREAK = 15_000;
 const shopClosed = (match: Match, player: MatchPlayer): boolean => levelOf(player.upgrades, 'hurry') > 0 && match.breakElapsed >= HURRY_BREAK;
 
 /** What an Ulepszenie changes at once; the rest is read where it acts. */
-function applyUpgrade(match: Match, player: MatchPlayer, id: UpgradeId): void {
+export function applyUpgrade(match: Match, player: MatchPlayer, id: UpgradeId): void {
   player.upgrades[id] = levelOf(player.upgrades, id) + 1;
   switch (id) {
-    case 'red':
-      player.mover.canDash = true;
-      break;
     case 'strongHeart':
       player.maxHearts++;
       player.hearts++;
@@ -736,19 +1082,21 @@ function applyUpgrade(match: Match, player: MatchPlayer, id: UpgradeId): void {
       player.maxHearts = Math.max(1, player.maxHearts - 1);
       player.hearts = Math.min(player.hearts, player.maxHearts);
       break;
-    case 'stock':
-      player.maxGarlic = 2;
-      break;
     case 'noGarlic':
       player.noGarlicUntil = match.wave + 1;
       player.shop.legendaryNext = true;
       break;
-    case 'quickHands':
-      player.reviveRate = 2;
+    case 'wreath':
+    case 'diya':
+      player.helper = id;
       break;
     default:
   }
+  refreshStats(player);
 }
+
+/** One Pomocnik a player at a time, held or put up (§7.6). */
+const hasHelper = (match: Match, index: number): boolean => match.players[index]!.helper !== null || match.helpers.some(({ owner }) => owner === index);
 
 /** Buying, Przelosowanie and Hazard at the Stanowiska of a Przerwa (§7.1, §7.2, §7.9). */
 function shopCommand(match: Match, index: number, command: Extract<MatchCommand, { type: 'buy' | 'reroll' | 'gamble' }>): void {
@@ -769,7 +1117,9 @@ function shopCommand(match: Match, index: number, command: Extract<MatchCommand,
     const price = gamblePrice(player.gambles);
     if (!pay(price)) return;
     player.gambles++;
-    const result = gamble(match.dice, player.upgrades, match.junk);
+    let result = gamble(match.dice, player.upgrades, match.junk);
+    // A second Pomocnik would not fit: an empty canvas instead.
+    if (result.kind === 'upgrade' && UPGRADES[result.id].group === 'helper' && hasHelper(match, index)) result = { kind: 'blank' };
     if (result.kind === 'upgrade') applyUpgrade(match, player, result.id);
     if (result.kind === 'junk' && !player.junk.includes(result.name)) player.junk.push(result.name);
     const name = result.kind === 'upgrade' ? cardName(result.id, levelOf(player.upgrades, result.id)) : result.kind === 'junk' ? result.name : 'Puste płótno';
@@ -815,6 +1165,7 @@ function shopCommand(match: Match, index: number, command: Extract<MatchCommand,
       if (!atStation(match, player, 'sovereign')) return refuse('far');
       const card = player.shop.cards[command.card];
       if (!card) return refuse('full');
+      if (UPGRADES[card.id].group === 'helper' && hasHelper(match, index)) return refuse('full');
       if (!pay(card.price)) return;
       player.shop.cards[command.card] = null;
       applyUpgrade(match, player, card.id);
@@ -887,6 +1238,9 @@ export function stepMatch(match: Match, inputs: readonly PlayerInput[], commands
   stepPlayers(match, inputs);
   stepVampires(match);
   fight(match);
+  stepCloves(match);
+  stepHazards(match);
+  stepHelpers(match);
   stepRevives(match);
   if (match.phase === 'wave') {
     spawn(match);

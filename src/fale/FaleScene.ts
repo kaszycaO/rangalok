@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { HEDGE_VAMPIRE, HEROINE, LIGHT_VAMPIRE, MATCH, SHOP, TILE, WAVES } from '../config/gameplay';
+import { HEDGE_VAMPIRE, HEROINE, LIGHT_VAMPIRE, MATCH, SHOP, TILE, UPGRADE_EFFECTS, WAVES } from '../config/gameplay';
 import { boxAt, type Box } from '../core/box';
 import { animationKey } from '../core/assets';
 import type { InputState } from '../core/input';
@@ -17,6 +17,7 @@ import type { MatchView, PlayerView, ServerMessage, VampireView } from '../sim/p
 import type { FaleConnection, FaleMessage } from './connection';
 import { PLAYER_COLORS } from './screens';
 import { NPC_NAMES, REFUSALS } from './shopScreens';
+import { cardName, levelOf, UPGRADE_IDS, UPGRADES, type UpgradeDefinition } from '../sim/upgrades';
 
 /** How far in the past the others are drawn, so there are always two snapshots to draw between. */
 const INTERPOLATION = 100;
@@ -87,6 +88,10 @@ export class FaleScene extends Phaser.Scene {
   /** NPC at their Stanowiska, shown in a Przerwa. */
   private stationSprites = new Map<string, Phaser.GameObjects.Sprite>();
   private stationHint!: Phaser.GameObjects.Text;
+  /** Ząbki, Chmury, the trail of Czerwień and the Pomocnicy (§7). */
+  private effects!: Phaser.GameObjects.Graphics;
+  private cloveImages: Phaser.GameObjects.Image[] = [];
+  private helperImages: Phaser.GameObjects.Image[] = [];
   private onionIcons: Phaser.GameObjects.Image[] = [];
   /** Wyłączona: whom she watches (§3.2), and the last direction pressed to change it. */
   private watching: number | null = null;
@@ -115,6 +120,8 @@ export class FaleScene extends Phaser.Scene {
     this.marks = [];
     this.onionIcons = [];
     this.stationSprites.clear();
+    this.cloveImages = [];
+    this.helperImages = [];
     this.watching = null;
     this.vampires.clear();
     this.blocks.clear();
@@ -126,6 +133,7 @@ export class FaleScene extends Phaser.Scene {
     this.drawDistrict(this.data_.district);
     this.beams = this.add.graphics().setDepth(1);
     this.bars = this.add.graphics().setDepth(5);
+    this.effects = this.add.graphics().setDepth(2);
     this.arrows = this.add.graphics().setScrollFactor(0).setDepth(9);
     this.stationHint = this.add.text(0, 0, '', { ...FONT, fontSize: '12px' }).setOrigin(0.5, 1).setDepth(8);
     this.hud = this.add.text(6, 4, '', FONT).setScrollFactor(0).setDepth(10);
@@ -184,6 +192,8 @@ export class FaleScene extends Phaser.Scene {
     else if (event.type === 'gambled' && event.player === this.you) say(event.result === 'blank' ? 'Puste płótno…' : `Z płótna: ${event.name}`);
     else if (event.type === 'refused' && event.player === this.you) say(REFUSALS[event.reason] ?? 'Nie można.');
     else if (event.type === 'paused') say('Pauza');
+    else if (event.type === 'placed' && event.player === this.you) say(event.kind === 'wreath' ? 'Wianek zawieszony' : 'Lampka zapalona');
+    else if (event.type === 'healed' && event.player === this.you) say('+1 serce od lampki');
     else if (event.type === 'resumed') say('Gramy dalej!');
     else if (event.type === 'over') this.result = event;
   }
@@ -212,6 +222,9 @@ export class FaleScene extends Phaser.Scene {
     if (own) {
       this.touch.setBreath(own.garlic > 0 && own.state === 'standing', own.breath.cooldownFraction);
       this.touch.setDashVisible(own.mover.canDash);
+      const me = this.snapshots.latest?.players[this.you];
+      this.touch.setActionVisible('swap', own.hasCloves);
+      this.touch.setActionVisible('vanish', Boolean(me && levelOf(me.upgrades, 'blue') > 0));
     }
     this.draw();
     this.bannerLeft -= delta;
@@ -225,7 +238,8 @@ export class FaleScene extends Phaser.Scene {
     if (input.consume('interact') && phase === 'break') {
       const station = this.nearStation();
       if (station) this.data_.openStation(station);
-      else this.data_.connection.send({ type: 'ready' });
+      // At a Haczyk with a Pomocnik in hand, the press puts it up: the server sees it in the input.
+      else if (!this.nearHook()) this.data_.connection.send({ type: 'ready' });
     }
     this.behind = Math.min(this.behind + delta, MOST_STEPS * MATCH.stepMs);
     const frozen = phase === undefined || phase === 'countdown' || phase === 'over' || Boolean(this.snapshots.latest?.pause);
@@ -238,11 +252,28 @@ export class FaleScene extends Phaser.Scene {
         dash: input.consume('dash') || input.isHeld('dash'),
         breath: input.consume('breath') || input.isHeld('breath'),
         interact: input.isHeld('interact'),
+        vanish: input.consume('vanish') || input.isHeld('vanish'),
+        swap: input.consume('swap') || input.isHeld('swap'),
       };
       this.frame++;
       this.predictor.step(this.frame, buttons, frozen, this.surroundings(buttons.interact));
       this.data_.connection.send({ type: 'input', frame: this.frame, ...buttons });
     }
+  }
+
+  /** A free Haczyk at her feet while she holds a Pomocnik (§7.6). */
+  private nearHook(): boolean {
+    const own = this.predictor.character;
+    const view = this.snapshots.latest;
+    if (!own || !view?.players[this.you]?.helper) return false;
+    const { x, y } = own.mover.body;
+    return this.data_.district.objects.some(
+      (object) =>
+        object.type === 'hook' &&
+        Math.abs(object.x - x) <= UPGRADE_EFFECTS.helper.hook &&
+        Math.abs(object.y - y) <= TILE &&
+        !view.helpers.some((helper) => helper.x === object.x && helper.y === object.y),
+    );
   }
 
   /** The NPC whose Stanowisko she stands at, in a Przerwa. */
@@ -333,6 +364,7 @@ export class FaleScene extends Phaser.Scene {
     this.arrows.clear();
     this.drawVampires(from.vampires, to.vampires, mix);
     this.drawFolders(latest.folders);
+    this.drawEffects(latest);
     for (const [id, block] of this.blocks) block.setVisible(!latest.broken.includes(id));
     // The bar of a Wskrzeszenie over the helpers too.
     latest.players.forEach((player, index) => {
@@ -422,7 +454,9 @@ export class FaleScene extends Phaser.Scene {
     const x = Math.round(player.x);
     const y = Math.round(player.y);
     sprite.setVisible(visible).setPosition(x, y).setFlipX(player.facing < 0);
-    sprite.setTint(this.tintOf(player)).setAlpha(player.invulnerable && Math.floor(this.time.now / 90) % 2 === 0 ? 0.3 : 1);
+    // Zniknięcie: see-through and bluish for the players, gone for the vampires (§7.3).
+    const blink = player.invulnerable && player.vanishLeft === 0 && Math.floor(this.time.now / 90) % 2 === 0;
+    sprite.setTint(player.vanished ? 0x8fc8ff : this.tintOf(player)).setAlpha(player.vanished ? 0.4 : blink ? 0.3 : 1);
     if (player.state === 'downed' && player.revive > 0) this.drawBar(x, y - 40, player.revive);
     const onion = (this.onionIcons[index] ??= this.add.image(0, 0, 'onion').setDepth(4).setScale(0.75));
     onion.setVisible(visible && player.rising).setPosition(x, y - 40 + Math.sin(this.time.now / 120) * 2);
@@ -439,7 +473,15 @@ export class FaleScene extends Phaser.Scene {
               ? 'run'
               : 'idle';
     sprite.play(animationKey('heroine', animation), true);
-    cloud.setVisible(visible && player.breathing && player.state === 'standing').setPosition(x + player.facing * 6, y - 20).setFlipX(player.facing < 0).setOrigin(player.facing > 0 ? 0 : 1, 0.5);
+    // Dalej and Szerzej make the breath bigger (§7.4).
+    const far = 1 + UPGRADE_EFFECTS.far * levelOf(player.upgrades, 'far');
+    const wide = 1 + UPGRADE_EFFECTS.wide * levelOf(player.upgrades, 'wide');
+    cloud
+      .setVisible(visible && player.breathing && player.state === 'standing')
+      .setPosition(x + player.facing * 6, y - 20)
+      .setFlipX(player.facing < 0)
+      .setOrigin(player.facing > 0 ? 0 : 1, 0.5)
+      .setScale(far, wide);
     ring.setVisible(visible).setPosition(x, y);
     // Others carry their nick and hearts over their heads; she sees hers in the corner.
     const others = this.figures.length > 1 && index !== this.you;
@@ -463,6 +505,24 @@ export class FaleScene extends Phaser.Scene {
     const width = 26;
     this.bars.fillStyle(0x160a14, 0.9).fillRect(x - width / 2 - 1, y - 1, width + 2, 6);
     this.bars.fillStyle(0x8fe0b0, 1).fillRect(x - width / 2, y, width * Math.min(1, part), 4);
+  }
+
+  private drawEffects(view: MatchView): void {
+    const graphics = this.effects.clear();
+    for (const box of view.clouds) graphics.fillStyle(0xd8f0a0, 0.35).fillRect(box.left, box.top, box.right - box.left, box.bottom - box.top);
+    for (const box of view.trails) graphics.fillStyle(0xe2243e, 0.25).fillRect(box.left, box.top, box.right - box.left, box.bottom - box.top);
+    view.cloves.forEach(({ x, y, mine }, index) => {
+      const clove = (this.cloveImages[index] ??= this.add.image(0, 0, 'garlic').setDepth(3).setScale(0.45));
+      clove.setVisible(true).setPosition(x, y).setRotation(mine ? 0 : this.time.now / 90).setAlpha(mine ? 0.8 : 1);
+    });
+    for (const clove of this.cloveImages.slice(view.cloves.length)) clove.setVisible(false);
+    view.helpers.forEach(({ kind, owner, x, y }, index) => {
+      const image = (this.helperImages[index] ??= this.add.image(0, 0, 'wreath').setDepth(2).setOrigin(0.5, 1));
+      image.setVisible(true).setTexture(kind === 'wreath' ? 'wreath' : 'decor-diyas', 0).setPosition(x, y);
+      const color = Phaser.Display.Color.HexStringToColor(PLAYER_COLORS[owner % PLAYER_COLORS.length]!).color;
+      graphics.lineStyle(1, color, 0.6).strokeCircle(x, y - TILE / 2, UPGRADE_EFFECTS.helper.reach);
+    });
+    for (const image of this.helperImages.slice(view.helpers.length)) image.setVisible(false);
   }
 
   private drawFolders(folders: MatchView['folders']): void {
@@ -546,7 +606,21 @@ export class FaleScene extends Phaser.Scene {
           ? ' · Wyłączona: ← → zmienia gracza'
           : '';
     const onions = me.onions > 0 ? `  Cebula ${me.onions}` : '';
+    const garlic = me.maxGarlic > 1 ? `${me.garlic}/${me.maxGarlic}` : `${me.garlic}`;
     const junk = me.junk.length > 0 ? `\n${me.junk.join(' · ')}` : '';
-    return `${phase}\n${hearts}  Czosnek ${me.garlic}${onions}  Pędzle ${me.brushes}  Punkty ${view.points}${state}${junk}`;
+    return `${phase}\n${hearts}  Czosnek ${garlic}${onions}  Pędzle ${me.brushes}  Punkty ${view.points}${state}\n${this.upgradesText(me)}${junk}`;
+  }
+
+  /** Her Ulepszenia with their level, the weapon, Błękit and a Pomocnik in hand (§10). */
+  private upgradesText(me: PlayerView): string {
+    const parts: string[] = [];
+    if (levelOf(me.upgrades, 'cloves') > 0) parts.push(me.weapon === 'cloves' ? 'Ząbki (R: oddech)' : 'Oddech (R: ząbki)');
+    if (levelOf(me.upgrades, 'blue') > 0) {
+      parts.push(me.vanishLeft > 0 ? `Błękit ${Math.ceil(me.vanishLeft / 1000)} s` : me.vanishCooldown > 0 ? `Błękit za ${Math.ceil(me.vanishCooldown / 1000)} s` : 'V: Błękit');
+    }
+    if (me.helper) parts.push(`${me.helper === 'wreath' ? 'Wianek' : 'Lampka'}: E przy Haczyku`);
+    const owned = UPGRADE_IDS.filter((id) => levelOf(me.upgrades, id) > 0 && (UPGRADES[id] as UpgradeDefinition).group !== 'helper');
+    parts.push(...owned.map((id) => cardName(id, levelOf(me.upgrades, id))));
+    return parts.join(' · ');
   }
 }

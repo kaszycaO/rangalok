@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { MATCH, TILE } from '../src/config/gameplay';
 import { InputQueue } from '../src/sim/inputs';
 import { SnapshotBuffer } from '../src/sim/interpolation';
-import { createMatch, stepMatch, type Match } from '../src/sim/match';
+import { applyUpgrade, createMatch, stepMatch, type Match } from '../src/sim/match';
+import type { UpgradeId } from '../src/sim/upgrades';
 import { characterData, NO_INPUT, type CharacterData, type PlayerInput } from '../src/sim/player';
 import { Predictor } from '../src/sim/prediction';
 import { createDice, roll } from '../src/sim/random';
@@ -71,7 +72,8 @@ interface Snapshot {
 function script(frame: number): PlayerInput {
   if (frame > 600) return NO_INPUT;
   const direction = ([1, 1, -1, 0] as const)[Math.floor(frame / 120) % 4]!;
-  return { direction, jump: frame % 70 < 18, dash: false, breath: false, interact: false };
+  // The Zryw now and then: only with Czerwień.
+  return { direction, jump: frame % 70 < 18 || frame % 70 === 30, dash: frame % 150 < 4, breath: false, interact: false };
 }
 
 /** A Przerwa that does not end: nothing but the players. */
@@ -82,8 +84,9 @@ function quietMatch(): Match {
   return match;
 }
 
-function play(pingMs: number, loss: number): { corrections: number[]; final: number; predictor: Predictor; match: Match } {
+function play(pingMs: number, loss: number, upgrades: UpgradeId[] = []): { corrections: number[]; final: number; predictor: Predictor; match: Match } {
   const match = quietMatch();
+  for (const id of upgrades) applyUpgrade(match, match.players[0]!, id);
   const up = new Line<{ frame: number; input: PlayerInput }>(pingMs / 2, loss);
   const down = new Line<Snapshot>(pingMs / 2, loss);
   const queue = new InputQueue();
@@ -119,6 +122,12 @@ const median = (values: number[]): number => [...values].sort((a, b) => a - b)[M
 describe('prediction and reconciliation (§11.1)', () => {
   it('needs no corrections on a good line', () => {
     const { corrections, final } = play(40, 0);
+    expect(final).toBeLessThan(1e-6);
+    expect(Math.max(...corrections)).toBeLessThan(1e-6);
+  });
+
+  it('predicts her Ulepszenia of moving too: Lekkie stopy, Sprężyna, Żółć, Czerwień', () => {
+    const { corrections, final } = play(40, 0, ['lightFeet', 'lightFeet', 'spring', 'yellow', 'yellow', 'yellow', 'red', 'red']);
     expect(final).toBeLessThan(1e-6);
     expect(Math.max(...corrections)).toBeLessThan(1e-6);
   });

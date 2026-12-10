@@ -1,5 +1,6 @@
 import { isHidden, lightSpot, type WaveVampireType } from './vampire.ts';
-import { garlicCursed, vampiresLeft, type Match, type MatchEvent, type MatchPhase, type MatchPlayer, type PlayerState } from './match.ts';
+import type { Box } from '../core/box.ts';
+import { garlicCursed, vampiresLeft, type HelperKind, type Match, type MatchEvent, type MatchPhase, type MatchPlayer, type PlayerState } from './match.ts';
 import type { StationNpc } from '../district/types.ts';
 import type { CharacterData, PlayerInput } from './player.ts';
 import { gamblePrice, redPrice, rerollPrice, type Card } from './shop.ts';
@@ -90,6 +91,13 @@ export interface PlayerView {
   reviving: boolean;
   maxGarlic: number;
   upgrades: Owned;
+  /** Zniknięcie: unseen by vampires; its time and the wait for the next (§7.3). */
+  vanished: boolean;
+  vanishLeft: number;
+  vanishCooldown: number;
+  weapon: 'breath' | 'cloves';
+  /** A Pomocnik she holds, to put up on a Haczyk. */
+  helper: HelperKind | null;
   /** Bezużyteczne: worn for the look. */
   junk: string[];
 }
@@ -145,6 +153,10 @@ export interface MatchView {
   stations: { npc: StationNpc; x: number; y: number }[];
   /** Pauza of a Przerwa: who, and how long it has lasted. */
   pause: { by: number; elapsed: number } | null;
+  cloves: { x: number; y: number; mine: boolean }[];
+  clouds: Box[];
+  trails: Box[];
+  helpers: { kind: HelperKind; owner: number; x: number; y: number }[];
 }
 
 export type ServerMessage =
@@ -205,6 +217,11 @@ export function viewOf(match: Match): MatchView {
       reviving: player.reviving !== null,
       maxGarlic: player.maxGarlic,
       upgrades: { ...player.upgrades },
+      vanished: player.hidden,
+      vanishLeft: round(player.vanishLeft),
+      vanishCooldown: round(player.vanishCooldown),
+      weapon: player.weapon,
+      helper: player.helper,
       junk: [...player.junk],
     })),
     vampires: match.vampires.map((vampire) => ({
@@ -224,6 +241,10 @@ export function viewOf(match: Match): MatchView {
     folders: match.folders.map(({ x, y }) => ({ x: round(x), y: round(y) })),
     stations: match.stations.filter(({ zone }) => zone !== null && match.open.has(zone)).map(({ npc, x, y }) => ({ npc, x, y })),
     pause: match.pause ? { ...match.pause } : null,
+    cloves: match.cloves.map(({ x, y, mineLeft }) => ({ x: round(x), y: round(y), mine: mineLeft !== null })),
+    clouds: match.clouds.map(({ box }) => ({ ...box })),
+    trails: match.trails.map(({ box }) => ({ ...box })),
+    helpers: match.helpers.map(({ kind, owner, x, y }) => ({ kind, owner, x, y })),
   };
 }
 
@@ -299,10 +320,20 @@ export function parseClientMessage(text: string): ClientMessage | null {
     case 'pong':
       return typeof message['time'] === 'number' ? { type: 'pong', time: message['time'] } : null;
     case 'input': {
-      const { frame, direction, jump, dash, breath, interact } = message;
-      const buttons = [jump, dash, breath, interact];
+      const { frame, direction, jump, dash, breath, interact, vanish = false, swap = false } = message;
+      const buttons = [jump, dash, breath, interact, vanish, swap];
       if (!Number.isSafeInteger(frame) || !isDirection(direction) || !buttons.every((button) => typeof button === 'boolean')) return null;
-      return { type: 'input', frame: frame as number, direction, jump: jump as boolean, dash: dash as boolean, breath: breath as boolean, interact: interact as boolean };
+      return {
+        type: 'input',
+        frame: frame as number,
+        direction,
+        jump: jump as boolean,
+        dash: dash as boolean,
+        breath: breath as boolean,
+        interact: interact as boolean,
+        vanish: vanish as boolean,
+        swap: swap as boolean,
+      };
     }
     case 'ready':
       return { type: 'ready' };

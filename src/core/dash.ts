@@ -16,6 +16,9 @@ export class DashController {
   /** Spent in the air; landing or a stomp gives it back. */
   private spent = false;
   direction: -1 | 1 = 1;
+  /** Longer, and sooner again, with Czerwień II in Fale. */
+  time: number = HEROINE.dash.time;
+  cooldown: number = HEROINE.dash.cooldown;
 
   get active(): boolean {
     return this.left > 0;
@@ -28,8 +31,8 @@ export class DashController {
     if (onGround && !this.active) this.spent = false;
     if (!enabled || !pressed || this.active || this.cooldownLeft > 0 || this.spent) return false;
     this.direction = facing;
-    this.left = HEROINE.dash.time;
-    this.cooldownLeft = HEROINE.dash.time + HEROINE.dash.cooldown;
+    this.left = this.time;
+    this.cooldownLeft = this.time + this.cooldown;
     this.spent = !onGround;
     return true;
   }

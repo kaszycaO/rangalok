@@ -6,6 +6,8 @@ const ACTIONS: Record<string, Action> = {
   KeyW: 'jump',
   KeyX: 'breath',
   KeyE: 'interact',
+  KeyV: 'vanish',
+  KeyR: 'swap',
   KeyC: 'dash',
   ShiftLeft: 'dash',
   ShiftRight: 'dash',

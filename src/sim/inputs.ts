@@ -32,6 +32,8 @@ export class InputQueue {
       next.jump ||= dropped.input.jump;
       next.dash ||= dropped.input.dash;
       next.breath ||= dropped.input.breath;
+      next.vanish ||= dropped.input.vanish ?? false;
+      next.swap ||= dropped.input.swap ?? false;
     }
     return true;
   }

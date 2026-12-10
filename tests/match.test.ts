@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BOSS, BREAK_PAUSE, CLERK_VAMPIRE, MATCH, SHOP, STOMP, TILE, WAVES, WAVE_REWARDS, WAVE_TRAITS } from '../src/config/gameplay';
+import { BOSS, BREAK_PAUSE, CLERK_VAMPIRE, MATCH, SHOP, STOMP, TILE, UPGRADE_EFFECTS, WAVES, WAVE_REWARDS, WAVE_TRAITS } from '../src/config/gameplay';
 import { gamblePrice, priceOf } from '../src/sim/shop';
 import { UPGRADES, type UpgradeId } from '../src/sim/upgrades';
 import { validateDistrict } from '../src/district/validate';
-import { createMatch, stepMatch, vampiresLeft, type Match, type MatchCommand, type MatchEvent } from '../src/sim/match';
+import { applyUpgrade, breathArea, createMatch, stepMatch, vampiresLeft, type Match, type MatchCommand, type MatchEvent } from '../src/sim/match';
 import { NO_INPUT, type PlayerInput } from '../src/sim/player';
 import { createDice, roll } from '../src/sim/random';
 import { createVampire, isHidden, lightSpot, type WaveVampireType } from '../src/sim/vampire';
@@ -774,5 +774,231 @@ describe('the Pauza of a Przerwa (§10)', () => {
     match.phase = 'wave';
     run(match, 1, NO_INPUT, [{ player: 0, type: 'pause' }]);
     expect(match.pause).toBeNull();
+  });
+});
+
+describe('Ulepszenia (§7)', () => {
+  const given = (ids: UpgradeId[], match: Match = quiet(newMatch()), index = 0): Match => {
+    for (const id of ids) applyUpgrade(match, match.players[index]!, id);
+    return match;
+  };
+  /** Highest her feet get in a jump from the floor. */
+  const jumpPeak = (match: Match): number => {
+    let peak = FLOOR;
+    for (let step = 0; step < 90; step++) {
+      stepMatch(match, [{ ...NO_INPUT, jump: true }]);
+      peak = Math.min(peak, match.players[0]!.mover.body.y);
+    }
+    return FLOOR - peak;
+  };
+
+  it('runs faster with Lekkie stopy and jumps a tile higher with Sprężyna', () => {
+    const plain = quiet(newMatch());
+    const fast = given(['lightFeet', 'lightFeet']);
+    run(plain, 60, { ...NO_INPUT, direction: 1 });
+    run(fast, 60, { ...NO_INPUT, direction: 1 });
+    expect(fast.players[0]!.mover.body.x - plain.players[0]!.mover.body.x).toBeGreaterThan(15);
+    expect(jumpPeak(given(['spring'])) - jumpPeak(quiet(newMatch()))).toBeCloseTo(TILE, -1);
+  });
+
+  it('gives the Podskok with Żółć I and a second one at III', () => {
+    const airJumps = (match: Match): number => {
+      const events = [...run(match, 1, { ...NO_INPUT, jump: true }), ...run(match, 8)];
+      for (let press = 0; press < 3; press++) events.push(...run(match, 1, { ...NO_INPUT, jump: true }), ...run(match, 5));
+      return events.filter((event) => event.type === 'jump' && event.air).length;
+    };
+    expect(airJumps(quiet(newMatch()))).toBe(0);
+    expect(airJumps(given(['yellow']))).toBe(1);
+    expect(airJumps(given(['yellow', 'yellow', 'yellow']))).toBe(2);
+  });
+
+  it('makes the Zryw longer with Czerwień II, and leaves a trail that hurts at III', () => {
+    const match = given(['red', 'red']);
+    expect(match.players[0]!.mover.dash.time).toBe(UPGRADE_EFFECTS.red.dashTime);
+    const third = given(['red', 'red', 'red']);
+    const player = third.players[0]!;
+    player.garlic = 0;
+    run(third, 1, { ...NO_INPUT, dash: true });
+    expect(third.trails.length).toBeGreaterThan(0);
+    const id = addVampire(third, 'vampling', player.mover.body.x - 4);
+    const events = run(third, 2);
+    expect(events).toContainEqual(expect.objectContaining({ type: 'defeated', id, by: 0 }));
+  });
+
+  it('changes the breath: Dalej, Szerzej, Dłużej, Oddech jak smok', () => {
+    const match = given(['far', 'wide', 'long', 'dragon']);
+    const player = match.players[0]!;
+    player.mover.body.x = at(9);
+    run(match, 1, { ...NO_INPUT, breath: true });
+    const area = breathArea(match, player)!;
+    expect(area.right - area.left).toBeCloseTo(44 * 1.25, 0);
+    expect(area.bottom - area.top).toBeCloseTo(28 * 1.35, 0);
+    expect(player.breath.duration).toBe(1300);
+    expect(player.breath.cooldown).toBe(2400);
+  });
+
+  it('breathes through the mask of Służby with Przez maskę, and pushes with Odrzut', () => {
+    const plain = quiet(newMatch());
+    const special = addVampire(plain, 'specialVampire', plain.players[0]!.mover.body.x + 30);
+    run(plain, 1, { ...NO_INPUT, breath: true });
+    expect(vampire(plain, special)).toBeDefined();
+    const masked = given(['mask']);
+    const unmasked = addVampire(masked, 'specialVampire', masked.players[0]!.mover.body.x + 30);
+    run(masked, 1, { ...NO_INPUT, breath: true });
+    expect(vampire(masked, unmasked)).toBeUndefined();
+
+    const pushing = given(['push', 'push', 'push']);
+    const guard = addVampire(pushing, 'guardVampire', pushing.players[0]!.mover.body.x + 30);
+    const x = vampire(pushing, guard)!.body.x;
+    run(pushing, 1, { ...NO_INPUT, breath: true });
+    expect(vampire(pushing, guard)!.body.x).toBeGreaterThan(x);
+  });
+
+  it('leaves a Chmura after the breath that hurts a vampire walking in', () => {
+    const match = given(['cloud']);
+    const player = match.players[0]!;
+    run(match, 1, { ...NO_INPUT, breath: true });
+    run(match, seconds(1000) + 1);
+    expect(match.clouds).toHaveLength(1);
+    const id = addVampire(match, 'vampling', player.mover.body.x + 30);
+    expect(run(match, 2)).toContainEqual(expect.objectContaining({ type: 'defeated', id, by: 0 }));
+    run(match, seconds(2000));
+    expect(match.clouds).toHaveLength(0);
+  });
+
+  it('throws Ząbki after Zmień, farther than the breath; three with Seria', () => {
+    const match = given(['cloves']);
+    const player = match.players[0]!;
+    const far = addVampire(match, 'vampling', player.mover.body.x + 80);
+    vampire(match, far)!.restLeft = Infinity;
+    expect(run(match, 1, { ...NO_INPUT, breath: true })).toContainEqual({ type: 'breath', player: 0 });
+    run(match, seconds(4500));
+    run(match, 1, { ...NO_INPUT, swap: true });
+    expect(player.weapon).toBe('cloves');
+    const events = [...run(match, 1, { ...NO_INPUT, breath: true }), ...run(match, 60)];
+    expect(events).toContainEqual({ type: 'threw', player: 0 });
+    expect(events).toContainEqual(expect.objectContaining({ type: 'defeated', id: far, by: 0 }));
+
+    const series = given(['cloves', 'series']);
+    run(series, 1, { ...NO_INPUT, swap: true });
+    run(series, 1, { ...NO_INPUT, breath: true });
+    expect(series.cloves).toHaveLength(3);
+  });
+
+  it('lays a Ząbek as a Mina that waits for a vampire', () => {
+    const match = given(['cloves', 'mine']);
+    run(match, 1, { ...NO_INPUT, swap: true });
+    run(match, 1, { ...NO_INPUT, breath: true });
+    run(match, 90);
+    const [mine] = match.cloves;
+    expect(mine?.mineLeft).toBeGreaterThan(0);
+    const id = addVampire(match, 'vampling', mine!.x, FLOOR);
+    expect(run(match, 2)).toContainEqual(expect.objectContaining({ type: 'defeated', id, by: 0 }));
+    expect(match.cloves).toHaveLength(0);
+  });
+
+  it('hides her with Błękit: no vampire follows, nothing hurts, an attack shows her again', () => {
+    const match = given(['blue']);
+    const player = match.players[0]!;
+    const id = addVampire(match, 'vampire', player.mover.body.x + 60);
+    run(match, 30);
+    expect(vampire(match, id)!.target).toBe(0);
+    expect(run(match, 1, { ...NO_INPUT, vanish: true })).toContainEqual({ type: 'vanished', player: 0 });
+    run(match, 1);
+    expect(vampire(match, id)!.target).toBeNull();
+    player.garlic = 0;
+    vampire(match, id)!.body.x = player.mover.body.x;
+    expect(run(match, 5).filter(({ type }) => type === 'hurt')).toEqual([]);
+    player.garlic = 1;
+    expect(run(match, 1, { ...NO_INPUT, breath: true })).toContainEqual({ type: 'appeared', player: 0 });
+    expect(player.invulnerableLeft).toBeGreaterThan(0);
+    run(match, seconds(2000));
+    expect(player.vanishCooldown).toBeGreaterThan(7000);
+    expect(run(match, 1, { ...NO_INPUT, vanish: true })).not.toContainEqual({ type: 'vanished', player: 0 });
+  });
+
+  it('pays more Pędzle with Łowczyni and Krucha, and doubles Punkty with Wampirzy magnes', () => {
+    const match = given(['huntress', 'huntress', 'fragile', 'magnet']);
+    const player = match.players[0]!;
+    expect(player.maxHearts).toBe(WAVES.hearts - 1);
+    const id = addVampire(match, 'vampire', player.mover.body.x + 30);
+    const events = run(match, 1, { ...NO_INPUT, breath: true });
+    const [brushes, points] = WAVE_REWARDS.vampire;
+    expect(events).toContainEqual({ type: 'defeated', id, by: 0, brushes: Math.round(brushes * 1.9), points: points * 2 });
+  });
+
+  it('draws vampires to a Wampirzy magnes a little farther away', () => {
+    const pick = (magnet: boolean): number | null => {
+      const match = quiet(newMatch(7, ['Lomdi', 'Ruti']));
+      const [first, second] = match.players;
+      first!.mover.body.x = at(3);
+      second!.mover.body.x = at(13);
+      if (magnet) applyUpgrade(match, second!, 'magnet');
+      const id = addVampire(match, 'vampire', at(7.5));
+      run(match, 20);
+      return vampire(match, id)!.target;
+    };
+    expect(pick(false)).toBe(0);
+    expect(pick(true)).toBe(1);
+  });
+
+  it('puts up a Wianek on a Haczyk, which keeps vampires out but not Służby, until the end of the next Fala', () => {
+    const match = given(['wreath']);
+    const player = match.players[0]!;
+    expect(player.helper).toBe('wreath');
+    player.mover.body.x = at(12);
+    expect(run(match, 1, { ...NO_INPUT, interact: true })).toContainEqual({ type: 'placed', player: 0, kind: 'wreath' });
+    expect(match.helpers).toEqual([expect.objectContaining({ kind: 'wreath', x: at(12), until: 1 })]);
+    const near = addVampire(match, 'vampling', at(13));
+    const special = addVampire(match, 'specialVampire', at(11));
+    run(match, 1);
+    expect(vampire(match, near)!.fleeLeft).toBeGreaterThan(0);
+    expect(vampire(match, special)!.fleeLeft).toBe(0);
+    match.vampires = [];
+    match.phase = 'wave';
+    match.wave = 1;
+    match.queue = [];
+    run(match, 1);
+    expect(match.helpers).toEqual([]);
+  });
+
+  it('heals with a Lampka diya every 10 s, and sells no second Pomocnik', () => {
+    const match = given(['diya']);
+    const player = match.players[0]!;
+    player.mover.body.x = at(14);
+    run(match, 1, { ...NO_INPUT, interact: true });
+    player.hearts = 1;
+    const events = run(match, seconds(10_000));
+    expect(events).toContainEqual({ type: 'healed', player: 0 });
+    expect(player.hearts).toBe(2);
+    player.mover.body.x = at(11);
+    player.brushes = 100;
+    player.shop.cards[0] = { id: 'wreath', level: 1, price: 40 };
+    expect(run(match, 1, NO_INPUT, [{ player: 0, type: 'buy', item: 'card', card: 0 }])).toContainEqual({ type: 'refused', player: 0, reason: 'full' });
+  });
+
+  it('helps the team: Czosnek na drogę, Ciepła zupa, Okrzyk Dadi', () => {
+    const match = quiet(newMatch(7, ['Lomdi', 'Ruti']));
+    const [helper, fallen] = match.players;
+    applyUpgrade(match, helper!, 'garlicGift');
+    applyUpgrade(match, helper!, 'dadiShout');
+    fallen!.state = 'downed';
+    fallen!.downedLeft = WAVES.downed;
+    fallen!.mover.body.x = helper!.mover.body.x + 10;
+    const id = addVampire(match, 'vampling', helper!.mover.body.x + 30);
+    vampire(match, id)!.restLeft = Infinity;
+    run(match, 1, { ...NO_INPUT, interact: true });
+    expect(vampire(match, id)!.fleeLeft).toBeGreaterThan(0);
+    match.vampires = [];
+    for (let step = 0; step < seconds(WAVES.revive) + 2; step++) stepMatch(match, [{ ...NO_INPUT, interact: true }, NO_INPUT]);
+    expect(fallen!.state).toBe('standing');
+    expect(fallen!.garlic).toBe(1);
+
+    const soup = newMatch(7, ['Lomdi', 'Ruti']);
+    applyUpgrade(soup, soup.players[0]!, 'warmSoup');
+    soup.players[1]!.hearts = 1;
+    run(soup, seconds(WAVES.countdown) + 2);
+    // +1 for the Przerwa and +1 from the soup.
+    expect(soup.players[1]!.hearts).toBe(3);
   });
 });

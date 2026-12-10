@@ -5,6 +5,8 @@ export interface TouchControls {
   setInteractVisible(visible: boolean): void;
   /** Only once she has the dash. */
   setDashVisible(visible: boolean): void;
+  /** Buttons of Fale: Błękit and Zmień, once bought. */
+  setActionVisible(action: 'vanish' | 'swap', visible: boolean): void;
   /** cooldown: 1 right after a breath, 0 when ready. */
   setBreath(available: boolean, cooldown: number): void;
   /** Drops every active touch, e.g. when the game pauses. */
@@ -96,6 +98,12 @@ export function createTouchControls(root: HTMLElement, input: InputState): Touch
       if (dash.hidden === !visible) return;
       dash.hidden = !visible;
       if (!visible) actionReleases.get('dash')!();
+    },
+    setActionVisible(action, visible) {
+      const button = root.querySelector<HTMLButtonElement>(`[data-action="${action}"]`);
+      if (!button || button.hidden === !visible) return;
+      button.hidden = !visible;
+      if (!visible) actionReleases.get(action)?.();
     },
     setBreath(available, cooldown) {
       const look = `${available}/${Math.ceil(cooldown * 50)}`;
