@@ -10,6 +10,8 @@ export const CLOUD_KEYS = {
   room: 'garlic-girl:room',
   drawings: 'garlic-girl:drawings',
   records: 'garlic-girl:records',
+  /** Postacie of Fale: projects and shades (docs/Fale-multiplayer.md §2.1). */
+  characters: 'garlic-girl:characters',
 } as const;
 
 const META_KEY = 'garlic-girl:cloud';

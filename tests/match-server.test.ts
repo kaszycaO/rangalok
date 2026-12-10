@@ -9,6 +9,7 @@ import { openDatabase } from '../server/db';
 import { createMatchServer, type MatchServer } from '../server/matches';
 import { hashToken } from '../server/secrets';
 import { DISCONNECT, MATCH } from '../src/config/gameplay';
+import { DEFAULT_COLORS } from '../src/sim/looks';
 import { MATCH_PATH, PROTOCOL_VERSION, type LobbyView, type ServerMessage } from '../src/sim/protocol';
 import { QUICK_START } from '../server/lobbies';
 import { drawn } from './drawn';
@@ -304,7 +305,22 @@ describe('the match server', () => {
     await settle();
     for (let step = 0; step <= DISCONNECT.back / MATCH.stepMs + 1; step++) matches.step();
     expect(game.match.players[1]).toMatchObject({ state: 'out', left: game.match.wave, brushes: 0, upgrades: {} });
-    expect((await lobbyOf(again, ({ members }) => members.length === 1)).members).toEqual([{ nick: 'Lomdi', ready: false }]);
+    expect((await lobbyOf(again, ({ members }) => members.length === 1)).members).toMatchObject([{ nick: 'Lomdi', ready: false }]);
+  });
+
+  it('shows everyone her Postać, and lets her wear a bought one only (§2)', async () => {
+    const host = await player('Lomdi');
+    const look = { kind: 'manekin', colors: { ...DEFAULT_COLORS, top: '#4d9a3a' } } as const;
+    host.say({ type: 'look', look });
+    host.say({ type: 'create', district: 'bazar', public: false });
+    expect((await lobbyOf(host)).members[0]!.look).toEqual(look);
+    host.say({ type: 'look', look: { kind: 'ready', id: 'hulia' } });
+    expect(await host.next('error')).toEqual({ type: 'error', code: 'no-look' });
+    db.prepare("UPDATE accounts SET state = ? WHERE nick = 'Lomdi'").run(JSON.stringify({ room: { owned: ['character-hulia'] } }));
+    host.say({ type: 'look', look: { kind: 'ready', id: 'hulia' } });
+    expect((await lobbyOf(host, ({ members }) => members[0]!.look.kind === 'ready')).members[0]!.look).toEqual({ kind: 'ready', id: 'hulia' });
+    host.say({ type: 'start' });
+    expect((await host.next('welcome')).looks).toEqual([{ kind: 'ready', id: 'hulia' }]);
   });
 
   it('ends the match a minute after all its players are gone, and saves it', async () => {

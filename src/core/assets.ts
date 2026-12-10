@@ -10,6 +10,8 @@ export interface SpritesheetSpec {
   frameHeight: number;
   /** Marks which colours come back when: see colorMask.ts. */
   mask?: string;
+  /** The zones of the Manekin, coloured by each player (docs/Fale-multiplayer.md §2.1). */
+  zones?: string;
   animations?: Record<string, AnimationSpec>;
 }
 
@@ -59,4 +61,5 @@ export function backgroundKey({ backgrounds }: AssetManifest, theme: string | un
 export const animationKey = (sheet: string, animation: string): string => `${sheet}:${animation}`;
 export const maskSource = (key: string): string => `source:${key}`;
 export const maskTexture = (key: string): string => `mask:${key}`;
+export const zonesTexture = (key: string): string => `zones:${key}`;
 export const backgroundTexture = (key: string, index: number): string => `background:${key}:${index}`;

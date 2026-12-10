@@ -8,6 +8,8 @@ import type { RoomView } from '../room/view';
 import { create } from './dom';
 import { brushCount, button, choice } from './menu/kit';
 import type { Screens } from './screens';
+import { characterItem, READY_IDS, readyOf } from '../sim/looks';
+import { lookPreview } from '../fale/lookSheets';
 
 export interface ShopParts {
   screens: Screens;
@@ -20,7 +22,7 @@ export interface ShopParts {
   colors: boolean;
 }
 
-type Category = 'all' | 'gear' | 'wallpaper' | 'flooring' | 'furniture' | 'trinket';
+type Category = 'all' | 'gear' | 'wallpaper' | 'flooring' | 'furniture' | 'trinket' | 'characters';
 
 const CATEGORIES: { id: Category; label: string }[] = [
   { id: 'all', label: 'Wszystko' },
@@ -29,7 +31,14 @@ const CATEGORIES: { id: Category; label: string }[] = [
   { id: 'flooring', label: 'Podłogi' },
   { id: 'furniture', label: 'Meble' },
   { id: 'trinket', label: 'Drobiazgi' },
+  { id: 'characters', label: 'Postacie' },
 ];
+
+/** Ready characters of Fale for Pędzle (docs/Fale-multiplayer.md §2.2): kept by the account, like the Wystrój. */
+const CHARACTERS = READY_IDS.flatMap((ready) => {
+  const { name, unlock } = readyOf(ready);
+  return unlock.kind === 'shop' ? [{ id: characterItem(ready), ready, title: name, price: unlock.price }] : [];
+});
 const FURNITURE = new Set(['bed', 'desk', 'director-chair', 'rug', 'easel', 'floor-lamp', MIRROR_ID]);
 
 const WARES: readonly RoomItem[] = [...EQUIPMENT, ...DECOR];
@@ -118,6 +127,21 @@ export function showShop(parts: ShopParts, back: () => void, chosen: string | nu
   view.show(selected && !room.owns(selected.id) ? previewWith(room.room, selected.id) : room.room, selected?.kind === 'furnishing' ? selected.id : null);
 
   const wares = WARES.filter(({ id }) => id !== MIRROR_ID || parts.colors);
+  const character = CHARACTERS.find(({ id }) => id === chosen) ?? null;
+  const characterItems = category === 'all' || category === 'characters' ? CHARACTERS.map((ware) => {
+    const owned = room.owns(ware.id);
+    const node = create(
+      'button',
+      { type: 'button', className: `ware character${owned ? ' owned' : ''}` },
+      lookPreview({ kind: 'ready', id: ware.ready }, { scale: 2, still: true }),
+      create('b', {}, ware.title),
+      create('span', { className: 'price' }, ...(owned ? ['Kupione'] : [brushCount(ware.price)])),
+    );
+    node.setAttribute('aria-label', `${ware.title}, ${owned ? 'Kupione' : `Pędzle: ${ware.price}`}`);
+    node.setAttribute('aria-pressed', String(ware.id === chosen));
+    node.addEventListener('click', () => (ware.id === chosen ? close() : again(ware.id)));
+    return node;
+  }) : [];
   const items = wares.filter((item) => category === 'all' || categoryOf(item) === category).map((item) => {
     const owned = room.owns(item.id);
     const level = isGear(item) ? levelOf(item.id, owns) : 0;
@@ -163,6 +187,22 @@ export function showShop(parts: ShopParts, back: () => void, chosen: string | nu
       ...(selected.id === MIRROR_ID ? [create('p', { className: 'mirror-note' }, 'Póki stoi w pokoju, Lomdi gra bez mocy kolorów: szara jak na początku, bez Zrywu. Schowaj je, a moce wrócą.')] : []),
       create('div', { className: 'buy' }, buyButton, create('span', {}, note)),
     );
+  } else if (character) {
+    const owned = room.owns(character.id);
+    const left = save.brushes - character.price;
+    const buyButton = button(owned ? 'Kupione' : `Kup za ${character.price}`, {
+      kind: 'main',
+      disabled: owned || left < 0,
+      onClick: () => {
+        const bought = buy(character, save, room, parts.write) === 'bought';
+        if (bought) parts.onBought();
+        again(character.id, bought ? `Kupione! ${character.title} czeka w Falach: Postać → Gotowe postacie.` : 'Nie udało się zapisać zakupu.');
+      },
+    });
+    footer.append(
+      chosenRow(character.title, 'Postać do Fal', close),
+      create('div', { className: 'buy' }, lookPreview({ kind: 'ready', id: character.ready }, { scale: 3 }), buyButton, create('span', {}, owned ? 'Należy do twojego konta.' : left < 0 ? `Brakuje ${-left} Pędzli.` : `Zostanie: ${left} Pędzli`)),
+    );
   } else if (!message) {
     footer.append(create('p', { className: 'faint' }, 'Wybierz rzecz, żeby zobaczyć ją w pokoju.'));
   }
@@ -173,7 +213,7 @@ export function showShop(parts: ShopParts, back: () => void, chosen: string | nu
     { className: 'shop-panel' },
     create('div', { className: 'ui-head' }, heading, brushCount(save.brushes), button(null, { icon: 'close', label: 'Zamknij', onClick: leave, className: 'ui-close' })),
     choice(CATEGORIES, category, (id) => showShop(parts, back, chosen, id), { label: 'Kategorie', className: 'categories' }),
-    create('div', { className: 'wares' }, ...items),
+    create('div', { className: 'wares' }, ...items, ...characterItems),
     footer,
   );
   const label = selected && !room.owns(selected.id) ? [create('p', { className: 'preview-label' }, `Podgląd: ${selected.title}`)] : [];

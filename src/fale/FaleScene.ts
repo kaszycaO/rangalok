@@ -1,3 +1,5 @@
+import { DEFAULT_LOOK } from '../sim/looks';
+import { lookSheet } from './lookSheets';
 import Phaser from 'phaser';
 import { HEDGE_VAMPIRE, HEROINE, LIGHT_VAMPIRE, MATCH, SHOP, TILE, UPGRADE_EFFECTS, WAVES } from '../config/gameplay';
 import { boxAt, type Box } from '../core/box';
@@ -84,6 +86,8 @@ const BOSS_LOOKS: Partial<Record<BossMove, string[]>> = {
 };
 
 interface Figure {
+  /** Her Postać's sheet (§2). */
+  sheet: string;
   sprite: Phaser.GameObjects.Sprite;
   cloud: Phaser.GameObjects.Sprite;
   label: Phaser.GameObjects.Text;
@@ -365,21 +369,23 @@ export class FaleScene extends Phaser.Scene {
     const others = to.players
       .map((player, index) => {
         const before = from.players[index] ?? player;
-        return { index, state: player.state, x: before.x + (player.x - before.x) * part, y: before.y + (player.y - before.y) * part };
+        return { index, state: player.state, away: player.away, x: before.x + (player.x - before.x) * part, y: before.y + (player.y - before.y) * part };
       })
       .filter(({ index }) => index !== this.you);
     const feet = own.mover.body;
     return {
-      reviving: interact && others.some((other) => other.state === 'downed' && reaches(feet, other)),
-      heads: others.filter(({ state }) => state === 'standing').map(({ x, y }) => boxAt(x, y, HEROINE.body.width, HEROINE.body.height)),
+      reviving: interact && others.some((other) => other.state === 'downed' && other.away === 0 && reaches(feet, other)),
+      heads: others.filter(({ state, away }) => state === 'standing' && away === 0).map(({ x, y }) => boxAt(x, y, HEROINE.body.width, HEROINE.body.height)),
     };
   }
 
   private figure(index: number): Figure {
     const color = Phaser.Display.Color.HexStringToColor(PLAYER_COLORS[index % PLAYER_COLORS.length]!).color;
+    const sheet = this.figures[index]?.sheet ?? lookSheet(this, this.data_.welcome.looks[index] ?? DEFAULT_LOOK);
     return (this.figures[index] ??= {
+      sheet,
       ring: this.add.ellipse(0, 0, 18, 5).setStrokeStyle(2, color).setDepth(1.9),
-      sprite: this.add.sprite(0, 0, 'heroine').setOrigin(0.5, 1).setDepth(2),
+      sprite: this.add.sprite(0, 0, sheet).setOrigin(0.5, 1).setDepth(2),
       cloud: this.add.sprite(0, 0, 'breath').setOrigin(0, 0.5).setDepth(3).play(animationKey('breath', 'loop')),
       label: this.add.text(0, 0, '', { ...FONT, fontSize: '12px', color: PLAYER_COLORS[index % PLAYER_COLORS.length] }).setOrigin(0.5, 1).setDepth(4),
     });
@@ -502,7 +508,7 @@ export class FaleScene extends Phaser.Scene {
   }
 
   private drawPlayer(index: number, player: PlayerView): void {
-    const { sprite, cloud, label, ring } = this.figure(index);
+    const { sheet, sprite, cloud, label, ring } = this.figure(index);
     const visible = player.state !== 'out';
     const x = Math.round(player.x);
     const y = Math.round(player.y);
@@ -527,7 +533,7 @@ export class FaleScene extends Phaser.Scene {
             : Math.abs(player.velocityX) > 5
               ? 'run'
               : 'idle';
-    sprite.play(animationKey('heroine', animation), true);
+    sprite.play(animationKey(sheet, animation), true);
     // Dalej and Szerzej make the breath bigger (§7.4).
     const far = 1 + UPGRADE_EFFECTS.far * levelOf(player.upgrades, 'far');
     const wide = 1 + UPGRADE_EFFECTS.wide * levelOf(player.upgrades, 'wide');

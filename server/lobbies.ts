@@ -1,3 +1,4 @@
+import type { Look } from '../src/sim/looks.ts';
 import { LOBBY_SIZE, readCode, type LobbyError, type LobbyView } from '../src/sim/protocol.ts';
 
 /** No 0/O, 1/I/L: a code is read aloud and typed on a phone (§12.1). */
@@ -10,6 +11,8 @@ export interface Member<C> {
   id: number;
   nick: string;
   ready: boolean;
+  /** Postać gracza she plays (§2). */
+  look: Look;
   connection: C;
 }
 
@@ -69,7 +72,7 @@ export class Lobbies<C> {
     if (!lobby) return { error: 'no-lobby' };
     if (lobby.members.some(({ id }) => id === member.id)) {
       // The same account again, e.g. from another tab: it takes the place over.
-      lobby.members.find(({ id }) => id === member.id)!.connection = member.connection;
+      Object.assign(lobby.members.find(({ id }) => id === member.id)!, { connection: member.connection, look: member.look });
       return { lobby };
     }
     if (lobby.playing) return { error: 'started' };
@@ -116,6 +119,15 @@ export class Lobbies<C> {
     if (!kicked || kicked.id === host) return { lobby };
     this.leave(kicked.id);
     return { lobby, kicked };
+  }
+
+  /** Her Postać, before the match starts. */
+  setLook(account: number, look: Look): Lobby<C> | null {
+    const lobby = this.byAccount.get(account);
+    const member = lobby?.members.find(({ id }) => id === account);
+    if (!lobby || !member || lobby.playing) return null;
+    member.look = look;
+    return lobby;
   }
 
   setReady(account: number, ready: boolean): Lobby<C> | null {
@@ -189,7 +201,7 @@ export class Lobbies<C> {
       public: lobby.public,
       host: 0,
       you: lobby.members.findIndex(({ id }) => id === account),
-      members: lobby.members.map(({ nick, ready }) => ({ nick, ready })),
+      members: lobby.members.map(({ nick, ready, look }) => ({ nick, ready, look })),
       playing: lobby.playing,
       startsIn: lobby.startsAt === null ? null : Math.max(0, lobby.startsAt - this.now()),
     };

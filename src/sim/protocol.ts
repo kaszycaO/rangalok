@@ -1,3 +1,4 @@
+import { parseLook, type Look } from './looks.ts';
 import { isHidden, lightSpot, type Elite, type WaveVampireType } from './vampire.ts';
 import type { BossMove } from '../core/bossBrain.ts';
 import type { WaveBoss } from './waves.ts';
@@ -12,7 +13,7 @@ import type { MatchSummary } from './ranking.ts';
 import { isSignal, type Signal } from './signals.ts';
 
 /** Raised whenever a message changes; a client of another version is told to update (Fale §11.5). */
-export const PROTOCOL_VERSION = 2;
+export const PROTOCOL_VERSION = 3;
 
 /** Players in a Poczekalnia and a Mecz. */
 export const LOBBY_SIZE = 4;
@@ -32,6 +33,8 @@ export type ClientMessage =
   | { type: 'kick'; player: number }
   | { type: 'start' }
   | { type: 'leave' }
+  /** Her Postać (§2): sent after hello and whenever she picks another. */
+  | { type: 'look'; look: Look }
   /** In a Mecz. */
   | ({ type: 'input'; frame: number } & PlayerInput)
   | { type: 'ready' }
@@ -48,6 +51,7 @@ export type ClientMessage =
 export interface LobbyMember {
   nick: string;
   ready: boolean;
+  look: Look;
 }
 
 /** A Poczekalnia as its members see it. */
@@ -65,7 +69,7 @@ export interface LobbyView {
   startsIn: number | null;
 }
 
-export type LobbyError = 'no-lobby' | 'full' | 'started' | 'not-host' | 'not-ready' | 'no-district';
+export type LobbyError = 'no-lobby' | 'full' | 'started' | 'not-host' | 'not-ready' | 'no-district' | 'no-look';
 
 export interface PlayerView {
   nick: string;
@@ -176,7 +180,7 @@ export type ServerMessage =
   | { type: 'lobby'; lobby: LobbyView }
   /** Out of the Poczekalnia: kicked by the host, or it was opened in another tab. */
   | { type: 'left'; reason: 'kicked' | 'elsewhere' | 'left' }
-  | { type: 'welcome'; you: number; district: string; stepMs: number; nicks: string[] }
+  | { type: 'welcome'; you: number; district: string; stepMs: number; nicks: string[]; looks: Look[] }
   /** `ack`: the last input frame of this player the server has used; `me`: her own character, to predict from. */
   | { type: 'snapshot'; ack: number; view: MatchView; events: MatchEvent[]; me: CharacterData | null; shop: ShopView | null }
   | { type: 'ping'; time: number }
@@ -325,6 +329,10 @@ export function parseClientMessage(text: string): ClientMessage | null {
     case 'start':
     case 'leave':
       return { type: message['type'] };
+    case 'look': {
+      const look = parseLook(message['look']);
+      return look ? { type: 'look', look } : null;
+    }
     case 'buy': {
       const item = message['item'];
       if (item === 'card') return Number.isInteger(message['card']) ? { type: 'buy', item, card: message['card'] as number } : null;

@@ -14,6 +14,9 @@ import type { FaleSceneData } from './FaleScene';
 import { DISTRICTS, homeView, LOBBY_ERRORS, lobbyView } from './screens';
 import { pauseScreen, shopScreen } from './shopScreens';
 import { rankingView, summaryView } from './rankingScreens';
+import { creatorView } from './creatorScreen';
+import type { CharacterStore } from './characters';
+import type { ReadyId } from '../sim/looks';
 import type { Send } from '../account/api';
 import type { MatchSummary } from '../sim/ranking';
 
@@ -28,6 +31,9 @@ export interface FaleParts {
   /** The API, for the Ranking. */
   send: Send;
   nick: string;
+  /** Her Postacie (§2). */
+  characters: CharacterStore;
+  unlocked: () => ReadonlySet<ReadyId>;
 }
 
 /** The wheel of Pingi and emotki, in the order of the keys 1–9 (§9). */
@@ -125,7 +131,10 @@ export class FaleMode {
     this.message = null;
     this.stopListening ??= this.connection.listen((message) => this.receive(message));
     this.showHome('Łączę z serwerem…');
-    if (await this.connection.open()) this.show();
+    if (await this.connection.open()) {
+      this.sendLook();
+      this.show();
+    }
     else this.showHome(this.connection.closed === 'update' ? 'Jest nowsza wersja gry. Odśwież stronę, żeby zagrać.' : 'Nie udało się połączyć z serwerem meczów.');
   }
 
@@ -208,6 +217,13 @@ export class FaleMode {
         onPublic: (open) => send({ type: 'settings', public: open }),
         onDistrict: (district) => send({ type: 'settings', district }),
         onInvite: null,
+        designs: this.parts.characters.characters.designs,
+        chosen: this.parts.characters.characters.chosen,
+        onLook: (index) => {
+          const { characters } = this.parts;
+          if (!characters.save({ ...characters.characters, chosen: index })) return;
+          this.sendLook();
+        },
         onLeave: leave,
       }),
     });
@@ -234,11 +250,36 @@ export class FaleMode {
         onJoin: (code) => send({ type: 'join', code }),
         onQuick: () => send({ type: 'quick', district }),
         onRanking: () => this.showRanking(),
-        onCharacter: null,
+        onCharacter: () => this.showCreator(),
         onClose: close,
       }),
     });
     this.message = null;
+  }
+
+  private sendLook(): void {
+    this.connection.send({ type: 'look', look: this.parts.characters.chosen });
+  }
+
+  private showCreator(): void {
+    const { characters, screens } = this.parts;
+    screens.show({
+      id: 'fale-creator',
+      title: 'Postać',
+      backdrop: 'menu',
+      buttons: [],
+      onBack: () => this.show(),
+      view: creatorView({
+        characters: characters.characters,
+        unlocked: this.parts.unlocked(),
+        onSave: (changed) => {
+          const saved = characters.save(changed);
+          if (saved) this.sendLook();
+          return saved;
+        },
+        onClose: () => this.show(),
+      }),
+    });
   }
 
   private showRanking(): void {

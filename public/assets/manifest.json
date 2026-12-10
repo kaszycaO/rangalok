@@ -307,6 +307,21 @@
       "frameHeight": 16,
       "animations": { "loop": { "frames": [0, 1], "frameRate": 3, "repeat": true } }
     },
+    "manekin": {
+      "file": "sprites/manekin.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": {
+        "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true },
+        "run": { "frames": [2, 3, 4, 5], "frameRate": 10, "repeat": true },
+        "jump": { "frames": [6], "frameRate": 1, "repeat": false },
+        "fall": { "frames": [7], "frameRate": 1, "repeat": false },
+        "stomp": { "frames": [8], "frameRate": 1, "repeat": false },
+        "breath": { "frames": [9], "frameRate": 1, "repeat": false },
+        "bitten": { "frames": [10, 11], "frameRate": 8, "repeat": true }
+      },
+      "zones": "sprites/manekin-zones.png"
+    },
     "heroine-modern": {
       "file": "sprites/heroine-modern.png",
       "frameWidth": 32,

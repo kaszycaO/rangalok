@@ -719,7 +719,7 @@ Nowa sekcja **„### Fale”**:
 8. Fale 11–20, wzór po 20, Fale bossa (§5.5–5.7, §6). - Done
 9. Wyniki, Ranking i statystyki (§14). - Done
 10. Rozłączanie i powrót (§11.4). - Done
-11. Kreator postaci, gotowe sprite'y, kategoria „Postacie” w Sklepie (§2).
+11. Kreator postaci, gotowe sprite'y, kategoria „Postacie” w Sklepie (§2). - Done
 12. Znajomi, obecność, zaproszenia (§13).
 13. Szybka gra, Osiągnięcia, kamienie milowe (§12.2, §15).
 

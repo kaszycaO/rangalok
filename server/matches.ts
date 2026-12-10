@@ -14,6 +14,7 @@ import { parseWaves, type WaveDefinition } from '../src/sim/waves.ts';
 import { Lobbies, type Lobby } from './lobbies.ts';
 import { createFaleStore, type TeamResult } from './fale.ts';
 import { bestUpgrade, type MatchSummary } from '../src/sim/ranking.ts';
+import { characterItem, DEFAULT_LOOK, readyOf, type Look } from '../src/sim/looks.ts';
 import { signedIn } from './sessions.ts';
 import type { Signal } from '../src/sim/signals.ts';
 
@@ -38,12 +39,15 @@ interface Client {
   socket: WebSocket;
   account: Account;
   greeted: boolean;
+  /** Her Postać (§2), as she last chose it. */
+  look: Look;
 }
 
 /** A player's place in a running Mecz; the client is gone while she is disconnected. */
 interface Seat {
   client: Client | null;
   account: Account;
+  look: Look;
   inputs: InputQueue;
   commands: SeatCommand[];
   /** Round trip, smoothed, in ms. */
@@ -124,11 +128,12 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     const district = districtOf(lobby.district)!;
     const nicks = lobby.members.map(({ nick }) => nick);
     const match = createMatch({ district, waves, seed: randomInt(2 ** 31), nicks, ...(junk ? { junk } : {}) });
-    const seats = lobby.members.map(({ connection }): Seat => ({ client: connection, account: connection.account, inputs: new InputQueue(), commands: [], rtt: 0 }));
+    const seats = lobby.members.map(({ connection, look }): Seat => ({ client: connection, account: connection.account, look, inputs: new InputQueue(), commands: [], rtt: 0 }));
+    const looks = seats.map(({ look }) => look);
     const game: Running = { lobby, match, seats, events: [] };
     running.set(lobby, game);
     tell(lobby);
-    seats.forEach((seat, you) => send(seat.client!.socket, { type: 'welcome', you, district: district.id, stepMs: MATCH.stepMs, nicks }));
+    seats.forEach((seat, you) => send(seat.client!.socket, { type: 'welcome', you, district: district.id, stepMs: MATCH.stepMs, nicks, looks }));
     snapshot(game);
   };
 
@@ -213,6 +218,18 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     return null;
   };
 
+  /** A ready character bought or given for a Fala must be in her account (§2.2); the story's are not checked. */
+  const mayWear = (account: number, look: Look): boolean => {
+    if (look.kind !== 'ready' || readyOf(look.id).unlock.kind === 'story') return true;
+    const row = db.prepare('SELECT state FROM accounts WHERE id = ?').get(account) as { state: string } | undefined;
+    try {
+      const owned = (JSON.parse(row?.state ?? '{}') as { room?: { owned?: unknown } }).room?.owned;
+      return Array.isArray(owned) && owned.includes(characterItem(look.id));
+    } catch {
+      return false;
+    }
+  };
+
   const leaveLobby = (lobby: Lobby<Client>, account: number): void => {
     if (lobbies.of(account) !== lobby) return;
     lobbies.leave(account);
@@ -255,7 +272,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
       const member = game.lobby.members.find(({ id }) => id === client.account.id);
       if (member) member.connection = client;
       const nicks = game.match.players.map(({ nick }) => nick);
-      send(client.socket, { type: 'welcome', you: index, district: game.lobby.district, stepMs: MATCH.stepMs, nicks });
+      send(client.socket, { type: 'welcome', you: index, district: game.lobby.district, stepMs: MATCH.stepMs, nicks, looks: game.seats.map(({ look }) => look) });
       snapshot(game);
       return true;
     }
@@ -273,7 +290,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
 
   const lobbyMessage = (client: Client, message: Exclude<ClientMessage, { type: 'hello' | 'input' | 'pong' | SeatCommand['type'] }>): void => {
     const { account } = client;
-    const member = { id: account.id, nick: account.nick, connection: client };
+    const member = { id: account.id, nick: account.nick, look: client.look, connection: client };
     const error = (code: Extract<ServerMessage, { type: 'error' }>['code']): void => send(client.socket, { type: 'error', code });
     switch (message.type) {
       case 'create':
@@ -323,13 +340,20 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
         leave(client);
         send(client.socket, { type: 'left', reason: 'left' });
         return;
+      case 'look': {
+        if (!mayWear(account.id, message.look)) return error('no-look');
+        client.look = message.look;
+        const lobby = lobbies.setLook(account.id, message.look);
+        if (lobby) tell(lobby);
+        return;
+      }
     }
   };
 
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
 
   const play = (socket: WebSocket, account: Account): void => {
-    const client: Client = { socket, account, greeted: false };
+    const client: Client = { socket, account, greeted: false, look: DEFAULT_LOOK };
     socket.on('message', (data) => {
       const message = parseClientMessage(String(data));
       if (!message) {

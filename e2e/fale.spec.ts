@@ -35,6 +35,16 @@ test('two friends meet by a code and play a Mecz of Fale', async ({ browser }) =
   const host = await newPlayer(browser, 'host');
   const friend = await newPlayer(browser, 'friend');
   await openFale(host);
+  // Her Postać: hair of another colour, saved with the account (§2.1).
+  await host.locator('#screen').getByRole('button', { name: 'Postać' }).click();
+  await expect(screen(host, 'fale-creator')).toBeVisible();
+  await host.locator('#screen').getByRole('button', { name: 'Włosy' }).click();
+  await host.locator('.creator-palette').getByRole('button', { name: 'Zielony' }).click();
+  await host.locator('#screen').getByRole('button', { name: 'Zapisz' }).click();
+  await expect(host.locator('#screen [role="status"]')).toHaveText(/Zapisane/);
+  expect(await host.evaluate(() => JSON.parse(localStorage.getItem('garlic-girl:characters')!).designs[0].colors.hair)).toBe('#4d9a3a');
+  await host.locator('#screen').getByRole('button', { name: 'Zamknij' }).click();
+  await expect(screen(host, 'fale')).toBeVisible();
   await host.locator('#screen').getByRole('button', { name: 'Utwórz' }).click();
   await expect(screen(host, 'fale-lobby')).toBeVisible();
   const code = (await host.locator('.fale-code').textContent())!;
@@ -45,6 +55,7 @@ test('two friends meet by a code and play a Mecz of Fale', async ({ browser }) =
   await friend.locator('#screen').getByRole('button', { name: 'Dołącz kodem' }).click();
   await expect(screen(friend, 'fale-lobby')).toBeVisible();
   await expect(host.locator('.fale-place:not(.empty)')).toHaveCount(2);
+  await expect(host.locator('.fale-place .look-preview')).toHaveCount(2);
   await expect(host.locator('#screen').getByRole('button', { name: 'Czekam na gotowość' })).toBeDisabled();
 
   await friend.locator('#screen').getByRole('button', { name: 'Gotowe' }).click();

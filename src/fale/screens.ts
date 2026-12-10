@@ -1,6 +1,8 @@
 import { LOBBY_SIZE, showCode, type LobbyView } from '../sim/protocol';
 import { create } from '../ui/dom';
 import { button, choice, dialog, toggle } from '../ui/menu/kit';
+import type { Look } from '../sim/looks';
+import { lookPreview } from './lookSheets';
 
 /** Dzielnice to choose from; Fale start with one (§0). */
 export const DISTRICTS: readonly { id: string; name: string }[] = [{ id: 'bazar', name: 'Bazar' }];
@@ -60,6 +62,10 @@ export interface LobbySpec {
   onPublic: (open: boolean) => void;
   onDistrict: (id: string) => void;
   onInvite: (() => void) | null;
+  /** Her projects of Postać, to pick the one she plays (§2.1). */
+  designs: readonly Look[];
+  chosen: number;
+  onLook: (index: number) => void;
   onLeave: () => void;
 }
 
@@ -77,7 +83,7 @@ export function lobbyView(spec: LobbySpec): HTMLElement {
       return place;
     }
     place.append(
-      create('i', { className: 'fale-figure' }),
+      lookPreview(member.look, { scale: 2 }),
       create('span', { className: 'fale-nick' }, member.nick),
       create('b', { className: `fale-ready${member.ready || index === lobby.host ? ' on' : ''}` }, index === lobby.host ? 'Host' : member.ready ? 'Gotowy' : 'Czeka'),
     );
@@ -95,6 +101,13 @@ export function lobbyView(spec: LobbySpec): HTMLElement {
     create('span', { className: 'ui-label' }, 'Publiczna'),
     host ? toggle('Publiczna', lobby.public, spec.onPublic) : create('b', {}, lobby.public ? 'Tak' : 'Nie'),
   );
+
+  if (spec.designs.length > 1 && me && !lobby.playing) {
+    settings.append(
+      create('span', { className: 'ui-label' }, 'Postać'),
+      choice(spec.designs.map((_, index) => ({ id: String(index), label: `Projekt ${index + 1}` })), String(spec.chosen), (id) => spec.onLook(Number(id)), { role: 'radio', label: 'Postać' }),
+    );
+  }
 
   const others = lobby.members.filter((_, index) => index !== lobby.host);
   const allReady = others.every(({ ready }) => ready);
@@ -134,4 +147,5 @@ export const LOBBY_ERRORS: Record<string, string> = {
   'not-ready': 'Nie wszyscy są gotowi.',
   'no-district': 'Nie ma takiej Dzielnicy.',
   'bad-message': 'Serwer nie zrozumiał gry. Odśwież stronę.',
+  'no-look': 'Tej postaci nie masz jeszcze na koncie.',
 };

@@ -193,6 +193,65 @@ POSES.forEach((pose, index) => {
 heroineSheet.save('assets/sprites/heroine.png');
 heroineMask.save('assets/sprites/heroine-mask.png');
 
+// The Manekin of Fale (docs/Fale-multiplayer.md §2.1): her frames and poses, drawn in grey for colouring, with a
+// mask of its zones. Every zone is a slightly different grey of the same brightness, so shading keeps their edges.
+const MANEKIN = {
+  skin: '#c8c8c8', hair: '#c9c9c9', eyes: '#cacaca', top: '#cbcbcb', bottom: '#cccccc', shoes: '#cdcdcd', extra: '#cecece',
+  lips: '#9a6a70', pale: '#c8c8c8', outline: OUTLINE,
+};
+const ZONE_MASK = {
+  skin: '#ff0000', hair: '#00ff00', eyes: '#0000ff', top: '#ffff00', bottom: '#ff00ff', shoes: '#00ffff', extra: '#ffffff',
+  lips: '#000000', pale: '#ff0000', outline: '#000000',
+};
+
+/** One 32x32 Manekin frame facing right: the heroine's shape without her glasses and bindi. */
+function manekin(p, { bob = 0, left = [0, 0], right = [0, 0], braid = 0, arm = 0, stakes = false, mouth = false, pale = false }) {
+  const b = new Bitmap(32, 32);
+  const y = bob;
+  b.rect(p.hair, 8 - braid, 12 + y, 4, 11);
+  b.rect(p.extra, 8 - braid, 18 + y, 4, 2);
+  for (const [[dx, dy], x] of [[left, 12], [right, 17]]) {
+    b.rect(p.bottom, x + dx, 24, 4, 5 + dy);
+    b.rect(p.shoes, x + dx, 28 + dy, 5, 3);
+  }
+  if (stakes) {
+    b.rect(p.shoes, 13 + left[0], 29, 2, 3);
+    b.rect(p.shoes, 18 + right[0], 29, 2, 3);
+  }
+  b.rect(p.top, 11, 15 + y, 11, 10);
+  b.rect(p.top, 10, 21 + y, 13, 5);
+  for (let i = 0; i < 7; i++) b.rect(p.extra, 18 - i, 15 + i + y, 1, 1);
+  b.rect(p.extra, 10, 24 + y, 13, 1);
+  b.rect(p.top, 21, 16 + y + arm, 3, 3);
+  b.rect(p.skin, 24, 17 + y + arm, 3, 2);
+  b.rect(p.skin, 11, 5 + y, 11, 10);
+  b.rect(p.hair, 9, 4 + y, 13, 3);
+  b.rect(p.hair, 9, 5 + y, 4, 10);
+  b.rect(p.extra, 8, 3 + y, 15, 2);
+  if (pale) {
+    for (const x of [14, 19]) {
+      for (const [dx, dy] of [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]]) b.rect(p.outline, x + dx, 8 + y + dy, 1, 1);
+    }
+    b.rect(p.lips, 16, 13 + y, 4, 1);
+  } else {
+    for (const x of [15, 19]) {
+      b.rect(p.hair, x - 1, 7 + y, 3, 1);
+      b.rect(p.eyes, x, 8 + y, 1, 2);
+    }
+    if (mouth) b.rect(p.lips, 19, 12 + y, 3, 2);
+    else b.rect(p.lips, 16, 12 + y, 4, 1);
+  }
+  return b;
+}
+const manekinSheet = new Bitmap(32 * POSES.length, 32);
+const manekinZones = new Bitmap(32 * POSES.length, 32);
+POSES.forEach((pose, index) => {
+  manekinSheet.paste(manekin(MANEKIN, pose).shade().outline(OUTLINE), index * 32, 0);
+  manekinZones.paste(manekin(ZONE_MASK, pose), index * 32, 0);
+});
+manekinSheet.save('assets/sprites/manekin.png');
+manekinZones.save('assets/sprites/manekin-zones.png');
+
 // Her own, tired clothes in the prologue: a coat, jeans and no bindi.
 const MODERN = {
   ...PAINT, nails: '#b08f8c', lips: '#93686c', hem: '#6d626c', red: '#6d626c', yellow: '#857a84', blue: '#465064', teal: '#5d7572', tealDark: '#465a58',

@@ -22,6 +22,7 @@ import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
 import { FaleScene } from './fale/FaleScene';
 import { FaleMode } from './fale/mode';
+import { CharacterStore, unlockedCharacters } from './fale/characters';
 import { faleStatsRows } from './fale/rankingScreens';
 import type { FaleStats } from './sim/ranking';
 import { portraitSprite } from './level/objects';
@@ -140,6 +141,7 @@ async function onAssetsReady(): Promise<void> {
   roomView.show(room.room);
   const store = new SaveStore(gameStorage);
   const drawings = new DrawingStore(gameStorage);
+  const chronicle = new Chronicle(gameStorage);
   const watch = new UpdateWatch(__BUILD__, () => fetchBuild(), () => app.onUpdate());
   const app = new App({
     game,
@@ -151,7 +153,7 @@ async function onAssetsReady(): Promise<void> {
     screens,
     hud,
     dialogue: new Dialogue(element('dialogue'), story, (id, look) => icon(portraitSprite(look === undefined ? id : `${id}-${look}`))),
-    chronicle: new Chronicle(gameStorage),
+    chronicle,
     achievements: new Achievements(gameStorage),
     records: new Records(gameStorage),
     awards: new Awards(element('award')),
@@ -199,7 +201,12 @@ async function onAssetsReady(): Promise<void> {
     },
     pauseButton: element('pause'),
     menuOnly: element('menu-only'),
-    fale: new FaleMode({ game, screens, input, touch, menuOnly: element('menu-only'), pauseButton: element('pause'), settings, send, nick: profile.nick }),
+    fale: new FaleMode({ game, screens, input, touch, menuOnly: element('menu-only'), pauseButton: element('pause'), settings,
+      send,
+      nick: profile.nick,
+      characters: new CharacterStore(gameStorage),
+      unlocked: () => unlockedCharacters(story, (id) => chronicle.hasScene(id), (id) => room.owns(id)),
+    }),
   });
   gameScene.connect(hud, app, audio, new SpeechBubble(element('bubble')), story, drawings);
   element('screen').addEventListener('click', ({ target }) => {
