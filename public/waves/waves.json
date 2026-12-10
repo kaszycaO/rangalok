@@ -1,0 +1,15 @@
+{
+  "formatVersion": 1,
+  "waves": [
+    { "wave": 1, "count": 6, "maxAlive": 6, "spawnEvery": [2, 3.5], "types": { "vampling": 100 }, "mothers": 0, "boss": null },
+    { "wave": 2, "count": 8, "maxAlive": 8, "spawnEvery": [1.8, 3.2], "types": { "vampling": 100 }, "mothers": 0, "boss": null },
+    { "wave": 3, "count": 10, "maxAlive": 8, "spawnEvery": [1.6, 3], "types": { "vampling": 80, "batling": 20 }, "mothers": 0, "boss": null },
+    { "wave": 4, "count": 12, "maxAlive": 8, "spawnEvery": [1.5, 2.8], "types": { "vampling": 65, "batling": 15, "vampire": 20 }, "mothers": 0, "boss": null },
+    { "wave": 5, "count": 13, "maxAlive": 8, "spawnEvery": [1.2, 2.5], "types": { "vampling": 50, "batling": 15, "vampire": 25, "guardVampire": 10 }, "guaranteed": { "guardVampire": 1 }, "mothers": 0, "boss": null },
+    { "wave": 6, "count": 14, "maxAlive": 8, "spawnEvery": [1.2, 2.4], "types": { "vampling": 45, "batling": 12, "vampire": 22, "guardVampire": 11, "clerkVampire": 10 }, "mothers": 0, "boss": null },
+    { "wave": 7, "count": 15, "maxAlive": 8, "spawnEvery": [1.1, 2.3], "types": { "vampling": 40, "batling": 12, "vampire": 20, "guardVampire": 10, "clerkVampire": 9, "waterVampire": 9 }, "mothers": 0, "boss": null },
+    { "wave": 8, "count": 16, "maxAlive": 8, "spawnEvery": [1.1, 2.2], "types": { "vampling": 36, "batling": 11, "vampire": 19, "guardVampire": 10, "clerkVampire": 8, "waterVampire": 8, "hedgeVampire": 8 }, "mothers": 0, "boss": null },
+    { "wave": 9, "count": 18, "maxAlive": 8, "spawnEvery": [1, 2], "types": { "vampling": 32, "batling": 10, "vampire": 18, "guardVampire": 10, "clerkVampire": 8, "waterVampire": 7, "hedgeVampire": 7, "lightVampire": 8 }, "mothers": 0, "boss": null },
+    { "wave": 10, "count": 6, "maxAlive": 8, "spawnEvery": [1.5, 2.5], "types": { "vampling": 100 }, "mothers": 0, "boss": "trytytkaMasked" }
+  ]
+}

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "api": "node server/main.ts",
+    "match": "node server/match.ts",
     "invite": "node server/invite.ts",
     "build": "npm run validate && npm run typecheck && vite build",
     "preview": "vite preview",
@@ -22,11 +23,13 @@
   },
   "dependencies": {
     "@fontsource/jersey-10": "5.3.0",
-    "phaser": "4.2.1"
+    "phaser": "4.2.1",
+    "ws": "8.23.2"
   },
   "devDependencies": {
     "@playwright/test": "1.61.1",
     "@types/node": "26.6.11",
+    "@types/ws": "8.18.2",
     "typescript": "7.0.2",
     "vite": "8.4.1",
     "vitest": "5.1.2"

@@ -20,6 +20,7 @@ import { DrawingStore } from './paint/store';
 import { RoomView } from './room/view';
 import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
+import { FaleScene } from './fale/FaleScene';
 import { portraitSprite } from './level/objects';
 import { loadStory } from './story/load';
 import { SpeechBubble } from './ui/bubble';
@@ -127,6 +128,12 @@ async function onAssetsReady(): Promise<void> {
     document.addEventListener('visibilitychange', push);
   }
   screens.hide();
+  // A Mecz of Fale on its own, while Fale have no place in the menu yet: ?fale=bazar
+  const faleDistrict = new URLSearchParams(location.search).get('fale');
+  if (faleDistrict !== null) {
+    game.scene.add('fale', new FaleScene(input, faleDistrict || 'bazar'), true);
+    return;
+  }
   const gameStorage = testLevelId === null ? cloud : storage;
   const icon = (key: string): string => game.textures.getBase64(key, 0);
   document.documentElement.style.setProperty('--heroine', `url(${icon('heroine')})`);

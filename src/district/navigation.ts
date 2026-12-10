@@ -22,6 +22,8 @@ export interface Edge {
   /** Last column on `from` and first on `to`. */
   takeoff: number;
   landing: number;
+  /** The free column the way goes up or down: a jump rises in it, a drop falls in it. */
+  via: number;
 }
 
 /** How far a mover gets in one go between segments, in tiles. */
@@ -76,7 +78,7 @@ export class NavGraph {
     this.findSegments(grid);
     const free = new Clearance(grid);
     for (const from of this.segments) {
-      const edges = this.segments.filter((to) => to !== from).flatMap((to) => connect(from, to, reach, free) ?? []);
+      const edges = this.segments.filter((to) => to !== from).flatMap((to) => connect(from, to, reach, free));
       this.out.push(edges);
       this.edges.push(...edges);
     }
@@ -143,7 +145,8 @@ export class NavGraph {
     return groups;
   }
 
-  private incoming(): Edge[][] {
+  /** Edges arriving at each segment. */
+  incoming(): Edge[][] {
     if (!this.incomingCache) {
       this.incomingCache = this.segments.map(() => []);
       for (const edge of this.edges) this.incomingCache[edge.to]!.push(edge);
@@ -221,15 +224,15 @@ class Clearance {
 const clamp = (value: number, low: number, high: number): number => Math.max(low, Math.min(high, value));
 
 /**
- * The way from one segment to another, if there is one: along the room above `from` to some column,
+ * The ways from one segment to another, if there are any: along the room above `from` to some column,
  * up or down that column, then along the room above `to`. Arcs are not traced; this path needs about the same room.
  */
-function connect(from: Segment, to: Segment, reach: Reach, free: Clearance): Edge | null {
+function connect(from: Segment, to: Segment, reach: Reach, free: Clearance): Edge[] {
   const rise = from.row - to.row;
-  if (rise > reach.rise) return null;
+  if (rise > reach.rise) return [];
   const distance = reach.distance(rise);
   const gap = Math.max(0, to.first - from.last, from.first - to.last);
-  if (gap > distance) return null;
+  if (gap > distance) return [];
   const low = Math.min(from.first, to.first) - 1;
   const high = Math.max(from.last, to.last) + 1;
   const top = Math.min(from.row, to.row) - CLEARANCE;
@@ -240,13 +243,16 @@ function connect(from: Segment, to: Segment, reach: Reach, free: Clearance): Edg
     const landing = clamp(column, to.first, to.last);
     if (Math.abs(landing - takeoff) > distance) return null;
     if (!free.band(from.row, takeoff, column) || !free.column(column, top, bottom) || !free.band(to.row, column, landing)) return null;
-    return { from: from.index, to: to.index, kind: rise >= 0 ? 'jump' : 'drop', takeoff, landing };
+    return { from: from.index, to: to.index, kind: rise >= 0 ? 'jump' : 'drop', takeoff, landing, via: column };
   };
-  // Nearest columns first, so the edge takes the shortest way.
+  // Nearest columns first, so the edge takes the shortest way; one on each side, e.g. off both ends of a platform.
   const centre = Math.floor((Math.max(from.first, to.first) + Math.min(from.last, to.last)) / 2);
-  for (let offset = 0; offset <= high - low; offset++) {
-    const edge = tryColumn(centre - offset) ?? (offset > 0 ? tryColumn(centre + offset) : null);
-    if (edge) return edge;
+  let left: Edge | null = null;
+  let right: Edge | null = null;
+  for (let offset = 0; offset <= high - low && !(left && right); offset++) {
+    left ??= tryColumn(centre - offset);
+    right ??= offset > 0 || left === null ? tryColumn(centre + offset) : null;
   }
-  return null;
+  if (left && right && left.takeoff === right.takeoff && left.landing === right.landing) return [left];
+  return [left, right].filter((edge) => edge !== null);
 }

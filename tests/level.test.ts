@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { holes, overHole, overlapsTerrain, standsOnTerrain } from '../src/level/terrain';
 import type { Area, Level, LevelObject } from '../src/level/types';
 import { checkpointHints, validateLevel } from '../src/level/validate';
-import { validateAssets, validateDistricts, validateLevels } from '../tools/lib';
+import { validateAssets, validateDistricts, validateLevels, validateWaveFile } from '../tools/lib';
 
 const terrain = (columns = 40): string[] =>
   Array.from({ length: 14 }, (_, row) => (row >= 12 ? '#' : '.').repeat(columns));
@@ -157,6 +157,7 @@ describe('repository content', () => {
   it('has valid levels, districts and assets', () => {
     expect(validateLevels().errors).toEqual([]);
     expect(validateDistricts()).toEqual([]);
+    expect(validateWaveFile()).toEqual([]);
     expect(validateAssets()).toEqual([]);
   });
 });

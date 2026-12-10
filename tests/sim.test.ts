@@ -102,6 +102,7 @@ describe('the simulation of Fale', () => {
       direction: ([1, 1, 0, -1] as const)[Math.floor(index / 30) % 4] ?? 0,
       jump: index % 45 < 20,
       dash: index % 70 === 0,
+      breath: false,
     }));
     const { player, grid } = standing(8);
     player.canDash = true;

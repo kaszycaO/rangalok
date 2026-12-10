@@ -231,3 +231,92 @@ export const WAVE_VAMPIRE_JUMP = { rise: 3, distance: 4 } as const;
  * Sprężyna (+1 tile), three times Lekkie stopy (+10% each) and Czerwień II (a longer Zryw, `dashFactor` is balans).
  */
 export const PLAYER_LIMITS = { airJumps: 2, springTiles: 1, runFactor: 1.3, dashFactor: 1.5 } as const;
+
+/** Fale: the rhythm of a Mecz (docs/Fale-multiplayer.md §1, §3). */
+export const WAVES = {
+  countdown: 3000,
+  /** Przerwa 0, before the first Fala. */
+  firstBreak: 10_000,
+  break: 30_000,
+  hearts: 3,
+  garlic: 1,
+  /** After a hit; longer after standing up. */
+  invulnerable: 1000,
+  /** A hit throws her back from the vampire, which stands still for a while, so one touch is not three. (balans) */
+  knockback: { x: 170, y: 220, time: 250 },
+  biteRest: 700,
+  /** Powalenie: the time left for a Wskrzeszenie, and how fast the fallen crawl. */
+  downed: 30_000,
+  crawlFactor: 0.2,
+  /** A Punkt wejścia no player is nearer than this, in tiles. (balans) */
+  entryGap: 6,
+  /** Coming out of a Punkt wejścia: harmless and still. */
+  emerge: 500,
+  /** A vampire getting no nearer in this time goes back to the queue. */
+  stuck: 10_000,
+  /** How often a vampire thinks again of whom to follow, and how much nearer another player must be. */
+  retarget: 500,
+  hysteresis: 0.2,
+  /** Running from the breath. (balans) */
+  flee: 1500,
+  /** After Fala 20: faster by this much every Fala, at most `maxSpeedUp`; this many more vampires every Fala. */
+  speedUp: 0.015,
+  maxSpeedUp: 0.3,
+  growth: 1.1,
+} as const;
+
+/** Fale §5.6: how a Fala grows with the players at its start, by their number. (balans) */
+export const WAVE_SCALING: Record<number, { count: number; extraAlive: number; bossHits: number }> = {
+  1: { count: 1, extraAlive: 0, bossHits: 1 },
+  2: { count: 1.6, extraAlive: 4, bossHits: 1.75 },
+  3: { count: 2.2, extraAlive: 8, bossHits: 2.5 },
+  4: { count: 2.8, extraAlive: 12, bossHits: 3.25 },
+};
+
+/** Fale: how each vampire moves and what it takes. Speeds in px/s. (balans) */
+export const WAVE_VAMPIRES = {
+  /** Sideways in a jump between ledges. */
+  airSpeed: 110,
+  vampling: { speed: 40, hits: 1, armour: 0, flees: true, breathProof: false, stompProof: false },
+  batling: { speed: 50, hits: 1, armour: 0, flees: true, breathProof: false, stompProof: false },
+  vampire: { speed: 46, hits: 1, armour: 0, flees: true, breathProof: false, stompProof: false },
+  guardVampire: { speed: 30, hits: 1, armour: 1, flees: true, breathProof: false, stompProof: false },
+  clerkVampire: { speed: 40, hits: 1, armour: 0, flees: true, breathProof: false, stompProof: false },
+  /** Topielec: the stakes do not work on it, as in Rozdział I. */
+  waterVampire: { speed: 40, hits: 1, armour: 0, flees: true, breathProof: false, stompProof: true },
+  hedgeVampire: { speed: 40, hits: 1, armour: 0, flees: true, breathProof: false, stompProof: false },
+  lightVampire: { speed: 36, hits: 1, armour: 0, flees: true, breathProof: false, stompProof: false },
+  specialVampire: { speed: 56, hits: 1, armour: 0, flees: false, breathProof: true, stompProof: false },
+  /** Until the Fale bossa are made (step 8): a big vampire that takes many hits. */
+  boss: { speed: 34, hits: BOSS.hits, armour: 0, flees: false, breathProof: false, stompProof: false },
+} as const;
+
+/** Fale §5.1, §5.3: what the types of Rozdział I keep of their ways while they follow a player. (balans) */
+export const WAVE_TRAITS = {
+  /** A Wampir flies as a bat to the Punkt lądowania nearest its player when the walk is longer than this, in px. */
+  batShortcut: 24 * TILE,
+  /** The bat must land at least this much nearer to its player than it stands. */
+  batGain: 8 * TILE,
+  batSpeed: 140,
+  /** Shortest flight, and the rest on the ground before it flies again. */
+  batMinTime: 600,
+  batRest: 4000,
+  /** Topielec: bubbles, then leaps straight up when a player is this near sideways. */
+  leap: { sense: 56, warningTime: 600, height: 80, rest: [1800, 2800] as [number, number] },
+  /** Oświetleniowiec: the light sweeps from in front of it this far; a player in it loses Czosnek, then not again for a while. */
+  light: { near: 12, far: 96, drainRest: 1500 },
+} as const;
+
+/** Fale §8: Pędzle for whoever defeats it, Punkty for the team. */
+export const WAVE_REWARDS = {
+  vampling: [1, 10],
+  batling: [1, 10],
+  vampire: [2, 20],
+  clerkVampire: [2, 20],
+  waterVampire: [2, 20],
+  hedgeVampire: [2, 20],
+  lightVampire: [2, 20],
+  guardVampire: [3, 30],
+  specialVampire: [3, 30],
+  boss: [20, 500],
+} as const;

@@ -4,6 +4,7 @@ import { transaction } from './db.ts';
 import { createInvite } from './invites.ts';
 import { Limiter } from './limiter.ts';
 import { checkPassword, hashPassword, hashToken, newToken, randomCode } from './secrets.ts';
+import { COOKIE, cookieOf } from './sessions.ts';
 
 export interface AppOptions {
   cookiePath: string;
@@ -11,7 +12,6 @@ export interface AppOptions {
   secure: boolean;
 }
 
-const COOKIE = 'garlic_session';
 const DAY = 24 * 60 * 60 * 1000;
 const SESSION_TIME = 90 * DAY;
 const MAX_BODY = 512 * 1024;
@@ -85,8 +85,6 @@ async function readBody(request: IncomingMessage): Promise<Body> {
   throw new HttpError(400, 'bad-request');
 }
 
-const cookieOf = (request: IncomingMessage): string | null =>
-  (request.headers.cookie ?? '').split(/;\s*/).find((part) => part.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1) ?? null;
 
 export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions): Server {
   const byAddress = new Limiter(30, 15 * MINUTE);
@@ -113,7 +111,7 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
   };
 
   const accountOf = (request: IncomingMessage): Account => {
-    const token = cookieOf(request);
+    const token = cookieOf(request.headers.cookie);
     const account = token === null ? undefined : one<Account>(
       'SELECT accounts.* FROM sessions JOIN accounts ON accounts.id = account_id WHERE token = ? AND expires_at > ? AND blocked = 0',
       hashToken(token), Date.now(),
@@ -286,7 +284,7 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
         return { ok: true };
       case 'GET /api/me': {
         const account = accountOf(request);
-        const token = cookieOf(request)!;
+        const token = cookieOf(request.headers.cookie)!;
         const now = Date.now();
         run('UPDATE sessions SET expires_at = ? WHERE token = ?', now + SESSION_TIME, hashToken(token));
         run('UPDATE accounts SET seen_at = ? WHERE id = ?', now, account.id);
@@ -299,7 +297,7 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
         return login(request, response);
       case 'POST /api/logout': {
         await readBody(request);
-        const token = cookieOf(request);
+        const token = cookieOf(request.headers.cookie);
         if (token !== null) run('DELETE FROM sessions WHERE token = ?', hashToken(token));
         setCookie(response, '', 0);
         return {};

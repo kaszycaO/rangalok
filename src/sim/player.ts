@@ -9,9 +9,10 @@ export interface PlayerInput {
   direction: -1 | 0 | 1;
   jump: boolean;
   dash: boolean;
+  breath: boolean;
 }
 
-export const NO_INPUT: PlayerInput = { direction: 0, jump: false, dash: false };
+export const NO_INPUT: PlayerInput = { direction: 0, jump: false, dash: false, breath: false };
 
 /** Movement of a Postać gracza in Fale: the same rules and numbers as the heroine in the story. */
 export interface Player {
@@ -54,15 +55,33 @@ export interface PlayerEvents {
   dashed: boolean;
 }
 
+/** Rebound off a vampire's head; releasing jump must not cut it. It gives the Zryw and the jumps in the air back. */
+export function bouncePlayer(player: Player, speed: number): void {
+  player.dash.stop();
+  player.dash.refill();
+  player.jump.reset();
+  player.body.allowGravity = true;
+  player.body.velocityY = -speed;
+}
+
+/** What she cannot do now. */
+export interface Limits {
+  /** Powalona: a slow crawl at this part of her speed, no jumping and no Zryw. */
+  crawl?: number;
+  /** Thrown back by a bite: she flies where it threw her, whatever is pressed. */
+  thrown?: boolean;
+}
+
 /** One fixed step of movement, like Heroine.step followed by the physics step. */
-export function stepPlayer(player: Player, input: PlayerInput, grid: TileGrid, deltaMs: number): PlayerEvents {
+export function stepPlayer(player: Player, input: PlayerInput, grid: TileGrid, deltaMs: number, limits: Limits = {}): PlayerEvents {
   const { body } = player;
   const onGround = body.blocked.down;
-  const { direction } = input;
-  const jumpPressed = input.jump && !player.held.jump;
-  const dashPressed = input.dash && !player.held.dash;
+  const { crawl, thrown } = limits;
+  const direction = thrown ? 0 : input.direction;
+  const jumpPressed = input.jump && !player.held.jump && crawl === undefined && !thrown;
+  const dashPressed = input.dash && !player.held.dash && crawl === undefined && !thrown;
   player.held = { ...input };
-  body.maxVelocityX = HEROINE.runSpeed;
+  body.maxVelocityX = thrown ? Infinity : HEROINE.runSpeed * (crawl ?? 1);
 
   if (direction !== 0) {
     player.facing = direction;
@@ -72,11 +91,11 @@ export function stepPlayer(player: Player, input: PlayerInput, grid: TileGrid, d
     body.dragX = 0;
   } else {
     body.accelerationX = 0;
-    body.dragX = HEROINE.deceleration;
+    body.dragX = thrown ? 0 : HEROINE.deceleration;
   }
 
   const events: PlayerEvents = { jumped: null, dashed: false };
-  const velocityY = player.jump.update({ onGround, pressed: jumpPressed, held: input.jump, velocityY: body.velocityY, deltaMs });
+  const velocityY = player.jump.update({ onGround, pressed: jumpPressed, held: input.jump && crawl === undefined, velocityY: body.velocityY, deltaMs });
   if (velocityY !== null) {
     body.velocityY = velocityY;
     if (player.jump.began !== null) {

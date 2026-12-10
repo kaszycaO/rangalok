@@ -31,8 +31,8 @@ export default defineConfig({
   // tools/deploy.sh test sets STORAGE_PREFIX, so the test build does not share saves with the game on the same site.
   define: { __BUILD__: JSON.stringify(BUILD), __STORAGE_PREFIX__: JSON.stringify(process.env.STORAGE_PREFIX ?? '') },
   plugins: [versionFile()],
-  // `npm run api` in another terminal.
-  server: { proxy: { '/api': 'http://127.0.0.1:8090' } },
+  // `npm run api` in another terminal, and `npm run match` for Fale.
+  server: { proxy: { '/api/match': { target: 'ws://127.0.0.1:8092', ws: true }, '/api': 'http://127.0.0.1:8090' } },
   // Started by the end-to-end tests.
   preview: { proxy: { '/api': 'http://127.0.0.1:4180' } },
   build: {

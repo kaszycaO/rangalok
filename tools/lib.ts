@@ -10,6 +10,7 @@ import { HEROINE_ID, isChoice, isStage, type Story } from '../src/story/types.ts
 import { validateLevelStory, validateStory } from '../src/story/validate.ts';
 import { validateLevel } from '../src/level/validate.ts';
 import { validateDistrict } from '../src/district/validate.ts';
+import { validateWaves } from '../src/sim/waves.ts';
 import { mergeStories, STORY_FILES } from '../src/story/merge.ts';
 
 export const PUBLIC_DIR = fileURLToPath(new URL('../public/', import.meta.url));
@@ -83,6 +84,17 @@ export function validateDistricts(publicDir = PUBLIC_DIR): string[] {
     if (result.district && result.district.id !== file.slice(0, -'.json'.length)) errors.push(`${file}: id Dzielnicy to "${result.district.id}".`);
   }
   return errors;
+}
+
+/** Checks public/waves/waves.json, the Fale every Dzielnica plays. */
+export function validateWaveFile(publicDir = PUBLIC_DIR): string[] {
+  const path = `${publicDir}waves/waves.json`;
+  if (!existsSync(path)) return ['brak pliku waves/waves.json'];
+  try {
+    return validateWaves(readJson(path));
+  } catch (error) {
+    return [(error as Error).message];
+  }
 }
 
 /** Checks that every asset exists, fits its frames and covers every object. */
