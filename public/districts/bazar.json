@@ -297,6 +297,154 @@
       "x": 536,
       "y": 336,
       "name": "Kramy"
+    },
+    {
+      "id": "decor-12jb3qc",
+      "x": 200,
+      "y": 336,
+      "type": "decor",
+      "decorId": "stall-red"
+    },
+    {
+      "id": "decor-d57abt",
+      "x": 264,
+      "y": 336,
+      "type": "decor",
+      "decorId": "stall-red"
+    },
+    {
+      "id": "decor-1vkhtsj",
+      "x": 328,
+      "y": 336,
+      "type": "decor",
+      "decorId": "stall-red"
+    },
+    {
+      "id": "decor-18cxpn6",
+      "x": 696,
+      "y": 336,
+      "type": "decor",
+      "decorId": "stall-teal"
+    },
+    {
+      "id": "decor-8p4tdi",
+      "x": 760,
+      "y": 336,
+      "type": "decor",
+      "decorId": "stall-teal"
+    },
+    {
+      "id": "decor-pxop12",
+      "x": 64,
+      "y": 336,
+      "type": "decor",
+      "decorId": "diyas"
+    },
+    {
+      "id": "decor-uz8z",
+      "x": 408,
+      "y": 336,
+      "type": "decor",
+      "decorId": "diyas"
+    },
+    {
+      "id": "decor-15mmj3m",
+      "x": 80,
+      "y": 288,
+      "type": "decor",
+      "decorId": "marigolds"
+    },
+    {
+      "id": "decor-102a6m5",
+      "x": 128,
+      "y": 192,
+      "type": "decor",
+      "decorId": "marigolds"
+    },
+    {
+      "id": "decor-18zzriq",
+      "x": 592,
+      "y": 288,
+      "type": "decor",
+      "decorId": "marigolds"
+    },
+    {
+      "id": "decor-sqfvez",
+      "x": 624,
+      "y": 192,
+      "type": "decor",
+      "decorId": "marigolds"
+    },
+    {
+      "id": "decor-y7xzhg",
+      "x": 1056,
+      "y": 336,
+      "type": "decor",
+      "decorId": "parasol"
+    },
+    {
+      "id": "bossArena-17ohzem",
+      "x": 264,
+      "y": 336,
+      "type": "bossArena",
+      "width": 24,
+      "height": 17
+    },
+    {
+      "id": "decor-6pyfy9",
+      "x": 936,
+      "y": 336,
+      "type": "decor",
+      "decorId": "topiary"
+    },
+    {
+      "id": "decor-14p8acn",
+      "x": 848,
+      "y": 336,
+      "type": "decor",
+      "decorId": "topiary"
+    },
+    {
+      "id": "decor-17jatvm",
+      "x": 616,
+      "y": 336,
+      "type": "decor",
+      "decorId": "urn"
+    },
+    {
+      "id": "decor-r0ajoi",
+      "x": 808,
+      "y": 336,
+      "type": "decor",
+      "decorId": "urn"
+    },
+    {
+      "id": "decor-1x34u9b",
+      "x": 1080,
+      "y": 336,
+      "type": "decor",
+      "decorId": "urn"
+    },
+    {
+      "id": "decor-893qb4",
+      "x": 456,
+      "y": 336,
+      "type": "decor",
+      "decorId": "urn"
+    },
+    {
+      "id": "decor-1b2hg14",
+      "x": 248,
+      "y": 336,
+      "type": "decor",
+      "decorId": "urn"
+    },
+    {
+      "id": "decor-htfi18",
+      "x": 24,
+      "y": 336,
+      "type": "decor",
+      "decorId": "urn"
     }
   ]
 }
