@@ -5,6 +5,13 @@
 
 /** The decor placed by the catalog's "Obraz z grafiką"; without a picture it shows an empty frame. */
 export const PICTURE_DECOR = 'frame';
+/** The same frame always in colour, even in a world without colours. */
+export const COLOR_PICTURE_DECOR = 'frame-color';
+
+/** Whether a decor takes an uploaded picture. */
+export const takesPicture = (decorId: string): boolean => decorId === PICTURE_DECOR || decorId === COLOR_PICTURE_DECOR;
+/** Whether the picture of that decor is framed in colour: the coloured frame is, whatever the world. */
+export const pictureInColor = (decorId: string, worldInColor: boolean): boolean => worldInColor || decorId === COLOR_PICTURE_DECOR;
 /** Longest side of the picture inside the frame, in level pixels, to choose from. */
 export const PICTURE_SIZES = [24, 32, 48, 64] as const;
 export const DEFAULT_PICTURE_SIZE = 32;
