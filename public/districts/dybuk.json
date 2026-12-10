@@ -1,0 +1,1026 @@
+{
+  "formatVersion": 1,
+  "kind": "district",
+  "id": "dybuk",
+  "name": "Dybuk",
+  "theme": "krakow",
+  "textures": [
+    "roof-grey",
+    "ground-krakow",
+    "wall-grey",
+    "hedge",
+    "wall-grey-brick",
+    "window",
+    "opening",
+    "wall-marble"
+  ],
+  "terrain": [
+    ".................#...........................#........................................................................................................",
+    ".................#...........................#........................................................................................................",
+    ".................#...........................#........................................................................................................",
+    ".................#...........................#........................................................................................................",
+    ".................#...........................#........................................................................................................",
+    ".................#...........................#........................................................................................................",
+    ".................#...........................#........................................................................................................",
+    ".................#...........................####.....................................................................................................",
+    ".................#........###########.................................................................................................................",
+    ".................#....................................................................................................................................",
+    ".................#................................#####...............................................................................................",
+    ".................#.#####..............................................................................................................................",
+    ".................#..................#####...............#####.........................................................................................",
+    ".................#............................####....................................................................................................",
+    ".................#.......#####.................................####...................................................................................",
+    "..........................................................................########################################....................................",
+    "..............................#####...................................###############################################.................................",
+    "...................................###.............................#######....................................##########..............................",
+    "................................................................#######........................................############...........................",
+    ".............................................................########...........................................##############........................",
+    "##################################################################..............................................#################.....................",
+    "#############################################################..............########...............................####################................",
+    "#############################################################.................................................................................######..",
+    "#############################################################........................###..............................................................",
+    "........................................................................................................................................#####.........",
+    ".....................................................................#####...............######.......................................................",
+    ".............................................................................######...................................................................",
+    ".................................................................###.........#....#.................................................####..............",
+    "..........................#######.....................................................................................................................",
+    "..........................#.....#..........................................................................................######.....................",
+    "....................####....................................####.......................................................#############..................",
+    "............######....................................###...........................................................################..................",
+    "..................................................................................................................######################..............",
+    "................................................................................................................########################..............",
+    "######################################################################################################################################################",
+    "######################################################################################################################################################"
+  ],
+  "skin": [
+    ".................a....................................................................................................................................",
+    ".................a....................................................................................................................................",
+    ".................a....................................................................................................................................",
+    ".................a....................................................................................................................................",
+    ".................a....................................................................................................................................",
+    ".................a....................................................................................................................................",
+    ".................a....................................................................................................................................",
+    ".................a....................................................................................................................................",
+    ".................a........aaaaaaaaaaa.................................................................................................................",
+    ".................a....................................................................................................................................",
+    ".................a....................................................................................................................................",
+    ".................a.aaaaa..............................................................................................................................",
+    ".................a..................aaaaa.............................................................................................................",
+    ".................a............................bbb.....................................................................................................",
+    ".................a.......aaaaa........................................................................................................................",
+    "..........................................................................bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb....................................",
+    "..............................aaaaa...................................bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.................................",
+    "...................................aaa.............................bbbbbbb...........................................bbb..............................",
+    "................................................................bbbbbbb.................................................bbb...........................",
+    ".............................................................bbbbbbbb......................................................bbb........................",
+    "cccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbbbbb................bbbbb............................................................bbb.....................",
+    "cccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb..............hhhhhhhh..............................................bbbbb................",
+    "cccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.................................................................................bbbbbb..",
+    "cccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb........................hhh..............................................................",
+    "........................................................................................................................................bbbbb.........",
+    ".....................................................................hhhhh...............hhhhhh.......................................................",
+    ".............................................................................hhhhhh...................................................................",
+    ".................................................................hhh.........h....h.................................................bbbb..............",
+    "..........................hhhhhhh.....................................................................................................................",
+    "..........................h.....h..........................................................................................bbbbbb.....................",
+    "....................hhhh....................................hhhh.......................................................bbbb...........................",
+    "............hhhhhh....................................hhh...........................................................bbb...............................",
+    "..................................................................................................................bb..................................",
+    "................................................................................................................bb....................................",
+    "bbbbb.................................................................................................................................................",
+    "bbbbb................................................................................................................................................."
+  ],
+  "backdrop": [
+    "..................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "..................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "..................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "..................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "..................aaaaaaaaffaaaaaaaffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "..................aaaaaaaaffaaaaaaaffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    ".................aaaaaaaaaffaaaaaaaffaaaaaaaaaaaaaaffaaaaffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    ".................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaffaaaaffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    ".................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaffaaaaffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    ".................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    ".................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaffaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    ".................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaffaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    ".................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaffaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    ".................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaffaaaaaffaaaaaaaaaaaaaaaaaaaa",
+    ".................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaffaaaaaaaaaaaaaaaaaaaa",
+    ".................aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaffaaaaaaaaaaaaaaaaaaaa",
+    ".................aaaaaaaaaaaaaaaaaaaaaaaffaaaaaaaaaaffaaaaaaaaaaaaaaaaaaaaaaahhaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaffaaaaaaaaaaaaaaaaaaaa",
+    "ddddddddddddddddd.aaaaaaaaaaaaaaaaaaaaaaffaaaaaaaaaaffaaaaaaaaaaaaaaaaaaaaaaahhaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "dddddddddddddddddaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaahhaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "ddddddddddddddddddaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaahhaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaahhaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaahhaaaaaaaaahhaaaaaaaaaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaahhaaaaaaaaahhaaaaaaaaaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaahaaaaaaaaaaaaaaaaaaaaaaaaaaahhaaaaaaaaahhaaaaaaaaaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaahaaaaaaaaaaaaaaaaaaaaaaaaaaahhaaaaaaaaahhaaaaaaaaaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaahahhhahaahaaaahaaahaaahhhhaaaaaaaaaaaaaaaaaaaahhaaaaaaaaahhaaaaaaaaaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaahaaaaahahhahaaahaaaahhaaaaaggaaaaaaggaaaaaahhaaaaaaaaahhaaaaaaaaaaaggaaaaaaggaa",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaahaaaahaaaaaaahhaaaaahaaaahhaaaaaggaaaaaaggaaaaaahhaaaaaaaaahhaaaaaaaaaaaggaaaaaaggaa",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaahhhaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaahaaaahaaaaaaahhaaaaahaaaahhaaaaaggaaaaaaggaaaaaahhaaaaaaaaaaaaaaaaaaaaaaggaaaaaaggaa",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaahhhaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaahaaaahaaaaaaahhaaaaahaaaahhaaaaaggaaaaaaggaaaaaahhaaaaaaabbbeebaaaaaaaaaggaaaaaaggaa",
+    "aaaaaaaaaaaaaaaaaaaaahhaaaaahhhaaaaaaaaaaaaaaaaaaaaaaaaaaaaaahhaaahaaaahaaaaaaahhaaaaahaaaahhaaaaaggaaaaaaggaaaaaahhaaaaaaaaeeeeeeeeaaaaaaggaaaaaaggaa",
+    "aaaaaaaaaaaaahaahaaaahhaaaaahhhaaaaaaaaaaaaaaaaaaaaaaaahaaaaahhaaahaaaahaaaaaaahhaaaaahaaaahhaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaeeeeeeeeaaaaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaahaahaaaahhaaaaahhhaaaaaaaaaaaaaaaaaaaaaaaahaaaaahhaaahaaaahaaaaaaahhaaaaahaaaahhaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbaaaaaaaaaaaaaaaaaa",
+    "......................................................................................................................................................",
+    "......................................................................................................................................................"
+  ],
+  "objects": [
+    {
+      "id": "bazar",
+      "type": "zone",
+      "name": "Hall",
+      "x": 784,
+      "y": 320
+    },
+    {
+      "id": "start-1",
+      "type": "start",
+      "x": 784,
+      "y": 320
+    },
+    {
+      "id": "start-2",
+      "type": "start",
+      "x": 800,
+      "y": 320
+    },
+    {
+      "id": "start-3",
+      "type": "start",
+      "x": 816,
+      "y": 320
+    },
+    {
+      "id": "start-4",
+      "type": "start",
+      "x": 832,
+      "y": 320
+    },
+    {
+      "id": "entry-1",
+      "type": "entry",
+      "x": 760,
+      "y": 320
+    },
+    {
+      "id": "station-dadi",
+      "type": "station",
+      "npc": "dadi",
+      "x": 1256,
+      "y": 240
+    },
+    {
+      "id": "station-hulia",
+      "type": "station",
+      "npc": "hulia",
+      "x": 1400,
+      "y": 240
+    },
+    {
+      "id": "station-sovereign",
+      "type": "station",
+      "npc": "sovereign",
+      "x": 1752,
+      "y": 240
+    },
+    {
+      "id": "station-artist",
+      "type": "station",
+      "npc": "artist",
+      "x": 384,
+      "y": 320
+    },
+    {
+      "id": "greyBlock-1v3ahzf",
+      "x": 728,
+      "y": 320,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-1sptekf",
+      "x": 728,
+      "y": 304,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-1u0h7pw",
+      "x": 728,
+      "y": 288,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-120ylgu",
+      "x": 728,
+      "y": 272,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-19qceti",
+      "x": 728,
+      "y": 256,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-1bfx2js",
+      "x": 728,
+      "y": 240,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-4grm9r",
+      "x": 728,
+      "y": 224,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-oy5tm1",
+      "x": 728,
+      "y": 208,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-37swcd",
+      "x": 728,
+      "y": 192,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-1ml7z5r",
+      "x": 728,
+      "y": 176,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-1p7ti08",
+      "x": 728,
+      "y": 160,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-15l789t",
+      "x": 728,
+      "y": 144,
+      "type": "greyBlock"
+    },
+    {
+      "id": "zone-ggb59o",
+      "x": 688,
+      "y": 320,
+      "type": "zone",
+      "name": "Bar"
+    },
+    {
+      "id": "greyBlock-1gpr4eh",
+      "x": 1816,
+      "y": 240,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-1hv00ka",
+      "x": 1816,
+      "y": 224,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-1etkar0",
+      "x": 1816,
+      "y": 208,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-a46sz3",
+      "x": 1816,
+      "y": 192,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-1wb6585",
+      "x": 1816,
+      "y": 176,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-dgdx3r",
+      "x": 1816,
+      "y": 160,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-1k8xms4",
+      "x": 1816,
+      "y": 144,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-19yo48m",
+      "x": 1816,
+      "y": 128,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-h8wiis",
+      "x": 1816,
+      "y": 112,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-1sj2ddc",
+      "x": 1816,
+      "y": 96,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-715svi",
+      "x": 1816,
+      "y": 80,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-1ezihv6",
+      "x": 1816,
+      "y": 64,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-f7qo5j",
+      "x": 1816,
+      "y": 48,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-1czdsw9",
+      "x": 1816,
+      "y": 32,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-kgml3y",
+      "x": 1816,
+      "y": 16,
+      "type": "greyBlock"
+    },
+    {
+      "id": "zone-qs72az",
+      "x": 1848,
+      "y": 256,
+      "type": "zone",
+      "name": "Zejscie"
+    },
+    {
+      "id": "greyBlock-1ivu3wr",
+      "x": 1528,
+      "y": 288,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-39jwg0",
+      "x": 1528,
+      "y": 304,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-1pyjmfm",
+      "x": 1528,
+      "y": 320,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-62p6t0",
+      "x": 1528,
+      "y": 336,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-7agloj",
+      "x": 1528,
+      "y": 352,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-1yst0ty",
+      "x": 1528,
+      "y": 384,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-mbbhp7",
+      "x": 1528,
+      "y": 368,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-15tojio",
+      "x": 1528,
+      "y": 400,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-lgvc5j",
+      "x": 1528,
+      "y": 416,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-hpr8mx",
+      "x": 1528,
+      "y": 432,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-ziusio",
+      "x": 1528,
+      "y": 448,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-ws4081",
+      "x": 1528,
+      "y": 464,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-egyqhl",
+      "x": 1528,
+      "y": 480,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-2cefm8",
+      "x": 1528,
+      "y": 496,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-faaz6x",
+      "x": 1528,
+      "y": 512,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-r87b5e",
+      "x": 1528,
+      "y": 528,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-1vjha3",
+      "x": 1528,
+      "y": 544,
+      "type": "greyBlock"
+    },
+    {
+      "id": "zone-pvy4iw",
+      "x": 1448,
+      "y": 544,
+      "type": "zone",
+      "name": "Katakumby"
+    },
+    {
+      "id": "greyBlock-t0ysy5",
+      "x": 280,
+      "y": 320,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-58ty2k",
+      "x": 280,
+      "y": 304,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-15g0amp",
+      "x": 280,
+      "y": 304,
+      "type": "greyBlock"
+    },
+    {
+      "id": "decor-1vhfyrs",
+      "x": 40,
+      "y": 320,
+      "type": "decor",
+      "decorId": "bench-color"
+    },
+    {
+      "id": "decor-1d552i5",
+      "x": 192,
+      "y": 320,
+      "type": "decor",
+      "decorId": "bench-color"
+    },
+    {
+      "id": "decor-ql4mw0",
+      "x": 72,
+      "y": 320,
+      "type": "decor",
+      "decorId": "lamp-color"
+    },
+    {
+      "id": "decor-1lcpjyz",
+      "x": 224,
+      "y": 320,
+      "type": "decor",
+      "decorId": "lamp-color"
+    },
+    {
+      "id": "decor-1xpund5",
+      "x": 128,
+      "y": 320,
+      "type": "decor",
+      "decorId": "topiary"
+    },
+    {
+      "id": "decor-1c9ccc6",
+      "x": 1752,
+      "y": 200,
+      "type": "decor",
+      "decorId": "babka-color"
+    },
+    {
+      "id": "decor-1pufq0t",
+      "x": 1656,
+      "y": 184,
+      "type": "decor",
+      "decorId": "pot-half-color"
+    },
+    {
+      "id": "decor-1xw17ja",
+      "x": 1568,
+      "y": 184,
+      "type": "decor",
+      "decorId": "pot-half-color"
+    },
+    {
+      "id": "entry-1pmit9z",
+      "x": 760,
+      "y": 208,
+      "type": "entry"
+    },
+    {
+      "id": "entry-1r932l3",
+      "x": 760,
+      "y": 112,
+      "type": "entry"
+    },
+    {
+      "id": "entry-153udbe",
+      "x": 1528,
+      "y": 240,
+      "type": "entry"
+    },
+    {
+      "id": "zone-1ln9db",
+      "x": 248,
+      "y": 320,
+      "type": "zone",
+      "name": "Garden"
+    },
+    {
+      "id": "greyBlock-cl05q9",
+      "x": 280,
+      "y": 288,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-7liag0",
+      "x": 280,
+      "y": 272,
+      "type": "greyBlock"
+    },
+    {
+      "id": "greyBlock-19potnu",
+      "x": 280,
+      "y": 256,
+      "type": "greyBlock"
+    },
+    {
+      "id": "motherSpot-1ghk2he",
+      "x": 1040,
+      "y": 224,
+      "type": "motherSpot"
+    },
+    {
+      "id": "motherSpot-1lw4y63",
+      "x": 40,
+      "y": 320,
+      "type": "motherSpot"
+    },
+    {
+      "id": "motherSpot-s6zp98",
+      "x": 656,
+      "y": 544,
+      "type": "motherSpot"
+    },
+    {
+      "id": "motherSpot-16ebu41",
+      "x": 2344,
+      "y": 352,
+      "type": "motherSpot"
+    },
+    {
+      "id": "entry-ct8z38",
+      "x": 96,
+      "y": 320,
+      "type": "entry"
+    },
+    {
+      "id": "decor-9qz3pw",
+      "x": 352,
+      "y": 320,
+      "type": "decor",
+      "decorId": "stall-red"
+    },
+    {
+      "id": "decor-148xj2s",
+      "x": 416,
+      "y": 320,
+      "type": "decor",
+      "decorId": "stall-red"
+    },
+    {
+      "id": "decor-1hgfqew",
+      "x": 480,
+      "y": 320,
+      "type": "decor",
+      "decorId": "kiosk"
+    },
+    {
+      "id": "entry-164dqxh",
+      "x": 312,
+      "y": 320,
+      "type": "entry"
+    },
+    {
+      "id": "entry-1ynampu",
+      "x": 552,
+      "y": 128,
+      "type": "entry"
+    },
+    {
+      "id": "decor-w21kgn",
+      "x": 312,
+      "y": 224,
+      "type": "decor",
+      "decorId": "lantern"
+    },
+    {
+      "id": "decor-17fkx5x",
+      "x": 376,
+      "y": 224,
+      "type": "decor",
+      "decorId": "lantern"
+    },
+    {
+      "id": "decor-oi8d0h",
+      "x": 584,
+      "y": 240,
+      "type": "decor",
+      "decorId": "lantern"
+    },
+    {
+      "id": "decor-1ghor5k",
+      "x": 648,
+      "y": 240,
+      "type": "decor",
+      "decorId": "lantern"
+    },
+    {
+      "id": "decor-1f9pcxa",
+      "x": 448,
+      "y": 176,
+      "type": "decor",
+      "decorId": "lantern"
+    },
+    {
+      "id": "decor-16oa6jh",
+      "x": 544,
+      "y": 176,
+      "type": "decor",
+      "decorId": "lantern"
+    },
+    {
+      "id": "decor-1kh20vj",
+      "x": 1264,
+      "y": 184,
+      "type": "decor",
+      "decorId": "frame-color",
+      "image": "data:image/png;base64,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"
+    },
+    {
+      "id": "decor-1j9mtfv",
+      "x": 1488,
+      "y": 184,
+      "type": "decor",
+      "decorId": "frame-color",
+      "image": "data:image/png;base64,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"
+    },
+    {
+      "id": "decor-1nhqusw",
+      "x": 1336,
+      "y": 208,
+      "type": "decor",
+      "decorId": "frame-color",
+      "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAXCAYAAAARIY8tAAAEXUlEQVRIS42VS29bRRTHf3MffsRxnITUTpM2ittQVFXi1dKqUgtUpQUJxAJYsGIBC0BC7BASGz4BX4ANHwCJDSwoqyK1ElIpFKttkiaOldRpHMdubpzEj/tEM9d27Lap+t/cuTPnnP95zRkhhAh4RgghuuteBMGeCbnulRNPI+gVlIqmaeK6btdg5/xJBGpPPIEgoK2MQNMEuqaj6wYBgpGRIapVCx+PwAffl7K+tNNH0kHQSyAFNCBuGsQiEUYHk4yOjaIbEbIzR6k3m1QqZdZKawRCp+U4tFoOu/U6rVarTdZPIv/6ItA1jVg0Siad5vD4BOdOnyQ+kOCvGzdJDiXYrFbAc9m1W9zLL1GtbROJxdCERrNp47gu4hGSvgh0TXDh3HkS8ShfffE5h9IZjEiMZqBj1R5SmL3F+Ngwc7dvMTk5yZ25BX69ep3/ZvPYrieT2jbrt7+P1iCAdy5dIp0a4rNPP+HAWAbL2mT0uTSaLlh/UGA1fxsjCFhbL1Fv2dQaDX7+/Rrz+RUi0Si27XbrItFfAyE4PHmIM6+c5KMP3mN+Ps/09DTZbJb4gMlmpUxxIcfi7Czj4+O0Ao+V+w/47dpNavUmjuNhWbWwe55UgxAC0zCZmhjnm6+/JBAGR2aOkUjEWFteoFxcprq+iid0lffc7CLFqkVufpFkIo4eiWFZFtJqH0GHxTQi+L6Ppmkcm57i++++ZW5hCc9r0Ni2qJTWyU5n+eHHn5iZnmJmMoOna/xy5U9GR4fZ3tml2ZTFDuugCELjAiF01QXyonQuy4nnZ6hUHyqFM6deJR4zuHL1GlWrxlvnzpKKa9TqNn9cv6HcNM0orivdd3oJZMY0NNMkcGx1IKHpOpLdD3xVH3lxg0BeslDjjdOnGE4lWX5Q4p87d3n9zAl2PEEuV8CzG4qwj0CPRfGa8iDsAWVQLtoxSpIg8FV0qcEBjmezuI5LsVJlbaPM5TdfY8dx+fvfAnZj+3ECIx5HeC1cx0fXNTzPI8AnYphqhLieh4bAMAymJg6SSiZU+lbXy/hBwPtvn6dsbXLj1hJOs64c6yEA3YxwMDNM8X5JedlBmJpOG+zt77VGuPfxh+8yt7jA3fkiLbuhOqmvi4QwSWeG2N7apdFohrrPAEk+lBzk8uWL5HI5CislHMdG66RICSlRnYFEOIsKS4W+KJ6KAC5eOKvae/beIuWNmlp3a9CWUXUQmmBsbJihZIp8fqkvIfvh6JEsx1/IsriUZ6VYoV7fiz6sgbKuhreiikRMDhxIk8lMUK1usLJc6LrQrYEcjrrOSy+/yMhwivJGieJqma2tnbb3IXqK3O9rNBplZGRERSNHtevKi+Pjea7qpEjUoFrZxrLke9CgZdvqffB9r8/WvgQy/3Jc6FGd2GCCaCyObsiXDUTg4/kOVsnCczx8X05QCXnaiTQc3fsS9EMD0Zn1smf9UFx+uwb3jKujfQlkQbrd01HuRaj+OEIreychwf/4uCB1MP1nkAAAABBkZUJHQUNGMDE0RjJBNDBBRTFCNCoTpK4AAAAASUVORK5CYII="
+    },
+    {
+      "id": "decor-1aum653",
+      "x": 1400,
+      "y": 184,
+      "type": "decor",
+      "decorId": "pot-half-color"
+    },
+    {
+      "id": "hook-1q1fuaw",
+      "x": 1512,
+      "y": 240,
+      "type": "hook"
+    },
+    {
+      "id": "hook-4uuld2",
+      "x": 856,
+      "y": 320,
+      "type": "hook"
+    },
+    {
+      "id": "hook-c5rr0y",
+      "x": 504,
+      "y": 128,
+      "type": "hook"
+    },
+    {
+      "id": "hook-95jhgy",
+      "x": 1664,
+      "y": 544,
+      "type": "hook"
+    },
+    {
+      "id": "hook-qx1czc",
+      "x": 1072,
+      "y": 544,
+      "type": "hook"
+    },
+    {
+      "id": "hook-1nk7zds",
+      "x": 336,
+      "y": 544,
+      "type": "hook"
+    },
+    {
+      "id": "bossArena-tgefef",
+      "x": 1560,
+      "y": 240,
+      "type": "bossArena",
+      "width": 30,
+      "height": 10
+    },
+    {
+      "id": "entry-1w4qdfn",
+      "x": 1304,
+      "y": 416,
+      "type": "entry"
+    },
+    {
+      "id": "entry-wfg76q",
+      "x": 1512,
+      "y": 400,
+      "type": "entry"
+    },
+    {
+      "id": "entry-11jajvy",
+      "x": 56,
+      "y": 544,
+      "type": "entry"
+    },
+    {
+      "id": "entry-8x1c06",
+      "x": 520,
+      "y": 448,
+      "type": "entry"
+    },
+    {
+      "id": "hook-17d48wa",
+      "x": 2272,
+      "y": 544,
+      "type": "hook"
+    },
+    {
+      "id": "decor-16hfb3v",
+      "x": 56,
+      "y": 544,
+      "type": "decor",
+      "decorId": "palace-gate"
+    },
+    {
+      "id": "decor-1fd2uks",
+      "x": 1304,
+      "y": 416,
+      "type": "decor",
+      "decorId": "urn"
+    },
+    {
+      "id": "decor-vte348",
+      "x": 1512,
+      "y": 400,
+      "type": "decor",
+      "decorId": "urn"
+    },
+    {
+      "id": "decor-1iwaet7",
+      "x": 520,
+      "y": 448,
+      "type": "decor",
+      "decorId": "urn"
+    },
+    {
+      "id": "decor-1hyp8nj",
+      "x": 1528,
+      "y": 240,
+      "type": "decor",
+      "decorId": "urn"
+    },
+    {
+      "id": "decor-vngwn8",
+      "x": 760,
+      "y": 320,
+      "type": "decor",
+      "decorId": "urn"
+    },
+    {
+      "id": "decor-1uimsbj",
+      "x": 760,
+      "y": 208,
+      "type": "decor",
+      "decorId": "urn"
+    },
+    {
+      "id": "decor-1w8cc9i",
+      "x": 760,
+      "y": 112,
+      "type": "decor",
+      "decorId": "urn"
+    },
+    {
+      "id": "decor-gae2wl",
+      "x": 552,
+      "y": 128,
+      "type": "decor",
+      "decorId": "urn"
+    },
+    {
+      "id": "decor-exs5z7",
+      "x": 96,
+      "y": 320,
+      "type": "decor",
+      "decorId": "urn"
+    },
+    {
+      "id": "decor-1r646eu",
+      "x": 2360,
+      "y": 544,
+      "type": "decor",
+      "decorId": "urn"
+    },
+    {
+      "id": "entry-e15qw5",
+      "x": 2360,
+      "y": 544,
+      "type": "entry"
+    },
+    {
+      "id": "decor-15ijv2x",
+      "x": 16,
+      "y": 448,
+      "type": "decor",
+      "decorId": "banner"
+    },
+    {
+      "id": "decor-4xduov",
+      "x": 112,
+      "y": 448,
+      "type": "decor",
+      "decorId": "banner"
+    },
+    {
+      "id": "decor-ltqmas",
+      "x": 200,
+      "y": 448,
+      "type": "decor",
+      "decorId": "banner"
+    },
+    {
+      "id": "decor-1i3x3gm",
+      "x": 304,
+      "y": 448,
+      "type": "decor",
+      "decorId": "banner"
+    },
+    {
+      "id": "decor-1n8kwd3",
+      "x": 2104,
+      "y": 336,
+      "type": "decor",
+      "decorId": "easel"
+    },
+    {
+      "id": "decor-17yhmk7",
+      "x": 2224,
+      "y": 544,
+      "type": "decor",
+      "decorId": "easel"
+    },
+    {
+      "id": "decor-19qk292",
+      "x": 2344,
+      "y": 304,
+      "type": "decor",
+      "decorId": "poster"
+    },
+    {
+      "id": "decor-i8j8q2",
+      "x": 2216,
+      "y": 344,
+      "type": "decor",
+      "decorId": "poster"
+    },
+    {
+      "id": "decor-1bqnt62",
+      "x": 1568,
+      "y": 544,
+      "type": "decor",
+      "decorId": "pots"
+    },
+    {
+      "id": "decor-hqm0qe",
+      "x": 1568,
+      "y": 544,
+      "type": "decor",
+      "decorId": "pots"
+    },
+    {
+      "id": "decor-f254b6",
+      "x": 1752,
+      "y": 544,
+      "type": "decor",
+      "decorId": "pots"
+    },
+    {
+      "id": "decor-15ihym6",
+      "x": 1240,
+      "y": 480,
+      "type": "decor",
+      "decorId": "lantern"
+    },
+    {
+      "id": "decor-1gjjuiv",
+      "x": 1320,
+      "y": 480,
+      "type": "decor",
+      "decorId": "lantern"
+    },
+    {
+      "id": "decor-34agy3",
+      "x": 696,
+      "y": 416,
+      "type": "decor",
+      "decorId": "lantern"
+    },
+    {
+      "id": "decor-1yrapzw",
+      "x": 536,
+      "y": 416,
+      "type": "decor",
+      "decorId": "lantern"
+    },
+    {
+      "id": "decor-1v2lgde",
+      "x": 256,
+      "y": 416,
+      "type": "decor",
+      "decorId": "lantern"
+    },
+    {
+      "id": "decor-uvd30e",
+      "x": 152,
+      "y": 416,
+      "type": "decor",
+      "decorId": "lantern"
+    },
+    {
+      "id": "decor-1i68ig2",
+      "x": 56,
+      "y": 416,
+      "type": "decor",
+      "decorId": "lantern"
+    },
+    {
+      "id": "decor-rdz8lu",
+      "x": 1048,
+      "y": 368,
+      "type": "decor",
+      "decorId": "lantern"
+    }
+  ]
+}

@@ -6,7 +6,10 @@ import { lookPreview } from './lookSheets';
 import { PLAYER_COLORS, playerNumber, uiIcon } from './ui';
 
 /** Dzielnice to choose from; Fale start with one (§0). */
-export const DISTRICTS: readonly { id: string; name: string }[] = [{ id: 'bazar', name: 'Bazar' }];
+export const DISTRICTS: readonly { id: string; name: string }[] = [
+  { id: 'bazar', name: 'Bazar' },
+  { id: 'dybuk', name: 'Dybuk' },
+];
 export const districtName = (id: string): string => DISTRICTS.find((district) => district.id === id)?.name ?? id;
 
 export interface HomeSpec {
