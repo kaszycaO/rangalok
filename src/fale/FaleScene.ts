@@ -7,11 +7,11 @@ import { animationKey } from '../core/assets';
 import type { InputState } from '../core/input';
 import type { InteractLook, TouchControls } from '../ui/touchControls';
 import type { District, StationNpc } from '../district/types';
-import { blockTile, greyBlocks } from '../district/zones';
+import { blockTile, greyBlocks, ZoneLayout } from '../district/zones';
 import { OBJECTS } from '../level/objects';
 import { TERRAIN_FRAMES, terrainFrame } from '../level/terrain';
 import { SnapshotBuffer } from '../sim/interpolation';
-import type { MatchEvent } from '../sim/match';
+import { freeHook, type MatchEvent } from '../sim/match';
 import { reaches, type PlayerInput } from '../sim/player';
 import { isWarning, type BossMove } from '../core/bossBrain';
 import type { WaveBoss } from '../sim/waves';
@@ -22,7 +22,7 @@ import type { FaleConnection, FaleMessage } from './connection';
 import { PLAYER_COLORS, playerColor, signalIcon, uiIcon, type UiIcon } from './ui';
 import { REFUSALS } from './shopScreens';
 import { levelOf } from '../sim/upgrades';
-import { playerLabel, stationLabel, type FaleHud, type ToastKind } from './hud';
+import { hookLabel, playerLabel, stationLabel, type FaleHud, type ToastKind } from './hud';
 import { create } from '../ui/dom';
 import type { SoundKey } from '../config/sounds';
 import { crumbs, pigmentBurst } from '../world/effects';
@@ -136,6 +136,9 @@ export class FaleScene extends Phaser.Scene {
   private effects!: Phaser.GameObjects.Graphics;
   private cloveImages: Phaser.GameObjects.Image[] = [];
   private helperImages: Phaser.GameObjects.Image[] = [];
+  /** Haczyki of the Dzielnica with their Strefa, as the server knows them, and how they are drawn. */
+  private hooks: { x: number; y: number; zone: string | null; sprite: Phaser.GameObjects.Image }[] = [];
+  private hookMarks!: Phaser.GameObjects.Graphics;
   /** Dymki of bosses and their "!" before an attack, by vampire. */
   private bossLines: { id: number; label: Phaser.GameObjects.Text; left: number }[] = [];
   private bossWarnings = new Map<number, Phaser.GameObjects.Text>();
@@ -172,6 +175,7 @@ export class FaleScene extends Phaser.Scene {
     this.stationSprites.clear();
     this.cloveImages = [];
     this.helperImages = [];
+    this.hooks = [];
     this.bossLines = [];
     this.bossWarnings.clear();
     this.bossHits.clear();
@@ -189,6 +193,7 @@ export class FaleScene extends Phaser.Scene {
     this.beams = this.add.graphics().setDepth(1);
     this.bars = this.add.graphics().setDepth(5);
     this.effects = this.add.graphics().setDepth(2);
+    this.hookMarks = this.add.graphics().setDepth(3);
     this.arrows = this.add.graphics().setScrollFactor(0).setDepth(9);
     this.stopListening = this.data_.connection.listen((message) => this.receive(message));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -222,6 +227,12 @@ export class FaleScene extends Phaser.Scene {
     for (const block of greyBlocks(district)) {
       const [column, row] = blockTile(block);
       this.blocks.set(block.id, this.add.image((column + 0.5) * TILE, (row + 0.5) * TILE, 'grey-block'));
+    }
+    const layout = new ZoneLayout(district);
+    for (const object of district.objects) {
+      if (object.type !== 'hook') continue;
+      const sprite = this.add.image(object.x, object.y, 'hook').setOrigin(0.5, 1).setDepth(1);
+      this.hooks.push({ x: object.x, y: object.y, zone: layout.zoneOf(object), sprite });
     }
     this.cameras.main.setBounds(0, 0, terrain[0]!.length * TILE, terrain.length * TILE);
   }
@@ -484,9 +495,9 @@ export class FaleScene extends Phaser.Scene {
     const phase = this.snapshots.latest?.phase;
     const pressed = input.consume('interact');
     if (pressed && phase === 'break') {
-      const station = this.nearStation();
+      // At a Haczyk with a Pomocnik in hand, the press puts it up: the server sees it in the input. It comes before a Stanowisko next to it.
+      const station = this.nearHook() ? null : this.nearStation();
       if (station) this.data_.openStation(station);
-      // At a Haczyk with a Pomocnik in hand, the press puts it up: the server sees it in the input.
       else if (!this.nearHook()) this.data_.connection.send({ type: 'ready' });
     } else if (pressed && phase === 'wave' && this.interactLook()?.label === 'Kup') {
       // Dadi sells in a Fala too; a fallen friend at her stall comes first (held, for Wskrzeszenie).
@@ -515,19 +526,36 @@ export class FaleScene extends Phaser.Scene {
     }
   }
 
-  /** A free Haczyk at her feet while she holds a Pomocnik (§7.6). */
-  private nearHook(): boolean {
+  /** A free Haczyk of an open Strefa at her feet while she holds a Pomocnik (§7.6): the server's own rule. */
+  private nearHook(): { x: number; y: number } | null {
     const own = this.predictor.character;
     const view = this.snapshots.latest;
-    if (!own || !view?.players[this.you]?.helper) return false;
-    const { x, y } = own.mover.body;
-    return this.data_.district.objects.some(
-      (object) =>
-        object.type === 'hook' &&
-        Math.abs(object.x - x) <= UPGRADE_EFFECTS.helper.hook &&
-        Math.abs(object.y - y) <= TILE &&
-        !view.helpers.some((helper) => helper.x === object.x && helper.y === object.y),
-    );
+    if (!own || !view?.players[this.you]?.helper) return null;
+    return freeHook({ hooks: this.hooks, open: new Set(view.open), helpers: view.helpers }, own.mover.body);
+  }
+
+  /** Haczyki: dim in a closed Strefa; with a Pomocnik in hand the free ones blink, and the one at her feet says what to press. */
+  private drawHooks(view: MatchView): void {
+    const marks = this.hookMarks.clear();
+    const helper = view.players[this.you]?.helper ?? null;
+    const near = this.nearHook();
+    const blink = 0.55 + 0.45 * Math.sin(this.time.now / 160);
+    for (const hook of this.hooks) {
+      const open = hook.zone !== null && view.open.includes(hook.zone);
+      hook.sprite.setAlpha(open ? 1 : 0.4);
+      if (!helper || !open || view.helpers.some(({ x, y }) => x === hook.x && y === hook.y)) continue;
+      if (near && near.x === hook.x && near.y === hook.y) {
+        if (!this.onScreen(hook.x, hook.y, 24)) continue;
+        const at = this.toScreen(hook.x, hook.y - TILE - 6);
+        this.hud.tag(`hook-${hook.x}-${hook.y}`, at.x, at.y, helper, () => hookLabel(helper));
+        continue;
+      }
+      // A small yellow diamond over the Haczyk.
+      const top = hook.y - TILE - 6;
+      marks.fillStyle(0xffd84a, blink).lineStyle(1, 0x3a0f35, blink);
+      marks.fillPoints([new Phaser.Math.Vector2(hook.x, top - 4), new Phaser.Math.Vector2(hook.x + 3, top), new Phaser.Math.Vector2(hook.x, top + 4), new Phaser.Math.Vector2(hook.x - 3, top)], true);
+      marks.strokePoints([new Phaser.Math.Vector2(hook.x, top - 4), new Phaser.Math.Vector2(hook.x + 3, top), new Phaser.Math.Vector2(hook.x, top + 4), new Phaser.Math.Vector2(hook.x - 3, top)], true);
+    }
   }
 
   /** The NPC whose Stanowisko she stands at, in a Przerwa. */
@@ -557,7 +585,9 @@ export class FaleScene extends Phaser.Scene {
   }
 
   private drawStations(view: MatchView): void {
-    const near = this.nearStation();
+    // At a free Haczyk its prompt says what the press does: the Stanowisko's would cover it.
+    const hook = this.nearHook() !== null;
+    const near = hook ? null : this.nearStation();
     for (const station of view.stations) {
       const key = `${station.npc}-${station.x}-${station.y}`;
       let sprite = this.stationSprites.get(key);
@@ -571,7 +601,7 @@ export class FaleScene extends Phaser.Scene {
       if (!open || !this.onScreen(station.x, station.y, 24)) continue;
       const here = near === station.npc;
       // At a Stanowisko only its prompt: the names of the next ones would cover it.
-      if (near && !here) continue;
+      if ((near && !here) || hook) continue;
       const at = this.toScreen(station.x, station.y - sprite.displayHeight - 4);
       const price = this.data_.garlicPrice();
       this.hud.tag(`station-${key}`, at.x, at.y, `${here}-${price}`, () => stationLabel(station.npc, here, price));
@@ -650,6 +680,7 @@ export class FaleScene extends Phaser.Scene {
       if (fallen && fallen.revive > 0) this.drawBar(figure.sprite.x, figure.sprite.y - 40, fallen.revive);
     });
     this.drawStations(latest);
+    this.drawHooks(latest);
     this.follow(latest);
     this.drawMarks();
     this.drawFallen(latest);

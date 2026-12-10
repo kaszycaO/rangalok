@@ -1023,7 +1023,10 @@ function placeHelper(match: Match, player: MatchPlayer, index: number): void {
 }
 
 /** A Haczyk of an open Strefa near these feet with no Pomocnik on it. */
-export function freeHook(match: Pick<Match, 'hooks' | 'open' | 'helpers'>, { x, y }: { x: number; y: number }): { x: number; y: number } | null {
+export function freeHook(
+  match: Pick<Match, 'hooks' | 'open'> & { helpers: readonly { x: number; y: number }[] },
+  { x, y }: { x: number; y: number },
+): { x: number; y: number } | null {
   return (
     match.hooks.find(
       (one) =>

@@ -6,6 +6,7 @@
 import { WAVES } from '../config/gameplay';
 import { keyLabel, type KeyAction } from '../core/keys';
 import type { StationNpc } from '../district/types';
+import type { HelperKind } from '../sim/match';
 import type { MatchView, PlayerView } from '../sim/protocol';
 import { cardName, levelOf, UPGRADE_IDS, UPGRADES, type UpgradeDefinition } from '../sim/upgrades';
 import { create } from '../ui/dom';
@@ -536,6 +537,11 @@ export function stationLabel(npc: StationNpc, near: boolean, garlicPrice: number
   if (npc === 'dadi' && garlicPrice !== null) prompt.append('Kup Czosnek', uiIcon('brush'), String(garlicPrice));
   else prompt.append(`${offer.name}: ${offer.what}`);
   return prompt;
+}
+
+/** What to press at a free Haczyk with a Pomocnik in hand (§7.6). */
+export function hookLabel(kind: HelperKind): HTMLElement {
+  return create('div', { className: 'fh-prompt' }, create('span', { className: 'fale-key' }, keyLabel('interact')), kind === 'wreath' ? 'Postaw Wianek' : 'Postaw Lampkę diya');
 }
 
 export { NPC_OFFER };
