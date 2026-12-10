@@ -1,3 +1,5 @@
+import { createFaleStore } from './fale.ts';
+import type { RankingView } from '../src/sim/ranking.ts';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import { transaction } from './db.ts';
@@ -118,6 +120,21 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
     );
     if (!account) throw new HttpError(401, 'signed-out');
     return account;
+  };
+
+  const fale = createFaleStore(db);
+
+  /** The Ranking is for everyone signed in; her own best comes with it (§14.1). */
+  const ranking = (request: IncomingMessage): RankingView => {
+    const me = accountOf(request);
+    const query = new URL(request.url ?? '/', 'http://localhost').searchParams;
+    const district = query.get('district') ?? '';
+    const players = Number(query.get('players'));
+    const table = query.get('table');
+    if (!/^[a-z0-9-]{1,40}$/.test(district) || !Number.isInteger(players) || players < 1 || players > 4 || (table !== 'wave' && table !== 'points')) {
+      throw new HttpError(400, 'bad-request');
+    }
+    return fale.ranking(district, players, table, me.id);
   };
 
   const profile = ({ id, nick, admin, revision, last_write, state }: Account): Body => ({ id, nick, admin: admin === 1, revision, lastWrite: last_write, state: JSON.parse(state) });
@@ -306,6 +323,10 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
         return changePassword(request, response);
       case 'PUT /api/state':
         return putState(request);
+      case 'GET /api/fale/ranking':
+        return ranking(request);
+      case 'GET /api/fale/stats':
+        return fale.stats(accountOf(request).id);
       default:
         throw new HttpError(404, 'not-found');
     }

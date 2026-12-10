@@ -239,9 +239,15 @@ describe('the match server', () => {
     const game = [...matches.running.values()][0]!;
     for (let step = 0; step < 200; step++) matches.step();
     game.match.players[0]!.state = 'out';
+    game.match.players[0]!.kills = 4;
     matches.step();
     expect(await lobbyOf(host, ({ playing }) => !playing)).toMatchObject({ members: [{ nick: 'Lomdi', ready: false }] });
     expect(matches.running.size).toBe(0);
+    // The server alone writes the result to the Ranking, and tells the team where it stands.
+    const { summary } = await host.next('result');
+    expect(summary).toMatchObject({ wave: 0, standings: { wave: { place: 1 }, points: { place: 1 } }, players: [{ nick: 'Lomdi', kills: 4, best: null }] });
+    expect(db.prepare('SELECT district, players, nicks FROM fale_results').all()).toEqual([{ district: 'bazar', players: 1, nicks: '["Lomdi"]' }]);
+    expect(db.prepare('SELECT matches, kills FROM fale_stats').all()).toEqual([{ matches: 1, kills: 4 }]);
   });
 
   it('puts Szybka gra players together and starts them without a host', async () => {

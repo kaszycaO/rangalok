@@ -33,6 +33,8 @@ export interface MatchPlayer extends Character {
   downedLeft: number;
   ready: boolean;
   brushes: number;
+  /** Every Pędzel she got in the match, for the summary (§1.1). */
+  earned: number;
   kills: number;
   downs: number;
   revives: number;
@@ -284,6 +286,7 @@ export function createMatch({ district, waves, seed, nicks, junk = DEFAULT_JUNK 
       downedLeft: 0,
       ready: false,
       brushes: 0,
+      earned: 0,
       kills: 0,
       downs: 0,
       revives: 0,
@@ -550,6 +553,11 @@ export function breathArea(match: Match, player: MatchPlayer): Box | null {
   };
 }
 
+function pay(player: MatchPlayer, brushes: number): void {
+  player.brushes += brushes;
+  player.earned += brushes;
+}
+
 function defeat(match: Match, vampire: WaveVampire, by: number | null): void {
   match.vampires.splice(match.vampires.indexOf(vampire), 1);
   match.folders = match.folders.filter(({ owner }) => owner !== vampire.id);
@@ -565,7 +573,7 @@ function defeat(match: Match, vampire: WaveVampire, by: number | null): void {
   const [brushes, points] = WAVE_REWARDS[vampire.type].map((value) => value * worth) as [number, number];
   const cycle = Math.max(1, Math.floor(match.wave / 10));
   if (vampire.type === 'boss') {
-    for (const player of match.players) if (isStanding(player)) player.brushes += brushes;
+    for (const player of match.players) if (isStanding(player)) pay(player, brushes);
     match.points += points * cycle;
     match.events.push({ type: 'defeated', id: vampire.id, by, brushes, points: points * cycle });
   } else {
@@ -574,7 +582,7 @@ function defeat(match: Match, vampire: WaveVampire, by: number | null): void {
     const level = (id: UpgradeId): number => (killer ? levelOf(killer.upgrades, id) : 0);
     const paid = Math.round(brushes * (1 + UPGRADE_EFFECTS.huntress * level('huntress') + UPGRADE_EFFECTS.fragile * level('fragile')));
     const scored = points * (level('magnet') > 0 ? 2 : 1);
-    if (killer) killer.brushes += paid;
+    if (killer) pay(killer, paid);
     match.points += scored;
     match.events.push({ type: 'defeated', id: vampire.id, by, brushes: paid, points: scored });
   }
@@ -776,7 +784,7 @@ function stepRevives(match: Match): void {
     fallen.garlic = helpers.some((at) => levelOf(match.players[at]!.upgrades, 'garlicGift') > 0) ? 1 : 0;
     for (const at of helpers) {
       const helper = match.players[at]!;
-      helper.brushes += WAVE_REWARDS.revive[0];
+      pay(helper, WAVE_REWARDS.revive[0]);
       helper.revives++;
       helper.reviving = null;
     }
@@ -1222,7 +1230,7 @@ function endWave(match: Match): void {
   const flawless = match.waveDowns === 0;
   const points = Math.round(100 * match.wave * (flawless ? 1.5 : 1));
   match.points += points;
-  for (const player of match.players) if (player.state !== 'out') player.brushes += 5 + match.wave;
+  for (const player of match.players) if (player.state !== 'out') pay(player, 5 + match.wave);
   match.rankedTime = match.time;
   // Pomocnicy stand to the end of the Fala after the one they were put up for.
   match.helpers = match.helpers.filter(({ until }) => until > match.wave);

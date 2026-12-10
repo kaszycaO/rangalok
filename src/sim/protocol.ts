@@ -8,6 +8,7 @@ import type { CharacterData, PlayerInput } from './player.ts';
 import { gamblePrice, redPrice, rerollPrice, type Card } from './shop.ts';
 import { levelOf, type Owned } from './upgrades.ts';
 import { SHOP } from '../config/gameplay.ts';
+import type { MatchSummary } from './ranking.ts';
 import { isSignal, type Signal } from './signals.ts';
 
 /** Raised whenever a message changes; a client of another version is told to update (Fale §11.5). */
@@ -176,6 +177,8 @@ export type ServerMessage =
   | { type: 'snapshot'; ack: number; view: MatchView; events: MatchEvent[]; me: CharacterData | null; shop: ShopView | null }
   | { type: 'ping'; time: number }
   | { type: 'update' }
+  /** After the match: the team's result, its places in the Ranking, everyone's numbers (§1.1). */
+  | { type: 'result'; summary: MatchSummary }
   | { type: 'error'; code: 'bad-message' | LobbyError };
 
 /** K7Q3MX → K7Q-3MX. */

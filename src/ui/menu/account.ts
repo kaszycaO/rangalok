@@ -19,6 +19,8 @@ export interface AccountSpec {
   status: { text: string; good: boolean };
   stats: [string, string][];
   achievements: AchievementEntry[];
+  /** The numbers of Fale (§14.2), asked from the server when their tab opens. */
+  faleStats: () => Promise<[string, string][]>;
   onPassword: () => void;
   onAdmin: (() => void) | null;
   onLogout: () => void;
@@ -26,6 +28,7 @@ export interface AccountSpec {
 }
 
 type Filter = 'all' | 'earned' | 'todo';
+type Tab = 'awards' | 'fale';
 
 /** The colours of badges, by their place: earned ones are not all the same. */
 const BADGES = ['#FF4F6D', '#FF8FB1', '#8FE0B0', '#FDB51E', '#4DA3FF', '#C9C3D6', '#11B6B3', '#FFC233'];
@@ -91,11 +94,41 @@ export function accountView(spec: AccountSpec): HTMLElement {
   };
   render();
   const earned = spec.achievements.filter(({ earned }) => earned).length;
-  const awards = create(
-    'section',
-    { className: 'account-awards' },
-    create('div', { className: 'awards-head' }, create('h2', {}, `Osiągnięcia · ${earned} z ${spec.achievements.length}`), filters),
-    grid,
-  );
+  let tab: Tab = 'awards';
+  const tabs = create('div');
+  const head = create('div', { className: 'awards-head' });
+  const body = create('div', { className: 'account-tab' });
+  const fale = create('div', { className: 'stats fale-stats' });
+  const showFale = async (): Promise<void> => {
+    fale.replaceChildren(create('p', { className: 'faint' }, 'Wczytuję…'));
+    try {
+      const rows = await spec.faleStats();
+      fale.replaceChildren(...rows.map(([label, value]) => create('div', {}, create('span', {}, label), create('strong', {}, value))));
+    } catch (error) {
+      fale.replaceChildren(create('p', { className: 'faint' }, error instanceof Error ? error.message : 'Coś poszło nie tak.'));
+    }
+  };
+  const renderTab = (): void => {
+    tabs.replaceChildren(
+      choice(
+        [
+          { id: 'awards', label: `Osiągnięcia · ${earned} z ${spec.achievements.length}` },
+          { id: 'fale', label: 'Fale' },
+        ],
+        tab,
+        (id) => {
+          tab = id;
+          renderTab();
+          if (id === 'fale') void showFale();
+          tabs.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
+        },
+        { label: 'Konto', className: 'account-tabs' },
+      ),
+    );
+    head.replaceChildren(tabs, ...(tab === 'awards' ? [filters] : []));
+    body.replaceChildren(tab === 'awards' ? grid : fale);
+  };
+  renderTab();
+  const awards = create('section', { className: 'account-awards' }, head, body);
   return dialog('Konto', spec.onClose, 'account-window', create('div', { className: 'account-body' }, side, awards));
 }

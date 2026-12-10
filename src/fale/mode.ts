@@ -7,13 +7,15 @@ import { BREAK_PAUSE } from '../config/gameplay';
 import type { MatchEvent } from '../sim/match';
 import type { LobbyView, MatchView, ServerMessage, ShopView } from '../sim/protocol';
 import { create } from '../ui/dom';
-import { button, dialog } from '../ui/menu/kit';
 import type { Screens } from '../ui/screens';
 import type { TouchControls } from '../ui/touchControls';
 import { FaleConnection, type FaleMessage } from './connection';
 import type { FaleSceneData } from './FaleScene';
 import { DISTRICTS, homeView, LOBBY_ERRORS, lobbyView } from './screens';
 import { pauseScreen, shopScreen } from './shopScreens';
+import { rankingView, summaryView } from './rankingScreens';
+import type { Send } from '../account/api';
+import type { MatchSummary } from '../sim/ranking';
 
 export interface FaleParts {
   game: Phaser.Game;
@@ -23,6 +25,9 @@ export interface FaleParts {
   menuOnly: HTMLElement;
   pauseButton: HTMLElement;
   settings: Settings;
+  /** The API, for the Ranking. */
+  send: Send;
+  nick: string;
 }
 
 /** The wheel of Pingi and emotki, in the order of the keys 1–9 (§9). */
@@ -49,7 +54,10 @@ export class FaleMode {
   private stopListening: (() => void) | null = null;
   private playing = false;
   /** The match is over: its summary is up. */
-  private over = false;
+  private over: Extract<MatchEvent, { type: 'over' }> | null = null;
+  /** The server's summary of the match that is over, when it has come. */
+  private summary: MatchSummary | null = null;
+  private nicks: string[] = [];
   private readonly districts = new Map<string, District>();
   private readonly wheel: HTMLElement;
   private readonly wheelButton: HTMLButtonElement;
@@ -145,6 +153,10 @@ export class FaleMode {
         this.shop = message.shop;
         this.refresh();
         return;
+      case 'result':
+        this.summary = message.summary;
+        if (this.over && this.parts.screens.current === 'fale-summary') this.showSummary();
+        return;
       case 'error':
         this.message = LOBBY_ERRORS[message.code] ?? message.code;
         if (!this.playing) this.show();
@@ -213,12 +225,23 @@ export class FaleMode {
         onCreate: () => send({ type: 'create', district, public: false }),
         onJoin: (code) => send({ type: 'join', code }),
         onQuick: () => send({ type: 'quick', district }),
-        onRanking: null,
+        onRanking: () => this.showRanking(),
         onCharacter: null,
         onClose: close,
       }),
     });
     this.message = null;
+  }
+
+  private showRanking(): void {
+    this.parts.screens.show({
+      id: 'fale-ranking',
+      title: 'Ranking',
+      backdrop: 'menu',
+      buttons: [],
+      onBack: () => this.show(),
+      view: rankingView({ send: this.parts.send, nick: this.parts.nick, onClose: () => this.show() }),
+    });
   }
 
   private async districtOf(id: string): Promise<District> {
@@ -293,7 +316,9 @@ export class FaleMode {
   private async startMatch(welcome: Extract<ServerMessage, { type: 'welcome' }>): Promise<void> {
     const { game, screens, touch, menuOnly, pauseButton, input } = this.parts;
     this.playing = true;
-    this.over = false;
+    this.over = null;
+    this.summary = null;
+    this.nicks = welcome.nicks;
     this.you = welcome.you;
     this.view = null;
     this.shop = null;
@@ -301,7 +326,7 @@ export class FaleMode {
     this.shown = '';
     const district = await this.districtOf(welcome.district);
     if (!this.playing) return;
-    const data: FaleSceneData = { connection: this.connection, welcome, district, onEvent: (event, view) => this.onEvent(event, view), settings: this.parts.settings, openStation: (npc) => this.openStation(npc) };
+    const data: FaleSceneData = { connection: this.connection, welcome, district, onEvent: (event) => this.onEvent(event), settings: this.parts.settings, openStation: (npc) => this.openStation(npc) };
     input.clear();
     game.scene.start('fale', data);
     screens.hide();
@@ -325,17 +350,18 @@ export class FaleMode {
     this.toggleWheel(false);
   }
 
-  private onEvent(event: MatchEvent, view: MatchView): void {
+  private onEvent(event: MatchEvent): void {
     if (event.type === 'over') {
-      this.over = true;
+      this.over = event;
       // A moment to see the Dzielnica go grey.
-      setTimeout(() => this.showSummary(event, view), 1500);
+      setTimeout(() => this.showSummary(), 1500);
     }
   }
 
-  /** §1.1, the first part: what the team got; the rest comes with the Ranking. */
-  private showSummary(result: Extract<MatchEvent, { type: 'over' }>, view: MatchView): void {
-    if (!this.playing || !this.over) return;
+  /** §1.1: what the team got, and, once the server has saved it, where it stands. */
+  private showSummary(): void {
+    const result = this.over;
+    if (!this.playing || !result) return;
     const again = (): void => {
       this.stopMatch();
       this.show();
@@ -346,22 +372,13 @@ export class FaleMode {
       this.stopMatch();
       this.exit();
     };
-    const seconds = Math.round(result.time / 1000);
-    const rows = view.players.map((player) => create('li', {}, create('b', {}, player.nick), create('span', {}, `Pędzle ${player.brushes}`)));
     this.parts.screens.show({
       id: 'fale-summary',
       title: 'Koniec meczu',
       backdrop: 'dim',
       buttons: [],
       onBack: again,
-      view: dialog(
-        'Koniec meczu',
-        again,
-        'fale-summary small',
-        create('p', { className: 'lead' }, `Pokonane Fale: ${result.wave} · Punkty: ${result.points} · Czas: ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`),
-        create('ul', { className: 'fale-team' }, ...rows),
-        create('div', { className: 'ui-actions' }, button('Menu', { onClick: menu }), button('Zagraj ponownie', { kind: 'main', icon: 'next', iconAfter: true, onClick: again })),
-      ),
+      view: summaryView({ ...result, nicks: this.nicks, summary: this.summary, you: this.you, onAgain: again, onMenu: menu }),
     });
   }
 

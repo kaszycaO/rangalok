@@ -12,6 +12,8 @@ import { characterData } from '../src/sim/player.ts';
 import { MATCH_PATH, parseClientMessage, PROTOCOL_VERSION, shopOf, viewOf, type ClientMessage, type ServerMessage } from '../src/sim/protocol.ts';
 import { parseWaves, type WaveDefinition } from '../src/sim/waves.ts';
 import { Lobbies, type Lobby } from './lobbies.ts';
+import { createFaleStore, type TeamResult } from './fale.ts';
+import { bestUpgrade, type MatchSummary } from '../src/sim/ranking.ts';
 import { signedIn } from './sessions.ts';
 import type { Signal } from '../src/sim/signals.ts';
 
@@ -91,6 +93,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
   const districts = new Map<string, District>();
   const running = new Map<Lobby<Client>, Running>();
   const lobbies = new Lobbies<Client>({ random: (below) => randomInt(below), now });
+  const fale = createFaleStore(db);
 
   /** A Dzielnica from the game's files, only when it is valid. */
   const districtOf = (id: string): District | null => {
@@ -127,6 +130,37 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     snapshot(game);
   };
 
+  /** The Ranking and statistics take the result only from here (§14.1), then everyone sees the summary. */
+  const finish = (game: Running, over: Extract<MatchEvent, { type: 'over' }>): void => {
+    const { match, seats, lobby } = game;
+    const result: TeamResult = {
+      district: lobby.district,
+      players: seats.length,
+      wave: over.wave,
+      time: over.time,
+      points: over.points,
+      at: now(),
+      members: seats.map(({ account }, index) => {
+        const { kills, revives, downs, upgrades } = match.players[index]!;
+        return { id: account.id, nick: account.nick, kills, revives, downs, upgrades };
+      }),
+    };
+    let standings: MatchSummary['standings'] = null;
+    try {
+      standings = fale.save(result);
+    } catch (error) {
+      console.error('Fale: the result was not saved', error);
+    }
+    const summary: MatchSummary = {
+      wave: over.wave,
+      time: over.time,
+      points: over.points,
+      standings,
+      players: match.players.map(({ nick, kills, revives, downs, earned, upgrades }) => ({ nick, kills, revives, downs, earned, best: bestUpgrade(upgrades) })),
+    };
+    for (const seat of seats) if (seat.client) send(seat.client.socket, { type: 'result', summary });
+  };
+
   const end = (game: Running): void => {
     running.delete(game.lobby);
     lobbies.finish(game.lobby);
@@ -154,6 +188,8 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
       game.events.push(...match.events);
       if (match.phase === 'over') {
         snapshot(game);
+        const over = match.events.find((event) => event.type === 'over');
+        if (over) finish(game, over);
         end(game);
         continue;
       }

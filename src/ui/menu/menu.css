@@ -586,6 +586,25 @@ body:has(#screen[data-screen='shop']:not([hidden])) #room { width: calc(100% - v
 .fale-settings { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; align-items: center; }
 .fale-team { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .fale-team li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 10px; background: var(--ink); }
+.fale-summary { width: min(100%, 760px) !important; }
+.fale-standings { display: flex; gap: 12px; flex-wrap: wrap; }
+.fale-standings > div { flex: 1 1 200px; display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; background: var(--ink); border: 3px solid var(--yellow); }
+.fale-standings b { font-size: 20px; color: var(--yellow); }
+.fale-team .fale-player { flex-wrap: wrap; justify-content: flex-start; align-items: baseline; gap: 6px 16px; border-left: 6px solid var(--player); font-size: 14px; }
+.fale-team .fale-player.you { background: #2e1a33; }
+.fale-player .fale-nick { flex: 1 0 100%; text-align: left; }
+.fale-player .fale-best { color: var(--yellow); }
+.fale-ranking { width: min(100%, 820px) !important; }
+.fale-ranking-filters { display: flex; gap: 12px; flex-wrap: wrap; }
+.fale-ranking-list { min-height: 0; max-height: 52vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 6px; }
+.fale-entries { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.fale-entry { display: grid; grid-template-columns: 3em minmax(0, 1fr) 5.5em 5em 5em; gap: 10px; align-items: baseline; padding: 6px 10px; font-size: 14px; background: var(--ink); }
+.fale-entry.you { background: #2e1a33; border-left: 4px solid var(--yellow); }
+.fale-entry .fale-nicks { overflow-wrap: anywhere; }
+.fale-entry .main { color: var(--yellow); font-weight: 700; }
+.fale-place-number { text-align: right; }
+.account-tab { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.account-tab .fale-stats div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 15px; border-bottom: 2px dashed var(--dark); }
 @media (max-height: 500px) {
   .fale-places { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fale-place { min-height: 84px; flex-direction: row; }

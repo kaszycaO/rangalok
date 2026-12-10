@@ -90,6 +90,8 @@ export interface AppParts {
     /** Resolves with what went wrong; the page reloads otherwise. */
     logout: () => Promise<string>;
     password: (screens: Screens, back: () => void) => void;
+    /** The numbers of Fale from the server (§14.2). */
+    faleStats: () => Promise<[string, string][]>;
   };
   update: {
     /** A newer version of the game has been published. */
@@ -1184,6 +1186,7 @@ export class App {
             ['Obrazy', String(room.room.owned.filter((id) => id.startsWith('painting-')).length)],
             ['Malunki', String(this.parts.drawings.all.length)],
           ],
+          faleStats: account.faleStats,
           achievements: ACHIEVEMENT_IDS.map((id) => {
             const { title, hint, secret } = achievement(id);
             const progress = counted[id];

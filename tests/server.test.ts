@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../server/app';
 import { backUp } from '../server/backup';
 import { openDatabase } from '../server/db';
+import { createFaleStore } from '../server/fale';
 import { createInvite } from '../server/invites';
 
 let db: DatabaseSync;
@@ -113,6 +114,20 @@ describe('state', () => {
     }
     expect((await client.send('PUT', 'state', { revision: 0, write: 'w', state: { save: 'x'.repeat(600_000) } })).status).toBe(413);
     expect((await new Client().send('PUT', 'state', { revision: 0, write: 'w', state: {} })).status).toBe(401);
+  });
+});
+
+describe('Fale', () => {
+  it('shows the Ranking and her statistics only to the signed in, and checks the question', async () => {
+    const client = new Client();
+    expect((await client.send('GET', 'fale/ranking?district=bazar&players=1&table=wave')).status).toBe(401);
+    const { id } = await client.join('Lomdi');
+    createFaleStore(db).save({ district: 'bazar', players: 1, wave: 7, time: 90_000, points: 500, at: 1, members: [{ id, nick: 'Lomdi', kills: 9, revives: 0, downs: 1, upgrades: { far: 1 } }] });
+    const { body } = await client.send('GET', 'fale/ranking?district=bazar&players=1&table=wave');
+    expect(body).toMatchObject({ top: [{ place: 1, nicks: ['Lomdi'], wave: 7 }], mine: { place: 1 } });
+    expect((await client.send('GET', 'fale/ranking?district=bazar&players=5&table=wave')).status).toBe(400);
+    expect((await client.send('GET', 'fale/ranking?district=bazar&players=1&table=kills')).status).toBe(400);
+    expect((await client.send('GET', 'fale/stats')).body).toEqual({ matches: 1, kills: 9, revives: 0, downs: 1, best: { 1: 7 }, favourite: 'Dalej' });
   });
 });
 

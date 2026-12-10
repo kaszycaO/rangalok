@@ -87,4 +87,19 @@ test('two friends meet by a code and play a Mecz of Fale', async ({ browser }) =
   await friend.locator('#screen').getByRole('button', { name: 'Opuść mecz' }).click();
   await expect(screen(friend, 'menu')).toBeVisible();
   expect(await playing(host)).toBe(true);
+
+  // The Ranking, by number of players and table (§14.1); her numbers in the Konto (§14.2).
+  await openFale(friend);
+  await friend.locator('#screen').getByRole('button', { name: 'Ranking' }).click();
+  await expect(screen(friend, 'fale-ranking')).toBeVisible();
+  await friend.getByRole('tab', { name: '2 graczy' }).click();
+  await friend.getByRole('tab', { name: 'Punkty' }).click();
+  await expect(friend.locator('.fale-ranking-list')).toContainText(/Jeszcze nikt|Fala \d+/);
+  await friend.locator('#screen').getByRole('button', { name: 'Zamknij' }).click();
+  await expect(screen(friend, 'fale')).toBeVisible();
+  await friend.locator('#screen').getByRole('button', { name: 'Zamknij' }).click();
+  await expect(screen(friend, 'menu')).toBeVisible();
+  await friend.locator('#screen').getByRole('button', { name: 'Konto', exact: true }).click();
+  await friend.getByRole('tab', { name: 'Fale' }).click();
+  await expect(friend.locator('.fale-stats')).toContainText('Rozegrane mecze');
 });

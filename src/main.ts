@@ -22,6 +22,8 @@ import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
 import { FaleScene } from './fale/FaleScene';
 import { FaleMode } from './fale/mode';
+import { faleStatsRows } from './fale/rankingScreens';
+import type { FaleStats } from './sim/ranking';
 import { portraitSprite } from './level/objects';
 import { loadStory } from './story/load';
 import { SpeechBubble } from './ui/bubble';
@@ -184,6 +186,7 @@ async function onAssetsReady(): Promise<void> {
             : { text: 'Zapis na serwerze jest aktualny.', good: true },
       logout: () => logout({ screens, send, profile, flush: () => cloud.flush() }),
       password: (on, back) => showPassword({ screens: on, send, profile, flush: () => cloud.flush() }, () => back()),
+      faleStats: async () => faleStatsRows(await send<FaleStats>('GET', 'fale/stats')),
     },
     update: {
       ready: () => watch.ready,
@@ -196,7 +199,7 @@ async function onAssetsReady(): Promise<void> {
     },
     pauseButton: element('pause'),
     menuOnly: element('menu-only'),
-    fale: new FaleMode({ game, screens, input, touch, menuOnly: element('menu-only'), pauseButton: element('pause'), settings }),
+    fale: new FaleMode({ game, screens, input, touch, menuOnly: element('menu-only'), pauseButton: element('pause'), settings, send, nick: profile.nick }),
   });
   gameScene.connect(hud, app, audio, new SpeechBubble(element('bubble')), story, drawings);
   element('screen').addEventListener('click', ({ target }) => {
