@@ -3,13 +3,16 @@ import { lookSheet } from './lookSheets';
 import Phaser from 'phaser';
 import { HEDGE_VAMPIRE, HEROINE, LIGHT_VAMPIRE, MATCH, SHOP, TILE, UPGRADE_EFFECTS, WAVES, WISP } from '../config/gameplay';
 import { boxAt, type Box } from '../core/box';
-import { animationKey } from '../core/assets';
+import { animationKey, backgroundKey, type AssetManifest } from '../core/assets';
 import type { InputState } from '../core/input';
 import type { InteractLook, TouchControls } from '../ui/touchControls';
 import type { District, StationNpc } from '../district/types';
 import { blockTile, greyBlocks, ZoneLayout } from '../district/zones';
-import { OBJECTS } from '../level/objects';
-import { TERRAIN_FRAMES, terrainFrame } from '../level/terrain';
+import { decorKey, OBJECTS } from '../level/objects';
+import { framedCanvas, pictureInColor, pictureKey } from '../level/picture';
+import { isSolid, TERRAIN_FRAMES, terrainFrame } from '../level/terrain';
+import { backdropFrame, textureAt } from '../level/textures';
+import { Background } from '../world/Background';
 import { SnapshotBuffer } from '../sim/interpolation';
 import { freeHook, type MatchEvent } from '../sim/match';
 import { reaches, type PlayerInput } from '../sim/player';
@@ -37,6 +40,8 @@ const MOST_STEPS = 5;
 const isOpen = (npc: StationNpc, phase: MatchView['phase']): boolean => phase === 'break' || (npc === 'dadi' && phase === 'wave');
 /** ms of each half of a blink of a vampire that nothing hurts for now. */
 const SHAKEN_BLINK = 90;
+/** The backdrop is darker than the terrain, as in a Poziom. */
+const BACKDROP_TINT = 0xcfc6d2;
 
 
 export interface FaleSceneData {
@@ -124,6 +129,8 @@ export class FaleScene extends Phaser.Scene {
   private readonly vampires = new Map<number, Phaser.GameObjects.Sprite>();
   private readonly blocks = new Map<string, Phaser.GameObjects.Image>();
   private readonly folders: Phaser.GameObjects.Image[] = [];
+  /** The theme's layers behind the Dzielnica, when it has a theme. */
+  private background: Background | null = null;
   private beams!: Phaser.GameObjects.Graphics;
   /** Bars of Wskrzeszenie, over the players. */
   private bars!: Phaser.GameObjects.Graphics;
@@ -185,6 +192,7 @@ export class FaleScene extends Phaser.Scene {
     this.heard.clear();
     this.blocks.clear();
     this.folders.length = 0;
+    this.background = null;
   }
 
   create(): void {
@@ -214,16 +222,44 @@ export class FaleScene extends Phaser.Scene {
     }
   }
 
+  /** As a Poziom is drawn (see AreaWorld): its theme's background, backdrop, textured terrain and decor; never in colour. */
   private drawDistrict(district: District): void {
-    const { terrain } = district;
-    const map = this.make.tilemap({ tileWidth: TILE, tileHeight: TILE, width: terrain[0]!.length, height: terrain.length });
-    const tiles = map.addTilesetImage('terrain', 'terrain', TILE, TILE, 0, 0)!;
-    const layer = map.createBlankLayer('terrain', tiles)!;
-    terrain.forEach((row, r) =>
-      [...row].forEach((cell, c) => {
-        if (cell === '#') layer.putTileAt(terrainFrame(district, c, r) % TERRAIN_FRAMES, c, r);
-      }),
-    );
+    const { terrain, theme, skin, backdrop } = district;
+    const textures = district.textures ?? [];
+    const manifest = this.cache.json.get('asset-manifest') as AssetManifest;
+    const themed = (key: string): string => (this.textures.exists(`${key}-${theme}`) ? `${key}-${theme}` : key);
+    const sheetOf = (id: string): string => manifest.textures[id]?.sheet ?? themed('terrain');
+    const makeMap = (sheets: readonly string[], rows: readonly string[], tile: (column: number, row: number) => number): Phaser.Tilemaps.TilemapLayer => {
+      const map = this.make.tilemap({ data: rows.map((row, r) => Array.from(row, (_, c) => tile(c, r))), tileWidth: TILE, tileHeight: TILE });
+      sheets.forEach((sheet, index) => map.addTilesetImage(`${index}`, sheet, TILE, TILE, 0, 0, index * TERRAIN_FRAMES));
+      return map.createLayer(0, map.tilesets, 0, 0) as Phaser.Tilemaps.TilemapLayer;
+    };
+
+    if (theme !== undefined) {
+      const key = backgroundKey(manifest, theme, false);
+      this.background = new Background(this, { back: this.cameras.main, sendBack: () => undefined }, key, manifest.backgrounds[key]!);
+    }
+    if (backdrop?.some((row) => /[^.]/.test(row))) {
+      const layer = makeMap(textures.map(sheetOf), backdrop, (c, r) => {
+        const id = textureAt(backdrop, textures, c, r);
+        if (id === null) return -1;
+        return textures.indexOf(id) * TERRAIN_FRAMES + backdropFrame(backdrop, c, r, manifest.textures[id]?.inset === true);
+      });
+      // Darker than the terrain, so it is clear what can be stood on.
+      layer.setDepth(-0.8).forEachTile((tile) => (tile.tint = BACKDROP_TINT));
+    }
+    makeMap([themed('terrain'), ...textures.map(sheetOf)], terrain, (c, r) => {
+      if (!isSolid(district, c, r)) return -1;
+      const id = textureAt(skin, textures, c, r);
+      return (id === null ? 0 : textures.indexOf(id) + 1) * TERRAIN_FRAMES + terrainFrame(district, c, r);
+    });
+    for (const object of district.objects) {
+      if (object.type !== 'decor') continue;
+      const decor = this.add.sprite(object.x, object.y, decorKey(object.decorId, (key) => this.textures.exists(key))).setOrigin(0.5, 1).setDepth(-0.5);
+      const alive = animationKey(decor.texture.key, 'loop');
+      if (this.anims.exists(alive)) decor.play(alive);
+      if (object.image) this.hangPicture(decor, object.image, pictureInColor(object.decorId, false));
+    }
     for (const block of greyBlocks(district)) {
       const [column, row] = blockTile(block);
       this.blocks.set(block.id, this.add.image((column + 0.5) * TILE, (row + 0.5) * TILE, 'grey-block'));
@@ -235,6 +271,21 @@ export class FaleScene extends Phaser.Scene {
       this.hooks.push({ x: object.x, y: object.y, zone: layout.zoneOf(object), sprite });
     }
     this.cameras.main.setBounds(0, 0, terrain[0]!.length * TILE, terrain.length * TILE);
+  }
+
+  /** An uploaded picture, framed, in place of the decor's own sheet once it is ready. */
+  private hangPicture(decor: Phaser.GameObjects.Sprite, url: string, inColor: boolean): void {
+    const key = pictureKey(url, inColor);
+    const show = (): void => {
+      if (decor.active) decor.setTexture(key).setOrigin(0.5, 1);
+    };
+    if (this.textures.exists(key)) return show();
+    framedCanvas(url, inColor)
+      .then((canvas) => {
+        if (!this.textures.exists(key)) this.textures.addCanvas(key, canvas);
+        show();
+      })
+      .catch(() => console.warn('Nie wczytano wgranej grafiki.'));
   }
 
   /** Short news under the Fala plate (canvas: HUD w trakcie Fali). */
@@ -487,6 +538,11 @@ export class FaleScene extends Phaser.Scene {
       this.touch.setInteractLook(this.interactLook());
     }
     this.draw(delta);
+    if (this.background) {
+      const camera = this.cameras.main;
+      const scrollY = camera.clampY(camera.scrollY);
+      this.background.update(camera, camera.clampX(camera.scrollX), this.data_.district.terrain.length * TILE - camera.height - scrollY);
+    }
   }
 
   /** Her buttons, one input every step of the server: played here at once and sent (§11.1). */
