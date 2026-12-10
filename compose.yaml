@@ -1,13 +1,27 @@
 name: garlic
 services:
   api:
-    build: server
+    build: { context: ., dockerfile: server/Dockerfile }
     restart: unless-stopped
     init: true
     # Only nginx talks to it.
     ports: ["127.0.0.1:8090:8090"]
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8090/api/health"]
+      interval: 10s
+      timeout: 3s
+    volumes: ["data:/data"]
+  # The match process of Fale (ADR 0005): the same image and database, its own WebSockets.
+  match:
+    build: { context: ., dockerfile: server/Dockerfile }
+    restart: unless-stopped
+    init: true
+    command: ["node", "server/match.ts"]
+    environment:
+      PORT: "8092"
+    ports: ["127.0.0.1:8092:8092"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8092/api/match/health"]
       interval: 10s
       timeout: 3s
     volumes: ["data:/data"]
