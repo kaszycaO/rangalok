@@ -44,6 +44,11 @@ describe('the Ranking of Fale (§14.1)', () => {
     expect(store.ranking('bazar', 2, 'wave', null).top).toEqual([]);
   });
 
+  it('saves the time of a match counted in steps of 1000/60 ms', () => {
+    store.save(result(['Lomdi'], 3, (1000 / 60) * 1234, 150));
+    expect(store.ranking('bazar', 1, 'wave', ids['Lomdi']!).mine).toMatchObject({ place: 1, wave: 3, time: 20_567 });
+  });
+
   it('keeps only the best result of the same team, in any order of its players', () => {
     store.save(result(['Lomdi', 'Ruti'], 5, 100_000, 1000));
     store.save(result(['Ruti', 'Lomdi'], 8, 200_000, 900));

@@ -127,7 +127,9 @@ export function createFaleStore(db: DatabaseSync) {
 
   return {
     /** Saves a finished match and its players' statistics, all or nothing; returns where it stands. */
-    save(result: TeamResult): Record<RankingTable, Standing> {
+    save(given: TeamResult): Record<RankingTable, Standing> {
+      // The match counts its time in steps of 1000/60 ms: whole ms for the INTEGER columns.
+      const result = { ...given, time: Math.round(given.time), points: Math.round(given.points) };
       const key = teamKey(result.members.map(({ id }) => id));
       return transaction(db, () => {
         const standings = { wave: standing('wave', result, key), points: standing('points', result, key) };
