@@ -1,4 +1,6 @@
-import { isHidden, lightSpot, type WaveVampireType } from './vampire.ts';
+import { isHidden, lightSpot, type Elite, type WaveVampireType } from './vampire.ts';
+import type { BossMove } from '../core/bossBrain.ts';
+import type { WaveBoss } from './waves.ts';
 import type { Box } from '../core/box.ts';
 import { garlicCursed, vampiresLeft, type HelperKind, type Match, type MatchEvent, type MatchPhase, type MatchPlayer, type PlayerState } from './match.ts';
 import type { StationNpc } from '../district/types.ts';
@@ -133,6 +135,11 @@ export interface VampireView {
   warning: boolean;
   /** Middle of an Oświetleniowiec's light on the floor. */
   light: number | null;
+  /** Of a Fala bossa: who, its move now, and its hits left (§6). */
+  boss: WaveBoss | null;
+  move: BossMove | null;
+  hits: number;
+  elite: Elite | null;
 }
 
 /** What a client sees of a match: enough to draw it. */
@@ -237,6 +244,10 @@ export function viewOf(match: Match): MatchView {
       hidden: isHidden(vampire),
       warning: vampire.warningLeft > 0,
       light: lightOf(vampire),
+      boss: vampire.boss,
+      move: vampire.brain?.move ?? null,
+      hits: vampire.hits,
+      elite: vampire.elite,
     })),
     folders: match.folders.map(({ x, y }) => ({ x: round(x), y: round(y) })),
     stations: match.stations.filter(({ zone }) => zone !== null && match.open.has(zone)).map(({ npc, x, y }) => ({ npc, x, y })),

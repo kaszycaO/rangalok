@@ -1,3 +1,4 @@
+import type { WaveDefinition } from '../sim/waves';
 import { DISTRICT_OBJECTS, type DistrictObjectType } from '../district/types';
 import { OBJECTS } from '../level/objects';
 import type { Level, ObjectType } from '../level/types';
@@ -7,7 +8,8 @@ import { BEHAVIOUR, LABELS } from './labels';
  * The editor edits two kinds of documents with the same tools: a Poziom of the story and a Dzielnica of Fale.
  * A Dzielnica is held as a level with one area and `district: true`; see district.ts for how it becomes a file.
  */
-export type EditorDoc = Level & { district?: true };
+/** A Dzielnica keeps its own Fale through the editor, though the editor does not change them (§5.5). */
+export type EditorDoc = Level & { district?: true; districtWaves?: WaveDefinition[] };
 
 export type DocKind = 'level' | 'district';
 

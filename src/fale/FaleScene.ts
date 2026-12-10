@@ -11,6 +11,8 @@ import { TERRAIN_FRAMES, terrainFrame } from '../level/terrain';
 import { SnapshotBuffer } from '../sim/interpolation';
 import type { MatchEvent } from '../sim/match';
 import { reaches, type PlayerInput } from '../sim/player';
+import { isWarning, type BossMove } from '../core/bossBrain';
+import type { WaveBoss } from '../sim/waves';
 import { signalText } from '../sim/signals';
 import { Predictor } from '../sim/prediction';
 import type { MatchView, PlayerView, ServerMessage, VampireView } from '../sim/protocol';
@@ -54,6 +56,33 @@ interface Mark {
 
 const MARK_TIME = { ping: 3500, emote: 2200 } as const;
 
+const BOSS_SPRITES: Record<WaveBoss, string> = {
+  trytytkaMasked: 'boss-trytytka-mask',
+  trytytka: 'boss-trytytka',
+  izabela: 'boss-izabela',
+  vladimir: 'boss-vladimir',
+};
+export const BOSS_NAMES: Record<WaveBoss, string> = { trytytkaMasked: 'Trytytka w masce', trytytka: 'Trytytka', izabela: 'Izabela', vladimir: 'Vladimir' };
+
+/** Animations of the story's boss sheets for moves that have none of their own name. */
+const BOSS_LOOKS: Partial<Record<BossMove, string[]>> = {
+  rest: ['run', 'idle'],
+  glide: ['run', 'idle'],
+  escape: ['jump', 'run'],
+  dashWarning: ['crouch'],
+  dash: ['run'],
+  flashWarning: ['camera'],
+  flash: ['camera'],
+  flyWarning: ['bat'],
+  fly: ['bat'],
+  batWarning: ['bat'],
+  dive: ['jump', 'bat'],
+  summonWarning: ['summon'],
+  hover: ['summon'],
+  land: ['jump'],
+  shieldWarning: ['shield'],
+};
+
 interface Figure {
   sprite: Phaser.GameObjects.Sprite;
   cloud: Phaser.GameObjects.Sprite;
@@ -92,6 +121,11 @@ export class FaleScene extends Phaser.Scene {
   private effects!: Phaser.GameObjects.Graphics;
   private cloveImages: Phaser.GameObjects.Image[] = [];
   private helperImages: Phaser.GameObjects.Image[] = [];
+  /** Dymki of bosses and their "!" before an attack, by vampire. */
+  private bossLines: { id: number; label: Phaser.GameObjects.Text; left: number }[] = [];
+  private bossWarnings = new Map<number, Phaser.GameObjects.Text>();
+  /** The most hits a boss has had, for its bar. */
+  private bossHits = new Map<number, number>();
   private onionIcons: Phaser.GameObjects.Image[] = [];
   /** Wyłączona: whom she watches (§3.2), and the last direction pressed to change it. */
   private watching: number | null = null;
@@ -122,6 +156,9 @@ export class FaleScene extends Phaser.Scene {
     this.stationSprites.clear();
     this.cloveImages = [];
     this.helperImages = [];
+    this.bossLines = [];
+    this.bossWarnings.clear();
+    this.bossHits.clear();
     this.watching = null;
     this.vampires.clear();
     this.blocks.clear();
@@ -192,10 +229,23 @@ export class FaleScene extends Phaser.Scene {
     else if (event.type === 'gambled' && event.player === this.you) say(event.result === 'blank' ? 'Puste płótno…' : `Z płótna: ${event.name}`);
     else if (event.type === 'refused' && event.player === this.you) say(REFUSALS[event.reason] ?? 'Nie można.');
     else if (event.type === 'paused') say('Pauza');
+    else if (event.type === 'line') this.bossLine(event.id, event.text);
+    else if (event.type === 'soul') this.soul(event.x, event.y);
     else if (event.type === 'placed' && event.player === this.you) say(event.kind === 'wreath' ? 'Wianek zawieszony' : 'Lampka zapalona');
     else if (event.type === 'healed' && event.player === this.you) say('+1 serce od lampki');
     else if (event.type === 'resumed') say('Gramy dalej!');
     else if (event.type === 'over') this.result = event;
+  }
+
+  private bossLine(id: number, text: string): void {
+    const label = this.add.text(0, 0, text, { ...FONT, fontSize: '12px', color: '#2a1426', strokeThickness: 0, backgroundColor: '#ffebc9', padding: { x: 4, y: 2 } });
+    this.bossLines.push({ id, label: label.setOrigin(0.5, 1).setDepth(8), left: 2600 });
+  }
+
+  /** Ognik duszy: what is left of a beaten boss flies up (Rozdział II §15a). */
+  private soul(x: number, y: number): void {
+    const wisp = this.add.image(x, y, 'wisp').setDepth(6).setScale(2);
+    this.tweens.add({ targets: wisp, y: y - 80, alpha: 0, duration: 1800, ease: 'Sine.easeIn', onComplete: () => wisp.destroy() });
   }
 
   private mark(event: Extract<MatchEvent, { type: 'signal' }>): void {
@@ -538,11 +588,16 @@ export class FaleScene extends Phaser.Scene {
     for (const vampire of to) {
       seen.add(vampire.id);
       const before = from.find(({ id }) => id === vampire.id) ?? vampire;
-      const key = vampire.type === 'boss' || vampire.type === 'waterVampire' ? 'vampire' : (OBJECTS[vampire.type].sprite ?? 'vampling');
+      const key = vampire.boss
+        ? BOSS_SPRITES[vampire.boss]
+        : vampire.type === 'mother'
+          ? 'vampireMother'
+          : vampire.type === 'boss' || vampire.type === 'waterVampire'
+            ? 'vampire'
+            : (OBJECTS[vampire.type].sprite ?? 'vampling');
       let sprite = this.vampires.get(vampire.id);
       if (!sprite) {
         sprite = this.add.sprite(0, 0, key).setOrigin(0.5, 1).setDepth(1);
-        if (vampire.type === 'boss') sprite.setScale(1.4).setTint(0xd05070);
         // Topielec has no water to hide in: a Wampir tinted like the deep.
         if (vampire.type === 'waterVampire') sprite.setTint(0x6fa8c8);
         this.vampires.set(vampire.id, sprite);
@@ -550,7 +605,17 @@ export class FaleScene extends Phaser.Scene {
       const x = mix(before.x, vampire.x);
       const y = mix(before.y, vampire.y);
       sprite.setPosition(x, y).setFlipX(vampire.facing < 0);
-      sprite.setAlpha(vampire.emerging ? 0.4 : vampire.hidden ? Math.max(HEDGE_VAMPIRE.alpha, 0.12) : 1);
+      const away = vampire.move === 'bat' || vampire.move === 'fly';
+      sprite.setAlpha(vampire.emerging ? 0.4 : vampire.hidden ? Math.max(HEDGE_VAMPIRE.alpha, 0.12) : away ? 0.5 : 1);
+      if (vampire.elite) {
+        // Elitarny: a gold frame (§5.7).
+        const { width, height } = sprite.getBounds();
+        this.beams.lineStyle(2, 0xffd34d, 0.9).strokeRect(x - width / 2, y - height, width, height);
+      }
+      if (vampire.move) {
+        this.drawBoss(vampire, sprite, key, x, y);
+        continue;
+      }
       const name =
         vampire.type === 'batling'
           ? 'fly'
@@ -571,7 +636,32 @@ export class FaleScene extends Phaser.Scene {
       if (seen.has(id)) continue;
       sprite.destroy();
       this.vampires.delete(id);
+      this.bossWarnings.get(id)?.destroy();
+      this.bossWarnings.delete(id);
     }
+    this.bossLines = this.bossLines.filter((line) => {
+      line.left -= this.game.loop.delta;
+      const sprite = this.vampires.get(line.id);
+      if (line.left <= 0 || !sprite) {
+        line.label.destroy();
+        return false;
+      }
+      line.label.setPosition(sprite.x, sprite.y - sprite.displayHeight - 4);
+      return true;
+    });
+  }
+
+  /** A boss: the animation of its move, "!" before an attack, and its hits in a bar. */
+  private drawBoss(vampire: VampireView, sprite: Phaser.GameObjects.Sprite, key: string, x: number, y: number): void {
+    const move = vampire.move!;
+    const looks = [move, ...(BOSS_LOOKS[move] ?? []), isWarning(move) ? move.replace('Warning', '') : 'idle', 'idle'];
+    const animation = looks.map((one) => animationKey(key, one)).find((one) => this.anims.exists(one));
+    if (animation) sprite.play(animation, true);
+    const warning = (this.bossWarnings.get(vampire.id) ?? this.bossWarnings.set(vampire.id, this.add.text(0, 0, '!', { ...FONT, fontSize: '20px', color: '#ff4f4f' }).setOrigin(0.5, 1).setDepth(8)).get(vampire.id))!;
+    warning.setVisible(isWarning(move)).setPosition(x, y - sprite.displayHeight - 2);
+    const most = Math.max(this.bossHits.get(vampire.id) ?? 0, vampire.hits);
+    this.bossHits.set(vampire.id, most);
+    this.drawBar(x, y - sprite.displayHeight - 10, vampire.hits / most);
   }
 
   /** The light of an Oświetleniowiec, like in Rozdział I. */
@@ -590,7 +680,7 @@ export class FaleScene extends Phaser.Scene {
     const ready = view.players.filter(({ ready, state }) => ready || state === 'out').length;
     const phase =
       view.phase === 'wave'
-        ? `Fala ${view.wave} · zostało ${view.vampiresLeft}`
+        ? `Fala ${view.wave} · zostało ${view.vampiresLeft}${this.bossName(view)}`
         : view.phase === 'break'
           ? `${PHASE_NAMES.break} ${seconds} s · Gotowe ${ready}/${view.players.length}${me.ready ? '' : ' · E: Gotowe'}`
           : view.phase === 'over'
@@ -609,6 +699,11 @@ export class FaleScene extends Phaser.Scene {
     const garlic = me.maxGarlic > 1 ? `${me.garlic}/${me.maxGarlic}` : `${me.garlic}`;
     const junk = me.junk.length > 0 ? `\n${me.junk.join(' · ')}` : '';
     return `${phase}\n${hearts}  Czosnek ${garlic}${onions}  Pędzle ${me.brushes}  Punkty ${view.points}${state}\n${this.upgradesText(me)}${junk}`;
+  }
+
+  private bossName(view: MatchView): string {
+    const boss = view.vampires.find((vampire) => vampire.boss)?.boss;
+    return boss ? ` · ${BOSS_NAMES[boss]}` : '';
   }
 
   /** Her Ulepszenia with their level, the weapon, Błękit and a Pomocnik in hand (§10). */

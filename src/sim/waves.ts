@@ -48,29 +48,59 @@ export function validateWaves(input: unknown): string[] {
   if (!isRecord(input) || input['formatVersion'] !== 1 || !Array.isArray(input['waves'])) return ['Oczekiwano { "formatVersion": 1, "waves": [...] }'];
   input['waves'].forEach((wave: unknown, index) => {
     const path = `waves[${index}]`;
-    if (!isRecord(wave)) {
-      errors.push(`${path}: oczekiwano obiektu`);
-      return;
-    }
-    if (wave['wave'] !== index + 1) errors.push(`${path}.wave: Fale idą po kolei od 1, tu powinna być ${index + 1}`);
-    if (!isCount(wave['count']) || wave['count'] === 0) errors.push(`${path}.count: oczekiwano liczby całkowitej > 0`);
-    if (!isCount(wave['maxAlive']) || wave['maxAlive'] === 0) errors.push(`${path}.maxAlive: oczekiwano liczby całkowitej > 0`);
-    const every = wave['spawnEvery'];
-    if (!Array.isArray(every) || every.length !== 2 || !every.every((time) => typeof time === 'number' && time > 0) || every[0] > every[1]) {
-      errors.push(`${path}.spawnEvery: oczekiwano [od, do] w sekundach`);
-    }
-    if (checkWeights(wave['types'], `${path}.types`, errors) === 0) errors.push(`${path}.types: suma wag musi być większa od 0`);
-    if (wave['guaranteed'] !== undefined) {
-      const guaranteed = checkWeights(wave['guaranteed'], `${path}.guaranteed`, errors);
-      if (isCount(wave['count']) && guaranteed > wave['count']) errors.push(`${path}.guaranteed: więcej niż count`);
-    }
-    if (!isCount(wave['mothers'])) errors.push(`${path}.mothers: oczekiwano liczby całkowitej ≥ 0`);
-    const boss = wave['boss'];
-    const bossWave = (index + 1) % 10 === 0;
-    if (bossWave && !(WAVE_BOSSES as readonly unknown[]).includes(boss)) errors.push(`${path}.boss: Fala bossa potrzebuje jednego z: ${WAVE_BOSSES.join(', ')}`);
-    if (!bossWave && boss !== null) errors.push(`${path}.boss: boss tylko w co 10. Fali, tu null`);
+    if (isRecord(wave) && wave['wave'] !== index + 1) errors.push(`${path}.wave: Fale idą po kolei od 1, tu powinna być ${index + 1}`);
+    checkWave(wave, path, index + 1, errors);
   });
   return errors;
+}
+
+/** Fale of a Dzielnica (§5.5): any numbers, each once, checked like those of waves.json. */
+export function validateWaveOverrides(input: unknown, path: string): string[] {
+  if (!Array.isArray(input)) return [`${path}: oczekiwano listy Fal`];
+  const errors: string[] = [];
+  const seen = new Set<unknown>();
+  input.forEach((wave: unknown, index) => {
+    const at = `${path}[${index}]`;
+    const number = isRecord(wave) ? wave['wave'] : undefined;
+    if (!Number.isInteger(number) || (number as number) < 1) {
+      errors.push(`${at}.wave: oczekiwano numeru Fali ≥ 1`);
+      return;
+    }
+    if (seen.has(number)) errors.push(`${at}.wave: Fala ${number as number} jest tu drugi raz`);
+    seen.add(number);
+    checkWave(wave, at, number as number, errors);
+  });
+  return errors;
+}
+
+/** waves.json with the Fale of a Dzielnica in place of those with the same number. */
+export function mergeWaves(base: readonly WaveDefinition[], overrides: readonly WaveDefinition[] = []): WaveDefinition[] {
+  const merged = new Map(base.map((wave) => [wave.wave, wave]));
+  for (const wave of overrides) merged.set(wave.wave, wave);
+  return [...merged.values()].sort((a, b) => a.wave - b.wave);
+}
+
+function checkWave(wave: unknown, path: string, number: number, errors: string[]): void {
+  if (!isRecord(wave)) {
+    errors.push(`${path}: oczekiwano obiektu`);
+    return;
+  }
+  if (!isCount(wave['count']) || wave['count'] === 0) errors.push(`${path}.count: oczekiwano liczby całkowitej > 0`);
+  if (!isCount(wave['maxAlive']) || wave['maxAlive'] === 0) errors.push(`${path}.maxAlive: oczekiwano liczby całkowitej > 0`);
+  const every = wave['spawnEvery'];
+  if (!Array.isArray(every) || every.length !== 2 || !every.every((time) => typeof time === 'number' && time > 0) || every[0] > every[1]) {
+    errors.push(`${path}.spawnEvery: oczekiwano [od, do] w sekundach`);
+  }
+  if (checkWeights(wave['types'], `${path}.types`, errors) === 0) errors.push(`${path}.types: suma wag musi być większa od 0`);
+  if (wave['guaranteed'] !== undefined) {
+    const guaranteed = checkWeights(wave['guaranteed'], `${path}.guaranteed`, errors);
+    if (isCount(wave['count']) && guaranteed > wave['count']) errors.push(`${path}.guaranteed: więcej niż count`);
+  }
+  if (!isCount(wave['mothers'])) errors.push(`${path}.mothers: oczekiwano liczby całkowitej ≥ 0`);
+  const boss = wave['boss'];
+  const bossWave = number % 10 === 0;
+  if (bossWave && !(WAVE_BOSSES as readonly unknown[]).includes(boss)) errors.push(`${path}.boss: Fala bossa potrzebuje jednego z: ${WAVE_BOSSES.join(', ')}`);
+  if (!bossWave && boss !== null) errors.push(`${path}.boss: boss tylko w co 10. Fali, tu null`);
 }
 
 export function parseWaves(input: unknown): WaveDefinition[] {
@@ -85,10 +115,11 @@ const HARDER: EntryEnemy[] = ['guardVampire', 'specialVampire', 'vampire'];
 
 /** Fala `n`: as written, or grown from the last written ones (§5.7). */
 export function waveAt(definitions: readonly WaveDefinition[], n: number): WaveDefinition {
-  const written = definitions[n - 1];
+  const written = definitions.find((wave) => wave.wave === n);
   if (written) return written;
   const boss = n % 10 === 0;
-  const base = [...definitions].reverse().find((wave) => (wave.boss !== null) === boss) ?? definitions[definitions.length - 1]!;
+  const earlier = definitions.filter((wave) => wave.wave < n);
+  const base = [...earlier].reverse().find((wave) => (wave.boss !== null) === boss) ?? earlier.at(-1) ?? definitions[0]!;
   const past = n - base.wave;
   const types = { ...base.types };
   const moved = Math.min(types.vampling ?? 0, SHIFT * past);

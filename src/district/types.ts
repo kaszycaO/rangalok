@@ -1,3 +1,4 @@
+import type { WaveDefinition } from '../sim/waves.ts';
 /** Dzielnica: the closed play area of Fale, see docs/Fale-multiplayer.md §4. */
 export const DISTRICT_FORMAT_VERSION = 1;
 export const DISTRICT_KIND = 'district';
@@ -80,6 +81,8 @@ export interface District {
   skin?: string[];
   backdrop?: string[];
   objects: DistrictObject[];
+  /** Fale of this Dzielnica only, in place of those of waves.json with the same number (§5.5). */
+  waves?: WaveDefinition[];
 }
 
 export interface DistrictObjectDefinition {

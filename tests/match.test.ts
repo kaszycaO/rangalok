@@ -1,14 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BOSS, BREAK_PAUSE, CLERK_VAMPIRE, MATCH, SHOP, STOMP, TILE, UPGRADE_EFFECTS, WAVES, WAVE_REWARDS, WAVE_TRAITS } from '../src/config/gameplay';
+import { BREAK_PAUSE, CLERK_VAMPIRE, ELITE, MATCH, SHOP, STOMP, TILE, UPGRADE_EFFECTS, WAVES, WAVE_BOSS, WAVE_MOTHER, WAVE_REWARDS, WAVE_TRAITS } from '../src/config/gameplay';
+import { BOSS_PATTERNS, BossBrain, type Beat } from '../src/core/bossBrain';
 import { gamblePrice, priceOf } from '../src/sim/shop';
 import { UPGRADES, type UpgradeId } from '../src/sim/upgrades';
 import { validateDistrict } from '../src/district/validate';
-import { applyUpgrade, breathArea, createMatch, stepMatch, vampiresLeft, type Match, type MatchCommand, type MatchEvent } from '../src/sim/match';
+import { applyUpgrade, breathArea, createMatch, eliteShare, stepMatch, vampiresLeft, type Match, type MatchCommand, type MatchEvent } from '../src/sim/match';
 import { NO_INPUT, type PlayerInput } from '../src/sim/player';
 import { createDice, roll } from '../src/sim/random';
-import { createVampire, isHidden, lightSpot, type WaveVampireType } from '../src/sim/vampire';
-import { parseWaves, validateWaves, waveAt, waveSize, type WaveDefinition } from '../src/sim/waves';
+import { createVampire, isHidden, lightSpot, makeElite, type WaveVampireType } from '../src/sim/vampire';
+import { parseWaves, validateWaves, waveAt, waveSize, type WaveBoss, type WaveDefinition } from '../src/sim/waves';
 import { drawn } from './drawn';
 
 const WAVES_FILE = JSON.parse(readFileSync('public/waves/waves.json', 'utf8')) as unknown;
@@ -55,6 +56,8 @@ function run(match: Match, steps: number, input: PlayerInput = NO_INPUT, command
 }
 
 const seconds = (time: number): number => Math.round(time / MATCH.stepMs);
+/** A breath and its cooldown: the next one is ready. */
+const BREATH_REST = 4100;
 
 function addVampire(match: Match, type: WaveVampireType, x: number, y: number = FLOOR): number {
   const vampire = createVampire(match.nextId++, type, x, y, 1, 0);
@@ -66,10 +69,13 @@ function addVampire(match: Match, type: WaveVampireType, x: number, y: number = 
 const vampire = (match: Match, id: number) => match.vampires.find((one) => one.id === id);
 
 describe('the Fale file', () => {
-  it('describes Fale 1–10 correctly', () => {
+  it('describes Fale 1–20 correctly', () => {
     expect(validateWaves(WAVES_FILE)).toEqual([]);
-    expect(DEFINITIONS).toHaveLength(10);
+    expect(DEFINITIONS).toHaveLength(20);
     expect(DEFINITIONS[9]!.boss).toBe('trytytkaMasked');
+    expect(DEFINITIONS[19]!.boss).toBe('trytytka');
+    expect(DEFINITIONS[11]!.types.specialVampire).toBeGreaterThan(0);
+    expect(DEFINITIONS.map(({ mothers }) => mothers).slice(13, 19)).toEqual([1, 0, 1, 1, 2, 2]);
   });
 
   it('finds what a writer can get wrong', () => {
@@ -87,12 +93,30 @@ describe('the Fale file', () => {
   });
 
   it('grows past the last Fala written, with harder vampires and the next boss', () => {
-    const eleventh = waveAt(DEFINITIONS, 11);
-    expect(eleventh.count).toBe(Math.ceil(18 * 1.1 ** 2));
-    expect(eleventh.types.vampling).toBe(32 - 4);
-    expect(eleventh.boss).toBeNull();
-    expect(waveAt(DEFINITIONS, 20).boss).toBe('trytytka');
+    // §5.7: from the last ordinary Fala written, 19.
+    const after = waveAt(DEFINITIONS, 21);
+    expect(after.count).toBe(Math.ceil(30 * 1.1 ** 2));
+    expect(after.types.vampling).toBe(10 - 4);
+    expect(after.boss).toBeNull();
     expect(waveAt(DEFINITIONS, 30).boss).toBe('izabela');
+    expect(waveAt(DEFINITIONS, 40).boss).toBe('vladimir');
+    expect(waveAt(DEFINITIONS, 50).boss).toBe('trytytkaMasked');
+  });
+
+  it('takes the Fale of a Dzielnica in place of those with the same number', () => {
+    const own = { ...DEFINITIONS[2]!, count: 3, types: { vampire: 1 } };
+    const late = { ...DEFINITIONS[20 - 1]!, wave: 30, boss: 'vladimir' as const };
+    expect(validateDistrict({ ...DISTRICT, waves: [own, late] }).errors).toEqual([]);
+    expect(validateDistrict({ ...DISTRICT, waves: [own, { ...own, boss: 'izabela' }] }).errors).toEqual([
+      'waves[1].wave: Fala 3 jest tu drugi raz',
+      'waves[1].boss: boss tylko w co 10. Fali, tu null',
+    ]);
+    const match = createMatch({ district: { ...DISTRICT, waves: [own, late] }, waves: DEFINITIONS, seed: 1, nicks: ['Lomdi'] });
+    expect(waveAt(match.definitions, 3).count).toBe(3);
+    expect(waveAt(match.definitions, 4)).toBe(DEFINITIONS[3]);
+    expect(waveAt(match.definitions, 30).boss).toBe('vladimir');
+    // Past what is written, from the last ordinary Fala before it.
+    expect(waveAt(match.definitions, 21).count).toBe(Math.ceil(30 * 1.1 ** 2));
   });
 
   it('scales a Fala with the players', () => {
@@ -333,8 +357,9 @@ describe('a Mecz', () => {
     expect(match.queue[0]).toBe('boss');
     run(match, seconds(1000));
     const boss = match.vampires.find(({ type }) => type === 'boss')!;
-    expect(boss.hits).toBe(BOSS.hits);
+    expect(boss.hits).toBe(WAVE_BOSS.hits.trytytkaMasked);
     expect(boss.boss).toBe('trytytkaMasked');
+    expect(boss.brain?.pattern.map(([move]) => move)).toContain('screamWarning');
   });
 
   it('plays the same from the same seed and inputs', () => {
@@ -1000,5 +1025,175 @@ describe('Ulepszenia (§7)', () => {
     run(soup, seconds(WAVES.countdown) + 2);
     // +1 for the Przerwa and +1 from the soup.
     expect(soup.players[1]!.hearts).toBe(3);
+  });
+});
+
+describe('Fale 11 and on (§5.4, §5.7, §6)', () => {
+  /** A Fala of these vampires, the queue empty: Przerwa over. */
+  function inWave(match: Match = quiet(newMatch())): Match {
+    match.phase = 'wave';
+    match.wave = 14;
+    match.size = waveSize(waveAt(DEFINITIONS, 14), 1);
+    match.queue = [];
+    match.phaseLeft = Infinity;
+    return match;
+  }
+
+  it('lets a Wampirza Mama make up to three Wampirki, which do not count and go with her', () => {
+    const match = inWave();
+    const player = match.players[0]!;
+    player.mover.body.x = at(2);
+    // Her Wampirki come to bite: she keeps her Czosnek for the test.
+    player.invulnerableLeft = Infinity;
+    const mother = addVampire(match, 'mother', at(13));
+    vampire(match, mother)!.spawnLeft = 0;
+    expect(vampiresLeft(match)).toBe(1);
+    run(match, seconds(WAVE_MOTHER.spawnEvery[1] * 4));
+    const children = match.vampires.filter(({ parent }) => parent === mother);
+    expect(children.length).toBeGreaterThan(0);
+    expect(children.length).toBeLessThanOrEqual(WAVE_MOTHER.most);
+    expect(vampiresLeft(match)).toBe(1);
+    expect(vampire(match, mother)!.body.x).toBe(at(13));
+    // A Wampirek of hers pays nothing.
+    const one = children[0]!;
+    one.emergeLeft = 0;
+    one.restLeft = Infinity;
+    player.mover.body.x = one.body.x - 20;
+    player.mover.facing = 1;
+    const brushes = player.brushes;
+    match.vampires = match.vampires.filter((other) => other === one || other.id === mother);
+    expect(run(match, 1, { ...NO_INPUT, breath: true })).toContainEqual(expect.objectContaining({ type: 'defeated', id: one.id, brushes: 0, points: 0 }));
+    expect(player.brushes).toBe(brushes);
+    run(match, seconds(WAVE_MOTHER.spawnEvery[1]));
+    const theirs = match.vampires.filter(({ parent }) => parent === mother).map(({ id }) => id);
+    match.vampires.find(({ id }) => id === mother)!.hits = 1;
+    player.mover.body.x = at(13) - 20;
+    run(match, seconds(BREATH_REST));
+    const events = run(match, 1, { ...NO_INPUT, breath: true });
+    expect(events).toContainEqual(expect.objectContaining({ type: 'defeated', id: mother, brushes: WAVE_REWARDS.mother[0] }));
+    if (theirs.length > 0) expect(events).toContainEqual({ type: 'crumbled', ids: expect.arrayContaining(theirs) });
+    expect(match.vampires.filter(({ parent }) => parent === mother)).toEqual([]);
+  });
+
+  it('puts a Wampirza Mama on a Miejsce Mamy, counted in the Fala', () => {
+    const match = newMatch();
+    run(match, seconds(WAVES.countdown) + 2);
+    match.wave = 13;
+    run(match, 1, NO_INPUT, [{ player: 0, type: 'ready' }]);
+    expect(match.queue.filter((type) => type === 'mother')).toHaveLength(1);
+    match.queue = ['mother'];
+    match.spawnLeft = 0;
+    run(match, 2);
+    const mother = match.vampires.find(({ type }) => type === 'mother')!;
+    // The Miejsce Mamy of the open Bazar, column 13.
+    expect(mother.body.x).toBe(at(13));
+  });
+
+  it('makes a part of the vampires elite from Fala 25, paying twice', () => {
+    expect(eliteShare(24)).toBe(0);
+    expect(eliteShare(25)).toBe(ELITE.share);
+    expect(eliteShare(30)).toBeCloseTo(ELITE.share + ELITE.shareStep);
+    expect(eliteShare(200)).toBe(ELITE.most);
+    const match = quiet(newMatch());
+    const stubborn = addVampire(match, 'vampire', match.players[0]!.mover.body.x + 70);
+    makeElite(vampire(match, stubborn)!, 'stubborn');
+    const armoured = addVampire(match, 'vampire', match.players[0]!.mover.body.x + 30);
+    makeElite(vampire(match, armoured)!, 'armoured');
+    run(match, 1, { ...NO_INPUT, breath: true });
+    expect(vampire(match, stubborn)!.fleeLeft).toBe(0);
+    expect(vampire(match, armoured)).toBeDefined();
+    const id = addVampire(match, 'vampire', match.players[0]!.mover.body.x + 20);
+    makeElite(vampire(match, id)!, 'fast');
+    expect(vampire(match, id)!.speed).toBeCloseTo(46 * ELITE.fast);
+    const events = run(match, 5);
+    const [brushes, points] = WAVE_REWARDS.vampire;
+    expect(events).toContainEqual(expect.objectContaining({ type: 'defeated', id, brushes: brushes * 2, points: points * 2 }));
+  });
+
+  /** A boss next to her, already out, at the start of its pattern. */
+  function withBoss(boss: WaveBoss, distance: number): { match: Match; id: number } {
+    const match = inWave();
+    const id = addVampire(match, 'boss', match.players[0]!.mover.body.x + distance);
+    const one = vampire(match, id)!;
+    one.boss = boss;
+    one.hits = 10;
+    one.brain = new BossBrain(boss === 'trytytkaMasked' ? [['rest', 100], ['screamWarning', 500], ['scream', 500], ['shieldWarning', 300], ['shield', 3000]] : (BOSS_PATTERNS[boss] as Beat[]));
+    return { match, id };
+  }
+
+  it('warns before a scream, which hurts those near, and takes no hit behind its shield', () => {
+    const { match, id } = withBoss('trytytkaMasked', 3 * TILE);
+    const player = match.players[0]!;
+    player.garlic = 0;
+    const warned = run(match, seconds(150));
+    expect(vampire(match, id)!.brain!.move).toBe('screamWarning');
+    expect(warned.filter(({ type }) => type === 'hurt')).toEqual([]);
+    const events = run(match, seconds(500));
+    expect(events).toContainEqual({ type: 'attack', id, move: 'scream' });
+    expect(events).toContainEqual({ type: 'hurt', player: 0, lost: 'heart' });
+    run(match, seconds(1000));
+    expect(vampire(match, id)!.brain!.move).toBe('shield');
+    player.garlic = 1;
+    player.invulnerableLeft = Infinity;
+    player.mover.body.x = vampire(match, id)!.body.x - 30;
+    player.mover.facing = 1;
+    run(match, 1, { ...NO_INPUT, breath: true });
+    expect(vampire(match, id)!.hits).toBe(10);
+  });
+
+  it("answers a hit with its burst, and Vladimir's flash hurts only those looking at him", () => {
+    const { match, id } = withBoss('vladimir', 30);
+    const player = match.players[0]!;
+    player.invulnerableLeft = Infinity;
+    run(match, 1, { ...NO_INPUT, breath: true });
+    const boss = vampire(match, id)!;
+    expect(boss.hits).toBe(9);
+    expect(boss.brain!.move).toBe('hurt');
+
+    const flash = withBoss('vladimir', 4 * TILE);
+    const [looking, away] = [quiet(flash.match).players[0]!, null];
+    void away;
+    flash.match.phase = 'wave';
+    const brain = vampire(flash.match, flash.id)!.brain!;
+    while (brain.move !== 'flashWarning') brain.next();
+    looking.mover.facing = 1;
+    looking.garlic = 0;
+    const seen = run(flash.match, seconds(900 + 20));
+    expect(seen).toContainEqual({ type: 'hurt', player: 0, lost: 'heart' });
+    while (brain.move !== 'flashWarning') brain.next();
+    looking.mover.facing = -1;
+    looking.invulnerableLeft = 0;
+    const turned = run(flash.match, seconds(900 + 20));
+    expect(turned.filter(({ type }) => type === 'hurt')).toEqual([]);
+  });
+
+  it('lets Izabela call Wampirki that go with her, and lines and an Ognik duszy come with a boss', () => {
+    const { match, id } = withBoss('izabela', 8 * TILE);
+    match.players[0]!.invulnerableLeft = Infinity;
+    const brain = vampire(match, id)!.brain!;
+    while (brain.move !== 'summonWarning') brain.next();
+    const events = run(match, seconds(1000 + 50));
+    expect(events).toContainEqual({ type: 'attack', id, move: 'summon' });
+    expect(match.vampires.filter(({ parent }) => parent === id)).toHaveLength(WAVE_BOSS.summon);
+    expect(vampiresLeft(match)).toBe(1);
+    const boss = vampire(match, id)!;
+    boss.hits = 1;
+    boss.brain = new BossBrain([['rest', 10_000]]);
+    match.players[0]!.mover.body.x = boss.body.x - 30;
+    match.players[0]!.mover.facing = 1;
+    run(match, seconds(BREATH_REST));
+    const end = run(match, 1, { ...NO_INPUT, breath: true });
+    expect(end).toContainEqual(expect.objectContaining({ type: 'soul' }));
+    expect(end).toContainEqual(expect.objectContaining({ type: 'crumbled' }));
+  });
+
+  it('says a line when it comes out', () => {
+    const match = newMatch();
+    run(match, seconds(WAVES.countdown) + 2);
+    match.wave = 9;
+    run(match, 1, NO_INPUT, [{ player: 0, type: 'ready' }]);
+    const events = run(match, seconds(1000));
+    const line = events.find((event) => event.type === 'line');
+    expect(WAVE_BOSS.lines.trytytkaMasked as readonly string[]).toContain((line as Extract<MatchEvent, { type: 'line' }>).text);
   });
 });

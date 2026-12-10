@@ -297,7 +297,9 @@ export const WAVE_VAMPIRES = {
   hedgeVampire: { speed: 40, hits: 1, armour: 0, flees: true, breathProof: false, stompProof: false },
   lightVampire: { speed: 36, hits: 1, armour: 0, flees: true, breathProof: false, stompProof: false },
   specialVampire: { speed: 56, hits: 1, armour: 0, flees: false, breathProof: true, stompProof: false },
-  /** Until the Fale bossa are made (step 8): a big vampire that takes many hits. */
+  /** Wampirza Mama: stands where she came out and makes Wampirki (§5.4). */
+  mother: { speed: 0, hits: 3, armour: 0, flees: false, breathProof: false, stompProof: false },
+  /** A boss of a Fala bossa; its hits come from WAVE_BOSS (§6). */
   boss: { speed: 34, hits: BOSS.hits, armour: 0, flees: false, breathProof: false, stompProof: false },
 } as const;
 
@@ -328,6 +330,7 @@ export const WAVE_REWARDS = {
   lightVampire: [2, 20],
   guardVampire: [3, 30],
   specialVampire: [3, 30],
+  mother: [5, 50],
   boss: [20, 500],
   /** Every player who held Interakcja till the end; Punkty once. */
   revive: [3, 50],
@@ -387,4 +390,33 @@ export const UPGRADE_EFFECTS = {
   fragile: 0.5,
   /** Wampirzy magnes: she seems this much nearer to vampires. */
   magnet: 0.3,
+} as const;
+
+/** Fale §5.4: Wampirza Mama makes a Wampirek every 2–5 s while fewer than three of hers are about. */
+export const WAVE_MOTHER = { spawnEvery: [2000, 5000], most: 3 } as const;
+
+/** Fale §5.7: from Fala 25, every 5 Fal, a part of the vampires is elite: ×2 Pędzli and Punktów. (balans) */
+export const ELITE = { from: 25, every: 5, share: 0.1, shareStep: 0.05, most: 0.4, fast: 1.25 } as const;
+
+/** Fale §6: the bosses of the Fale bossa, as in the story, without Scenki. (balans) */
+export const WAVE_BOSS = {
+  /** Hits before the multipliers of §5.6. */
+  hits: { trytytkaMasked: 8, trytytka: 10, izabela: 10, vladimir: 10 },
+  /** How far their attacks reach, in px. */
+  scream: 5 * TILE,
+  burst: 2.5 * TILE,
+  hair: 3 * TILE,
+  flash: 8 * TILE,
+  dive: 1.5 * TILE,
+  /** Zryw of Vladimir, as many times its walk. */
+  dash: 4,
+  summon: 2,
+  /** Dymki, at the start and now and then when hit. */
+  lines: {
+    trytytkaMasked: ['Pod maską nie widać, kto się śmieje.', 'Te kolory i tak będą moje!', 'Moje pędzle są szybsze!'],
+    trytytka: ['Bez maski też was dogonię!', 'Wasze kolory pachną czosnkiem. Fuj.', 'Pędzle w dół, dzieci.'],
+    izabela: ['Siostry, do mnie!', 'Ten bazar będzie szary jak ja.', 'Czosnek? Jak prowincjonalnie.'],
+    vladimir: ['Uśmiech do kamery!', 'Raz, dwa, trzy — błysk!', 'Nie odwracajcie wzroku. Albo właśnie tak.'],
+  },
+  lineChance: 0.35,
 } as const;

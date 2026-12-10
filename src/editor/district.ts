@@ -13,7 +13,7 @@ import type { EditorDoc } from './kinds';
  * The objects keep the level's type only to pass through the shared operations; code that reads them uses `districtObjects`.
  */
 export function docOfDistrict(district: District): EditorDoc {
-  const { id, name, theme, textures, terrain, skin, backdrop, objects } = district;
+  const { id, name, theme, textures, terrain, skin, backdrop, objects, waves } = district;
   return {
     formatVersion: 1,
     id,
@@ -23,6 +23,7 @@ export function docOfDistrict(district: District): EditorDoc {
     main: { id: 'main', name, terrain, ...(skin ? { skin } : {}), ...(backdrop ? { backdrop } : {}), objects: objects as unknown as LevelObject[] },
     hiddenRooms: [],
     district: true,
+    ...(waves ? { districtWaves: waves } : {}),
   };
 }
 
@@ -44,6 +45,7 @@ export function districtOfDoc(doc: EditorDoc): District {
     ...(main.skin ? { skin: main.skin } : {}),
     ...(main.backdrop ? { backdrop: main.backdrop } : {}),
     objects: districtObjects(doc),
+    ...(doc.districtWaves ? { waves: doc.districtWaves } : {}),
   };
 }
 

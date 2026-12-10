@@ -1,4 +1,5 @@
-import { CLERK_VAMPIRE, GUARD_VAMPIRE, HEDGE_VAMPIRE, HEROINE, LIGHT_VAMPIRE, TILE, VAMPIRE, WAVES, WAVE_TRAITS, WAVE_VAMPIRES } from '../config/gameplay.ts';
+import { CLERK_VAMPIRE, ELITE, GUARD_VAMPIRE, HEDGE_VAMPIRE, HEROINE, LIGHT_VAMPIRE, TILE, VAMPIRE, WAVES, WAVE_TRAITS, WAVE_VAMPIRES } from '../config/gameplay.ts';
+import type { BossBrain } from '../core/bossBrain.ts';
 import type { Box } from '../core/box.ts';
 import type { Edge, NavGraph } from '../district/navigation.ts';
 import type { EntryEnemy } from '../district/types.ts';
@@ -9,7 +10,11 @@ import { rollBetween, type Dice } from './random.ts';
 import { columnX, segmentOf, type PathField } from './paths.ts';
 import type { WaveBoss } from './waves.ts';
 
-export type WaveVampireType = EntryEnemy | 'boss';
+export type WaveVampireType = EntryEnemy | 'mother' | 'boss';
+
+/** Elitarny modifier of §5.7: Pancerny, Szybki, Uparty. */
+export type Elite = 'armoured' | 'fast' | 'stubborn';
+export const ELITES: readonly Elite[] = ['armoured', 'fast', 'stubborn'];
 
 /** A vampire of a Fala. Plain data, like the rest of the match. */
 export interface WaveVampire {
@@ -55,6 +60,13 @@ export interface WaveVampire {
   shownLeft: number;
   /** Oświetleniowiec: time of its sweep. */
   lightTime: number;
+  /** A Wampirek of a Wampirza Mama or of a boss: it does not count for the Fala and goes with her (§5.4). */
+  parent: number | null;
+  /** Wampirza Mama: until her next Wampirek. */
+  spawnLeft: number;
+  elite: Elite | null;
+  /** A boss: its pattern of attacks (§6). */
+  brain: BossBrain | null;
 }
 
 export interface Flight {
@@ -83,7 +95,8 @@ export interface Chase {
 
 export const isFlier = (type: WaveVampireType): boolean => type === 'batling';
 
-const sizeOf = (type: WaveVampireType): { width: number; height: number } => (type === 'boss' ? OBJECTS.vampire : OBJECTS[type]);
+const sizeOf = (type: WaveVampireType): { width: number; height: number } =>
+  type === 'boss' ? OBJECTS.vampire : type === 'mother' ? { width: 24, height: 36 } : OBJECTS[type];
 
 export function createVampire(id: number, type: WaveVampireType, x: number, y: number, speedFactor: number, thinkLeft: number, hits?: number): WaveVampire {
   const { width, height } = sizeOf(type);
@@ -120,7 +133,18 @@ export function createVampire(id: number, type: WaveVampireType, x: number, y: n
     throwAt: null,
     shownLeft: 0,
     lightTime: thinkLeft * 7,
+    parent: null,
+    spawnLeft: 0,
+    elite: null,
+    brain: null,
   };
+}
+
+/** Makes it elite: Pancerny gets armour, Szybki speed, Uparty does not run from the breath (§5.7). */
+export function makeElite(vampire: WaveVampire, elite: Elite): void {
+  vampire.elite = elite;
+  if (elite === 'armoured') vampire.armour++;
+  if (elite === 'fast') vampire.speed *= ELITE.fast;
 }
 
 /** Whether touching it hurts; also whether it can be hit. */
@@ -163,7 +187,7 @@ export function hitVampire(vampire: WaveVampire, kind: 'breath' | 'stomp' | 'tra
 export function scareVampire(vampire: WaveVampire, fromX: number): void {
   if (!isAwake(vampire)) return;
   vampire.shownLeft = HEDGE_VAMPIRE.shownTime;
-  if (!WAVE_VAMPIRES[vampire.type].flees) return;
+  if (!WAVE_VAMPIRES[vampire.type].flees || vampire.elite === 'stubborn') return;
   vampire.warningLeft = 0;
   vampire.fleeLeft = WAVES.flee;
   vampire.fleeFrom = fromX;
@@ -483,6 +507,12 @@ export function stepVampire(vampire: WaveVampire, chase: Chase, deltaMs: number)
   vampire.shownLeft = Math.max(0, vampire.shownLeft - deltaMs);
   vampire.lightTime += deltaMs;
   const { body } = vampire;
+  // Wampirza Mama stands where she came out.
+  if (vampire.type === 'mother') {
+    body.velocityX = 0;
+    stepBody(body, chase.grid, deltaMs);
+    return true;
+  }
   if (vampire.restLeft > 0 && !vampire.leap && !vampire.flight) {
     vampire.restLeft -= deltaMs;
     body.velocityX = 0;

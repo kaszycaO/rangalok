@@ -469,6 +469,16 @@ _Avoid_: Awatar
 **Zniknięcie**:
 Moc Błękitu: chwila niewidzialności i nietykalności.
 
+**Podbicie**:
+Odbicie gracza od głowy innego gracza, jak od wampira, bez obrażeń i bez odnowienia Zrywu.
+_Avoid_: Boost
+
+**Ping**:
+Znacznik gracza w świecie Fal („Tutaj!”, „Pomocy!”…) widoczny dla drużyny; obok niego emotki nad postacią.
+
+**Elitarny**:
+Wampir Fali od 25. z modyfikatorem Pancerny, Szybki albo Uparty; daje ×2 Pędzli i Punktów.
+
 **Poczekalnia**:
 Miejsce zbierania drużyny przed Meczem, z kodem.
 _Avoid_: Lobby

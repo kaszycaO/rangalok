@@ -18,6 +18,7 @@ import {
   type DistrictObject,
 } from './types.ts';
 import { blockGroups, blockTile, districtGraph, districtGrid, ZoneLayout } from './zones.ts';
+import { validateWaveOverrides } from '../sim/waves.ts';
 
 const ELEMENT_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_OBJECTS = 2000;
@@ -43,7 +44,8 @@ export function parseDistrict(input: unknown): { district: District | null; erro
   if (input['formatVersion'] !== DISTRICT_FORMAT_VERSION) errors.push(`formatVersion: oczekiwano ${DISTRICT_FORMAT_VERSION}.`);
   if (input['kind'] !== DISTRICT_KIND) errors.push(`kind: oczekiwano "${DISTRICT_KIND}".`);
   if (errors.length > 0) return done();
-  checkKeys(input, ['formatVersion', 'kind', 'id', 'name', 'theme', 'textures', 'terrain', 'skin', 'backdrop', 'objects'], 'dzielnica', errors);
+  checkKeys(input, ['formatVersion', 'kind', 'id', 'name', 'theme', 'textures', 'terrain', 'skin', 'backdrop', 'objects', 'waves'], 'dzielnica', errors);
+  if (input['waves'] !== undefined) errors.push(...validateWaveOverrides(input['waves'], 'waves'));
   if (typeof input['id'] !== 'string' || !LEVEL_ID.test(input['id'])) errors.push('id: tylko małe litery, cyfry i myślniki, np. "bazar".');
   checkName(input['name'], 'name', errors);
   if (input['theme'] !== undefined && !(typeof input['theme'] === 'string' && LEVEL_ID.test(input['theme']))) errors.push('theme: wymagana nazwa motywu.');
