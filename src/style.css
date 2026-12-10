@@ -317,3 +317,19 @@ body:has(#screen[data-screen='paint']) :is(#hud, #fullscreen) { visibility: hidd
   .summary-goal { padding: 4px; }
   .summary-goal small { font-size: 14px; }
 }
+
+/* Fale: the button and the wheel of Pingi and emotki (docs/Fale-multiplayer.md §9). */
+.fale-wheel-button { right: calc(max(10px, env(safe-area-inset-right)) + 116px); font: 28px var(--pixel-font); }
+.fale-wheel {
+  position: fixed; left: 50%; top: 50%; z-index: 30; width: 300px; height: 300px; margin: -150px 0 0 -150px;
+  border-radius: 50%; background: rgba(22, 10, 20, 0.72); border: 3px solid #2a1426;
+}
+.fale-wheel[hidden] { display: none; }
+.fale-signal {
+  position: absolute; left: 50%; top: 50%; min-width: 96px; min-height: 44px; padding: 4px 8px;
+  transform: translate(-50%, -50%) rotate(var(--turn)) translateY(-112px) rotate(calc(-1 * var(--turn)));
+  font: 16px var(--pixel-font); color: #2a1426; background: #ffebc9; border: 3px solid #2a1426; box-shadow: 0 3px 0 #160a14; cursor: pointer;
+}
+.fale-signal.emote { background: #8fe0b0; }
+.fale-signal kbd { margin-right: 6px; font: inherit; opacity: 0.6; }
+@media (any-pointer: coarse) { .fale-signal kbd { display: none; } }

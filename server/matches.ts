@@ -13,6 +13,7 @@ import { MATCH_PATH, parseClientMessage, PROTOCOL_VERSION, viewOf, type ClientMe
 import { parseWaves, type WaveDefinition } from '../src/sim/waves.ts';
 import { Lobbies, type Lobby } from './lobbies.ts';
 import { signedIn } from './sessions.ts';
+import type { Signal } from '../src/sim/signals.ts';
 
 export interface MatchServerOptions {
   /** Holds districts/ and waves/waves.json. */
@@ -42,10 +43,12 @@ interface Seat {
   client: Client | null;
   account: Account;
   inputs: InputQueue;
-  commands: MatchCommand['type'][];
+  commands: SeatCommand[];
   /** Round trip, smoothed, in ms. */
   rtt: number;
 }
+
+type SeatCommand = { type: 'ready' } | ({ type: 'signal' } & Signal);
 
 interface Running {
   lobby: Lobby<Client>;
@@ -137,7 +140,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     for (const lobby of lobbies.due()) begin(lobby);
     for (const game of running.values()) {
       const { match, seats } = game;
-      const commands = seats.flatMap((seat, player) => seat.commands.splice(0).map((type): MatchCommand => ({ player, type })));
+      const commands = seats.flatMap((seat, player) => seat.commands.splice(0).map((command) => ({ ...command, player }) as MatchCommand));
       stepMatch(match, seats.map(({ inputs }) => inputs.next()), commands);
       game.events.push(...match.events);
       if (match.phase === 'over') {
@@ -184,7 +187,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     leave(old);
   };
 
-  const lobbyMessage = (client: Client, message: Exclude<ClientMessage, { type: 'hello' | 'input' | 'ready' | 'pong' }>): void => {
+  const lobbyMessage = (client: Client, message: Exclude<ClientMessage, { type: 'hello' | 'input' | 'ready' | 'signal' | 'pong' }>): void => {
     const { account } = client;
     const member = { id: account.id, nick: account.nick, connection: client };
     const error = (code: Extract<ServerMessage, { type: 'error' }>['code']): void => send(client.socket, { type: 'error', code });
@@ -260,15 +263,17 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
         return;
       }
       if (!client.greeted) return;
-      if (message.type === 'input' || message.type === 'ready' || message.type === 'pong') {
+      if (message.type === 'input' || message.type === 'ready' || message.type === 'signal' || message.type === 'pong') {
         const place = seatOf(client);
         if (!place) return;
         const { seat, game, index } = place;
         if (message.type === 'input') {
-          const { direction, jump, dash, breath } = message;
-          seat.inputs.push(message.frame, { direction, jump, dash, breath });
+          const { direction, jump, dash, breath, interact } = message;
+          seat.inputs.push(message.frame, { direction, jump, dash, breath, interact });
         } else if (message.type === 'ready') {
-          seat.commands.push('ready');
+          seat.commands.push({ type: 'ready' });
+        } else if (message.type === 'signal') {
+          seat.commands.push({ type: 'signal', kind: message.kind, id: message.id } as SeatCommand);
         } else {
           const rtt = Math.max(0, now() - message.time);
           seat.rtt = seat.rtt === 0 ? rtt : seat.rtt * 0.7 + rtt * 0.3;

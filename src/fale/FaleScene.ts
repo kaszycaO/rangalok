@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { HEDGE_VAMPIRE, LIGHT_VAMPIRE, MATCH, TILE } from '../config/gameplay';
+import { HEDGE_VAMPIRE, HEROINE, LIGHT_VAMPIRE, MATCH, TILE, WAVES } from '../config/gameplay';
+import { boxAt, type Box } from '../core/box';
 import { animationKey } from '../core/assets';
 import type { InputState } from '../core/input';
 import type { TouchControls } from '../ui/touchControls';
@@ -9,7 +10,8 @@ import { OBJECTS } from '../level/objects';
 import { TERRAIN_FRAMES, terrainFrame } from '../level/terrain';
 import { SnapshotBuffer } from '../sim/interpolation';
 import type { MatchEvent } from '../sim/match';
-import type { PlayerInput } from '../sim/player';
+import { reaches, type PlayerInput } from '../sim/player';
+import { signalText } from '../sim/signals';
 import { Predictor } from '../sim/prediction';
 import type { MatchView, PlayerView, ServerMessage, VampireView } from '../sim/protocol';
 import type { FaleConnection, FaleMessage } from './connection';
@@ -30,7 +32,23 @@ export interface FaleSceneData {
   district: District;
   /** Events the page shows around the game, e.g. the end of the match. */
   onEvent: (event: MatchEvent, view: MatchView) => void;
+  /** Read every frame: the settings may change in the pause. */
+  settings: { mutePings: boolean };
 }
+
+/** A Ping on the map, or an emotka over a player, for a while. */
+interface Mark {
+  player: number;
+  text: string;
+  x: number;
+  y: number;
+  /** Emotki follow their player. */
+  follows: boolean;
+  left: number;
+  label: Phaser.GameObjects.Text;
+}
+
+const MARK_TIME = { ping: 3500, emote: 2200 } as const;
 
 interface Figure {
   sprite: Phaser.GameObjects.Sprite;
@@ -58,6 +76,15 @@ export class FaleScene extends Phaser.Scene {
   private readonly blocks = new Map<string, Phaser.GameObjects.Image>();
   private readonly folders: Phaser.GameObjects.Image[] = [];
   private beams!: Phaser.GameObjects.Graphics;
+  /** Bars of Wskrzeszenie, over the players. */
+  private bars!: Phaser.GameObjects.Graphics;
+  /** Arrows at the edge of the screen to the fallen and to Pingi. */
+  private arrows!: Phaser.GameObjects.Graphics;
+  private marks: Mark[] = [];
+  private onionIcons: Phaser.GameObjects.Image[] = [];
+  /** Wyłączona: whom she watches (§3.2), and the last direction pressed to change it. */
+  private watching: number | null = null;
+  private lastDirection: -1 | 0 | 1 = 0;
   private hud!: Phaser.GameObjects.Text;
   private banner!: Phaser.GameObjects.Text;
   private bannerLeft = 0;
@@ -79,6 +106,9 @@ export class FaleScene extends Phaser.Scene {
     this.behind = 0;
     this.result = null;
     this.figures = [];
+    this.marks = [];
+    this.onionIcons = [];
+    this.watching = null;
     this.vampires.clear();
     this.blocks.clear();
     this.folders.length = 0;
@@ -88,6 +118,8 @@ export class FaleScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#2b2235');
     this.drawDistrict(this.data_.district);
     this.beams = this.add.graphics().setDepth(1);
+    this.bars = this.add.graphics().setDepth(5);
+    this.arrows = this.add.graphics().setScrollFactor(0).setDepth(9);
     this.hud = this.add.text(6, 4, '', FONT).setScrollFactor(0).setDepth(10);
     this.banner = this.add.text(0, 0, '', { ...FONT, fontSize: '24px' }).setScrollFactor(0).setDepth(10).setOrigin(0.5);
     this.stopListening = this.data_.connection.listen((message) => this.receive(message));
@@ -137,7 +169,27 @@ export class FaleScene extends Phaser.Scene {
     else if (event.type === 'opened') say(`Otwarto: ${event.name}`);
     else if (event.type === 'downed' && event.player === this.you) say('Powalona!');
     else if (event.type === 'drained' && event.player === this.you) say('Światło zabrało Czosnek!');
+    else if (event.type === 'revived' && event.player === this.you) say('Wskrzeszona!');
+    else if (event.type === 'onion' && event.player === this.you) say('Cebula! Zaraz wstaniesz.');
+    else if (event.type === 'signal') this.mark(event);
     else if (event.type === 'over') this.result = event;
+  }
+
+  private mark(event: Extract<MatchEvent, { type: 'signal' }>): void {
+    if (event.player !== this.you && this.data_.settings.mutePings) return;
+    const follows = event.kind === 'emote';
+    // One emotka at a time over a player.
+    this.marks = this.marks.filter((mark) => {
+      if (!(follows && mark.follows && mark.player === event.player)) return true;
+      mark.label.destroy();
+      return false;
+    });
+    const color = PLAYER_COLORS[event.player % PLAYER_COLORS.length]!;
+    const label = this.add
+      .text(event.x, event.y, signalText(event), { ...FONT, fontSize: '13px', color: '#2a1426', strokeThickness: 0, backgroundColor: color, padding: { x: 4, y: 2 } })
+      .setOrigin(0.5, 1)
+      .setDepth(8);
+    this.marks.push({ player: event.player, text: signalText(event), x: event.x, y: event.y, follows, left: MARK_TIME[event.kind], label });
   }
 
   update(_time: number, delta: number): void {
@@ -168,11 +220,31 @@ export class FaleScene extends Phaser.Scene {
         jump: input.consume('jump') || input.isHeld('jump'),
         dash: input.consume('dash') || input.isHeld('dash'),
         breath: input.consume('breath') || input.isHeld('breath'),
+        interact: input.isHeld('interact'),
       };
       this.frame++;
-      this.predictor.step(this.frame, buttons, frozen);
+      this.predictor.step(this.frame, buttons, frozen, this.surroundings(buttons.interact));
       this.data_.connection.send({ type: 'input', frame: this.frame, ...buttons });
     }
+  }
+
+  /** Where the others are now, as drawn: whom she may revive and whose heads she may bounce off. */
+  private surroundings(interact: boolean): { reviving: boolean; heads: Box[] } {
+    const own = this.predictor.character;
+    const moment = this.snapshots.around(performance.now() - INTERPOLATION);
+    if (!own || !moment || own.state !== 'standing') return { reviving: false, heads: [] };
+    const { from, to, part } = moment;
+    const others = to.players
+      .map((player, index) => {
+        const before = from.players[index] ?? player;
+        return { index, state: player.state, x: before.x + (player.x - before.x) * part, y: before.y + (player.y - before.y) * part };
+      })
+      .filter(({ index }) => index !== this.you);
+    const feet = own.mover.body;
+    return {
+      reviving: interact && others.some((other) => other.state === 'downed' && reaches(feet, other)),
+      heads: others.filter(({ state }) => state === 'standing').map(({ x, y }) => boxAt(x, y, HEROINE.body.width, HEROINE.body.height)),
+    };
   }
 
   private figure(index: number): Figure {
@@ -213,10 +285,90 @@ export class FaleScene extends Phaser.Scene {
       this.drawPlayer(index, view);
     });
     this.beams.clear();
+    this.bars.clear();
+    this.arrows.clear();
     this.drawVampires(from.vampires, to.vampires, mix);
     this.drawFolders(latest.folders);
     for (const [id, block] of this.blocks) block.setVisible(!latest.broken.includes(id));
+    // The bar of a Wskrzeszenie over the helpers too.
+    latest.players.forEach((player, index) => {
+      const figure = this.figures[index];
+      if (!player.reviving || !figure) return;
+      const fallen = latest.players.filter(({ state }, at) => state === 'downed' && at !== index).sort((a, b) => b.revive - a.revive)[0];
+      if (fallen && fallen.revive > 0) this.drawBar(figure.sprite.x, figure.sprite.y - 40, fallen.revive);
+    });
+    this.drawMarks();
+    this.drawFallenArrows(latest);
+    this.follow(latest);
     this.hud.setText(this.hudText(latest));
+  }
+
+  /** The camera on her, or, while she is out, on a friend she picks with ← → (§3.2). */
+  private follow(view: MatchView): void {
+    const me = view.players[this.you];
+    const figure = this.figures[this.you];
+    if (!me || !figure) return;
+    if (me.state !== 'out') {
+      this.watching = null;
+      this.cameras.main.centerOn(figure.sprite.x, figure.sprite.y - 40);
+      return;
+    }
+    const standing = view.players.flatMap((player, index) => (player.state !== 'out' && index !== this.you ? [index] : []));
+    const direction = this.controls.direction;
+    if (this.watching === null || !standing.includes(this.watching)) this.watching = standing[0] ?? null;
+    if (direction !== 0 && direction !== this.lastDirection && standing.length > 0 && this.watching !== null) {
+      const at = standing.indexOf(this.watching);
+      this.watching = standing[(at + direction + standing.length) % standing.length]!;
+    }
+    this.lastDirection = direction;
+    const watched = this.watching === null ? null : this.figures[this.watching];
+    if (watched) this.cameras.main.centerOn(watched.sprite.x, watched.sprite.y - 40);
+  }
+
+  private drawMarks(): void {
+    const delta = this.game.loop.delta;
+    this.marks = this.marks.filter((mark) => {
+      mark.left -= delta;
+      if (mark.left <= 0) {
+        mark.label.destroy();
+        return false;
+      }
+      const figure = this.figures[mark.player];
+      const x = mark.follows && figure ? figure.sprite.x : mark.x;
+      const y = mark.follows && figure ? figure.sprite.y - 44 : mark.y - 36;
+      mark.label.setPosition(x, y).setAlpha(Math.min(1, mark.left / 400));
+      if (!mark.follows) this.edgeArrow(x, y, PLAYER_COLORS[mark.player % PLAYER_COLORS.length]!);
+      return true;
+    });
+  }
+
+  /** Arrows to the fallen friends, so they get help (§10). */
+  private drawFallenArrows(view: MatchView): void {
+    view.players.forEach((player, index) => {
+      const figure = this.figures[index];
+      if (index === this.you || player.state !== 'downed' || !figure) return;
+      this.edgeArrow(figure.sprite.x, figure.sprite.y - 16, PLAYER_COLORS[index % PLAYER_COLORS.length]!);
+    });
+  }
+
+  /** A triangle at the edge of the screen pointing to a place outside it. */
+  private edgeArrow(x: number, y: number, color: string): void {
+    const camera = this.cameras.main;
+    const view = camera.worldView;
+    if (view.contains(x, y)) return;
+    const margin = 14;
+    const width = camera.width;
+    const height = camera.height;
+    const screenX = Phaser.Math.Clamp(x - view.x, margin, width - margin);
+    const screenY = Phaser.Math.Clamp(y - view.y, margin, height - margin);
+    const angle = Math.atan2(y - (view.y + height / 2), x - (view.x + width / 2));
+    const point = (turn: number, length: number): [number, number] => [screenX + Math.cos(angle + turn) * length, screenY + Math.sin(angle + turn) * length];
+    this.arrows.fillStyle(Phaser.Display.Color.HexStringToColor(color).color, 0.95);
+    this.arrows.lineStyle(2, 0x2a1426, 1);
+    const [ax, ay] = point(0, 9);
+    const [bx, by] = point(2.5, 8);
+    const [cx, cy] = point(-2.5, 8);
+    this.arrows.fillTriangle(ax, ay, bx, by, cx, cy).strokeTriangle(ax, ay, bx, by, cx, cy);
   }
 
   private drawPlayer(index: number, player: PlayerView): void {
@@ -225,7 +377,10 @@ export class FaleScene extends Phaser.Scene {
     const x = Math.round(player.x);
     const y = Math.round(player.y);
     sprite.setVisible(visible).setPosition(x, y).setFlipX(player.facing < 0);
-    sprite.setTint(player.state === 'downed' ? DOWNED_TINT : 0xffffff).setAlpha(player.invulnerable && Math.floor(this.time.now / 90) % 2 === 0 ? 0.3 : 1);
+    sprite.setTint(this.tintOf(player)).setAlpha(player.invulnerable && Math.floor(this.time.now / 90) % 2 === 0 ? 0.3 : 1);
+    if (player.state === 'downed' && player.revive > 0) this.drawBar(x, y - 40, player.revive);
+    const onion = (this.onionIcons[index] ??= this.add.image(0, 0, 'onion').setDepth(4).setScale(0.75));
+    onion.setVisible(visible && player.rising).setPosition(x, y - 40 + Math.sin(this.time.now / 120) * 2);
     const animation =
       player.state === 'downed'
         ? 'bitten'
@@ -246,7 +401,23 @@ export class FaleScene extends Phaser.Scene {
     const hearts = '♥'.repeat(player.hearts);
     const downed = player.state === 'downed' ? ` ${Math.ceil(player.downedLeft / 1000)} s` : '';
     label.setVisible(visible && others).setText(`${player.nick}${downed}\n${hearts}`).setPosition(x, y - 34);
-    if (index === this.you) this.cameras.main.centerOn(x, y - 40);
+  }
+
+  /** The fallen go grey over the 30 s of their Powalenie (§3.2). */
+  private tintOf(player: PlayerView): number {
+    if (player.state !== 'downed') return 0xffffff;
+    if (player.rising) return DOWNED_TINT;
+    const grey = 1 - player.downedLeft / WAVES.downed;
+    const white = Phaser.Display.Color.ValueToColor(0xffffff);
+    const target = Phaser.Display.Color.ValueToColor(0x6a6a6a);
+    const mixed = Phaser.Display.Color.Interpolate.ColorWithColor(white, target, 100, Math.round(grey * 100));
+    return Phaser.Display.Color.GetColor(mixed.r, mixed.g, mixed.b);
+  }
+
+  private drawBar(x: number, y: number, part: number): void {
+    const width = 26;
+    this.bars.fillStyle(0x160a14, 0.9).fillRect(x - width / 2 - 1, y - 1, width + 2, 6);
+    this.bars.fillStyle(0x8fe0b0, 1).fillRect(x - width / 2, y, width * Math.min(1, part), 4);
   }
 
   private drawFolders(folders: MatchView['folders']): void {
@@ -321,7 +492,15 @@ export class FaleScene extends Phaser.Scene {
             ? `${PHASE_NAMES.over}: pokonane Fale ${this.result?.wave ?? 0}`
             : `${PHASE_NAMES.countdown}… ${seconds}`;
     const hearts = '♥'.repeat(me.hearts) + '♡'.repeat(Math.max(0, me.maxHearts - me.hearts));
-    const state = me.state === 'downed' ? ` · Powalona ${Math.ceil(me.downedLeft / 1000)} s` : me.state === 'out' ? ' · Wyłączona' : '';
-    return `${phase}\n${hearts}  Czosnek ${me.garlic}  Pędzle ${me.brushes}  Punkty ${view.points}${state}`;
+    const state =
+      me.state === 'downed'
+        ? me.rising
+          ? ' · Cebula: wstajesz'
+          : ` · Powalona ${Math.ceil(me.downedLeft / 1000)} s`
+        : me.state === 'out'
+          ? ' · Wyłączona: ← → zmienia gracza'
+          : '';
+    const onions = me.onions > 0 ? `  Cebula ${me.onions}` : '';
+    return `${phase}\n${hearts}  Czosnek ${me.garlic}${onions}  Pędzle ${me.brushes}  Punkty ${view.points}${state}`;
   }
 }

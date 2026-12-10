@@ -71,7 +71,7 @@ interface Snapshot {
 function script(frame: number): PlayerInput {
   if (frame > 600) return NO_INPUT;
   const direction = ([1, 1, -1, 0] as const)[Math.floor(frame / 120) % 4]!;
-  return { direction, jump: frame % 70 < 18, dash: false, breath: false };
+  return { direction, jump: frame % 70 < 18, dash: false, breath: false, interact: false };
 }
 
 /** A Przerwa that does not end: nothing but the players. */

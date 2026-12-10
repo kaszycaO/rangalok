@@ -200,7 +200,7 @@ describe('the match server', () => {
     for (let step = 0; step < 200; step++) matches.step();
     // A few at a time, as they would come.
     for (let frame = 1; frame <= 60; frame += 5) {
-      for (let at = frame; at < frame + 5; at++) friend.say({ type: 'input', frame: at, direction: 1, jump: false, dash: false, breath: false });
+      for (let at = frame; at < frame + 5; at++) friend.say({ type: 'input', frame: at, direction: 1, jump: false, dash: false, breath: false, interact: false });
       await settle();
       for (let step = 0; step < 5; step++) matches.step();
     }

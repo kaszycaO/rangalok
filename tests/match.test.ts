@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BOSS, CLERK_VAMPIRE, MATCH, TILE, WAVES, WAVE_REWARDS, WAVE_TRAITS } from '../src/config/gameplay';
+import { BOSS, CLERK_VAMPIRE, MATCH, STOMP, TILE, WAVES, WAVE_REWARDS, WAVE_TRAITS } from '../src/config/gameplay';
 import { validateDistrict } from '../src/district/validate';
 import { createMatch, stepMatch, vampiresLeft, type Match, type MatchCommand, type MatchEvent } from '../src/sim/match';
 import { NO_INPUT, type PlayerInput } from '../src/sim/player';
@@ -340,7 +340,7 @@ describe('a Mecz', () => {
       const match = newMatch(42);
       for (let step = 0; step < seconds(30_000); step++) {
         const direction = ([1, 0, -1, 0] as const)[Math.floor(step / 90) % 4]!;
-        stepMatch(match, [{ direction, jump: step % 50 < 10, dash: false, breath: step % 200 === 0 }], step === 200 ? [{ player: 0, type: 'ready' }] : []);
+        stepMatch(match, [{ direction, jump: step % 50 < 10, dash: false, breath: step % 200 === 0, interact: false }], step === 200 ? [{ player: 0, type: 'ready' }] : []);
       }
       return JSON.stringify({ players: match.players.map(({ mover, hearts, garlic }) => [mover.body, hearts, garlic]), vampires: match.vampires, points: match.points, dice: match.dice });
     };
@@ -465,5 +465,149 @@ describe('the ways of Rozdział I in a Fala (§5.3)', () => {
     expect(events).toContainEqual({ type: 'drained', player: 0 });
     expect(player.garlic).toBe(0);
     expect(player.hearts).toBe(WAVES.hearts);
+  });
+});
+
+describe('Powalenie, Wskrzeszenie, Cebula (§3)', () => {
+  /** Three on the floor of the Bazar: Lomdi down at column 11, the others beside her. */
+  function team(nicks = ['Lomdi', 'Dadi', 'Hulia']): Match {
+    const match = quiet(newMatch(7, nicks));
+    match.players.forEach((player, index) => {
+      player.mover.body.x = at([11, 12, 10][index]!);
+      player.mover.body.y = FLOOR;
+    });
+    const fallen = match.players[0]!;
+    fallen.state = 'downed';
+    fallen.hearts = 0;
+    fallen.downedLeft = WAVES.downed;
+    return match;
+  }
+
+  /** Steps until Lomdi is up; the inputs by player. */
+  function revive(match: Match, inputs: PlayerInput[], most = seconds(5000)): number {
+    let steps = 0;
+    while (match.players[0]!.state === 'downed' && steps < most) {
+      stepMatch(match, inputs);
+      steps++;
+    }
+    return steps;
+  }
+
+  const hold = { ...NO_INPUT, interact: true };
+
+  it('raises a fallen player held for 3 s, and the one holding stands still', () => {
+    const match = team(['Lomdi', 'Dadi']);
+    const helper = match.players[1]!;
+    const x = helper.mover.body.x;
+    const steps = revive(match, [NO_INPUT, { ...hold, direction: 1, breath: true }]);
+    expect(steps).toBe(seconds(WAVES.revive));
+    expect(helper.mover.body.x).toBe(x);
+    expect(helper.breath.active).toBe(false);
+    const lomdi = match.players[0]!;
+    expect(lomdi).toMatchObject({ state: 'standing', hearts: 1, garlic: 0 });
+    expect(lomdi.invulnerableLeft).toBeGreaterThan(WAVES.upInvulnerable - 100);
+    expect(helper.brushes).toBe(WAVE_REWARDS.revive[0]);
+    expect(match.points).toBe(WAVE_REWARDS.revive[1]);
+  });
+
+  it('goes faster together, and faster still with Szybkie ręce', () => {
+    expect(revive(team(), [NO_INPUT, hold, hold])).toBe(seconds(2000));
+    const quick = team(['Lomdi', 'Dadi']);
+    quick.players[1]!.reviveRate = 2;
+    expect(revive(quick, [NO_INPUT, hold])).toBe(seconds(1500));
+    const both = team();
+    both.players[1]!.reviveRate = 2;
+    expect(revive(both, [NO_INPUT, hold, hold])).toBe(seconds(1200));
+    // Each who held to the end is paid.
+    const paid = team();
+    revive(paid, [NO_INPUT, hold, hold]);
+    expect(paid.players.slice(1).map(({ brushes }) => brushes)).toEqual([3, 3]);
+  });
+
+  it('starts again when a lone helper is hit, and goes on while another holds', () => {
+    const match = team(['Lomdi', 'Dadi']);
+    for (let step = 0; step < seconds(2000); step++) stepMatch(match, [NO_INPUT, hold]);
+    expect(match.players[0]!.revive).toBeGreaterThan(0.6);
+    addVampire(match, 'vampling', match.players[1]!.mover.body.x);
+    stepMatch(match, [NO_INPUT, hold]);
+    expect(match.players[0]!.revive).toBe(0);
+    // Still holding after the hit does nothing: she must press again.
+    stepMatch(match, [NO_INPUT, hold]);
+    expect(match.players[1]!.reviving).toBeNull();
+
+    const pair = team();
+    for (let step = 0; step < seconds(1000); step++) stepMatch(pair, [NO_INPUT, hold, hold]);
+    const before = pair.players[0]!.revive;
+    pair.players[1]!.garlic = 0;
+    addVampire(pair, 'vampling', pair.players[1]!.mover.body.x);
+    stepMatch(pair, [NO_INPUT, hold, hold]);
+    expect(pair.players[0]!.revive).toBeGreaterThan(before);
+  });
+
+  it('puts her out after 30 s without help; she comes back in the Przerwa, without Czosnek', () => {
+    const match = team(['Lomdi', 'Dadi']);
+    match.players[0]!.brushes = 40;
+    const events = run(match, seconds(WAVES.downed) + 1);
+    expect(events).toContainEqual({ type: 'out', player: 0 });
+    match.phase = 'wave';
+    match.queue = [];
+    match.vampires = [];
+    match.size = { count: 1, maxAlive: 1, bossHits: 1, speed: 1 };
+    run(match, 1);
+    expect(match.phase).toBe('break');
+    expect(match.players[0]).toMatchObject({ state: 'standing', hearts: WAVES.hearts, garlic: 0, brushes: 40 + 5 + match.wave - 5 - match.wave });
+  });
+
+  it('stands her up with a Cebula, and a solo match goes on', () => {
+    const match = quiet(newMatch());
+    const player = match.players[0]!;
+    player.onions = 1;
+    player.garlic = 0;
+    player.hearts = 1;
+    addVampire(match, 'vampling', player.mover.body.x);
+    const events = run(match, 1);
+    expect(events).toContainEqual({ type: 'onion', player: 0 });
+    expect(match.phase).not.toBe('over');
+    match.vampires = [];
+    const later = run(match, seconds(WAVES.onionDown) + 1);
+    expect(later).toContainEqual({ type: 'up', player: 0 });
+    expect(player).toMatchObject({ state: 'standing', hearts: WAVES.onionHearts, onions: 0 });
+  });
+
+  it('ignores the fallen: vampires follow only those standing', () => {
+    const match = team(['Lomdi', 'Dadi']);
+    match.players[1]!.state = 'out';
+    const id = addVampire(match, 'vampling', at(5));
+    run(match, 5);
+    expect(vampire(match, id)!.target).toBeNull();
+  });
+});
+
+describe('players together (§9)', () => {
+  it("bounces a player off a friend's head, without harm and without the Zryw back", () => {
+    const match = quiet(newMatch(7, ['Lomdi', 'Dadi']));
+    const [top, bottom] = match.players;
+    bottom!.mover.body.x = at(11);
+    top!.mover.body.x = at(11);
+    top!.mover.body.y = FLOOR - 40;
+    top!.mover.body.velocityY = 200;
+    let events: MatchEvent[] = [];
+    for (let step = 0; step < 10 && !events.some(({ type }) => type === 'boost'); step++) {
+      stepMatch(match, [NO_INPUT, NO_INPUT]);
+      events = match.events;
+    }
+    expect(events).toContainEqual({ type: 'boost', player: 0 });
+    expect(top!.mover.body.velocityY).toBeLessThanOrEqual(-STOMP.bounceSpeed + 20);
+    expect(bottom!.hearts).toBe(WAVES.hearts);
+  });
+
+  it('sends three Pingi and emotki in 5 s at most', () => {
+    const match = quiet(newMatch());
+    const sent = (): MatchEvent[] => run(match, 1, NO_INPUT, [{ player: 0, type: 'signal', kind: 'ping', id: 'help' }]);
+    const events = [sent(), sent(), sent(), sent()].flat().filter(({ type }) => type === 'signal');
+    expect(events).toHaveLength(3);
+    expect(events[0]).toMatchObject({ player: 0, kind: 'ping', id: 'help' });
+    run(match, seconds(5000));
+    expect(run(match, 1, NO_INPUT, [{ player: 0, type: 'signal', kind: 'emote', id: 'thanks' }])).toContainEqual(expect.objectContaining({ kind: 'emote', id: 'thanks' }));
   });
 });

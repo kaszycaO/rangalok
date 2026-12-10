@@ -8,6 +8,8 @@ export interface Settings {
   vibration: boolean;
   /** Real mode: after a death every scene plays again, not only those of the bosses. Choices are still remembered. */
   replayScenes: boolean;
+  /** Fale: Pingi and emotki of the other players are not shown (§9). */
+  mutePings: boolean;
 }
 
 interface Range {
@@ -25,7 +27,7 @@ export const SETTING_RANGES = {
 } as const satisfies Partial<Record<keyof Settings, Range>>;
 
 export type RangeSetting = keyof typeof SETTING_RANGES;
-export type ToggleSetting = 'leftHanded' | 'vibration' | 'replayScenes';
+export type ToggleSetting = 'leftHanded' | 'vibration' | 'replayScenes' | 'mutePings';
 
 export const DEFAULT_SETTINGS: Settings = {
   music: 70,
@@ -35,6 +37,7 @@ export const DEFAULT_SETTINGS: Settings = {
   leftHanded: false,
   vibration: true,
   replayScenes: false,
+  mutePings: false,
 };
 
 export const stepSetting = (key: RangeSetting, value: number, direction: -1 | 1): number => {
@@ -57,7 +60,7 @@ export function parseSettings(text: string | null): Settings {
     const { min, max } = SETTING_RANGES[key];
     if (typeof value === 'number' && value >= min && value <= max) settings[key] = value;
   }
-  for (const key of ['leftHanded', 'vibration', 'replayScenes'] as const) {
+  for (const key of ['leftHanded', 'vibration', 'replayScenes', 'mutePings'] as const) {
     const value = stored[key];
     if (typeof value === 'boolean') settings[key] = value;
   }

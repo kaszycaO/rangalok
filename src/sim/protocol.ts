@@ -1,6 +1,7 @@
 import { isHidden, lightSpot, type WaveVampireType } from './vampire.ts';
 import { vampiresLeft, type Match, type MatchEvent, type MatchPhase, type PlayerState } from './match.ts';
 import type { CharacterData, PlayerInput } from './player.ts';
+import { isSignal, type Signal } from './signals.ts';
 
 /** Raised whenever a message changes; a client of another version is told to update (Fale §11.5). */
 export const PROTOCOL_VERSION = 2;
@@ -26,6 +27,7 @@ export type ClientMessage =
   /** In a Mecz. */
   | ({ type: 'input'; frame: number } & PlayerInput)
   | { type: 'ready' }
+  | ({ type: 'signal' } & Signal)
   | { type: 'pong'; time: number };
 
 export interface LobbyMember {
@@ -68,6 +70,13 @@ export interface PlayerView {
   brushes: number;
   downedLeft: number;
   ready: boolean;
+  onions: number;
+  /** Down with a Cebula: she will stand up by herself. */
+  rising: boolean;
+  /** Her Wskrzeszenie, 0 to 1. */
+  revive: number;
+  /** Holding Interakcja over a fallen player. */
+  reviving: boolean;
 }
 
 export interface VampireView {
@@ -157,6 +166,10 @@ export function viewOf(match: Match): MatchView {
       brushes: player.brushes,
       downedLeft: Math.max(0, Math.round(player.downedLeft)),
       ready: player.ready,
+      onions: player.onions,
+      rising: player.onionLeft > 0,
+      revive: round(player.revive),
+      reviving: player.reviving !== null,
     })),
     vampires: match.vampires.map((vampire) => ({
       id: vampire.id,
@@ -220,12 +233,15 @@ export function parseClientMessage(text: string): ClientMessage | null {
     case 'start':
     case 'leave':
       return { type: message['type'] };
+    case 'signal':
+      return isSignal(message['kind'], message['id']) ? ({ type: 'signal', kind: message['kind'], id: message['id'] } as ClientMessage) : null;
     case 'pong':
       return typeof message['time'] === 'number' ? { type: 'pong', time: message['time'] } : null;
     case 'input': {
-      const { frame, direction, jump, dash, breath } = message;
-      if (!Number.isSafeInteger(frame) || !isDirection(direction) || typeof jump !== 'boolean' || typeof dash !== 'boolean' || typeof breath !== 'boolean') return null;
-      return { type: 'input', frame: frame as number, direction, jump, dash, breath };
+      const { frame, direction, jump, dash, breath, interact } = message;
+      const buttons = [jump, dash, breath, interact];
+      if (!Number.isSafeInteger(frame) || !isDirection(direction) || !buttons.every((button) => typeof button === 'boolean')) return null;
+      return { type: 'input', frame: frame as number, direction, jump: jump as boolean, dash: dash as boolean, breath: breath as boolean, interact: interact as boolean };
     }
     case 'ready':
       return { type: 'ready' };

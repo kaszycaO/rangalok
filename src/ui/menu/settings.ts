@@ -8,7 +8,8 @@ const KEYS: [string, string][] = [
   ['Ruch', '← → · A D'],
   ['Skok', 'Spacja · ↑ · W'],
   ['Czosnkowy oddech', 'X'],
-  ['Interakcja', 'E'],
+  ['Interakcja (przytrzymaj: wskrzeszanie)', 'E'],
+  ['Fale: pingi i emotki', 'Q · 1–9'],
   ['Pauza', 'Esc · P'],
 ];
 
@@ -64,6 +65,8 @@ export function settingsView(spec: SettingsSpec): HTMLElement {
       pane.replaceChildren(
         create('p', { className: 'section' }, 'TRYB RZECZYWISTY'),
         switcher(settings, 'replayScenes', 'Powtarzaj wszystkie Scenki', onChange, 'Za każdym razem, gdy grasz Poziom. Scenki Bossa wracają zawsze.'),
+        create('p', { className: 'section' }, 'FALE'),
+        switcher(settings, 'mutePings', 'Wycisz pingi graczy', onChange, 'Pingi i emotki innych graczy nie pojawiają się.'),
       );
     } else {
       const keys = create('div', { className: 'keys' }, create('span', { className: 'head' }, 'AKCJA'), create('span', { className: 'head' }, 'KLAWIATURA'));

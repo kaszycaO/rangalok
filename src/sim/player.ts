@@ -1,8 +1,9 @@
-import { HEROINE, WAVES } from '../config/gameplay.ts';
+import { HEROINE, STOMP, WAVES } from '../config/gameplay.ts';
+import { isStomp, type Box } from '../core/box.ts';
 import { BreathController } from '../core/breath.ts';
 import { DashController } from '../core/dash.ts';
 import { JumpController } from '../core/jump.ts';
-import { createBody, stepBody, type Body } from './body.ts';
+import { bodyBox, createBody, stepBody, type Body } from './body.ts';
 import type { TileGrid } from './grid.ts';
 
 /** Buttons held in one step, as the client sends them. Presses are told from the previous step. */
@@ -11,9 +12,11 @@ export interface PlayerInput {
   jump: boolean;
   dash: boolean;
   breath: boolean;
+  /** Held: a Wskrzeszenie of a fallen player near her. */
+  interact: boolean;
 }
 
-export const NO_INPUT: PlayerInput = { direction: 0, jump: false, dash: false, breath: false };
+export const NO_INPUT: PlayerInput = { direction: 0, jump: false, dash: false, breath: false, interact: false };
 
 /** Movement of a Postać gracza in Fale: the same rules and numbers as the heroine in the story. */
 export interface Player {
@@ -142,11 +145,14 @@ export interface CharacterEvents extends PlayerEvents {
   breathed: boolean;
 }
 
-/** One step of a Character. `frozen`: nothing she presses counts, e.g. in the countdown. */
-export function stepCharacter(character: Character, input: PlayerInput, grid: TileGrid, deltaMs: number, frozen = false): CharacterEvents {
+/**
+ * One step of a Character. `frozen`: nothing she presses counts, e.g. in the countdown. `reviving`: she holds
+ * Interakcja over a fallen player, so she neither moves nor attacks (§3.3).
+ */
+export function stepCharacter(character: Character, input: PlayerInput, grid: TileGrid, deltaMs: number, frozen = false, reviving = false): CharacterEvents {
   const events: CharacterEvents = { jumped: null, dashed: false, breathed: false };
   if (character.state === 'out') return events;
-  const used = frozen ? NO_INPUT : input;
+  const used = frozen ? NO_INPUT : reviving ? { ...NO_INPUT, interact: true } : input;
   character.thrownLeft = Math.max(0, character.thrownLeft - deltaMs);
   if (character.state === 'downed') {
     stepPlayer(character.mover, used, grid, deltaMs, { crawl: WAVES.crawlFactor });
@@ -200,4 +206,23 @@ export function characterFrom(data: CharacterData, garlic: number, state: Player
     thrownLeft: data.thrownLeft,
     state,
   };
+}
+
+/** Whether a player standing at `reviver` may revive one lying at `downed` (both feet). */
+export const reaches = (reviver: { x: number; y: number }, downed: { x: number; y: number }): boolean =>
+  Math.abs(reviver.x - downed.x) <= WAVES.reviveReach.x && Math.abs(reviver.y - downed.y) <= WAVES.reviveReach.y;
+
+/**
+ * Podbicie (§9): falling onto a friend's head bounces her like a vampire's, without harm and without stakes. It does
+ * not give the Zryw and the jumps in the air back, or she would get where no vampire follows. Returns the speed.
+ */
+export function bounceOffHeads(mover: Player, previousBottom: number, heads: readonly Box[]): number | null {
+  if (mover.body.velocityY <= 0) return null;
+  const box = bodyBox(mover.body);
+  if (!heads.some((head) => isStomp(previousBottom, box, head))) return null;
+  const speed = mover.held.jump ? STOMP.highBounceSpeed : STOMP.bounceSpeed;
+  mover.dash.stop();
+  mover.body.allowGravity = true;
+  mover.body.velocityY = -speed;
+  return speed;
 }

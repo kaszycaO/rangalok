@@ -7,7 +7,8 @@ import { blockTile, districtGrid, greyBlocks, ZoneLayout } from '../district/zon
 import { bodyBox } from './body.ts';
 import type { TileGrid } from './grid.ts';
 import { PathField, segmentOf } from './paths.ts';
-import { bouncePlayer, createPlayer, NO_INPUT, stepCharacter, type Character, type PlayerInput, type PlayerState } from './player.ts';
+import { bounceOffHeads, bouncePlayer, createPlayer, NO_INPUT, reaches, stepCharacter, type Character, type PlayerInput, type PlayerState } from './player.ts';
+import type { Signal } from './signals.ts';
 import { createDice, roll, rollBetween, rollWeighted, shuffle, type Dice } from './random.ts';
 import { createVampire, hitVampire, isAwake, isFlier, lightSpot, scareVampire, stepVampire, type Chase, type WaveVampire, type WaveVampireType } from './vampire.ts';
 import { waveAt, waveSize, type WaveDefinition, type WaveSize } from './waves.ts';
@@ -29,6 +30,21 @@ export interface MatchPlayer extends Character {
   brushes: number;
   kills: number;
   downs: number;
+  revives: number;
+  /** Cebule: at most one (§3.4). */
+  onions: number;
+  /** Down with a Cebula: she stands up by herself after this. */
+  onionLeft: number;
+  /** Her Wskrzeszenie, 0 to 1, while she is down. */
+  revive: number;
+  /** The fallen player she is reviving. */
+  reviving: number | null;
+  /** Hit while reviving: she must let go of Interakcja first. */
+  reviveBlocked: boolean;
+  /** How fast she revives; Szybkie ręce double it. */
+  reviveRate: number;
+  /** Frames of her last Pingi and emotki. */
+  signals: number[];
   /** Feet at the bottom of the previous step, for stomps. */
   previousBottom: number;
   /** An Oświetleniowiec's light took her Czosnek: not again for a while. */
@@ -49,6 +65,10 @@ export type MatchEvent =
   | { type: 'downed'; player: number }
   | { type: 'out'; player: number }
   | { type: 'up'; player: number }
+  | { type: 'onion'; player: number }
+  | { type: 'revived'; player: number; by: number[] }
+  | { type: 'boost'; player: number }
+  | ({ type: 'signal'; player: number; x: number; y: number } & Signal)
   | { type: 'breath'; player: number }
   | { type: 'jump'; player: number; air: boolean }
   | { type: 'dash'; player: number }
@@ -59,7 +79,7 @@ export type MatchEvent =
   | { type: 'over'; wave: number; points: number; time: number };
 
 /** Something a player asks for besides moving. */
-export type MatchCommand = { player: number; type: 'ready' };
+export type MatchCommand = { player: number; type: 'ready' } | ({ player: number; type: 'signal' } & Signal);
 
 interface Entry {
   object: EntryObject;
@@ -151,6 +171,14 @@ export function createMatch({ district, waves, seed, nicks }: MatchOptions): Mat
       brushes: 0,
       kills: 0,
       downs: 0,
+      revives: 0,
+      onions: 0,
+      onionLeft: 0,
+      revive: 0,
+      reviving: null,
+      reviveBlocked: false,
+      reviveRate: 1,
+      signals: [],
       previousBottom: y,
       drainedLeft: 0,
       startX: x,
@@ -234,9 +262,7 @@ function startBreak(match: Match, length: number): void {
   match.players.forEach((player, index) => {
     player.ready = false;
     if (player.state === 'downed') {
-      player.state = 'standing';
-      player.hearts = 1;
-      player.invulnerableLeft = WAVES.invulnerable * 2;
+      standUp(player, 1);
       match.events.push({ type: 'up', player: index });
     } else if (player.state === 'out') {
       player.state = 'standing';
@@ -332,10 +358,26 @@ function strike(match: Match, vampire: WaveVampire, kind: 'breath' | 'stomp', by
   }
 }
 
+/** Up again after a Powalenie: these hearts, and a while nothing hurts her. */
+function standUp(player: MatchPlayer, hearts: number): void {
+  player.state = 'standing';
+  player.hearts = hearts;
+  player.invulnerableLeft = WAVES.upInvulnerable;
+  player.revive = 0;
+  player.onionLeft = 0;
+  player.downedLeft = 0;
+  player.reviving = null;
+}
+
 /** A vampire (`by`) or turpentine touched her. */
 function hurt(match: Match, player: MatchPlayer, index: number, by: WaveVampire | null): void {
   if (player.invulnerableLeft > 0) return;
   player.invulnerableLeft = WAVES.invulnerable;
+  // A hit stops her Wskrzeszenie of another (§3.3).
+  if (player.reviving !== null) {
+    player.reviving = null;
+    player.reviveBlocked = true;
+  }
   if (by) {
     const { body } = player.mover;
     const away = Math.sign(body.x - by.body.x) || -player.mover.facing;
@@ -356,10 +398,61 @@ function hurt(match: Match, player: MatchPlayer, index: number, by: WaveVampire 
   if (player.hearts > 0) return;
   player.state = 'downed';
   player.downedLeft = WAVES.downed;
+  player.revive = 0;
   player.downs++;
   player.breath.reset();
   match.waveDowns++;
   match.events.push({ type: 'downed', player: index });
+  if (player.onions > 0) {
+    player.onions--;
+    player.onionLeft = WAVES.onionDown;
+    match.events.push({ type: 'onion', player: index });
+  }
+}
+
+/** The nearest fallen player she can reach, by feet. */
+function fallenNear(match: Match, reviver: MatchPlayer): number | null {
+  let best: number | null = null;
+  let bestDistance = Infinity;
+  match.players.forEach((player, index) => {
+    if (player === reviver || player.state !== 'downed') return;
+    const { body } = player.mover;
+    if (!reaches(reviver.mover.body, body)) return;
+    const distance = Math.abs(body.x - reviver.mover.body.x);
+    if (distance < bestDistance) {
+      best = index;
+      bestDistance = distance;
+    }
+  });
+  return best;
+}
+
+/** Everyone holding Interakcja over a fallen player raises her, faster together (§3.3). */
+function stepRevives(match: Match): void {
+  match.players.forEach((fallen, index) => {
+    if (fallen.state !== 'downed') return;
+    const helpers = match.players.flatMap((player, at) => (player.state === 'standing' && player.reviving === index ? [at] : []));
+    if (helpers.length === 0) {
+      fallen.revive = 0;
+      return;
+    }
+    // The fastest counts whole, everyone else half.
+    const rates = helpers.map((at) => match.players[at]!.reviveRate).sort((a, b) => b - a);
+    const tempo = rates[0]! + 0.5 * rates.slice(1).reduce((sum, rate) => sum + rate, 0);
+    fallen.revive += (MATCH.stepMs / WAVES.revive) * tempo;
+    // Steps of 1/60 s do not add up to 1 exactly.
+    if (fallen.revive < 1 - 1e-9) return;
+    standUp(fallen, 1);
+    fallen.garlic = 0;
+    for (const at of helpers) {
+      const helper = match.players[at]!;
+      helper.brushes += WAVE_REWARDS.revive[0];
+      helper.revives++;
+      helper.reviving = null;
+    }
+    match.points += WAVE_REWARDS.revive[1];
+    match.events.push({ type: 'revived', player: index, by: helpers });
+  });
 }
 
 /** The Zryw breaks every Szary blok it reaches in this step; the Strefy behind them open. */
@@ -397,20 +490,33 @@ function breakBlocks(match: Match, player: MatchPlayer): void {
 
 function stepPlayers(match: Match, inputs: readonly PlayerInput[]): void {
   const frozen = match.phase === 'countdown' || match.phase === 'over';
+  // Who revives whom, from where they stand before moving.
+  match.players.forEach((player, index) => {
+    const input = frozen ? NO_INPUT : (inputs[index] ?? NO_INPUT);
+    if (!input.interact) player.reviveBlocked = false;
+    player.reviving = isStanding(player) && input.interact && !player.reviveBlocked ? fallenNear(match, player) : null;
+  });
   match.players.forEach((player, index) => {
     if (player.state === 'out') return;
     const input = frozen ? NO_INPUT : (inputs[index] ?? NO_INPUT);
     player.invulnerableLeft = Math.max(0, player.invulnerableLeft - MATCH.stepMs);
     player.previousBottom = player.mover.body.y;
-    if (player.state === 'downed') {
+    if (player.state === 'downed' && player.onionLeft > 0) {
+      player.onionLeft -= MATCH.stepMs;
+      if (player.onionLeft <= 0) {
+        standUp(player, WAVES.onionHearts);
+        match.events.push({ type: 'up', player: index });
+      }
+    } else if (player.state === 'downed') {
       player.downedLeft -= MATCH.stepMs;
       if (player.downedLeft <= 0) {
         player.state = 'out';
+        player.revive = 0;
         match.events.push({ type: 'out', player: index });
         return;
       }
     }
-    const moved = stepCharacter(player, input, match.grid, MATCH.stepMs);
+    const moved = stepCharacter(player, input, match.grid, MATCH.stepMs, false, player.reviving !== null);
     if (player.state === 'downed') return;
     if (moved.breathed) match.events.push({ type: 'breath', player: index });
     if (moved.jumped) match.events.push({ type: 'jump', player: index, air: moved.jumped === 'air' });
@@ -504,6 +610,8 @@ function fight(match: Match): void {
         if (match.vampires.includes(vampire) && overlaps(seen, near)) scareVampire(vampire, player.mover.body.x);
       }
     }
+    const heads = match.players.filter((other) => other !== player && isStanding(other)).map((other) => bodyBox(other.mover.body));
+    if (bounceOffHeads(player.mover, player.previousBottom, heads) !== null) match.events.push({ type: 'boost', player: index });
     const box = bodyBox(player.mover.body);
     const stomped = match.vampires.filter(
       (vampire) => isAwake(vampire) && !WAVE_VAMPIRES[vampire.type].stompProof && isStomp(player.previousBottom, box, bodyBox(vampire.body)),
@@ -537,6 +645,17 @@ function endWave(match: Match): void {
   startBreak(match, WAVES.break);
 }
 
+/** A Ping or an emotka, unless she has sent too many lately (§9). */
+function signal(match: Match, index: number, given: Signal): void {
+  const player = match.players[index]!;
+  const { most, within } = WAVES.signals;
+  player.signals = player.signals.filter((frame) => frame > match.frame - within / MATCH.stepMs);
+  if (player.signals.length >= most) return;
+  player.signals.push(match.frame);
+  const { x, y } = player.mover.body;
+  match.events.push({ type: 'signal', player: index, x, y, kind: given.kind, id: given.id } as MatchEvent);
+}
+
 /** One fixed step of the whole match: MATCH.stepMs long. */
 export function stepMatch(match: Match, inputs: readonly PlayerInput[], commands: readonly MatchCommand[] = []): void {
   match.events = [];
@@ -545,7 +664,9 @@ export function stepMatch(match: Match, inputs: readonly PlayerInput[], commands
   if (match.phase !== 'countdown') match.time += MATCH.stepMs;
   for (const command of commands) {
     const player = match.players[command.player];
-    if (command.type === 'ready' && player && match.phase === 'break') player.ready = true;
+    if (!player) continue;
+    if (command.type === 'ready' && match.phase === 'break') player.ready = true;
+    else if (command.type === 'signal' && player.state !== 'out') signal(match, command.player, command);
   }
 
   match.phaseLeft -= MATCH.stepMs;
@@ -555,11 +676,13 @@ export function stepMatch(match: Match, inputs: readonly PlayerInput[], commands
   stepPlayers(match, inputs);
   stepVampires(match);
   fight(match);
+  stepRevives(match);
   if (match.phase === 'wave') {
     spawn(match);
     if (vampiresLeft(match) === 0) endWave(match);
   }
-  if (match.phase !== 'countdown' && !match.players.some(isStanding)) {
+  // A Cebula will stand her up: not over yet.
+  if (match.phase !== 'countdown' && !match.players.some((player) => isStanding(player) || player.onionLeft > 0)) {
     // Ranked by the last Fala beaten.
     const wave = match.phase === 'wave' ? match.wave - 1 : match.wave;
     setPhase(match, 'over', 0);

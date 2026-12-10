@@ -248,6 +248,16 @@ export const WAVES = {
   /** Powalenie: the time left for a Wskrzeszenie, and how fast the fallen crawl. */
   downed: 30_000,
   crawlFactor: 0.2,
+  /** Wskrzeszenie: held this long by one player (balans); she must stand this near, sideways and up or down, in px. */
+  revive: 3000,
+  reviveReach: { x: 24, y: 16 },
+  /** Standing up: 1 heart, and a while nothing hurts her. */
+  upInvulnerable: 2000,
+  /** Cebula: down this long, then up with these hearts. */
+  onionDown: 3000,
+  onionHearts: 2,
+  /** Pingi i emotki: at most this many in this time, per player (§9). */
+  signals: { most: 3, within: 5000 },
   /** A Punkt wejścia no player is nearer than this, in tiles. (balans) */
   entryGap: 6,
   /** Coming out of a Punkt wejścia: harmless and still. */
@@ -319,4 +329,6 @@ export const WAVE_REWARDS = {
   guardVampire: [3, 30],
   specialVampire: [3, 30],
   boss: [20, 500],
+  /** Every player who held Interakcja till the end; Punkty once. */
+  revive: [3, 50],
 } as const;

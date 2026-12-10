@@ -1,5 +1,7 @@
 import type Phaser from 'phaser';
 import type { InputState } from '../core/input';
+import type { Settings } from '../core/settings';
+import { EMOTES, PINGS, type Signal } from '../sim/signals';
 import type { District } from '../district/types';
 import type { MatchEvent } from '../sim/match';
 import type { LobbyView, MatchView, ServerMessage } from '../sim/protocol';
@@ -18,7 +20,14 @@ export interface FaleParts {
   touch: TouchControls;
   menuOnly: HTMLElement;
   pauseButton: HTMLElement;
+  settings: Settings;
 }
+
+/** The wheel of Pingi and emotki, in the order of the keys 1–9 (§9). */
+const SIGNALS: Signal[] = [
+  ...(Object.keys(PINGS) as (keyof typeof PINGS)[]).map((id): Signal => ({ kind: 'ping', id })),
+  ...(Object.keys(EMOTES) as (keyof typeof EMOTES)[]).map((id): Signal => ({ kind: 'emote', id })),
+];
 
 const LEFT: Record<Extract<ServerMessage, { type: 'left' }>['reason'], string | null> = {
   kicked: 'Host wyrzucił cię z Poczekalni.',
@@ -40,13 +49,54 @@ export class FaleMode {
   /** The match is over: its summary is up. */
   private over = false;
   private readonly districts = new Map<string, District>();
+  private readonly wheel: HTMLElement;
+  private readonly wheelButton: HTMLButtonElement;
 
   constructor(parts: FaleParts) {
     this.parts = parts;
-    parts.pauseButton.addEventListener('click', () => this.showGameMenu());
-    window.addEventListener('keydown', ({ code }) => {
-      if (code === 'Escape' && this.playing && this.parts.screens.current === null) this.showGameMenu();
+    parts.pauseButton.addEventListener('click', () => {
+      if (this.playing) this.showGameMenu();
     });
+    this.wheel = this.makeWheel();
+    this.wheelButton = create('button', { type: 'button', className: 'corner fale-wheel-button', hidden: true }, '!');
+    this.wheelButton.setAttribute('aria-label', 'Pingi i emotki');
+    this.wheelButton.addEventListener('click', () => this.toggleWheel());
+    document.body.append(this.wheel, this.wheelButton);
+    window.addEventListener('keydown', ({ code, repeat }) => {
+      if (!this.playing || this.parts.screens.current !== null || repeat) return;
+      if (code === 'Escape') {
+        if (!this.wheel.hidden) this.toggleWheel(false);
+        else this.showGameMenu();
+      } else if (code === 'KeyQ') {
+        this.toggleWheel();
+      } else if (/^Digit[1-9]$/.test(code)) {
+        const signal = SIGNALS[Number(code.slice(5)) - 1];
+        if (signal) this.signal(signal);
+      }
+    });
+  }
+
+  private makeWheel(): HTMLElement {
+    const buttons = SIGNALS.map((signal, index) => {
+      const text = signal.kind === 'ping' ? PINGS[signal.id] : EMOTES[signal.id];
+      const node = create('button', { type: 'button', className: `fale-signal ${signal.kind}` }, create('kbd', {}, String(index + 1)), text);
+      node.style.setProperty('--turn', `${(index / SIGNALS.length) * 360}deg`);
+      node.addEventListener('click', () => this.signal(signal));
+      return node;
+    });
+    const wheel = create('div', { className: 'fale-wheel', hidden: true }, ...buttons);
+    wheel.setAttribute('role', 'menu');
+    wheel.setAttribute('aria-label', 'Pingi i emotki');
+    return wheel;
+  }
+
+  private toggleWheel(open = this.wheel.hidden): void {
+    this.wheel.hidden = !open;
+  }
+
+  private signal(signal: Signal): void {
+    this.connection.send({ type: 'signal', ...signal } as Parameters<FaleConnection['send']>[0]);
+    this.toggleWheel(false);
   }
 
   /** `exit` goes back to the main menu. */
@@ -171,7 +221,7 @@ export class FaleMode {
     this.over = false;
     const district = await this.districtOf(welcome.district);
     if (!this.playing) return;
-    const data: FaleSceneData = { connection: this.connection, welcome, district, onEvent: (event, view) => this.onEvent(event, view) };
+    const data: FaleSceneData = { connection: this.connection, welcome, district, onEvent: (event, view) => this.onEvent(event, view), settings: this.parts.settings };
     input.clear();
     game.scene.start('fale', data);
     screens.hide();
@@ -180,6 +230,7 @@ export class FaleMode {
     touch.setDashVisible(false);
     touch.setInteractVisible(true);
     pauseButton.hidden = false;
+    this.wheelButton.hidden = false;
   }
 
   private stopMatch(): void {
@@ -188,6 +239,8 @@ export class FaleMode {
     game.scene.stop('fale');
     touch.setVisible(false);
     pauseButton.hidden = true;
+    this.wheelButton.hidden = true;
+    this.toggleWheel(false);
   }
 
   private onEvent(event: MatchEvent, view: MatchView): void {

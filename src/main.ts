@@ -196,7 +196,7 @@ async function onAssetsReady(): Promise<void> {
     },
     pauseButton: element('pause'),
     menuOnly: element('menu-only'),
-    fale: new FaleMode({ game, screens, input, touch, menuOnly: element('menu-only'), pauseButton: element('pause') }),
+    fale: new FaleMode({ game, screens, input, touch, menuOnly: element('menu-only'), pauseButton: element('pause'), settings }),
   });
   gameScene.connect(hud, app, audio, new SpeechBubble(element('bubble')), story, drawings);
   element('screen').addEventListener('click', ({ target }) => {
