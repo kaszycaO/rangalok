@@ -5,7 +5,7 @@ import { BOSS_PATTERNS, BossBrain, type Beat } from '../src/core/bossBrain';
 import { gamblePrice, priceOf } from '../src/sim/shop';
 import { UPGRADES, type UpgradeId } from '../src/sim/upgrades';
 import { validateDistrict } from '../src/district/validate';
-import { applyUpgrade, breathArea, createMatch, eliteShare, stepMatch, vampiresLeft, type Match, type MatchCommand, type MatchEvent } from '../src/sim/match';
+import { applyUpgrade, breathArea, createMatch, eliteShare, featsOf, stepMatch, vampiresLeft, type Match, type MatchCommand, type MatchEvent } from '../src/sim/match';
 import { NO_INPUT, type PlayerInput } from '../src/sim/player';
 import { createDice, roll } from '../src/sim/random';
 import { createVampire, isHidden, lightSpot, makeElite, type WaveVampireType } from '../src/sim/vampire';
@@ -723,6 +723,9 @@ describe('the shop of a Przerwa (§7)', () => {
     expect(5000 - player.brushes).toBe(Array.from({ length: 30 }, (_, index) => gamblePrice(index)).reduce((sum, price) => sum + price, 0));
     const results = new Set(draws.map((draw) => (draw as Extract<MatchEvent, { type: 'gambled' }>).result));
     expect(results).toEqual(new Set(['blank', 'junk', 'upgrade']));
+    const blanks = draws.filter((draw) => (draw as Extract<MatchEvent, { type: 'gambled' }>).result === 'blank').length;
+    expect(player.feats.blanks).toBe(blanks);
+    expect(featsOf(match, 0, 20).includes('blanks')).toBe(blanks >= 3);
     expect(Object.keys(player.upgrades).some((id) => UPGRADES[id as UpgradeId].group === 'curse')).toBe(false);
   });
 
@@ -1281,5 +1284,36 @@ describe('Fale 11 and on (§5.4, §5.7, §6)', () => {
     const events = run(match, seconds(1000));
     const line = events.find((event) => event.type === 'line');
     expect(WAVE_BOSS.lines.trytytkaMasked as readonly string[]).toContain((line as Extract<MatchEvent, { type: 'line' }>).text);
+  });
+});
+
+describe('Osiągnięcia of Fale (§15.2)', () => {
+  it('knows the team ones from when someone was first out and the Strefy were opened', () => {
+    const four = newMatch(7, ['A', 'B', 'C', 'D']);
+    expect(featsOf(four, 0, 9)).toEqual([]);
+    expect(featsOf(four, 0, 15)).toEqual(['fullTeam', 'closedZones']);
+    four.firstOut = 10;
+    four.firstOpened = 3;
+    expect(featsOf(four, 0, 15)).toEqual([]);
+    four.allOpened = 9;
+    four.players[1]!.feats.onionUps = 5;
+    expect(featsOf(four, 0, 3)).toEqual(['allZones']);
+    expect(featsOf(four, 1, 3)).toEqual(['onions', 'allZones']);
+    expect(featsOf(newMatch(), 0, 30)).toEqual(['closedZones']);
+  });
+
+  it('marks Przeklęta for three Klątwy at the end of Fala 15', () => {
+    const match = quiet(newMatch());
+    const player = match.players[0]!;
+    const curses = (Object.keys(UPGRADES) as UpgradeId[]).filter((id) => UPGRADES[id].group === 'curse').slice(0, 3);
+    expect(curses).toHaveLength(3);
+    for (const id of curses) player.upgrades[id] = 1;
+    match.wave = 15;
+    match.phase = 'wave';
+    match.vampires = [];
+    match.queue = [];
+    run(match, 2);
+    expect(player.feats.cursed15).toBe(true);
+    expect(featsOf(match, 0, 15)).toContain('cursed');
   });
 });

@@ -64,3 +64,12 @@ export const PAINTINGS: readonly Painting[] = [
   painting('liberty', 'Czosnek wiodący lud', 'epic', '„Wolność wiodąca lud na barykady”, Eugène Delacroix', 40, 20),
   painting('overcity', 'Nad miastem z czosnkiem', 'legendary', '„Nad miastem”, Marc Chagall'),
 ];
+
+/** Oblężenie: given for Fala 15 reached in Fale (docs/Fale-multiplayer.md §15.1), never sold. Ids are stored. */
+export const SIEGE_PAINTINGS: readonly Painting[] = [
+  painting('siege-gate', 'Brama Bazaru o zmroku', 'epic', 'Fale, Fala 15', 32, 24),
+  painting('siege-wall', 'Mur w wieńcach', 'epic', 'Fale, Fala 15'),
+  painting('siege-night', 'Tysiąc czerwonych oczu', 'epic', 'Fale, Fala 15', 32, 24),
+  painting('siege-dawn', 'Świt nad Dzielnicą', 'epic', 'Fale, Fala 15', 32, 24),
+  painting('siege-team', 'Cała czwórka', 'epic', 'Fale, Fala 15', 32, 24),
+];

@@ -48,7 +48,12 @@ export interface PlayerSummary {
   left: number | null;
   /** `Nick#1234`, to add her as a friend (§13). */
   tag: string | null;
+  /** Osiągnięcia of Fale she has made in this match, those of the team too (§15.2). */
+  feats: FaleFeat[];
 }
+
+/** What one match proves for the Osiągnięcia of Fale (§15.2); the Fala reached and revives are counted apart. */
+export type FaleFeat = 'legendary' | 'ghostRevive' | 'blanks' | 'onions' | 'cursed' | 'fullTeam' | 'allZones' | 'closedZones';
 
 export interface MatchSummary {
   wave: number;
@@ -68,7 +73,14 @@ export interface FaleStats {
   best: Partial<Record<'1' | '2' | '3' | '4', number>>;
   /** The Ulepszenie she has bought most, by name. */
   favourite: string | null;
+  /** Osiągnięcia of Fale proven in any match (§15.2). */
+  feats: FaleFeat[];
+  /** Matches in which Fala SIEGE_WAVE was beaten: each gives one Obraz of Oblężenie (§15.1). */
+  sieges: number;
 }
+
+/** Beaten, it gives an Obraz of Oblężenie, one a match while the pool lasts (§15.1). */
+export const SIEGE_WAVE = 15;
 
 /** The best Ulepszenie she has: the rarest, then the highest level; Klątwy and Pomocnicy do not count. */
 export function bestUpgrade(owned: Owned): string | null {

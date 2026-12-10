@@ -1,5 +1,7 @@
 /** The summary after a Mecz, the Ranking and the numbers of Fale in the Konto (docs/Fale-multiplayer.md §1.1, §14). */
 import type { Send } from '../account/api';
+import { achievement } from '../core/achievements';
+import { FEAT_ACHIEVEMENT } from './rewards';
 import { formatTime, RANKING_SIZE, type FaleStats, type MatchSummary, type RankingEntry, type RankingTable, type RankingView, type Standing } from '../sim/ranking';
 import { create } from '../ui/dom';
 import { button, choice, dialog } from '../ui/menu/kit';
@@ -40,7 +42,7 @@ export function summaryView(spec: SummarySpec): HTMLElement {
           ...(['wave', 'points'] as const).map((table) => create('div', {}, create('span', { className: 'ui-label' }, `Ranking · ${TABLE_NAMES[table]}`), create('b', {}, standingText(summary.standings![table])))),
         )
       : create('p', { className: 'faint small' }, 'Wyniku nie udało się zapisać w Rankingu.');
-  const players = summary?.players ?? spec.nicks.map((nick) => ({ nick, kills: 0, revives: 0, downs: 0, earned: 0, best: null, left: null, tag: null }));
+  const players = summary?.players ?? spec.nicks.map((nick) => ({ nick, kills: 0, revives: 0, downs: 0, earned: 0, best: null, left: null, tag: null, feats: [] }));
   const rows = players.map((player, index) => {
     const row = create(
       'li',
@@ -53,6 +55,7 @@ export function summaryView(spec: SummarySpec): HTMLElement {
             create('span', {}, `Powalenia ${player.downs}`),
             create('span', {}, `Pędzle ${player.earned}`),
             create('span', { className: 'fale-best' }, player.left !== null ? `Wyjście w Fali ${player.left}` : (player.best ?? 'bez Ulepszeń')),
+            ...player.feats.map((feat) => create('span', { className: 'fale-feat', title: achievement(FEAT_ACHIEVEMENT[feat]).hint }, achievement(FEAT_ACHIEVEMENT[feat]).title)),
           ]
         : []),
     );

@@ -36,6 +36,8 @@ export interface FaleParts {
   /** Znajomi (§13). */
   friends: { showInvites: (code: string, back: () => void) => void; add: (tag: string) => Promise<string> };
   unlocked: () => ReadonlySet<ReadyId>;
+  /** The result is saved: Osiągnięcia and Kamienie milowe may be due (§15). */
+  onResult: () => void;
 }
 
 /** The wheel of Pingi and emotki, in the order of the keys 1–9 (§9). */
@@ -169,6 +171,7 @@ export class FaleMode {
         return;
       case 'result':
         this.summary = message.summary;
+        this.parts.onResult();
         if (this.over && this.parts.screens.current === 'fale-summary') this.showSummary();
         return;
       case 'error':

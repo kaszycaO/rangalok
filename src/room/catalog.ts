@@ -1,4 +1,4 @@
-import { PAINTINGS } from './paintings.ts';
+import { PAINTINGS, SIEGE_PAINTINGS } from './paintings.ts';
 
 export type Surface ='back' | 'left' | 'right' | 'floor' | 'ceiling';
 /** How a thing lies: flat on a wall, standing, flat on the floor or hanging. */
@@ -119,8 +119,11 @@ export const EQUIPMENT: readonly Equipment[] = [
 export const levelId = (id: string, level: number): string => (level <= 1 ? id : `${id}+${level}`);
 export const equipment = (id: string): Equipment | null => EQUIPMENT.find((item) => item.id === id) ?? null;
 
-/** Everything that may be in the room: the shop's decor and equipment, and the artist's paintings. */
-export const ROOM_ITEMS: ReadonlyMap<string, RoomItem> = new Map([...DECOR, ...EQUIPMENT, ...PAINTINGS].map((item) => [item.id, item]));
+/** Given for Fale, never sold (docs/Fale-multiplayer.md §15.1). Ids are stored. */
+export const FALE_REWARDS: readonly Furnishing[] = [thing('garlic-wreath', 'Wieniec czosnku nad drzwiami', 0, 'wall', 'room/garlic-wreath.png', 32, 32)];
+
+/** Everything that may be in the room: the shop's decor and equipment, the artist's paintings and rewards of Fale. */
+export const ROOM_ITEMS: ReadonlyMap<string, RoomItem> = new Map([...DECOR, ...EQUIPMENT, ...PAINTINGS, ...SIEGE_PAINTINGS, ...FALE_REWARDS].map((item) => [item.id, item]));
 export const furnishing = (id: string): Furnishing | null => {
   const item = ROOM_ITEMS.get(id);
   return item?.kind === 'furnishing' ? item : null;

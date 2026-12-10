@@ -489,3 +489,11 @@ _Avoid_: Leaderboard
 
 **Znajomy**:
 Inne konto dodane przez nick z numerem.
+
+**Kamień milowy**:
+Nagroda konta za pierwsze przetrwanie danej Fali w Falach: Postać gracza, Obraz z puli Oblężenie albo Wystrój Pokoju.
+_Avoid_: Milestone
+
+**Szybka gra**:
+Dołączenie do najpełniejszej publicznej Poczekalni z wolnym miejscem albo utworzenie nowej; startuje sama po 10 s, gdy wszyscy są gotowi.
+_Avoid_: Matchmaking

@@ -58,6 +58,7 @@ export function unlockedCharacters(story: Pick<Story, 'scenes'>, seen: (sceneId:
   const speakers = speakersOf(story, seen);
   return new Set(READY_IDS.filter((id) => {
     const { unlock } = readyOf(id);
+    if (unlock.kind === 'milestone' && unlock.after !== undefined && !seen(unlock.after)) return false;
     return owns(characterItem(id)) || (unlock.kind === 'story' && speakers.has(unlock.speaker));
   }));
 }

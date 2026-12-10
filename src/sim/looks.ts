@@ -29,7 +29,7 @@ export type Colors = Record<Zone, string>;
 export type Look = { kind: 'manekin'; colors: Colors } | { kind: 'ready'; id: ReadyId };
 
 /** How a ready character is earned (§2.2). */
-export type Unlock = { kind: 'story'; speaker: string } | { kind: 'shop'; price: number } | { kind: 'milestone'; wave: number };
+export type Unlock = { kind: 'story'; speaker: string } | { kind: 'shop'; price: number } | { kind: 'milestone'; wave: number; after?: string };
 
 export interface ReadyCharacter {
   name: string;
@@ -38,6 +38,9 @@ export interface ReadyCharacter {
   /** A boss or a secret of the story: hidden until its Scenka. */
   secret?: boolean;
 }
+
+/** The Scenka in which Trytytka's mask falls: her face is shown only to who has seen it (§15.1). */
+export const UNMASK_SCENE = 'R2-4-05';
 
 const colors = (skin: string, hair: string, eyes: string, top: string, bottom: string, shoes: string, extra: string): Colors => ({ skin, hair, eyes, top, bottom, shoes, extra });
 
@@ -53,10 +56,13 @@ export const READY = {
   hulia: { name: 'Hulia', colors: colors('#d9ab83', '#5a2a1a', '#2a1810', '#19a39a', '#7a3bb8', '#4a2a1a', '#ffc233'), unlock: { kind: 'shop', price: 300 } },
   artist: { name: 'Jaro', colors: colors('#e8c4a4', '#c25a1a', '#3a6a2a', '#ffc233', '#2a66b8', '#8d5a32', '#e2246f'), unlock: { kind: 'shop', price: 250 } },
   safed: { name: 'Safed', colors: colors('#f0e0d0', '#ffffff', '#4a4a5a', '#ffffff', '#e8e4ea', '#c9c3d6', '#c9c3d6'), unlock: { kind: 'shop', price: 400 } },
-  piedmont: { name: 'Piedmont', colors: colors('#d9ab83', '#3a2a20', '#2a1810', '#6a2a3a', '#2a2a3a', '#1b0b1e', '#ffc233'), unlock: { kind: 'milestone', wave: 10 } },
-  pianisty: { name: 'Pianisty', colors: colors('#e8c4a4', '#1b0b1e', '#2a1810', '#1b0b1e', '#1b0b1e', '#1b0b1e', '#ffffff'), unlock: { kind: 'milestone', wave: 20 } },
-  priest: { name: 'Ojciec Benoît', colors: colors('#e0bfa0', '#9a9aa8', '#3a4a6a', '#1b0b1e', '#1b0b1e', '#3a2a20', '#ffffff'), unlock: { kind: 'milestone', wave: 30 } },
-  trytytka: { name: 'Trytytka', colors: colors('#c9c3d6', '#2a1420', '#d3122f', '#2a2a3a', '#2a2a3a', '#1b0b1e', '#d3122f'), unlock: { kind: 'story', speaker: 'trytytka' }, secret: true },
+  piedmont: { name: 'Piedmont', colors: colors('#d9ab83', '#3a2a20', '#2a1810', '#6a2a3a', '#2a2a3a', '#1b0b1e', '#ffc233'), unlock: { kind: 'story', speaker: 'piedmont' } },
+  pianisty: { name: 'Pianisty', colors: colors('#e8c4a4', '#1b0b1e', '#2a1810', '#1b0b1e', '#1b0b1e', '#1b0b1e', '#ffffff'), unlock: { kind: 'story', speaker: 'pianisty' } },
+  priest: { name: 'Ojciec Benoît', colors: colors('#e0bfa0', '#9a9aa8', '#3a4a6a', '#1b0b1e', '#1b0b1e', '#3a2a20', '#ffffff'), unlock: { kind: 'story', speaker: 'priest' } },
+  // Kamienie milowe of Fale (§15.1).
+  bazaarLomdi: { name: 'Lomdi w stroju bazarowym', colors: colors('#c98f66', '#1e1418', '#3a2418', '#e2246f', '#ffc233', '#7a3b1d', '#19a39a'), unlock: { kind: 'milestone', wave: 10 } },
+  trytytka: { name: 'Trytytka w masce', colors: colors('#c9c3d6', '#2a1420', '#d3122f', '#2a2a3a', '#2a2a3a', '#1b0b1e', '#1b0b1e'), unlock: { kind: 'milestone', wave: 20 } },
+  trytytkaBare: { name: 'Trytytka bez maski', colors: colors('#c9c3d6', '#2a1420', '#d3122f', '#2a2a3a', '#2a2a3a', '#1b0b1e', '#d3122f'), unlock: { kind: 'milestone', wave: 30, after: UNMASK_SCENE }, secret: true },
   izabela: { name: 'Rani Izabela', colors: colors('#e8e0f0', '#1b0b1e', '#d3122f', '#7a1a3a', '#4a0a2a', '#1b0b1e', '#ffc233'), unlock: { kind: 'story', speaker: 'izabela' }, secret: true },
   vladimir: { name: 'Vladimir', colors: colors('#d8d0e0', '#2a1420', '#d3122f', '#1b0b1e', '#1b0b1e', '#1b0b1e', '#d3122f'), unlock: { kind: 'story', speaker: 'vladimir' }, secret: true },
   sovereign: { name: 'Sovereign', colors: colors('#c98f66', '#1b0b1e', '#ffc233', '#ffc233', '#d3122f', '#7a3b1d', '#ffffff'), unlock: { kind: 'story', speaker: 'sovereign' }, secret: true },

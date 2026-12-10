@@ -14,6 +14,8 @@ export interface Achievement {
   chapter?: string;
   /** Earned by lighting every lamp in every level of this chapter, by id. */
   lamps?: string;
+  /** Earned in Fale, see fale/rewards. */
+  fale?: boolean;
   /** Counts every chapter: held back while the game still lacks some of them (GAME_COMPLETE). */
   wholeGame?: boolean;
 }
@@ -54,6 +56,19 @@ export const ACHIEVEMENTS = {
   nobodyLeft: { title: 'Nikt nie został w tyle', hint: 'Doprowadź Pochód od pierwszego Przystanku do celu tak, żeby wampiry nie wyssały nikogo.' },
   /** For the fight with Blue Prince in the blue chapter; listed now so that the list stays stable. */
   brokenHeart: { title: 'Rozdarte serce', hint: 'Odpowiadaj Bechehrze zawsze najchłodniej, w obu Rozdziałach.', secret: true },
+  // Fale (docs/Fale-multiplayer.md §15.2).
+  faleShift: { title: 'Pierwsza zmiana', hint: 'Przetrwaj Falę 5 w Falach.', fale: true },
+  faleGuard: { title: 'Bazarowa straż', hint: 'Przetrwaj Falę 20 w Falach.', fale: true },
+  faleAngel: { title: 'Anioł stróż', hint: 'Wskrześ w Falach 50 graczy, łącznie.', fale: true },
+  faleWolf: { title: 'Samotna wilczyca', hint: 'Przetrwaj Falę 15 w Falach solo.', fale: true },
+  faleGambler: { title: 'Hazardzistka', hint: 'Wylosuj Legendarne Ulepszenie u Ulicznego artysty.', fale: true },
+  faleHand: { title: 'Niewidzialna ręka', hint: 'Wskrześ gracza pod Zniknięciem, gdy obok są 3 wampiry.', fale: true },
+  faleCanvas: { title: 'Puste płótno', hint: 'Wylosuj „nic” 3 razy w jednym meczu Fal.', fale: true },
+  faleEdge: { title: 'Na krawędzi', hint: 'Wstań z Cebuli 5 razy w jednym meczu Fal.', fale: true },
+  faleCursed: { title: 'Przeklęta', hint: 'Ukończ Falę 15 z 3 Klątwami.', fale: true },
+  faleFour: { title: 'Cała czwórka', hint: 'Przetrwaj Falę 10 w 4 osoby, zanim ktoś zostanie Wyłączony.', fale: true },
+  faleZones: { title: 'Dzielnica bez tajemnic', hint: 'Otwórz wszystkie Strefy przed Falą 10.', fale: true },
+  faleClosed: { title: 'Za zamkniętymi drzwiami', hint: 'Przetrwaj Falę 15, nie otwierając żadnej Strefy.', fale: true },
 } satisfies Record<string, Achievement>;
 
 export type AchievementId = keyof typeof ACHIEVEMENTS;

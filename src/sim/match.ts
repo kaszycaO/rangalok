@@ -1,8 +1,9 @@
+import type { FaleFeat } from './ranking.ts';
 import { BOSS, BREAK_PAUSE, BREATH, CLERK_VAMPIRE, DISCONNECT, ELITE, HEROINE, MATCH, SHOP, STOMP, TILE, UPGRADE_EFFECTS, WAVES, WAVE_BOSS, WAVE_MOTHER, WAVE_REWARDS, WAVE_TRAITS, WAVE_VAMPIRES } from '../config/gameplay.ts';
 import { BOSS_PATTERNS, BossBrain, isWarning, patternOf, type Beat, type BossMove } from '../core/bossBrain.ts';
 import type { StationNpc } from '../district/types.ts';
 import { deal, emptyShop, gamble, gamblePrice, redPrice, rerollPrice, type PlayerShop } from './shop.ts';
-import { cardName, levelOf, UPGRADES, type Owned, type UpgradeId } from './upgrades.ts';
+import { cardName, isCurse, levelOf, UPGRADE_IDS, UPGRADES, type Owned, type UpgradeId } from './upgrades.ts';
 import { BreathController } from '../core/breath.ts';
 import { boxAt, isStomp, overlaps, type Box } from '../core/box.ts';
 import { NavGraph, VAMPIRE_REACH } from '../district/navigation.ts';
@@ -46,6 +47,8 @@ export interface MatchPlayer extends Character {
   awayLeft: number;
   /** The Fala in which she left the match for good; null while she plays. */
   left: number | null;
+  /** What Osiągnięcia of Fale look for (§15.2). */
+  feats: { blanks: number; onionUps: number; legendary: boolean; ghostRevive: boolean; cursed15: boolean };
   /** Her Wskrzeszenie, 0 to 1, while she is down. */
   revive: number;
   /** The fallen player she is reviving. */
@@ -224,6 +227,10 @@ export interface Match {
   queue: WaveVampireType[];
   spawnLeft: number;
   broken: Set<string>;
+  /** For Osiągnięcia (§15.2): the Fala when someone was first Wyłączona, a Strefa first opened, and all were open. */
+  firstOut: number | null;
+  firstOpened: number | null;
+  allOpened: number | null;
   open: Set<string>;
   grid: TileGrid;
   graph: NavGraph;
@@ -301,6 +308,7 @@ export function createMatch({ district, waves, seed, nicks, junk = DEFAULT_JUNK 
       onionLeft: 0,
       awayLeft: 0,
       left: null,
+      feats: { blanks: 0, onionUps: 0, legendary: false, ghostRevive: false, cursed15: false },
       revive: 0,
       reviving: null,
       reviveBlocked: false,
@@ -342,6 +350,9 @@ export function createMatch({ district, waves, seed, nicks, junk = DEFAULT_JUNK 
     queue: [],
     spawnLeft: 0,
     broken,
+    firstOut: null,
+    firstOpened: null,
+    allOpened: null,
     open: layout.openZones(broken),
     grid,
     graph: new NavGraph(grid, VAMPIRE_REACH),
@@ -775,6 +786,22 @@ function fallenNear(match: Match, reviver: MatchPlayer): number | null {
   return best;
 }
 
+/** Osiągnięcia of Fale proven by a player's match that ended with `wave` beaten (§15.2). */
+export function featsOf(match: Match, index: number, wave: number): FaleFeat[] {
+  const { feats } = match.players[index]!;
+  const proven: [FaleFeat, boolean][] = [
+    ['legendary', feats.legendary],
+    ['ghostRevive', feats.ghostRevive],
+    ['blanks', feats.blanks >= 3],
+    ['onions', feats.onionUps >= 5],
+    ['cursed', feats.cursed15],
+    ['fullTeam', match.players.length === 4 && wave >= 10 && (match.firstOut === null || match.firstOut > 10)],
+    ['allZones', match.allOpened !== null && match.allOpened < 10],
+    ['closedZones', wave >= 15 && (match.firstOpened === null || match.firstOpened > 15)],
+  ];
+  return proven.flatMap(([feat, yes]) => (yes ? [feat] : []));
+}
+
 /** §11.4: a socket closed, opened again, or a player who left the match for good. */
 function presence(match: Match, index: number, what: 'away' | 'back' | 'quit'): void {
   const player = match.players[index]!;
@@ -836,8 +863,12 @@ function stepRevives(match: Match): void {
     standUp(fallen, 1);
     // Czosnek na drogę (§7.5).
     fallen.garlic = helpers.some((at) => levelOf(match.players[at]!.upgrades, 'garlicGift') > 0) ? 1 : 0;
+    // Niewidzialna ręka (§15.2): raised under Zniknięcie with three vampires about.
+    const { body } = fallen.mover;
+    const near = match.vampires.filter((vampire) => Math.hypot(vampire.body.x - body.x, vampire.body.y - body.y) <= 4 * TILE).length;
     for (const at of helpers) {
       const helper = match.players[at]!;
+      if (helper.hidden && near >= 3) helper.feats.ghostRevive = true;
       pay(helper, WAVE_REWARDS.revive[0]);
       helper.revives++;
       helper.reviving = null;
@@ -867,9 +898,13 @@ function breakBlocks(match: Match, player: MatchPlayer): void {
   match.events.push({ type: 'broken', blocks: hit.map(({ id }) => id) });
   const open = match.layout.openZones(match.broken);
   for (const zone of open) {
-    if (!match.open.has(zone)) match.events.push({ type: 'opened', zone, name: match.layout.zone(zone)?.name ?? zone });
+    if (!match.open.has(zone)) {
+      match.firstOpened ??= match.wave;
+      match.events.push({ type: 'opened', zone, name: match.layout.zone(zone)?.name ?? zone });
+    }
   }
   match.open = open;
+  if (open.size >= match.layout.zones.length) match.allOpened ??= match.wave;
   match.graph = new NavGraph(match.grid, VAMPIRE_REACH);
   match.fieldsLeft = 0;
   // Their edges belong to the old graph.
@@ -901,6 +936,7 @@ function stepPlayers(match: Match, inputs: readonly PlayerInput[]): void {
       player.onionLeft -= MATCH.stepMs;
       if (player.onionLeft <= 0) {
         standUp(player, WAVES.onionHearts);
+        player.feats.onionUps++;
         match.events.push({ type: 'up', player: index });
       }
     } else if (player.state === 'downed') {
@@ -908,6 +944,7 @@ function stepPlayers(match: Match, inputs: readonly PlayerInput[]): void {
       if (player.downedLeft <= 0) {
         player.state = 'out';
         player.revive = 0;
+        match.firstOut ??= match.wave;
         match.events.push({ type: 'out', player: index });
         return;
       }
@@ -1289,6 +1326,10 @@ function endWave(match: Match): void {
   match.rankedTime = match.time;
   // Pomocnicy stand to the end of the Fala after the one they were put up for.
   match.helpers = match.helpers.filter(({ until }) => until > match.wave);
+  // Przeklęta (§15.2): Fala 15 beaten with three Klątwy.
+  if (match.wave === 15) {
+    for (const player of match.players) if (player.state !== 'out' && UPGRADE_IDS.filter((id) => isCurse(id) && levelOf(player.upgrades, id) > 0).length >= 3) player.feats.cursed15 = true;
+  }
   match.events.push({ type: 'cleared', wave: match.wave, points, flawless });
   startBreak(match, WAVES.break);
 }
@@ -1359,6 +1400,8 @@ function shopCommand(match: Match, index: number, command: Extract<MatchCommand,
     // A second Pomocnik would not fit: an empty canvas instead.
     if (result.kind === 'upgrade' && UPGRADES[result.id].group === 'helper' && hasHelper(match, index)) result = { kind: 'blank' };
     if (result.kind === 'upgrade') applyUpgrade(match, player, result.id);
+    if (result.kind === 'blank') player.feats.blanks++;
+    if (result.kind === 'upgrade' && UPGRADES[result.id].quality === 'legendary') player.feats.legendary = true;
     if (result.kind === 'junk' && !player.junk.includes(result.name)) player.junk.push(result.name);
     const name = result.kind === 'upgrade' ? cardName(result.id, levelOf(player.upgrades, result.id)) : result.kind === 'junk' ? result.name : 'Puste płótno';
     match.events.push({ type: 'gambled', player: index, price, result: result.kind, name });

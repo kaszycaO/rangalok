@@ -7,7 +7,7 @@ import { MATCH } from '../src/config/gameplay.ts';
 import type { District } from '../src/district/types.ts';
 import { validateDistrict } from '../src/district/validate.ts';
 import { InputQueue } from '../src/sim/inputs.ts';
-import { createMatch, MAX_LAG, stepMatch, type Match, type MatchCommand, type MatchEvent } from '../src/sim/match.ts';
+import { createMatch, MAX_LAG, stepMatch, type Match, type MatchCommand, type MatchEvent, featsOf } from '../src/sim/match.ts';
 import { characterData } from '../src/sim/player.ts';
 import { MATCH_PATH, parseClientMessage, PROTOCOL_VERSION, shopOf, viewOf, type ClientMessage, type ServerMessage } from '../src/sim/protocol.ts';
 import { parseWaves, type WaveDefinition } from '../src/sim/waves.ts';
@@ -155,7 +155,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
       at: now(),
       members: seats.map(({ account }, index) => {
         const { kills, revives, downs, upgrades } = match.players[index]!;
-        return { id: account.id, nick: account.nick, kills, revives, downs, upgrades };
+        return { id: account.id, nick: account.nick, kills, revives, downs, upgrades, feats: featsOf(match, index, over.wave) };
       }),
     };
     let standings: MatchSummary['standings'] = null;
@@ -169,7 +169,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
       time: over.time,
       points: over.points,
       standings,
-      players: match.players.map(({ nick, kills, revives, downs, earned, upgrades, left }, index) => ({ nick, kills, revives, downs, earned, best: bestUpgrade(upgrades), left, tag: tagOf(seats[index]!.account.id) })),
+      players: match.players.map(({ nick, kills, revives, downs, earned, upgrades, left }, index) => ({ nick, kills, revives, downs, earned, best: bestUpgrade(upgrades), left, tag: tagOf(seats[index]!.account.id), feats: featsOf(match, index, over.wave) })),
     };
     for (const seat of seats) if (seat.client) send(seat.client.socket, { type: 'result', summary });
   };
@@ -226,7 +226,11 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
 
   /** A ready character bought or given for a Fala must be in her account (§2.2); the story's are not checked. */
   const mayWear = (account: number, look: Look): boolean => {
-    if (look.kind !== 'ready' || readyOf(look.id).unlock.kind === 'story') return true;
+    if (look.kind !== 'ready') return true;
+    const { unlock } = readyOf(look.id);
+    if (unlock.kind === 'story') return true;
+    // A Kamień milowy is proven by her own statistics too (§15.1).
+    if (unlock.kind === 'milestone' && Math.max(0, ...Object.values(fale.stats(account).best)) >= unlock.wave) return true;
     const row = db.prepare('SELECT state FROM accounts WHERE id = ?').get(account) as { state: string } | undefined;
     try {
       const owned = (JSON.parse(row?.state ?? '{}') as { room?: { owned?: unknown } }).room?.owned;

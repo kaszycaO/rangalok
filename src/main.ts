@@ -24,6 +24,7 @@ import { FaleScene } from './fale/FaleScene';
 import { FaleMode } from './fale/mode';
 import { CharacterStore, unlockedCharacters } from './fale/characters';
 import { Friends } from './friends/friends';
+import { faleAchievements, faleRewards } from './fale/rewards';
 import { faleStatsRows } from './fale/rankingScreens';
 import type { FaleStats } from './sim/ranking';
 import { portraitSprite } from './level/objects';
@@ -31,7 +32,7 @@ import { loadStory } from './story/load';
 import { SpeechBubble } from './ui/bubble';
 import { Dialogue } from './ui/dialogue';
 import { blockBrowserGestures, fullscreenSwitch, getStorage, setupFullscreen, setupRotateButton } from './ui/browser';
-import { Achievements } from './core/achievements';
+import { achievement, Achievements } from './core/achievements';
 import { Records } from './core/summary';
 import { Awards } from './ui/awards';
 import { showShop } from './ui/shopScreen';
@@ -143,6 +144,21 @@ async function onAssetsReady(): Promise<void> {
   const store = new SaveStore(gameStorage);
   const drawings = new DrawingStore(gameStorage);
   const chronicle = new Chronicle(gameStorage);
+  const achievements = new Achievements(gameStorage);
+  const awards = new Awards(element('award'));
+  /** Osiągnięcia and Kamienie milowe of Fale her account has earned, also on another device (§15). */
+  const claimFale = async (): Promise<void> => {
+    try {
+      const stats = await send<FaleStats>('GET', 'fale/stats');
+      awards.announce(achievements.earn(faleAchievements(stats)).map((id) => achievement(id).title));
+      const rewards = faleRewards(stats, (id) => room.owns(id), (id) => chronicle.hasScene(id)).filter(({ item }) => room.add(item));
+      if (rewards.length === 0) return;
+      awards.announce(rewards.map(({ title }) => title), 'Nagroda za Fale');
+      roomView.show(room.room);
+    } catch {
+      // Offline: next time.
+    }
+  };
   const menuOnly = element('menu-only');
   let joinFale: (code: string) => void = () => undefined;
   const friends = new Friends({
@@ -164,6 +180,7 @@ async function onAssetsReady(): Promise<void> {
     characters: new CharacterStore(gameStorage),
     unlocked: () => unlockedCharacters(story, (id) => chronicle.hasScene(id), (id) => room.owns(id)),
     friends,
+    onResult: () => void claimFale(),
   });
   const watch = new UpdateWatch(__BUILD__, () => fetchBuild(), () => app.onUpdate());
   const app = new App({
@@ -177,9 +194,9 @@ async function onAssetsReady(): Promise<void> {
     hud,
     dialogue: new Dialogue(element('dialogue'), story, (id, look) => icon(portraitSprite(look === undefined ? id : `${id}-${look}`))),
     chronicle,
-    achievements: new Achievements(gameStorage),
+    achievements,
     records: new Records(gameStorage),
-    awards: new Awards(element('award')),
+    awards,
     story,
     setHeroineColor: (step) => bootScene.setHeroineColor(step),
     store,
@@ -228,6 +245,7 @@ async function onAssetsReady(): Promise<void> {
     friends,
   });
   joinFale = (code) => app.joinFale(code);
+  if (testLevelId === null) void claimFale();
   if (testLevelId === null) friends.start();
   gameScene.connect(hud, app, audio, new SpeechBubble(element('bubble')), story, drawings);
   element('screen').addEventListener('click', ({ target }) => {

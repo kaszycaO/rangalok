@@ -673,3 +673,4 @@ body:has(#screen[data-screen='shop']:not([hidden])) #room { width: calc(100% - v
 .game-invite button { min-height: 40px; padding: 0 14px; font: inherit; cursor: pointer; }
 .game-invite .ui-main { color: var(--ink); background: var(--yellow); border: 3px solid var(--ink); }
 .game-invite .ui-dark { color: var(--light); background: var(--dark); border: 3px solid var(--ink-dark); }
+#screen.laid-out .fale-feat { padding: 0 6px; color: var(--ink); background: var(--yellow); font-size: 13px; }

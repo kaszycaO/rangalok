@@ -30,7 +30,7 @@ export interface CreatorSpec {
 }
 
 const unlockText = (unlock: Unlock): string =>
-  unlock.kind === 'shop' ? `W Sklepie za ${unlock.price} Pędzli` : unlock.kind === 'milestone' ? `Za dojście do Fali ${unlock.wave}` : 'Poznaj tę postać w fabule';
+  unlock.kind === 'shop' ? `W Sklepie za ${unlock.price} Pędzli` : unlock.kind === 'milestone' ? `Za przetrwanie Fali ${unlock.wave} w Falach` : 'Poznaj tę postać w fabule';
 
 function swatch(color: string, label: string, onClick: () => void, chosen = false): HTMLButtonElement {
   const node = button(null, { label, onClick, className: `square creator-swatch${chosen ? ' chosen' : ''}` });

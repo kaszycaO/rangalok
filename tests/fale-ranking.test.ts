@@ -8,7 +8,7 @@ let db: DatabaseSync;
 let store: FaleStore;
 const ids: Record<string, number> = {};
 
-const member = (nick: string, extra: Partial<TeamMember> = {}): TeamMember => ({ id: ids[nick]!, nick, kills: 1, revives: 0, downs: 0, upgrades: {}, ...extra });
+const member = (nick: string, extra: Partial<TeamMember> = {}): TeamMember => ({ id: ids[nick]!, nick, kills: 1, revives: 0, downs: 0, upgrades: {}, feats: [], ...extra });
 const result = (nicks: string[], wave: number, time: number, points: number, extra: Partial<TeamResult> = {}): TeamResult => ({
   district: 'bazar',
   players: nicks.length,
@@ -74,8 +74,12 @@ describe('the Ranking of Fale (§14.1)', () => {
   it('adds up her statistics: matches, kills, the best Fala by players, her favourite Ulepszenie', () => {
     store.save({ ...result(['Lomdi'], 7, 1, 1), members: [member('Lomdi', { kills: 10, revives: 0, downs: 2, upgrades: { far: 2, red: 1 } })] });
     store.save({ ...result(['Lomdi', 'Ruti'], 4, 1, 1), members: [member('Lomdi', { kills: 5, revives: 3, downs: 1, upgrades: { far: 1 } }), member('Ruti')] });
-    expect(store.stats(ids['Lomdi']!)).toEqual({ matches: 2, kills: 15, revives: 3, downs: 3, best: { 1: 7, 2: 4 }, favourite: 'Dalej' });
-    expect(store.stats(ids['Dadi']!)).toEqual({ matches: 0, kills: 0, revives: 0, downs: 0, best: {}, favourite: null });
+    expect(store.stats(ids['Lomdi']!)).toEqual({ matches: 2, kills: 15, revives: 3, downs: 3, best: { 1: 7, 2: 4 }, favourite: 'Dalej', feats: [], sieges: 0 });
+    expect(store.stats(ids['Dadi']!)).toEqual({ matches: 0, kills: 0, revives: 0, downs: 0, best: {}, favourite: null, feats: [], sieges: 0 });
+    // Osiągnięcia and Obrazy of Oblężenie (§15).
+    store.save({ ...result(['Lomdi'], 15, 1, 1), members: [member('Lomdi', { feats: ['legendary', 'onions'] })] });
+    store.save({ ...result(['Lomdi'], 16, 1, 1), members: [member('Lomdi', { feats: ['onions'] })] });
+    expect(store.stats(ids['Lomdi']!)).toMatchObject({ matches: 4, feats: ['legendary', 'onions'], sieges: 2 });
   });
 });
 

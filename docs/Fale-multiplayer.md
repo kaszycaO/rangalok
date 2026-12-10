@@ -661,6 +661,8 @@ Za **pierwsze** osiągnięcie Fali (w dowolnym składzie):
 
 Nagrody należą do konta (jak Pokój) i zostają po Nowej grze.
 
+*Wykonane:* „osiągnięcie Fali” liczy się jako jej **przetrwanie** (pokonanie). Postacie: „Lomdi w stroju bazarowym” (10), „Trytytka w masce” (20), „Trytytka bez maski” (30, widoczna dopiero po Scence `R2-4-05` z `unmask`). Pula Oblężenie ma 5 Obrazów: pierwszy za pierwsze przetrwanie Fali 15, każdy następny mecz, w którym przetrwano Falę 15, daje kolejny, póki pula się nie wyczerpie. Nagrody wylicza klient ze statystyk konta (`/api/fale/stats`) po meczu i przy starcie, więc dochodzą też na innym urządzeniu.
+
 ### 15.2 Osiągnięcia Fal *(propozycje nazw)*
 
 | Osiągnięcie | Warunek |
@@ -721,7 +723,7 @@ Nowa sekcja **„### Fale”**:
 10. Rozłączanie i powrót (§11.4). - Done
 11. Kreator postaci, gotowe sprite'y, kategoria „Postacie” w Sklepie (§2). - Done
 12. Znajomi, obecność, zaproszenia (§13). - Done
-13. Szybka gra, Osiągnięcia, kamienie milowe (§12.2, §15).
+13. Szybka gra, Osiągnięcia, kamienie milowe (§12.2, §15). - Done
 
 ---
 
