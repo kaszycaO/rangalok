@@ -93,3 +93,23 @@ test('vampires bite members, and with half of them drained it falls apart', asyn
   // Falling apart begins it anew: everyone stands again.
   await expect.poll(async () => (await procession(page))?.arrived, { timeout: 12_000 }).toBe(4);
 });
+
+test('an arena stays shut until the procession has reached its last stop', async ({ page }) => {
+  await play(page, [{ id: 'arena', type: 'arena', x: 1000, y: FLOOR, characterId: 'trytytka', width: 20, hits: 3, attacks: ['scream'], masked: true, introScene: '', fleeScene: 'R2-2-05' }]);
+  const fighting = () => page.evaluate(() => (window as any).garlicGirl.gameScene.world.arenas[0]?.boss.fighting ?? false);
+  const heroineX = async () => (await state(page)).x as number;
+  await place(page, 600);
+  await page.keyboard.down('ArrowRight');
+  await expect(page.locator('#bubble')).toHaveText('Najpierw pochód. Poczekam, aż dojdą.');
+  await page.waitForTimeout(400);
+  const edge = await page.evaluate(() => (window as any).garlicGirl.gameScene.world.arenas[0].boss.arena.left);
+  expect(await heroineX()).toBeLessThan(edge);
+  await page.keyboard.up('ArrowRight');
+  expect(await fighting()).toBe(false);
+  // Arrived: the way is open and the fight begins.
+  await place(page, 200);
+  await choose(page, 'together');
+  await expect.poll(async () => (await procession(page)).phase, { timeout: 12_000 }).toBe('done');
+  await place(page, 900);
+  await expect.poll(fighting, { timeout: 8000 }).toBe(true);
+});

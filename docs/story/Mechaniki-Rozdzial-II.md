@@ -240,13 +240,14 @@ Mechanika już istnieje (NPC + `sceneId` + warunki). Potrzebne tylko dane i jedn
 - Pole Poziomu `mode: "procession"`. Poziom dzieli się na **odcinki** między **przystankami** (znacznik w edytorze; każdy przystanek jest Checkpointem).
 - **Pochód**: 5–6 postaci (`marcher`) idzie po Terenie ze stałą prędkością (wolniej od Lomdi). Przeskakuje proste uskoki według znaczników trasy postawionych przez projektanta.
 - **Kamera / „dynamiczna mapa”**: Lomdi może oddalić się od pochodu najwyżej o szerokość ekranu do tyłu. Lewa granica przesuwa się razem z pochodem (stary fragment się zamyka). Do przodu limit działa tylko w trakcie marszu (zob. Zapas czasu).
+- **Arena w Pochodzie** (2026-12-10): dopóki pochód nie dojdzie do ostatniego Przystanku, Lomdi zatrzymuje się na brzegu Areny i mówi w Dymku „Najpierw pochód. Poczekam, aż dojdą.”. W Przenosinach ostatni Przystanek stoi tuż przed Areną Trytytki.
 
 ### Wybór na starcie pochodu
 **Raz**, na pierwszym przystanku (start Poziomu), Rozmowa z pochodem z dwiema Odpowiedziami (Lomdi jest organizatorką). Wynik obowiązuje dla wszystkich odcinków:
 
 | Odpowiedź | Skutek |
 |---|---|
-| **„Pójdę przodem”** | Na każdym przystanku start **Zapasu czasu**: licznik (np. 30 s, ustawiany per odcinek) z widocznym zegarem i dzwonkiem na koniec. Lomdi może iść naprzód odcinka bez limitu kamery i wieszać wianki. Fale jeszcze nie ruszają (najwyżej pojedyncze wampiry wartownicze). Po czasie pochód rusza z przystanku i zaczynają się fale. Lomdi może skończyć wcześniej Interakcją przy pochodzie. |
+| **„Pójdę przodem”** | Na każdym przystanku start **Zapasu czasu**: licznik (w Przenosinach 15 s, od 2026-12-10; można go ustawić per odcinek) z widocznym zegarem i dzwonkiem na koniec. Lomdi może iść naprzód odcinka bez limitu kamery i wieszać wianki. Fale jeszcze nie ruszają (najwyżej pojedyncze wampiry wartownicze). Po czasie pochód rusza z przystanku i zaczynają się fale. Lomdi może skończyć wcześniej Interakcją przy pochodzie. |
 | **„Pójdźmy razem”** | Na każdym przystanku pochód rusza od razu, bez Zapasu czasu i bez wieszania przed marszem. **+1 Relacji z Pianistym i Piedmontem** (wybór z tablicą postaci, §3a). „Pójdę przodem” ma sentyment 0. |
 
 - Wybór jest zwykłym `choice` zapisywanym w Zapisie. Po powrocie do Checkpointa nie pyta ponownie, tylko działa wybrana opcja.

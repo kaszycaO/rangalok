@@ -56,6 +56,9 @@ const NO_INPUT = new InputState();
 const BOSS_TALK = 0.5;
 const HOLI_TIME = 2200;
 const DANCE_BEATS = 8;
+/** Lomdi at a shut arena, and how long before she says it again. */
+const ARENA_WAIT = 'Najpierw pochód. Poczekam, aż dojdą.';
+const ARENA_WAIT_SAY = 4000;
 const HUNTER_THANKS = ['Dzięki, Lomdi!', 'Znowu widzę kolory!', 'Ratunku… a, już po wszystkim.', 'Czosnek, nie zawodzi!'];
 const RETREAT_DISTANCE = 22;
 const COLLAPSE_TIME = 500;
@@ -1193,15 +1196,30 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  /** One screen behind the last member at most, and one ahead of the head while it marches. */
+  /**
+   * One screen behind the last member at most, and one ahead of the head while it marches. An arena stays shut until
+   * the procession has reached its last stop: she stops at its edge and says so.
+   */
   private keepNearProcession(): void {
     const procession = this.marching;
     if (!procession) return;
-    const { left, right } = procession.limits(this.view.width);
+    let { left, right } = procession.limits(this.view.width);
+    const shut = procession.clock.phase === 'done' ? undefined : this.world.arenas.find(({ boss }) => this.heroine.x > boss.arena.left - TILE && this.heroine.x < boss.arena.right + TILE);
+    if (shut) {
+      const { arena } = shut.boss;
+      const half = HEROINE.body.width / 2;
+      if (this.heroine.x < (arena.left + arena.right) / 2) right = Math.min(right ?? Infinity, arena.left - half);
+      else left = Math.max(left, arena.right + half);
+    }
     const x = Phaser.Math.Clamp(this.heroine.x, left, right ?? Infinity);
     if (x === this.heroine.x) return;
     this.heroine.setX(x);
     this.heroine.body.setVelocityX(0);
+    if (!shut || this.waitToastLeft > 0) return;
+    this.waitToastLeft = ARENA_WAIT_SAY;
+    this.taunter = null;
+    this.bubbleAt = null;
+    this.bubble.say(ARENA_WAIT);
   }
 
   // ---- Boss ----
