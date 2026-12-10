@@ -15,7 +15,7 @@ import { DISTRICTS, districtName, homeView, LOBBY_ERRORS, lobbyView } from './sc
 import { FaleHud } from './hud';
 import { SignalWheel } from './wheel';
 import { actionOf } from '../core/keys';
-import { gameMenuScreen, pauseScreen, setBreakClock, shopScreen, type Drawn } from './shopScreens';
+import { drawnOf, gameMenuScreen, pauseScreen, REEL, setBreakClock, shopScreen, spinning, type Drawn } from './shopScreens';
 import { rankingView, summaryView } from './rankingScreens';
 import { creatorView } from './creatorScreen';
 import type { CharacterStore } from './characters';
@@ -94,6 +94,7 @@ export class FaleMode {
   private shown = '';
   /** Her last Los z płótna while the artist's window is open: shown there until it closes. */
   private drawn: Drawn | null = null;
+  private reelTimer: ReturnType<typeof setTimeout> | undefined;
   /** How loud the music was last asked to be in the match. */
   private musicLevel = 0;
 
@@ -372,10 +373,37 @@ export class FaleMode {
     const npc = this.station;
     const shop = this.shop;
     const drawn = this.drawn;
-    this.showOnce(JSON.stringify([shop, me.brushes, me.garlic, me.hearts, me.onions, me.upgrades, drawn?.event]), () => screens.show(shopScreen(npc, shop, me, view.phaseLeft, send, () => this.closeStation(), drawn)));
-    // The card turns over once; later redraws show it still.
-    if (drawn) drawn.fresh = false;
+    const rolling = drawn !== null && spinning(drawn);
+    const reel = { onTick: () => this.parts.audio.play('button'), onSkip: () => this.skipReel() };
+    this.showOnce(JSON.stringify([shop, me.brushes, me.garlic, me.hearts, me.onions, me.upgrades, drawn?.event, rolling]), () =>
+      screens.show(shopScreen(npc, shop, me, view.phaseLeft, send, () => this.closeStation(), drawn, reel)),
+    );
+    // The card turns over once, when the reel has stopped; later redraws show it still.
+    if (drawn && !rolling) drawn.fresh = false;
     setBreakClock(view.phaseLeft);
+  }
+
+  /** The reel stops at once on what she got. */
+  private skipReel(): void {
+    if (!this.drawn || !spinning(this.drawn)) return;
+    this.drawn.at = performance.now() - REEL.time;
+    this.reelEnded(this.drawn);
+  }
+
+  /** The reel has stopped: what she got, heard and said, once. */
+  private reelEnded(drawn: Drawn): void {
+    clearTimeout(this.reelTimer);
+    if (this.drawn === drawn) {
+      this.shown = '';
+      this.refresh();
+    }
+    this.announceDraw(drawn.event);
+  }
+
+  /** The sound and the news of a Los z płótna (§7.9). */
+  private announceDraw(event: Drawn['event']): void {
+    this.parts.audio.play(event.result === 'upgrade' ? 'bloom' : event.result === 'junk' ? 'shutter' : 'page');
+    this.hud.toast(event.result === 'blank' ? 'Puste płótno…' : `Z płótna: ${event.name}`, event.result === 'upgrade' ? 'good' : 'plain', 'brush');
   }
 
   /** Shows a screen again only when it changed, keeping the button in focus. */
@@ -509,10 +537,19 @@ export class FaleMode {
   }
 
   private onEvent(event: MatchEvent): void {
-    if (event.type === 'gambled' && event.player === this.you && this.station === 'artist') {
+    if (event.type === 'gambled' && event.player === this.you) {
+      // The window closed meanwhile: no reel, the news at once.
+      if (this.station !== 'artist') {
+        this.announceDraw(event);
+        return;
+      }
       // A new object each draw, so the window shows it even when the same thing comes twice.
-      this.drawn = { event: { ...event }, fresh: true };
+      const drawn = drawnOf({ ...event });
+      if (this.drawn && spinning(this.drawn)) this.announceDraw(this.drawn.event);
+      this.drawn = drawn;
       this.shown = '';
+      clearTimeout(this.reelTimer);
+      this.reelTimer = setTimeout(() => this.reelEnded(drawn), REEL.time);
     }
     if (event.type === 'over') {
       this.over = event;

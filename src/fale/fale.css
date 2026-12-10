@@ -512,6 +512,39 @@ body:has(.fale-hud:not([hidden])) #fullscreen { right: max(10px, env(safe-area-i
 #screen.laid-out .fs-card.drawn .fs-card-foot { display: flex; align-items: center; justify-content: center; min-height: 48px; }
 #screen.laid-out .fs-drawn-verdict { color: var(--rarity); font-size: 18px; font-weight: 700; letter-spacing: 0.06em; }
 #screen.laid-out .fs-card.drawn.result-blank { --rarity: #8d7f8a; }
+/* The reel of a Los z płótna (§7.9): canvases roll under the marker. */
+#screen.laid-out .fs-reel-wrap { display: flex; flex-direction: column; gap: 12px; }
+#screen.laid-out .fs-reel {
+  position: relative; height: 150px; overflow: hidden; background: var(--f-ink-dark); border: 3px solid var(--f-dark-hi);
+  box-shadow: inset 60px 0 40px -30px var(--f-ink-dark), inset -60px 0 40px -30px var(--f-ink-dark);
+}
+#screen.laid-out .fs-reel-strip { position: absolute; top: 12px; left: 0; display: flex; will-change: transform; z-index: 0; }
+#screen.laid-out .fs-reel-tile {
+  --rarity: #b9a6b4; flex: 0 0 var(--tile); box-sizing: border-box; height: 120px; padding: 0 4px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+}
+#screen.laid-out .fs-reel-art {
+  width: calc(var(--tile) - 10px); height: 82px; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(to top, color-mix(in srgb, var(--rarity) 45%, transparent), transparent 70%), var(--f-ink); border-bottom: 5px solid var(--rarity);
+}
+#screen.laid-out .fs-reel-name { max-width: calc(var(--tile) - 10px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; color: var(--f-light); }
+#screen.laid-out .fs-reel-tile.rare { --rarity: var(--f-blue); }
+#screen.laid-out .fs-reel-tile.epic { --rarity: var(--f-pink); }
+#screen.laid-out .fs-reel-tile.legendary { --rarity: var(--f-yellow); }
+#screen.laid-out .fs-reel-tile.goods { --rarity: var(--f-mint); }
+#screen.laid-out .fs-reel-tile.blank { --rarity: #6d5f6a; }
+#screen.laid-out .fs-reel-tile.blank .fale-icon { opacity: 0.5; }
+#screen.laid-out .fs-reel-marker {
+  position: absolute; z-index: 1; top: 0; bottom: 0; left: 50%; width: 4px; translate: -50% 0; background: var(--f-yellow);
+  box-shadow: 0 0 0 2px var(--f-ink-dark), 0 0 12px var(--f-yellow);
+}
+#screen.laid-out .fs-reel-marker::before, #screen.laid-out .fs-reel-marker::after {
+  content: ''; position: absolute; left: 50%; translate: -50% 0; border: 9px solid transparent;
+}
+#screen.laid-out .fs-reel-marker::before { top: 0; border-top-color: var(--f-yellow); }
+#screen.laid-out .fs-reel-marker::after { bottom: 0; border-bottom-color: var(--f-yellow); }
+#screen.laid-out .fs-reel-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#screen.laid-out .fs-reel-skip { min-height: 40px; padding: 0 16px; }
 @keyframes fs-reveal { 0%, 100% { box-shadow: 0 0 0 3px var(--f-ink-dark), 0 7px 0 var(--f-ink-dark); } 50% { box-shadow: 0 0 0 6px var(--rarity), 0 7px 0 var(--f-ink-dark); } }
 #screen.laid-out .fs-card-head { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; background: var(--rarity); color: var(--f-ink-dark); font-size: 13px; font-weight: 700; letter-spacing: 0.1em; }
 #screen.laid-out .fs-card-art { height: 96px; display: flex; align-items: center; justify-content: center; background: var(--f-ink-dark); }

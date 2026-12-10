@@ -1,7 +1,8 @@
 import type { StationNpc } from '../district/types';
 import type { ClientMessage, PlayerView, ShopView } from '../sim/protocol';
 import type { MatchEvent } from '../sim/match';
-import { cardName, levelOf, QUALITY_NAMES, nextLevelText, UPGRADES, type UpgradeDefinition, type UpgradeId } from '../sim/upgrades';
+import { cardName, isCurse, levelOf, QUALITY_NAMES, nextLevelText, UPGRADE_IDS, UPGRADES, type UpgradeDefinition, type UpgradeId } from '../sim/upgrades';
+import { SHOP } from '../config/gameplay';
 import { create } from '../ui/dom';
 import { button, icon } from '../ui/menu/kit';
 import type { ScreenSpec } from '../ui/screens';
@@ -121,10 +122,99 @@ function windowOf(npc: StationNpc, brushes: number, left: number, close: () => v
   return create('div', { className: 'ui-shade fale-shade' }, section);
 }
 
-/** What her last Los z płótna gave, shown in the artist's window; `fresh` only the first time it is drawn. */
+/** The reel of a Los z płótna: canvases roll under the marker, slow down and stop on what she got. */
+export const REEL = { time: 4500, tile: 112, count: 46, stop: 39 } as const;
+
+interface ReelTile {
+  icon: UiIcon;
+  name: string;
+  rarity: Rarity;
+  blank: boolean;
+}
+
+/** What her last Los z płótna gave, shown in the artist's window; `fresh` only the first time its card is drawn. */
 export interface Drawn {
   event: Extract<MatchEvent, { type: 'gambled' }>;
   fresh: boolean;
+  /** performance.now() when it came: the reel rolls for REEL.time from then. */
+  at: number;
+  tiles: ReelTile[];
+  /** Where in its tile the marker stops, in px from the middle: never quite the same. */
+  offset: number;
+}
+
+export const spinning = (drawn: Drawn, now = performance.now()): boolean => now - drawn.at < REEL.time;
+
+const upgradeTile = (id: UpgradeId): ReelTile => {
+  const definition: UpgradeDefinition = UPGRADES[id];
+  return { icon: UPGRADE_ICONS[id] ?? GROUP_ICONS[definition.group], name: definition.name, rarity: definition.quality, blank: false };
+};
+const BLANK_TILE: ReelTile = { icon: 'oops', name: 'Puste płótno', rarity: 'common', blank: true };
+
+/** A canvas as the odds of the artist give them (§7.9), only for the show: the server has drawn already. */
+function randomTile(): ReelTile {
+  const odds = Object.entries(SHOP.gambleOdds) as [keyof typeof SHOP.gambleOdds, number][];
+  let left = Math.random() * odds.reduce((sum, [, weight]) => sum + weight, 0);
+  const outcome = odds.find(([, weight]) => (left -= weight) < 0)?.[0] ?? 'blank';
+  if (outcome === 'blank') return BLANK_TILE;
+  if (outcome === 'junk') return { icon: 'gem', name: 'Drobiazg', rarity: 'goods', blank: false };
+  const quality = outcome === 'plain' ? (Math.random() < 0.6 ? 'common' : 'rare') : outcome;
+  const ids = UPGRADE_IDS.filter((id) => !isCurse(id) && UPGRADES[id].quality === quality);
+  return ids.length > 0 ? upgradeTile(ids[Math.floor(Math.random() * ids.length)]!) : BLANK_TILE;
+}
+
+const resultTile = (event: Drawn['event']): ReelTile =>
+  event.id ? upgradeTile(event.id) : event.result === 'junk' ? { icon: 'gem', name: event.name, rarity: 'goods', blank: false } : BLANK_TILE;
+
+/** A new draw: its reel, with what she got under the marker and, now and then, something grand just past it. */
+export function drawnOf(event: Drawn['event']): Drawn {
+  const tiles = Array.from({ length: REEL.count }, randomTile);
+  tiles[REEL.stop] = resultTile(event);
+  if (Math.random() < 0.4) {
+    const grand = UPGRADE_IDS.filter((id) => !isCurse(id) && UPGRADES[id].quality === 'legendary');
+    if (grand.length > 0) tiles[REEL.stop + (Math.random() < 0.5 ? 1 : -1)] = upgradeTile(grand[Math.floor(Math.random() * grand.length)]!);
+  }
+  return { event, fresh: true, at: performance.now(), tiles, offset: (Math.random() * 2 - 1) * REEL.tile * 0.36 };
+}
+
+/** The reel while it rolls; it goes on from where it is now even when the window is drawn again. */
+function reelView(drawn: Drawn, onTick: () => void, onSkip: () => void): HTMLElement {
+  const tiles = drawn.tiles.map(({ icon: art, name, rarity, blank }) =>
+    create('div', { className: `fs-reel-tile ${rarity}${blank ? ' blank' : ''}` }, create('span', { className: 'fs-reel-art' }, uiIcon(art, { scale: 4 })), create('span', { className: 'fs-reel-name' }, name)),
+  );
+  const strip = create('div', { className: 'fs-reel-strip' }, ...tiles);
+  strip.style.setProperty('--tile', `${REEL.tile}px`);
+  const reel = create('div', { className: 'fs-reel' }, strip, create('i', { className: 'fs-reel-marker' }));
+  reel.setAttribute('aria-hidden', 'true');
+  const skip = button('Pomiń', { onClick: onSkip, className: 'fs-reel-skip' });
+  const wrap = create('div', { className: 'fs-reel-wrap' }, reel, create('div', { className: 'fs-reel-foot' }, create('span', { className: 'fs-note' }, 'Artysta zdejmuje chustę…'), skip));
+  wrap.setAttribute('role', 'status');
+  wrap.setAttribute('aria-label', 'Losowanie');
+  requestAnimationFrame(() => {
+    if (!strip.isConnected) return;
+    const middle = reel.clientWidth / 2;
+    const end = -(REEL.stop * REEL.tile + REEL.tile / 2 + drawn.offset - middle);
+    const start = middle - REEL.tile * 1.5;
+    const roll = strip.animate([{ transform: `translateX(${start}px)` }, { transform: `translateX(${end}px)` }], {
+      duration: REEL.time,
+      easing: 'cubic-bezier(0.08, 0.75, 0.16, 1)',
+      fill: 'forwards',
+    });
+    roll.currentTime = Math.min(REEL.time, performance.now() - drawn.at);
+    // A tick for each canvas that passes the marker.
+    let passed = -1;
+    const tick = (): void => {
+      if (!strip.isConnected || roll.playState === 'finished') return;
+      const progress = roll.effect?.getComputedTiming().progress ?? 0;
+      const x = start + (end - start) * progress;
+      const under = Math.floor((middle - x) / REEL.tile);
+      if (passed >= 0 && under !== passed) onTick();
+      passed = under;
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  return wrap;
 }
 
 /** The canvas taken off: what was under the cloth, on a card beside the Los (§7.9). */
@@ -166,7 +256,13 @@ const backIn = (left: number): HTMLElement =>
   create('span', { className: 'fs-note right' }, 'Gra w tle trwa – wampiry wrócą za ', create('b', { className: 'fs-seconds' }, String(Math.ceil(left / 1000))), ' s.');
 
 /** The window of an NPC in a Przerwa. Dadi has none: she sells at once (§7.1). */
-export function shopScreen(npc: StationNpc, shop: ShopView, me: PlayerView, left: number, send: Send, close: () => void, drawn: Drawn | null = null): ScreenSpec {
+/** `reel`: a Los z płótna that is rolling, with a tick for each canvas and a way to skip to its end. */
+export interface ReelHooks {
+  onTick: () => void;
+  onSkip: () => void;
+}
+
+export function shopScreen(npc: StationNpc, shop: ShopView, me: PlayerView, left: number, send: Send, close: () => void, drawn: Drawn | null = null, reel: ReelHooks | null = null): ScreenSpec {
   const cards: CardSpec[] = [];
   let footer: HTMLElement | null = null;
   let extra: HTMLElement | null = null;
@@ -273,8 +369,9 @@ export function shopScreen(npc: StationNpc, shop: ShopView, me: PlayerView, left
   }
   if (!footer) footer = create('footer', { className: 'fs-foot' }, backIn(left));
   const shown = cards.map((spec) => card(spec, me.brushes));
-  if (npc === 'artist' && drawn) shown.push(drawnCard(drawn, me));
-  const grid = create('div', { className: `fs-cards count-${shown.length}` }, ...shown);
+  const rolling = npc === 'artist' && drawn !== null && reel !== null && spinning(drawn);
+  if (npc === 'artist' && drawn && !rolling) shown.push(drawnCard(drawn, me));
+  const grid = rolling ? create('div', { className: 'fs-cards count-1' }, reelView(drawn, reel.onTick, reel.onSkip)) : create('div', { className: `fs-cards count-${shown.length}` }, ...shown);
   return { id: 'fale-shop', title: NPC_NAMES[npc], backdrop: 'dim', buttons: [], onBack: close, view: windowOf(npc, me.brushes, left, close, grid, footer, extra) };
 }
 
