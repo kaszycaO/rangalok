@@ -3,6 +3,7 @@ import { lookOf, nameOf, rememberNote, shownOptions, unmaskedLook } from '../sto
 import { choiceCharacters, HEROINE_ID, isChoice, isStage, type StageStep, type Choices, type ChoiceOption, type Lasting, type ChoiceStep, type Step, type Story } from '../story/types';
 import { shuffled } from '../core/random';
 import { create } from './dom';
+import { actionOf } from '../core/keys';
 
 export interface DialogueRequest {
   steps: readonly Step[];
@@ -348,7 +349,9 @@ export class Dialogue {
       buttons[(index + (code === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length]?.focus();
       return;
     }
-    if (code !== 'Space' && code !== 'Enter' && code !== 'KeyE' && code !== 'KeyX') return;
+    // Space and Enter always; and her own keys of Interakcja and Oddech, as she has set them.
+    const action = actionOf(code);
+    if (code !== 'Space' && code !== 'Enter' && action !== 'interact' && action !== 'breath') return;
     // The focused answer is pressed by the browser itself.
     if (buttons.includes(document.activeElement as HTMLButtonElement) && (code === 'Space' || code === 'Enter')) {
       if (event.repeat) event.preventDefault();

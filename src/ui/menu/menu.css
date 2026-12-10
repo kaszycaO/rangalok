@@ -389,6 +389,26 @@ body:has(#screen.laid-out:not([hidden])) :is(#fullscreen, #install-hint) { displ
 .settings-pane .keys .head { padding-bottom: 6px; border-bottom: 2px solid var(--dark); font-size: 13px; font-weight: 700; letter-spacing: 0.1em; color: var(--muted); }
 .settings-pane .keys span { font-size: 17px; font-weight: 600; }
 .settings-pane kbd { justify-self: start; padding: 4px 10px; font: 700 15px var(--pixel-font); color: var(--ink); background: var(--light); border: 3px solid var(--ink-dark); box-shadow: 0 3px 0 var(--ink-dark); }
+.settings-pane .key-list { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
+#screen.laid-out .settings-pane .key-chip { display: inline-flex; align-items: center; gap: 4px; padding: 0; font: inherit; color: var(--muted); background: none; border: 0; cursor: pointer; }
+#screen.laid-out .settings-pane .key-chip > span { font-size: 15px; }
+#screen.laid-out .settings-pane .key-chip:hover:not(:disabled) > span, #screen.laid-out .settings-pane .key-chip:focus-visible > span { color: var(--pink); }
+#screen.laid-out .settings-pane .key-chip:hover:not(:disabled) kbd { background: #ffd2df; }
+#screen.laid-out .settings-pane .key-chip:disabled { cursor: default; }
+#screen.laid-out .settings-pane .key-chip:disabled > span { visibility: hidden; }
+#screen.laid-out .settings-pane .key-chip:focus-visible { outline: 3px solid var(--light); outline-offset: 2px; }
+.settings-pane kbd.fixed { color: var(--muted-2); background: var(--ink); border-color: var(--dark); box-shadow: none; }
+#screen.laid-out .settings-pane .key-add {
+  min-width: 36px; height: 34px; padding: 0 10px; font: 700 16px var(--pixel-font); color: var(--light); cursor: pointer;
+  background: var(--dark); border: 3px solid var(--ink-dark); box-shadow: inset 0 3px 0 var(--dark-hi), 0 3px 0 var(--ink-dark);
+}
+#screen.laid-out .settings-pane .key-add:disabled { opacity: 0.35; cursor: default; }
+#screen.laid-out .settings-pane .key-add.on { color: var(--ink); background: var(--yellow); box-shadow: none; animation: key-wait 0.8s steps(2) infinite; }
+@keyframes key-wait { 50% { background: #ffdf7e; } }
+@media (prefers-reduced-motion: reduce) { #screen.laid-out .settings-pane .key-add.on { animation: none; } }
+.settings-pane .keys-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.settings-pane .keys-status { margin: 0; min-height: 1.2em; font-size: 14px; color: var(--muted-2); }
+.settings-pane .keys-foot .ui-dark { flex: none; min-height: 40px; font-size: 15px; }
 
 /* ---- Shop: the room on the left, the shop on the right ---- */
 body:has(#screen[data-screen='shop']:not([hidden])) #room { width: calc(100% - var(--shop-width, 430px)); }

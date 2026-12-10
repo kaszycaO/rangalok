@@ -14,6 +14,7 @@ import { Chronicle } from './core/chronicle';
 import { InputState } from './core/input';
 import { SaveStore } from './core/save';
 import { parseSettings, type Settings } from './core/settings';
+import { setCurrentKeys } from './core/keys';
 import { fetchBuild, UpdateWatch } from './core/updates';
 import { computeViewport } from './core/viewport';
 import { RoomStore } from './room/store';
@@ -71,6 +72,7 @@ function applySettings(): void {
   style.setProperty('--button-scale', String(settings.buttonSize / 100));
   style.setProperty('--button-opacity', String(settings.buttonOpacity / 100));
   classList.toggle('left-handed', settings.leftHanded);
+  setCurrentKeys(settings.keys);
   audio.setVolumes(settings);
 }
 

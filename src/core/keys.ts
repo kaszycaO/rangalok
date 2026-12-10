@@ -35,8 +35,8 @@ export const DEFAULT_KEYS: KeyBindings = {
   wheel: ['KeyQ'],
 };
 
-/** Keys the game keeps for itself: menus, Pingi by number, browser shortcuts. */
-export const RESERVED_KEYS = new Set(['Escape', 'Tab', 'Enter', 'F5', 'F11', 'F12', 'MetaLeft', 'MetaRight', ...Array.from({ length: 9 }, (_, index) => `Digit${index + 1}`)]);
+/** Keys the game keeps for itself: Pauza (Esc, P), menus, Pingi by number, browser shortcuts. */
+export const RESERVED_KEYS = new Set(['Escape', 'KeyP', 'Tab', 'Enter', 'F5', 'F11', 'F12', 'MetaLeft', 'MetaRight', ...Array.from({ length: 9 }, (_, index) => `Digit${index + 1}`)]);
 
 export const copyKeys = (keys: KeyBindings): KeyBindings =>
   Object.fromEntries(KEY_ACTIONS.map((action) => [action, [...keys[action]]])) as KeyBindings;

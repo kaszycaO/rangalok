@@ -1,18 +1,107 @@
-import { DEFAULT_SETTINGS, SETTING_RANGES, type RangeSetting, type Settings, type ToggleSetting } from '../../core/settings';
+import { assignKey, copyKeys, DEFAULT_KEYS, KEY_ACTION_NAMES, KEY_ACTIONS, keyName, KEYS_PER_ACTION, removeKey, RESERVED_KEYS, type KeyAction } from '../../core/keys';
+import { defaultSettings, SETTING_RANGES, type RangeSetting, type Settings, type ToggleSetting } from '../../core/settings';
 import { create } from '../dom';
 import { button, choice, dialog, labelled, toggle } from './kit';
 
 type Tab = 'sound' | 'video' | 'controls' | 'game' | 'account';
 
-const KEYS: [string, string][] = [
-  ['Ruch', '← → · A D'],
-  ['Skok', 'Spacja · ↑ · W'],
-  ['Czosnkowy oddech', 'X'],
-  ['Interakcja (przytrzymaj: wskrzeszanie)', 'E'],
-  ['Fale: pingi i emotki', 'Q · 1–9'],
-  ['Fale: Błękit · Zmień (oddech/ząbki)', 'V · R'],
+/** Keys the game keeps: shown, never changed. */
+const FIXED_KEYS: [string, string][] = [
   ['Pauza', 'Esc · P'],
+  ['Fale: Ping od razu', '1–9'],
 ];
+
+/**
+ * Sterowanie on a keyboard: every action with its keys. A key is taken off with a click on it; „+” waits for the
+ * next key pressed and puts it on, taking it from any other action. Esc gives up waiting.
+ */
+function keysEditor(settings: Settings, onChange: () => void): HTMLElement {
+  const status = create('p', { className: 'keys-status', role: 'status' });
+  const grid = create('div', { className: 'keys' });
+  let waiting: { action: KeyAction; stop: () => void } | null = null;
+  const draw = (): void => {
+    grid.replaceChildren(create('span', { className: 'head' }, 'AKCJA'), create('span', { className: 'head' }, 'KLAWISZE'));
+    for (const action of KEY_ACTIONS) {
+      const own = settings.keys[action];
+      const chips = own.map((code) => {
+        const chip = create('button', { type: 'button', className: 'key-chip', disabled: own.length === 1 }, create('kbd', {}, keyName(code)), create('span', { ariaHidden: 'true' }, '×'));
+        chip.setAttribute('aria-label', own.length === 1 ? `${keyName(code)}: jedyny klawisz akcji ${KEY_ACTION_NAMES[action]}` : `Usuń klawisz ${keyName(code)} z akcji ${KEY_ACTION_NAMES[action]}`);
+        chip.addEventListener('click', () => {
+          settings.keys = removeKey(settings.keys, action, code);
+          status.textContent = `Usunięto ${keyName(code)}.`;
+          onChange();
+          draw();
+        });
+        return chip;
+      });
+      const listening = waiting?.action === action;
+      // Full, a new key takes the place of the first one.
+      const full = own.length >= KEYS_PER_ACTION;
+      const add = create('button', { type: 'button', className: `key-add${listening ? ' on' : ''}`, title: full ? `Zastąpi ${keyName(own[0]!)}` : '' }, listening ? 'Naciśnij klawisz…' : '+');
+      add.setAttribute('aria-label', listening ? 'Naciśnij klawisz albo Esc' : `Dodaj klawisz do akcji ${KEY_ACTION_NAMES[action]}${full ? ` (zastąpi ${keyName(own[0]!)})` : ''}`);
+      add.addEventListener('click', () => (listening ? stopWaiting('Bez zmian.') : listen(action)));
+      grid.append(create('span', {}, KEY_ACTION_NAMES[action]), create('span', { className: 'key-list' }, ...chips, add));
+    }
+    for (const [name, keys] of FIXED_KEYS) grid.append(create('span', { className: 'faint' }, name), create('span', { className: 'key-list' }, create('kbd', { className: 'fixed' }, keys)));
+  };
+  const stopWaiting = (text: string): void => {
+    waiting?.stop();
+    waiting = null;
+    status.textContent = text;
+    draw();
+    grid.querySelector<HTMLElement>('.key-add:not(:disabled)')?.focus({ preventScroll: true });
+  };
+  const listen = (action: KeyAction): void => {
+    waiting?.stop();
+    // Before the menus and the game hear it.
+    const onKey = (event: KeyboardEvent): void => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.repeat) return;
+      if (event.code === 'Escape') {
+        stopWaiting('Bez zmian.');
+        return;
+      }
+      if (RESERVED_KEYS.has(event.code) || !event.code) {
+        status.textContent = `${keyName(event.code || event.key)} należy do gry. Wybierz inny klawisz.`;
+        return;
+      }
+      const before = KEY_ACTIONS.find((other) => other !== action && settings.keys[other].includes(event.code));
+      // No action is left without a key.
+      if (before && settings.keys[before].length === 1) {
+        status.textContent = `${keyName(event.code)} to jedyny klawisz akcji ${KEY_ACTION_NAMES[before]}. Najpierw daj jej inny.`;
+        return;
+      }
+      settings.keys = assignKey(settings.keys, action, event.code);
+      onChange();
+      stopWaiting(before ? `${keyName(event.code)}: teraz ${KEY_ACTION_NAMES[action]}, już nie ${KEY_ACTION_NAMES[before]}.` : `${keyName(event.code)}: ${KEY_ACTION_NAMES[action]}.`);
+    };
+    window.addEventListener('keydown', onKey, true);
+    waiting = { action, stop: () => window.removeEventListener('keydown', onKey, true) };
+    const own = settings.keys[action];
+    status.textContent = `${KEY_ACTION_NAMES[action]}: naciśnij klawisz${own.length >= KEYS_PER_ACTION ? ` (zastąpi ${keyName(own[0]!)})` : ''}. Esc – bez zmian.`;
+    draw();
+    grid.querySelector<HTMLElement>('.key-add.on')?.focus({ preventScroll: true });
+  };
+  draw();
+  const restore = button('Domyślne klawisze', {
+    className: 'quiet',
+    onClick: () => {
+      settings.keys = copyKeys(DEFAULT_KEYS);
+      onChange();
+      stopWaiting('Klawisze jak na początku.');
+    },
+  });
+  // Gone with the tab: stop listening.
+  const root = create('div', { className: 'keys-editor' }, grid, create('div', { className: 'keys-foot' }, status, restore));
+  new MutationObserver((_, observer) => {
+    if (root.isConnected) return;
+    waiting?.stop();
+    waiting = null;
+    observer.disconnect();
+  }).observe(document.body, { childList: true, subtree: true });
+  return root;
+}
 
 export interface SettingsSpec {
   settings: Settings;
@@ -84,8 +173,7 @@ export function settingsView(spec: SettingsSpec): HTMLElement {
         );
       }
     } else {
-      const keys = create('div', { className: 'keys' }, create('span', { className: 'head' }, 'AKCJA'), create('span', { className: 'head' }, 'KLAWIATURA'));
-      for (const [action, key] of KEYS) keys.append(create('span', {}, action), create('kbd', {}, key));
+      const keyboard = matchMedia('(any-pointer: fine)').matches ? [create('p', { className: 'section' }, 'KLAWIATURA'), keysEditor(settings, onChange)] : [];
       const touch: HTMLElement[] = [
         create('p', { className: 'section' }, 'PRZYCISKI NA EKRANIE'),
         slider(settings, 'buttonSize', 'Rozmiar przycisków', onChange),
@@ -93,7 +181,7 @@ export function settingsView(spec: SettingsSpec): HTMLElement {
         switcher(settings, 'leftHanded', 'Strzałki po prawej', onChange, 'Dla leworęcznych: skok i oddech po lewej.'),
       ];
       if (typeof navigator.vibrate === 'function') touch.push(switcher(settings, 'vibration', 'Wibracje', onChange, 'Przy trafieniu.'));
-      pane.replaceChildren(keys, ...touch);
+      pane.replaceChildren(...keyboard, ...touch);
     }
     tabs.replaceChildren(
       choice(
@@ -119,7 +207,7 @@ export function settingsView(spec: SettingsSpec): HTMLElement {
   const restore = button('Przywróć domyślne', {
     className: 'quiet',
     onClick: () => {
-      Object.assign(settings, DEFAULT_SETTINGS);
+      Object.assign(settings, defaultSettings());
       onChange();
       render();
     },

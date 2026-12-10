@@ -524,7 +524,8 @@ Barwy w Falach są **kupowane w meczu**, niezależnie od postępu w fabule.
 - **HUD gracza:** serca, Czosnek (i drugi przy „Zapasie”), Cebula, Pędzle, aktywne ulepszenia (ikony z poziomem), przełącznik oddech/ząbki.
 - **HUD meczu:** „Fala n”, „zostało X”, w Przerwie licznik czasu i „Gotowe 2/4”.
 - **Współgracze:** lewy górny róg: nick, kolor obwódki, serca, stan (powalony z licznikiem / wyłączony / rozłączony). Strzałki na krawędzi ekranu wskazują powalonych.
-- **Sterowanie dotykowe:** jak w fabule + przytrzymanie Interakcji (wskrzeszanie), koło pingów, przycisk „Zmień” przy ząbkach, przycisk Błękitu, „Gotowe” i „Pauza” w Przerwie.
+- **Wygląd HUD-u** (makieta „Rangalok – Fale (UI multiplayer)”): wszystko na tabliczkach, ikony zamiast słów; ja i drużyna w lewym górnym rogu, Fala / Przerwa na środku u góry, Punkty, pingi i menu w prawym górnym, atak i Barwy w prawym dolnym. Każdy gracz ma numer i kolor: 1 żółty, 2 róż, 3 mięta, 4 pomarańcz.
+- **Sterowanie dotykowe** (też w fabule): lewy kciuk – ◀ ▶; prawy – łuk akcji: Skok (największy, w rogu), Oddech obok, Interakcja nad Skokiem, Zryw i Błękit wyżej na łuku, „Zmień” przy ząbkach. Interakcja mówi, co zrobi: Kup, Losuj, Wskrześ (przytrzymaj, pasek postępu w przycisku), Postaw, Gotowe. Ping na prawej krawędzi na wysokości kciuka: przytrzymaj, przesuń kciuk, puść = wyślij. Na telefonie HUD w jednej linii u góry, „Gotowe” i „Pauza” w Przerwie w prawym górnym rogu.
 - **Pauza:** tylko w **Przerwie**, w solo i w multi. W trakcie Fali menu otwiera się nad grą, a mecz toczy się dalej.
   - Pauza zatrzymuje licznik Przerwy na serwerze i **blokuje wszystkie akcje**: ruch, zakupy, Interakcje, pingi i „Gotowe”. Otwarte okna sklepu są nieaktywne. Wszyscy widzą „Pauza – Lomdi#4821”.
   - Wznawia gracz, który zatrzymał, albo każdy inny po 15 s. Pauza kończy się sama po 2 min.
