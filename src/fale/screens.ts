@@ -12,8 +12,10 @@ export const districtName = (id: string): string => DISTRICTS.find((district) =>
 export interface HomeSpec {
   /** What went wrong last, e.g. a wrong code. */
   message: string | null;
-  /** The Dzielnica a new Poczekalnia starts with. */
-  district: { name: string; zones: Promise<readonly string[]> };
+  /** The Dzielnica a new Poczekalnia starts with, and the one a quick match looks for. */
+  district: { id: string; name: string; zones: Promise<readonly string[]> };
+  /** She picks another Dzielnica; offered only when there is more than one. */
+  onDistrict: (id: string) => void;
   /** Her best Fala on the account; null while unknown or never played. */
   record: Promise<number | null>;
   look: Look;
@@ -103,6 +105,9 @@ export function homeView(spec: HomeSpec): HTMLElement {
       create('div', { className: 'fale-record' }, uiIcon('gem'), create('span', {}, create('small', {}, 'TWÓJ REKORD'), record)),
     ),
   );
+  if (DISTRICTS.length > 1) {
+    district.append(choice(DISTRICTS.map(({ id, name }) => ({ id, label: name })), spec.district.id, spec.onDistrict, { role: 'radio', label: 'Dzielnica' }));
+  }
   const character = create(
     'div',
     { className: 'fale-card fale-card-row fale-me' },

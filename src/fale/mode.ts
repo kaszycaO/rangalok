@@ -85,6 +85,8 @@ export class FaleMode {
   /** Hidden, the page hears late: back in view it gets the time to catch up before the line counts as dead. */
   private shownAt = 0;
   private readonly districts = new Map<string, District>();
+  /** The Dzielnica of the start screen: what Utwórz and a quick match ask for. */
+  private homeDistrict = DISTRICTS[0]!.id;
   private readonly wheel: SignalWheel;
   private readonly hud: FaleHud;
   /** Her seat in the match, and what the server last showed. */
@@ -159,6 +161,7 @@ export class FaleMode {
     switch (message.type) {
       case 'lobby':
         this.lobby = message.lobby;
+        if (DISTRICTS.some(({ id }) => id === message.lobby.district)) this.homeDistrict = message.lobby.district;
         // The window of invitations stays open over the Poczekalnia: a new ping must not close it under her finger.
         if (!this.playing && this.parts.screens.current !== 'friends-invite') this.show();
         return;
@@ -247,7 +250,7 @@ export class FaleMode {
 
   private showHome(message: string | null): void {
     const send = this.connection.send.bind(this.connection);
-    const district = DISTRICTS[0]!;
+    const district = DISTRICTS.find(({ id }) => id === this.homeDistrict) ?? DISTRICTS[0]!;
     const { characters } = this.parts;
     const close = (): void => {
       if (this.lobby) send({ type: 'leave' });
@@ -263,6 +266,7 @@ export class FaleMode {
       view: homeView({
         message,
         district: {
+          id: district.id,
           name: district.name,
           zones: this.districtOf(district.id).then(
             (loaded) => loaded.objects.flatMap((object) => (object.type === 'zone' ? [object.name] : [])),
@@ -276,6 +280,10 @@ export class FaleMode {
         onCreate: () => send({ type: 'create', district: district.id, public: false }),
         onJoin: (code) => send({ type: 'join', code }),
         onQuick: () => send({ type: 'quick', district: district.id }),
+        onDistrict: (id) => {
+          this.homeDistrict = id;
+          this.showHome(message);
+        },
         onRanking: () => this.showRanking(),
         onCharacter: () => this.showCreator(),
         onFriends: () => this.parts.friends.show(() => this.show()),
