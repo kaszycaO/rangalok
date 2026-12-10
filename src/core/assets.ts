@@ -38,11 +38,24 @@ export interface TextureSpec {
   group: string;
   /** Has edges also against other textures: windows, doors. */
   inset?: boolean;
+  /** Drawn in the editor and imported with a level: its editable copy is on the server, see own.ts. */
+  own?: boolean;
+}
+
+/** A Klocek: a sheet of one frame of its whole size. */
+export interface BlockSpec {
+  sheet: string;
+  label: string;
+  /** In tiles. */
+  width: number;
+  height: number;
 }
 
 export interface AssetManifest {
   /** What terrain and backdrops can be painted with, in every theme. */
   textures: Record<string, TextureSpec>;
+  /** Klocki drawn in the editor and imported with a level. */
+  blocks?: Record<string, BlockSpec>;
   spritesheets: Record<string, SpritesheetSpec>;
   backgrounds: Record<BackgroundKey, BackgroundSpec>;
   sounds: Record<string, { file: string }>;

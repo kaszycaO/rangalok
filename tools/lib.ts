@@ -4,6 +4,7 @@ import { REQUIRED_ANIMATIONS } from '../src/config/animations.ts';
 import type { AssetManifest } from '../src/core/assets.ts';
 import { SOUND_KEYS } from '../src/config/sounds.ts';
 import { TERRAIN_FRAMES } from '../src/level/terrain.ts';
+import { TILE } from '../src/config/gameplay.ts';
 import { coloredSprite, decorKey, decorSprite, npcSprite, OBJECTS, portraitSprite } from '../src/level/objects.ts';
 import { chapterLevelIds, type ChapterList, type Level } from '../src/level/types.ts';
 import { HEROINE_ID, isChoice, isStage, type Story } from '../src/story/types.ts';
@@ -67,7 +68,7 @@ export function validateLevels(publicDir = PUBLIC_DIR): { errors: string[]; warn
 export function validateAssets(publicDir = PUBLIC_DIR): string[] {
   const errors: string[] = [];
   const directory = `${publicDir}assets/`;
-  const { textures = {}, spritesheets, backgrounds, sounds, music } = readJson(`${directory}manifest.json`) as AssetManifest;
+  const { textures = {}, blocks = {}, spritesheets, backgrounds, sounds, music } = readJson(`${directory}manifest.json`) as AssetManifest;
   const checkFile = (key: string, file: string | undefined): void => {
     if (!file || !existsSync(directory + file)) errors.push(`${key}: brak pliku ${file ?? '(brak wpisu)'}.`);
   };
@@ -134,16 +135,23 @@ export function validateAssets(publicDir = PUBLIC_DIR): string[] {
   for (const [id, { sheet }] of Object.entries(textures)) {
     if (!spritesheets[sheet]) errors.push(`Tekstura ${id} wymaga assetu "${sheet}".`);
   }
+  for (const [id, { sheet, width, height }] of Object.entries(blocks)) {
+    const spec = spritesheets[sheet];
+    if (!spec) errors.push(`Klocek ${id} wymaga assetu "${sheet}".`);
+    else if (spec.frameWidth !== width * TILE || spec.frameHeight !== height * TILE) errors.push(`Klocek ${id}: klatka musi mieć ${width * TILE}×${height * TILE}.`);
+  }
   const usedNpcs = new Set<string>();
   const usedDecors = new Set<string>();
   for (const file of readdirSync(`${publicDir}levels/`)) {
-    const { theme, textures: used = [], main, hiddenRooms = [] } = readJson(`${publicDir}levels/${file}`) as Partial<Level>;
+    const { theme, textures: used = [], own, main, hiddenRooms = [] } = readJson(`${publicDir}levels/${file}`) as Partial<Level>;
     for (const area of main ? [main, ...hiddenRooms] : []) {
       for (const object of area.objects) {
         if (object.type === 'npc') usedNpcs.add(object.characterId);
         if (object.type === 'decor') usedDecors.add(object.decorId);
+        if (object.type === 'block' && !blocks[object.blockId]) errors.push(`${file}: nie ma klocka "${object.blockId}".`);
       }
     }
+    if (own !== undefined) errors.push(`${file}: własne tekstury i klocki trafiają do gry przez npm run level:import.`);
     for (const id of used) if (!textures[id]) errors.push(`${file}: nie ma tekstury "${id}".`);
     if (theme !== undefined && !backgrounds[theme]) errors.push(`${file}: motyw "${theme}" wymaga tła.`);
   }

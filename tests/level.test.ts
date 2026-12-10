@@ -7,6 +7,8 @@ import { holes, overHole, overlapsTerrain, standsOnTerrain } from '../src/level/
 import type { Area, Level, LevelObject } from '../src/level/types';
 import { checkpointHints, validateLevel } from '../src/level/validate';
 import { validateAssets, validateLevels } from '../tools/lib';
+import { setManifestEntry } from '../tools/own-assets';
+import { pngDataUrl } from './helpers/png';
 
 const terrain = (columns = 40): string[] =>
   Array.from({ length: 14 }, (_, row) => (row >= 12 ? '#' : '.').repeat(columns));
@@ -191,6 +193,44 @@ describe('level:import', () => {
     expect(run(file).status).toBe(1);
     expect(run().status).toBe(1);
     expect(chapters()).toEqual([]);
+  });
+
+  it('makes own Tekstury and Klocki files of the game and leaves only their ids in the level', () => {
+    const { dir, file, run } = setup();
+    mkdirSync(`${dir}assets`);
+    const manifest = '{\n  "spritesheets": {\n    "terrain": { "file": "sprites/terrain.png", "frameWidth": 16, "frameHeight": 16 }\n  },\n  "textures": {\n    "wall-brick": { "sheet": "texture-wall-brick", "label": "Cegła", "group": "Ściany" }\n  }\n}\n';
+    writeFileSync(`${dir}assets/manifest.json`, manifest);
+    const level = makeLevel();
+    level.textures = ['kafle'];
+    level.main.objects.push({ id: 'k', type: 'block', x: 104, y: 192, blockId: 'skrzynia' });
+    level.own = {
+      textures: { kafle: { label: 'Kafle', image: pngDataUrl(256, 16) } },
+      blocks: { skrzynia: { label: 'Skrzynia', width: 2, height: 1, image: pngDataUrl(32, 16) } },
+    };
+    writeFileSync(file, JSON.stringify(level));
+    expect(run(file).stderr).toBe('');
+    const saved = JSON.parse(readFileSync(`${dir}levels/test-1.json`, 'utf8'));
+    expect(saved.own).toBeUndefined();
+    expect(saved.main.objects.at(-1)).toEqual({ id: 'k', type: 'block', x: 104, y: 192, blockId: 'skrzynia' });
+    const written = JSON.parse(readFileSync(`${dir}assets/manifest.json`, 'utf8'));
+    expect(written.textures.kafle).toEqual({ sheet: 'texture-kafle', label: 'Kafle', group: 'Własne', own: true });
+    expect(written.blocks.skrzynia).toEqual({ sheet: 'block-skrzynia', label: 'Skrzynia', width: 2, height: 1 });
+    expect(written.spritesheets['block-skrzynia']).toEqual({ file: 'sprites/block-skrzynia.png', frameWidth: 32, frameHeight: 16 });
+    expect(readFileSync(`${dir}assets/sprites/texture-kafle.png`).readUInt32BE(16)).toBe(256);
+    // One entry per line, as before.
+    expect(readFileSync(`${dir}assets/manifest.json`, 'utf8')).toContain('    "kafle": { "sheet": "texture-kafle", "label": "Kafle", "group": "Własne", "own": true }\n');
+    // A built-in id is not taken over.
+    level.own.textures = { 'wall-brick': { label: 'Moja', image: pngDataUrl(256, 16) } };
+    writeFileSync(file, JSON.stringify(level));
+    expect(run(file, '--replace')).toMatchObject({ status: 1, stderr: expect.stringContaining('wbudowana') });
+  });
+
+  it('keeps the layout of the manifest when it adds or replaces an entry', () => {
+    const text = '{\n  "textures": {\n    "a": { "sheet": "s" }\n  }\n}\n';
+    const added = setManifestEntry(text, 'textures', 'b', { sheet: 't' });
+    expect(added).toBe('{\n  "textures": {\n    "a": { "sheet": "s" },\n    "b": { "sheet": "t" }\n  }\n}\n');
+    expect(setManifestEntry(added, 'textures', 'a', { sheet: 'u' })).toContain('    "a": { "sheet": "u" },\n');
+    expect(JSON.parse(setManifestEntry(text, 'blocks', 'k', { width: 1 }))).toEqual({ textures: { a: { sheet: 's' } }, blocks: { k: { width: 1 } } });
   });
 
   it('is available as an npm script', () => {

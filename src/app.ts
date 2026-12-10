@@ -14,6 +14,7 @@ import type { InputState } from './core/input';
 import { newGame, type Mode, type SaveData, SaveStore } from './core/save';
 import { applyFinish, applyGameOver, beginLevel, Session } from './core/session';
 import type { Settings } from './core/settings';
+import { addOwnAssets } from './world/own';
 import { LevelError, loadAllChapters, loadChapters, loadLevel, loadTestLevel, TEST_LEVEL } from './level/load';
 import { chapterLevelIds, prologuesOf, type Chapter, type Level } from './level/types';
 import type { GameScene } from './scenes/GameScene';
@@ -1280,6 +1281,7 @@ export class App {
     // Another level may be loading only from a screen, so no second start can slip in.
     screens.show({ id: 'loading', title: fromWhite ? '' : 'Wczytywanie', buttons: [], backdrop: fromWhite ? 'white' : 'menu' });
     const level = this.fromEditor ? loadTestLevel() : await loadLevel(data.levelId);
+    await addOwnAssets(game.textures, level);
     this.level = level;
     // A test can try everything; else the colours of the account, unless the grey mirror stands in the room.
     const red = this.testing || hasRed(this.redEarned(data), this.parts.room.room.placed.map(({ id }) => id));

@@ -4,6 +4,8 @@ import { prologuesOf, type ChapterList } from '../src/level/types.ts';
 import { validateLevel } from '../src/level/validate.ts';
 import { validateLevelStory } from '../src/story/validate.ts';
 import { PUBLIC_DIR, readJson, readStory } from './lib.ts';
+import { importOwnAssets, ownAssetProblems } from './own-assets.ts';
+import type { AssetManifest } from '../src/core/assets.ts';
 
 const USAGE = 'Użycie: npm run level:import -- plik.json [--replace] [--chapter id-rozdziału]';
 
@@ -55,8 +57,15 @@ const chapter = chapterId === undefined ? (owner ?? list.chapters[0]) : list.cha
 if (!chapter) fail(`Nie ma rozdziału "${chapterId ?? ''}".`);
 if (owner && owner !== chapter) fail(`Plansza "${level.id}" należy już do rozdziału "${owner.id}".`);
 
+const assetsDir = `${process.env['GARLIC_PUBLIC_DIR'] ?? PUBLIC_DIR}assets/`;
+const ownProblems = level.own ? ownAssetProblems(level, readJson(`${assetsDir}manifest.json`) as AssetManifest) : [];
+if (ownProblems.length > 0) fail(...ownProblems);
+// Own Tekstury and Klocki become files of the game; the level keeps only their ids.
+const { level: plain, written } = importOwnAssets(level, assetsDir);
+for (const file of written) console.log(`Zapisano ${file}.`);
+
 const write = (path: string, value: unknown): void => writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`);
-write(target, level);
+write(target, plain);
 if (!owner && !known) {
   chapter.levels.push(level.id);
   write(`${levelsDir}chapters.json`, list);

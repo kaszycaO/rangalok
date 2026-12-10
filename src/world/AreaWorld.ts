@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { BOSS, CANDLE, COLOR, HUNTER, STORY, TILE, WISP } from '../config/gameplay';
-import { animationKey, type TextureSpec } from '../core/assets';
+import { animationKey, type BlockSpec, type TextureSpec } from '../core/assets';
 import type { Circle, Stain } from '../core/zones';
 import { boxAt, overlaps, type Box } from '../core/box';
 import type { ItemType, Session } from '../core/session';
@@ -51,6 +51,8 @@ export interface AreaLook {
   /** Texture ids of the level. */
   textures: readonly string[];
   specs: Record<string, TextureSpec>;
+  /** Klocki, by id. */
+  blocks?: Record<string, BlockSpec>;
   /** Characters who have regained colours. */
   colored: ReadonlySet<string>;
   /** Characters still waiting for the scene that gives them their colours back: grey even in a world in colour. */
@@ -91,6 +93,7 @@ export class AreaWorld {
   private readonly grey: ReadonlySet<string>;
   private readonly looks: (characterId: string) => string | undefined;
   private readonly inColor: boolean;
+  private readonly blockSpecs: Record<string, BlockSpec>;
   private readonly place: EnemyPlace;
   private readonly decors: { object: DecorObject; sprite: Phaser.GameObjects.Sprite }[] = [];
   /** Decors a scene has already shown before the story allows them, e.g. a mask that has just fallen. */
@@ -144,6 +147,7 @@ export class AreaWorld {
     this.colored = look.colored;
     this.grey = look.grey ?? new Set();
     this.inColor = look.inColor;
+    this.blockSpecs = look.blocks ?? {};
     this.levelId = look.levelId;
     this.drawings = look.drawings;
     this.echoes = look.echoes ?? new Set();
@@ -710,6 +714,16 @@ export class AreaWorld {
       this.sprites.push(decor);
       this.decors.push({ object, sprite: decor });
       if (object.image) this.hangPicture(decor, object.image, object.decorId);
+      return;
+    }
+    // A Klocek stands like terrain; its picture and size come from its spec.
+    if (object.type === 'block') {
+      const spec = this.blockSpecs[object.blockId];
+      if (!spec || !this.scene.textures.exists(spec.sheet)) {
+        console.warn(`No Klocek "${object.blockId}"`);
+        return;
+      }
+      this.obstacles.add(this.addSprite(x, y, this.painted(spec.sheet), true));
       return;
     }
     // An arena has no sprite of its own: its mini-boss is the one drawn.

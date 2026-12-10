@@ -71,6 +71,8 @@ export const OBJECTS: Record<ObjectType, ObjectDefinition> = {
   marcher: { ...grounded, mainOnly: true, sprite: 'npc-resident-1', width: 16, height: 30 },
   /** Haczyk: a wreath of garlic hangs here. */
   hook: { ...item, mainOnly: true, sprite: 'hook' },
+  /** Klocek: its picture and size come from its spec, see BlockSpec; this is one tile of it. */
+  block: { ...item, sprite: null },
   /** Fala: invisible, where the vampires of a wave come out. */
   wave: { ...item, mainOnly: true, sprite: null, width: 16, height: 16 },
 };

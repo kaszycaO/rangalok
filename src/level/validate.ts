@@ -5,6 +5,7 @@ import { CONDITIONAL, isObjectType, OBJECTS } from './objects.ts';
 import { MAX_PICTURE_URL, PICTURE_URL } from './picture.ts';
 import { areaSize, EMPTY, holes, overHole, overlapsTerrain, SOLID, standsOnTerrain } from './terrain.ts';
 import { TEXTURE_LETTERS } from './textures.ts';
+import { blockProblems, textureProblems } from './own.ts';
 import { LEVEL_FORMAT_VERSION, MINI_ATTACKS, UNMASKED_ATTACKS, WAVE_ENEMIES, type Area, type Level, type LevelObject, type Point, type WaveObject } from './types.ts';
 
 export interface ValidationResult {
@@ -47,7 +48,8 @@ export function parseLevel(input: unknown): { level: Level | null; errors: strin
     errors.push(`formatVersion: oczekiwano ${LEVEL_FORMAT_VERSION}.`);
     return done();
   }
-  checkKeys(input, ['formatVersion', 'id', 'name', 'tutorials', 'heroineColor', 'theme', 'prologue', 'sari', 'player', 'night', 'procession', 'taunts', 'textures', 'main', 'hiddenRooms'], 'plansza', errors);
+  checkKeys(input, ['formatVersion', 'id', 'name', 'tutorials', 'heroineColor', 'theme', 'prologue', 'sari', 'player', 'night', 'procession', 'taunts', 'textures', 'own', 'main', 'hiddenRooms'], 'plansza', errors);
+  checkOwn(input['own'], errors);
   if (input['player'] !== undefined && !(typeof input['player'] === 'string' && LEVEL_ID.test(input['player']))) errors.push('player: wymagane id postaci.');
   if (input['night'] !== undefined && typeof input['night'] !== 'boolean') errors.push('night: wymagane true albo false.');
   const color = input['heroineColor'];
@@ -173,6 +175,33 @@ function checkTerrain(value: unknown, path: string, errors: string[]): void {
   });
 }
 
+/** Own Tekstury and Klocki carried by a level from the editor, see own.ts. */
+function checkOwn(own: unknown, errors: string[]): void {
+  if (own === undefined) return;
+  if (!isRecord(own)) {
+    errors.push('own: wymagany obiekt.');
+    return;
+  }
+  checkKeys(own, ['textures', 'blocks'], 'own', errors);
+  for (const [key, check] of [['textures', textureProblems], ['blocks', blockProblems]] as const) {
+    const group = own[key];
+    if (group === undefined) continue;
+    if (!isRecord(group)) {
+      errors.push(`own.${key}: wymagany obiekt.`);
+      continue;
+    }
+    for (const [id, value] of Object.entries(group)) {
+      const path = `own.${key}.${id}`;
+      if (!LEVEL_ID.test(id)) errors.push(`${path}: niepoprawne id.`);
+      if (!isRecord(value)) errors.push(`${path}: wymagany obiekt.`);
+      else {
+        checkKeys(value, key === 'textures' ? ['label', 'group', 'inset', 'image'] : ['label', 'width', 'height', 'image'], path, errors);
+        errors.push(...check(value as never, path));
+      }
+    }
+  }
+}
+
 function checkObject(value: unknown, path: string, errors: string[]): void {
   if (!isRecord(value)) {
     errors.push(`${path}: wymagany obiekt.`);
@@ -263,6 +292,10 @@ function checkObject(value: unknown, path: string, errors: string[]): void {
     if (image !== undefined && !(typeof image === 'string' && image.length <= MAX_PICTURE_URL && PICTURE_URL.test(image))) {
       errors.push(`${path}.image: wymagana mała grafika PNG (data URL do ${MAX_PICTURE_URL} znaków).`);
     }
+  }
+  if (type === 'block') {
+    keys.push('blockId');
+    if (typeof value['blockId'] !== 'string' || !LEVEL_ID.test(value['blockId'])) errors.push(`${path}.blockId: wybierz Klocek.`);
   }
   if (type === 'book') {
     keys.push('bookId');

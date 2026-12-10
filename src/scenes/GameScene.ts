@@ -34,6 +34,7 @@ import { Cameras } from '../world/cameras';
 import { WorldColorFilter } from '../world/colorFilter';
 import { Background } from '../world/Background';
 import { coloredSprite, npcSprite } from '../level/objects';
+import { ownBlockSpecs, ownTextureSpecs } from '../level/own';
 import type { Drawing } from '../paint/drawing';
 import { crumbs, pigmentBurst, redRain, SOUND_EVENT, snapFangs } from '../world/effects';
 import { LINE_EVENT, sayAbove, type Speaker } from '../world/lines';
@@ -401,7 +402,9 @@ export class GameScene extends Phaser.Scene {
     this.currentWorld = new AreaWorld(this, area, this.session, this.heroine, this.view, {
       theme: this.level.theme,
       textures: this.level.textures ?? [],
-      specs: this.manifest.textures,
+      // The level's own ones beside the game's: see own.ts.
+      specs: { ...this.manifest.textures, ...ownTextureSpecs(this.level) },
+      blocks: { ...this.manifest.blocks, ...ownBlockSpecs(this.level) },
       colored: coloredCharacters(this.story, (id) => this.session.hasSeen(id)),
       grey: greyCharacters(this.story, (id) => this.session.hasSeen(id)),
       inColor: this.inColor,

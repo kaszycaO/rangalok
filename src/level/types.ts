@@ -179,8 +179,15 @@ export interface WaveObject extends BaseObject {
   stopId?: string;
 }
 
+/** A Klocek: stands like terrain, drawn in the editor; whole tiles, its size given by its spec. */
+export interface BlockObject extends BaseObject {
+  type: 'block';
+  /** In the manifest's `blocks`, or the level's own ones. */
+  blockId: string;
+}
+
 /** x and y point at the bottom centre of the object, in pixels. */
-export type LevelObject = SimpleObject | PortalObject | VampireObject | NpcObject | TriggerObject | BubbleObject | DecorObject | BookObject | BossObject | ArenaObject | StopObject | MarcherObject | WaveObject;
+export type LevelObject = SimpleObject | PortalObject | VampireObject | NpcObject | TriggerObject | BubbleObject | DecorObject | BookObject | BossObject | ArenaObject | StopObject | MarcherObject | WaveObject | BlockObject;
 export type ObjectType = LevelObject['type'];
 
 /** One continuous space: the main map or a hidden room. */
@@ -220,8 +227,33 @@ export interface Level {
   taunts?: string[];
   /** Texture ids used by skins and backdrops; see textures.ts. */
   textures?: string[];
+  /** Own Tekstury and Klocki it uses, while it comes from the editor; see own.ts. */
+  own?: OwnAssets;
   main: Area;
   hiddenRooms: Area[];
+}
+
+/** A Tekstura drawn in the editor: a PNG of 16 tiles in a row, as a data URL. */
+export interface OwnTexture {
+  label: string;
+  group?: string;
+  /** Has edges also against other textures: windows, doors. */
+  inset?: boolean;
+  image: string;
+}
+
+/** A Klocek drawn in the editor: a PNG of its whole size, as a data URL. */
+export interface OwnBlock {
+  label: string;
+  /** In tiles. */
+  width: number;
+  height: number;
+  image: string;
+}
+
+export interface OwnAssets {
+  textures?: Record<string, OwnTexture>;
+  blocks?: Record<string, OwnBlock>;
 }
 
 export interface Chapter {
