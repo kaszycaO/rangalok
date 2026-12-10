@@ -3,6 +3,7 @@ import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import { transaction } from './db.ts';
 import { createInvite } from './invites.ts';
 import { Limiter } from './limiter.ts';
+import { OWN_ID, ownSpecOf, type OwnKind } from './ownAssets.ts';
 import { checkPassword, hashPassword, hashToken, newToken, randomCode } from './secrets.ts';
 
 export interface AppOptions {
@@ -276,11 +277,39 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
     }
   }
 
+  /** Own Tekstury and Klocki of the editor: everyone signed in reads them, an admin changes them. */
+  async function handleOwn(request: IncomingMessage, method: string, path: string): Promise<unknown> {
+    const me = accountOf(request);
+    if (method === 'GET' && path === '') {
+      const rows = many('SELECT kind, id, spec, image, updated_at AS updatedAt FROM own_assets ORDER BY kind, id') as { kind: OwnKind; id: string; spec: string; image: string; updatedAt: number }[];
+      const of = (kind: OwnKind) => rows.filter((row) => row.kind === kind).map(({ id, spec, image, updatedAt }) => ({ id, ...JSON.parse(spec), image, updatedAt }));
+      return { textures: of('texture'), blocks: of('block') };
+    }
+    if (!me.admin) throw new HttpError(403, 'not-admin');
+    const [kind = '', id = '', rest] = path.split('/');
+    if ((kind !== 'texture' && kind !== 'block') || !OWN_ID.test(id) || rest !== undefined) throw new HttpError(404, 'not-found');
+    if (method === 'PUT') {
+      const own = ownSpecOf(kind, await readBody(request));
+      if (!own) throw new HttpError(400, 'bad-request');
+      run(
+        'INSERT INTO own_assets (kind, id, spec, image, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (kind, id) DO UPDATE SET spec = excluded.spec, image = excluded.image, updated_at = excluded.updated_at',
+        kind, id, JSON.stringify(own.spec), own.image, Date.now(),
+      );
+      return {};
+    }
+    if (method === 'DELETE') {
+      if (run('DELETE FROM own_assets WHERE kind = ? AND id = ?', kind, id) === 0) throw new HttpError(404, 'not-found');
+      return {};
+    }
+    throw new HttpError(404, 'not-found');
+  }
+
   async function handle(request: IncomingMessage, response: ServerResponse): Promise<unknown> {
     const method = request.method ?? 'GET';
     const path = new URL(request.url ?? '/', 'http://localhost').pathname;
     if (method === 'DELETE' && request.headers['content-type'] !== 'application/json') throw new HttpError(415, 'bad-request');
     if (path.startsWith('/api/admin/')) return handleAdmin(request, method, path.slice('/api/admin/'.length));
+    if (path === '/api/own' || path.startsWith('/api/own/')) return handleOwn(request, method, path.slice('/api/own/'.length));
     switch (`${method} ${path}`) {
       case 'GET /api/health':
         return { ok: true };

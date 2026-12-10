@@ -9,6 +9,7 @@ import { createApp } from '../server/app';
 import { backUp } from '../server/backup';
 import { openDatabase } from '../server/db';
 import { createInvite } from '../server/invites';
+import { pngDataUrl } from './helpers/png';
 
 let db: DatabaseSync;
 let server: Server;
@@ -161,6 +162,37 @@ describe('admin', () => {
     await admin.send('PUT', `admin/accounts/${id}/state`, { state });
     expect((await player.send('PUT', 'state', { revision: 1, write: 'w', state: {} })).status).toBe(409);
     expect((await player.send('GET', 'me')).body).toMatchObject({ revision: 2, lastWrite: null, state: { save: { lives: 9 } } });
+  });
+});
+
+describe('own Tekstury and Klocki', () => {
+  it('an admin keeps them, everyone signed in reads them, nobody else changes them', async () => {
+    const [admin, player, stranger] = [new Client(), new Client(), new Client()];
+    await admin.join('Admin', true);
+    await player.join('Ola');
+    const texture = { label: 'Kafle', group: 'Własne', inset: false, image: pngDataUrl(256, 16) };
+    expect((await admin.send('PUT', 'own/texture/kafle', texture)).status).toBe(200);
+    expect((await admin.send('PUT', 'own/block/skrzynia', { label: 'Skrzynia', width: 2, height: 1, image: pngDataUrl(32, 16) })).status).toBe(200);
+    expect((await player.send('PUT', 'own/texture/kafle', texture)).status).toBe(403);
+    expect((await stranger.send('GET', 'own')).status).toBe(401);
+    const { body } = await player.send('GET', 'own');
+    expect(body.textures).toEqual([expect.objectContaining({ id: 'kafle', label: 'Kafle', group: 'Własne', image: texture.image })]);
+    expect(body.textures[0].inset).toBeUndefined();
+    expect(body.blocks).toEqual([expect.objectContaining({ id: 'skrzynia', width: 2, height: 1 })]);
+    expect((await admin.send('DELETE', 'own/block/skrzynia')).status).toBe(200);
+    expect((await player.send('GET', 'own')).body.blocks).toEqual([]);
+  });
+
+  it('take only pictures of the right size', async () => {
+    const admin = new Client();
+    await admin.join('Admin', true);
+    const put = async (kind: string, body: object) => (await admin.send('PUT', `own/${kind}/a`, body)).status;
+    expect(await put('texture', { label: 'A', image: pngDataUrl(64, 64) })).toBe(400);
+    expect(await put('texture', { label: 'A', image: 'data:image/png;base64,AAAA' })).toBe(400);
+    expect(await put('block', { label: 'A', width: 2, height: 2, image: pngDataUrl(32, 16) })).toBe(400);
+    expect(await put('block', { label: 'A', width: 5, height: 1, image: pngDataUrl(80, 16) })).toBe(400);
+    expect(await put('block', { label: '', width: 1, height: 1, image: pngDataUrl(16, 16) })).toBe(400);
+    expect(await put('sprite', { label: 'A', image: pngDataUrl(16, 16) })).toBe(404);
   });
 });
 

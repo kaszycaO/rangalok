@@ -32,6 +32,15 @@ CREATE TABLE IF NOT EXISTS logins (
   account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   at INTEGER NOT NULL
 ) STRICT;
+-- Tekstury and Klocki drawn in the editor: docs/adr/0005.
+CREATE TABLE IF NOT EXISTS own_assets (
+  kind TEXT NOT NULL,
+  id TEXT NOT NULL,
+  spec TEXT NOT NULL,
+  image TEXT NOT NULL,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (kind, id)
+) STRICT;
 CREATE TABLE IF NOT EXISTS scenarios (
   id INTEGER PRIMARY KEY,
   name TEXT NOT NULL UNIQUE,
