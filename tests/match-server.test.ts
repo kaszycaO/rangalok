@@ -168,6 +168,29 @@ describe('the match server', () => {
     expect(await late.next('error')).toEqual({ type: 'error', code: 'started' });
   });
 
+  it('tells the admin panel its Poczekalnie and Mecze', async () => {
+    const host = await player('Lomdi');
+    host.say({ type: 'create', district: 'bazar', public: true });
+    const { code } = await lobbyOf(host);
+    const friend = await player('Dadi');
+    friend.say({ type: 'join', code });
+    await lobbyOf(friend);
+    expect(matches.status()).toMatchObject({
+      connections: 2,
+      matches: [],
+      lobbies: [{ code, public: true, district: 'bazar', members: [{ nick: 'Lomdi', ready: false }, { nick: 'Dadi', ready: false }], startsIn: null }],
+    });
+    friend.say({ type: 'lobbyReady', ready: true });
+    await lobbyOf(host, ({ members }) => members[1]!.ready);
+    host.say({ type: 'start' });
+    await host.next('welcome');
+    for (let step = 0; step < 10; step++) matches.step();
+    const { lobbies, matches: running } = matches.status();
+    expect(lobbies).toEqual([]);
+    expect(running).toMatchObject([{ code, district: 'bazar', startedAt: time, players: [{ nick: 'Lomdi', connected: true, left: null }, { nick: 'Dadi', connected: true }] }]);
+    expect(running[0]!.players[0]!.hearts).toBeGreaterThan(0);
+  });
+
   it('keeps four at most, and passes the host on', async () => {
     const host = await player('Lomdi');
     host.say({ type: 'create', district: 'bazar', public: false });

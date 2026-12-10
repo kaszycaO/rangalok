@@ -10,6 +10,7 @@ import { backUp } from '../server/backup';
 import { openDatabase } from '../server/db';
 import { createFaleStore } from '../server/fale';
 import { createInvite } from '../server/invites';
+import { writeMatchStatus } from '../server/status';
 
 let db: DatabaseSync;
 let server: Server;
@@ -184,6 +185,30 @@ describe('admin', () => {
     const spare = (await admin.send('POST', 'admin/invites', { note: '' })).body.code;
     expect((await admin.send('DELETE', `admin/invites/${spare}`)).status).toBe(200);
     expect((await admin.send('DELETE', `admin/invites/${code}`)).status).toBe(404);
+  });
+
+  it('shows the state of the servers and who is online', async () => {
+    const [admin, player, away] = [new Client(), new Client(), new Client()];
+    await admin.join('Admin', true);
+    await player.join('Ola');
+    await away.join('Ruti');
+    expect((await player.send('GET', 'admin/server')).status).toBe(403);
+    let view = (await admin.send('GET', 'admin/server')).body;
+    expect(view).toMatchObject({ match: null, online: [], api: { node: process.version } });
+
+    await player.send('PUT', 'state', { revision: 0, write: 'w', state: { save: { levelId: 'bazar', mode: 'easy' } } });
+    await player.send('POST', 'presence', { status: 'game' });
+    await admin.send('POST', 'presence', { status: 'menu' });
+    const status = { startedAt: 1, memory: 2, node: 'v24', connections: 3, lobbies: [], matches: [] };
+    writeMatchStatus(db, status, 1234);
+    view = (await admin.send('GET', 'admin/server')).body;
+    expect(view.match).toEqual({ at: 1234, status });
+    expect(view.online).toMatchObject([
+      { nick: 'Ola', presence: 'game', levelId: 'bazar', mode: 'easy' },
+      { nick: 'Admin', presence: 'menu', levelId: null },
+    ]);
+    const { accounts } = (await admin.send('GET', 'admin/overview')).body;
+    expect(accounts.map(({ nick, presence }: any) => [nick, presence])).toEqual([['Admin', 'menu'], ['Ola', 'game'], ['Ruti', null]]);
   });
 
   it('loads scenarios, after which a player cannot overwrite them unawares', async () => {

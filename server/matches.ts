@@ -17,6 +17,8 @@ import { prepareFriends } from './friends.ts';
 import { bestUpgrade, type MatchSummary } from '../src/sim/ranking.ts';
 import { characterItem, DEFAULT_LOOK, readyOf, type Look } from '../src/sim/looks.ts';
 import { signedIn } from './sessions.ts';
+import { processStatus } from './status.ts';
+import type { MatchProcessStatus } from '../src/sim/serverStatus.ts';
 import type { Signal } from '../src/sim/signals.ts';
 
 export interface MatchServerOptions {
@@ -69,6 +71,7 @@ interface Running {
   seats: Seat[];
   /** Events since the last snapshot. */
   events: MatchEvent[];
+  startedAt: number;
 }
 
 export interface MatchServer {
@@ -77,6 +80,8 @@ export interface MatchServer {
   readonly lobbies: Lobbies<Client>;
   /** One step of every match. */
   step(): void;
+  /** What the admin panel shows of this process. */
+  status(): MatchProcessStatus;
   close(): void;
 }
 
@@ -136,7 +141,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     const match = createMatch({ district, waves, seed: randomInt(2 ** 31), nicks, ...(junk ? { junk } : {}) });
     const seats = lobby.members.map(({ connection, look }): Seat => ({ client: connection, account: connection.account, look, inputs: new InputQueue(), commands: [], rtt: 0 }));
     const looks = seats.map(({ look }) => look);
-    const game: Running = { lobby, match, seats, events: [] };
+    const game: Running = { lobby, match, seats, events: [], startedAt: now() };
     running.set(lobby, game);
     tell(lobby);
     seats.forEach((seat, you) => send(seat.client!.socket, { type: 'welcome', you, district: district.id, stepMs: MATCH.stepMs, nicks, looks }));
@@ -421,6 +426,42 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     wss.handleUpgrade(request, socket, head, (ws) => play(ws, account));
   });
 
+  const status = (): MatchProcessStatus => ({
+    ...processStatus(),
+    connections: wss.clients.size,
+    lobbies: [...lobbies.all]
+      .filter(({ playing }) => !playing)
+      .map((lobby) => ({
+        code: lobby.code,
+        public: lobby.public,
+        district: lobby.district,
+        members: lobby.members.map(({ nick, ready }) => ({ nick, ready })),
+        startsIn: lobby.startsAt === null ? null : Math.max(0, lobby.startsAt - now()),
+      })),
+    matches: [...running.values()].map(({ lobby, match, seats, startedAt }) => ({
+      code: lobby.code,
+      public: lobby.public,
+      district: lobby.district,
+      phase: match.phase,
+      wave: match.wave,
+      points: match.points,
+      time: match.time,
+      startedAt,
+      players: match.players.map(({ nick, state, hearts, maxHearts, brushes, kills, downs, left }, index) => ({
+        nick,
+        state,
+        hearts,
+        maxHearts,
+        brushes,
+        kills,
+        downs,
+        left,
+        connected: seats[index]!.client !== null,
+        ping: Math.round(seats[index]!.rtt),
+      })),
+    })),
+  });
+
   let timer: NodeJS.Timeout | null = null;
   if (clock) {
     let last = performance.now();
@@ -441,6 +482,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     running,
     lobbies,
     step,
+    status,
     close: () => {
       if (timer) clearInterval(timer);
       for (const client of wss.clients) client.terminate();

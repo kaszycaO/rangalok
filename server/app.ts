@@ -8,6 +8,9 @@ import { createInvite } from './invites.ts';
 import { Limiter } from './limiter.ts';
 import { checkPassword, hashPassword, hashToken, newToken, randomCode } from './secrets.ts';
 import { COOKIE, cookieOf } from './sessions.ts';
+import { prepareStatus, processStatus, readMatchStatus } from './status.ts';
+import { ONLINE_TIME } from '../src/sim/friends.ts';
+import type { OnlineAccount, ServerView } from '../src/sim/serverStatus.ts';
 
 export interface AppOptions {
   cookiePath: string;
@@ -125,6 +128,7 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
 
   const fale = createFaleStore(db);
   const friends = createFriendStore(db);
+  prepareStatus(db);
 
   const idIn = (body: Body, key = 'id'): number => {
     const value = body[key];
@@ -260,11 +264,24 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
     switch (route) {
       case 'GET overview':
         return {
-          accounts: many('SELECT id, nick, admin, blocked, created_at AS createdAt, seen_at AS seenAt, revision FROM accounts ORDER BY nick_key'),
+          accounts: many(
+            'SELECT id, nick, admin, blocked, created_at AS createdAt, seen_at AS seenAt, revision, CASE WHEN presence_at >= ? THEN presence END AS presence FROM accounts ORDER BY nick_key',
+            Date.now() - ONLINE_TIME,
+          ),
           invites: many('SELECT code, note, invites.admin, invites.created_at AS createdAt, used_at AS usedAt, nick FROM invites LEFT JOIN accounts ON accounts.id = used_by ORDER BY invites.created_at DESC'),
           logins: many('SELECT nick, at FROM logins JOIN accounts ON accounts.id = account_id ORDER BY at DESC LIMIT 50'),
           scenarios: many('SELECT id, name, updated_at AS updatedAt FROM scenarios ORDER BY name'),
         };
+      case 'GET server': {
+        const now = Date.now();
+        const online = many(
+          `SELECT id, nick, presence, presence_at AS at, json_extract(state, '$.save.levelId') AS levelId, json_extract(state, '$.save.mode') AS mode
+           FROM accounts WHERE presence_at >= ? AND blocked = 0 ORDER BY presence = 'game' DESC, nick_key`,
+          now - ONLINE_TIME,
+        ) as OnlineAccount[];
+        const view: ServerView = { now, api: processStatus(), match: readMatchStatus(db), online };
+        return view;
+      }
       case 'POST invites':
         return { code: createInvite(db, text(body, 'note', 100), body['admin'] === true) };
       case 'DELETE invites/:id':

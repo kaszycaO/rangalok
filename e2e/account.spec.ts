@@ -74,6 +74,8 @@ test('the admin invites and loads a scenario', async ({ page, browser }) => {
   await register(page, admin, invite('--admin'));
   await expect(screen(page, 'menu')).toBeVisible();
   await page.goto('/admin/');
+  await expect(page.getByRole('heading', { name: 'Stan serwera' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Zaproszenia' }).click();
   await page.getByPlaceholder('Dla kogo').fill('Ola');
   await page.getByRole('button', { name: 'Utwórz kod' }).click();
   await expect(page.locator('#message')).toContainText('Kod: ');
@@ -89,12 +91,14 @@ test('the admin invites and loads a scenario', async ({ page, browser }) => {
   const name = nickFor('Boss');
   page.on('dialog', (dialog) => void dialog.accept(name));
   await page.reload();
+  await page.getByRole('tab', { name: 'Scenariusze' }).click();
   await page.locator('section').filter({ hasText: 'Scenariusze' }).locator('select').first().selectOption('ogrody');
   await page.getByRole('spinbutton').nth(1).fill('300');
   await page.getByRole('button', { name: 'Nowy', exact: true }).click();
   await page.getByRole('button', { name: 'Zapisz', exact: true }).click();
   await expect(page.locator('#message')).toContainText('Zapisano scenariusz');
   await page.getByRole('button', { name: 'Wróć' }).click();
+  await page.getByRole('tab', { name: 'Konta' }).click();
   await page.getByRole('row').filter({ hasText: nick }).first().locator('select').selectOption(name);
   await expect(page.locator('#message')).toContainText('Wczytano');
 
