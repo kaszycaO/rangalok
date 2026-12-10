@@ -28,6 +28,8 @@ export interface DistrictValidation {
   errors: string[];
   /** Segments the errors are about, for the editor to show. */
   marked: Segment[];
+  /** The Strefy, once the file could be read. */
+  layout: ZoneLayout | null;
 }
 
 /** Checks only the structure of untrusted JSON. */
@@ -111,15 +113,16 @@ function checkOwnFields(value: Json, type: DistrictObject['type'], path: string,
 export function validateDistrict(input: unknown): DistrictValidation {
   const { district, errors } = parseDistrict(input);
   const marked: Segment[] = [];
-  if (!district) return { district, errors, marked };
+  if (!district) return { district, errors, marked, layout: null };
   for (const object of district.objects) checkPlacement(district, object, errors);
   checkCounts(district, errors);
   if (district.terrain.at(-1)?.split('').some((tile) => tile !== SOLID)) {
     errors.push('Dzielnica nie może mieć Dziur: dolny wiersz Terenu musi być pełny.');
   }
   // Also with objects missing, so the editor shows where vampires do not get from the start.
-  new ZoneRules(district, errors, marked).check();
-  return { district: errors.length === 0 ? district : null, errors, marked };
+  const rules = new ZoneRules(district, errors, marked);
+  rules.check();
+  return { district: errors.length === 0 ? district : null, errors, marked, layout: rules.layout };
 }
 
 const label = (object: DistrictObject): string => `${object.id} (${object.type})`;
@@ -165,7 +168,7 @@ class ZoneRules {
   private readonly district: District;
   private readonly errors: string[];
   private readonly marked: Segment[];
-  private readonly layout: ZoneLayout;
+  readonly layout: ZoneLayout;
   private readonly reach = playerReach();
   /** Segments already reported, so a problem of one Strefa is not repeated for every wall around it. */
   private readonly reported = new Set<string>();

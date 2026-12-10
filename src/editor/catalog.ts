@@ -1,10 +1,12 @@
 import type { AssetManifest } from '../core/assets';
+import { STATION_NPCS } from '../district/types';
 import { decorSprite, npcSprite, OBJECTS, portraitSprite } from '../level/objects';
 import type { ObjectType } from '../level/types';
 import { LEVEL_ID } from '../level/validate';
 import type { Story } from '../story/types';
 import { create } from '../ui/dom';
 import type { Editor } from './editor';
+import { objectTypes } from './kinds';
 import { CHARACTER_NOTES, DECOR_LABELS, LABELS } from './labels';
 import type { Layer } from './operations';
 import type { Stamp } from './stamps';
@@ -57,10 +59,12 @@ export interface CatalogSources {
   onRenameStamp: (stamp: Stamp) => void;
 }
 
-/** Objects with their own entries elsewhere: every character and every decor. */
-const GENERIC: ObjectType[] = ['npc', 'decor'];
-const SIGNS: Partial<Record<ObjectType, string>> = { start: '▶', trigger: '🎬', bubble: '💬', arena: '⚔', wave: '≋' };
-const OBJECT_PICTURES: Partial<Record<ObjectType, string>> = { start: 'heroine' };
+/** Objects with their own entries elsewhere: every character, every decor and each seller of a Dzielnica. */
+const GENERIC: string[] = ['npc', 'decor', 'station'];
+const SIGNS: Partial<Record<string, string>> = { start: '▶', trigger: '🎬', bubble: '💬', arena: '⚔', wave: '≋', entry: '⇥', landing: '⤓', zone: '◎', bossArena: '⚔' };
+const OBJECT_PICTURES: Partial<Record<string, string>> = { start: 'heroine' };
+/** Who sells at a Stanowisko NPC of a Dzielnica. */
+const STATION_NAMES: Record<string, string> = { dadi: 'Dadi', hulia: 'Hulia', sovereign: 'Sovereign', artist: 'Uliczny artysta' };
 
 let filter: Group | 'all' = 'all';
 let query = '';
@@ -79,16 +83,16 @@ const normal = (text: string): string => text.toLocaleLowerCase('pl').normalize(
 function entriesFor(editor: Editor, { assets, story, stamps, onRemoveStamp, onRenameStamp }: CatalogSources): Entry[] {
   const list: Entry[] = [];
   const sheets = assets?.spritesheets ?? {};
-  const place = (type: ObjectType, preset = {}) => () => editor.setTool(type, preset);
-  const blocked = (type: ObjectType): string | undefined => (editor.isAllowed(type) ? undefined : 'Tylko na mapie głównej');
+  const place = (type: string, preset = {}) => () => editor.setTool(type, preset);
+  const blocked = (type: string): string | undefined => (editor.isAllowed(type) ? undefined : 'Tylko na mapie głównej');
 
-  for (const type of Object.keys(OBJECTS) as ObjectType[]) {
+  for (const type of objectTypes(editor.kind)) {
     if (GENERIC.includes(type)) continue;
-    const sprite = OBJECT_PICTURES[type] ?? OBJECTS[type].sprite;
+    const sprite = OBJECT_PICTURES[type] ?? editor.rules(type).sprite;
     list.push({
       key: `object:${type}`,
       group: 'objects',
-      label: LABELS[type],
+      label: editor.rules(type).label,
       note: type,
       picture: sprite ? { sprite } : { sign: SIGNS[type] ?? '?' },
       blocked: blocked(type),
@@ -97,12 +101,26 @@ function entriesFor(editor: Editor, { assets, story, stamps, onRemoveStamp, onRe
     });
   }
 
-  // Everyone the story knows and the game can draw; a level may not name anyone else.
+  if (editor.kind === 'district') {
+    for (const npc of STATION_NPCS) {
+      list.push({
+        key: `station:${npc}`,
+        group: 'objects',
+        label: `Stanowisko: ${STATION_NAMES[npc]}`,
+        note: `station · ${npc}`,
+        picture: { sprite: npcSprite(npc) },
+        choose: place('station', { characterId: npc }),
+        chosen: () => editor.tool === 'station' && editor.preset.characterId === npc,
+      });
+    }
+  }
+
+  // Everyone the story knows and the game can draw; a level may not name anyone else. A Dzielnica has only its sellers.
   const characters = new Map(Object.entries(story.characters).map(([id, { name }]) => [id, name]));
   const named = new Map<string, number>();
   for (const name of characters.values()) named.set(name, (named.get(name) ?? 0) + 1);
   for (const [id, name] of characters) {
-    if (!sheets[npcSprite(id)]) continue;
+    if (!sheets[npcSprite(id)] || editor.kind === 'district') continue;
     const number = /-(\d+)$/.exec(id)?.[1];
     const label = (named.get(name) ?? 0) > 1 && number ? `${name} ${number}` : name;
     list.push({
@@ -258,6 +276,7 @@ export function renderCatalog(editor: Editor, view: View, sources: CatalogSource
   const signature = JSON.stringify([
     filter,
     query,
+    editor.kind,
     editor.layer,
     editor.isMain,
     editor.level.theme,

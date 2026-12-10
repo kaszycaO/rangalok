@@ -8,9 +8,12 @@ import { answerKeys, validateLevelStory } from '../story/validate';
 import { CONDITIONAL } from '../level/objects';
 import { DEFAULT_PICTURE_SIZE, MAX_PICTURE_URL, PICTURE_DECOR, PICTURE_SIZES, shrinkUpload } from '../level/picture';
 import { create } from '../ui/dom';
+import { ENTRY_ENEMIES, STATION_NPCS, type EntryEnemy } from '../district/types';
 import { LAYER_NAMES, portraitOf, renderCatalog } from './catalog';
+import { asDistrictObject, checkDistrict, renameDistrict, setDistrictFields } from './district';
+import { objectTypes } from './kinds';
 import type { Editor, Tool } from './editor';
-import { BEHAVIOUR, LABELS } from './labels';
+import { LABELS } from './labels';
 import {
   addLandingPoint,
   addRoom,
@@ -149,7 +152,7 @@ function renderTools(editor: Editor): void {
   }
   const texture = editor.textures[editor.layer];
   byId('chosen-texture').textContent = texture === null ? (editor.layer === 'terrain' ? 'Motyw planszy' : 'Brak') : (assets?.textures[texture]?.label ?? texture);
-  const placing = editor.tool === 'stamp' ? editor.stamp?.name : editor.tool in LABELS ? LABELS[editor.tool as keyof typeof LABELS] : '';
+  const placing = editor.tool === 'stamp' ? editor.stamp?.name : objectTypes(editor.kind).includes(editor.tool) ? editor.rules(editor.tool).label : '';
   byId('placing').textContent = placing ? `Wstawiasz: ${placing}` : '';
 }
 
@@ -159,7 +162,7 @@ function renderTabs(editor: Editor): void {
     tab.setAttribute('aria-pressed', String(editor.area.id === id));
     return tab;
   });
-  if (!editor.readOnly) {
+  if (!editor.readOnly && editor.kind === 'level') {
     tabs.push(
       button('+ Pomieszczenie', () => {
         const { level, id } = addRoom(editor.level);
@@ -180,9 +183,9 @@ function renderInspector(editor: Editor): void {
   if (only && object) {
     const point = pointOf(area, only)!;
     const suffix = only.landing === null ? '' : `: Punkt lądowania ${only.landing + 1}`;
-    const behaviour = only.landing === null ? BEHAVIOUR[object.type] : undefined;
+    const behaviour = only.landing === null ? editor.rules(object.type).behaviour : undefined;
     parts.push(
-      create('h2', {}, LABELS[object.type] + suffix),
+      create('h2', {}, editor.rules(object.type).label + suffix),
       ...(behaviour ? [create('p', { className: 'behaviour' }, behaviour)] : []),
       ...objectExtras(editor, object),
       section('Położenie', [
@@ -206,7 +209,7 @@ function renderInspector(editor: Editor): void {
     );
   }
 
-  parts.push(areaSection(editor), levelSection(editor));
+  parts.push(areaSection(editor), editor.kind === 'district' ? districtSection(editor) : levelSection(editor));
   const panel = byId('inspector');
   // Keep the focus where it was, so Tab and arrow keys work across redraws.
   const controls = (): HTMLElement[] => [...panel.querySelectorAll<HTMLElement>('input, select, textarea, button, summary')];
@@ -229,12 +232,18 @@ function areaSection(editor: Editor): HTMLElement {
     if (Number.isFinite(value) && value >= 1) growBy = Math.min(200, value);
     amount.value = String(growBy);
   });
+  const district = editor.kind === 'district';
   const parts: HTMLElement[] = [
-    field('Nazwa', area.name, (name) => {
-      if (name === '' || name.length > 80) return false;
-      editor.apply(updateArea(editor.level, area.id, (current) => ({ ...current, name })));
-      return true;
-    }),
+    // A Dzielnica has one area, named like it.
+    ...(district
+      ? []
+      : [
+          field('Nazwa', area.name, (name) => {
+            if (name === '' || name.length > 80) return false;
+            editor.apply(updateArea(editor.level, area.id, (current) => ({ ...current, name })));
+            return true;
+          }),
+        ]),
     create('div', { className: 'pair' },
       numberField('Kolumny', columns, (value) => editor.apply(resizeArea(editor.level, area.id, value, editor.area.terrain.length))),
       numberField('Wiersze', rows, (value) => editor.apply(resizeArea(editor.level, area.id, editor.area.terrain[0]!.length, value))),
@@ -255,7 +264,100 @@ function areaSection(editor: Editor): HTMLElement {
     ),
   ];
   if (!editor.isMain) parts.push(button('Usuń pomieszczenie', () => editor.apply(removeRoom(editor.level, area.id))));
-  return section(editor.isMain ? 'Mapa główna' : 'Ukryte pomieszczenie', parts, `${columns}×${rows}`);
+  return section(district ? 'Obszar' : editor.isMain ? 'Mapa główna' : 'Ukryte pomieszczenie', parts, `${columns}×${rows}`);
+}
+
+/** The Dzielnica's own settings, its Strefy and the walls between them. */
+function districtSection(editor: Editor): HTMLElement {
+  const { level } = editor;
+  const { zones, walls } = checkDistrict(level);
+  const nameOfZone = (id: string): string => zones.find((zone) => zone.id === id)?.name ?? id;
+  const zoneList = zones.map(({ id, name, start }) => {
+    const marker = level.main.objects.find((object) => object.id === id);
+    const text = `${name}${start ? ' (startowa)' : ''}`;
+    return marker ? button(text, () => editor.reveal(level.main.id, id), { className: 'link' }) : create('p', {}, text);
+  });
+  const wallList = walls
+    .filter(({ between }) => between.length > 0)
+    .map(({ blocks, between }) => button(`${between.map(nameOfZone).join(' ↔ ')} (${blocks.length} bl.)`, () => editor.reveal(level.main.id, blocks[0]!), { className: 'link' }));
+  return section('Dzielnica', [
+    field('Id', level.id, (id) => {
+      if (!LEVEL_ID.test(id)) return false;
+      editor.apply({ ...editor.level, id });
+      return true;
+    }),
+    field('Nazwa', level.name, (name) => {
+      if (name === '' || name.length > 80) return false;
+      editor.apply(renameDistrict(editor.level, name));
+      return true;
+    }),
+    pick('Motyw', level.theme ?? '', [['', 'akademia'], ...themes()], (theme) => {
+      const { theme: _, ...rest } = editor.level;
+      editor.apply(theme === '' ? rest : { ...rest, theme });
+    }),
+    checkField('Pokaż Strefy i problemy', editor.showZones, (on) => {
+      editor.showZones = on;
+      editor.select(editor.selection);
+    }),
+    create('h3', {}, 'Strefy'),
+    ...(zoneList.length > 0 ? zoneList : [create('p', { className: 'hint' }, 'Postaw znacznik Strefy, żeby ją nazwać.')]),
+    create('h3', {}, 'Ściany z Szarych bloków'),
+    ...(wallList.length > 0 ? wallList : [create('p', { className: 'hint' }, 'Żadna ściana nie oddziela jeszcze Stref.')]),
+    create('p', { className: 'hint' }, 'Kolor nad podłogą to Strefa, do której dojdą tam wampiry. Szare: wampiry nie dojdą. Czerwone: problem z listy na dole.'),
+  ], level.id);
+}
+
+const ENTRY_LABELS: Record<EntryEnemy, string> = {
+  vampling: LABELS.vampling,
+  batling: LABELS.batling,
+  vampire: LABELS.vampire,
+  guardVampire: LABELS.guardVampire,
+  clerkVampire: LABELS.clerkVampire,
+  waterVampire: LABELS.waterVampire,
+  hedgeVampire: LABELS.hedgeVampire,
+  lightVampire: LABELS.lightVampire,
+  specialVampire: LABELS.specialVampire,
+};
+
+const STATION_LABELS: Record<string, string> = { dadi: 'Dadi (Czosnek)', hulia: 'Hulia (Cebula, Zupa)', sovereign: 'Sovereign (Ulepszenia)', artist: 'Uliczny artysta (Hazard)' };
+
+/** Settings of the objects only a Dzielnica has. */
+function districtExtras(editor: Editor, object: LevelObject): HTMLElement[] {
+  const mark = asDistrictObject(object);
+  const change = (fields: Record<string, unknown>): void => editor.apply(setDistrictFields(editor.level, object.id, fields));
+  if (mark.type === 'entry') {
+    const chosen = new Set(mark.types ?? []);
+    const boxes = ENTRY_ENEMIES.map((enemy) =>
+      checkField(ENTRY_LABELS[enemy], chosen.has(enemy), (on) => {
+        const next = ENTRY_ENEMIES.filter((other) => (other === enemy ? on : chosen.has(other)));
+        change({ types: next.length === 0 ? undefined : next });
+      }),
+    );
+    return [section('Wypuszcza', [...boxes, create('p', { className: 'hint' }, 'Nic nie zaznaczone: każdy typ z Fali.')], chosen.size === 0 ? 'wszystkie' : String(chosen.size))];
+  }
+  if (mark.type === 'station') {
+    const options = STATION_NPCS.map((npc): Option => [npc, STATION_LABELS[npc]!]);
+    return [create('div', { className: 'who' }, characterPicture(mark.npc), pick('Sprzedawca', mark.npc, options, (npc) => change({ npc })))];
+  }
+  if (mark.type === 'zone') {
+    const zone = checkDistrict(editor.level).zones.find(({ id }) => id === mark.id);
+    return [
+      field('Nazwa w grze', mark.name, (name) => {
+        if (name === '' || name.length > 80) return false;
+        change({ name });
+        return true;
+      }),
+      create('p', { className: 'hint' }, zone ? `${zone.start ? 'Strefa startowa. ' : ''}Odcinków podłogi: ${zone.segments.length}.` : 'Ten znacznik nie wyznacza Strefy: zobacz problemy na dole.'),
+    ];
+  }
+  if (mark.type === 'bossArena') {
+    const tiles = (to: number): Option[] => Array.from({ length: to }, (_, index): Option => [String(index + 1), String(index + 1)]);
+    return [
+      pick('Szerokość (kratki)', String(mark.width), tiles(60), (value) => change({ width: Number(value) })),
+      pick('Wysokość (kratki)', String(mark.height), tiles(30), (value) => change({ height: Number(value) })),
+    ];
+  }
+  return [];
 }
 
 function levelSection(editor: Editor): HTMLElement {
@@ -438,6 +540,7 @@ function characterPicture(characterId: string): HTMLElement {
 
 function objectExtras(editor: Editor, object: LevelObject): HTMLElement[] {
   const { level, area } = editor;
+  if (editor.kind === 'district' && object.type !== 'decor') return districtExtras(editor, object);
   if (object.type === 'portal') {
     const others = level.prologue ? allAreas(level).filter(({ id }) => id !== area.id) : editor.isMain ? level.hiddenRooms : [level.main];
     const select = create('select');
@@ -608,6 +711,7 @@ function pictureSection(image: string | undefined, commit: (image: string) => vo
 }
 
 export function findProblems(editor: Editor): { errors: string[]; warnings: string[] } {
+  if (editor.kind === 'district') return { errors: checkDistrict(editor.level).errors, warnings: [] };
   const { level, errors, warnings } = validateLevel(editor.level);
   if (level && story !== EMPTY_STORY) errors.push(...validateLevelStory(level, story));
   return { errors, warnings };
@@ -625,8 +729,11 @@ function renderProblems(editor: Editor): void {
   };
   const problems = [...errors.map((message) => item('błąd', message)), ...warnings.map((message) => item('uwaga', message))];
   byId('problems').replaceChildren(
-    ...(problems.length > 0 ? problems : [create('p', { className: 'ok' }, 'Plansza jest poprawna.')]),
+    ...(problems.length > 0 ? problems : [create('p', { className: 'ok' }, editor.kind === 'district' ? 'Dzielnica jest poprawna.' : 'Plansza jest poprawna.')]),
   );
+  const test = byId('test') as HTMLButtonElement;
+  test.disabled = editor.kind === 'district';
+  test.title = test.disabled ? 'Fale nie mają jeszcze trybu gry.' : '';
   (byId('undo') as HTMLButtonElement).disabled = !editor.canUndo;
   (byId('redo') as HTMLButtonElement).disabled = !editor.canRedo;
 }

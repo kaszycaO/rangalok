@@ -1,5 +1,6 @@
 import { TILE, VIEW } from '../config/gameplay';
-import { OBJECTS } from '../level/objects';
+import { makeDistrictObject, onGrid } from './district';
+import { kindOf, rulesFor, rulesOf, type Rules } from './kinds';
 import { TEXTURE_LETTERS } from '../level/textures';
 import { EMPTY, SOLID } from '../level/terrain';
 import type { Area, Level, LevelObject, ObjectType, Point, PortalObject, Topic } from '../level/types';
@@ -149,12 +150,15 @@ export function rectangleCells(a: Cell, b: Cell): Cell[] {
   return cells;
 }
 
-/** Grounded objects always sit on the grid vertically: otherwise they could not stand on terrain. */
-export function snap(type: ObjectType, { x, y }: Point, enabled: boolean): Point {
+/** Grounded objects always sit on the grid vertically: otherwise they could not stand on terrain. Some sit in a tile. */
+export function snap(type: string, point: Point, enabled: boolean, rules: Rules = rulesFor('level')): Point {
+  const { grounded, onGrid: inTile } = rules(type);
+  if (inTile) return onGrid(point);
+  const { x, y } = point;
   const to = (value: number, step: number): number => Math.round(value / step) * step;
   return {
     x: enabled ? to(x, ITEM_STEP) : Math.round(x),
-    y: OBJECTS[type].grounded ? to(y, TILE) : enabled ? to(y, ITEM_STEP) : Math.round(y),
+    y: grounded ? to(y, TILE) : enabled ? to(y, ITEM_STEP) : Math.round(y),
   };
 }
 
@@ -180,11 +184,13 @@ function makeObject(type: ObjectType, point: Point, preset: Preset = {}): LevelO
   return { ...base, type };
 }
 
-/** A start or finish that already exists is moved instead of doubled. */
-export function addObject(level: Level, areaId: string, type: ObjectType, point: Point, preset: Preset = {}): { level: Level; id: string } {
-  const existing = OBJECTS[type].single ? level.main.objects.find((object) => object.type === type) : undefined;
+/** A start or finish that already exists is moved instead of doubled. A type the document cannot have changes nothing. */
+export function addObject(level: Level, areaId: string, type: string, point: Point, preset: Preset = {}): { level: Level; id: string } {
+  const kind = kindOf(level);
+  const existing = rulesOf(kind, type).single ? level.main.objects.find((object) => object.type === type) : undefined;
   if (existing) return { level: setPoint(level, areaId, { objectId: existing.id, landing: null }, point), id: existing.id };
-  const object = makeObject(type, point, preset);
+  const object = kind === 'district' ? (makeDistrictObject(level, type, newId(type), point, preset) as unknown as LevelObject | null) : makeObject(type as ObjectType, point, preset);
+  if (!object) return { level, id: '' };
   return { level: updateObjects(level, areaId, (objects) => [...objects, object]), id: object.id };
 }
 
@@ -261,7 +267,7 @@ export function removeSelected(level: Level, areaId: string, selection: readonly
 export function duplicate(level: Level, areaId: string, selection: readonly Selected[]): { level: Level; ids: string[] } {
   const ids = new Set(selection.filter(({ landing }) => landing === null).map(({ objectId }) => objectId));
   const copies = findArea(level, areaId)
-    .objects.filter(({ id, type }) => ids.has(id) && !OBJECTS[type].single)
+    .objects.filter(({ id, type }) => ids.has(id) && !rulesOf(kindOf(level), type).single)
     .map((object): LevelObject => {
       const copy = { ...structuredClone(object), id: newId(object.type), x: object.x + TILE };
       if (copy.type === 'portal') copy.targetPortalId = '';

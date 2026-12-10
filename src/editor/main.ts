@@ -1,13 +1,14 @@
 import './editor.css';
 import { isPlayable, loadLevelIds, TEST_LEVEL, TEST_LEVEL_KEY } from '../level/load';
-import type { Level } from '../level/types';
-import { LEVEL_ID, parseLevel } from '../level/validate';
+import { LEVEL_ID } from '../level/validate';
 import { create } from '../ui/dom';
+import { createDistrict, fileOf, parseDocument } from './district';
 import { Editor, type Tool } from './editor';
+import type { EditorDoc } from './kinds';
 import { createLevel } from './operations';
 import { loadStory } from '../story/load';
 import { findProblems, renderPanels, setPanelAssets, setPanelContext, setPanelStory } from './panels';
-import { listSaved, loadSaved, removeSaved, saveLevel } from './saved';
+import { listSaved, loadSaved, removeSaved, savedKeyOf, saveLevel } from './saved';
 import { captureStamp, loadStamps, stampArea, storeStamps, type Stamp } from './stamps';
 import { View } from './view';
 
@@ -20,18 +21,18 @@ function say(message: string): void {
   byId('status').textContent = message;
 }
 
-function store(key: string, level: Level): boolean {
+function store(key: string, doc: EditorDoc): boolean {
   try {
-    localStorage.setItem(key, JSON.stringify(level));
+    localStorage.setItem(key, JSON.stringify(fileOf(doc)));
     return true;
   } catch {
     return false;
   }
 }
 
-function loadDraft(): Level | null {
+function loadDraft(): EditorDoc | null {
   try {
-    return parseLevel(JSON.parse(localStorage.getItem(DRAFT_KEY) ?? 'null')).level;
+    return parseDocument(JSON.parse(localStorage.getItem(DRAFT_KEY) ?? 'null')).doc;
   } catch {
     return null;
   }
@@ -43,7 +44,7 @@ document.body.classList.toggle('read-only', readOnly);
 
 const view = new View(byId<HTMLCanvasElement>('canvas'));
 let draftTimer = 0;
-let drafted: Level | null = null;
+let drafted: EditorDoc | null = null;
 
 const saveDraft = (): void => {
   clearTimeout(draftTimer);
@@ -55,9 +56,10 @@ const saveDraft = (): void => {
 
 // ---- Levels saved in the editor ----
 
-/** The level as last saved or opened from the saved ones: what the current one is compared with. */
+/** The document as last saved or opened from the saved ones: what the current one is compared with. */
 let savedText: string | null = null;
-let savedId: string | null = null;
+/** Where it is saved in the browser; see savedKeyOf. */
+let savedKey: string | null = null;
 let savedAt: number | null = null;
 
 function showSaveState(): void {
@@ -65,26 +67,30 @@ function showSaveState(): void {
   const clean = savedText === text;
   byId('save').classList.toggle('dirty', !clean);
   const time = savedAt === null ? '' : new Date(savedAt).toLocaleTimeString('pl', { hour: '2-digit', minute: '2-digit' });
-  byId('save-state').textContent = clean ? `Zapisano ${time}` : savedId === null ? 'Niezapisana' : 'Niezapisane zmiany';
+  byId('save-state').textContent = clean ? `Zapisano ${time}` : savedKey === null ? 'Niezapisana' : 'Niezapisane zmiany';
 }
 
-function remember(id: string | null, at: number | null): void {
-  savedId = id;
+function remember(key: string | null, at: number | null): void {
+  savedKey = key;
   savedAt = at;
-  savedText = id === null ? null : JSON.stringify(editor.level);
+  savedText = key === null ? null : JSON.stringify(editor.level);
   showSaveState();
 }
 
+/** How the documents are called in messages. */
+const nounOf = (doc: EditorDoc): string => (doc.district ? 'Dzielnica' : 'plansza');
+
 function saveInEditor(): void {
   const { level } = editor;
-  const other = listSaved().find(({ id }) => id === level.id);
-  if (other && savedId !== level.id && !confirm(`W edytorze jest już zapisana plansza „${level.id}” (${other.name}). Zastąpić ją?`)) return;
+  const key = savedKeyOf(level);
+  const other = listSaved().find((saved) => saved.key === key);
+  if (other && savedKey !== key && !confirm(`W edytorze jest już zapisana ${nounOf(level)} „${level.id}” (${other.name}). Zastąpić ją?`)) return;
   const now = Date.now();
   if (!saveLevel(level, now)) {
-    say('Przeglądarka nie ma miejsca na zapis. Eksportuj planszę albo usuń stare zapisy.');
+    say(`Przeglądarka nie ma miejsca na zapis. Eksportuj plik albo usuń stare zapisy.`);
     return;
   }
-  remember(level.id, now);
+  remember(key, now);
   say(`Zapisano „${level.name}” w edytorze.`);
 }
 
@@ -92,28 +98,28 @@ const savedDialog = byId<HTMLDialogElement>('saved-dialog');
 
 function showSavedList(): void {
   const saved = listSaved();
-  const items = saved.map(({ id, name, savedAt: at }) => {
+  const items = saved.map(({ key, id, name, district, savedAt: at }) => {
     const open = create('button', { type: 'button' }, 'Otwórz');
     open.addEventListener('click', () => {
-      const level = loadSaved(id);
+      const level = loadSaved(key);
       savedDialog.close();
       if (!level) {
         say(`Nie udało się wczytać zapisu ${id}.`);
         return;
       }
       editor.open(level);
-      remember(id, at);
+      remember(key, at);
       say(`Otwarto zapis ${id}.`);
     });
     const remove = create('button', { type: 'button', title: `Usuń zapis ${id}` }, 'Usuń');
     remove.addEventListener('click', () => {
       if (!confirm(`Usunąć zapis „${name}” (${id})? Tego nie da się cofnąć.`)) return;
-      removeSaved(id);
-      if (savedId === id) remember(null, null);
+      removeSaved(key);
+      if (savedKey === key) remember(null, null);
       showSavedList();
     });
     const when = new Date(at).toLocaleString('pl', { dateStyle: 'short', timeStyle: 'short' });
-    return create('li', {}, create('span', {}, name, create('small', {}, `${id} · ${when}`)), open, remove);
+    return create('li', {}, create('span', {}, name, create('small', {}, `${district ? 'Dzielnica · ' : ''}${id} · ${when}`)), open, remove);
   });
   byId('saved-list').replaceChildren(...(items.length > 0 ? items : [create('li', {}, 'Nic tu jeszcze nie ma. Zapisz planszę przyciskiem Zapisz albo Ctrl+S.')]));
   if (!savedDialog.open) savedDialog.showModal();
@@ -169,12 +175,12 @@ function openText(text: string, name: string): void {
     say(`${name}: to nie jest poprawny JSON.`);
     return;
   }
-  const { level, errors } = parseLevel(input);
-  if (!level) {
+  const { doc, errors } = parseDocument(input);
+  if (!doc) {
     say(`${name}: ${errors.slice(0, 3).join(' ')}`);
     return;
   }
-  editor.open(level);
+  editor.open(doc);
   remember(null, null);
   say(`Otwarto ${name}.`);
 }
@@ -183,6 +189,12 @@ byId('new').addEventListener('click', () => {
   editor.open(createLevel());
   remember(null, null);
   say('Nowa plansza. Poprzednią przywrócisz przez Cofnij.');
+});
+
+byId('new-district').addEventListener('click', () => {
+  editor.open(createDistrict());
+  remember(null, null);
+  say('Nowa Dzielnica Fal. Poprzedni dokument przywrócisz przez Cofnij.');
 });
 
 const file = byId<HTMLInputElement>('file');
@@ -209,16 +221,17 @@ library.addEventListener('change', async () => {
 });
 
 byId('export').addEventListener('click', () => {
-  const url = URL.createObjectURL(new Blob([`${JSON.stringify(editor.level, null, 2)}\n`], { type: 'application/json' }));
+  const url = URL.createObjectURL(new Blob([`${JSON.stringify(fileOf(editor.level), null, 2)}\n`], { type: 'application/json' }));
   const name = `${editor.level.id}.json`;
   create('a', { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  say(`Zapisano ${name}. Dodaj go do gry: npm run level:import -- ${name}`);
+  say(editor.level.district ? `Zapisano ${name}. Dodaj go do gry: skopiuj do public/districts/.` : `Zapisano ${name}. Dodaj go do gry: npm run level:import -- ${name}`);
 });
 
 const problemsDialog = byId<HTMLDialogElement>('test-problems');
 
 byId('test').addEventListener('click', () => {
+  if (editor.kind === 'district') return;
   const { errors } = findProblems(editor);
   if (errors.length === 0) {
     playTest();
@@ -327,7 +340,7 @@ stampDialog.addEventListener('close', () => {
   const name = stampName.value.trim();
   if (stampDialog.returnValue !== 'save' || !captured || name === '') return;
   const { area, textures } = stampArea(captured);
-  const stamp: Stamp = { ...captured, name, picture: view.snapshot(area, editor.level.theme, textures) };
+  const stamp: Stamp = { ...captured, name, picture: view.snapshot(area, editor.level.theme, textures, editor.rules) };
   captured = null;
   if (!keepStamps([...stamps, stamp])) return;
   editor.useStamp(stamp);
@@ -350,11 +363,11 @@ setPanelContext({
 editor.showArea(editor.level.main.id);
 // The draft is compared with its save, if it has one.
 {
-  const saved = listSaved().find(({ id }) => id === editor.level.id);
+  const saved = listSaved().find(({ key }) => key === savedKeyOf(editor.level));
   if (saved) {
-    savedId = saved.id;
+    savedKey = saved.key;
     savedAt = saved.savedAt;
-    savedText = JSON.stringify(loadSaved(saved.id));
+    savedText = JSON.stringify(loadSaved(saved.key));
   }
   showSaveState();
 }

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './fixtures';
 import { readFileSync } from 'node:fs';
+import { validateDistrict } from '../src/district/validate';
 import { validateLevel } from '../src/level/validate';
 
 const FLOOR = 15 * 16;
@@ -301,4 +302,55 @@ test('a level is saved in the editor and opened again', async ({ page }) => {
   await page.locator('#saved-list').getByRole('button', { name: 'Otwórz' }).click();
   expect(await ofType(page, 'onion')).toHaveLength(1);
   await expect(page.locator('#save-state')).toContainText('Zapisano');
+});
+
+test('a Dzielnica of Fale is built with its Strefy, exported and opened again', async ({ page }) => {
+  const floor = 14 * 16;
+  await page.locator('#new-district').click();
+  await expect(page.locator('#problems')).toContainText('Dzielnica jest poprawna');
+  await expect(page.locator('#test')).toBeDisabled();
+  await expect(page.locator('#palette').getByRole('button', { name: 'Punkt wejścia', exact: true })).toBeVisible();
+  await expect(page.locator('#palette').getByRole('button', { name: 'Portal', exact: true })).toHaveCount(0);
+  // The whole Dzielnica in sight.
+  await page.evaluate(() => {
+    const { view } = (window as any).garlicEditor;
+    view.zoomAt(0.25, 0, 0);
+    view.centerOn({ x: 480, y: 128 });
+  });
+
+  // A wall of Szare bloki from the floor to the ceiling, and a Strefa behind it.
+  await tool(page, 'Szary blok');
+  for (let row = 1; row < 14; row++) await click(page, 40 * 16 + 3, row * 16 + 5);
+  expect(await ofType(page, 'greyBlock')).toHaveLength(13);
+  expect((await ofType(page, 'greyBlock'))[0]).toMatchObject({ x: 40 * 16 + 8, y: 32 });
+  await tool(page, 'Strefa');
+  await click(page, 50 * 16 + 8, floor);
+  await expect(page.locator('#problems')).toContainText('Dzielnica jest poprawna');
+  await tool(page, 'Zaznacz');
+  await click(page, 400, 40);
+  await expect(page.locator('#inspector')).toContainText('Bazar (startowa)');
+  await expect(page.locator('#inspector')).toContainText('Bazar ↔ Strefa 2');
+
+  // A ledge only players get to.
+  await tool(page, 'Prostokąt');
+  await drag(page, [20 * 16 + 8, 8 * 16 + 8], [22 * 16 + 8, 8 * 16 + 8]);
+  await expect(page.locator('#problems')).toContainText('gracz z pełnym zasięgiem');
+  await page.keyboard.press('Control+z');
+  await expect(page.locator('#problems')).toContainText('Dzielnica jest poprawna');
+
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export').click()]);
+  expect(download.suggestedFilename()).toBe('nowa-dzielnica.json');
+  const text = readFileSync(await download.path(), 'utf8');
+  const file = JSON.parse(text);
+  expect(file).toMatchObject({ kind: 'district', id: 'nowa-dzielnica' });
+  expect(validateDistrict(file).errors).toEqual([]);
+
+  await page.keyboard.press('Control+s');
+  await page.locator('#new').click();
+  expect((await level(page)).district).toBeUndefined();
+  await page.locator('#file').setInputFiles({ name: 'd.json', mimeType: 'application/json', buffer: Buffer.from(text) });
+  await expect.poll(async () => (await ofType(page, 'greyBlock')).length).toBe(13);
+  expect((await level(page)).district).toBe(true);
+  await page.locator('#saved').click();
+  await expect(page.locator('#saved-list')).toContainText('Dzielnica · nowa-dzielnica');
 });

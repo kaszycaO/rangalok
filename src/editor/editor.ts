@@ -1,10 +1,12 @@
 import { TILE } from '../config/gameplay';
 import { overlaps, type Box } from '../core/box';
-import { npcSprite, OBJECTS } from '../level/objects';
+import { npcSprite } from '../level/objects';
 import { isSolid } from '../level/terrain';
 import { textureAt } from '../level/textures';
-import type { Area, Level, ObjectType, Point } from '../level/types';
+import type { Area, Point } from '../level/types';
+import { checkDistrict } from './district';
 import { History } from './history';
+import { kindOf, objectTypes, rulesFor, type DocKind, type EditorDoc, type Rules } from './kinds';
 import {
   addObject,
   duplicate,
@@ -25,10 +27,10 @@ import {
   type Selected,
 } from './operations';
 import { placeStamp, stampArea, stampSize, type Stamp } from './stamps';
-import { pick, type View } from './view';
+import { pick, type Overlay, type View } from './view';
 
-/** capture saves a rectangle as a stamp; stamp places the chosen one. */
-export type Tool = 'select' | 'paint' | 'erase' | 'rectangle' | 'pick' | 'capture' | 'stamp' | ObjectType;
+/** capture saves a rectangle as a stamp; stamp places the chosen one; any other is a type of object to place. */
+export type Tool = 'select' | 'paint' | 'erase' | 'rectangle' | 'pick' | 'capture' | 'stamp' | (string & {});
 
 type Drag =
   | { kind: 'pan' }
@@ -53,10 +55,12 @@ export class Editor {
   preset: Preset = {};
   /** The saved piece placed by the stamp tool. */
   stamp: Stamp | null = null;
+  /** A Dzielnica shows its Strefy and problems over the ground. */
+  showZones = true;
   /** Called with the rectangle drawn by the capture tool. */
   onCapture: (from: Cell, to: Cell) => void = () => {};
   private readonly view: View;
-  private readonly history: History<Level>;
+  private readonly history: History<EditorDoc>;
   private readonly onChange: () => void;
   private currentAreaId: string;
   private drag: Drag | null = null;
@@ -64,7 +68,7 @@ export class Editor {
   private ghost: Point | null = null;
   private readonly pointers = new Map<number, Point>();
 
-  constructor(view: View, level: Level, readOnly: boolean, onChange: () => void) {
+  constructor(view: View, level: EditorDoc, readOnly: boolean, onChange: () => void) {
     this.view = view;
     this.history = new History(level);
     this.currentAreaId = level.main.id;
@@ -73,8 +77,16 @@ export class Editor {
     this.bindPointer();
   }
 
-  get level(): Level {
+  get level(): EditorDoc {
     return this.history.current;
+  }
+
+  get kind(): DocKind {
+    return kindOf(this.level);
+  }
+
+  get rules(): Rules {
+    return rulesFor(this.kind);
   }
 
   get area(): Area {
@@ -93,13 +105,13 @@ export class Editor {
     return this.area === this.level.main;
   }
 
-  apply(level: Level, gesture: symbol | null = null): void {
+  apply(level: EditorDoc, gesture: symbol | null = null): void {
     this.history.apply(level, gesture);
     this.refresh();
   }
 
   /** Opening is undoable too, so it never needs a confirmation. */
-  open(level: Level): void {
+  open(level: EditorDoc): void {
     this.history.apply(level);
     this.showArea(level.main.id);
   }
@@ -121,9 +133,9 @@ export class Editor {
     this.view.fit(this.area);
   }
 
-  /** Objects limited to the main map cannot be placed in a room. */
-  isAllowed(type: ObjectType): boolean {
-    return this.isMain || !OBJECTS[type].mainOnly;
+  /** Objects of the other kind of document cannot be placed; those limited to the main map cannot go into a room. */
+  isAllowed(type: string): boolean {
+    return objectTypes(this.kind).includes(type) && (this.isMain || !this.rules(type).mainOnly);
   }
 
   setTool(tool: Tool, preset: Preset = {}): void {
@@ -227,6 +239,9 @@ export class Editor {
     this.view.show({
       area: this.area,
       isMain: this.isMain,
+      rules: this.rules,
+      hints: this.isMain && this.kind === 'level',
+      overlay: this.overlay,
       theme: this.level.theme,
       textures: this.level.textures ?? [],
       layer: this.layer,
@@ -237,9 +252,15 @@ export class Editor {
     });
   }
 
-  private presetSprite(type: ObjectType): { sprite?: string } {
+  private get overlay(): Overlay | null {
+    if (this.kind !== 'district' || !this.showZones) return null;
+    const { zones, outside, marked } = checkDistrict(this.level);
+    return { zones, outside, marked };
+  }
+
+  private presetSprite(type: string): { sprite?: string } {
     const { characterId, decorId } = this.preset;
-    if (type === 'npc') return { sprite: npcSprite(characterId ?? 'dadi') };
+    if (type === 'npc' || type === 'station') return { sprite: npcSprite(characterId ?? 'dadi') };
     if (type === 'decor' && decorId) return { sprite: this.view.spriteOf({ id: '', type, x: 0, y: 0, decorId }) ?? undefined };
     return {};
   }
@@ -250,8 +271,8 @@ export class Editor {
     return { column: Math.floor(point.x / TILE) - Math.floor(columns / 2), row: Math.floor(point.y / TILE) - Math.floor(rows / 2) };
   }
 
-  private get objectTool(): ObjectType | null {
-    return this.tool in OBJECTS ? (this.tool as ObjectType) : null;
+  private get objectTool(): string | null {
+    return objectTypes(this.kind).includes(this.tool) ? this.tool : null;
   }
 
   // ---- Pointer ----
@@ -351,7 +372,7 @@ export class Editor {
       if (this.readOnly) return;
       const type = this.objectTool;
       if (this.tool === 'stamp') this.ghost = point;
-      else if (type) this.ghost = this.isAllowed(type) ? snap(type, point, this.isSnapping(event)) : null;
+      else if (type) this.ghost = this.isAllowed(type) ? snap(type, point, this.isSnapping(event), this.rules) : null;
       else return;
       this.draw();
       return;
@@ -410,9 +431,10 @@ export class Editor {
     drag.last = cell;
   }
 
-  private place(type: ObjectType, point: Point): void {
+  private place(type: string, point: Point): void {
     if (!this.isAllowed(type)) return;
-    const { level, id } = addObject(this.level, this.area.id, type, snap(type, point, this.snapping), this.preset);
+    const { level, id } = addObject(this.level, this.area.id, type, snap(type, point, this.snapping, this.rules), this.preset);
+    if (id === '') return;
     this.apply(level);
     this.select([{ objectId: id, landing: null }]);
   }
@@ -421,7 +443,7 @@ export class Editor {
     let { level } = this;
     for (const [selected, origin] of drag.origins) {
       const { type } = this.area.objects.find(({ id }) => id === selected.objectId)!;
-      const target = snap(type, { x: origin.x + point.x - drag.from.x, y: origin.y + point.y - drag.from.y }, snapping);
+      const target = snap(type, { x: origin.x + point.x - drag.from.x, y: origin.y + point.y - drag.from.y }, snapping, this.rules);
       const current = pointOf(findArea(level, this.area.id), selected)!;
       if (current.x !== target.x || current.y !== target.y) level = setPoint(level, this.area.id, selected, target);
     }
