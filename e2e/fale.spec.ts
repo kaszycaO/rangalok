@@ -52,7 +52,7 @@ test('two friends meet by a code and play a Mecz of Fale', async ({ browser }) =
 
   await openFale(friend);
   await friend.getByLabel('Kod Poczekalni').fill(code.toLowerCase());
-  await friend.locator('#screen').getByRole('button', { name: 'Dołącz kodem' }).click();
+  await friend.locator('#screen').getByRole('button', { name: 'Dołącz', exact: true }).click();
   await expect(screen(friend, 'fale-lobby')).toBeVisible();
   await expect(host.locator('.fale-place:not(.empty)')).toHaveCount(2);
   await expect(host.locator('.fale-place .look-preview')).toHaveCount(2);

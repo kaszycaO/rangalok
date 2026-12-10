@@ -18,7 +18,8 @@ import { creatorView } from './creatorScreen';
 import type { CharacterStore } from './characters';
 import type { ReadyId } from '../sim/looks';
 import type { Send } from '../account/api';
-import type { MatchSummary } from '../sim/ranking';
+import type { FaleStats, MatchSummary } from '../sim/ranking';
+import { bestWave } from './rewards';
 
 export interface FaleParts {
   game: Phaser.Game;
@@ -34,7 +35,13 @@ export interface FaleParts {
   /** Her Postacie (§2). */
   characters: CharacterStore;
   /** Znajomi (§13). */
-  friends: { showInvites: (code: string, back: () => void) => void; add: (tag: string) => Promise<string> };
+  friends: {
+    showInvites: (code: string, back: () => void) => void;
+    add: (tag: string) => Promise<string>;
+    show: (back: () => void) => void;
+    /** Friends online now, null when it cannot be known. */
+    online: () => Promise<number | null>;
+  };
   unlocked: () => ReadonlySet<ReadyId>;
   /** The result is saved: Osiągnięcia and Kamienie milowe may be due (§15). */
   onResult: () => void;
@@ -237,7 +244,8 @@ export class FaleMode {
 
   private showHome(message: string | null): void {
     const send = this.connection.send.bind(this.connection);
-    const district = DISTRICTS[0]!.id;
+    const district = DISTRICTS[0]!;
+    const { characters } = this.parts;
     const close = (): void => {
       if (this.lobby) send({ type: 'leave' });
       this.lobby = null;
@@ -251,11 +259,23 @@ export class FaleMode {
       onBack: close,
       view: homeView({
         message,
-        onCreate: () => send({ type: 'create', district, public: false }),
+        district: {
+          name: district.name,
+          zones: this.districtOf(district.id).then(
+            (loaded) => loaded.objects.flatMap((object) => (object.type === 'zone' ? [object.name] : [])),
+            () => [],
+          ),
+        },
+        record: this.parts.send<FaleStats>('GET', 'fale/stats').then((stats) => bestWave(stats) || null, () => null),
+        look: characters.chosen,
+        lookIndex: characters.characters.chosen,
+        online: this.parts.friends.online(),
+        onCreate: () => send({ type: 'create', district: district.id, public: false }),
         onJoin: (code) => send({ type: 'join', code }),
-        onQuick: () => send({ type: 'quick', district }),
+        onQuick: () => send({ type: 'quick', district: district.id }),
         onRanking: () => this.showRanking(),
         onCharacter: () => this.showCreator(),
+        onFriends: () => this.parts.friends.show(() => this.show()),
         onClose: close,
       }),
     });

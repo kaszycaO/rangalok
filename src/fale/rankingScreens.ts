@@ -5,7 +5,8 @@ import { FEAT_ACHIEVEMENT } from './rewards';
 import { formatTime, RANKING_SIZE, type FaleStats, type MatchSummary, type RankingEntry, type RankingTable, type RankingView, type Standing } from '../sim/ranking';
 import { create } from '../ui/dom';
 import { button, choice, dialog } from '../ui/menu/kit';
-import { DISTRICTS, PLAYER_COLORS } from './screens';
+import { DISTRICTS } from './screens';
+import { PLAYER_COLORS } from './ui';
 
 const TABLE_NAMES: Record<RankingTable, string> = { wave: 'Fala', points: 'Punkty' };
 

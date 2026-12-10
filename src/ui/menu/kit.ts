@@ -19,6 +19,10 @@ const ICONS = {
   plus: '<path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" d="M12 5v14M5 12h14"/>',
   lock: '<g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g>',
   check: '<path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" d="M5 12l5 5 9-10"/>',
+  trophy: '<path fill="currentColor" d="M5 3h14v2h3v5h-2v2h-3v2h-2v3h3v4H6v-4h3v-3H7v-2H4v-2H2V5h3zm0 4v3h1V7zm13 0v3h1V7z"/>',
+  bolt: '<path fill="currentColor" d="M13 2h-3v2H8v6H5v3h3v2h2v7h3v-2h2v-6h3v-3h-3V8h-2z"/>',
+  pause: '<path fill="currentColor" d="M6 4h4v16H6zM14 4h4v16h-4z"/>',
+  copy: '<g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"><rect x="8" y="8" width="12" height="12"/><path d="M16 4H4v12"/></g>',
   logout: '<path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" d="M10 4H4v16h6M14 8l4 4-4 4M8 12h10"/>',
 } as const;
 

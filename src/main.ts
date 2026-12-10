@@ -3,6 +3,7 @@ import '@fontsource/jersey-10/latin.css';
 import '@fontsource/jersey-10/latin-ext.css';
 import './style.css';
 import './ui/menu/menu.css';
+import './fale/fale.css';
 import { chooseState, logout, showPassword, signIn } from './account/accountScreens';
 import { createApi } from './account/api';
 import { CloudStorage } from './account/cloudStorage';

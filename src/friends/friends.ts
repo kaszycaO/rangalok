@@ -157,6 +157,16 @@ export class Friends {
     );
   }
 
+  /** How many friends are online now; null offline. */
+  async online(): Promise<number | null> {
+    try {
+      const list = await this.parts.send<FriendList>('GET', 'friends');
+      return list.friends.filter(({ status }) => status !== 'offline').length;
+    } catch {
+      return null;
+    }
+  }
+
   /** From a Poczekalnia: her friends online, each with Zaproś (§13). */
   showInvites(code: string, back: () => void, message: string | null = null): void {
     const { screens, send } = this.parts;

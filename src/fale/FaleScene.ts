@@ -19,7 +19,7 @@ import { signalText } from '../sim/signals';
 import { Predictor } from '../sim/prediction';
 import type { MatchView, PlayerView, ServerMessage, VampireView } from '../sim/protocol';
 import type { FaleConnection, FaleMessage } from './connection';
-import { PLAYER_COLORS } from './screens';
+import { PLAYER_COLORS } from './ui';
 import { NPC_NAMES, REFUSALS } from './shopScreens';
 import { cardName, levelOf, UPGRADE_IDS, UPGRADES, type UpgradeDefinition } from '../sim/upgrades';
 

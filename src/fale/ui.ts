@@ -1,0 +1,61 @@
+/** Shared pieces of the UI of Fale (canvas „Rangalok – Fale (UI multiplayer)”): player colours, icons, plates. */
+import { create } from '../ui/dom';
+import type { EmoteId, PingId, Signal } from '../sim/signals';
+
+/** Player colours 1–4: never alone, always with the number (§2.3). */
+export const PLAYER_COLORS = ['#FDB51E', '#FF4F8B', '#8FE0B0', '#FF8A3D'] as const;
+export const playerColor = (index: number): string => PLAYER_COLORS[index % PLAYER_COLORS.length]!;
+
+/** Pixel icons in public/assets/ui. */
+export const UI_ICONS = [
+  'heart', 'heart-empty', 'garlic', 'onion', 'brush', 'gem', 'vampire', 'help', 'pin', 'bag', 'check',
+  'hello', 'dance', 'thanks', 'oops', 'red', 'blue', 'crown', 'hourglass',
+] as const;
+export type UiIcon = (typeof UI_ICONS)[number];
+export const uiIconUrl = (name: UiIcon): string => `assets/ui/${name}.png`;
+
+/** An icon at a whole multiple of its pixels: `scale` × the drawn size. */
+export function uiIcon(name: UiIcon, { scale = 2, alt = '', className = '' }: { scale?: number; alt?: string; className?: string } = {}): HTMLImageElement {
+  const image = create('img', { src: uiIconUrl(name), alt, className: `fale-icon${className ? ` ${className}` : ''}`, draggable: false });
+  image.style.setProperty('--scale', String(scale));
+  if (!alt) image.setAttribute('aria-hidden', 'true');
+  return image;
+}
+
+/** The square with a player's number on her colour. */
+export function playerNumber(index: number, size: 's' | 'm' | 'l' = 'm'): HTMLElement {
+  const node = create('span', { className: `fale-number ${size}` }, String(index + 1));
+  node.style.setProperty('--player', playerColor(index));
+  return node;
+}
+
+/** A small label: number and nick on the player's colour. */
+export function playerTag(index: number, nick: string): HTMLElement {
+  const node = create('span', { className: 'fale-tag' }, playerNumber(index, 's'), nick);
+  node.style.setProperty('--player', playerColor(index));
+  return node;
+}
+
+/** Hearts as icons: full, then empty up to the most. */
+export function hearts(full: number, most: number, scale = 2): HTMLElement {
+  const row = create('span', { className: 'fale-hearts' });
+  row.setAttribute('role', 'img');
+  row.setAttribute('aria-label', `Serca: ${full} z ${most}`);
+  for (let index = 0; index < most; index++) row.append(uiIcon(index < full ? 'heart' : 'heart-empty', { scale }));
+  // One heart left: it beats.
+  if (full === 1) row.firstElementChild?.classList.add('beat');
+  return row;
+}
+
+export const PING_ICONS: Record<PingId, UiIcon> = { here: 'pin', help: 'help', vampire: 'vampire', shop: 'bag', ready: 'check' };
+export const EMOTE_ICONS: Record<EmoteId, UiIcon> = { wave: 'hello', dance: 'dance', thanks: 'thanks', oops: 'oops' };
+export const signalIcon = (signal: Signal): UiIcon => (signal.kind === 'ping' ? PING_ICONS[signal.id] : EMOTE_ICONS[signal.id]);
+
+/** 1 234 → "1 234": thin groups like on the mockups. */
+export const grouped = (value: number): string => String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+
+/** m:ss */
+export const clock = (ms: number): string => {
+  const seconds = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+};
