@@ -10,6 +10,9 @@ import { findProblems, renderPanels, setPanelAssets, setPanelContext, setPanelSt
 import { listSaved, loadSaved, removeSaved, saveLevel } from './saved';
 import { captureStamp, loadStamps, stampArea, storeStamps, type Stamp } from './stamps';
 import { View } from './view';
+import { ApiError, createApi } from '../account/api';
+import { OwnLibrary, type OwnKind } from './ownLibrary';
+import { openPixelEditor } from './pixels';
 
 const DRAFT_KEY = 'garlic-girl:editor-draft';
 const DRAFT_DELAY = 400;
@@ -42,6 +45,8 @@ const readOnly = !matchMedia('(any-pointer: fine)').matches;
 document.body.classList.toggle('read-only', readOnly);
 
 const view = new View(byId<HTMLCanvasElement>('canvas'));
+/** Own Tekstury and Klocki, kept on the server for every level. */
+const own = new OwnLibrary(createApi('../api/'));
 let draftTimer = 0;
 let drafted: Level | null = null;
 
@@ -174,7 +179,8 @@ function openText(text: string, name: string): void {
     say(`${name}: ${errors.slice(0, 3).join(' ')}`);
     return;
   }
-  editor.open(level);
+  // What it brought of own Tekstury and Klocki joins the library; the level itself never keeps them.
+  editor.open(own.adopt(level));
   remember(null, null);
   say(`Otwarto ${name}.`);
 }
@@ -209,7 +215,7 @@ library.addEventListener('change', async () => {
 });
 
 byId('export').addEventListener('click', () => {
-  const url = URL.createObjectURL(new Blob([`${JSON.stringify(editor.level, null, 2)}\n`], { type: 'application/json' }));
+  const url = URL.createObjectURL(new Blob([`${JSON.stringify(own.attach(editor.level), null, 2)}\n`], { type: 'application/json' }));
   const name = `${editor.level.id}.json`;
   create('a', { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -239,7 +245,7 @@ byId('test-anyway').addEventListener('click', () => {
 byId('test-close').addEventListener('click', () => problemsDialog.close());
 
 function playTest(): void {
-  if (!store(TEST_LEVEL_KEY, editor.level)) {
+  if (!store(TEST_LEVEL_KEY, own.attach(editor.level))) {
     say('Przeglądarka nie pozwala przekazać planszy do gry.');
     return;
   }
@@ -334,8 +340,51 @@ stampDialog.addEventListener('close', () => {
   say(`Zapisano obiekt „${name}”. Jest w katalogu w Moich obiektach; kliknij na planszy, żeby go wstawić.`);
 });
 
+// ---- Own Tekstury and Klocki ----
+
+own.onChange = () => {
+  view.setOwn({ textures: own.textures, blocks: own.blocks });
+  queuePanels();
+};
+view.onOwnLoaded = queuePanels;
+
+const OWN_NAMES: Record<OwnKind, string> = { texture: 'teksturę', block: 'klocek' };
+
+function drawOwn(kind: OwnKind, id: string | null): void {
+  // The game's ones and the own ones: a new one must not take an id of either.
+  const taken = new Set(Object.keys(kind === 'texture' ? view.allTextures : view.allBlocks));
+  const work = kind === 'texture' ? { kind, id, value: id === null ? null : (own.textures[id] ?? null) } : { kind, id, value: id === null ? null : (own.blocks[id] ?? null) };
+  openPixelEditor(work, {
+    taken,
+    save: async (result) => {
+      try {
+        if (result.kind === 'texture') await own.save('texture', result.id, result.value);
+        else await own.save('block', result.id, result.value);
+        say(`Zapisano ${OWN_NAMES[result.kind]} „${result.value.label}” na serwerze: jest w katalogu w każdej planszy.`);
+        return null;
+      } catch (error) {
+        if (error instanceof ApiError && error.code === 'not-admin') return 'Zapisywać może tylko admin.';
+        if (error instanceof ApiError && error.code === 'signed-out') return 'Zaloguj się w grze jako admin i spróbuj jeszcze raz.';
+        return 'Serwer nie przyjął zapisu. Spróbuj jeszcze raz.';
+      }
+    },
+  });
+}
+
+async function removeOwn(kind: OwnKind, id: string): Promise<void> {
+  const label = (kind === 'texture' ? own.textures[id] : own.blocks[id])?.label ?? id;
+  if (!confirm(`Usunąć ${OWN_NAMES[kind]} „${label}” z serwera? Plansze, które jej używają, stracą ją, póki nie dodasz jej do gry.`)) return;
+  try {
+    await own.remove(kind, id);
+    say(`Usunięto „${label}”.`);
+  } catch {
+    say(`Nie udało się usunąć „${label}”.`);
+  }
+}
+
 setPanelContext({
   view,
+  own: () => ({ textures: own.textures, blocks: own.blocks, admin: own.admin, state: own.state, onDraw: drawOwn, onRemove: (kind, id) => void removeOwn(kind, id) }),
   stamps: () => stamps,
   onRemoveStamp: (stamp) => {
     if (!confirm(`Usunąć obiekt „${stamp.name}” z katalogu? Wstawione już kopie zostaną.`)) return;
@@ -362,6 +411,7 @@ void view.loadSprites('../assets/').then((manifest) => {
   setPanelAssets(manifest);
   queuePanels();
 }).catch(() => say('Nie udało się wczytać grafik.'));
+void own.load();
 void loadStory('../').then((story) => {
   setPanelStory(story);
   queuePanels();
@@ -373,4 +423,4 @@ void loadLevelIds('../')
   .catch(() => say('Nie udało się wczytać listy plansz.'));
 
 // Used by end-to-end tests.
-(window as unknown as { garlicEditor: unknown }).garlicEditor = { editor, view };
+(window as unknown as { garlicEditor: unknown }).garlicEditor = { editor, view, own };

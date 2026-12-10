@@ -63,6 +63,8 @@ Wampiry też mogą mieć kostiumy motywu, np. `vampire-rangmahal` z tymi samymi 
 
 `textures` w manifeście to tekstury do malowania w edytorze: `sheet`, `label`, `group` (grupa w edytorze). Arkusz ma 16 klatek 16×16, po jednej na każdy układ brzegów (góra 1, prawo 2, dół 4, lewo 8). `inset: true` mają okna i drzwi: ich brzegi rysują się także na tle innej tekstury. Każda plansza ma dostęp do wszystkich. Nie zmieniaj id tekstur użytych w planszach.
 
+Tekstury z `own: true` i `blocks` (Klocki: `sheet`, `label`, `width` i `height` w kratkach) dopisuje `npm run level:import` z własnych, narysowanych w edytorze, zob. Edytor.
+
 ### Barwy Lomdi
 
 Grafika z polem `mask` w manifeście odzyskuje Barwy stopniowo. Maska to PNG tej samej wielkości, w którym kolor piksela oznacza stopień: 1 paznokcie `#ff0000`, 2 usta `#00ff00`, 3 brzeg sari `#0000ff`, 4 czerwień `#ffff00`, 5 żółć i pomarańcz `#ff00ff`, 6 błękit i zieleń `#00ffff`. Piksele bez maski (skóra, włosy) wracają w stopniu 7. Stopień ustawia pole „Barwy Lomdi” w edytorze; bez niego Lomdi jest w pełni barwna. Po podmianie `heroine.png` lub `portraits/lomdi.png` popraw też maskę. Wielkość Szarych stref i Plam jest w `src/config/gameplay.ts` (`COLOR`).
@@ -131,6 +133,8 @@ Narzędzia są zawsze w górnym pasku. Z lewej jest katalog z wyszukiwarką: obi
 „Zapisz jako obiekt” (O): obrysuj coś zbudowanego (Teren, Tło, obiekty), nazwij, a trafi do Moich obiektów w katalogu, dostępnych w każdej planszy tej przeglądarki. Wstawia się go kliknięciem, środkiem pod kursorem; puste kratki są przezroczyste, a Start, Koniec i to, czego nie może mieć pomieszczenie, się pomija.
 
 Malowanie: wybierz warstwę (Teren albo Tło) w pasku, teksturę w katalogu i narzędzie Maluj lub Prostokąt. Budynek to prostokąt ściany i dachu na warstwie Tło, a na nim okna i drzwi. Tekstury już użyte w planszy są na początku listy.
+
+Własne Tekstury i Klocki: admin rysuje je w edytorze pikseli („Nowa tekstura” w Teksturach, „Nowy klocek” w Klockach, ✎ przy własnej, żeby zmienić). Tekstura to 16 klatek 16×16, jedna na każdy układ brzegów: pomarańczowa kreska pokazuje odsłonięty brzeg, a podgląd maluje nią mały pokój. Najszybciej narysować klatkę 0, „Kopiuj klatkę”, „Wklej do wszystkich” i dorysować brzegi. Klocek ma od 1×1 do 4×4 kratek, stoi jak Teren ze wszystkich stron i zawsze trafia w kratki. Narzędzia: ołówek (P), gumka (E, też prawy przycisk), wiadro (F), pipeta (K, też Alt), Ctrl+Z; „Wgraj PNG” bierze arkusz dokładnego rozmiaru (dla tekstury także jedną kratkę 16×16 do wszystkich klatek). Zapisują się na serwerze (trzeba być zalogowanym w grze; zmieniać może tylko admin) i są w katalogu każdej planszy w każdej przeglądarce. „Testuj” i „Eksportuj” dokładają do planszy te użyte (`own`), a `npm run level:import` zapisuje je jako `public/assets/sprites/texture-<id>.png` i `block-<id>.png` z wpisami w manifeście, a z planszy je zdejmuje (docs/adr/0005).
 
 | Skrót | Działanie |
 | --- | --- |

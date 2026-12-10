@@ -1,11 +1,12 @@
 import { TILE } from '../config/gameplay';
-import type { AssetManifest, TextureSpec } from '../core/assets';
+import type { AssetManifest, BlockSpec, TextureSpec } from '../core/assets';
+import { ownBlockKey, ownBlockSpecs, ownTextureKey, ownTextureSpecs } from '../level/own';
 import { boxAt, type Box } from '../core/box';
 import { decorKey, npcSprite, OBJECTS } from '../level/objects';
 import { framedCanvas, pictureInColor, pictureKey } from '../level/picture';
 import { areaSize, EMPTY, isSolid, terrainFrame } from '../level/terrain';
 import { backdropFrame, textureAt } from '../level/textures';
-import type { Area, LevelObject, ObjectType, Point } from '../level/types';
+import type { Area, LevelObject, ObjectType, OwnAssets, Point } from '../level/types';
 import { CHECKPOINT_GAP, checkpointHints } from '../level/validate';
 import { LABELS } from './labels';
 import type { Cell, Layer, Selected } from './operations';
@@ -41,6 +42,12 @@ export class View {
   private context: CanvasRenderingContext2D;
   private readonly sprites = new Map<string, Sprite>();
   private specs: Record<string, TextureSpec> = {};
+  private blockSpecs: Record<string, BlockSpec> = {};
+  /** What the manifest has, before the own ones are added. */
+  private builtIn: { textures: Record<string, TextureSpec>; blocks: Record<string, BlockSpec> } = { textures: {}, blocks: {} };
+  /** Own pictures as last given: a changed one is loaded again. */
+  private ownImages = new Map<string, string>();
+  private own: OwnAssets = {};
   private x = 0;
   private y = 0;
   private zoom = 2;
@@ -57,7 +64,8 @@ export class View {
   async loadSprites(base: string): Promise<AssetManifest> {
     const manifest = (await (await fetch(`${base}manifest.json`)).json()) as AssetManifest;
     const { spritesheets } = manifest;
-    this.specs = manifest.textures;
+    this.builtIn = { textures: manifest.textures, blocks: manifest.blocks ?? {} };
+    this.setOwn(this.own);
     await Promise.all(
       Object.entries(spritesheets).map(async ([key, { file, frameWidth, frameHeight }]) => {
         const image = new Image();
@@ -74,6 +82,50 @@ export class View {
     return manifest;
   }
 
+  /** Own Tekstury and Klocki beside the game's, see own.ts; theirs win where both have an id. */
+  setOwn(own: OwnAssets): void {
+    this.own = own;
+    this.specs = { ...this.builtIn.textures, ...ownTextureSpecs({ own }) };
+    this.blockSpecs = { ...this.builtIn.blocks, ...ownBlockSpecs({ own }) };
+    const wanted = [
+      ...Object.entries(own.textures ?? {}).map(([id, { image }]) => [ownTextureKey(id), image, TILE, TILE] as const),
+      ...Object.entries(own.blocks ?? {}).map(([id, { image, width, height }]) => [ownBlockKey(id), image, width * TILE, height * TILE] as const),
+    ];
+    for (const [key, url, width, height] of wanted) {
+      if (this.ownImages.get(key) === url) continue;
+      this.ownImages.set(key, url);
+      const image = new Image();
+      image.src = url;
+      image
+        .decode()
+        .then(() => {
+          if (this.ownImages.get(key) !== url) return;
+          this.sprites.set(key, { image, width, height });
+          this.thumbnails.delete(key);
+          this.invalidate();
+          this.onOwnLoaded();
+        })
+        .catch(() => console.warn(`Nie wczytano ${key}`));
+    }
+    this.invalidate();
+  }
+
+  /** Called when an own picture is ready, e.g. to redraw the catalog. */
+  onOwnLoaded: () => void = () => {};
+
+  /** A Klocek of the game or an own one. */
+  blockSpec(id: string | undefined): BlockSpec | undefined {
+    return id === undefined ? undefined : this.blockSpecs[id];
+  }
+
+  get allBlocks(): Readonly<Record<string, BlockSpec>> {
+    return this.blockSpecs;
+  }
+
+  get allTextures(): Readonly<Record<string, TextureSpec>> {
+    return this.specs;
+  }
+
   /** Screen pixels per level pixel. */
   get scale(): number {
     return this.zoom;
@@ -87,6 +139,7 @@ export class View {
   spriteOf(object: LevelObject): string | null {
     if (object.type === 'npc') return npcSprite(object.characterId);
     if (object.type === 'marcher' && object.characterId !== undefined) return npcSprite(object.characterId);
+    if (object.type === 'block') return this.blockSpecs[object.blockId]?.sheet ?? null;
     if (object.type === 'decor') return (object.image && this.picture(object.image, pictureInColor(object.decorId, false))) ?? decorKey(object.decorId, (key) => this.sprites.has(key));
     return OBJECTS[object.type].sprite;
   }
@@ -113,7 +166,9 @@ export class View {
   /** What the pointer can grab: the picture of a character or a decor, the rules' size of anything else. */
   boxOf = (object: LevelObject): Box => {
     const sprite = object.type === 'npc' || object.type === 'decor' ? this.sprites.get(this.spriteOf(object) ?? '') : undefined;
-    return sprite ? boxAt(object.x, object.y, sprite.width, sprite.height) : objectBox(object);
+    if (sprite) return boxAt(object.x, object.y, sprite.width, sprite.height);
+    const block = object.type === 'block' ? this.blockSpecs[object.blockId] : undefined;
+    return block ? boxAt(object.x, object.y, block.width * TILE, block.height * TILE) : objectBox(object);
   };
 
   private readonly thumbnails = new Map<string, string>();

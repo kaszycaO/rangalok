@@ -95,6 +95,23 @@ dialog { max-width: 560px; color: inherit; background: #3a0f35; border: 2px soli
 dialog::backdrop { background: rgb(16 4 18 / 0.7); }
 dialog ul { max-height: 40vh; overflow-y: auto; padding-left: 20px; }
 dialog form { display: flex; flex-direction: column; gap: 8px; }
+/* The pixel editor of own Tekstury and Klocki. */
+dialog.pixel-dialog { max-width: min(980px, 96vw); max-height: 96vh; }
+.pixel-dialog h2 { margin: 0 0 8px; font-size: 16px; }
+.pixel-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; margin-bottom: 6px; }
+.pixel-fields label.check { grid-template-columns: auto minmax(0, 1fr); grid-column: span 2; }
+.pixel-fields label.check input { width: auto; }
+.pixel-tools { padding: 6px 0; }
+.pixel-tools input[type='color'] { width: 36px; height: 26px; padding: 0; border: 1px solid #5d1c55; background: none; }
+.pixel-palette { display: flex; flex-wrap: wrap; gap: 3px; padding-bottom: 6px; }
+.pixel-palette .swatch { width: 20px; height: 20px; padding: 0; border: 1px solid #1b0b1e; }
+.pixel-palette .swatch[aria-pressed='true'] { outline: 2px solid #ffb31a; outline-offset: 1px; }
+.pixel-work { display: flex; gap: 16px; align-items: flex-start; }
+.pixel-board { cursor: crosshair; image-rendering: pixelated; touch-action: none; max-width: 100%; }
+.pixel-side { display: flex; flex-direction: column; gap: 6px; max-width: 300px; }
+.pixel-preview { image-rendering: pixelated; background: #2b082b; max-width: 100%; }
+.pixel-message:empty { display: none; }
+.pixel-message { color: #ffb31a; margin: 6px 0; }
 #saved-list { list-style: none; padding: 0; min-width: 380px; }
 #saved-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; align-items: center; padding: 4px 0; border-bottom: 1px solid #5d1c55; }
 #saved-list small { display: block; color: #d8b8d0; }

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from './fixtures';
 import { readFileSync } from 'node:fs';
 import { validateLevel } from '../src/level/validate';
+import { pngDataUrl } from '../tests/helpers/png';
 
 const FLOOR = 15 * 16;
 const level = (page: Page): Promise<any> => page.evaluate(() => (window as any).garlicEditor.editor.level);
@@ -301,4 +302,118 @@ test('a level is saved in the editor and opened again', async ({ page }) => {
   await page.locator('#saved-list').getByRole('button', { name: 'Otwórz' }).click();
   expect(await ofType(page, 'onion')).toHaveLength(1);
   await expect(page.locator('#save-state')).toContainText('Zapisano');
+});
+
+/** The server's own Tekstury and Klocki, in memory: an admin may draw them. */
+async function ownServer(page: Page, admin: boolean, start: { textures?: any[]; blocks?: any[] } = {}) {
+  const stored = { textures: [...(start.textures ?? [])], blocks: [...(start.blocks ?? [])] };
+  await page.route('**/api/me', (route) => route.fulfill({ json: { id: 1, nick: 'a', admin, revision: 0, lastWrite: null } }));
+  await page.route('**/api/own', (route) => route.fulfill({ json: stored }));
+  await page.route('**/api/own/*/*', async (route) => {
+    const [kind, id] = new URL(route.request().url()).pathname.split('/').slice(-2) as ['texture' | 'block', string];
+    const list = kind === 'texture' ? stored.textures : stored.blocks;
+    const at = list.findIndex((one) => one.id === id);
+    if (at >= 0) list.splice(at, 1);
+    if (route.request().method() === 'PUT') list.push({ id, ...route.request().postDataJSON() });
+    await route.fulfill({ json: { ok: true } });
+  });
+  await page.reload();
+  await expect(page.locator('#problems')).toContainText('poprawna');
+  return stored;
+}
+
+const pixel = async (page: Page, x: number, y: number) => {
+  const box = (await page.locator('.pixel-board').boundingBox())!;
+  const scale = await page.locator('.pixel-board').evaluate((board: HTMLCanvasElement) => board.getBoundingClientRect().width / board.width);
+  await page.mouse.click(box.x + x * scale, box.y + y * scale);
+};
+
+test('an admin draws a Klocek, places it on whole tiles and the game stands on it', async ({ page, context }) => {
+  const stored = await ownServer(page, true);
+  await page.locator('#catalog-groups').getByRole('button', { name: 'Klocki' }).click();
+  await page.locator('#palette').getByRole('button', { name: 'Nowy klocek' }).click();
+  const dialog = page.locator('dialog.pixel-dialog');
+  await dialog.getByLabel('Nazwa').fill('Skrzynia ślimaka');
+  await expect(dialog.getByLabel('Id')).toHaveValue('skrzynia-slimaka');
+  await dialog.getByLabel('Szerokość (kratki)').selectOption('2');
+  await dialog.getByRole('button', { name: 'Wiadro' }).click();
+  // The board starts 10 px in, 12 px per pixel for a Klocek of 2×1.
+  await pixel(page, 20, 20);
+  await dialog.getByRole('button', { name: 'Zapisz na serwerze' }).click();
+  await expect(dialog).toBeHidden();
+  expect(stored.blocks).toMatchObject([{ id: 'skrzynia-slimaka', label: 'Skrzynia ślimaka', width: 2, height: 1 }]);
+  const size = await page.evaluate((url) => new Promise<number[]>((done) => {
+    const image = new Image();
+    image.onload = () => done([image.width, image.height]);
+    image.src = url;
+  }), stored.blocks[0].image);
+  expect(size).toEqual([32, 16]);
+
+  await page.locator('#palette').getByRole('button', { name: 'Skrzynia ślimaka', exact: true }).click();
+  await click(page, 205, FLOOR - 3);
+  expect(await ofType(page, 'block')).toMatchObject([{ blockId: 'skrzynia-slimaka', x: 208, y: FLOOR }]);
+  await page.locator('#catalog-groups').getByRole('button', { name: 'Wszystko' }).click();
+  await tool(page, 'Start');
+  await click(page, 120, FLOOR);
+
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export').click()]);
+  const exported = JSON.parse(readFileSync(await download.path(), 'utf8'));
+  expect(Object.keys(exported.own.blocks)).toEqual(['skrzynia-slimaka']);
+  expect(validateLevel(exported).errors).toEqual([]);
+  expect((await level(page)).own).toBeUndefined();
+
+  const [game] = await Promise.all([context.waitForEvent('page'), page.locator('#test').click()]);
+  game.on('pageerror', (error) => expect(error.message).toBe(''));
+  await expect.poll(() => game.evaluate(() => (window as any).garlicGirl.gameScene.heroineState?.onGround).catch(() => null)).toBe(true);
+  expect(await game.evaluate(() => (window as any).garlicGirl.gameScene.textures.exists('own-block-skrzynia-slimaka'))).toBe(true);
+});
+
+test('own Tekstury of the server paint like the game\'s, and only an admin may draw them', async ({ page }) => {
+  const image = pngDataUrl(256, 16);
+  await ownServer(page, false, { textures: [{ id: 'kafle', label: 'Kafle', image }] });
+  await page.locator('#catalog-groups').getByRole('button', { name: 'Tekstury' }).click();
+  await expect(page.locator('#palette')).toContainText('Własne tekstury rysuje admin');
+  await expect(page.locator('#palette').getByRole('button', { name: 'Nowa tekstura' })).toHaveCount(0);
+  await page.locator('#palette').getByRole('button', { name: 'Kafle', exact: true }).click();
+  await tool(page, 'Prostokąt');
+  await drag(page, [104, 104], [136, 120]);
+  expect((await level(page)).textures).toEqual(['kafle']);
+  await expect(page.locator('#problems')).toContainText('poprawna');
+});
+
+test('a Tekstura is drawn frame by frame, one frame copied to all, and changed later', async ({ page }) => {
+  const stored = await ownServer(page, true);
+  await page.locator('#catalog-groups').getByRole('button', { name: 'Tekstury' }).click();
+  await page.locator('#palette').getByRole('button', { name: 'Nowa tekstura' }).click();
+  const dialog = page.locator('dialog.pixel-dialog');
+  await dialog.getByLabel('Nazwa').fill('Cegła');
+  await pixel(page, 20, 20);
+  await dialog.getByRole('button', { name: 'Kopiuj klatkę' }).click();
+  await dialog.getByRole('button', { name: 'Wklej do wszystkich' }).click();
+  await dialog.getByRole('button', { name: 'Zapisz na serwerze' }).click();
+  await expect(dialog).toBeHidden();
+  expect(stored.textures).toMatchObject([{ id: 'cegla', label: 'Cegła' }]);
+  // Every frame got the pixel drawn in the first.
+  const alpha = (url: string) =>
+    page.evaluate((source) => new Promise<number[]>((done) => {
+      const picture = new Image();
+      picture.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 16;
+        const context = canvas.getContext('2d')!;
+        context.drawImage(picture, 0, 0);
+        done(Array.from({ length: 16 }, (_, frame) => context.getImageData(frame * 16 + 1, 1, 1, 1).data[3]!));
+      };
+      picture.src = source;
+    }), url);
+  expect(await alpha(stored.textures[0].image)).toEqual(Array(16).fill(255));
+
+  await page.locator('#palette .with-actions', { hasText: 'Cegła' }).hover();
+  await page.locator('#palette').getByTitle('Rysuj: Cegła').click();
+  await expect(dialog.getByLabel('Id')).toBeDisabled();
+  await dialog.getByLabel('Nazwa').fill('Cegła czerwona');
+  await dialog.getByRole('button', { name: 'Zapisz na serwerze' }).click();
+  await expect(page.locator('#palette').getByRole('button', { name: 'Cegła czerwona', exact: true })).toBeVisible();
+  expect(stored.textures).toMatchObject([{ id: 'cegla', label: 'Cegła czerwona' }]);
 });

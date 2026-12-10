@@ -237,8 +237,14 @@ export class Editor {
     });
   }
 
+  /** How many tiles wide a Klocek is, for snapping. */
+  private blockTiles(blockId: string | undefined): number {
+    return this.view.blockSpec(blockId)?.width ?? 1;
+  }
+
   private presetSprite(type: ObjectType): { sprite?: string } {
-    const { characterId, decorId } = this.preset;
+    const { characterId, decorId, blockId } = this.preset;
+    if (type === 'block') return { sprite: this.view.spriteOf({ id: '', type, x: 0, y: 0, blockId: blockId ?? '' }) ?? undefined };
     if (type === 'npc') return { sprite: npcSprite(characterId ?? 'dadi') };
     if (type === 'decor' && decorId) return { sprite: this.view.spriteOf({ id: '', type, x: 0, y: 0, decorId }) ?? undefined };
     return {};
@@ -351,7 +357,7 @@ export class Editor {
       if (this.readOnly) return;
       const type = this.objectTool;
       if (this.tool === 'stamp') this.ghost = point;
-      else if (type) this.ghost = this.isAllowed(type) ? snap(type, point, this.isSnapping(event)) : null;
+      else if (type) this.ghost = this.isAllowed(type) ? snap(type, point, this.isSnapping(event), this.blockTiles(this.preset.blockId)) : null;
       else return;
       this.draw();
       return;
@@ -412,7 +418,7 @@ export class Editor {
 
   private place(type: ObjectType, point: Point): void {
     if (!this.isAllowed(type)) return;
-    const { level, id } = addObject(this.level, this.area.id, type, snap(type, point, this.snapping), this.preset);
+    const { level, id } = addObject(this.level, this.area.id, type, snap(type, point, this.snapping, this.blockTiles(this.preset.blockId)), this.preset);
     this.apply(level);
     this.select([{ objectId: id, landing: null }]);
   }
@@ -420,8 +426,8 @@ export class Editor {
   private moveTo(drag: Extract<Drag, { kind: 'move' }>, point: Point, snapping: boolean): void {
     let { level } = this;
     for (const [selected, origin] of drag.origins) {
-      const { type } = this.area.objects.find(({ id }) => id === selected.objectId)!;
-      const target = snap(type, { x: origin.x + point.x - drag.from.x, y: origin.y + point.y - drag.from.y }, snapping);
+      const object = this.area.objects.find(({ id }) => id === selected.objectId)!;
+      const target = snap(object.type, { x: origin.x + point.x - drag.from.x, y: origin.y + point.y - drag.from.y }, snapping, this.blockTiles(object.type === 'block' ? object.blockId : undefined));
       const current = pointOf(findArea(level, this.area.id), selected)!;
       if (current.x !== target.x || current.y !== target.y) level = setPoint(level, this.area.id, selected, target);
     }

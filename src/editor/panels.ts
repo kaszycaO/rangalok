@@ -6,9 +6,10 @@ import { EMPTY_STORY } from '../story/load';
 import { isStage, type Step, type Story } from '../story/types';
 import { answerKeys, validateLevelStory } from '../story/validate';
 import { CONDITIONAL } from '../level/objects';
+import { blocksUsed } from '../level/own';
 import { DEFAULT_PICTURE_SIZE, MAX_PICTURE_URL, PICTURE_SIZES, shrinkUpload, takesPicture } from '../level/picture';
 import { create } from '../ui/dom';
-import { LAYER_NAMES, portraitOf, renderCatalog } from './catalog';
+import { LAYER_NAMES, portraitOf, renderCatalog, type OwnCatalog } from './catalog';
 import type { Editor, Tool } from './editor';
 import { BEHAVIOUR, LABELS } from './labels';
 import {
@@ -56,6 +57,7 @@ export function setPanelStory(value: Story): void {
 
 interface PanelContext {
   view: View;
+  own: () => OwnCatalog;
   stamps: () => readonly Stamp[];
   onRemoveStamp: (stamp: Stamp) => void;
   onRenameStamp: (stamp: Stamp) => void;
@@ -116,8 +118,8 @@ function movePoint(editor: Editor, selected: Selected, change: Partial<Point>): 
 export function renderPanels(editor: Editor): void {
   renderTools(editor);
   if (context) {
-    const { view, stamps, onRemoveStamp, onRenameStamp } = context;
-    renderCatalog(editor, view, { assets, story, stamps: stamps(), onRemoveStamp, onRenameStamp });
+    const { view, stamps, onRemoveStamp, onRenameStamp, own } = context;
+    renderCatalog(editor, view, { assets, story, stamps: stamps(), onRemoveStamp, onRenameStamp, own: own() });
   }
   renderTabs(editor);
   renderInspector(editor);
@@ -148,7 +150,7 @@ function renderTools(editor: Editor): void {
     node.setAttribute('aria-pressed', String(node.dataset['layer'] === editor.layer));
   }
   const texture = editor.textures[editor.layer];
-  byId('chosen-texture').textContent = texture === null ? (editor.layer === 'terrain' ? 'Motyw planszy' : 'Brak') : (assets?.textures[texture]?.label ?? texture);
+  byId('chosen-texture').textContent = texture === null ? (editor.layer === 'terrain' ? 'Motyw planszy' : 'Brak') : (context?.view.allTextures[texture]?.label ?? texture);
   const placing = editor.tool === 'stamp' ? editor.stamp?.name : editor.tool in LABELS ? LABELS[editor.tool as keyof typeof LABELS] : '';
   byId('placing').textContent = placing ? `Wstawiasz: ${placing}` : '';
 }
@@ -555,6 +557,10 @@ function objectExtras(editor: Editor, object: LevelObject): HTMLElement[] {
       pick('Rusza z Przystanku', object.stopId ?? '', [['', 'Najbliższego z lewej'], ...stops], (stopId) => change({ stopId })),
     );
   }
+  if (object.type === 'block') {
+    const blocks = Object.entries(context?.view.allBlocks ?? {}).map(([id, { label, width, height }]): Option => [id, `${label} (${width}×${height})`]);
+    parts.push(pick('Klocek', object.blockId, blocks, (blockId) => change({ blockId })));
+  }
   if (object.type === 'decor') {
     const pictures = Object.keys(assets?.spritesheets ?? {})
       .filter((key) => LEVEL_ID.test(key) && key !== 'terrain' && !key.startsWith('terrain-') && !key.startsWith('texture-'))
@@ -611,6 +617,12 @@ function pictureSection(image: string | undefined, commit: (image: string) => vo
 export function findProblems(editor: Editor): { errors: string[]; warnings: string[] } {
   const { level, errors, warnings } = validateLevel(editor.level);
   if (level && story !== EMPTY_STORY) errors.push(...validateLevelStory(level, story));
+  // Known once the pictures have loaded: the game's in the manifest, own ones on the server.
+  if (level && assets && context) {
+    const { allTextures, allBlocks } = context.view;
+    for (const id of level.textures ?? []) if (!allTextures[id]) warnings.push(`Nie ma tekstury „${id}”: ani w grze, ani wśród własnych na serwerze.`);
+    for (const id of blocksUsed(level)) if (!allBlocks[id]) warnings.push(`Nie ma Klocka „${id}”: ani w grze, ani wśród własnych na serwerze.`);
+  }
   return { errors, warnings };
 }
 

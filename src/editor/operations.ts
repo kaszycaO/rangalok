@@ -149,9 +149,16 @@ export function rectangleCells(a: Cell, b: Cell): Cell[] {
   return cells;
 }
 
-/** Grounded objects always sit on the grid vertically: otherwise they could not stand on terrain. */
-export function snap(type: ObjectType, { x, y }: Point, enabled: boolean): Point {
+/**
+ * Grounded objects always sit on the grid vertically: otherwise they could not stand on terrain. A Klocek fills
+ * whole tiles: `tiles` is its width, so that its edges fall on the grid.
+ */
+export function snap(type: ObjectType, { x, y }: Point, enabled: boolean, tiles = 1): Point {
   const to = (value: number, step: number): number => Math.round(value / step) * step;
+  if (type === 'block') {
+    const half = (tiles * TILE) / 2;
+    return { x: to(x - half, TILE) + half, y: to(y, TILE) };
+  }
   return {
     x: enabled ? to(x, ITEM_STEP) : Math.round(x),
     y: OBJECTS[type].grounded ? to(y, TILE) : enabled ? to(y, ITEM_STEP) : Math.round(y),
@@ -162,6 +169,7 @@ export function snap(type: ObjectType, { x, y }: Point, enabled: boolean): Point
 export interface Preset {
   characterId?: string;
   decorId?: string;
+  blockId?: string;
 }
 
 function makeObject(type: ObjectType, point: Point, preset: Preset = {}): LevelObject {
@@ -177,6 +185,7 @@ function makeObject(type: ObjectType, point: Point, preset: Preset = {}): LevelO
   if (type === 'decor') return { ...base, type, decorId: preset.decorId ?? 'lantern' };
   if (type === 'wave') return { ...base, type, enemy: 'vampling', count: 3, delay: 2, every: 3 };
   if (type === 'stop' || type === 'marcher') return { ...base, type };
+  if (type === 'block') return { ...base, type, blockId: preset.blockId ?? '' };
   return { ...base, type };
 }
 
@@ -189,7 +198,7 @@ export function addObject(level: Level, areaId: string, type: ObjectType, point:
 }
 
 /** Changes the story part of an NPC, a trigger or a bubble, the checkpoint of a boss or the picture of a decor. An empty condition or image is removed. */
-export function setStory(level: Level, areaId: string, objectId: string, change: { characterId?: string; sceneId?: string; lines?: string[]; after?: string; until?: string; liked?: string; answered?: string; bookId?: string; checkpointId?: string; decorId?: string; introScene?: string; fleeScene?: string; width?: number; hits?: number; attacks?: string[]; masked?: boolean; pace?: number; time?: number; untargetable?: boolean; colored?: boolean; enemy?: string; count?: number; delay?: number; every?: number; stopId?: string; topics?: Topic[]; image?: string }): Level {
+export function setStory(level: Level, areaId: string, objectId: string, change: { characterId?: string; sceneId?: string; lines?: string[]; after?: string; until?: string; liked?: string; answered?: string; bookId?: string; checkpointId?: string; decorId?: string; blockId?: string; introScene?: string; fleeScene?: string; width?: number; hits?: number; attacks?: string[]; masked?: boolean; pace?: number; time?: number; untargetable?: boolean; colored?: boolean; enemy?: string; count?: number; delay?: number; every?: number; stopId?: string; topics?: Topic[]; image?: string }): Level {
   return updateObjects(level, areaId, (objects) =>
     objects.map((object) => {
       if (object.id !== objectId) return object;
