@@ -13,7 +13,7 @@ import { DISTRICTS, districtName, homeView, LOBBY_ERRORS, lobbyView } from './sc
 import { FaleHud } from './hud';
 import { SignalWheel } from './wheel';
 import { actionOf } from '../core/keys';
-import { pauseScreen, shopScreen } from './shopScreens';
+import { gameMenuScreen, pauseScreen, setBreakClock, shopScreen } from './shopScreens';
 import { rankingView, summaryView } from './rankingScreens';
 import { creatorView } from './creatorScreen';
 import type { CharacterStore } from './characters';
@@ -79,6 +79,7 @@ export class FaleMode {
   private you = 0;
   private view: MatchView | null = null;
   private shop: ShopView | null = null;
+  private districtTitle = '';
   /** The NPC whose window is open, and what it showed, to redraw it only on a change. */
   private station: StationNpc | null = null;
   private shown = '';
@@ -329,8 +330,8 @@ export class FaleMode {
       const wait = BREAK_PAUSE.othersAfter - view.pause.elapsed;
       const canResume = view.pause.by === this.you || wait <= 0;
       const by = view.players[view.pause.by]?.nick ?? 'Ktoś';
-      const spec = pauseScreen(by, canResume, wait, send);
-      this.showOnce(JSON.stringify(spec.text) + canResume, () => screens.show(spec));
+      const key = JSON.stringify([by, canResume, Math.ceil(wait / 1000), Math.ceil((BREAK_PAUSE.longest - view.pause.elapsed) / 1000)]);
+      this.showOnce(key, () => screens.show(pauseScreen(by, canResume, wait, view.pause!.elapsed, BREAK_PAUSE.longest, send)));
       return;
     }
     if (screens.current === 'fale-pause') {
@@ -345,7 +346,8 @@ export class FaleMode {
     }
     const npc = this.station;
     const shop = this.shop;
-    this.showOnce(JSON.stringify([shop, me.brushes, me.garlic, me.hearts, me.onions]), () => screens.show(shopScreen(npc, shop, me, send, () => this.closeStation())));
+    this.showOnce(JSON.stringify([shop, me.brushes, me.garlic, me.hearts, me.onions, me.upgrades]), () => screens.show(shopScreen(npc, shop, me, view.phaseLeft, send, () => this.closeStation())));
+    setBreakClock(view.phaseLeft);
   }
 
   /** Shows a screen again only when it changed, keeping the button in focus. */
@@ -391,6 +393,7 @@ export class FaleMode {
     this.station = null;
     this.shown = '';
     const district = await this.districtOf(welcome.district);
+    this.districtTitle = districtName(district.id);
     if (!this.playing) return;
     const data: FaleSceneData = {
       connection: this.connection,
@@ -510,17 +513,16 @@ export class FaleMode {
       screens.hide();
       this.connection.send({ type: 'pause' });
     };
-    screens.show({
-      id: 'fale-menu',
-      title: 'Mecz trwa',
-      text: [inBreak ? 'W Przerwie możesz raz zatrzymać grę dla wszystkich.' : 'Mecz toczy się dalej, gdy to menu jest otwarte.'],
-      backdrop: 'dim',
-      onBack: back,
-      buttons: [
-        { label: 'Wróć do gry', onSelect: back },
-        ...(inBreak ? [{ label: 'Pauza', hint: 'Raz na Przerwę, najwyżej 2 min.', onSelect: pause }] : []),
-        { label: 'Opuść mecz', onSelect: quit },
-      ],
-    });
+    screens.show(
+      gameMenuScreen({
+        when: !this.view || this.view.phase === 'countdown' ? 'Za chwilę start' : inBreak ? `Przerwa przed Falą ${this.view.wave + 1}` : `Fala ${this.view.wave}`,
+        district: this.districtTitle,
+        inBreak,
+        pauseUsed: this.hud.pauseUsed,
+        onBack: back,
+        onPause: pause,
+        onQuit: quit,
+      }),
+    );
   }
 }

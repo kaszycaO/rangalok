@@ -23,6 +23,7 @@ const ICONS = {
   bolt: '<path fill="currentColor" d="M13 2h-3v2H8v6H5v3h3v2h2v7h3v-2h2v-6h3v-3h-3V8h-2z"/>',
   pause: '<path fill="currentColor" d="M6 4h4v16H6zM14 4h4v16h-4z"/>',
   copy: '<g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"><rect x="8" y="8" width="12" height="12"/><path d="M16 4H4v12"/></g>',
+  reroll: '<path fill="currentColor" d="M6 4h10v2h2v2h2v5h-3V9h-2V7H7v2H5v6h2v2h6v-2h-2v-2h5v6h-2v-1h-2v2H6v-2H4v-2H2V8h2V6h2z"/>',
   logout: '<path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" d="M10 4H4v16h6M14 8l4 4-4 4M8 12h10"/>',
 } as const;
 

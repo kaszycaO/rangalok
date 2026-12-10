@@ -71,7 +71,6 @@ const BOSS_SPRITES: Record<WaveBoss, string> = {
   izabela: 'boss-izabela',
   vladimir: 'boss-vladimir',
 };
-export const BOSS_NAMES: Record<WaveBoss, string> = { trytytkaMasked: 'Trytytka w masce', trytytka: 'Trytytka', izabela: 'Izabela', vladimir: 'Vladimir' };
 
 /** Animations of the story's boss sheets for moves that have none of their own name. */
 const BOSS_LOOKS: Partial<Record<BossMove, string[]>> = {

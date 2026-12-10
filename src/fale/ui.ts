@@ -1,3 +1,4 @@
+import type { WaveBoss } from '../sim/waves';
 /** Shared pieces of the UI of Fale (canvas „Rangalok – Fale (UI multiplayer)”): player colours, icons, plates. */
 import { create } from '../ui/dom';
 import type { EmoteId, PingId, Signal } from '../sim/signals';
@@ -59,3 +60,6 @@ export const clock = (ms: number): string => {
   const seconds = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 };
+
+/** Names of the bosses of a Fala bossa (§6). */
+export const BOSS_NAMES: Record<WaveBoss, string> = { trytytkaMasked: 'Trytytka w masce', trytytka: 'Trytytka', izabela: 'Izabela', vladimir: 'Vladimir' };

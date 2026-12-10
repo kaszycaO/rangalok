@@ -470,3 +470,122 @@ body:has(#fullscreen:not([hidden])) .fh-right { right: calc(var(--hud-right) + 5
   .fw-help { font-size: 12px; gap: 10px; }
   .fw-legend { display: none; }
 }
+
+/* ---- Windows of a match: NPC cards, Pauza, the menu ---- */
+#screen.laid-out .fale-shade { padding: max(16px, var(--safe-top)) max(16px, var(--safe-right)) max(16px, var(--safe-bottom)) max(16px, var(--safe-left)); background: rgb(22 10 20 / 0.62); }
+#screen.laid-out .fale-window {
+  display: flex; flex-direction: column; gap: 16px; width: min(100%, 1100px); max-height: 100%; min-height: 0; overflow-y: auto; box-sizing: border-box;
+  padding: 20px 24px 22px; background: var(--f-window); border: 3px solid var(--f-ink-dark); box-shadow: inset 0 3px 0 var(--f-dark), 0 8px 0 var(--f-ink-dark); color: var(--f-light);
+}
+#screen.laid-out .fale-window.fs-hulia, #screen.laid-out .fale-window.fs-dadi { width: min(100%, 760px); }
+#screen.laid-out .fale-window.fs-artist { width: min(100%, 620px); }
+#screen.laid-out .fale-window .ui-title { font-size: 34px; }
+#screen.laid-out .fs-head { display: flex; align-items: center; gap: 16px; }
+#screen.laid-out .fs-portrait { width: 64px; height: 64px; flex: none; object-fit: cover; object-position: top; image-rendering: pixelated; background: var(--f-ink); border: 3px solid var(--f-ink-dark); }
+#screen.laid-out .fs-title { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+#screen.laid-out .fs-title > span { font-size: 16px; color: #d9c6d3; }
+#screen.laid-out .fs-chips { margin-left: auto; display: flex; align-items: center; gap: 10px; flex: none; }
+#screen.laid-out .fs-chip { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 12px; box-sizing: border-box; background: var(--f-ink-dark); font-size: 24px; font-weight: 700; }
+#screen.laid-out .fs-chip.break { color: var(--f-mint); font-size: 18px; }
+#screen.laid-out .fs-close { width: 46px; height: 46px; padding: 0; justify-content: center; }
+#screen.laid-out .fs-cards { display: grid; grid-template-columns: repeat(var(--columns, 3), minmax(0, 1fr)); gap: 16px; }
+#screen.laid-out .fs-cards.count-1 { --columns: 1; }
+#screen.laid-out .fs-cards.count-2 { --columns: 2; }
+#screen.laid-out .fs-cards.count-4 { --columns: 4; }
+#screen.laid-out .fs-card {
+  --rarity: #b9a6b4; display: flex; flex-direction: column; background: var(--f-ink); border: 3px solid var(--rarity);
+  box-shadow: 0 0 0 3px var(--f-ink-dark), 0 7px 0 var(--f-ink-dark); animation: fs-flip 0.25s steps(4);
+}
+#screen.laid-out .fs-card.rare { --rarity: var(--f-blue); }
+#screen.laid-out .fs-card.epic { --rarity: var(--f-pink); }
+#screen.laid-out .fs-card.legendary { --rarity: var(--f-yellow); }
+#screen.laid-out .fs-card.curse { --rarity: var(--f-curse); }
+#screen.laid-out .fs-card.goods { --rarity: var(--f-mint); }
+#screen.laid-out .fs-card.bought { opacity: 0.55; animation: none; }
+#screen.laid-out .fs-card-head { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; background: var(--rarity); color: var(--f-ink-dark); font-size: 13px; font-weight: 700; letter-spacing: 0.1em; }
+#screen.laid-out .fs-card-art { height: 96px; display: flex; align-items: center; justify-content: center; background: var(--f-ink-dark); }
+#screen.laid-out .fs-card-art .fale-icon { animation: fale-bob 1.4s steps(2) infinite; }
+#screen.laid-out .fs-card-body { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 12px 14px 0; }
+#screen.laid-out .fs-card-name { display: flex; align-items: baseline; gap: 8px; }
+#screen.laid-out .fs-card-name b { font-size: 23px; }
+#screen.laid-out .fs-card-level { font-size: 15px; font-weight: 700; color: var(--rarity); }
+#screen.laid-out .fs-card-text { font-size: 15px; line-height: 1.35; color: #d9c6d3; }
+#screen.laid-out .fs-card-cost { font-size: 14px; line-height: 1.3; color: #ff8fa3; }
+#screen.laid-out .fs-card-foot { padding: 12px 14px 14px; }
+#screen.laid-out .fs-buy {
+  width: 100%; height: 48px; display: flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box;
+  border: 3px solid var(--f-dark); background: none; color: var(--f-faint); font: 700 17px var(--pixel-font); cursor: default;
+}
+#screen.laid-out .fs-buy.can {
+  background: var(--f-yellow); color: var(--f-ink); border-color: var(--f-ink); font-size: 19px; cursor: pointer;
+  box-shadow: inset 0 4px 0 #ffdf7e, inset 0 -6px 0 #d9800f, 0 4px 0 var(--f-ink-dark);
+}
+#screen.laid-out .fs-buy.can:hover { background: #ffc63d; }
+#screen.laid-out .fs-buy.can:active { translate: 0 2px; box-shadow: inset 0 4px 0 #ffdf7e, inset 0 -6px 0 #d9800f, 0 2px 0 var(--f-ink-dark); }
+#screen.laid-out .fs-buy:focus-visible { outline: 3px solid var(--f-light); outline-offset: 2px; }
+#screen.laid-out .fs-foot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+#screen.laid-out .fs-reroll { height: 50px; padding: 0 16px; font-size: 18px; }
+#screen.laid-out .fs-note { font-size: 14px; color: var(--f-muted); }
+#screen.laid-out .fs-note.right { margin-left: auto; }
+#screen.laid-out .fs-note b { color: var(--f-light); }
+@keyframes fs-flip { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+#screen.laid-out .fale-window.small { width: min(100%, 520px); align-items: stretch; gap: 14px; }
+#screen.laid-out .fs-small-head { display: flex; align-items: center; gap: 16px; }
+#screen.laid-out .fs-small-icon { width: 60px; height: 60px; flex: none; display: flex; align-items: center; justify-content: center; background: var(--f-ink-dark); }
+#screen.laid-out .fs-lead { margin: 0; font-size: 18px; color: #d9c6d3; }
+#screen.laid-out .fs-lead > span { font-size: 15px; font-weight: 700; letter-spacing: 0.08em; color: var(--f-pink); }
+#screen.laid-out .fs-stack { display: flex; flex-direction: column; gap: 12px; }
+#screen.laid-out .fs-wide { width: 100%; height: 56px; justify-content: center; font-size: 22px; }
+#screen.laid-out .fs-wide small { margin-left: 10px; font-size: 14px; color: var(--f-muted); font-weight: 400; }
+#screen.laid-out .fs-quit { color: #ff8fa3; }
+#screen.laid-out .fs-pause-bar { position: relative; height: 30px; background: var(--f-ink-dark); }
+#screen.laid-out .fs-pause-bar > span { position: absolute; inset: 0 auto 0 0; background: #1f3a30; transition: width 0.5s steps(4); }
+#screen.laid-out .fs-pause-bar > b { position: relative; display: flex; height: 100%; align-items: center; justify-content: center; font-size: 15px; color: var(--f-mint); }
+
+@media (max-width: 900px) {
+  #screen.laid-out .fs-cards.count-4 { --columns: 2; }
+}
+/* Phone sideways: the window fills the screen, the cards side by side, the Przelosuj up in the head. */
+@media (max-height: 500px) {
+  #screen.laid-out .fale-shade { padding: max(10px, var(--safe-top)) max(24px, var(--safe-right)) max(12px, var(--safe-bottom)) max(24px, var(--safe-left)); }
+  #screen.laid-out .fale-window { padding: 10px 14px 14px; gap: 10px; height: 100%; }
+  #screen.laid-out .fale-window.small { height: auto; }
+  #screen.laid-out .fale-window .ui-title { font-size: 24px; }
+  #screen.laid-out .fs-portrait { width: 44px; height: 44px; border-width: 2px; }
+  #screen.laid-out .fs-title > span { display: none; }
+  #screen.laid-out .fs-chips { gap: 8px; }
+  #screen.laid-out .fs-chip { height: 44px; padding: 0 10px; font-size: 18px; }
+  #screen.laid-out .fs-chip.break { font-size: 15px; }
+  #screen.laid-out .fs-close { width: 44px; height: 44px; }
+  #screen.laid-out .fs-cards, #screen.laid-out .fs-cards.count-4 { --columns: var(--count, 3); flex: 1; min-height: 0; gap: 10px; }
+  #screen.laid-out .fs-cards.count-4 { --count: 4; }
+  #screen.laid-out .fs-cards.count-2 { --count: 2; }
+  #screen.laid-out .fs-cards.count-1 { --count: 1; }
+  #screen.laid-out .fs-card-head { padding: 3px 7px; font-size: 10px; }
+  #screen.laid-out .fs-card-art { height: 56px; }
+  #screen.laid-out .fs-card-art .fale-icon { --scale: 3 !important; }
+  #screen.laid-out .fs-card-body { gap: 4px; padding: 8px 9px 0; }
+  #screen.laid-out .fs-card-name b { font-size: 17px; }
+  #screen.laid-out .fs-card-text { font-size: 12px; line-height: 1.3; }
+  #screen.laid-out .fs-card-cost { font-size: 11px; }
+  #screen.laid-out .fs-card-foot { padding: 8px 9px 9px; }
+  #screen.laid-out .fs-buy { height: 44px; font-size: 14px; }
+  #screen.laid-out .fs-buy.can { font-size: 16px; }
+  #screen.laid-out .fs-foot { gap: 10px; flex-wrap: nowrap; }
+  #screen.laid-out .fs-reroll { height: 44px; padding: 0 10px; font-size: 14px; }
+  #screen.laid-out .fs-foot .fs-note:not(.right) { display: none; }
+  #screen.laid-out .fs-wide { height: 48px; font-size: 19px; }
+  #screen.laid-out .fs-lead { font-size: 15px; }
+}
+#screen.laid-out .fs-reroll.in-head { display: none; }
+@media (max-height: 500px) {
+  #screen.laid-out .fs-reroll.in-head { display: flex; }
+  #screen.laid-out .fs-foot { display: none; }
+  #screen.laid-out .fs-cards { overflow-y: auto; }
+}
+.fh-boss { display: flex; align-items: center; gap: 8px; padding-top: 2px; }
+.fh-boss b { font-size: 17px; color: var(--f-light); white-space: nowrap; }
+.fh-boss .fale-caption { color: var(--f-red); }
+.fh-boss-bar { flex: 1; height: 8px; background: var(--f-dark); }
+.fh-boss-bar > span { display: block; height: 100%; background: var(--f-red); transition: width 0.25s steps(3); }

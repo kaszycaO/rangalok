@@ -10,7 +10,8 @@ import type { MatchView, PlayerView } from '../sim/protocol';
 import { cardName, levelOf, UPGRADE_IDS, UPGRADES, type UpgradeDefinition } from '../sim/upgrades';
 import { create } from '../ui/dom';
 import { icon } from '../ui/menu/kit';
-import { clock, grouped, hearts, playerColor, playerNumber, playerTag, uiIcon, type UiIcon } from './ui';
+import type { WaveBoss } from '../sim/waves';
+import { BOSS_NAMES, clock, grouped, hearts, playerColor, playerNumber, playerTag, uiIcon, type UiIcon } from './ui';
 
 export interface HudActions {
   /** With the place of the thumb when held on a touch screen. */
@@ -111,6 +112,8 @@ export class FaleHud {
   private breakTotal = 0;
   private breakOf = -1;
   private paused = false;
+  /** The most hits the boss of this Fala has had. */
+  private bossMost = 0;
   private brushes = -1;
   private announce: { kicker: string; text: string; left: number } | null = null;
 
@@ -176,6 +179,21 @@ export class FaleHud {
   /** Big words in the middle for a moment: a new Fala. */
   shout(kicker: string, text: string): void {
     this.announce = { kicker, text, left: 1800 };
+  }
+
+  /** A Fala bossa: who, and the hits it still takes, in red. */
+  private bossRow(boss: WaveBoss, hits: number): HTMLElement {
+    const most = Math.max(this.bossMost, hits, 1);
+    const bar = create('span', { className: 'fh-boss-bar' }, create('span'));
+    (bar.firstElementChild as HTMLElement).style.width = `${Math.round((hits / most) * 100)}%`;
+    bar.setAttribute('role', 'img');
+    bar.setAttribute('aria-label', `Zostało ${hits} z ${most} trafień`);
+    return create('span', { className: 'fh-boss' }, create('span', { className: 'fale-caption' }, 'BOSS'), create('b', {}, BOSS_NAMES[boss]), bar);
+  }
+
+  /** Whether she has paused this Przerwa already. */
+  get pauseUsed(): boolean {
+    return this.paused;
   }
 
   /** She paused this Przerwa: once each (§10). */
@@ -295,7 +313,9 @@ export class FaleHud {
       const total = this.waveTotal;
       const done = total - view.vampiresLeft;
       const boss = view.vampires.find((vampire) => vampire.boss);
-      this.phase.draw(JSON.stringify(['wave', view.wave, view.vampiresLeft, total, Boolean(boss)]), () => {
+      if (boss) this.bossMost = Math.max(this.bossMost, boss.hits);
+      else this.bossMost = 0;
+      this.phase.draw(JSON.stringify(['wave', view.wave, view.vampiresLeft, total, boss?.boss ?? null, boss?.hits ?? 0, this.bossMost]), () => {
         const segments = Math.min(total, 20);
         const filled = total === 0 ? 0 : Math.round((done / total) * segments);
         const bar = create('span', { className: 'fh-segments' });
@@ -308,6 +328,7 @@ export class FaleHud {
             { className: 'fh-phase-plate fale-plate' },
             create('span', { className: 'fh-phase-row' }, uiIcon('vampire'), create('b', { className: 'fh-phase-name wave' }, `FALA ${view.wave}`), create('span', { className: 'fh-left-count' }, 'zostało ', create('b', {}, String(view.vampiresLeft)))),
             bar,
+            ...(boss?.boss ? [this.bossRow(boss.boss, boss.hits)] : []),
           ),
         ];
       });
