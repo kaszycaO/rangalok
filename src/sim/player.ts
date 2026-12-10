@@ -1,4 +1,5 @@
-import { HEROINE } from '../config/gameplay.ts';
+import { HEROINE, WAVES } from '../config/gameplay.ts';
+import { BreathController } from '../core/breath.ts';
 import { DashController } from '../core/dash.ts';
 import { JumpController } from '../core/jump.ts';
 import { createBody, stepBody, type Body } from './body.ts';
@@ -122,4 +123,81 @@ export function stepPlayer(player: Player, input: PlayerInput, grid: TileGrid, d
 
   stepBody(body, grid, deltaMs);
   return events;
+}
+
+/** Stoi, Powalona, Wyłączona. */
+export type PlayerState = 'standing' | 'downed' | 'out';
+
+/** What of a Postać gracza her own buttons move: the same on the server and in her client's prediction (§11.1). */
+export interface Character {
+  mover: Player;
+  breath: BreathController;
+  garlic: number;
+  /** Thrown back by a bite. */
+  thrownLeft: number;
+  state: PlayerState;
+}
+
+export interface CharacterEvents extends PlayerEvents {
+  breathed: boolean;
+}
+
+/** One step of a Character. `frozen`: nothing she presses counts, e.g. in the countdown. */
+export function stepCharacter(character: Character, input: PlayerInput, grid: TileGrid, deltaMs: number, frozen = false): CharacterEvents {
+  const events: CharacterEvents = { jumped: null, dashed: false, breathed: false };
+  if (character.state === 'out') return events;
+  const used = frozen ? NO_INPUT : input;
+  character.thrownLeft = Math.max(0, character.thrownLeft - deltaMs);
+  if (character.state === 'downed') {
+    stepPlayer(character.mover, used, grid, deltaMs, { crawl: WAVES.crawlFactor });
+    return events;
+  }
+  const breathPressed = used.breath && !character.mover.held.breath;
+  character.breath.update(deltaMs, character.garlic > 0);
+  events.breathed = breathPressed && character.breath.start(character.garlic > 0);
+  const moved = stepPlayer(character.mover, used, grid, deltaMs, { thrown: character.thrownLeft > 0 });
+  return { ...moved, breathed: events.breathed };
+}
+
+/** A Character as plain data, for the snapshot to its own player. */
+export interface CharacterData {
+  body: Body;
+  facing: -1 | 1;
+  canDash: boolean;
+  held: PlayerInput;
+  jump: Record<string, unknown>;
+  dash: Record<string, unknown>;
+  breath: Record<string, unknown>;
+  thrownLeft: number;
+}
+
+export function characterData({ mover, breath, thrownLeft }: Character): CharacterData {
+  return {
+    body: { ...mover.body, blocked: { ...mover.body.blocked } },
+    facing: mover.facing,
+    canDash: mover.canDash,
+    held: { ...mover.held },
+    jump: { ...mover.jump } as unknown as Record<string, unknown>,
+    dash: { ...mover.dash } as unknown as Record<string, unknown>,
+    breath: { ...breath } as unknown as Record<string, unknown>,
+    thrownLeft,
+  };
+}
+
+/** A Character from its data, sharing nothing with it. */
+export function characterFrom(data: CharacterData, garlic: number, state: PlayerState): Character {
+  return {
+    mover: {
+      body: { ...data.body, blocked: { ...data.body.blocked } },
+      facing: data.facing,
+      canDash: data.canDash,
+      held: { ...data.held },
+      jump: Object.assign(new JumpController(), data.jump),
+      dash: Object.assign(new DashController(), data.dash),
+    },
+    breath: Object.assign(new BreathController(), data.breath),
+    garlic,
+    thrownLeft: data.thrownLeft,
+    state,
+  };
 }

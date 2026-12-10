@@ -6,10 +6,12 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import { MATCH } from '../src/config/gameplay.ts';
 import type { District } from '../src/district/types.ts';
 import { validateDistrict } from '../src/district/validate.ts';
-import { createMatch, stepMatch, type Match, type MatchCommand, type MatchEvent } from '../src/sim/match.ts';
-import { NO_INPUT, type PlayerInput } from '../src/sim/player.ts';
-import { MATCH_PATH, parseClientMessage, PROTOCOL_VERSION, viewOf, type ServerMessage } from '../src/sim/protocol.ts';
+import { InputQueue } from '../src/sim/inputs.ts';
+import { createMatch, MAX_LAG, stepMatch, type Match, type MatchCommand, type MatchEvent } from '../src/sim/match.ts';
+import { characterData } from '../src/sim/player.ts';
+import { MATCH_PATH, parseClientMessage, PROTOCOL_VERSION, viewOf, type ClientMessage, type ServerMessage } from '../src/sim/protocol.ts';
 import { parseWaves, type WaveDefinition } from '../src/sim/waves.ts';
+import { Lobbies, type Lobby } from './lobbies.ts';
 import { signedIn } from './sessions.ts';
 
 export interface MatchServerOptions {
@@ -19,6 +21,8 @@ export interface MatchServerOptions {
   snapshotEvery?: number;
   /** Off in tests, which call `step` themselves. */
   clock?: boolean;
+  /** For tests: the time of Szybka gra. */
+  now?: () => number;
 }
 
 interface Account {
@@ -26,16 +30,25 @@ interface Account {
   nick: string;
 }
 
-interface Seat {
+/** One open socket of a signed-in account. */
+interface Client {
   socket: WebSocket;
   account: Account;
-  input: PlayerInput;
-  /** The last input frame used. */
-  ack: number;
+  greeted: boolean;
+}
+
+/** A player's place in a running Mecz; the client is gone while she is disconnected. */
+interface Seat {
+  client: Client | null;
+  account: Account;
+  inputs: InputQueue;
   commands: MatchCommand['type'][];
+  /** Round trip, smoothed, in ms. */
+  rtt: number;
 }
 
 interface Running {
+  lobby: Lobby<Client>;
   match: Match;
   seats: Seat[];
   /** Events since the last snapshot. */
@@ -44,7 +57,8 @@ interface Running {
 
 export interface MatchServer {
   server: Server;
-  readonly running: ReadonlySet<Running>;
+  readonly running: ReadonlyMap<Lobby<Client>, Running>;
+  readonly lobbies: Lobbies<Client>;
   /** One step of every match. */
   step(): void;
   close(): void;
@@ -53,16 +67,19 @@ export interface MatchServer {
 const DISTRICT_ID = /^[a-z0-9-]{1,40}$/;
 /** After a long stall the matches slow down instead of running many steps at once. */
 const MAX_STEPS = 5;
+/** Steps between two pings, for the ping of every player (§11.1). */
+const PING_EVERY = 60;
 
 const send = (socket: WebSocket, message: ServerMessage): void => {
   if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(message));
 };
 
-/** The match process of Fale (ADR 0005): every match in memory, stepped 60 times a second. */
-export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery = 3, clock = true }: MatchServerOptions): MatchServer {
+/** The match process of Fale (ADR 0005): Poczekalnie and every Mecz in memory, stepped 60 times a second. */
+export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery = 3, clock = true, now = Date.now }: MatchServerOptions): MatchServer {
   const waves: readonly WaveDefinition[] = parseWaves(JSON.parse(readFileSync(`${publicDir}waves/waves.json`, 'utf8')));
   const districts = new Map<string, District>();
-  const running = new Set<Running>();
+  const running = new Map<Lobby<Client>, Running>();
+  const lobbies = new Lobbies<Client>({ random: (below) => randomInt(below), now });
 
   /** A Dzielnica from the game's files, only when it is valid. */
   const districtOf = (id: string): District | null => {
@@ -83,35 +100,149 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     return district;
   };
 
+  const tell = (lobby: Lobby<Client>): void => {
+    for (const member of lobby.members) send(member.connection.socket, { type: 'lobby', lobby: lobbies.view(lobby, member.id) });
+  };
+
+  const begin = (lobby: Lobby<Client>): void => {
+    const district = districtOf(lobby.district)!;
+    const nicks = lobby.members.map(({ nick }) => nick);
+    const match = createMatch({ district, waves, seed: randomInt(2 ** 31), nicks });
+    const seats = lobby.members.map(({ connection }): Seat => ({ client: connection, account: connection.account, inputs: new InputQueue(), commands: [], rtt: 0 }));
+    const game: Running = { lobby, match, seats, events: [] };
+    running.set(lobby, game);
+    tell(lobby);
+    seats.forEach((seat, you) => send(seat.client!.socket, { type: 'welcome', you, district: district.id, stepMs: MATCH.stepMs, nicks }));
+    snapshot(game);
+  };
+
   const end = (game: Running): void => {
-    running.delete(game);
+    running.delete(game.lobby);
+    lobbies.finish(game.lobby);
+    tell(game.lobby);
   };
 
   const snapshot = (game: Running): void => {
     const view = viewOf(game.match);
-    for (const seat of game.seats) send(seat.socket, { type: 'snapshot', ack: seat.ack, view, events: game.events });
+    game.seats.forEach((seat, index) => {
+      if (!seat.client) return;
+      const player = game.match.players[index]!;
+      const me = player.state === 'out' ? null : characterData(player);
+      send(seat.client.socket, { type: 'snapshot', ack: seat.inputs.ack, view, events: game.events, me });
+    });
     game.events = [];
   };
 
   const step = (): void => {
-    for (const game of running) {
+    for (const lobby of lobbies.due()) begin(lobby);
+    for (const game of running.values()) {
       const { match, seats } = game;
       const commands = seats.flatMap((seat, player) => seat.commands.splice(0).map((type): MatchCommand => ({ player, type })));
-      stepMatch(match, seats.map(({ input }) => input), commands);
+      stepMatch(match, seats.map(({ inputs }) => inputs.next()), commands);
       game.events.push(...match.events);
       if (match.phase === 'over') {
         snapshot(game);
         end(game);
-      } else if (match.frame % snapshotEvery === 0) {
-        snapshot(game);
+        continue;
       }
+      if (match.frame % snapshotEvery === 0) snapshot(game);
+      if (match.frame % PING_EVERY === 0) for (const seat of seats) if (seat.client) send(seat.client.socket, { type: 'ping', time: now() });
+    }
+  };
+
+  /** Where a client sits in a running Mecz. */
+  const seatOf = (client: Client): { game: Running; seat: Seat; index: number } | null => {
+    for (const game of running.values()) {
+      const index = game.seats.findIndex((seat) => seat.client === client);
+      if (index >= 0) return { game, seat: game.seats[index]!, index };
+    }
+    return null;
+  };
+
+  /** Out of the Poczekalnia, and out of its Mecz: the place stays empty. */
+  const leave = (client: Client): void => {
+    const place = seatOf(client);
+    if (place) {
+      place.seat.client = null;
+      place.seat.commands = [];
+      if (place.game.seats.every((seat) => !seat.client)) {
+        running.delete(place.game.lobby);
+      }
+    }
+    const lobby = lobbies.of(client.account.id);
+    if (!lobby || !lobby.members.some(({ connection }) => connection === client)) return;
+    lobbies.leave(client.account.id);
+    tell(lobby);
+  };
+
+  /** One account in one Poczekalnia at a time: one in another tab is left. */
+  const takeOver = (client: Client): void => {
+    const lobby = lobbies.of(client.account.id);
+    const old = lobby?.members.find(({ id }) => id === client.account.id)?.connection;
+    if (!old || old === client) return;
+    send(old.socket, { type: 'left', reason: 'elsewhere' });
+    leave(old);
+  };
+
+  const lobbyMessage = (client: Client, message: Exclude<ClientMessage, { type: 'hello' | 'input' | 'ready' | 'pong' }>): void => {
+    const { account } = client;
+    const member = { id: account.id, nick: account.nick, connection: client };
+    const error = (code: Extract<ServerMessage, { type: 'error' }>['code']): void => send(client.socket, { type: 'error', code });
+    switch (message.type) {
+      case 'create':
+      case 'quick': {
+        if (!districtOf(message.district)) return error('no-district');
+        takeOver(client);
+        leave(client);
+        const lobby = message.type === 'create' ? lobbies.create(member, message.district, message.public) : lobbies.quick(member, message.district);
+        tell(lobby);
+        return;
+      }
+      case 'join': {
+        takeOver(client);
+        const before = lobbies.of(account.id);
+        const result = lobbies.join(member, message.code);
+        if ('error' in result) return error(result.error);
+        if (before && before !== result.lobby) tell(before);
+        tell(result.lobby);
+        return;
+      }
+      case 'lobbyReady': {
+        const lobby = lobbies.setReady(account.id, message.ready);
+        if (lobby) tell(lobby);
+        return;
+      }
+      case 'settings': {
+        if (message.district !== undefined && !districtOf(message.district)) return error('no-district');
+        const result = lobbies.settings(account.id, message);
+        if ('error' in result) return error(result.error);
+        tell(result.lobby);
+        return;
+      }
+      case 'kick': {
+        const result = lobbies.kick(account.id, message.player);
+        if ('error' in result) return error(result.error);
+        if (result.kicked) send(result.kicked.connection.socket, { type: 'left', reason: 'kicked' });
+        tell(result.lobby);
+        return;
+      }
+      case 'start': {
+        const result = lobbies.start(account.id);
+        if ('error' in result) return error(result.error);
+        begin(result.lobby);
+        return;
+      }
+      case 'leave':
+        leave(client);
+        send(client.socket, { type: 'left', reason: 'left' });
+        return;
     }
   };
 
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
 
   const play = (socket: WebSocket, account: Account): void => {
-    let seat: Seat | null = null;
+    const client: Client = { socket, account, greeted: false };
     socket.on('message', (data) => {
       const message = parseClientMessage(String(data));
       if (!message) {
@@ -124,40 +255,30 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
           socket.close();
           return;
         }
-        if (seat && [...running].some((game) => game.seats.includes(seat!))) {
-          send(socket, { type: 'error', code: 'in-match' });
-          return;
-        }
-        const district = districtOf(message.district);
-        if (!district) {
-          send(socket, { type: 'error', code: 'no-district' });
-          return;
-        }
-        // One match at a time: one begun in another tab ends.
-        for (const game of running) if (game.seats.some((other) => other.account.id === account.id)) end(game);
-        seat = { socket, account, input: NO_INPUT, ack: 0, commands: [] };
-        const match = createMatch({ district, waves, seed: randomInt(2 ** 31), nicks: [account.nick] });
-        const game: Running = { match, seats: [seat], events: [] };
-        running.add(game);
-        send(socket, { type: 'welcome', you: 0, district: district.id, stepMs: MATCH.stepMs });
-        snapshot(game);
+        client.greeted = true;
+        send(socket, { type: 'hi' });
         return;
       }
-      if (!seat) return;
-      if (message.type === 'input') {
-        // Late or repeated inputs change nothing.
-        if (message.frame <= seat.ack) return;
-        const { direction, jump, dash, breath } = message;
-        seat.input = { direction, jump, dash, breath };
-        seat.ack = message.frame;
-      } else {
-        seat.commands.push(message.type);
+      if (!client.greeted) return;
+      if (message.type === 'input' || message.type === 'ready' || message.type === 'pong') {
+        const place = seatOf(client);
+        if (!place) return;
+        const { seat, game, index } = place;
+        if (message.type === 'input') {
+          const { direction, jump, dash, breath } = message;
+          seat.inputs.push(message.frame, { direction, jump, dash, breath });
+        } else if (message.type === 'ready') {
+          seat.commands.push('ready');
+        } else {
+          const rtt = Math.max(0, now() - message.time);
+          seat.rtt = seat.rtt === 0 ? rtt : seat.rtt * 0.7 + rtt * 0.3;
+          game.match.players[index]!.lag = Math.min(MAX_LAG, Math.round(seat.rtt / 2 / MATCH.stepMs));
+        }
+        return;
       }
+      lobbyMessage(client, message);
     });
-    socket.on('close', () => {
-      // Alone in the match: it ends with her. Coming back (§11.4) is for later.
-      for (const game of running) if (game.seats.some((other) => other.socket === socket)) end(game);
-    });
+    socket.on('close', () => leave(client));
   };
 
   const server = createServer((request, response) => {
@@ -183,9 +304,9 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     let last = performance.now();
     let behind = 0;
     timer = setInterval(() => {
-      const now = performance.now();
-      behind = Math.min(behind + now - last, MAX_STEPS * MATCH.stepMs);
-      last = now;
+      const time = performance.now();
+      behind = Math.min(behind + time - last, MAX_STEPS * MATCH.stepMs);
+      last = time;
       while (behind >= MATCH.stepMs) {
         behind -= MATCH.stepMs;
         step();
@@ -196,6 +317,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
   return {
     server,
     running,
+    lobbies,
     step,
     close: () => {
       if (timer) clearInterval(timer);

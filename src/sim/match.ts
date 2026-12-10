@@ -7,27 +7,22 @@ import { blockTile, districtGrid, greyBlocks, ZoneLayout } from '../district/zon
 import { bodyBox } from './body.ts';
 import type { TileGrid } from './grid.ts';
 import { PathField, segmentOf } from './paths.ts';
-import { bouncePlayer, createPlayer, NO_INPUT, stepPlayer, type Player, type PlayerInput } from './player.ts';
+import { bouncePlayer, createPlayer, NO_INPUT, stepCharacter, type Character, type PlayerInput, type PlayerState } from './player.ts';
 import { createDice, roll, rollBetween, rollWeighted, shuffle, type Dice } from './random.ts';
 import { createVampire, hitVampire, isAwake, isFlier, lightSpot, scareVampire, stepVampire, type Chase, type WaveVampire, type WaveVampireType } from './vampire.ts';
 import { waveAt, waveSize, type WaveDefinition, type WaveSize } from './waves.ts';
 
 export type MatchPhase = 'countdown' | 'break' | 'wave' | 'over';
-/** Stoi, Powalona, Wyłączona. */
-export type PlayerState = 'standing' | 'downed' | 'out';
+export type { PlayerState };
 
-export interface MatchPlayer {
+export interface MatchPlayer extends Character {
   nick: string;
-  mover: Player;
-  state: PlayerState;
   hearts: number;
   maxHearts: number;
-  garlic: number;
   maxGarlic: number;
-  breath: BreathController;
   invulnerableLeft: number;
-  /** Thrown back by a bite. */
-  thrownLeft: number;
+  /** Half her ping, in steps: the breath hits vampires where she saw them (§11.1). */
+  lag: number;
   /** Time left for a Wskrzeszenie. */
   downedLeft: number;
   ready: boolean;
@@ -113,6 +108,8 @@ export interface Match {
   nextId: number;
   fields: (PathField | null)[];
   fieldsLeft: number;
+  /** Where the vampires were in the last steps, newest last: for the breath of a player with a ping (§11.1). */
+  history: { id: number; box: Box }[][];
   points: number;
   /** Powalenia in this Fala: none gives more Punkty. */
   waveDowns: number;
@@ -147,6 +144,7 @@ export function createMatch({ district, waves, seed, nicks }: MatchOptions): Mat
       maxGarlic: 1,
       breath: new BreathController(),
       invulnerableLeft: 0,
+      lag: 0,
       thrownLeft: 0,
       downedLeft: 0,
       ready: false,
@@ -187,6 +185,7 @@ export function createMatch({ district, waves, seed, nicks }: MatchOptions): Mat
     nextId: 1,
     fields: players.map(() => null),
     fieldsLeft: 0,
+    history: [],
     points: 0,
     waveDowns: 0,
     time: 0,
@@ -402,7 +401,6 @@ function stepPlayers(match: Match, inputs: readonly PlayerInput[]): void {
     if (player.state === 'out') return;
     const input = frozen ? NO_INPUT : (inputs[index] ?? NO_INPUT);
     player.invulnerableLeft = Math.max(0, player.invulnerableLeft - MATCH.stepMs);
-    player.thrownLeft = Math.max(0, player.thrownLeft - MATCH.stepMs);
     player.previousBottom = player.mover.body.y;
     if (player.state === 'downed') {
       player.downedLeft -= MATCH.stepMs;
@@ -411,13 +409,10 @@ function stepPlayers(match: Match, inputs: readonly PlayerInput[]): void {
         match.events.push({ type: 'out', player: index });
         return;
       }
-      stepPlayer(player.mover, input, match.grid, MATCH.stepMs, { crawl: WAVES.crawlFactor });
-      return;
     }
-    const breathPressed = input.breath && !player.mover.held.breath;
-    player.breath.update(MATCH.stepMs, player.garlic > 0);
-    if (breathPressed && player.breath.start(player.garlic > 0)) match.events.push({ type: 'breath', player: index });
-    const moved = stepPlayer(player.mover, input, match.grid, MATCH.stepMs, { thrown: player.thrownLeft > 0 });
+    const moved = stepCharacter(player, input, match.grid, MATCH.stepMs);
+    if (player.state === 'downed') return;
+    if (moved.breathed) match.events.push({ type: 'breath', player: index });
     if (moved.jumped) match.events.push({ type: 'jump', player: index, air: moved.jumped === 'air' });
     if (moved.dashed) match.events.push({ type: 'dash', player: index });
     breakBlocks(match, player);
@@ -455,6 +450,18 @@ function stepVampires(match: Match): void {
     match.queue.push(vampire.type);
   }
   stepFolders(match);
+  match.history.push(match.vampires.map((vampire) => ({ id: vampire.id, box: bodyBox(vampire.body) })));
+  if (match.history.length > MAX_LAG + 1) match.history.shift();
+}
+
+/** The most a breath is judged in the past: 150 ms. */
+export const MAX_LAG = Math.round(150 / MATCH.stepMs);
+
+/** Where a player `lag` steps behind saw this vampire. */
+function seenBox(match: Match, vampire: WaveVampire, lag: number): Box {
+  if (lag <= 0) return bodyBox(vampire.body);
+  const past = match.history[match.history.length - 1 - Math.min(lag, MAX_LAG)];
+  return past?.find(({ id }) => id === vampire.id)?.box ?? bodyBox(vampire.body);
 }
 
 /** Over an arc that ends where the player was, like the folders of Rozdział I. */
@@ -492,8 +499,9 @@ function fight(match: Match): void {
       const { facing } = player.mover;
       const near = { ...area, left: area.left - (facing < 0 ? TILE : 0), right: area.right + (facing > 0 ? TILE : 0) };
       for (const vampire of [...match.vampires]) {
-        if (overlaps(bodyBox(vampire.body), area)) strike(match, vampire, 'breath', index);
-        if (match.vampires.includes(vampire) && overlaps(bodyBox(vampire.body), near)) scareVampire(vampire, player.mover.body.x);
+        const seen = seenBox(match, vampire, player.lag);
+        if (overlaps(seen, area)) strike(match, vampire, 'breath', index);
+        if (match.vampires.includes(vampire) && overlaps(seen, near)) scareVampire(vampire, player.mover.body.x);
       }
     }
     const box = bodyBox(player.mover.body);

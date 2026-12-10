@@ -14,6 +14,7 @@ const ICONS = {
   book: '<g fill="none" stroke="#FDB51E" stroke-width="2.5" stroke-linecap="square"><path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3z"/><path d="M21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/></g>',
   furnish: '<g fill="none" stroke="#FF4F8B" stroke-width="2.5" stroke-linecap="square"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></g>',
   shop: '<g fill="none" stroke="#FF4F8B" stroke-width="2.5" stroke-linecap="square"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></g>',
+  waves: '<g fill="none" stroke="#4DA3FF" stroke-width="2.5" stroke-linecap="square"><path d="M2 9c3-3 5-3 7 0s4 3 7 0 4-3 6 0"/><path d="M2 16c3-3 5-3 7 0s4 3 7 0 4-3 6 0"/></g>',
   plus: '<path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" d="M12 5v14M5 12h14"/>',
   lock: '<g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g>',
   check: '<path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" d="M5 12l5 5 9-10"/>',

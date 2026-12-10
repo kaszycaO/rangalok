@@ -103,6 +103,8 @@ export interface AppParts {
   pauseButton: HTMLElement;
   /** Elements that make sense only in the main menu. */
   menuOnly: HTMLElement;
+  /** Fale, the game for 1–4 online (docs/Fale-multiplayer.md). */
+  fale: { open: (exit: () => void) => Promise<void> };
 }
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
@@ -776,6 +778,7 @@ export class App {
         whereNext: save ? this.whereNext(save) : null,
         onContinue: () => (save ? (this.isChapterDone(save) ? this.showLevels(save, this.chapterIndexOf(save.levelId)) : this.playSafely(save)) : this.showNewGame(null)),
         onChapters: () => this.showChapters(save),
+        onFale: () => void this.parts.fale.open(back),
         onChronicle: () => this.showChronicle(save, back),
         onFurnish: () => this.showFurnishing(save),
         onShop: save ? () => this.showShop(save, back) : null,

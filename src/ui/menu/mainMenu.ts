@@ -10,6 +10,8 @@ export interface MainMenuSpec {
   whereNext: string | null;
   onContinue: () => void;
   onChapters: () => void;
+  /** Fale: the waves for 1–4 players online. */
+  onFale: () => void;
   onChronicle: () => void;
   onFurnish: () => void;
   /** Null without a save: there are no brushes to spend. */
@@ -75,6 +77,7 @@ export function mainMenu(spec: MainMenuSpec): HTMLElement {
     'nav',
     { id: 'dock', className: 'dock-bar' },
     tile('chapters', 'Rozdziały', spec.onChapters),
+    tile('waves', 'Fale', spec.onFale),
     tile('chronicle', 'Kronika', spec.onChronicle),
     create('i', { className: 'dock-gap' }),
     tile('furnish', 'Urządź', spec.onFurnish),

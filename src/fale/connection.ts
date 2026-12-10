@@ -1,0 +1,66 @@
+import { MATCH_PATH, PROTOCOL_VERSION, type ClientMessage, type ServerMessage } from '../sim/protocol';
+
+/** What the server says, and `closed` when the line is gone. */
+export type FaleMessage = ServerMessage | { type: 'closed' };
+type Handler = (message: FaleMessage) => void;
+
+/** The socket to the match process (ADR 0005): greets it, answers its pings, and hands on everything else. */
+export class FaleConnection {
+  private socket: WebSocket | null = null;
+  private handlers = new Set<Handler>();
+  private ready: Promise<boolean> | null = null;
+  /** Why it closed, for the screen to say. */
+  closed: 'update' | 'lost' | null = null;
+
+  /** True once the server has greeted; false when it cannot be reached or wants a newer game. */
+  open(): Promise<boolean> {
+    if (this.ready && this.socket && this.socket.readyState <= WebSocket.OPEN) return this.ready;
+    this.closed = null;
+    const url = new URL(MATCH_PATH.slice(1), location.href);
+    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+    const socket = new WebSocket(url);
+    this.socket = socket;
+    this.ready = new Promise<boolean>((resolve) => {
+      socket.addEventListener('open', () => this.send({ type: 'hello', version: PROTOCOL_VERSION }));
+      socket.addEventListener('message', ({ data }) => {
+        let message: ServerMessage;
+        try {
+          message = JSON.parse(String(data)) as ServerMessage;
+        } catch {
+          return;
+        }
+        if (message.type === 'hi') resolve(true);
+        else if (message.type === 'update') {
+          this.closed = 'update';
+          resolve(false);
+        } else if (message.type === 'ping') this.send({ type: 'pong', time: message.time });
+        for (const handler of [...this.handlers]) handler(message);
+      });
+      socket.addEventListener('close', () => {
+        if (this.socket !== socket) return;
+        this.closed ??= 'lost';
+        this.socket = null;
+        resolve(false);
+        for (const handler of [...this.handlers]) handler({ type: 'closed' });
+      });
+    });
+    return this.ready;
+  }
+
+  send(message: ClientMessage): void {
+    if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(message));
+  }
+
+  /** Returns the way to stop listening. */
+  listen(handler: Handler): () => void {
+    this.handlers.add(handler);
+    return () => this.handlers.delete(handler);
+  }
+
+  close(): void {
+    const socket = this.socket;
+    this.socket = null;
+    this.ready = null;
+    socket?.close();
+  }
+}

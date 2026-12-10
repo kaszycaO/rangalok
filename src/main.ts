@@ -21,6 +21,7 @@ import { RoomView } from './room/view';
 import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
 import { FaleScene } from './fale/FaleScene';
+import { FaleMode } from './fale/mode';
 import { portraitSprite } from './level/objects';
 import { loadStory } from './story/load';
 import { SpeechBubble } from './ui/bubble';
@@ -87,6 +88,7 @@ setupRotateButton(document.querySelector<HTMLButtonElement>('#rotate button')!);
 const viewport = () => computeViewport(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
 const initial = viewport();
 const gameScene = new GameScene(input, touch);
+const faleScene = new FaleScene(input, touch);
 const bootScene = new BootScene(() => void onAssetsReady());
 const storyLoading = loadStory();
 const send = createApi('api/');
@@ -105,7 +107,7 @@ const game = new Phaser.Game({
   audio: { noAudio: true },
   physics: { default: 'arcade', arcade: { debug: false, fixedStep: false, customUpdate: true } },
   input: { keyboard: false, mouse: false, touch: false },
-  scene: [bootScene, gameScene],
+  scene: [bootScene, gameScene, faleScene],
 });
 
 const portrait = matchMedia('(orientation: portrait)');
@@ -128,12 +130,6 @@ async function onAssetsReady(): Promise<void> {
     document.addEventListener('visibilitychange', push);
   }
   screens.hide();
-  // A Mecz of Fale on its own, while Fale have no place in the menu yet: ?fale=bazar
-  const faleDistrict = new URLSearchParams(location.search).get('fale');
-  if (faleDistrict !== null) {
-    game.scene.add('fale', new FaleScene(input, faleDistrict || 'bazar'), true);
-    return;
-  }
   const gameStorage = testLevelId === null ? cloud : storage;
   const icon = (key: string): string => game.textures.getBase64(key, 0);
   document.documentElement.style.setProperty('--heroine', `url(${icon('heroine')})`);
@@ -200,6 +196,7 @@ async function onAssetsReady(): Promise<void> {
     },
     pauseButton: element('pause'),
     menuOnly: element('menu-only'),
+    fale: new FaleMode({ game, screens, input, touch, menuOnly: element('menu-only'), pauseButton: element('pause') }),
   });
   gameScene.connect(hud, app, audio, new SpeechBubble(element('bubble')), story, drawings);
   element('screen').addEventListener('click', ({ target }) => {

@@ -712,7 +712,7 @@ Nowa sekcja **„### Fale”**:
 1. **ADR serwera meczów** i wydzielenie symulacji od prezentacji (§11.2). Bez tego reszta nie ruszy. - Done
 2. Dzielnica w edytorze: nowe obiekty, graf nawigacji, walidator dostępności, Strefy i Szare bloki z walidacją szczelności (§4). - Done
 3. Serwer meczu **solo**: Fale 1–10 z JSON, wybór celu i ucieczka (§5), serca, Czosnek, koniec meczu (§1, §3). - Done
-4. **Multi 2–4:** przewidywanie i rekoncyliacja, interpolacja, Poczekalnia z kodem (§11, §12.1). Testy z symulowanym pingiem 150 ms i 2% utraty pakietów.
+4. **Multi 2–4:** przewidywanie i rekoncyliacja, interpolacja, Poczekalnia z kodem (§11, §12.1). Testy z symulowanym pingiem 150 ms i 2% utraty pakietów. - Done
 5. Powalenie, Wskrzeszanie, Cebula, podbicie, pingi i emotki (§3, §9).
 6. Przerwa i NPC: Dadi, Hulia, Sprzedawca z trójką, Hazard (§7.1–7.2, §7.9).
 7. Ulepszenia partiami: zionięcie i ząbki → Czerwień i otwieranie Stref (§4.3) → pozostałe Barwy → wsparcie → pasywy → Pomocnicy → Klątwy (§7).

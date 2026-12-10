@@ -1,17 +1,54 @@
 import { isHidden, lightSpot, type WaveVampireType } from './vampire.ts';
 import { vampiresLeft, type Match, type MatchEvent, type MatchPhase, type PlayerState } from './match.ts';
-import type { PlayerInput } from './player.ts';
+import type { CharacterData, PlayerInput } from './player.ts';
 
 /** Raised whenever a message changes; a client of another version is told to update (Fale §11.5). */
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
+
+/** Players in a Poczekalnia and a Mecz. */
+export const LOBBY_SIZE = 4;
 
 /** Where the match server listens, under the API, so the session cookie comes along. */
 export const MATCH_PATH = '/api/match';
 
 export type ClientMessage =
-  | { type: 'hello'; version: number; district: string }
+  | { type: 'hello'; version: number }
+  /** Poczekalnia (§12): a new one, one by its code, Szybka gra. */
+  | { type: 'create'; district: string; public: boolean }
+  | { type: 'join'; code: string }
+  | { type: 'quick'; district: string }
+  | { type: 'lobbyReady'; ready: boolean }
+  /** The host's. */
+  | { type: 'settings'; district?: string; public?: boolean }
+  | { type: 'kick'; player: number }
+  | { type: 'start' }
+  | { type: 'leave' }
+  /** In a Mecz. */
   | ({ type: 'input'; frame: number } & PlayerInput)
-  | { type: 'ready' };
+  | { type: 'ready' }
+  | { type: 'pong'; time: number };
+
+export interface LobbyMember {
+  nick: string;
+  ready: boolean;
+}
+
+/** A Poczekalnia as its members see it. */
+export interface LobbyView {
+  /** Six characters, shown as K7Q-3MX. */
+  code: string;
+  district: string;
+  public: boolean;
+  /** Indices into `members`. */
+  host: number;
+  you: number;
+  members: LobbyMember[];
+  playing: boolean;
+  /** A public one starts by itself this many ms from now, once everyone is ready. */
+  startsIn: number | null;
+}
+
+export type LobbyError = 'no-lobby' | 'full' | 'started' | 'not-host' | 'not-ready' | 'no-district';
 
 export interface PlayerView {
   nick: string;
@@ -69,11 +106,21 @@ export interface MatchView {
 }
 
 export type ServerMessage =
-  | { type: 'welcome'; you: number; district: string; stepMs: number }
-  /** `ack`: the last input frame of this player the server has used. */
-  | { type: 'snapshot'; ack: number; view: MatchView; events: MatchEvent[] }
+  | { type: 'hi' }
+  | { type: 'lobby'; lobby: LobbyView }
+  /** Out of the Poczekalnia: kicked by the host, or it was opened in another tab. */
+  | { type: 'left'; reason: 'kicked' | 'elsewhere' | 'left' }
+  | { type: 'welcome'; you: number; district: string; stepMs: number; nicks: string[] }
+  /** `ack`: the last input frame of this player the server has used; `me`: her own character, to predict from. */
+  | { type: 'snapshot'; ack: number; view: MatchView; events: MatchEvent[]; me: CharacterData | null }
+  | { type: 'ping'; time: number }
   | { type: 'update' }
-  | { type: 'error'; code: 'bad-message' | 'no-district' | 'in-match' };
+  | { type: 'error'; code: 'bad-message' | LobbyError };
+
+/** K7Q3MX → K7Q-3MX. */
+export const showCode = (code: string): string => `${code.slice(0, 3)}-${code.slice(3)}`;
+/** What a player typed, as a code: no dash, no spaces, upper case. */
+export const readCode = (text: string): string => text.replace(/[\s-]/g, '').toUpperCase();
 
 const round = (value: number): number => Math.round(value * 100) / 100;
 
@@ -141,11 +188,40 @@ export function parseClientMessage(text: string): ClientMessage | null {
   }
   if (typeof value !== 'object' || value === null) return null;
   const message = value as Record<string, unknown>;
+  const string = (key: string, longest = 40): string | null => {
+    const value = message[key];
+    return typeof value === 'string' && value.length <= longest ? value : null;
+  };
   switch (message['type']) {
     case 'hello':
-      return typeof message['version'] === 'number' && typeof message['district'] === 'string'
-        ? { type: 'hello', version: message['version'], district: message['district'] }
-        : null;
+      return typeof message['version'] === 'number' ? { type: 'hello', version: message['version'] } : null;
+    case 'create': {
+      const district = string('district');
+      return district !== null && typeof message['public'] === 'boolean' ? { type: 'create', district, public: message['public'] } : null;
+    }
+    case 'join': {
+      const code = string('code', 12);
+      return code === null ? null : { type: 'join', code };
+    }
+    case 'quick': {
+      const district = string('district');
+      return district === null ? null : { type: 'quick', district };
+    }
+    case 'lobbyReady':
+      return typeof message['ready'] === 'boolean' ? { type: 'lobbyReady', ready: message['ready'] } : null;
+    case 'settings': {
+      const district = message['district'] === undefined ? undefined : string('district');
+      const open = message['public'];
+      if (district === null || (open !== undefined && typeof open !== 'boolean')) return null;
+      return { type: 'settings', ...(district === undefined ? {} : { district }), ...(open === undefined ? {} : { public: open }) };
+    }
+    case 'kick':
+      return Number.isInteger(message['player']) ? { type: 'kick', player: message['player'] as number } : null;
+    case 'start':
+    case 'leave':
+      return { type: message['type'] };
+    case 'pong':
+      return typeof message['time'] === 'number' ? { type: 'pong', time: message['time'] } : null;
     case 'input': {
       const { frame, direction, jump, dash, breath } = message;
       if (!Number.isSafeInteger(frame) || !isDirection(direction) || typeof jump !== 'boolean' || typeof dash !== 'boolean' || typeof breath !== 'boolean') return null;

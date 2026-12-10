@@ -1,0 +1,61 @@
+import { execFileSync } from 'node:child_process';
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { API_ENV } from '../playwright.config';
+
+// With the real servers of accounts and matches.
+test.describe.configure({ mode: 'serial' });
+
+const invite = (): string => execFileSync('node', ['server/invite.ts'], { env: { ...process.env, ...API_ENV } }).toString().trim();
+const screen = (page: Page, id: string) => page.locator(`#screen[data-screen="${id}"]`);
+
+/** A new account in a new browser, in the main menu. */
+async function newPlayer(browser: Browser, name: string): Promise<Page> {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto('/');
+  await page.locator('#screen').getByRole('button', { name: 'Mam zaproszenie' }).click();
+  await page.getByLabel('Kod').fill(invite());
+  await page.getByLabel('Nick').fill(`${name}${Math.random().toString(36).slice(2, 6)}`);
+  await page.getByLabel('Hasło').fill('password1');
+  await page.locator('#screen').getByRole('button', { name: 'Załóż konto' }).click();
+  await expect(screen(page, 'menu')).toBeVisible();
+  return page;
+}
+
+async function openFale(page: Page): Promise<void> {
+  const tab = page.locator('#screen .dock-tab');
+  if ((await tab.getAttribute('aria-expanded')) === 'false') await tab.click();
+  await page.locator('#dock').getByRole('button', { name: 'Fale', exact: true }).click();
+  await expect(screen(page, 'fale')).toBeVisible();
+}
+
+const playing = (page: Page): Promise<boolean> =>
+  page.evaluate(() => (window as unknown as { garlicGirl: { game: { scene: { isActive: (key: string) => boolean } } } }).garlicGirl.game.scene.isActive('fale'));
+
+test('two friends meet by a code and play a Mecz of Fale', async ({ browser }) => {
+  const host = await newPlayer(browser, 'host');
+  const friend = await newPlayer(browser, 'friend');
+  await openFale(host);
+  await host.locator('#screen').getByRole('button', { name: 'Utwórz' }).click();
+  await expect(screen(host, 'fale-lobby')).toBeVisible();
+  const code = (await host.locator('.fale-code').textContent())!;
+  expect(code).toMatch(/^[A-HJKMNP-Z2-9]{3}-[A-HJKMNP-Z2-9]{3}$/);
+
+  await openFale(friend);
+  await friend.getByLabel('Kod Poczekalni').fill(code.toLowerCase());
+  await friend.locator('#screen').getByRole('button', { name: 'Dołącz kodem' }).click();
+  await expect(screen(friend, 'fale-lobby')).toBeVisible();
+  await expect(host.locator('.fale-place:not(.empty)')).toHaveCount(2);
+  await expect(host.locator('#screen').getByRole('button', { name: 'Czekam na gotowość' })).toBeDisabled();
+
+  await friend.locator('#screen').getByRole('button', { name: 'Gotowe' }).click();
+  await host.locator('#screen').getByRole('button', { name: 'Start' }).click();
+  await expect.poll(() => playing(host)).toBe(true);
+  await expect.poll(() => playing(friend)).toBe(true);
+  await expect(host.locator('#screen')).toBeHidden();
+
+  // Out of the match: the friend is told nothing breaks, the host plays on.
+  await friend.keyboard.press('Escape');
+  await friend.locator('#screen').getByRole('button', { name: 'Opuść mecz' }).click();
+  await expect(screen(friend, 'menu')).toBeVisible();
+  expect(await playing(host)).toBe(true);
+});

@@ -34,7 +34,7 @@ export default defineConfig({
   // `npm run api` in another terminal, and `npm run match` for Fale.
   server: { proxy: { '/api/match': { target: 'ws://127.0.0.1:8092', ws: true }, '/api': 'http://127.0.0.1:8090' } },
   // Started by the end-to-end tests.
-  preview: { proxy: { '/api': 'http://127.0.0.1:4180' } },
+  preview: { proxy: { '/api/match': { target: 'ws://127.0.0.1:4181', ws: true }, '/api': 'http://127.0.0.1:4180' } },
   build: {
     chunkSizeWarningLimit: 1800,
     rolldownOptions: { input: { game: 'index.html', editor: 'editor/index.html', admin: 'admin/index.html' } },

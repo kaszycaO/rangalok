@@ -8,7 +8,8 @@ import WebSocket from 'ws';
 import { openDatabase } from '../server/db';
 import { createMatchServer, type MatchServer } from '../server/matches';
 import { hashToken } from '../server/secrets';
-import { MATCH_PATH, PROTOCOL_VERSION, type ServerMessage } from '../src/sim/protocol';
+import { MATCH_PATH, PROTOCOL_VERSION, type LobbyView, type ServerMessage } from '../src/sim/protocol';
+import { QUICK_START } from '../server/lobbies';
 import { drawn } from './drawn';
 
 const BAZAR = [
@@ -40,7 +41,16 @@ function signIn(nick: string): string {
 }
 
 /** A client that keeps every message it gets. */
-async function connect(cookie: string): Promise<{ socket: WebSocket; messages: ServerMessage[]; next: (type: ServerMessage['type']) => Promise<ServerMessage> }> {
+type Message<T extends ServerMessage['type']> = Extract<ServerMessage, { type: T }>;
+
+interface Client {
+  socket: WebSocket;
+  messages: ServerMessage[];
+  next: <T extends ServerMessage['type']>(type: T) => Promise<Message<T>>;
+  say: (message: object) => void;
+}
+
+async function connect(cookie: string): Promise<Client> {
   const socket = new WebSocket(url, { headers: { Cookie: cookie } });
   const messages: ServerMessage[] = [];
   /** Messages already given out by `next`. */
@@ -55,20 +65,40 @@ async function connect(cookie: string): Promise<{ socket: WebSocket; messages: S
     socket.once('error', reject);
   });
   /** The first message of this type not given out yet, now or when it comes. */
-  const next = (type: ServerMessage['type']): Promise<ServerMessage> =>
+  const next = <T extends ServerMessage['type']>(type: T): Promise<Message<T>> =>
     new Promise((resolve) => {
       const look = (): void => {
         const index = messages.findIndex((message, at) => message.type === type && !taken.has(at));
         if (index < 0) return;
         taken.add(index);
         arrived = () => undefined;
-        resolve(messages[index]!);
+        resolve(messages[index] as Message<T>);
       };
       arrived = look;
       look();
     });
-  return { socket, messages, next };
+  const say = (message: object): void => socket.send(JSON.stringify(message));
+  return { socket, messages, next, say };
 }
+
+/** Signed in and greeted. */
+async function player(nick: string): Promise<Client> {
+  const client = await connect(signIn(nick));
+  client.say({ type: 'hello', version: PROTOCOL_VERSION });
+  await client.next('hi');
+  return client;
+}
+
+/** The newest Poczekalnia a client has been told about, once it satisfies `check`. */
+async function lobbyOf(client: Client, check: (lobby: LobbyView) => boolean = () => true): Promise<LobbyView> {
+  for (;;) {
+    const { lobby } = await client.next('lobby');
+    if (check(lobby)) return lobby;
+  }
+}
+
+/** Gives the sockets time to deliver. */
+const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 30));
 
 beforeEach(async () => {
   const publicDir = `${mkdtempSync(join(tmpdir(), 'garlic-match-'))}/`;
@@ -76,7 +106,8 @@ beforeEach(async () => {
   writeFileSync(`${publicDir}districts/bazar.json`, JSON.stringify({ ...drawn(BAZAR), id: 'bazar' }));
   cpSync('public/waves', `${publicDir}waves`, { recursive: true });
   db = openDatabase(':memory:');
-  matches = createMatchServer(db, { publicDir, clock: false });
+  time = 0;
+  matches = createMatchServer(db, { publicDir, clock: false, now: () => time });
   await new Promise<void>((resolve) => matches.server.listen(0, '127.0.0.1', resolve));
   url = `ws://127.0.0.1:${(matches.server.address() as AddressInfo).port}${MATCH_PATH}`;
 });
@@ -84,6 +115,8 @@ afterEach(() => {
   matches.close();
   db.close();
 });
+
+let time = 0;
 
 describe('the match server', () => {
   it('lets in only the signed in', async () => {
@@ -93,52 +126,150 @@ describe('the match server', () => {
   });
 
   it('tells an old client to update', async () => {
-    const { socket, next } = await connect(signIn('Lomdi'));
-    socket.send(JSON.stringify({ type: 'hello', version: PROTOCOL_VERSION - 1, district: 'bazar' }));
+    const { say, next } = await connect(signIn('Lomdi'));
+    say({ type: 'hello', version: PROTOCOL_VERSION - 1 });
     expect(await next('update')).toEqual({ type: 'update' });
   });
 
-  it('starts a solo match in a valid Dzielnica only', async () => {
-    const { socket, next } = await connect(signIn('Lomdi'));
-    socket.send(JSON.stringify({ type: 'hello', version: PROTOCOL_VERSION, district: '../levels/x' }));
-    expect(await next('error')).toEqual({ type: 'error', code: 'no-district' });
-    socket.send(JSON.stringify({ type: 'hello', version: PROTOCOL_VERSION, district: 'bazar' }));
-    expect(await next('welcome')).toMatchObject({ type: 'welcome', you: 0, district: 'bazar' });
-    const first = await next('snapshot');
-    expect(first).toMatchObject({ view: { phase: 'countdown', players: [{ nick: 'Lomdi', hearts: 3, garlic: 1 }] } });
-    expect(matches.running.size).toBe(1);
+  it('opens a Poczekalnia in a valid Dzielnica only, with a code to read aloud', async () => {
+    const host = await player('Lomdi');
+    host.say({ type: 'create', district: '../levels/x', public: false });
+    expect(await host.next('error')).toEqual({ type: 'error', code: 'no-district' });
+    host.say({ type: 'create', district: 'bazar', public: false });
+    const lobby = await lobbyOf(host);
+    expect(lobby).toMatchObject({ district: 'bazar', public: false, host: 0, you: 0, members: [{ nick: 'Lomdi', ready: false }], playing: false });
+    expect(lobby.code).toMatch(/^[A-HJKMNP-Z2-9]{6}$/);
   });
 
-  it('moves the player by her inputs and sends the state 20 times a second', async () => {
-    const { socket, next, messages } = await connect(signIn('Lomdi'));
-    socket.send(JSON.stringify({ type: 'hello', version: PROTOCOL_VERSION, district: 'bazar' }));
-    const start = (await next('snapshot')) as Extract<ServerMessage, { type: 'snapshot' }>;
+  it('lets friends in by the code and starts when everyone is ready', async () => {
+    const host = await player('Lomdi');
+    host.say({ type: 'create', district: 'bazar', public: false });
+    const { code } = await lobbyOf(host);
+    const friend = await player('Dadi');
+    friend.say({ type: 'join', code: `${code.slice(0, 3).toLowerCase()}-${code.slice(3)}` });
+    expect(await lobbyOf(friend)).toMatchObject({ you: 1, members: [{ nick: 'Lomdi' }, { nick: 'Dadi' }] });
+    friend.say({ type: 'start' });
+    expect(await friend.next('error')).toEqual({ type: 'error', code: 'not-host' });
+    host.say({ type: 'start' });
+    expect(await host.next('error')).toEqual({ type: 'error', code: 'not-ready' });
+    friend.say({ type: 'lobbyReady', ready: true });
+    await lobbyOf(host, ({ members }) => members[1]!.ready);
+    host.say({ type: 'start' });
+    expect(await host.next('welcome')).toMatchObject({ you: 0, nicks: ['Lomdi', 'Dadi'] });
+    expect(await friend.next('welcome')).toMatchObject({ you: 1, district: 'bazar' });
+    const snapshot = await friend.next('snapshot');
+    expect(snapshot.view.players.map(({ nick }) => nick)).toEqual(['Lomdi', 'Dadi']);
+    expect(snapshot.me).toMatchObject({ body: { x: snapshot.view.players[1]!.x } });
+    // Nobody gets in while it is on.
+    const late = await player('Hulia');
+    late.say({ type: 'join', code });
+    expect(await late.next('error')).toEqual({ type: 'error', code: 'started' });
+  });
+
+  it('keeps four at most, and passes the host on', async () => {
+    const host = await player('Lomdi');
+    host.say({ type: 'create', district: 'bazar', public: false });
+    const { code } = await lobbyOf(host);
+    const others = await Promise.all(['Dadi', 'Hulia', 'Safed', 'Rani'].map(player));
+    for (const other of others.slice(0, 3)) {
+      other.say({ type: 'join', code });
+      await lobbyOf(other);
+    }
+    others[3]!.say({ type: 'join', code });
+    expect(await others[3]!.next('error')).toEqual({ type: 'error', code: 'full' });
+    others[3]!.say({ type: 'join', code: 'AAAAAA' });
+    expect(await others[3]!.next('error')).toEqual({ type: 'error', code: 'no-lobby' });
+    host.say({ type: 'kick', player: 2 });
+    expect(await others[1]!.next('left')).toEqual({ type: 'left', reason: 'kicked' });
+    host.say({ type: 'leave' });
+    const lobby = await lobbyOf(others[0]!, ({ members }) => members.length === 2);
+    expect(lobby).toMatchObject({ host: 0, you: 0, members: [{ nick: 'Dadi' }, { nick: 'Safed' }] });
+  });
+
+  it('moves each player by her own inputs', async () => {
+    const host = await player('Lomdi');
+    host.say({ type: 'create', district: 'bazar', public: false });
+    const { code } = await lobbyOf(host);
+    const friend = await player('Dadi');
+    friend.say({ type: 'join', code });
+    friend.say({ type: 'lobbyReady', ready: true });
+    await lobbyOf(host, ({ members }) => members[1]?.ready === true);
+    host.say({ type: 'start' });
+    const start = await friend.next('snapshot');
     // Past the countdown.
     for (let step = 0; step < 200; step++) matches.step();
-    socket.send(JSON.stringify({ type: 'input', frame: 1, direction: 1, jump: false, dash: false, breath: false }));
-    socket.send(JSON.stringify({ type: 'nonsense' }));
-    expect(await next('error')).toEqual({ type: 'error', code: 'bad-message' });
-    const before = messages.filter(({ type }) => type === 'snapshot').length;
-    for (let step = 0; step < 60; step++) matches.step();
-    const last = await new Promise<Extract<ServerMessage, { type: 'snapshot' }>>((resolve) => {
-      const check = (): void => {
-        const snapshots = messages.filter((message) => message.type === 'snapshot');
-        if (snapshots.length >= before + 20) resolve(snapshots.at(-1) as Extract<ServerMessage, { type: 'snapshot' }>);
-        else setTimeout(check, 5);
-      };
-      check();
-    });
-    expect(last.ack).toBe(1);
+    // A few at a time, as they would come.
+    for (let frame = 1; frame <= 60; frame += 5) {
+      for (let at = frame; at < frame + 5; at++) friend.say({ type: 'input', frame: at, direction: 1, jump: false, dash: false, breath: false });
+      await settle();
+      for (let step = 0; step < 5; step++) matches.step();
+    }
+    friend.say({ type: 'nonsense' });
+    expect(await friend.next('error')).toEqual({ type: 'error', code: 'bad-message' });
+    // Snapshots go every third step.
+    for (let step = 0; step < 3; step++) matches.step();
+    await settle();
+    const last = friend.messages.filter((message): message is Message<'snapshot'> => message.type === 'snapshot').at(-1)!;
+    expect(last.ack).toBe(60);
     expect(last.view.phase).toBe('break');
-    expect(last.view.players[0]!.x).toBeGreaterThan(start.view.players[0]!.x + 50);
+    expect(last.view.players[1]!.x).toBeGreaterThan(start.view.players[1]!.x + 50);
+    expect(last.view.players[0]!.x).toBe(start.view.players[0]!.x);
   });
 
-  it('ends the match when its player leaves', async () => {
-    const { socket, next } = await connect(signIn('Lomdi'));
-    socket.send(JSON.stringify({ type: 'hello', version: PROTOCOL_VERSION, district: 'bazar' }));
-    await next('welcome');
-    socket.close();
-    await new Promise((resolve) => setTimeout(resolve, 50));
+  it('measures the ping of every player', async () => {
+    const host = await player('Lomdi');
+    host.say({ type: 'create', district: 'bazar', public: false });
+    await lobbyOf(host);
+    host.say({ type: 'start' });
+    await host.next('welcome');
+    for (let step = 0; step < 60; step++) matches.step();
+    const ping = await host.next('ping');
+    time += 100;
+    host.say({ type: 'pong', time: ping.time });
+    await settle();
+    expect([...matches.running.values()][0]!.match.players[0]!.lag).toBe(3);
+  });
+
+  it('goes back to the Poczekalnia when the match is over', async () => {
+    const host = await player('Lomdi');
+    host.say({ type: 'create', district: 'bazar', public: false });
+    await lobbyOf(host);
+    host.say({ type: 'start' });
+    await host.next('welcome');
+    const game = [...matches.running.values()][0]!;
+    for (let step = 0; step < 200; step++) matches.step();
+    game.match.players[0]!.state = 'out';
+    matches.step();
+    expect(await lobbyOf(host, ({ playing }) => !playing)).toMatchObject({ members: [{ nick: 'Lomdi', ready: false }] });
     expect(matches.running.size).toBe(0);
+  });
+
+  it('puts Szybka gra players together and starts them without a host', async () => {
+    const first = await player('Lomdi');
+    first.say({ type: 'quick', district: 'bazar' });
+    const { code } = await lobbyOf(first);
+    const second = await player('Dadi');
+    second.say({ type: 'quick', district: 'bazar' });
+    expect(await lobbyOf(second)).toMatchObject({ code, public: true, you: 1 });
+    first.say({ type: 'lobbyReady', ready: true });
+    second.say({ type: 'lobbyReady', ready: true });
+    expect((await lobbyOf(first, ({ members }) => members.every(({ ready }) => ready))).startsIn).toBe(QUICK_START);
+    matches.step();
+    expect(matches.running.size).toBe(0);
+    time += QUICK_START;
+    matches.step();
+    expect(await second.next('welcome')).toMatchObject({ you: 1 });
+  });
+
+  it('ends the match when all its players leave', async () => {
+    const host = await player('Lomdi');
+    host.say({ type: 'create', district: 'bazar', public: false });
+    await lobbyOf(host);
+    host.say({ type: 'start' });
+    await host.next('welcome');
+    host.socket.close();
+    await settle();
+    expect(matches.running.size).toBe(0);
+    expect([...matches.lobbies.all]).toEqual([]);
   });
 });
