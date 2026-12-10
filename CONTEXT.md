@@ -51,6 +51,10 @@ Rozlana Przeszkoda, która rani jak dotyk wampira.
 Przeszkoda, która stoi jak Teren, dopóki nie rozbije jej Zryw; wraca przy każdym wejściu do Poziomu.
 _Avoid_: Ściana, kamień
 
+**Klocek**:
+Element Poziomu z grafiką narysowaną w edytorze, zajmujący jedną albo kilka kratek, który stoi jak Teren ze wszystkich stron; Zryw go nie rozbija. Wspólny dla wszystkich Poziomów, jak Tekstura.
+_Avoid_: Blok (mylony z Szarym blokiem), własny blok
+
 **Pochód**:
 Poziom, w którym grupa członków pochodu sama idzie od Przystanku do Przystanku, a Bohaterka chroni ją przed wampirami; Poziom kończy się dopiero, gdy pochód dojdzie do ostatniego Przystanku.
 _Avoid_: Eskorta, procesja
@@ -58,8 +62,12 @@ _Avoid_: Eskorta, procesja
 **Przystanek**:
 Miejsce, w którym pochód staje; jest Checkpointem, ale zalicza go pochód, nie Bohaterka.
 
+**Odcinek**:
+Część Pochodu między dwoma Przystankami.
+
 **Zapas czasu**:
 Odliczanie na Przystanku, gdy Bohaterka poszła przodem: pochód czeka, a ona może przygotować trasę; po dzwonku pochód rusza.
+_Avoid_: czas na rozwieszanie
 
 **Haczyk**:
 Miejsce przy Fali na trasie pochodu, na którym Bohaterka wiesza Wianek; gdy wianek coś tam da, świeci nad nim wykrzyknik.
@@ -173,7 +181,7 @@ Chmura farby, w którą rozpada się pokonany wampir; nie zostawia przedmiotów,
 _Avoid_: Krew, zwłoki, loot
 
 **Arena**:
-Miejsce walki z Mini-bossem w środku Poziomu. Mini-boss stoi w niej widoczny, bez znaku Interakcji; gdy Bohaterka podejdzie, sama rusza Scenka, a po bokach spadają z nieba dwa Mury Areny. Po ucieczce Mini-bossa Mury się rozsypują, a Arena znika na stałe.
+Miejsce walki z Mini-bossem w środku Poziomu. Mini-boss stoi w niej widoczny, bez znaku Interakcji; gdy Bohaterka podejdzie, sama rusza Scenka, a po bokach spadają z nieba dwa Mury Areny. Po ucieczce Mini-bossa Mury się rozsypują, a Arena znika na stałe. W Poziomie z Pochodem Arena jest zamknięta, dopóki Pochód nie dojdzie do ostatniego Przystanku: Bohaterka nie przejdzie przez jej brzeg i mówi o tym w Dymku.
 
 **Mur Areny**:
 Szara ściana zamykająca Arenę z boku na czas walki; Zryw jej nie rozbija.
@@ -316,27 +324,6 @@ Postać zrobiona ze wspomnienia, np. Piedmont: złota poświata i lekka przezroc
 
 **Dziura we wspomnieniu**:
 Szara sylwetka w miejscu kogoś, kogo Lomdi nie pamięta.
-
-**Pochód**:
-Poziom, w którym grupa postaci sama idzie przez mapę, a Bohaterka chroni ją przed wampirami.
-
-**Przystanek**:
-Checkpoint Pochodu, na którym Pochód czeka.
-
-**Odcinek**:
-Część Pochodu między dwoma Przystankami.
-
-**Fala**:
-Wampiry, które ruszają na Pochód razem z nim na Odcinku.
-
-**Zapas czasu**:
-Czas na Przystanku, gdy Bohaterka idzie przodem, zanim Pochód ruszy.
-
-**Haczyk**:
-Miejsce na trasie Pochodu, gdzie można powiesić Wianek.
-
-**Wianek**:
-Wianek czosnku na Haczyku; blokuje na zawsze Fale obok niego.
 
 **Blue Prince**:
 Opcjonalny boss Rozdziału niebieskiego; pojawia się, gdy wszystkie odpowiedzi dla Bechehry były najchłodniejsze.
