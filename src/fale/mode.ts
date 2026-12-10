@@ -3,7 +3,7 @@ import type { InputState } from '../core/input';
 import type { Settings } from '../core/settings';
 import { EMOTES, PINGS, type Signal } from '../sim/signals';
 import type { District, StationNpc } from '../district/types';
-import { BREAK_PAUSE } from '../config/gameplay';
+import { BREAK_PAUSE, DISCONNECT } from '../config/gameplay';
 import type { MatchEvent } from '../sim/match';
 import type { LobbyView, MatchView, ServerMessage, ShopView } from '../sim/protocol';
 import { create } from '../ui/dom';
@@ -58,6 +58,8 @@ export class FaleMode {
   /** The server's summary of the match that is over, when it has come. */
   private summary: MatchSummary | null = null;
   private nicks: string[] = [];
+  /** The line is gone in a Mecz: trying to get back within the minute (§11.4). */
+  private reconnecting = false;
   private readonly districts = new Map<string, District>();
   private readonly wheel: HTMLElement;
   private readonly wheelButton: HTMLButtonElement;
@@ -146,6 +148,7 @@ export class FaleMode {
         this.show();
         return;
       case 'welcome':
+        this.reconnecting = false;
         void this.startMatch(message);
         return;
       case 'snapshot':
@@ -162,6 +165,11 @@ export class FaleMode {
         if (!this.playing) this.show();
         return;
       case 'closed':
+        if (this.reconnecting) return;
+        if (this.playing && !this.over) {
+          void this.reconnect();
+          return;
+        }
         this.lobby = null;
         if (this.playing) this.stopMatch();
         this.showHome('Rozłączono z serwerem meczów.');
@@ -336,6 +344,41 @@ export class FaleMode {
     touch.setInteractVisible(true);
     pauseButton.hidden = false;
     this.wheelButton.hidden = false;
+  }
+
+  /** The server keeps her place for a minute; it sends the match again once she is back (§11.4). */
+  private async reconnect(): Promise<void> {
+    this.reconnecting = true;
+    const until = Date.now() + DISCONNECT.back;
+    const quit = (): void => {
+      this.reconnecting = false;
+      this.connection.send({ type: 'leave' });
+      this.lobby = null;
+      this.stopMatch();
+      this.exit();
+    };
+    this.parts.screens.show({
+      id: 'fale-reconnect',
+      title: 'Rozłączono',
+      text: ['Łączę ponownie… Drużyna czeka na ciebie do minuty.'],
+      backdrop: 'dim',
+      onBack: quit,
+      buttons: [{ label: 'Opuść mecz', onSelect: quit }],
+    });
+    const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+    while (this.reconnecting && Date.now() < until) {
+      if (await this.connection.open()) {
+        // Her seat comes back with a welcome; without one the match is gone.
+        await wait(2000);
+        break;
+      }
+      await wait(2000);
+    }
+    if (!this.reconnecting) return;
+    this.reconnecting = false;
+    this.lobby = null;
+    if (this.playing) this.stopMatch();
+    this.showHome('Mecz toczy się dalej bez ciebie albo już się skończył.');
   }
 
   private stopMatch(): void {

@@ -84,6 +84,10 @@ export interface PlayerView {
   garlic: number;
   brushes: number;
   downedLeft: number;
+  /** Disconnected: ms she has left to come back, 0 while here (§11.4). */
+  away: number;
+  /** The Fala she left the match in, for good. */
+  left: number | null;
   ready: boolean;
   onions: number;
   /** Down with a Cebula: she will stand up by herself. */
@@ -220,6 +224,8 @@ export function viewOf(match: Match): MatchView {
       garlic: player.garlic,
       brushes: player.brushes,
       downedLeft: Math.max(0, Math.round(player.downedLeft)),
+      away: player.awayLeft,
+      left: player.left,
       ready: player.ready,
       onions: player.onions,
       rising: player.onionLeft > 0,

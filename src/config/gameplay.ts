@@ -365,6 +365,9 @@ export const SHOP = {
 /** Fale §10: the pause of a Przerwa. */
 export const BREAK_PAUSE = { othersAfter: 15_000, longest: 120_000 } as const;
 
+/** Fale §11.4: how long a disconnected player may come back, and how long she is safe once back. (balans) */
+export const DISCONNECT = { back: 60_000, safe: 1000 } as const;
+
 /** Fale §7.3–7.8: what each level of an Ulepszenie does. (balans) */
 export const UPGRADE_EFFECTS = {
   red: { dashTime: 220, dashCooldown: 250, trailTime: 1000 },

@@ -8,6 +8,7 @@ import WebSocket from 'ws';
 import { openDatabase } from '../server/db';
 import { createMatchServer, type MatchServer } from '../server/matches';
 import { hashToken } from '../server/secrets';
+import { DISCONNECT, MATCH } from '../src/config/gameplay';
 import { MATCH_PATH, PROTOCOL_VERSION, type LobbyView, type ServerMessage } from '../src/sim/protocol';
 import { QUICK_START } from '../server/lobbies';
 import { drawn } from './drawn';
@@ -267,7 +268,46 @@ describe('the match server', () => {
     expect(await second.next('welcome')).toMatchObject({ you: 1 });
   });
 
-  it('ends the match when all its players leave', async () => {
+  it('waits a minute for a player whose line is gone, and gives her the match back (§11.4)', async () => {
+    const cookie = signIn('Lomdi');
+    const host = await connect(cookie);
+    host.say({ type: 'hello', version: PROTOCOL_VERSION });
+    await host.next('hi');
+    const friend = await player('Ruti');
+    host.say({ type: 'create', district: 'bazar', public: false });
+    const { code } = await lobbyOf(host);
+    friend.say({ type: 'join', code });
+    await lobbyOf(friend);
+    friend.say({ type: 'lobbyReady', ready: true });
+    await lobbyOf(host, ({ members }) => members[1]?.ready === true);
+    host.say({ type: 'start' });
+    await host.next('welcome');
+    const game = [...matches.running.values()][0]!;
+    host.socket.close();
+    await settle();
+    matches.step();
+    expect(game.match.players[0]).toMatchObject({ awayLeft: DISCONNECT.back - MATCH.stepMs, left: null });
+    for (let step = 0; step < 600; step++) matches.step();
+
+    const again = await connect(cookie);
+    again.say({ type: 'hello', version: PROTOCOL_VERSION });
+    expect(await again.next('welcome')).toMatchObject({ you: 0, nicks: ['Lomdi', 'Ruti'] });
+    expect((await again.next('snapshot')).view.players[0]!.nick).toBe('Lomdi');
+    matches.step();
+    expect(game.match.players[0]).toMatchObject({ awayLeft: 0, left: null, invulnerableLeft: DISCONNECT.safe - MATCH.stepMs });
+    // She leads the Poczekalnia again after the match.
+    expect(matches.lobbies.of(game.seats[0]!.account.id)!.members[0]!.connection.socket.readyState).toBe(WebSocket.OPEN);
+
+    // Gone for a minute: out for good, and out of the Poczekalnia.
+    game.match.players[0]!.invulnerableLeft = Infinity;
+    friend.socket.close();
+    await settle();
+    for (let step = 0; step <= DISCONNECT.back / MATCH.stepMs + 1; step++) matches.step();
+    expect(game.match.players[1]).toMatchObject({ state: 'out', left: game.match.wave, brushes: 0, upgrades: {} });
+    expect((await lobbyOf(again, ({ members }) => members.length === 1)).members).toEqual([{ nick: 'Lomdi', ready: false }]);
+  });
+
+  it('ends the match a minute after all its players are gone, and saves it', async () => {
     const host = await player('Lomdi');
     host.say({ type: 'create', district: 'bazar', public: false });
     await lobbyOf(host);
@@ -275,7 +315,50 @@ describe('the match server', () => {
     await host.next('welcome');
     host.socket.close();
     await settle();
+    matches.step();
+    expect(matches.running.size).toBe(1);
+    for (let step = 0; step <= DISCONNECT.back / MATCH.stepMs + 1; step++) matches.step();
     expect(matches.running.size).toBe(0);
     expect([...matches.lobbies.all]).toEqual([]);
+    expect(db.prepare('SELECT COUNT(*) AS count FROM fale_results').get()).toEqual({ count: 1 });
+  });
+
+  it('does not keep a disconnected player in the Poczekalnia once the match is over', async () => {
+    const host = await player('Lomdi');
+    const friend = await player('Ruti');
+    host.say({ type: 'create', district: 'bazar', public: false });
+    const { code } = await lobbyOf(host);
+    friend.say({ type: 'join', code });
+    await lobbyOf(friend);
+    friend.say({ type: 'lobbyReady', ready: true });
+    await lobbyOf(host, ({ members }) => members[1]?.ready === true);
+    host.say({ type: 'start' });
+    await host.next('welcome');
+    const game = [...matches.running.values()][0]!;
+    friend.socket.close();
+    await settle();
+    for (let step = 0; step < 200; step++) matches.step();
+    game.match.players[0]!.state = 'out';
+    matches.step();
+    expect(await lobbyOf(host, ({ playing }) => !playing)).toMatchObject({ members: [{ nick: 'Lomdi', ready: false }] });
+  });
+
+  it('lets a player out of the match for good when she leaves it', async () => {
+    const host = await player('Lomdi');
+    const friend = await player('Ruti');
+    host.say({ type: 'create', district: 'bazar', public: false });
+    const { code } = await lobbyOf(host);
+    friend.say({ type: 'join', code });
+    await lobbyOf(friend);
+    friend.say({ type: 'lobbyReady', ready: true });
+    await lobbyOf(host, ({ members }) => members[1]?.ready === true);
+    host.say({ type: 'start' });
+    await host.next('welcome');
+    const game = [...matches.running.values()][0]!;
+    friend.say({ type: 'leave' });
+    await friend.next('left');
+    matches.step();
+    expect(game.match.players[1]).toMatchObject({ state: 'out', left: 0 });
+    expect(matches.running.size).toBe(1);
   });
 });

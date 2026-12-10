@@ -38,7 +38,7 @@ export function summaryView(spec: SummarySpec): HTMLElement {
           ...(['wave', 'points'] as const).map((table) => create('div', {}, create('span', { className: 'ui-label' }, `Ranking · ${TABLE_NAMES[table]}`), create('b', {}, standingText(summary.standings![table])))),
         )
       : create('p', { className: 'faint small' }, 'Wyniku nie udało się zapisać w Rankingu.');
-  const players = summary?.players ?? spec.nicks.map((nick) => ({ nick, kills: 0, revives: 0, downs: 0, earned: 0, best: null }));
+  const players = summary?.players ?? spec.nicks.map((nick) => ({ nick, kills: 0, revives: 0, downs: 0, earned: 0, best: null, left: null }));
   const rows = players.map((player, index) => {
     const row = create(
       'li',
@@ -50,7 +50,7 @@ export function summaryView(spec: SummarySpec): HTMLElement {
             create('span', {}, `Wskrzeszenia ${player.revives}`),
             create('span', {}, `Powalenia ${player.downs}`),
             create('span', {}, `Pędzle ${player.earned}`),
-            create('span', { className: 'fale-best' }, player.best ?? 'bez Ulepszeń'),
+            create('span', { className: 'fale-best' }, player.left !== null ? `Wyjście w Fali ${player.left}` : (player.best ?? 'bez Ulepszeń')),
           ]
         : []),
     );

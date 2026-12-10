@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BREAK_PAUSE, CLERK_VAMPIRE, ELITE, MATCH, SHOP, STOMP, TILE, UPGRADE_EFFECTS, WAVES, WAVE_BOSS, WAVE_MOTHER, WAVE_REWARDS, WAVE_TRAITS } from '../src/config/gameplay';
+import { BREAK_PAUSE, CLERK_VAMPIRE, DISCONNECT, ELITE, MATCH, SHOP, STOMP, TILE, UPGRADE_EFFECTS, WAVES, WAVE_BOSS, WAVE_MOTHER, WAVE_REWARDS, WAVE_TRAITS } from '../src/config/gameplay';
 import { BOSS_PATTERNS, BossBrain, type Beat } from '../src/core/bossBrain';
 import { gamblePrice, priceOf } from '../src/sim/shop';
 import { UPGRADES, type UpgradeId } from '../src/sim/upgrades';
@@ -1025,6 +1025,92 @@ describe('Ulepszenia (§7)', () => {
     run(soup, seconds(WAVES.countdown) + 2);
     // +1 for the Przerwa and +1 from the soup.
     expect(soup.players[1]!.hearts).toBe(3);
+  });
+});
+
+describe('Rozłączenie i powrót (§11.4)', () => {
+  const pair = (): Match => {
+    const match = quiet(newMatch(7, ['Lomdi', 'Dadi']));
+    match.players.forEach((player, index) => {
+      player.mover.body.x = at([11, 13][index]!);
+      player.mover.body.y = FLOOR;
+    });
+    return match;
+  };
+  const step = (match: Match, steps: number, commands: MatchCommand[] = []): MatchEvent[] => {
+    const events: MatchEvent[] = [];
+    for (let at = 0; at < steps; at++) {
+      stepMatch(match, [NO_INPUT, NO_INPUT], at === 0 ? commands : []);
+      events.push(...match.events);
+    }
+    return events;
+  };
+
+  it('keeps a disconnected player out of reach, and back with a moment of safety', () => {
+    const match = pair();
+    expect(step(match, 1, [{ type: 'away', player: 0 }])).toContainEqual({ type: 'away', player: 0 });
+    const lomdi = match.players[0]!;
+    addVampire(match, 'vampire', lomdi.mover.body.x, FLOOR);
+    step(match, seconds(3000));
+    expect(lomdi).toMatchObject({ state: 'standing', hearts: lomdi.maxHearts });
+    expect(lomdi.awayLeft).toBeCloseTo(DISCONNECT.back - 3000 - MATCH.stepMs, 3);
+    expect(step(match, 1, [{ type: 'back', player: 0 }])).toContainEqual({ type: 'back', player: 0 });
+    expect(lomdi.awayLeft).toBe(0);
+    expect(lomdi.invulnerableLeft).toBeCloseTo(DISCONNECT.safe - MATCH.stepMs, 3);
+  });
+
+  it('keeps her time on the floor while she is away, and nobody can raise her', () => {
+    const match = pair();
+    const lomdi = match.players[0]!;
+    lomdi.state = 'downed';
+    lomdi.hearts = 0;
+    lomdi.downedLeft = 20_000;
+    match.players[1]!.mover.body.x = lomdi.mover.body.x;
+    step(match, 1, [{ type: 'away', player: 0 }]);
+    for (let at = 0; at < seconds(5000); at++) stepMatch(match, [NO_INPUT, { ...NO_INPUT, interact: true }]);
+    expect(lomdi).toMatchObject({ state: 'downed', downedLeft: 20_000, revive: 0 });
+  });
+
+  it('lets her go for good after a minute, with her Pędzle and Ulepszenia, and not back in the Przerwa', () => {
+    const match = pair();
+    const lomdi = match.players[0]!;
+    lomdi.brushes = 80;
+    applyUpgrade(match, lomdi, 'far');
+    step(match, 1, [{ type: 'away', player: 0 }]);
+    const events = step(match, seconds(DISCONNECT.back) + 1);
+    expect(events).toContainEqual({ type: 'gone', player: 0 });
+    expect(lomdi).toMatchObject({ state: 'out', left: 0, brushes: 0, upgrades: {} });
+    // Her friend's Gotowe is enough to start the Fala.
+    match.phaseLeft = 5000;
+    step(match, 1, [{ type: 'ready', player: 1 }]);
+    expect(match.phase).toBe('wave');
+    expect(lomdi.state).toBe('out');
+  });
+
+  it('ends the match when the only one standing is away', () => {
+    const match = pair();
+    match.players[1]!.state = 'out';
+    expect(step(match, 2, [{ type: 'away', player: 0 }]).some(({ type }) => type === 'over')).toBe(true);
+  });
+
+  it('waits for them when everyone is away, and ends a minute later', () => {
+    const match = pair();
+    match.phaseLeft = 10_000;
+    step(match, 1, [{ type: 'away', player: 0 }, { type: 'away', player: 1 }]);
+    const time = match.time;
+    step(match, seconds(30_000));
+    expect(match.phaseLeft).toBe(10_000);
+    expect(match.time).toBe(time);
+    const events = step(match, seconds(DISCONNECT.back));
+    expect(events.filter(({ type }) => type === 'gone')).toHaveLength(2);
+    expect(events.some(({ type }) => type === 'over')).toBe(true);
+  });
+
+  it('lets a player leave for good at once', () => {
+    const match = pair();
+    expect(step(match, 1, [{ type: 'quit', player: 1 }])).toContainEqual({ type: 'gone', player: 1 });
+    expect(match.players[1]).toMatchObject({ state: 'out', left: 0 });
+    expect(match.phase).toBe('break');
   });
 });
 

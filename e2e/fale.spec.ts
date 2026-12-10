@@ -82,6 +82,15 @@ test('two friends meet by a code and play a Mecz of Fale', async ({ browser }) =
   await host.locator('#screen').getByRole('button', { name: 'Wznów' }).click();
   await expect(friend.locator('#screen')).toBeHidden();
 
+  // A reload loses the line: within the minute she is back in the same match (§11.4).
+  await friend.reload();
+  await expect(screen(friend, 'menu')).toBeVisible();
+  const tab = friend.locator('#screen .dock-tab');
+  if ((await tab.getAttribute('aria-expanded')) === 'false') await tab.click();
+  await friend.locator('#dock').getByRole('button', { name: 'Fale', exact: true }).click();
+  await expect.poll(() => playing(friend)).toBe(true);
+  await expect(friend.locator('#screen')).toBeHidden();
+
   // Out of the match: the friend is told nothing breaks, the host plays on.
   await friend.keyboard.press('Escape');
   await friend.locator('#screen').getByRole('button', { name: 'Opuść mecz' }).click();

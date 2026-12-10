@@ -44,6 +44,8 @@ export interface PlayerSummary {
   earned: number;
   /** Her best Ulepszenie, e.g. "Czerwień II"; null without one. */
   best: string | null;
+  /** The Fala she left the match in (§11.4). */
+  left: number | null;
 }
 
 export interface MatchSummary {

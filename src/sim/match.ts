@@ -1,4 +1,4 @@
-import { BOSS, BREAK_PAUSE, BREATH, CLERK_VAMPIRE, ELITE, HEROINE, MATCH, SHOP, STOMP, TILE, UPGRADE_EFFECTS, WAVES, WAVE_BOSS, WAVE_MOTHER, WAVE_REWARDS, WAVE_TRAITS, WAVE_VAMPIRES } from '../config/gameplay.ts';
+import { BOSS, BREAK_PAUSE, BREATH, CLERK_VAMPIRE, DISCONNECT, ELITE, HEROINE, MATCH, SHOP, STOMP, TILE, UPGRADE_EFFECTS, WAVES, WAVE_BOSS, WAVE_MOTHER, WAVE_REWARDS, WAVE_TRAITS, WAVE_VAMPIRES } from '../config/gameplay.ts';
 import { BOSS_PATTERNS, BossBrain, isWarning, patternOf, type Beat, type BossMove } from '../core/bossBrain.ts';
 import type { StationNpc } from '../district/types.ts';
 import { deal, emptyShop, gamble, gamblePrice, redPrice, rerollPrice, type PlayerShop } from './shop.ts';
@@ -42,6 +42,10 @@ export interface MatchPlayer extends Character {
   onions: number;
   /** Down with a Cebula: she stands up by herself after this. */
   onionLeft: number;
+  /** Disconnected: the time she has left to come back, 0 while she is here (§11.4). */
+  awayLeft: number;
+  /** The Fala in which she left the match for good; null while she plays. */
+  left: number | null;
   /** Her Wskrzeszenie, 0 to 1, while she is down. */
   revive: number;
   /** The fallen player she is reviving. */
@@ -96,6 +100,8 @@ export type MatchEvent =
   | { type: 'downed'; player: number }
   | { type: 'out'; player: number }
   | { type: 'up'; player: number }
+  /** Disconnected, back, or gone for good (§11.4). */
+  | { type: 'away' | 'back' | 'gone'; player: number }
   | { type: 'onion'; player: number }
   | { type: 'revived'; player: number; by: number[] }
   | { type: 'boost'; player: number }
@@ -165,7 +171,8 @@ export interface Hazard {
 export type ShopItem = 'garlic' | 'onion' | 'soup' | 'red' | UpgradeId;
 export type Refusal = 'brushes' | 'full' | 'far' | 'closed' | 'curse';
 
-type PlainCommand = 'ready' | 'reroll' | 'gamble' | 'pause' | 'resume';
+/** `away`, `back` and `quit` come from the server, for a socket closed, opened again, or a player who left. */
+type PlainCommand = 'ready' | 'reroll' | 'gamble' | 'pause' | 'resume' | 'away' | 'back' | 'quit';
 
 export type MatchCommand =
   | { [T in PlainCommand]: { player: number; type: T } }[PlainCommand]
@@ -292,6 +299,8 @@ export function createMatch({ district, waves, seed, nicks, junk = DEFAULT_JUNK 
       revives: 0,
       onions: 0,
       onionLeft: 0,
+      awayLeft: 0,
+      left: null,
       revive: 0,
       reviving: null,
       reviveBlocked: false,
@@ -366,7 +375,8 @@ export function createMatch({ district, waves, seed, nicks, junk = DEFAULT_JUNK 
   };
 }
 
-const isStanding = (player: MatchPlayer): boolean => player.state === 'standing';
+/** On her feet and here: the disconnected count for nothing (§11.4). */
+const isStanding = (player: MatchPlayer): boolean => player.state === 'standing' && player.awayLeft === 0;
 const overlapsSpot = (spot: Box | null, box: Box): boolean => spot !== null && overlaps(spot, box);
 const feetOf = ({ mover: { body } }: MatchPlayer): { x: number; y: number } => ({ x: body.x, y: body.y });
 
@@ -409,6 +419,7 @@ function startWave(match: Match): void {
 function startBreak(match: Match, length: number): void {
   match.players.forEach((player, index) => {
     player.ready = false;
+    if (player.left !== null) return;
     if (player.state === 'downed') {
       standUp(player, 1);
       match.events.push({ type: 'up', player: index });
@@ -752,7 +763,7 @@ function fallenNear(match: Match, reviver: MatchPlayer): number | null {
   let best: number | null = null;
   let bestDistance = Infinity;
   match.players.forEach((player, index) => {
-    if (player === reviver || player.state !== 'downed') return;
+    if (player === reviver || player.state !== 'downed' || player.awayLeft > 0) return;
     const { body } = player.mover;
     if (!reaches(reviver.mover.body, body)) return;
     const distance = Math.abs(body.x - reviver.mover.body.x);
@@ -764,11 +775,54 @@ function fallenNear(match: Match, reviver: MatchPlayer): number | null {
   return best;
 }
 
+/** §11.4: a socket closed, opened again, or a player who left the match for good. */
+function presence(match: Match, index: number, what: 'away' | 'back' | 'quit'): void {
+  const player = match.players[index]!;
+  if (player.left !== null || match.phase === 'over') return;
+  if (what === 'quit') {
+    leave(match, index);
+  } else if (what === 'away' && player.awayLeft === 0) {
+    player.awayLeft = DISCONNECT.back;
+    player.reviving = null;
+    player.revive = 0;
+    match.events.push({ type: 'away', player: index });
+  } else if (what === 'back' && player.awayLeft > 0) {
+    player.awayLeft = 0;
+    player.invulnerableLeft = Math.max(player.invulnerableLeft, DISCONNECT.safe);
+    match.events.push({ type: 'back', player: index });
+  }
+}
+
+/** Gone for good: her Pędzle and Ulepszenia with her (§11.4). */
+function leave(match: Match, index: number): void {
+  const player = match.players[index]!;
+  player.left = match.wave;
+  player.state = 'out';
+  player.awayLeft = 0;
+  player.brushes = 0;
+  player.upgrades = {};
+  player.reviving = null;
+  player.revive = 0;
+  player.onionLeft = 0;
+  player.ready = true;
+  refreshStats(player);
+  match.events.push({ type: 'gone', player: index });
+}
+
+/** The disconnected have a minute to come back. */
+function stepAway(match: Match): void {
+  match.players.forEach((player, index) => {
+    if (player.awayLeft === 0) return;
+    player.awayLeft = Math.max(0, player.awayLeft - MATCH.stepMs);
+    if (player.awayLeft === 0) leave(match, index);
+  });
+}
+
 /** Everyone holding Interakcja over a fallen player raises her, faster together (§3.3). */
 function stepRevives(match: Match): void {
   match.players.forEach((fallen, index) => {
     if (fallen.state !== 'downed') return;
-    const helpers = match.players.flatMap((player, at) => (player.state === 'standing' && player.reviving === index ? [at] : []));
+    const helpers = match.players.flatMap((player, at) => (isStanding(player) && player.reviving === index ? [at] : []));
     if (helpers.length === 0) {
       fallen.revive = 0;
       return;
@@ -835,7 +889,8 @@ function stepPlayers(match: Match, inputs: readonly PlayerInput[]): void {
     player.reviving = isStanding(player) && input.interact && !player.reviveBlocked ? fallenNear(match, player) : null;
   });
   match.players.forEach((player, index) => {
-    if (player.state === 'out') return;
+    // The disconnected stand still where they were; their time on the floor waits for them too.
+    if (player.state === 'out' || player.awayLeft > 0) return;
     const input = frozen ? NO_INPUT : (inputs[index] ?? NO_INPUT);
     const pressed = (key: 'vanish' | 'interact'): boolean => Boolean(input[key]) && !player.mover.held[key];
     stepVanish(match, player, index, pressed('vanish'));
@@ -1230,7 +1285,7 @@ function endWave(match: Match): void {
   const flawless = match.waveDowns === 0;
   const points = Math.round(100 * match.wave * (flawless ? 1.5 : 1));
   match.points += points;
-  for (const player of match.players) if (player.state !== 'out') pay(player, 5 + match.wave);
+  for (const player of match.players) if (player.state !== 'out' && player.awayLeft === 0) pay(player, 5 + match.wave);
   match.rankedTime = match.time;
   // Pomocnicy stand to the end of the Fala after the one they were put up for.
   match.helpers = match.helpers.filter(({ until }) => until > match.wave);
@@ -1391,7 +1446,8 @@ export function stepMatch(match: Match, inputs: readonly PlayerInput[], commands
   for (const command of commands) {
     const player = match.players[command.player];
     if (!player) continue;
-    if (command.type === 'pause' || command.type === 'resume') pauseCommand(match, command.player, command.type);
+    if (command.type === 'away' || command.type === 'back' || command.type === 'quit') presence(match, command.player, command.type);
+    else if (command.type === 'pause' || command.type === 'resume') pauseCommand(match, command.player, command.type);
     // A pause stops everything but itself.
     else if (match.pause) continue;
     else if (command.type === 'ready' && match.phase === 'break' && levelOf(player.upgrades, 'hurry') === 0) player.ready = true;
@@ -1407,6 +1463,9 @@ export function stepMatch(match: Match, inputs: readonly PlayerInput[], commands
     // Nothing moves and the Przerwa's time stands still; it does not count for the Ranking either.
     return;
   }
+  stepAway(match);
+  // Everyone disconnected at once: the Dzielnica waits for them (§11.4).
+  if (match.players.every((player) => player.left !== null || player.awayLeft > 0) && match.players.some((player) => player.awayLeft > 0)) return;
   if (match.phase !== 'countdown') match.time += MATCH.stepMs;
   if (match.phase === 'break') match.breakElapsed += MATCH.stepMs;
   for (const player of match.players) {
@@ -1416,7 +1475,7 @@ export function stepMatch(match: Match, inputs: readonly PlayerInput[], commands
 
   match.phaseLeft -= MATCH.stepMs;
   if (match.phase === 'countdown' && match.phaseLeft <= 0) startBreak(match, WAVES.firstBreak);
-  else if (match.phase === 'break' && (match.phaseLeft <= 0 || match.players.every((player) => player.ready))) startWave(match);
+  else if (match.phase === 'break' && (match.phaseLeft <= 0 || match.players.every((player) => player.ready || player.left !== null || player.awayLeft > 0))) startWave(match);
 
   stepPlayers(match, inputs);
   stepVampires(match);
@@ -1430,7 +1489,8 @@ export function stepMatch(match: Match, inputs: readonly PlayerInput[], commands
     if (vampiresLeft(match) === 0) endWave(match);
   }
   // A Cebula will stand her up: not over yet.
-  if (match.phase !== 'countdown' && !match.players.some((player) => isStanding(player) || player.onionLeft > 0)) {
+  const everyoneLeft = match.players.every((player) => player.left !== null);
+  if ((match.phase !== 'countdown' || everyoneLeft) && !match.players.some((player) => isStanding(player) || (player.onionLeft > 0 && player.awayLeft === 0))) {
     // Ranked by the last Fala beaten.
     const wave = match.phase === 'wave' ? match.wave - 1 : match.wave;
     setPhase(match, 'over', 0);

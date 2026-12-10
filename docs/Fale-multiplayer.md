@@ -718,7 +718,7 @@ Nowa sekcja **„### Fale”**:
 7. Ulepszenia partiami: zionięcie i ząbki → Czerwień i otwieranie Stref (§4.3) → pozostałe Barwy → wsparcie → pasywy → Pomocnicy → Klątwy (§7). - Done
 8. Fale 11–20, wzór po 20, Fale bossa (§5.5–5.7, §6). - Done
 9. Wyniki, Ranking i statystyki (§14). - Done
-10. Rozłączanie i powrót (§11.4).
+10. Rozłączanie i powrót (§11.4). - Done
 11. Kreator postaci, gotowe sprite'y, kategoria „Postacie” w Sklepie (§2).
 12. Znajomi, obecność, zaproszenia (§13).
 13. Szybka gra, Osiągnięcia, kamienie milowe (§12.2, §15).

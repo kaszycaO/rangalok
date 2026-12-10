@@ -234,6 +234,9 @@ export class FaleScene extends Phaser.Scene {
     else if (event.type === 'placed' && event.player === this.you) say(event.kind === 'wreath' ? 'Wianek zawieszony' : 'Lampka zapalona');
     else if (event.type === 'healed' && event.player === this.you) say('+1 serce od lampki');
     else if (event.type === 'resumed') say('Gramy dalej!');
+    else if (event.type === 'away' && event.player !== this.you) say(`${this.nickOf(event.player)}: rozłączenie, czekamy do 60 s`);
+    else if (event.type === 'back' && event.player !== this.you) say(`${this.nickOf(event.player)} wraca!`);
+    else if (event.type === 'gone' && event.player !== this.you) say(`${this.nickOf(event.player)} opuszcza mecz`);
     else if (event.type === 'over') this.result = event;
   }
 
@@ -440,7 +443,7 @@ export class FaleScene extends Phaser.Scene {
       this.cameras.main.centerOn(figure.sprite.x, figure.sprite.y - 40);
       return;
     }
-    const standing = view.players.flatMap((player, index) => (player.state !== 'out' && index !== this.you ? [index] : []));
+    const standing = view.players.flatMap((player, index) => (player.state !== 'out' && player.away === 0 && index !== this.you ? [index] : []));
     const direction = this.controls.direction;
     if (this.watching === null || !standing.includes(this.watching)) this.watching = standing[0] ?? null;
     if (direction !== 0 && direction !== this.lastDirection && standing.length > 0 && this.watching !== null) {
@@ -506,7 +509,9 @@ export class FaleScene extends Phaser.Scene {
     sprite.setVisible(visible).setPosition(x, y).setFlipX(player.facing < 0);
     // Zniknięcie: see-through and bluish for the players, gone for the vampires (§7.3).
     const blink = player.invulnerable && player.vanishLeft === 0 && Math.floor(this.time.now / 90) % 2 === 0;
-    sprite.setTint(player.vanished ? 0x8fc8ff : this.tintOf(player)).setAlpha(player.vanished ? 0.4 : blink ? 0.3 : 1);
+    // Disconnected: a pale silhouette where she was (§11.4).
+    const away = player.away > 0;
+    sprite.setTint(away ? 0x9a9aa8 : player.vanished ? 0x8fc8ff : this.tintOf(player)).setAlpha(away ? 0.3 : player.vanished ? 0.4 : blink ? 0.3 : 1);
     if (player.state === 'downed' && player.revive > 0) this.drawBar(x, y - 40, player.revive);
     const onion = (this.onionIcons[index] ??= this.add.image(0, 0, 'onion').setDepth(4).setScale(0.75));
     onion.setVisible(visible && player.rising).setPosition(x, y - 40 + Math.sin(this.time.now / 120) * 2);
@@ -536,8 +541,12 @@ export class FaleScene extends Phaser.Scene {
     // Others carry their nick and hearts over their heads; she sees hers in the corner.
     const others = this.figures.length > 1 && index !== this.you;
     const hearts = '♥'.repeat(player.hearts);
-    const downed = player.state === 'downed' ? ` ${Math.ceil(player.downedLeft / 1000)} s` : '';
+    const downed = away ? ` rozłączenie ${Math.ceil(player.away / 1000)} s` : player.state === 'downed' ? ` ${Math.ceil(player.downedLeft / 1000)} s` : '';
     label.setVisible(visible && others).setText(`${player.nick}${downed}\n${hearts}`).setPosition(x, y - 34);
+  }
+
+  private nickOf(player: number): string {
+    return this.data_.welcome.nicks[player] ?? `Gracz ${player + 1}`;
   }
 
   /** The fallen go grey over the 30 s of their Powalenie (§3.2). */
@@ -677,7 +686,7 @@ export class FaleScene extends Phaser.Scene {
     const me = view.players[this.you];
     if (!me) return '';
     const seconds = Math.ceil(view.phaseLeft / 1000);
-    const ready = view.players.filter(({ ready, state }) => ready || state === 'out').length;
+    const ready = view.players.filter(({ ready, state, away }) => ready || state === 'out' || away > 0).length;
     const phase =
       view.phase === 'wave'
         ? `Fala ${view.wave} · zostało ${view.vampiresLeft}${this.bossName(view)}`

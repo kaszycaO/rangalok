@@ -52,6 +52,8 @@ interface Seat {
 
 type SeatCommand =
   | { type: 'ready' | 'reroll' | 'gamble' | 'pause' | 'resume' }
+  /** From the server itself, never from a client (§11.4). */
+  | { type: 'away' | 'back' | 'quit' }
   | ({ type: 'signal' } & Signal)
   | { type: 'buy'; item: 'garlic' | 'onion' | 'soup' | 'red' }
   | { type: 'buy'; item: 'card'; card: number };
@@ -156,13 +158,15 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
       time: over.time,
       points: over.points,
       standings,
-      players: match.players.map(({ nick, kills, revives, downs, earned, upgrades }) => ({ nick, kills, revives, downs, earned, best: bestUpgrade(upgrades) })),
+      players: match.players.map(({ nick, kills, revives, downs, earned, upgrades, left }) => ({ nick, kills, revives, downs, earned, best: bestUpgrade(upgrades), left })),
     };
     for (const seat of seats) if (seat.client) send(seat.client.socket, { type: 'result', summary });
   };
 
   const end = (game: Running): void => {
     running.delete(game.lobby);
+    // No match to come back to: the disconnected lose their place.
+    for (const seat of game.seats) if (!seat.client) leaveLobby(game.lobby, seat.account.id);
     lobbies.finish(game.lobby);
     tell(game.lobby);
   };
@@ -186,6 +190,8 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
       const commands = seats.flatMap((seat, player) => seat.commands.splice(0).map((command) => ({ ...command, player }) as MatchCommand));
       stepMatch(match, seats.map(({ inputs }) => inputs.next()), commands);
       game.events.push(...match.events);
+      // Not back within the minute: her place in the Poczekalnia goes too.
+      for (const event of match.events) if (event.type === 'gone' && !seats[event.player]!.client) leaveLobby(game.lobby, seats[event.player]!.account.id);
       if (match.phase === 'over') {
         snapshot(game);
         const over = match.events.find((event) => event.type === 'over');
@@ -207,20 +213,53 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     return null;
   };
 
-  /** Out of the Poczekalnia, and out of its Mecz: the place stays empty. */
+  const leaveLobby = (lobby: Lobby<Client>, account: number): void => {
+    if (lobbies.of(account) !== lobby) return;
+    lobbies.leave(account);
+    tell(lobby);
+  };
+
+  /** Out of the Poczekalnia, and out of its Mecz for good: the place stays empty (§11.4). */
   const leave = (client: Client): void => {
     const place = seatOf(client);
     if (place) {
       place.seat.client = null;
-      place.seat.commands = [];
-      if (place.game.seats.every((seat) => !seat.client)) {
-        running.delete(place.game.lobby);
-      }
+      place.seat.commands = [{ type: 'quit' }];
     }
     const lobby = lobbies.of(client.account.id);
     if (!lobby || !lobby.members.some(({ connection }) => connection === client)) return;
-    lobbies.leave(client.account.id);
-    tell(lobby);
+    leaveLobby(lobby, client.account.id);
+  };
+
+  /** The line is gone: in a Mecz she has a minute to come back, anywhere else she leaves (§11.4). */
+  const drop = (client: Client): void => {
+    const place = seatOf(client);
+    if (!place || place.game.match.players[place.index]!.left !== null) {
+      leave(client);
+      return;
+    }
+    place.seat.client = null;
+    place.seat.commands = [{ type: 'away' }];
+  };
+
+  /** Back within the minute: her seat, the whole state, and a moment of safety (§11.4). */
+  const rejoin = (client: Client): boolean => {
+    for (const game of running.values()) {
+      const index = game.seats.findIndex((seat) => seat.account.id === client.account.id);
+      const seat = game.seats[index];
+      if (!seat || seat.client || game.match.players[index]!.left !== null) continue;
+      seat.client = client;
+      seat.inputs = new InputQueue();
+      seat.commands = [{ type: 'back' }];
+      seat.rtt = 0;
+      const member = game.lobby.members.find(({ id }) => id === client.account.id);
+      if (member) member.connection = client;
+      const nicks = game.match.players.map(({ nick }) => nick);
+      send(client.socket, { type: 'welcome', you: index, district: game.lobby.district, stepMs: MATCH.stepMs, nicks });
+      snapshot(game);
+      return true;
+    }
+    return false;
   };
 
   /** One account in one Poczekalnia at a time: one in another tab is left. */
@@ -305,6 +344,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
         }
         client.greeted = true;
         send(socket, { type: 'hi' });
+        rejoin(client);
         return;
       }
       if (!client.greeted) return;
@@ -326,7 +366,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
       }
       lobbyMessage(client, message as Parameters<typeof lobbyMessage>[1]);
     });
-    socket.on('close', () => leave(client));
+    socket.on('close', () => drop(client));
   };
 
   const server = createServer((request, response) => {
