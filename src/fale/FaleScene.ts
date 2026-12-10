@@ -1,7 +1,7 @@
 import { DEFAULT_LOOK } from '../sim/looks';
 import { lookSheet } from './lookSheets';
 import Phaser from 'phaser';
-import { HEDGE_VAMPIRE, HEROINE, LIGHT_VAMPIRE, MATCH, SHOP, TILE, UPGRADE_EFFECTS, WAVES } from '../config/gameplay';
+import { HEDGE_VAMPIRE, HEROINE, LIGHT_VAMPIRE, MATCH, SHOP, TILE, UPGRADE_EFFECTS, WAVES, WISP } from '../config/gameplay';
 import { boxAt, type Box } from '../core/box';
 import { animationKey } from '../core/assets';
 import type { InputState } from '../core/input';
@@ -24,6 +24,8 @@ import { REFUSALS } from './shopScreens';
 import { levelOf } from '../sim/upgrades';
 import { playerLabel, stationLabel, type FaleHud, type ToastKind } from './hud';
 import { create } from '../ui/dom';
+import type { SoundKey } from '../config/sounds';
+import { crumbs, pigmentBurst } from '../world/effects';
 
 /** How far in the past the others are drawn, so there are always two snapshots to draw between. */
 const INTERPOLATION = 100;
@@ -48,6 +50,7 @@ export interface FaleSceneData {
   garlicPrice: () => number | null;
   /** The name of the Dzielnica, for the start. */
   districtName: string;
+  playSound: (key: SoundKey) => void;
 }
 
 /** A Ping on the map, or an emotka over a player, for a while. */
@@ -140,6 +143,10 @@ export class FaleScene extends Phaser.Scene {
   private lastDirection: -1 | 0 | 1 = 0;
   private hud!: FaleHud;
   private markId = 0;
+  /** Vampires the server has beaten: their sprites go out with paint, not in silence. */
+  private readonly dying = new Map<number, 'defeated' | 'crumbled'>();
+  /** When a sound was last played, so a crowd of vampires does not make a wall of it. */
+  private readonly heard = new Map<SoundKey, number>();
 
   constructor(input: InputState, touch: TouchControls) {
     super('fale');
@@ -166,6 +173,8 @@ export class FaleScene extends Phaser.Scene {
     this.bossHits.clear();
     this.watching = null;
     this.vampires.clear();
+    this.dying.clear();
+    this.heard.clear();
     this.blocks.clear();
     this.folders.length = 0;
   }
@@ -218,9 +227,16 @@ export class FaleScene extends Phaser.Scene {
     const say = (text: string, kind: ToastKind = 'plain', image?: UiIcon): void => this.hud.toast(text, kind, image);
     const mine = 'player' in event && event.player === this.you;
     const nick = 'player' in event ? this.nickOf(event.player) : '';
+    this.hear(event, mine);
     switch (event.type) {
       case 'phase':
         if (event.phase === 'wave') this.hud.shout(event.wave === 1 ? 'ZACZYNAMY' : 'NADCHODZI', `Fala ${event.wave}`);
+        return;
+      case 'defeated':
+        this.dying.set(event.id, 'defeated');
+        return;
+      case 'crumbled':
+        for (const id of event.ids) this.dying.set(id, 'crumbled');
         return;
       case 'cleared':
         say(`Fala ${event.wave} przetrwana! +${event.points}${event.flawless ? ' · bez powalenia' : ''}`, 'good', 'gem');
@@ -286,6 +302,140 @@ export class FaleScene extends Phaser.Scene {
     }
   }
 
+  /** The sounds of the match, as in the story; the vampires' last one comes when their sprite goes (drawVampires). */
+  private hear(event: MatchEvent, mine: boolean): void {
+    const play = (key: SoundKey): void => this.playEffect(key);
+    switch (event.type) {
+      case 'phase':
+        if (event.phase === 'wave') play('laugh');
+        return;
+      case 'over':
+        play('gameOver');
+        return;
+      case 'spawned':
+        play('spawn');
+        return;
+      case 'armour':
+        play('crack');
+        return;
+      case 'broken':
+        play('crack');
+        return;
+      case 'thrown':
+        play('slam');
+        return;
+      case 'cleared':
+        play('finish');
+        return;
+      case 'opened':
+        play('bloom');
+        return;
+      case 'soul':
+        play('bloom');
+        return;
+      case 'signal':
+        if (mine || !this.data_.settings.mutePings) play('page');
+        return;
+      case 'resumed':
+        play('button');
+        return;
+      default:
+    }
+    if (!('player' in event)) return;
+    // Her own moves sound at once, from her buttons (stepOwn); the others' only where she can see them.
+    if (!mine) {
+      const other = this.snapshots.latest?.players[event.player];
+      if (!other || !this.onScreen(other.x, other.y, 32)) return;
+      if (event.type === 'jump' || event.type === 'boost') play('jump');
+      else if (event.type === 'dash') play('dash');
+      else if (event.type === 'breath') play('breath');
+      else if (event.type === 'downed') play('fall');
+      else if (event.type === 'revived' || event.type === 'up') play('checkpoint');
+      else if (event.type === 'vanished' || event.type === 'appeared') play('portal');
+      return;
+    }
+    switch (event.type) {
+      case 'boost':
+        play('jump');
+        return;
+      case 'hurt':
+        play(event.lost === 'heart' ? 'bite' : 'hurt');
+        this.cameras.main.shake(120, 0.004);
+        return;
+      case 'drained':
+        play('light');
+        return;
+      case 'downed':
+        play('fall');
+        return;
+      case 'revived':
+      case 'up':
+        play('checkpoint');
+        return;
+      case 'onion':
+        play('onion');
+        return;
+      case 'bought':
+        play(event.item === 'garlic' ? 'garlic' : event.item === 'onion' ? 'onion' : 'brush');
+        return;
+      case 'gambled':
+        play(event.result === 'upgrade' ? 'bloom' : event.result === 'junk' ? 'shutter' : 'page');
+        return;
+      case 'refused':
+        play('slam');
+        return;
+      case 'placed':
+        play(event.kind === 'diya' ? 'light' : 'checkpoint');
+        return;
+      case 'healed':
+        play('light');
+        return;
+      case 'vanished':
+      case 'appeared':
+        play('portal');
+        return;
+      case 'threw':
+        play('crunch');
+        return;
+      case 'pushed':
+        play('slam');
+        return;
+      default:
+    }
+  }
+
+  /** A sound, but not the same one twice within a moment; a Fala's vampires come out every half second at most. */
+  private playEffect(key: SoundKey): void {
+    const now = performance.now();
+    if (now - (this.heard.get(key) ?? -Infinity) < (key === 'spawn' ? 500 : 70)) return;
+    this.heard.set(key, now);
+    this.data_.playSound(key);
+  }
+
+  /** A beaten vampire bursts into paint and its soul flies home, as in the story (AreaWorld.defeat). */
+  private vampireGone(sprite: Phaser.GameObjects.Sprite, how: 'defeated' | 'crumbled'): void {
+    const x = sprite.x;
+    const middle = sprite.y - sprite.displayHeight / 2;
+    const visible = this.onScreen(x, middle, 32);
+    if (how === 'crumbled') {
+      if (visible) crumbs(this, x, middle);
+      sprite.destroy();
+      return;
+    }
+    if (visible) {
+      this.playEffect('stomp');
+      pigmentBurst(this, x, middle);
+      if (this.textures.exists('wisp')) {
+        const wisp = this.add.image(x, sprite.y - sprite.displayHeight, 'wisp').setDepth(3).setAlpha(0.9);
+        this.tweens.add({ targets: wisp, y: wisp.y - WISP.rise, x: x + (Math.random() * 2 - 1) * 12, alpha: 0, duration: WISP.time, ease: 'Sine.easeOut', onComplete: () => wisp.destroy() });
+      }
+    }
+    // A flash of white and a squash to the ground before it is gone.
+    sprite.anims.stop();
+    sprite.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+    this.tweens.add({ targets: sprite, scaleY: 0.2, scaleX: 1.3, alpha: 0, duration: 180, ease: 'Quad.easeIn', onComplete: () => sprite.destroy() });
+  }
+
   private bossLine(id: number, text: string): void {
     const label = this.add.text(0, 0, text, { ...FONT, fontSize: '12px', color: '#2a1426', strokeThickness: 0, backgroundColor: '#ffebc9', padding: { x: 4, y: 2 } });
     this.bossLines.push({ id, label: label.setOrigin(0.5, 1).setDepth(8), left: 2600 });
@@ -349,7 +499,10 @@ export class FaleScene extends Phaser.Scene {
         swap: input.consume('swap') || input.isHeld('swap'),
       };
       this.frame++;
-      this.predictor.step(this.frame, buttons, frozen, this.surroundings(buttons.interact));
+      const moved = this.predictor.step(this.frame, buttons, frozen, this.surroundings(buttons.interact));
+      if (moved?.jumped) this.playEffect('jump');
+      if (moved?.dashed) this.playEffect('dash');
+      if (moved?.breathed) this.playEffect('breath');
       this.data_.connection.send({ type: 'input', frame: this.frame, ...buttons });
     }
   }
@@ -766,7 +919,10 @@ export class FaleScene extends Phaser.Scene {
     }
     for (const [id, sprite] of this.vampires) {
       if (seen.has(id)) continue;
-      sprite.destroy();
+      const how = this.dying.get(id);
+      this.dying.delete(id);
+      if (how) this.vampireGone(sprite, how);
+      else sprite.destroy();
       this.vampires.delete(id);
       this.bossWarnings.get(id)?.destroy();
       this.bossWarnings.delete(id);

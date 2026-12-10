@@ -222,6 +222,11 @@ export const WISP = { time: 1000, rise: 70 } as const;
 
 /** Fale: the server simulates every match in fixed steps of this length, and clients predict with the same. */
 export const MATCH = { stepMs: 1000 / 60 } as const;
+/**
+ * Fale have music only in a Przerwa: full at first, quieter over its last `fade` ms, silent as the Fala begins.
+ * `in`/`out`: seconds to come up when the Przerwa begins and to go quiet when it ends early.
+ */
+export const FALE_MUSIC = { fade: 15_000, in: 1.5, out: 0.8 } as const;
 
 /** Fale: how far a vampire jumps between ledges, in tiles; a Dzielnica must let them follow a player everywhere. (balans) */
 export const WAVE_VAMPIRE_JUMP = { rise: 3, distance: 4 } as const;

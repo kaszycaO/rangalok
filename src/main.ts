@@ -184,6 +184,7 @@ async function onAssetsReady(): Promise<void> {
     unlocked: () => unlockedCharacters(story, (id) => chronicle.hasScene(id), (id) => room.owns(id)),
     friends,
     onResult: () => void claimFale(),
+    audio: { play: (key) => audio.play(key), music: (theme) => audio.playMusic(theme), musicLevel: (level, seconds) => audio.setMusicLevel(level, seconds) },
   });
   const watch = new UpdateWatch(__BUILD__, () => fetchBuild(), () => app.onUpdate());
   const app = new App({

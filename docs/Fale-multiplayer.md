@@ -532,6 +532,8 @@ Barwy w Falach są **kupowane w meczu**, niezależnie od postępu w fabule.
   - W multi każdy gracz może zatrzymać grę raz na Przerwę, żeby nikt jej nie przeciągał.
   - Pauza w meczu publicznym (Szybka gra) działa tak samo.
   - Czas pauzy nie wlicza się do czasu w Rankingu.
+- **Muzyka i dźwięki:** w meczu muzyka gra tylko w **Przerwie** (do zakupów): przez ostatnie 15 s cichnie, a cisza znaczy, że Fala się zaczęła. W Poczekalni gra muzyka menu. Efekty jak w fabule: własne skoki, zionięcia i Zrywy od razu (z przewidywania), współgraczy tylko na ekranie. Pokonany wampir rozpryskuje się w Pigment, a jego dusza odlatuje.
+- **Menu główne:** Fale otwiera kafelek **Multiplayer**, osobna część przed „Nową grą”. Kolejne tryby będą do wyboru w Poczekalni.
 
 ---
 

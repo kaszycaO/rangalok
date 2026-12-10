@@ -15,6 +15,9 @@ export class AudioPlayer {
   private readonly context: AudioContext | null;
   private readonly effects: GainNode | null = null;
   private readonly music: GainNode | null = null;
+  /** Under the volume of the settings: how loud the game wants the music now, e.g. quieter to the end of a Przerwa. */
+  private readonly level: GainNode | null = null;
+  private wantedLevel = 1;
   private readonly buffers = new Map<string, AudioBuffer>();
   private hidden = false;
   private tracks: AssetManifest['music'] | null = null;
@@ -27,7 +30,9 @@ export class AudioPlayer {
     this.context = typeof AudioContext === 'function' ? new AudioContext() : null;
     if (!this.context) return;
     this.effects = this.addChannel(this.context);
-    this.music = this.addChannel(this.context);
+    this.level = this.addChannel(this.context);
+    this.music = this.context.createGain();
+    this.music.connect(this.level);
   }
 
   /** Browsers keep sound off until the first touch; iOS may also stop it after a call or an app switch. */
@@ -63,6 +68,17 @@ export class AudioPlayer {
       }),
     );
     await this.changeTrack();
+  }
+
+  /** 0 to 1, reached in `seconds`; the track goes on underneath, silent at 0. */
+  setMusicLevel(level: number, seconds = 0.3): void {
+    const { context, level: node } = this;
+    if (!context || !node || Math.abs(level - this.wantedLevel) < 0.01) return;
+    this.wantedLevel = level;
+    const now = context.currentTime;
+    node.gain.cancelScheduledValues(now);
+    node.gain.setValueAtTime(node.gain.value, now);
+    node.gain.linearRampToValueAtTime(level, now + seconds);
   }
 
   /** Themes without their own track keep the main one. */

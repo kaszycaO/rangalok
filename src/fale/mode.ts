@@ -2,7 +2,8 @@ import type Phaser from 'phaser';
 import type { InputState } from '../core/input';
 import type { Settings } from '../core/settings';
 import type { District, StationNpc } from '../district/types';
-import { BREAK_PAUSE, DISCONNECT } from '../config/gameplay';
+import { BREAK_PAUSE, DISCONNECT, FALE_MUSIC } from '../config/gameplay';
+import type { SoundKey } from '../config/sounds';
 import type { Look } from '../sim/looks';
 import type { MatchEvent } from '../sim/match';
 import type { LobbyView, MatchView, ServerMessage, ShopView } from '../sim/protocol';
@@ -47,6 +48,12 @@ export interface FaleParts {
   unlocked: () => ReadonlySet<ReadyId>;
   /** The result is saved: Osiągnięcia and Kamienie milowe may be due (§15). */
   onResult: () => void;
+  audio: {
+    play: (key: SoundKey) => void;
+    /** A track by its theme; one without its own plays the main one. */
+    music: (theme: string) => void;
+    musicLevel: (level: number, seconds?: number) => void;
+  };
 }
 
 const LEFT: Record<Extract<ServerMessage, { type: 'left' }>['reason'], string | null> = {
@@ -85,6 +92,8 @@ export class FaleMode {
   /** The NPC whose window is open, and what it showed, to redraw it only on a change. */
   private station: StationNpc | null = null;
   private shown = '';
+  /** How loud the music was last asked to be in the match. */
+  private musicLevel = 0;
 
   constructor(parts: FaleParts) {
     this.parts = parts;
@@ -142,7 +151,8 @@ export class FaleMode {
     switch (message.type) {
       case 'lobby':
         this.lobby = message.lobby;
-        if (!this.playing) this.show();
+        // The window of invitations stays open over the Poczekalnia: a new ping must not close it under her finger.
+        if (!this.playing && this.parts.screens.current !== 'friends-invite') this.show();
         return;
       case 'left':
         this.lobby = null;
@@ -158,6 +168,7 @@ export class FaleMode {
         this.view = message.view;
         this.shop = message.shop;
         this.refresh();
+        this.music();
         return;
       case 'result':
         this.summary = message.summary;
@@ -321,6 +332,16 @@ export class FaleMode {
     return district;
   }
 
+  /** Music only to shop by in a Przerwa, quieter as it ends: silence means the Fala has begun. */
+  private music(): void {
+    const view = this.view;
+    if (!this.playing || !view) return;
+    const level = view.phase === 'break' && !this.over ? Math.min(1, Math.max(0, view.phaseLeft / FALE_MUSIC.fade)) : 0;
+    const jump = Math.abs(level - this.musicLevel);
+    this.musicLevel = level;
+    this.parts.audio.musicLevel(level, jump < 0.2 ? 0.3 : level > 0 ? FALE_MUSIC.in : FALE_MUSIC.out);
+  }
+
   /** Keeps the window of an NPC and the Pauza in step with the match. */
   private refresh(): void {
     const { screens } = this.parts;
@@ -398,6 +419,10 @@ export class FaleMode {
     const district = await this.districtOf(welcome.district);
     this.districtTitle = districtName(district.id);
     if (!this.playing) return;
+    // No music in the match until the first Przerwa; the Dzielnica's own track waits under it.
+    this.musicLevel = 0;
+    this.parts.audio.musicLevel(0, FALE_MUSIC.out);
+    this.parts.audio.music(district.id);
     const data: FaleSceneData = {
       connection: this.connection,
       welcome,
@@ -406,6 +431,7 @@ export class FaleMode {
       settings: this.parts.settings,
       openStation: (npc) => this.openStation(npc),
       hud: this.hud,
+      playSound: (key) => this.parts.audio.play(key),
       garlicPrice: () => (this.shop && !this.shop.noGarlic ? this.shop.garlic : null),
       districtName: districtName(district.id),
     };
@@ -457,9 +483,13 @@ export class FaleMode {
   }
 
   private stopMatch(): void {
-    const { game, touch, pauseButton } = this.parts;
+    const { game, touch, pauseButton, menuOnly } = this.parts;
     this.playing = false;
     game.scene.stop('fale');
+    // Back in the menus of Fale: an invitation of a friend may show again (§13).
+    menuOnly.hidden = false;
+    this.parts.audio.music('menu');
+    this.parts.audio.musicLevel(1, FALE_MUSIC.in);
     touch.setVisible(false);
     touch.setActionVisible('swap', false);
     touch.setActionVisible('vanish', false);
@@ -474,6 +504,7 @@ export class FaleMode {
   private onEvent(event: MatchEvent): void {
     if (event.type === 'over') {
       this.over = event;
+      this.music();
       // A moment to see the Dzielnica go grey.
       setTimeout(() => this.showSummary(), 1500);
     }
