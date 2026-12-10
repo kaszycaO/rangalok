@@ -251,3 +251,155 @@
   #screen.laid-out .fale-wait { font-size: 13px; }
   #screen.laid-out .fale-start { width: 150px; height: 52px; font-size: 20px; }
 }
+
+/* ---- HUD of a Mecz ---- */
+.fale-hud {
+  --hud-top: max(14px, env(safe-area-inset-top)); --hud-left: max(16px, env(safe-area-inset-left)); --hud-right: max(16px, env(safe-area-inset-right));
+  --hud-bottom: max(16px, env(safe-area-inset-bottom));
+  position: fixed; inset: 0; pointer-events: none; color: var(--f-light);
+  font: 16px/1.2 var(--pixel-font); font-synthesis-weight: none; font-size-adjust: ex-height 0.5;
+}
+.fale-hud[hidden] { display: none; }
+.fale-hud button { pointer-events: auto; font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+.fale-hud b { font-weight: 700; }
+.fale-hud .fale-caption { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: var(--f-muted); }
+.fh-divider { width: 3px; height: 28px; background: var(--f-dark); flex: none; }
+.fh-left { position: absolute; left: var(--hud-left); top: var(--hud-top); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.fh-me { display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; }
+.fh-me .fale-icon.off, .fh-weapon .fale-icon.off { opacity: 0.25; filter: grayscale(1); }
+.fh-brushes { font-size: 24px; min-width: 22px; display: inline-block; }
+.fh-brushes.pop { animation: fale-pop 0.35s steps(4); }
+.fh-me-state:empty { display: none; }
+.fh-state { display: flex; flex-direction: column; gap: 4px; padding: 6px 12px 8px; width: 262px; box-sizing: border-box; }
+.fh-state b { font-size: 17px; }
+.fh-state span { font-size: 13px; color: var(--f-muted-2); }
+.fh-state.bad { border-color: var(--f-red); animation: fale-alarm 1s steps(2) infinite; }
+.fh-state.bad b { color: #ff8fa3; }
+.fh-state.good b { color: var(--f-mint); }
+.fh-drain { display: block; height: 6px; background: var(--f-dark); }
+.fh-drain > span { display: block; height: 100%; background: var(--f-red); transition: width 0.25s steps(3); }
+.fh-drain.mint > span { background: var(--f-mint); }
+.fh-mates { display: flex; flex-direction: column; gap: 8px; }
+.fh-mate { display: flex; flex-direction: column; gap: 5px; padding: 5px 10px 5px 5px; width: 262px; box-sizing: border-box; }
+.fh-mate-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.fh-mate .fh-nick { font-size: 15px; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fh-mate-text { margin-left: auto; font-size: 13px; color: var(--f-faint); white-space: nowrap; }
+.fh-mate.bad { border-color: var(--f-red); animation: fale-alarm 1s steps(2) infinite; }
+.fh-mate.bad .fh-mate-text { color: #ff8fa3; font-size: 14px; font-weight: 700; margin-left: 0; }
+.fh-mate.bad .fale-icon { margin-left: auto; }
+.fh-mate.bad .fh-drain { margin-left: 30px; }
+.fh-mate.good .fh-mate-text { color: var(--f-mint); }
+.fh-mate.gone { opacity: 0.6; }
+.fh-mate .fh-ready { margin-left: 4px; }
+.fh-mate .fale-hearts .fale-icon { --scale: 1.5 !important; }
+.fh-center { position: absolute; left: 50%; top: var(--hud-top); translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.fh-phase-plate { display: flex; flex-direction: column; gap: 6px; padding: 8px 16px 10px; min-width: 250px; box-sizing: border-box; }
+.fh-phase-plate.break { width: 340px; }
+.fh-phase-plate.row { flex-direction: row; align-items: center; gap: 10px; padding: 8px 16px; min-width: 0; font-size: 18px; }
+.fh-phase-row { display: flex; align-items: center; gap: 10px; }
+.fh-phase-row.small { gap: 6px; font-size: 14px; color: var(--f-muted-2); }
+.fh-phase-name { font-size: 28px; line-height: 1; }
+.fh-phase-name.wave, .fh-phase-row .wave { color: var(--f-pink); }
+.fh-phase-name.break { font-size: 24px; color: var(--f-mint); }
+.fh-left-count { margin-left: auto; font-size: 17px; color: var(--f-muted-2); }
+.fh-left-count b { font-size: 22px; color: var(--f-light); }
+.fh-clock { margin-left: auto; font-size: 30px; line-height: 1; }
+.fh-ready-count { margin-left: auto; }
+.fh-segments { display: flex; gap: 3px; }
+.fh-segments span { flex: 1; height: 8px; background: var(--f-dark); }
+.fh-segments span.on { background: var(--f-pink); }
+.fh-dots { display: flex; gap: 6px; }
+.fh-dots span { width: 14px; height: 14px; box-sizing: border-box; border: 2px solid var(--f-ink-dark); background: var(--f-dark); }
+.fh-dots span.on { background: var(--player); }
+.fh-toasts { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.fh-toast {
+  display: flex; align-items: center; gap: 8px; padding: 5px 12px; border: 3px solid var(--f-ink-dark); font-size: 15px; font-weight: 700;
+  background: rgb(30 16 36 / 0.92); color: var(--f-light); animation: fale-slide 0.4s steps(4); white-space: nowrap;
+}
+.fh-toast.good { background: var(--f-mint); color: var(--f-ink-dark); }
+.fh-toast.info { background: var(--f-yellow); color: var(--f-ink); }
+.fh-toast.bad { background: var(--f-pink); color: var(--f-ink); }
+.fh-right { position: absolute; right: var(--hud-right); top: var(--hud-top); display: flex; gap: 10px; }
+/* Room for the button of the full screen in the corner. */
+body:has(#fullscreen:not([hidden])) .fh-right { right: calc(var(--hud-right) + 58px); }
+.fh-points { display: flex; align-items: center; gap: 8px; padding: 0 14px; height: 46px; box-sizing: border-box; }
+.fh-points b { font-size: 22px; }
+.fh-button { position: relative; width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; padding: 0; }
+.fh-button:active { translate: 0 2px; }
+.fh-key { position: absolute; right: -6px; bottom: -8px; }
+.fh-count { position: absolute; left: 50%; top: 22%; translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.fh-count:empty { display: none; }
+.fh-kicker { padding: 6px 16px; font-size: 18px; font-weight: 700; letter-spacing: 0.14em; color: var(--f-pink); animation: fale-slide 0.4s steps(4); }
+.fh-big {
+  display: block; font-size: 150px; line-height: 1; font-weight: 700; color: var(--f-yellow); animation: fale-pop 0.5s steps(6);
+  text-shadow: 5px 0 0 var(--f-ink), -5px 0 0 var(--f-ink), 0 -5px 0 var(--f-ink), 0 5px 0 var(--f-ink), 5px 5px 0 var(--f-ink), -5px 5px 0 var(--f-ink), 5px -5px 0 var(--f-ink), -5px -5px 0 var(--f-ink), 0 12px 0 #8a4a0a;
+}
+.fh-big.wave { font-size: 96px; color: var(--f-pink); text-shadow: 4px 0 0 var(--f-ink), -4px 0 0 var(--f-ink), 0 -4px 0 var(--f-ink), 0 4px 0 var(--f-ink), 4px 4px 0 var(--f-ink), -4px 4px 0 var(--f-ink), 4px -4px 0 var(--f-ink), -4px -4px 0 var(--f-ink), 0 10px 0 #8a1846; }
+.fh-count-segments { display: flex; gap: 6px; }
+.fh-count-segments span { width: 54px; height: 12px; background: var(--f-dark); border: 3px solid var(--f-ink-dark); }
+.fh-count-segments span.on { background: var(--f-yellow); }
+.fh-tip { margin-top: 16px; display: flex; align-items: center; gap: 10px; padding: 8px 14px; font-size: 16px; }
+.fh-gear { position: absolute; right: var(--hud-right); bottom: var(--hud-bottom); display: flex; align-items: flex-end; gap: 10px; }
+.fh-attack { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 8px; }
+.fh-weapons { display: flex; gap: 4px; }
+.fh-weapon { width: 44px; height: 44px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: var(--f-ink); border: 3px solid var(--f-ink-dark); font-size: 12px; font-weight: 700; color: var(--f-faint); }
+.fh-weapon.on { background: var(--f-yellow); color: var(--f-ink); }
+.fh-hint { font-size: 11px; color: var(--f-faint); }
+.fh-power { position: relative; width: 64px; height: 64px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; }
+.fh-power.red { border-color: var(--f-red); }
+.fh-power.red.wait .fale-icon, .fh-power.blue.wait .fale-icon { filter: grayscale(0.7); opacity: 0.6; }
+.fh-power.blue.on { border-color: var(--f-blue); box-shadow: inset 0 3px 0 var(--f-dark), 0 3px 0 var(--f-ink-dark), 0 0 0 3px rgb(77 163 255 / 0.5); }
+.fh-power-shade { position: absolute; left: 0; right: 0; bottom: 0; height: 60%; background: rgb(22 10 20 / 0.7); }
+.fh-power-count { position: absolute; font-size: 24px; color: var(--f-blue); text-shadow: 2px 2px 0 var(--f-ink-dark); }
+.fh-power-count.on { bottom: 2px; font-size: 16px; }
+.fh-ups { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; margin-right: 4px; }
+.fh-up { padding: 2px 8px; background: rgb(22 10 20 / 0.85); border: 2px solid var(--quality, var(--f-muted)); font-size: 13px; font-weight: 600; width: max-content; }
+.fh-up.helper { border-color: var(--f-yellow); color: var(--f-yellow); }
+.fh-up.junk { border-style: dashed; border-color: var(--f-dark-hi); color: var(--f-faint); }
+.fh-break { display: flex; align-items: center; gap: 8px; padding: 6px; }
+.fh-break .fh-key { position: static; }
+.fh-break[hidden] { display: none; }
+.fh-break button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 44px; padding: 0 14px; border: 3px solid var(--f-ink-dark);
+  background: var(--f-dark); color: var(--f-light); box-shadow: inset 0 3px 0 #5a3b55, inset 0 -5px 0 #24121f, 0 4px 0 var(--f-ink-dark); font-size: 16px; font-weight: 600;
+}
+.fh-break .fh-ready-button { min-width: 170px; font-size: 20px; font-weight: 700; background: var(--f-yellow); color: var(--f-ink); box-shadow: inset 0 4px 0 #ffdf7e, inset 0 -6px 0 #d9800f, 0 4px 0 var(--f-ink-dark); }
+.fh-break .fh-ready-button.done { background: #1f3a30; color: var(--f-mint); box-shadow: none; animation: fale-pop 0.3s steps(3); }
+.fh-break .fh-ready-button .fale-key { margin-left: 4px; }
+.fh-break button:disabled { cursor: default; }
+.fh-break .fh-pause-button:disabled { opacity: 0.5; }
+.fh-break button:active:not(:disabled) { translate: 0 2px; }
+.fh-world { position: absolute; inset: 0; overflow: hidden; }
+.fh-tag { position: absolute; left: 0; top: 0; will-change: transform; }
+.fh-tag > * { translate: -50% -100%; }
+.fh-player { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.fh-player .fale-tag { font-size: 13px; padding: 1px 6px 1px 1px; }
+.fh-player .fale-hearts .fale-icon { --scale: 1.3 !important; }
+.fh-player-note { padding: 0 5px; font-size: 13px; font-weight: 700; background: var(--f-ink-dark); color: var(--f-muted-2); }
+.fh-player-note.bad { color: #ff8fa3; }
+.fh-station { padding: 2px 7px; background: var(--f-ink-dark); border: 2px solid var(--f-yellow); white-space: nowrap; font-size: 14px; font-weight: 700; }
+.fh-prompt {
+  display: flex; align-items: center; gap: 8px; padding: 6px 10px; white-space: nowrap; font-size: 16px; font-weight: 700;
+  background: var(--f-light); color: var(--f-ink); border: 3px solid var(--f-ink-dark); box-shadow: 0 4px 0 var(--f-ink-dark); animation: fale-bob 1s steps(2) infinite;
+}
+.fh-prompt .fale-key { background: var(--f-ink); color: var(--f-light); padding: 0 6px; font-size: 14px; }
+.fh-ping { display: flex; flex-direction: column; align-items: center; gap: 4px; animation: fale-bob 1s steps(2) infinite; }
+.fh-ping-text { padding: 4px 10px; background: var(--player); color: var(--f-ink-dark); border: 3px solid var(--f-ink-dark); font-size: 15px; font-weight: 700; white-space: nowrap; }
+.fh-ping-stem { width: 3px; height: 24px; background: var(--player); }
+.fh-emote { padding: 6px; background: var(--f-light); border: 3px solid var(--player); box-shadow: 0 3px 0 var(--f-ink-dark); animation: fale-pop 0.35s steps(4); }
+.fh-ping.fading, .fh-emote.fading { opacity: 0.4; }
+.fh-edges { position: absolute; inset: 0; }
+.fh-edge {
+  position: absolute; display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 12px; background: var(--player); color: var(--f-ink);
+  border: 3px solid var(--f-ink-dark); box-shadow: 0 4px 0 var(--f-ink-dark); animation: fale-nudge 0.8s steps(2) infinite; translate: 0 -50%;
+}
+.fh-edge.right { right: 0; border-right: 0; }
+.fh-edge.left { left: 0; border-left: 0; flex-direction: row-reverse; padding: 8px 12px 8px 10px; }
+.fh-edge-text { display: flex; flex-direction: column; line-height: 1.05; }
+.fh-edge-text b { font-size: 16px; }
+.fh-edge-text small { font-size: 12px; font-weight: 600; }
+/* Touch: the buttons show the attack and the Barwy; no keys. */
+@media (any-pointer: coarse) {
+  .fale-hud .fh-key, .fale-hud .fale-key.fh-key { display: none; }
+  .fh-attack, .fh-power { display: none; }
+}

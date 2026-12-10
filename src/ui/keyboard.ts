@@ -1,30 +1,17 @@
-import type { Action, InputState } from '../core/input';
+import type { InputState } from '../core/input';
+import { actionOf } from '../core/keys';
 
-const ACTIONS: Record<string, Action> = {
-  Space: 'jump',
-  ArrowUp: 'jump',
-  KeyW: 'jump',
-  KeyX: 'breath',
-  KeyE: 'interact',
-  KeyV: 'vanish',
-  KeyR: 'swap',
-  KeyC: 'dash',
-  ShiftLeft: 'dash',
-  ShiftRight: 'dash',
-};
-const DIRECTIONS: Record<string, -1 | 1> = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
-
+/** Keys as set in Ustawienia (src/core/keys.ts); the wheel of Pingi is read by Fale itself. */
 export function bindKeyboard(input: InputState): void {
   window.addEventListener('keydown', ({ code, repeat }) => {
     if (repeat) return;
-    const direction = DIRECTIONS[code];
-    if (direction) input.setDirection(code, direction);
-    const action = ACTIONS[code];
-    if (action) input.press(action, code);
+    const action = actionOf(code);
+    if (action === 'left' || action === 'right') input.setDirection(code, action === 'left' ? -1 : 1);
+    else if (action && action !== 'wheel') input.press(action, code);
   });
   window.addEventListener('keyup', ({ code }) => {
-    if (code in DIRECTIONS) input.setDirection(code, 0);
-    const action = ACTIONS[code];
-    if (action) input.release(action, code);
+    const action = actionOf(code);
+    if (action === 'left' || action === 'right') input.setDirection(code, 0);
+    else if (action && action !== 'wheel') input.release(action, code);
   });
 }

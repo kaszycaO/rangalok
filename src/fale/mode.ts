@@ -11,7 +11,9 @@ import type { Screens } from '../ui/screens';
 import type { TouchControls } from '../ui/touchControls';
 import { FaleConnection, type FaleMessage } from './connection';
 import type { FaleSceneData } from './FaleScene';
-import { DISTRICTS, homeView, LOBBY_ERRORS, lobbyView } from './screens';
+import { DISTRICTS, districtName, homeView, LOBBY_ERRORS, lobbyView } from './screens';
+import { FaleHud } from './hud';
+import { actionOf } from '../core/keys';
 import { pauseScreen, shopScreen } from './shopScreens';
 import { rankingView, summaryView } from './rankingScreens';
 import { creatorView } from './creatorScreen';
@@ -80,6 +82,7 @@ export class FaleMode {
   private readonly districts = new Map<string, District>();
   private readonly wheel: HTMLElement;
   private readonly wheelButton: HTMLButtonElement;
+  private readonly hud: FaleHud;
   /** Her seat in the match, and what the server last showed. */
   private you = 0;
   private view: MatchView | null = null;
@@ -93,6 +96,12 @@ export class FaleMode {
     parts.pauseButton.addEventListener('click', () => {
       if (this.playing) this.showGameMenu();
     });
+    this.hud = new FaleHud({
+      onWheel: () => this.toggleWheel(),
+      onMenu: () => this.showGameMenu(),
+      onReady: () => this.connection.send({ type: 'ready' }),
+      onPause: () => this.connection.send({ type: 'pause' }),
+    });
     this.wheel = this.makeWheel();
     this.wheelButton = create('button', { type: 'button', className: 'corner fale-wheel-button', hidden: true }, '!');
     this.wheelButton.setAttribute('aria-label', 'Pingi i emotki');
@@ -103,7 +112,7 @@ export class FaleMode {
       if (code === 'Escape') {
         if (!this.wheel.hidden) this.toggleWheel(false);
         else this.showGameMenu();
-      } else if (code === 'KeyQ') {
+      } else if (actionOf(code) === 'wheel') {
         this.toggleWheel();
       } else if (/^Digit[1-9]$/.test(code)) {
         const signal = SIGNALS[Number(code.slice(5)) - 1];
@@ -412,7 +421,17 @@ export class FaleMode {
     this.shown = '';
     const district = await this.districtOf(welcome.district);
     if (!this.playing) return;
-    const data: FaleSceneData = { connection: this.connection, welcome, district, onEvent: (event) => this.onEvent(event), settings: this.parts.settings, openStation: (npc) => this.openStation(npc) };
+    const data: FaleSceneData = {
+      connection: this.connection,
+      welcome,
+      district,
+      onEvent: (event) => this.onEvent(event),
+      settings: this.parts.settings,
+      openStation: (npc) => this.openStation(npc),
+      hud: this.hud,
+      garlicPrice: () => (this.shop && !this.shop.noGarlic ? this.shop.garlic : null),
+      districtName: districtName(district.id),
+    };
     input.clear();
     game.scene.start('fale', data);
     screens.hide();
@@ -420,8 +439,10 @@ export class FaleMode {
     touch.setVisible(true);
     touch.setDashVisible(false);
     touch.setInteractVisible(true);
-    pauseButton.hidden = false;
-    this.wheelButton.hidden = false;
+    // The HUD has its own buttons for the menu and the Pingi.
+    pauseButton.hidden = true;
+    this.wheelButton.hidden = true;
+    this.hud.setVisible(true);
   }
 
   /** The server keeps her place for a minute; it sends the match again once she is back (§11.4). */
@@ -468,6 +489,7 @@ export class FaleMode {
     touch.setActionVisible('vanish', false);
     pauseButton.hidden = true;
     this.wheelButton.hidden = true;
+    this.hud.setVisible(false);
     this.toggleWheel(false);
   }
 
