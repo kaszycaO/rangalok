@@ -146,7 +146,11 @@ async function onAssetsReady(): Promise<void> {
     playMusic: (...keys) => audio.playMusic(...keys),
     screens,
     hud,
-    dialogue: new Dialogue(element('dialogue'), story, (id, look) => icon(portraitSprite(look === undefined ? id : `${id}-${look}`))),
+    // A look without a portrait of its own, e.g. a coloured one not drawn, shows the plain portrait.
+    dialogue: new Dialogue(element('dialogue'), story, (id, look) => {
+      const key = portraitSprite(look === undefined ? id : `${id}-${look}`);
+      return icon(game.textures.exists(key) ? key : portraitSprite(id));
+    }),
     chronicle: new Chronicle(gameStorage),
     achievements: new Achievements(gameStorage),
     records: new Records(gameStorage),

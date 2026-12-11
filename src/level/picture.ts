@@ -8,6 +8,8 @@
 export const PICTURE_DECOR = 'frame';
 /** The same frame always in colour, even in a world without colours. */
 export const COLOR_PICTURE_DECOR = 'frame-color';
+/** The same frame always grey, even in a world in colour: a picture the colours were taken from. */
+export const GREY_PICTURE_DECOR = 'frame-grey';
 /** Plakat: the picture on a taped sheet of paper instead of a frame; without one, a blank sheet. */
 export const POSTER_DECOR = 'poster-picture';
 /** The same Plakat always in colour. */
@@ -17,9 +19,10 @@ export const COLOR_POSTER_DECOR = 'poster-picture-color';
 export type Mount = 'frame' | 'poster';
 
 /** Whether a decor takes an uploaded picture. */
-export const takesPicture = (decorId: string): boolean => [PICTURE_DECOR, COLOR_PICTURE_DECOR, POSTER_DECOR, COLOR_POSTER_DECOR].includes(decorId);
-/** Whether the picture of that decor is in colour: the always-coloured ones are, whatever the world. */
-export const pictureInColor = (decorId: string, worldInColor: boolean): boolean => worldInColor || decorId === COLOR_PICTURE_DECOR || decorId === COLOR_POSTER_DECOR;
+export const takesPicture = (decorId: string): boolean => [PICTURE_DECOR, COLOR_PICTURE_DECOR, GREY_PICTURE_DECOR, POSTER_DECOR, COLOR_POSTER_DECOR].includes(decorId);
+/** Whether the picture of that decor is in colour: the always-coloured ones are, whatever the world, and the always-grey one never. */
+export const pictureInColor = (decorId: string, worldInColor: boolean): boolean =>
+  decorId !== GREY_PICTURE_DECOR && (worldInColor || decorId === COLOR_PICTURE_DECOR || decorId === COLOR_POSTER_DECOR);
 /** What holds the picture of that decor. */
 export const mountOf = (decorId: string): Mount => (decorId === POSTER_DECOR || decorId === COLOR_POSTER_DECOR ? 'poster' : 'frame');
 /** Longest side of the picture inside the frame, in level pixels, to choose from. */

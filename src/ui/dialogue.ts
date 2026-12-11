@@ -17,6 +17,10 @@ export interface DialogueRequest {
   hero?: string;
   /** Characters drawn in colour. */
   colored?: ReadonlySet<string>;
+  /** The world is in colour: the others wear their coloured portraits too, where one is drawn, but not those in `grey`. */
+  inColor?: boolean;
+  /** Characters whose scene of regaining colours is still to come. */
+  grey?: ReadonlySet<string>;
   /** Scenes seen and books read: aliases and looks of characters depend on them; none when missing. */
   seen?: (sceneId: string) => boolean;
   /** Plays what happens between lines, or only its result when skipped; `left` when she walked away from the easel. */
@@ -26,7 +30,7 @@ export interface DialogueRequest {
 }
 
 /** A choice of conversations; see Dialogue.ask. */
-export interface TopicRequest extends Pick<DialogueRequest, 'outfit' | 'hero' | 'colored' | 'seen'> {
+export interface TopicRequest extends Pick<DialogueRequest, 'outfit' | 'hero' | 'colored' | 'inColor' | 'grey' | 'seen'> {
   /** Who offers them, on the right. */
   character: string;
   /** Titles, and whether she has heard it already. */
@@ -255,12 +259,21 @@ export class Dialogue {
     return outfit !== undefined && this.recolored && !outfit.endsWith('-color') ? `${outfit}-color` : outfit;
   }
 
+  /** In a world in colour, everyone not waiting for their colours. */
+  private worldLook(characterId: string): string | undefined {
+    return this.request?.inColor === true && this.request.grey?.has(characterId) !== true ? 'color' : undefined;
+  }
+
   private showPortrait(image: HTMLImageElement, characterId: string | null, speaking: boolean): void {
     image.hidden = characterId === null;
     if (characterId === null) return;
     const later = (look: string | undefined): string | undefined => (this.unmasked.has(characterId) ? unmaskedLook(this.story, characterId, look) : look);
     const look =
-      characterId === HEROINE_ID ? this.outfit : this.colored.has(characterId) ? 'color' : (this.worn.get(characterId) ?? later(lookOf(this.story, characterId, this.seen)));
+      characterId === HEROINE_ID
+        ? this.outfit
+        : this.colored.has(characterId)
+          ? 'color'
+          : (this.worn.get(characterId) ?? later(lookOf(this.story, characterId, this.seen)) ?? this.worldLook(characterId));
     const shown = `${characterId} ${look ?? ''}`;
     if (image.dataset['shown'] !== shown) {
       image.dataset['shown'] = shown;

@@ -52,6 +52,13 @@ describe('Obraz z grafiką', () => {
     expect(pictureInColor('frame', true)).toBe(true);
     expect(pictureInColor('frame-color', false)).toBe(true);
   });
+
+  it('hangs in the frame that stays grey in a world in colour', () => {
+    expect(takesPicture('frame-grey')).toBe(true);
+    expect(mountOf('frame-grey')).toBe('frame');
+    expect(pictureInColor('frame-grey', true)).toBe(false);
+    expect(pictureInColor('frame-grey', false)).toBe(false);
+  });
 });
 
 describe('Plakat', () => {

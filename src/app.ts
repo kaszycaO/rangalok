@@ -23,7 +23,7 @@ import { bookPlaces, releasedStory, type Released } from './story/released';
 import { recipesOf } from './story/recipes';
 import { COOK_ID, moodOf, onionsToGive, RECIPES_PER_ONION, trade, undoTrade } from './story/cook';
 import type { SoundKey } from './config/sounds';
-import { allAnswered, castOf, chapterScenes, coloredCharacters, friendsOf, hasOffended, lastingRelations, likesHer, lookOf, nameOf, refusal, relations, seenBefore, underAlias } from './story/relations';
+import { allAnswered, castOf, chapterScenes, coloredCharacters, friendsOf, greyCharacters, worldInColor, hasOffended, lastingRelations, likesHer, lookOf, nameOf, refusal, relations, seenBefore, underAlias } from './story/relations';
 import type { RoomView } from './room/view';
 import { DECOR } from './room/catalog';
 import { mainMenu } from './ui/menu/mainMenu';
@@ -226,7 +226,7 @@ export class App {
       ...outfitOf(scenes[0]),
       choices: data.choices,
       lasting: data.lasting,
-      colored: coloredCharacters(story, (id) => data.scenes.includes(id)),
+      ...this.portraitColors((id) => data.scenes.includes(id)),
       seen: seenBefore(story, found[0]?.id, (id) => data.scenes.includes(id)),
       onStage: async (step, skipped) => {
         if (step.stage === 'paint') {
@@ -271,6 +271,12 @@ export class App {
     });
   }
 
+  /** Who is drawn in colour in a conversation: those who regained their colours, and everyone else in a world in colour. */
+  private portraitColors(seen: (sceneId: string) => boolean): Pick<DialogueRequest, 'colored' | 'inColor' | 'grey'> {
+    const { story } = this.parts;
+    return { colored: coloredCharacters(story, seen), inColor: worldInColor(story, this.session!.data.choices, seen), grey: greyCharacters(story, seen) };
+  }
+
   /** She chooses what to talk about; leaving without a word is allowed. */
   onTopics(characterId: string, ids: string[]): void {
     const { story, dialogue } = this.parts;
@@ -282,7 +288,7 @@ export class App {
         character: characterId,
         topics: ids.map((id) => ({ text: story.scenes[id]?.title ?? id, seen: seen(id) })),
         ...outfitOf(story.scenes[ids[0]!]),
-        colored: coloredCharacters(story, seen),
+        ...this.portraitColors(seen),
         seen,
       })
       .then((index) => {
