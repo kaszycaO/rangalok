@@ -24,6 +24,8 @@ export interface BookEntry {
   title: string;
   /** e.g. Poziom 2. */
   where: string;
+  /** Behind a Portal, not on the way. */
+  hiddenRoom: boolean;
   /** null while not found. */
   pages: string[] | null;
 }
@@ -113,7 +115,12 @@ function relationPage(entry: RelationEntry): Node[] {
 
 function bookPage(entry: BookEntry, page: number, turn: (to: number) => void): Node[] {
   if (!entry.pages) {
-    return [create('p', { className: 'kicker' }, entry.where), create('h2', {}, '???'), create('p', { className: 'paper' }, `Książka czeka w Ukrytym pomieszczeniu${entry.where ? ` (${entry.where})` : ''}. Szukaj Portalu.`)];
+    const hint = entry.hiddenRoom
+      ? `Książka czeka w Ukrytym pomieszczeniu${entry.where ? ` (${entry.where})` : ''}. Szukaj Portalu.`
+      : entry.where
+        ? 'Książka leży gdzieś w Poziomie, poza Ukrytym pomieszczeniem. Rozglądaj się.'
+        : 'Książka nie leży jeszcze w żadnym Poziomie.';
+    return [create('p', { className: 'kicker' }, entry.where), create('h2', {}, '???'), create('p', { className: 'paper' }, hint)];
   }
   const count = entry.pages.length;
   const text = create('div', { className: 'paper' }, ...(entry.pages[page] ?? '').split('\n').map((line) => create('p', {}, line)));

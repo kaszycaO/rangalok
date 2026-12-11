@@ -19,6 +19,7 @@ import { LevelError, loadAllChapters, loadChapters, loadLevel, loadTestLevel, TE
 import { chapterLevelIds, prologuesOf, upcomingOf, type Chapter, type Level } from './level/types';
 import type { GameScene } from './scenes/GameScene';
 import { recipePages, scenePages, type Reading } from './story/pages';
+import { bookPlaces, releasedStory, type Released } from './story/released';
 import { recipesOf } from './story/recipes';
 import { COOK_ID, moodOf, onionsToGive, RECIPES_PER_ONION, trade, undoTrade } from './story/cook';
 import type { SoundKey } from './config/sounds';
@@ -868,7 +869,7 @@ export class App {
         const previous = this.allChapters[index - 1];
         // A chapter whose every level is still to come waits like one without levels.
         const open = this.released(chapter).length > 0 && (!previous || done(previous.levels));
-        const books = chapter.levels.flatMap((id) => this.booksIn(levels.get(id)));
+        const books = this.released(chapter).flatMap((id) => this.booksIn(levels.get(id)));
         const playIndex = this.chapters.findIndex(({ id }) => id === chapter.id);
         return {
           number,
@@ -945,7 +946,7 @@ export class App {
           lockText: upcoming ? 'Już wkrótce' : epilogue ? 'Ukończ Rozdział' : inPrologue && index === 0 ? 'Ukończ Pilota' : `Ukończ ${index === 0 ? 'poprzedni Rozdział' : `Poziom ${index}`}`,
           backdrop: this.backdropOf(level?.theme),
         };
-        if (book !== undefined) card.book = chronicle.hasBook(book) ? (story.books?.[book]?.title ?? '???') : null;
+        if (book !== undefined && !upcoming) card.book = chronicle.hasBook(book) ? (story.books?.[book]?.title ?? '???') : null;
         const record = this.parts.records.of(id);
         card.record = record ? { goals: record.goals, time: record.time } : null;
         return card;
@@ -1107,8 +1108,15 @@ export class App {
     const speaksIn = (sceneId: string, characterId: string): boolean =>
       (story.scenes[sceneId]?.steps ?? []).some((step) => ('speaker' in step && step.speaker === characterId) || ('choice' in step && choiceCharacters(step).includes(characterId)));
     const colored = coloredCharacters(story, (id) => chronicle.hasScene(id));
+    const released = this.releasedStory();
+    const sceneIds = Object.keys(story.scenes);
+    // Someone met only in a Poziom w przygotowaniu is not in the chronicle yet.
+    const metLater = (characterId: string): boolean => {
+      const speaks = sceneIds.filter((id) => speaksIn(id, characterId));
+      return speaks.length > 0 && !speaks.some((id) => released.scene(id));
+    };
 
-    const relationsList = relations(story, save?.choices ?? {}, save?.scenes ?? [], save?.lasting).map(({ characterId, name, label }): RelationEntry => {
+    const relationsList = relations(story, save?.choices ?? {}, save?.scenes ?? [], save?.lasting).filter(({ characterId }) => !metLater(characterId)).map(({ characterId, name, label }): RelationEntry => {
       const character = story.characters[characterId]!;
       const { calls, about: realAbout, regains, alias } = character;
       const regained = regains === undefined || colored.has(characterId);
@@ -1127,12 +1135,13 @@ export class App {
         colored: regained,
       };
     });
-    const books = Object.entries(story.books ?? {}).map(([id, book]): BookEntry => {
-      const level = [...levels.values()].find((one) => this.booksIn(one).includes(id));
-      return { title: book.title, where: level ? levelNumber(level.id) : '', pages: chronicle.hasBook(id) ? book.pages : null };
+    const places = bookPlaces(levels.values());
+    const books = Object.entries(story.books ?? {}).filter(([id]) => released.book(id)).map(([id, book]): BookEntry => {
+      const place = places.get(id);
+      return { title: book.title, where: place ? levelNumber(place.levelId) : '', hiddenRoom: place?.hiddenRoom ?? false, pages: chronicle.hasBook(id) ? book.pages : null };
     });
     const recipes = RECIPE_ITEMS.flatMap((item) => recipesOf(story, item).map(([id, recipe]): RecipeEntry => ({ item, recipe: chronicle.hasRecipe(id) ? recipe : null })));
-    const scenes = scenePages(story).flatMap(({ section, scenes: ids }) => {
+    const scenes = scenePages(story).filter(({ section }) => released.section(section)).flatMap(({ section, scenes: ids }) => {
       // Names of places not reached yet would give the story away.
       const reached = sections.some((one) => one.title === section && one.scenes.some((id) => chronicle.hasScene(id)));
       const backdrop = section ? this.backdropOf(levelNamed(section)?.theme) : null;
@@ -1151,7 +1160,7 @@ export class App {
         };
       });
     });
-    const choices = storyChoices(story).map(({ sceneId, section, step }): ChoiceEntry => {
+    const choices = storyChoices(story).filter(({ sceneId }) => released.scene(sceneId)).map(({ sceneId, section, step }): ChoiceEntry => {
       const known = chronicle.answersOf(step.choice);
       const reached = sections.some((one) => one.title === section && one.scenes.some((id) => chronicle.hasScene(id)));
       return {
@@ -1193,14 +1202,15 @@ export class App {
     const save = this.loadSave();
     const again = (message?: string): void => {
       const status = message ? { text: message, good: false } : account.status();
-      const books = Object.keys(story.books ?? {});
+      const released = this.releasedStory();
+      const books = Object.keys(story.books ?? {}).filter((id) => released.book(id));
       const recipes = Object.keys(story.recipes ?? {});
       const counted: Partial<Record<AchievementId, { have: number; need: number }>> = {
         books: { have: books.filter((id) => chronicle.hasBook(id)).length, need: books.length },
         recipes: { have: recipes.filter((id) => chronicle.hasRecipe(id)).length, need: recipes.length },
         ...(save ? this.colorProgress(save, this.levelsLoaded) : {}),
         ...this.lampProgress(),
-        paths: answersKnown(story, (choice) => chronicle.answersOf(choice)),
+        paths: answersKnown(story, (choice) => chronicle.answersOf(choice), (id) => released.scene(id)),
       };
       const chaptersDone = this.chapters.filter(({ levels }) => levels.every((id) => save?.completed.includes(id))).length;
       const things = DECOR.length;
@@ -1442,6 +1452,13 @@ export class App {
     if (this.parts.account.admin) return false;
     const chapter = this.chapterOf(levelId);
     return chapter !== undefined && upcomingOf(chapter).has(levelId);
+  }
+
+  /** What of the story the chronicle shows: nothing of the Poziomy w przygotowaniu, except to an admin. */
+  private releasedStory(): Released {
+    const { account, story } = this.parts;
+    const upcoming = new Set(account.admin ? [] : this.chapters.flatMap((chapter) => [...upcomingOf(chapter)]));
+    return releasedStory(story, this.levelsLoaded.values(), upcoming, account.admin);
   }
 
   /** The levels of the chapter that can be played now. */

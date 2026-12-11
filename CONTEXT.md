@@ -15,7 +15,7 @@ Pojedynczy etap Rozdziału, który gracz przechodzi od startu do końca.
 _Avoid_: Plansza, mapa, level
 
 **Poziom w przygotowaniu**:
-Poziom Rozdziału, którego jeszcze nie wydano: jego karta stoi na swoim miejscu z napisem „Już wkrótce”, ale nikt poza adminem nie może go zagrać.
+Poziom Rozdziału, którego jeszcze nie wydano: jego karta stoi na swoim miejscu z napisem „Już wkrótce”, ale nikt poza adminem nie może go zagrać. Kronika nie pokazuje nic, co z niego pochodzi (Książek, Scenek, Wyborów ani postaci spotykanych tylko w nim), poza adminem.
 _Avoid_: Zablokowany Poziom (to Poziom, do którego gracz jeszcze nie doszedł)
 
 **Teren**:
