@@ -16,7 +16,7 @@ import { applyFinish, applyGameOver, beginLevel, Session } from './core/session'
 import type { Settings } from './core/settings';
 import { addOwnAssets } from './world/own';
 import { LevelError, loadAllChapters, loadChapters, loadLevel, loadTestLevel, TEST_LEVEL } from './level/load';
-import { chapterLevelIds, prologuesOf, type Chapter, type Level } from './level/types';
+import { chapterLevelIds, prologuesOf, upcomingOf, type Chapter, type Level } from './level/types';
 import type { GameScene } from './scenes/GameScene';
 import { recipePages, scenePages, type Reading } from './story/pages';
 import { recipesOf } from './story/recipes';
@@ -641,9 +641,11 @@ export class App {
     this.save();
     this.freeze();
     const epilogue = this.chapterOf(level.id)?.epilogue === level.id;
+    const waiting = next === null && this.followingLevel(level.id) !== null;
     this.parts.screens.show({
       id: 'finish',
       title: chapter ? 'Rozdział ukończony!' : epilogue ? 'Epilog ukończony!' : 'Poziom ukończony!',
+      ...(waiting ? { text: ['Następny Poziom już wkrótce.'] } : {}),
       body: summaryView(summary, beaten),
       guarded: true,
       buttons: [
@@ -776,7 +778,7 @@ export class App {
         view: roomView,
         brushes: save?.brushes ?? null,
         whereNext: save ? this.whereNext(save) : null,
-        onContinue: () => (save ? (this.isChapterDone(save) ? this.showLevels(save, this.chapterIndexOf(save.levelId)) : this.playSafely(save)) : this.showNewGame(null)),
+        onContinue: () => (save ? (this.nowhereToGo(save) ? this.showLevels(save, this.chapterIndexOf(save.levelId)) : this.playSafely(save)) : this.showNewGame(null)),
         onChapters: () => this.showChapters(save),
         onChronicle: () => this.showChronicle(save, back),
         onFurnish: () => this.showFurnishing(save),
@@ -823,7 +825,7 @@ export class App {
     const chapter = this.chapters[index];
     const number = ROMAN[index] ?? String(index + 1);
     if (!chapter) return '';
-    if (this.isChapterDone(save)) return `Rozdz. ${number} ukończony`;
+    if (this.nowhereToGo(save)) return chapter.levels.every((id) => save.completed.includes(id)) ? `Rozdz. ${number} ukończony` : `Rozdz. ${number} · Już wkrótce`;
     if (prologuesOf(chapter).includes(save.levelId)) return `Rozdz. ${number} · Pilot`;
     if (chapter.epilogue === save.levelId) return `Rozdz. ${number} · Epilog`;
     const at = chapter.levels.indexOf(save.levelId);
@@ -864,7 +866,8 @@ export class App {
       const cards = this.allChapters.map((chapter, index): ChapterCard => {
         const number = ROMAN[index] ?? String(index + 1);
         const previous = this.allChapters[index - 1];
-        const open = chapter.levels.length > 0 && (!previous || done(previous.levels));
+        // A chapter whose every level is still to come waits like one without levels.
+        const open = this.released(chapter).length > 0 && (!previous || done(previous.levels));
         const books = chapter.levels.flatMap((id) => this.booksIn(levels.get(id)));
         const playIndex = this.chapters.findIndex(({ id }) => id === chapter.id);
         return {
@@ -916,10 +919,11 @@ export class App {
         const boss = index === chapter.levels.length - 1;
         const about = chapter.about?.[id];
         const completed = save.completed.includes(id);
+        const upcoming = this.isUpcoming(id);
         const now = id === save.levelId && !completed;
         // The next one is open too when it was added to the game after the chapter had been finished.
         const open = completed || now || (!inPrologue && index > 0 && save.completed.includes(ids[index - 1]!)) || (index === 0 && previousDone);
-        const state = completed ? 'done' : now ? 'now' : open ? 'open' : 'locked';
+        const state = upcoming ? 'locked' : completed ? 'done' : now ? 'now' : open ? 'open' : 'locked';
         const checkpoints = (level?.main.objects ?? []).filter(({ type }) => type === 'checkpoint').sort((a, b) => a.x - b.x);
         const checkpoint = now && save.checkpointId !== null ? checkpoints.findIndex((object) => object.id === save.checkpointId) + 1 : 0;
         const books = this.booksIn(level);
@@ -931,14 +935,14 @@ export class App {
           mark: epilogue ? 'E' : boss ? 'B' : String(index + 1),
           description: about?.description ?? '',
           state,
-          status: { done: 'UKOŃCZONY', now: checkpoint > 0 ? `W TOKU · CHECKPOINT ${checkpoint}` : 'W TOKU', open: 'OTWARTY', locked: 'ZABLOKOWANY' }[state],
+          status: upcoming ? 'JUŻ WKRÓTCE' : { done: 'UKOŃCZONY', now: checkpoint > 0 ? `W TOKU · CHECKPOINT ${checkpoint}` : 'W TOKU', open: 'OTWARTY', locked: 'ZABLOKOWANY' }[state],
           action:
             state === 'locked'
               ? null
               : state === 'now'
                 ? { label: 'Graj', note: checkpoint > 0 ? `od lampki diya nr ${checkpoint}` : 'od początku', onClick: () => this.playSafely(save) }
                 : { label: state === 'done' ? 'Zagraj ponownie' : 'Graj', onClick: () => start(id) },
-          lockText: epilogue ? 'Ukończ Rozdział' : inPrologue && index === 0 ? 'Ukończ Pilota' : `Ukończ ${index === 0 ? 'poprzedni Rozdział' : `Poziom ${index}`}`,
+          lockText: upcoming ? 'Już wkrótce' : epilogue ? 'Ukończ Rozdział' : inPrologue && index === 0 ? 'Ukończ Pilota' : `Ukończ ${index === 0 ? 'poprzedni Rozdział' : `Poziom ${index}`}`,
           backdrop: this.backdropOf(level?.theme),
         };
         if (book !== undefined) card.book = chronicle.hasBook(book) ? (story.books?.[book]?.title ?? '???') : null;
@@ -1418,7 +1422,8 @@ export class App {
     return chapter !== undefined && chapter.levels.at(-1) === levelId;
   }
 
-  private nextLevel(levelId: string): string | null {
+  /** The level after this one in its chapter, released or not. */
+  private followingLevel(levelId: string): string | null {
     const chapter = this.chapterOf(levelId);
     if (!chapter) return null;
     // The prologue goes on with its next part, then with the first level.
@@ -1426,9 +1431,32 @@ export class App {
     return ids[ids.indexOf(levelId) + 1] ?? null;
   }
 
+  /** The level to play after this one; none at the end of the chapter or before a Poziom w przygotowaniu. */
+  private nextLevel(levelId: string): string | null {
+    const next = this.followingLevel(levelId);
+    return next !== null && this.isUpcoming(next) ? null : next;
+  }
+
+  /** Poziom w przygotowaniu: not released yet; an admin plays it all the same. */
+  private isUpcoming(levelId: string): boolean {
+    if (this.parts.account.admin) return false;
+    const chapter = this.chapterOf(levelId);
+    return chapter !== undefined && upcomingOf(chapter).has(levelId);
+  }
+
+  /** The levels of the chapter that can be played now. */
+  private released(chapter: Chapter): string[] {
+    return this.parts.account.admin ? chapter.levels : chapter.levels.filter((id) => !upcomingOf(chapter).has(id));
+  }
+
   /** True once the last level is done; until then there is always somewhere to continue. */
   private isChapterDone(save: SaveData): boolean {
     return save.checkpointId === null && save.completed.includes(save.levelId) && this.nextLevel(save.levelId) === null;
+  }
+
+  /** Nothing to continue: the chapter is done, or the next level is still to come. */
+  private nowhereToGo(save: SaveData): boolean {
+    return this.isChapterDone(save) || this.isUpcoming(save.levelId);
   }
 
   private async guard(action: () => Promise<void>): Promise<void> {

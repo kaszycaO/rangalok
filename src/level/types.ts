@@ -267,6 +267,11 @@ export interface Chapter {
   levels: string[];
   /** Played after the chapter is finished, with its new colour, e.g. to learn Podskok radości. */
   epilogue?: string;
+  /**
+   * Poziomy w przygotowaniu: the last levels, not released yet. Their cards say „Już wkrótce” and only an admin plays
+   * them; the epilogue waits with the boss. See upcomingOf.
+   */
+  upcoming?: string[];
   /** Its colour's name, shown once the chapter is open, e.g. Czerwień. */
   title?: string;
   /** Its colour in the menu, as `#rrggbb`. */
@@ -295,6 +300,25 @@ export const chapterLevelIds = (chapter: Pick<Chapter, 'prologue' | 'levels' | '
   ...chapter.levels,
   ...(chapter.epilogue === undefined ? [] : [chapter.epilogue]),
 ];
+
+/** The chapter's Poziomy w przygotowaniu: its `upcoming`, and its epilogue too while the boss is one of them. */
+export function upcomingOf({ levels, upcoming = [], epilogue }: Pick<Chapter, 'levels' | 'upcoming' | 'epilogue'>): Set<string> {
+  const ids = new Set(upcoming);
+  if (epilogue !== undefined && ids.has(levels.at(-1) ?? '')) ids.add(epilogue);
+  return ids;
+}
+
+/** What is wrong with a chapter's `upcoming`: only its own levels, the last ones in a row, no prologue or epilogue. */
+export function upcomingProblems({ id, levels, upcoming }: Pick<Chapter, 'id' | 'levels' | 'upcoming'>): string[] {
+  if (upcoming === undefined) return [];
+  const problems = upcoming.filter((one) => !levels.includes(one)).map((one) => `rozdział ${id}: „${one}” w upcoming nie jest jego zwykłym Poziomem (Pilot i Epilog nie bywają w przygotowaniu).`);
+  if (problems.length > 0) return problems;
+  const tail = levels.slice(levels.length - new Set(upcoming).size);
+  if (new Set(upcoming).size !== upcoming.length || !tail.every((one) => upcoming.includes(one))) {
+    problems.push(`rozdział ${id}: w przygotowaniu mogą być tylko ostatnie Poziomy, po kolei do Bossa (${tail.join(', ') || 'żaden'}).`);
+  }
+  return problems;
+}
 
 /** A procession level: it walks by itself from stop to stop, and she keeps the vampires off it. */
 export interface ProcessionSettings {

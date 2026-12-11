@@ -14,6 +14,10 @@ _Avoid_: Chapter, świat
 Pojedynczy etap Rozdziału, który gracz przechodzi od startu do końca.
 _Avoid_: Plansza, mapa, level
 
+**Poziom w przygotowaniu**:
+Poziom Rozdziału, którego jeszcze nie wydano: jego karta stoi na swoim miejscu z napisem „Już wkrótce”, ale nikt poza adminem nie może go zagrać.
+_Avoid_: Zablokowany Poziom (to Poziom, do którego gracz jeszcze nie doszedł)
+
 **Teren**:
 Stała część Poziomu ułożona na siatce: ziemia i platformy.
 _Avoid_: Kafelki, podłoże
@@ -54,6 +58,14 @@ _Avoid_: Ściana, kamień
 **Klocek**:
 Element Poziomu z grafiką narysowaną w edytorze, zajmujący jedną albo kilka kratek, który stoi jak Teren ze wszystkich stron; Zryw go nie rozbija. Wspólny dla wszystkich Poziomów, jak Tekstura.
 _Avoid_: Blok (mylony z Szarym blokiem), własny blok
+
+**Tabliczka**:
+Element Poziomu z krótkim tekstem napisanym wprost na nim, który gracz czyta w biegu, bez Interakcji i bez zatrzymywania gry; Bohaterka przechodzi przez nią jak przez dekorację.
+_Avoid_: Napis, znak
+
+**Plakat**:
+Kartka z grafiką wgraną w edytorze, przyklejona w Poziomie; jak Obraz z grafiką, tylko bez ramy i bez własnego tekstu.
+_Avoid_: Ogłoszenie, afisz
 
 **Pochód**:
 Poziom, w którym grupa członków pochodu sama idzie od Przystanku do Przystanku, a Bohaterka chroni ją przed wampirami; Poziom kończy się dopiero, gdy pochód dojdzie do ostatniego Przystanku.

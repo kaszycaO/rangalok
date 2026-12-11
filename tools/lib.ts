@@ -6,7 +6,7 @@ import { SOUND_KEYS } from '../src/config/sounds.ts';
 import { TERRAIN_FRAMES } from '../src/level/terrain.ts';
 import { TILE } from '../src/config/gameplay.ts';
 import { coloredSprite, decorKey, decorSprite, npcSprite, OBJECTS, portraitSprite } from '../src/level/objects.ts';
-import { chapterLevelIds, type ChapterList, type Level } from '../src/level/types.ts';
+import { chapterLevelIds, upcomingProblems, type ChapterList, type Level } from '../src/level/types.ts';
 import { HEROINE_ID, isChoice, isStage, type Story } from '../src/story/types.ts';
 import { validateLevelStory, validateStory } from '../src/story/validate.ts';
 import { validateLevel } from '../src/level/validate.ts';
@@ -59,6 +59,7 @@ export function validateLevels(publicDir = PUBLIC_DIR): { errors: string[]; warn
     for (const id of chapterLevelIds(chapter)) {
       if (!ids.has(id)) errors.push(`chapters.json: rozdział ${chapter.id} wskazuje brakującą planszę "${id}".`);
     }
+    errors.push(...upcomingProblems(chapter).map((message) => `chapters.json: ${message}`));
   }
   for (const id of other) if (!ids.has(id)) errors.push(`chapters.json: brak planszy "${id}".`);
   return { errors, warnings };

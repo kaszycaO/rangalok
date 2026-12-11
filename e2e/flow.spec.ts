@@ -264,3 +264,34 @@ test('the last level finishes the chapter, and its epilogue follows with the new
   await expect(screen(page, 'levels')).toBeVisible();
   await expect(page.locator('#screen').getByRole('tab', { name: /^EPILOG:/ })).toBeVisible();
 });
+
+test('a level still to come waits behind „Już wkrótce”, with the epilogue after it', async ({ page }) => {
+  await page.route('**/levels/chapters.json', (route) =>
+    route.fulfill({ json: { chapters: [{ id: 'r1', name: 'R1', levels: ['one', 'two'], epilogue: 'three', upcoming: ['two'] }] } }),
+  );
+  await page.reload();
+  await newGame(page);
+  await place(page, 920);
+  await expect(screen(page, 'finish')).toContainText('Poziom ukończony');
+  await expect(screen(page, 'finish')).toContainText('Następny Poziom już wkrótce.');
+  await expect(screen(page, 'finish').getByRole('button', { name: 'Następny poziom' })).toHaveCount(0);
+  await choose(page, 'Menu');
+  await choose(page, 'Kontynuuj');
+  await expect(screen(page, 'levels')).toBeVisible();
+  await expect(page.locator('#screen')).toContainText('JUŻ WKRÓTCE');
+  expect((await saved(page)).levelId).toBe('one');
+});
+
+test('an admin plays the levels still to come', async ({ page }) => {
+  await page.route('**/api/me', (route) => route.fulfill({ json: { id: 1, nick: 'Admin', admin: true, revision: 0, lastWrite: null, state: {} } }));
+  await page.route('**/levels/chapters.json', (route) =>
+    route.fulfill({ json: { chapters: [{ id: 'r1', name: 'R1', levels: ['one', 'two'], upcoming: ['two'] }] } }),
+  );
+  await page.reload();
+  await newGame(page);
+  await place(page, 920);
+  await expect(screen(page, 'finish')).not.toContainText('już wkrótce');
+  await choose(page, 'Następny poziom');
+  await eventually(page, 'x').toBe(40);
+  expect((await saved(page)).levelId).toBe('two');
+});
