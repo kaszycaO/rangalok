@@ -10,14 +10,18 @@ const HIGHEST = Math.floor(jumpSpeed ** 2 / (2 * gravity) / TILE);
 /** How many columns away she can land on a surface the given number of rows higher. */
 const reachOf = (rise: number): number =>
   Math.floor((runSpeed * (jumpSpeed + Math.sqrt(jumpSpeed ** 2 - 2 * gravity * Math.max(rise, 0) * TILE))) / gravity / TILE);
+/** Zryw in the air: a stretch at its speed without falling, so at least this many columns further. */
+const DASH = Math.floor((HEROINE.dash.speed * HEROINE.dash.time) / 1000 / TILE);
 
 /** With Podskok radości: a second jump at the top of the first. */
 const HIGHEST_TWICE = Math.floor((jumpSpeed ** 2 * (1 + DOUBLE_JUMP.speedFactor ** 2)) / (2 * gravity) / TILE);
 const reachTwice = (rise: number): number => Math.floor((runSpeed * jumpSpeed) / gravity / TILE) + reachOf(Math.max(rise - HIGHEST, 0));
 
 /** Surfaces she can stand on but never gets to; `column:row` of their left ends. Obstacles in the way are not considered.
- * `twice`: she has Podskok radości; without it, those only it reaches are left out when something waits on them. */
-function unreachable(area: Area, twice: boolean): string[] {
+ * `twice`: she has Podskok radości; without it, those only it reaches are left out when something waits on them.
+ * `dash`: she has Zryw, as in every chapter after the first. */
+function unreachable(area: Area, twice: boolean, dash: boolean): string[] {
+  const further = dash ? DASH : 0;
   const free = (c: number, r: number): boolean => !isSolid(area, c, r);
   const columns = area.terrain[0]!.length;
   const spots: [number, number][] = [];
@@ -38,8 +42,8 @@ function unreachable(area: Area, twice: boolean): string[] {
     }
     return reached;
   };
-  const once = walk(new Set(reached), HIGHEST, reachOf);
-  if (twice) walk(reached, HIGHEST_TWICE, reachTwice);
+  const once = walk(new Set(reached), HIGHEST, (rise) => reachOf(rise) + further);
+  if (twice) walk(reached, HIGHEST_TWICE, (rise) => reachTwice(rise) + further);
   else for (const spot of once) reached.add(spot);
   /** A lone tile with nothing on it, such as a hook for a lantern, is not a platform. */
   const lone = (c: number, r: number): boolean =>
@@ -62,10 +66,12 @@ function unreachable(area: Area, twice: boolean): string[] {
 }
 
 const lostIn = (twice: boolean): string[] => {
-  const ids = (readJson(`${PUBLIC_DIR}levels/chapters.json`) as ChapterList).chapters.flatMap(({ levels, epilogue }) => [...levels, ...(epilogue === undefined ? [] : [epilogue])]);
-  return ids.flatMap((id) => {
+  const chapters = (readJson(`${PUBLIC_DIR}levels/chapters.json`) as ChapterList).chapters;
+  // From the second chapter on she always has Zryw.
+  const ids = chapters.flatMap(({ levels, epilogue }, index) => [...levels, ...(epilogue === undefined ? [] : [epilogue])].map((id) => ({ id, dash: index >= 1 })));
+  return ids.flatMap(({ id, dash }) => {
     const level = readJson(`${PUBLIC_DIR}levels/${id}.json`) as Level;
-    return [level.main, ...level.hiddenRooms].flatMap((area) => unreachable(area, twice).map((where) => `${id} ${where}`));
+    return [level.main, ...level.hiddenRooms].flatMap((area) => unreachable(area, twice, dash).map((where) => `${id} ${where}`));
   });
 };
 
