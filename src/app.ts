@@ -1331,11 +1331,13 @@ export class App {
     const level = this.fromEditor ? loadTestLevel() : await loadLevel(data.levelId);
     await addOwnAssets(game.textures, level);
     this.level = level;
-    // A test can try everything; else the colours of the account, unless the grey mirror stands in the room.
-    const red = this.testing || hasRed(this.redEarned(data), this.parts.room.room.placed.map(({ id }) => id));
-    data.dash = red;
+    // A test can try everything; else the colours of the account, unless the grey mirror stands in the room:
+    // it leaves the powers the level's chapter is made for.
     const placed = this.parts.room.room.placed.map(({ id }) => id);
-    const yellow = this.testing || hasYellow(this.yellowEarned(data), placed);
+    const chapter = this.chapterIndexOf(data.levelId);
+    const red = this.testing || hasRed(this.redEarned(data), placed, chapter);
+    data.dash = red;
+    const yellow = this.testing || hasYellow(this.yellowEarned(data), placed, chapter);
     data.joy = yellow;
     this.session = new Session(data, (id) => likesHer(this.parts.story, data.choices, id, data.lasting), level.prologue ? NO_PERKS : this.perks);
     this.session.answeredAll = ({ character, sentiment, chapter }) => {

@@ -160,7 +160,7 @@ export function showShop(parts: ShopParts, back: () => void, chosen: string | nu
     const note = owned ? (selected.id === MIRROR_ID && !placed ? 'Schowane: moce działają.' : 'Już stoi w twoim pokoju.') : left < 0 ? `Brakuje ${-left} Pędzli.` : `Zostanie: ${left} Pędzli`;
     footer.append(
       chosenRow(selected.title, categoryLabel(selected), close),
-      ...(selected.id === MIRROR_ID ? [create('p', { className: 'mirror-note' }, 'Póki stoi w pokoju, Lomdi gra bez mocy kolorów: szara jak na początku, bez Zrywu. Schowaj je, a moce wrócą.')] : []),
+      ...(selected.id === MIRROR_ID ? [create('p', { className: 'mirror-note' }, 'Póki stoi w pokoju, Lomdi gra bez mocy kolorów: szara jak na początku, bez Zrywu. Dalsze Rozdziały i tak zostawiają jej moce poprzednich. Schowaj je, a moce wrócą.')] : []),
       create('div', { className: 'buy' }, buyButton, create('span', {}, note)),
     );
   } else if (!message) {

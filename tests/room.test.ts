@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Chronicle } from '../src/core/chronicle';
 import { FULL_COLOR, RED_STEP } from '../src/core/colorMask';
-import { hasRed, heroineColorOf, MIRROR_ID } from '../src/core/powers';
+import { hasRed, hasYellow, heroineColorOf, MIRROR_ID } from '../src/core/powers';
 import { newGame } from '../src/core/save';
 import { DECOR, EQUIPMENT, ROOM_ITEMS, surfacesOf, type Surface } from '../src/room/catalog';
 import { Projection } from '../src/room/projection';
@@ -114,6 +114,11 @@ describe('colours of the account', () => {
     expect(hasRed(true, [])).toBe(true);
     expect(hasRed(true, ['bed', MIRROR_ID])).toBe(false);
     expect(hasRed(false, [])).toBe(false);
+    // A later chapter is made for the powers before it: the mirror leaves them there.
+    expect(hasRed(true, [MIRROR_ID], 1)).toBe(true);
+    expect(hasYellow(true, [MIRROR_ID], 1)).toBe(false);
+    expect(hasYellow(true, [MIRROR_ID], 2)).toBe(true);
+    expect(hasYellow(true, [], 1)).toBe(true);
   });
 
   it('she begins in the colours she has', () => {

@@ -250,11 +250,11 @@ _Avoid_: Kucharka, handlarka
 Stosunek postaci do Bohaterki wynikający z wartości początkowej i Sentymentu Odpowiedzi: Negatywna, Neutralna, Życzliwa albo Bliska; gracz widzi ją słownie, bez liczb. Jedynie Relacja z Izabelą przechodzi do nowej gry: ta zaczyna się od wartości, którą Izabela miała na koniec poprzedniej.
 
 **Moc**:
-Kolor odzyskany na zawsze przez ukończenie Rozdziału w którejkolwiek grze, razem z umiejętnością: czerwień daje Zryw. Należy do konta jak Relacja z Izabelą; w każdej nowej grze Bohaterka zaczyna Poziomy w kolorach swoich Mocy. Wyłącza je Szare lustro.
+Kolor odzyskany na zawsze przez ukończenie Rozdziału w którejkolwiek grze, razem z umiejętnością: czerwień daje Zryw. Należy do konta jak Relacja z Izabelą; w każdej nowej grze Bohaterka zaczyna Poziomy w kolorach swoich Mocy. Szare lustro wyłącza te, których Rozdział Poziomu nie zakłada.
 _Avoid_: Perk, kolor (dla samej umiejętności)
 
 **Szare lustro**:
-Wystrój dostępny w Sklepie po ukończeniu pierwszego Rozdziału; dopóki stoi w Pokoju, Bohaterka gra bez Mocy.
+Wystrój dostępny w Sklepie po ukończeniu pierwszego Rozdziału; dopóki stoi w Pokoju, Bohaterka gra bez Mocy zdobytych ponad to, co zakłada Rozdział Poziomu: w Rozdziale II zostaje jej Zryw, a traci Podskok radości.
 
 **Kronika**:
 Zbiór poznanych Scenek, Książek, Przepisów, Relacji, ukończonych Rozdziałów i wszystkich Odpowiedzi danych w którejkolwiek grze, dostępny z menu.
