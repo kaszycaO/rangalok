@@ -55,6 +55,11 @@
         "restauracja"
       ],
       "epilogue": "epilog",
+      "upcoming": [
+        "wspolnota",
+        "lipnica",
+        "restauracja"
+      ],
       "title": "Żółć",
       "color": "#FDB51E",
       "theme": "ghaty",
