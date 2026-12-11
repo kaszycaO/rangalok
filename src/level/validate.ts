@@ -3,6 +3,7 @@ import { wavesAtHook } from '../core/procession.ts';
 import { HEROINE, TILE, VIEW } from '../config/gameplay.ts';
 import { CONDITIONAL, isObjectType, OBJECTS } from './objects.ts';
 import { MAX_PICTURE_URL, PICTURE_URL } from './picture.ts';
+import { signProblem } from './sign.ts';
 import { areaSize, EMPTY, holes, overHole, overlapsTerrain, SOLID, standsOnTerrain } from './terrain.ts';
 import { TEXTURE_LETTERS } from './textures.ts';
 import { blockProblems, textureProblems } from './own.ts';
@@ -286,12 +287,14 @@ function checkObject(value: unknown, path: string, errors: string[]): void {
     if (value['stopId'] !== undefined && typeof value['stopId'] !== 'string') errors.push(`${path}.stopId: wymagane id Przystanku.`);
   }
   if (type === 'decor') {
-    keys.push('decorId', 'image');
+    keys.push('decorId', 'image', 'text');
     if (typeof value['decorId'] !== 'string' || !LEVEL_ID.test(value['decorId'])) errors.push(`${path}.decorId: wymagana nazwa ozdoby.`);
     const { image } = value;
     if (image !== undefined && !(typeof image === 'string' && image.length <= MAX_PICTURE_URL && PICTURE_URL.test(image))) {
       errors.push(`${path}.image: wymagana mała grafika PNG (data URL do ${MAX_PICTURE_URL} znaków).`);
     }
+    const problem = value['text'] === undefined ? null : signProblem(value['text']);
+    if (problem) errors.push(`${path}.text: ${problem}.`);
   }
   if (type === 'block') {
     keys.push('blockId');

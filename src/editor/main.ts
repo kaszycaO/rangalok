@@ -1,3 +1,5 @@
+import '@fontsource/jersey-10/latin.css';
+import '@fontsource/jersey-10/latin-ext.css';
 import './editor.css';
 import { isPlayable, loadLevelIds, TEST_LEVEL, TEST_LEVEL_KEY } from '../level/load';
 import type { Level } from '../level/types';

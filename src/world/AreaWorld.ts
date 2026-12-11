@@ -25,6 +25,7 @@ import { drawingForEasel, EASEL_CANVAS, type Drawing } from '../paint/drawing';
 import { hasCommission } from '../paint/gallerist';
 import { coloredSprite, decorKey, HALF_MASK, OBJECTS, RANGOLI } from '../level/objects';
 import { framedCanvas, mountOf, pictureInColor, pictureKey } from '../level/picture';
+import { signCanvas, signInColor, signKey, takesText } from '../level/sign';
 import { areaSize, isSolid, TERRAIN_FRAMES, terrainFrame } from '../level/terrain';
 import type { Area, ArenaObject, WaveEnemy, BookObject, BubbleObject, DecorObject, LevelObject, NpcObject, ObjectType, PortalObject, SimpleObject, TriggerObject } from '../level/types';
 import { backdropFrame, textureAt } from '../level/textures';
@@ -566,6 +567,22 @@ export class AreaWorld {
       .catch(() => console.warn('Nie wczytano wgranej grafiki.'));
   }
 
+  /** Puts the board with its text, in this world's colours, in place of the empty board once it is drawn. */
+  private writeSign(decor: Phaser.GameObjects.Sprite, text: string, decorId: string): void {
+    const inColor = signInColor(decorId, this.inColor);
+    const key = signKey(text, decorId, inColor);
+    const show = (): void => {
+      if (decor.active) decor.setTexture(key).setOrigin(0.5, 1);
+    };
+    if (this.scene.textures.exists(key)) return show();
+    signCanvas(text, decorId, inColor)
+      .then((canvas) => {
+        if (!this.scene.textures.exists(key)) this.scene.textures.addCanvas(key, canvas);
+        show();
+      })
+      .catch(() => console.warn('Nie narysowano tabliczki.'));
+  }
+
   /** The coloured sheet of `key` while the world is in colour, when there is one. */
   private painted(key: string): string {
     const colored = coloredSprite(key);
@@ -715,6 +732,7 @@ export class AreaWorld {
       this.sprites.push(decor);
       this.decors.push({ object, sprite: decor });
       if (object.image) this.hangPicture(decor, object.image, object.decorId);
+      if (takesText(object.decorId) && object.text) this.writeSign(decor, object.text, object.decorId);
       return;
     }
     // A Klocek stands like terrain; its picture and size come from its spec.

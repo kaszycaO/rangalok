@@ -114,6 +114,8 @@ export interface DecorObject extends BaseObject, StoryConditions {
   decorId: string;
   /** A picture uploaded in the editor, as a small PNG data URL: shown in a frame instead of decorId, see picture.ts. */
   image?: string;
+  /** Tabliczka: what is written on the board, up to three lines; see sign.ts. */
+  text?: string;
 }
 
 /** Attacks of a mini-boss, see MiniBoss. */

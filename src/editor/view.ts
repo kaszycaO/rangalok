@@ -4,6 +4,7 @@ import { ownBlockKey, ownBlockSpecs, ownTextureKey, ownTextureSpecs } from '../l
 import { boxAt, type Box } from '../core/box';
 import { decorKey, npcSprite, OBJECTS } from '../level/objects';
 import { framedCanvas, mountOf, pictureInColor, pictureKey, type Mount } from '../level/picture';
+import { signCanvas, signInColor, signKey, takesText } from '../level/sign';
 import { areaSize, EMPTY, isSolid, terrainFrame } from '../level/terrain';
 import { backdropFrame, textureAt } from '../level/textures';
 import type { Area, LevelObject, ObjectType, OwnAssets, Point } from '../level/types';
@@ -140,6 +141,7 @@ export class View {
     if (object.type === 'npc') return npcSprite(object.characterId);
     if (object.type === 'marcher' && object.characterId !== undefined) return npcSprite(object.characterId);
     if (object.type === 'block') return this.blockSpecs[object.blockId]?.sheet ?? null;
+    if (object.type === 'decor' && takesText(object.decorId) && object.text) return this.sign(object.text, object.decorId) ?? decorKey(object.decorId, (key) => this.sprites.has(key));
     if (object.type === 'decor') return (object.image && this.picture(object.image, pictureInColor(object.decorId, false), mountOf(object.decorId))) ?? decorKey(object.decorId, (key) => this.sprites.has(key));
     return OBJECTS[object.type].sprite;
   }
@@ -159,6 +161,23 @@ export class View {
           this.invalidate();
         })
         .catch(() => console.warn('Nie wczytano wgranej grafiki.'));
+    }
+    return null;
+  }
+
+  /** The sheet of a Tabliczka with its text, grey as the editor shows the world unless it is always coloured; null until it is drawn. */
+  private sign(text: string, decorId: string): string | null {
+    const inColor = signInColor(decorId, false);
+    const key = signKey(text, decorId, inColor);
+    if (this.sprites.has(key)) return key;
+    if (!this.framing.has(key)) {
+      this.framing.add(key);
+      signCanvas(text, decorId, inColor)
+        .then((canvas) => {
+          this.sprites.set(key, { image: canvas, width: canvas.width, height: canvas.height });
+          this.invalidate();
+        })
+        .catch(() => console.warn('Nie narysowano tabliczki.'));
     }
     return null;
   }

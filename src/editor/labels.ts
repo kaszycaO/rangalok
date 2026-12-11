@@ -84,6 +84,10 @@ export const DECOR_LABELS: Record<string, string> = {
   'frame-color': 'Obraz z grafiką (zawsze w kolorze)',
   'poster-picture': 'Plakat z grafiką',
   'poster-picture-color': 'Plakat z grafiką (zawsze w kolorze)',
+  'sign-post': 'Tabliczka na słupku',
+  'sign-wall': 'Tabliczka na ścianę',
+  'sign-post-color': 'Tabliczka na słupku (zawsze w kolorze)',
+  'sign-wall-color': 'Tabliczka na ścianę (zawsze w kolorze)',
 };
 
 /** A few words to find a character by, beside the name. */

@@ -581,6 +581,10 @@
     "decor-frame-color": { "file": "sprites/decor-frame-color.png", "frameWidth": 40, "frameHeight": 32 },
     "decor-poster-picture": { "file": "sprites/decor-poster-picture.png", "frameWidth": 30, "frameHeight": 38 },
     "decor-poster-picture-color": { "file": "sprites/decor-poster-picture-color.png", "frameWidth": 30, "frameHeight": 38 },
+    "decor-sign-post": { "file": "sprites/decor-sign-post.png", "frameWidth": 30, "frameHeight": 29 },
+    "decor-sign-post-color": { "file": "sprites/decor-sign-post-color.png", "frameWidth": 30, "frameHeight": 29 },
+    "decor-sign-wall": { "file": "sprites/decor-sign-wall.png", "frameWidth": 30, "frameHeight": 15 },
+    "decor-sign-wall-color": { "file": "sprites/decor-sign-wall-color.png", "frameWidth": 30, "frameHeight": 15 },
     "vampling-tron": {
       "file": "sprites/vampling-ogrody.png",
       "frameWidth": 32,

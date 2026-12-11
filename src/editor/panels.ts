@@ -8,6 +8,7 @@ import { answerKeys, validateLevelStory } from '../story/validate';
 import { CONDITIONAL } from '../level/objects';
 import { blocksUsed } from '../level/own';
 import { DEFAULT_PICTURE_SIZE, MAX_PICTURE_URL, PICTURE_SIZES, shrinkUpload, takesPicture } from '../level/picture';
+import { MAX_SIGN_LINE, MAX_SIGN_LINES, signProblem, takesText } from '../level/sign';
 import { create } from '../ui/dom';
 import { LAYER_NAMES, portraitOf, renderCatalog, type OwnCatalog } from './catalog';
 import type { Editor, Tool } from './editor';
@@ -567,6 +568,7 @@ function objectExtras(editor: Editor, object: LevelObject): HTMLElement[] {
       .map((key): Option => (key.startsWith('decor-') ? [key.slice('decor-'.length), key.slice('decor-'.length), 'Ozdoby'] : [key, key, 'Inne grafiki']));
     parts.push(pick('Wygląd', object.decorId, pictures, (decorId) => change({ decorId })));
     if (takesPicture(object.decorId) || object.image !== undefined) parts.push(pictureSection(object.image, (image) => change({ image })));
+    if (takesText(object.decorId) || object.text !== undefined) parts.push(signSection(object.text ?? '', (text) => change({ text })));
   }
   if (CONDITIONAL.includes(object.type)) {
     const conditions = object as StoryConditions;
@@ -585,6 +587,21 @@ function objectExtras(editor: Editor, object: LevelObject): HTMLElement[] {
     );
   }
   return parts;
+}
+
+/** Tabliczka: its text, a few short lines; an empty one leaves a blank board. */
+function signSection(text: string, commit: (text: string) => void): HTMLElement {
+  const area = create('textarea', { rows: MAX_SIGN_LINES, value: text });
+  area.addEventListener('change', () => {
+    const value = area.value.split('\n').map((line) => line.trim()).join('\n').trim();
+    const problem = signProblem(value);
+    if (problem) alert(`Tabliczka: ${problem}.`);
+    else commit(value);
+  });
+  return section('Napis', [
+    create('label', { className: 'tall' }, create('span', {}, 'Tekst'), area),
+    create('p', { className: 'hint' }, `Do ${MAX_SIGN_LINES} linijek po ${MAX_SIGN_LINE} znaków, czcionką Dymków. Deska dopasowuje się do tekstu. Czyta się ją w biegu, bez Interakcji.`),
+  ], text ? text.split('\n')[0]! : 'pusta');
 }
 
 /** Longest side of the next uploaded picture; kept between pictures, so a series comes out alike. */
