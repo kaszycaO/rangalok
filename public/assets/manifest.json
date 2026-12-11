@@ -351,10 +351,11 @@
       }
     },
     "terrain-bazar": { "file": "sprites/terrain-bazar.png", "frameWidth": 16, "frameHeight": 16 },
-    "terrain-krakow": { "file": "sprites/terrain-krakow.png", "frameWidth": 16, "frameHeight": 16 },
-    "terrain-krakow-color": { "file": "sprites/terrain-krakow-color.png", "frameWidth": 16, "frameHeight": 16 },
-    "portal-krakow": { "file": "sprites/portal-krakow.png", "frameWidth": 32, "frameHeight": 48 },
-    "portal-krakow-color": { "file": "sprites/portal-krakow-color.png", "frameWidth": 32, "frameHeight": 48 },
+    "terrain-city": { "file": "sprites/terrain-city.png", "frameWidth": 16, "frameHeight": 16 },
+    "terrain-city-color": { "file": "sprites/terrain-city-color.png", "frameWidth": 16, "frameHeight": 16 },
+    "terrain-interior": { "file": "sprites/terrain-interior.png", "frameWidth": 16, "frameHeight": 16 },
+    "portal-city": { "file": "sprites/portal-city.png", "frameWidth": 32, "frameHeight": 48 },
+    "portal-city-color": { "file": "sprites/portal-city-color.png", "frameWidth": 32, "frameHeight": 48 },
     "portrait-lomdi-modern": { "file": "portraits/lomdi-modern.png", "frameWidth": 64, "frameHeight": 64 },
     "portrait-lomdi-modern-color": { "file": "portraits/lomdi-modern-color.png", "frameWidth": 64, "frameHeight": 64 },
     "npc-passerby-1": {
@@ -617,24 +618,32 @@
       ]
     },
     "hiddenRoom": { "color": "#331a5c", "layers": [{ "file": "backgrounds/gallery.png", "parallax": 0.5, "anchor": "bottom" }] },
-    "krakow": {
+    "city": {
       "color": "#bfbdc0",
       "layers": [
-        { "file": "backgrounds/krakow-sky.png", "parallax": 0, "anchor": "top" },
-        { "file": "backgrounds/krakow-towers.png", "parallax": 0.15, "anchor": "bottom" },
-        { "file": "backgrounds/krakow-houses.png", "parallax": 0.4, "anchor": "bottom" }
+        { "file": "backgrounds/city-sky.png", "parallax": 0, "anchor": "top" },
+        { "file": "backgrounds/city-towers.png", "parallax": 0.15, "anchor": "bottom" },
+        { "file": "backgrounds/city-houses.png", "parallax": 0.4, "anchor": "bottom" }
       ]
     },
-    "krakow-color": {
+    "city-color": {
       "color": "#c6e8f6",
       "layers": [
-        { "file": "backgrounds/krakow-color-sky.png", "parallax": 0, "anchor": "top" },
-        { "file": "backgrounds/krakow-color-towers.png", "parallax": 0.15, "anchor": "bottom" },
-        { "file": "backgrounds/krakow-color-houses.png", "parallax": 0.4, "anchor": "bottom" }
+        { "file": "backgrounds/city-color-sky.png", "parallax": 0, "anchor": "top" },
+        { "file": "backgrounds/city-color-towers.png", "parallax": 0.15, "anchor": "bottom" },
+        { "file": "backgrounds/city-color-houses.png", "parallax": 0.4, "anchor": "bottom" }
       ]
     },
-    "krakow-room": { "color": "#8d8990", "layers": [{ "file": "backgrounds/krakow-room.png", "parallax": 0.5, "anchor": "bottom" }] },
-    "krakow-room-color": { "color": "#efe2c8", "layers": [{ "file": "backgrounds/krakow-room-color.png", "parallax": 0.5, "anchor": "bottom" }] },
+    "city-room": { "color": "#8d8990", "layers": [{ "file": "backgrounds/city-room.png", "parallax": 0.5, "anchor": "bottom" }] },
+    "city-room-color": { "color": "#efe2c8", "layers": [{ "file": "backgrounds/city-room-color.png", "parallax": 0.5, "anchor": "bottom" }] },
+    "interior": {
+      "color": "#4f3f52",
+      "layers": [
+        { "file": "backgrounds/interior-wall.png", "parallax": 0.2, "anchor": "bottom" },
+        { "file": "backgrounds/interior-front.png", "parallax": 0.5, "anchor": "bottom" }
+      ]
+    },
+    "interior-room": { "color": "#3a3040", "layers": [{ "file": "backgrounds/interior-room.png", "parallax": 0.5, "anchor": "bottom" }] },
     "bazar": {
       "color": "#ffc45c",
       "layers": [
@@ -711,7 +720,7 @@
     "main": { "file": "sounds/music.wav" },
     "menu": { "file": "sounds/menu-music.wav" },
     "bazar": { "file": "sounds/music-bazar.wav" },
-    "krakow": { "file": "sounds/music-krakow.wav" },
+    "city": { "file": "sounds/music-city.wav" },
     "ghaty": { "file": "sounds/music-ghaty.wav" },
     "rangmahal": { "file": "sounds/music-rangmahal.wav" },
     "ogrody": { "file": "sounds/music-ogrody.wav" },
@@ -748,7 +757,8 @@
     "opening": { "sheet": "texture-opening", "label": "Przejście", "group": "Otwory", "inset": true },
     "ground-academy": { "sheet": "terrain", "label": "Grunt: akademia", "group": "Grunty" },
     "ground-bazar": { "sheet": "terrain-bazar", "label": "Grunt: bazar", "group": "Grunty" },
-    "ground-krakow": { "sheet": "terrain-krakow", "label": "Grunt: Kraków", "group": "Grunty" },
+    "ground-city": { "sheet": "terrain-city", "label": "Grunt: Miasto", "group": "Grunty" },
+    "ground-interior": { "sheet": "terrain-interior", "label": "Grunt: Wnętrze", "group": "Grunty" },
     "ground-ghaty": { "sheet": "terrain-ghaty", "label": "Grunt: ghaty", "group": "Grunty" },
     "ground-rangmahal": { "sheet": "terrain-rangmahal", "label": "Grunt: Rang Mahal", "group": "Grunty" },
     "water": { "sheet": "texture-water", "label": "Woda", "group": "Inne" },

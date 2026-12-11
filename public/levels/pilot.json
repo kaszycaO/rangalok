@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "id": "pilot",
   "name": "Pilot: Kraków",
-  "theme": "krakow",
+  "theme": "city",
   "prologue": true,
   "textures": [
     "wall-grey",

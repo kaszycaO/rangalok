@@ -181,7 +181,7 @@ def plac_nowy():
     a.trigger(125, 'R2-P-04')
     a.npc(178, 'izabela', after='R2-P-04')
     a.trigger(172, 'R2-P-05')
-    return level('plac-nowy', 'Plac Nowy', 'krakow', a, prologue=True, player='trytytka')
+    return level('plac-nowy', 'Plac Nowy', 'city', a, prologue=True, player='trytytka')
 
 
 # ---- Poziom 1: Wystawa „Dybuk” ----

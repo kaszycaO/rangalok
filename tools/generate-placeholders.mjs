@@ -246,8 +246,9 @@ function terrainSheet(name, { base, joint, light, dark, edge, top, topLight, top
   sheet.save(`assets/sprites/terrain-${name}.png`);
 }
 terrainSheet('bazar', { base: '#d9a066', joint: '#b07a48', light: '#ecc08a', dark: '#c08850', edge: OUTLINE, top: '#c2203c', topLight: '#ec5a5f', topDark: '#8f1433', drop: ['#ffc233', '#19a39a', '#ffc233', '#ff7a3d'] });
-terrainSheet('krakow-color', { base: '#b89a7a', joint: '#8e7058', light: '#cdb294', dark: '#a3866a', edge: '#3a2a26', top: '#c46a4a', topLight: '#de8a64', topDark: '#9a4a34', drop: ['#ffc233', '#4d9a3a', '#e2246f', '#4d9a3a'] });
-terrainSheet('krakow', { base: '#77737a', joint: '#636067', light: '#868289', dark: '#6c6970', edge: '#2d2a31', top: '#8f8b92', topLight: '#a19da4', topDark: '#757179', drop: ['#858188', '#858188', '#858188', '#858188'] });
+terrainSheet('city-color', { base: '#b89a7a', joint: '#8e7058', light: '#cdb294', dark: '#a3866a', edge: '#3a2a26', top: '#c46a4a', topLight: '#de8a64', topDark: '#9a4a34', drop: ['#ffc233', '#4d9a3a', '#e2246f', '#4d9a3a'] });
+terrainSheet('city', { base: '#77737a', joint: '#636067', light: '#868289', dark: '#6c6970', edge: '#2d2a31', top: '#8f8b92', topLight: '#a19da4', topDark: '#757179', drop: ['#858188', '#858188', '#858188', '#858188'] });
+terrainSheet('interior', { base: '#4a3a44', joint: '#3a2c36', light: '#584652', dark: '#42343e', edge: OUTLINE, top: '#8a5a34', topLight: '#a8743f', topDark: '#6a4226', drop: ['#a8743f', '#6a4226', '#a8743f', '#6a4226'] });
 
 for (let mask = 0; mask < 16; mask++) {
   const tile = new Bitmap(16, 16);
@@ -979,16 +980,16 @@ const gallery = new Bitmap(256, 270);
 }
 gallery.save('assets/backgrounds/gallery.png');
 
-// ---- Kraków: almost without colour. ----
+// ---- City (Kraków for now): almost without colour. ----
 
 const greySky = new Bitmap(64, 270);
 ['#9a979d', '#a6a3a8', '#b3b0b4', '#bfbdc0'].forEach((color, band) => greySky.rect(color, 0, band * 60, 64, 270));
-greySky.save('assets/backgrounds/krakow-sky.png');
+greySky.save('assets/backgrounds/city-sky.png');
 
 const towers = new Bitmap(384, 190);
 for (const [x, w, top] of [[0, 384, 130], [70, 26, 46], [118, 22, 70], [84, 46, 96], [270, 30, 84]]) towers.rect('#a19ea4', x, top, w, 190 - top);
 for (const [x, top, w] of [[83, 20, 34], [129, 48, 26], [285, 62, 36]]) for (let i = 0; i < 26; i++) towers.rect('#a19ea4', Math.round(x - (i / 26) * (w / 2)), top + i, Math.round((i / 26) * w) + 1, 1);
-raise(towers, 20, '#a19ea4').save('assets/backgrounds/krakow-towers.png');
+raise(towers, 20, '#a19ea4').save('assets/backgrounds/city-towers.png');
 
 const houses = new Bitmap(512, 150);
 [[0, 96, 26, '#86828a'], [96, 80, 44, '#7d7a82'], [176, 112, 14, '#8b878d'], [288, 88, 36, '#807c84'], [376, 136, 22, '#88848b']].forEach(([x, w, top, color]) => {
@@ -1003,7 +1004,7 @@ const houses = new Bitmap(512, 150);
     }
   }
 });
-raise(houses, 64, '#757179').save('assets/backgrounds/krakow-houses.png');
+raise(houses, 64, '#757179').save('assets/backgrounds/city-houses.png');
 
 const corridor = new Bitmap(256, 270);
 corridor.rect('#8d8990', 0, 0, 256, 270);
@@ -1014,18 +1015,18 @@ for (let x = 0; x < 256; x += 64) {
   corridor.rect('#a5a1a8', x + 2, 20, 14, 5);
   arch(corridor, '#9d99a0', x + 39, 46, 34, 168);
 }
-corridor.save('assets/backgrounds/krakow-room.png');
+corridor.save('assets/backgrounds/city-room.png');
 
-// ---- Kraków in colour: the ending where she rests. ----
+// ---- City in colour: the ending where she rests. ----
 
 const blueSky = new Bitmap(64, 270);
 ['#7cc4ec', '#94d0f0', '#acdcf4', '#c6e8f6'].forEach((color, band) => blueSky.rect(color, 0, band * 60, 64, 270));
-blueSky.save('assets/backgrounds/krakow-color-sky.png');
+blueSky.save('assets/backgrounds/city-color-sky.png');
 
 const brickTowers = new Bitmap(384, 190);
 for (const [x, w, top] of [[0, 384, 130], [70, 26, 46], [118, 22, 70], [84, 46, 96], [270, 30, 84]]) brickTowers.rect('#c26a52', x, top, w, 190 - top);
 for (const [x, top, w] of [[83, 20, 34], [129, 48, 26], [285, 62, 36]]) for (let i = 0; i < 26; i++) brickTowers.rect('#3f8a6a', Math.round(x - (i / 26) * (w / 2)), top + i, Math.round((i / 26) * w) + 1, 1);
-raise(brickTowers, 20, '#c26a52').save('assets/backgrounds/krakow-color-towers.png');
+raise(brickTowers, 20, '#c26a52').save('assets/backgrounds/city-color-towers.png');
 
 const tenements = new Bitmap(512, 150);
 [[0, 96, 26, '#e6b768'], [96, 80, 44, '#de8f94'], [176, 112, 14, '#6fb7bd'], [288, 88, 36, '#f2cd88'], [376, 136, 22, '#a8c48a']].forEach(([x, w, top, color]) => {
@@ -1040,7 +1041,7 @@ const tenements = new Bitmap(512, 150);
     }
   }
 });
-raise(tenements, 64, '#a08a78').save('assets/backgrounds/krakow-color-houses.png');
+raise(tenements, 64, '#a08a78').save('assets/backgrounds/city-color-houses.png');
 
 const brightCorridor = new Bitmap(256, 270);
 brightCorridor.rect('#efe2c8', 0, 0, 256, 270);
@@ -1051,7 +1052,7 @@ for (let x = 0; x < 256; x += 64) {
   brightCorridor.rect('#ffffff', x + 2, 20, 14, 5);
   arch(brightCorridor, '#e6d3b0', x + 39, 46, 34, 168);
 }
-brightCorridor.save('assets/backgrounds/krakow-room-color.png');
+brightCorridor.save('assets/backgrounds/city-room-color.png');
 
 // ---- The bazaar: as bright as it gets. ----
 
@@ -1312,6 +1313,70 @@ for (const x of [0, 64, 128, 192]) {
 }
 raise(cabinets, 60, '#3d2c46').save('assets/backgrounds/tron-cabinets.png');
 
+// ---- Interior: any room of a building, e.g. a gallery, an office or a restaurant. ----
+
+const interiorWall = new Bitmap(256, 270);
+interiorWall.rect('#4f3f52', 0, 0, 256, 270);
+// The cornice under the ceiling and the wainscot along the floor.
+interiorWall.rect('#6a5670', 0, 14, 256, 6);
+interiorWall.rect('#3e3142', 0, 20, 256, 2);
+interiorWall.rect('#3e3142', 0, 196, 256, 74);
+interiorWall.rect('#6a5670', 0, 194, 256, 3);
+for (let x = 0; x < 256; x += 32) interiorWall.rect('#4a3b4e', x + 4, 206, 24, 54);
+for (const x of [0, 128]) {
+  // A tall window, then a picture in a gold frame.
+  interiorWall.rect('#2e2433', x + 14, 48, 40, 120);
+  interiorWall.rect('#6f6a9a', x + 18, 52, 32, 112);
+  interiorWall.rect('#8a86b4', x + 18, 52, 32, 8);
+  interiorWall.rect('#2e2433', x + 33, 52, 2, 112);
+  for (let y = 88; y < 164; y += 36) interiorWall.rect('#2e2433', x + 18, y, 32, 2);
+  interiorWall.rect('#5c4a5f', x + 10, 168, 48, 4);
+  interiorWall.rect('#8a6a32', x + 78, 74, 36, 44);
+  interiorWall.rect(x === 0 ? '#3a3a5a' : '#5a4a3a', x + 82, 78, 28, 36);
+  interiorWall.rect(x === 0 ? '#5a6a8a' : '#8a6a4a', x + 86, 94, 20, 14);
+  interiorWall.rect('#8a6a32', x + 70, 134, 20, 26);
+  interiorWall.rect('#5a3a4a', x + 73, 137, 14, 20);
+  interiorWall.rect('#8a6a32', x + 98, 140, 16, 16);
+  interiorWall.rect('#3a4a4a', x + 101, 143, 10, 10);
+}
+interiorWall.save('assets/backgrounds/interior-wall.png');
+
+const interiorFront = new Bitmap(256, 230);
+for (const x of [0, 128]) {
+  // A pilaster up to the ceiling, a bench and a plant in a pot.
+  interiorFront.rect('#5c4a5f', x + 2, 0, 18, 230);
+  interiorFront.rect('#6a5670', x, 0, 22, 4);
+  interiorFront.rect('#6a5670', x, 196, 22, 6);
+  interiorFront.rect('#4a3b4e', x + 8, 0, 4, 196);
+  interiorFront.rect('#5a3c2c', x + 44, 200, 52, 6);
+  interiorFront.rect('#4a3024', x + 48, 206, 4, 24);
+  interiorFront.rect('#4a3024', x + 88, 206, 4, 24);
+  interiorFront.rect('#7a4a3a', x + 108, 210, 14, 20);
+  interiorFront.rect('#3f6a4a', x + 104, 188, 22, 22);
+  interiorFront.rect('#4f7a56', x + 110, 180, 10, 12);
+}
+raise(interiorFront, 40, '#3e3142').save('assets/backgrounds/interior-front.png');
+
+const storeroom = new Bitmap(256, 270);
+storeroom.rect('#3a3040', 0, 0, 256, 270);
+for (const x of [0, 128]) {
+  for (let y = 60; y < 200; y += 46) {
+    storeroom.rect('#5a3c2c', x + 8, y, 112, 4);
+    for (let i = 0; i < 4; i++) {
+      const height = 14 + ((i * 11 + y) % 16);
+      storeroom.rect(['#7a6a5a', '#6a5670', '#8a6a32', '#5a6a7a'][(i + y) % 4], x + 14 + i * 26, y - height, 20, height);
+    }
+  }
+  storeroom.rect('#4a3024', x + 8, 56, 4, 150);
+  storeroom.rect('#4a3024', x + 116, 56, 4, 150);
+  // Pictures leaning against the wall.
+  storeroom.rect('#8a6a32', x + 30, 226, 30, 40);
+  storeroom.rect('#3a3a5a', x + 34, 230, 22, 32);
+  storeroom.rect('#8a6a32', x + 70, 236, 24, 30);
+  storeroom.rect('#5a3a4a', x + 73, 239, 18, 24);
+}
+storeroom.save('assets/backgrounds/interior-room.png');
+
 // ---- Textures for painting terrain and backdrops: sixteen tiles each, like the terrain. ----
 
 function texture(id, draw) {
@@ -1537,13 +1602,13 @@ decor('lamp', 16, 64, [['#4a474d', 7, 10, 2, 53, 4, 60, 8, 3], ['#59565e', 4, 2,
 decor('bench', 32, 16, [['#59565e', 3, 6, 3, 9, 26, 6, 3, 9], ['#6d6a71', 1, 6, 30, 3, 1, 1, 30, 2]]);
 decor('painting', 32, 32, [['#57545a', 1, 1, 30, 26], ['#a8a5aa', 4, 4, 24, 20], ['#8a878c', 4, 15, 24, 9, 8, 9, 7, 6], ['#c0bdc1', 18, 7, 5, 5]]);
 decor('desk', 48, 32, [['#4d4246', 2, 14, 44, 4, 4, 18, 4, 13, 40, 18, 4, 13, 26, 18, 14, 10], ['#cfcccf', 8, 6, 14, 8, 10, 2, 11, 4], ['#b5b2b6', 8, 8, 14, 1, 8, 11, 14, 1], ['#c2203c', 32, 9, 4, 5]]);
-save('portal-krakow-color', 32, 48, (bitmap) => rects(bitmap, [['#6b3a20', 3, 2, 26, 46], ['#a86c3c', 6, 5, 20, 43], ['#8a5228', 9, 9, 6, 14, 17, 9, 6, 14, 9, 27, 6, 16, 17, 27, 6, 16], ['#ffc233', 22, 26, 2, 3]]));
+save('portal-city-color', 32, 48, (bitmap) => rects(bitmap, [['#6b3a20', 3, 2, 26, 46], ['#a86c3c', 6, 5, 20, 43], ['#8a5228', 9, 9, 6, 14, 17, 9, 6, 14, 9, 27, 6, 16, 17, 27, 6, 16], ['#ffc233', 22, 26, 2, 3]]));
 decor('lamp-color', 16, 64, [['#2d3a3a', 7, 10, 2, 53, 4, 60, 8, 3], ['#3d4f4c', 4, 2, 8, 9], ['#ffd469', 6, 4, 4, 5]]);
 decor('bench-color', 32, 16, [['#2d3a3a', 3, 6, 3, 9, 26, 6, 3, 9], ['#a86c3c', 1, 6, 30, 3, 1, 1, 30, 2]]);
 // Trytytka's Półmaska, cracked in two, lying on the Lipnica bench: same frame as the bench, so it sits on its seat.
 decor('half-mask', 32, 16, [['#a8a5aa', 10, 5, 4, 1, 28, 5, 4, 1], ['#3a3442', 14, 3, 6, 3, 13, 4, 1, 1, 22, 4, 6, 2], ['#5c5666', 15, 3, 3, 1, 23, 4, 3, 1], ['#c9c6d4', 16, 4, 2, 2, 25, 5, 2, 1]]);
 decor('painting-color', 32, 32, [['#b8872c', 1, 1, 30, 26], ['#8fd0f0', 4, 4, 24, 20], ['#4d9a3a', 4, 15, 24, 9], ['#e2246f', 8, 9, 7, 6], ['#ffc233', 18, 7, 5, 5]]);
-save('portal-krakow', 32, 48, (bitmap) => rects(bitmap, [['#57545a', 3, 2, 26, 46], ['#79757c', 6, 5, 20, 43], ['#68656b', 9, 9, 6, 14, 17, 9, 6, 14, 9, 27, 6, 16, 17, 27, 6, 16], ['#c9c6ca', 22, 26, 2, 3]]));
+save('portal-city', 32, 48, (bitmap) => rects(bitmap, [['#57545a', 3, 2, 26, 46], ['#79757c', 6, 5, 20, 43], ['#68656b', 9, 9, 6, 14, 17, 9, 6, 14, 9, 27, 6, 16, 17, 27, 6, 16], ['#c9c6ca', 22, 26, 2, 3]]));
 
 const food = [['#c98432', 2, 6, 20, 5], ['#e8b45c', 2, 6, 20, 2], ['#c2203c', 4, 5, 3, 2, 12, 5, 4, 2], ['#fff8e6', 7, 5, 3, 2, 16, 5, 3, 2, 10, 7, 2, 1], ['#4d9a3a', 9, 4, 2, 2, 17, 4, 2, 1]];
 /** Bitten from the side of the mouth. */
