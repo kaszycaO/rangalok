@@ -492,6 +492,9 @@ export class GameScene extends Phaser.Scene {
     this.touch.setInteractVisible(false);
     try {
       await this.playStage(step, skipped);
+      // A look put on stays to the end of the scene; the next scene asks for its own.
+      const actor = step.look === undefined || step.actor === undefined ? undefined : this.world.actor(step.actor);
+      if (actor instanceof Npc) actor.wear(step.look);
     } finally {
       this.staging = false;
     }

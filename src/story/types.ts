@@ -60,6 +60,8 @@ export interface StageStep {
   subject?: string;
   /** paint: what is said instead of the rest of the scene when she walks away from the easel. */
   left?: Step[];
+  /** One of the actor's looks, worn from this step to the end of the scene, e.g. `vampire` once Trytytka's eyes burn red. */
+  look?: string;
 }
 
 export interface ChoiceOption {

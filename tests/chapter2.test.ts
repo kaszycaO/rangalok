@@ -93,6 +93,14 @@ describe('characters of the second chapter', () => {
     expect(lookOf(story, 'trytytka', seenBefore(story, 'R2-B-01', everything))).toBe('vampire');
   });
 
+  it('after the bite her eyes burn red and her portrait is the vampire to the end of the scene', () => {
+    const red = story.scenes['R2-P-05']!.steps.find((step): step is StageStep => 'stage' in step && step.stage === 'redEyes');
+    expect(red).toMatchObject({ actor: 'trytytka', look: 'vampire' });
+    const scene = (look: string): Story => ({ ...story, scenes: { ...story.scenes, 'R2-P-05': { ...story.scenes['R2-P-05']!, steps: [{ stage: 'redEyes', actor: 'trytytka', look }] } } });
+    expect(validateStory(scene('vampire')).errors).toEqual([]);
+    expect(validateStory(scene('zombie')).errors.join()).toContain('zombie');
+  });
+
   it('a scene replayed later still shows names and looks of its time', () => {
     const tale = {
       chapters: [{ title: 'II', sections: [{ title: 'Wystawa', scenes: ['meet'] }, { title: 'Lipnica', scenes: ['unmask', 'after'] }] }],

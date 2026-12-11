@@ -25,13 +25,14 @@ export function validateStory(story: Story): { errors: string[]; warnings: strin
     if ('speaker' in line && !story.characters[line.speaker]) errors.push(`${label}: nieznana postać "${line.speaker}".`);
     if ('style' in line && !LINE_STYLES.includes(line.style!)) errors.push(`${label}: nieznany styl "${line.style}" (${LINE_STYLES.join(', ')}).`);
   };
-  const checkStage = (id: string, { stage, actor, portal, color, subject, left }: StageStep): void => {
+  const checkStage = (id: string, { stage, actor, portal, color, subject, left, look }: StageStep): void => {
     if (!STAGE_ACTIONS.includes(stage)) errors.push(`${id}: nieznana akcja "${stage}".`);
     if (ACTED.includes(stage) && !story.characters[actor ?? '']) errors.push(`${id}/${stage}: wskaż postać.`);
     if (stage === 'enter' && !portal) errors.push(`${id}/enter: wskaż Portal.`);
     if (color !== undefined && !COLORS.includes(color)) errors.push(`${id}/${stage}: nieznana barwa "${color}" (${COLORS.join(', ')}).`);
     if (stage === 'crumble' && color === undefined) errors.push(`${id}/crumble: wskaż barwę smugi (color).`);
     if (stage === 'paint' && !subject) errors.push(`${id}/paint: wpisz temat obrazu (subject).`);
+    if (look !== undefined && !story.characters[actor ?? '']?.looks?.some((one) => one.look === look)) errors.push(`${id}/${stage}: postać nie ma wyglądu "${look}" w looks.`);
     if (left !== undefined) {
       if (stage !== 'paint') errors.push(`${id}/${stage}: kwestie po odejściu (left) ma tylko sztaluga (paint).`);
       // Only lines: walking away from the easel opens nothing more on the stage.

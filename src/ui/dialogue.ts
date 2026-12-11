@@ -52,6 +52,8 @@ export class Dialogue {
   private recolored = false;
   /** Characters whose mask has fallen in this scene: their next look already. */
   private unmasked = new Set<string>();
+  /** Looks put on by a step of this scene, e.g. Trytytka's red eyes after the bite: worn to its end. */
+  private worn = new Map<string, string>();
   private runner: StoryRunner | null = null;
   private other: string | null = null;
   private fullText = '';
@@ -104,6 +106,7 @@ export class Dialogue {
       this.colored = new Set(request.colored);
       this.recolored = false;
       this.unmasked.clear();
+      this.worn.clear();
       this.other = character;
       delete this.left.dataset['shown'];
       this.staging = false;
@@ -146,6 +149,7 @@ export class Dialogue {
     this.colored = new Set(request.colored);
     this.recolored = false;
     this.unmasked.clear();
+    this.worn.clear();
     this.other = this.findOther(request.steps);
     // The heroine may look different than in the last conversation.
     delete this.left.dataset['shown'];
@@ -238,7 +242,8 @@ export class Dialogue {
     this.render();
   }
 
-  private afterStage({ stage, actor }: StageStep): void {
+  private afterStage({ stage, actor, look }: StageStep): void {
+    if (look !== undefined && actor !== undefined) this.worn.set(actor, look);
     if (stage === 'bloom' && actor !== undefined) this.colored.add(actor);
     if (stage === 'recolor') this.recolored = true;
     if (stage === 'unmask' && actor !== undefined) this.unmasked.add(actor);
@@ -254,7 +259,8 @@ export class Dialogue {
     image.hidden = characterId === null;
     if (characterId === null) return;
     const later = (look: string | undefined): string | undefined => (this.unmasked.has(characterId) ? unmaskedLook(this.story, characterId, look) : look);
-    const look = characterId === HEROINE_ID ? this.outfit : this.colored.has(characterId) ? 'color' : later(lookOf(this.story, characterId, this.seen));
+    const look =
+      characterId === HEROINE_ID ? this.outfit : this.colored.has(characterId) ? 'color' : (this.worn.get(characterId) ?? later(lookOf(this.story, characterId, this.seen)));
     const shown = `${characterId} ${look ?? ''}`;
     if (image.dataset['shown'] !== shown) {
       image.dataset['shown'] = shown;

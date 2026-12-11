@@ -105,6 +105,7 @@ Kolejność sekcji jest sugerowaną kolejnością prac: od danych i fabuły do n
 - Trytytka: chodzenie i skok. Bez Czosnku, oddechu, Kołków i Zrywu. Jak w Pilocie: bez wrogów i bez śmierci.
 - **Świat w prologu jest kolorowy** (Motyw „Kraków – kolor”). Wariant Motywu, nie nowy Poziom od zera: te same Tekstury co w Pilocie, inne nasycenie.
 - Akcja `bite` po ugryzieniu Trytytki: `drain` gasi świat do szarości, ale oczy Trytytki zostają czerwone (nowa akcja `redEyes`, `actor`).
+- Krok sceny może mieć `look`: postać nosi ten wygląd (jeden z jej `looks`) od tego kroku do końca Scenki. W R2-P-05 `redEyes` ma `"look": "vampire"`, więc ostatnie „Kogo?” Trytytka mówi już z portretem wampirzycy.
 - Pędzle zebrane przez Trytytkę **[?]**: proponuję, żeby w prologu ich nie było.
 
 ---

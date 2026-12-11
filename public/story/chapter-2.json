@@ -226,7 +226,7 @@
         { "speaker": "izabela", "text": "Jaki piękny śmiech… Taki żółty." },
         { "stage": "approach", "actor": "izabela" },
         { "stage": "bite", "actor": "trytytka" },
-        { "stage": "redEyes", "actor": "trytytka" },
+        { "stage": "redEyes", "actor": "trytytka", "look": "vampire" },
         { "narration": "Oczy Trytytki płoną czerwienią. Świat wokół niej szarzeje." },
         { "narration": "Izabela pokazuje jej zdjęcie. Lomdi, zrobione z ukrycia na ghatach." },
         { "speaker": "izabela", "text": "Tylko jedna malutka rzecz, złotko. Znajdź ją. Zatrzymaj." },
