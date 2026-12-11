@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BOSS, CANDLE, COLOR, HUNTER, STORY, TILE, WISP } from '../config/gameplay';
+import { BOSS, CANDLE, COLOR, DYBUK, HUNTER, STORY, TILE, WISP } from '../config/gameplay';
 import { animationKey, type BlockSpec, type TextureSpec } from '../core/assets';
 import type { Circle, Stain } from '../core/zones';
 import { boxAt, overlaps, type Box } from '../core/box';
@@ -18,16 +18,18 @@ import { ClerkVampire } from '../entities/ClerkVampire';
 import { Batling } from '../entities/Batling';
 import { GuardVampire } from '../entities/GuardVampire';
 import { SpecialVampire } from '../entities/SpecialVampire';
+import { Dybuk } from '../entities/Dybuk';
+import { dybukStart } from '../core/dybuk';
 import { Hunter } from '../entities/Hunter';
 import { Vampling } from '../entities/Vampling';
 import { Gallerist } from '../entities/Gallerist';
 import { drawingForEasel, EASEL_CANVAS, type Drawing } from '../paint/drawing';
 import { hasCommission } from '../paint/gallerist';
-import { coloredSprite, decorKey, HALF_MASK, OBJECTS, RANGOLI } from '../level/objects';
+import { coloredSprite, decorKey, DYBUK_LOOK, HALF_MASK, OBJECTS, RANGOLI } from '../level/objects';
 import { framedCanvas, mountOf, pictureInColor, pictureKey } from '../level/picture';
 import { signCanvas, signInColor, signKey, takesText } from '../level/sign';
 import { areaSize, isSolid, TERRAIN_FRAMES, terrainFrame } from '../level/terrain';
-import type { Area, ArenaObject, WaveEnemy, BookObject, BubbleObject, DecorObject, LevelObject, NpcObject, ObjectType, PortalObject, SimpleObject, TriggerObject } from '../level/types';
+import type { Area, ArenaObject, WaveEnemy, BookObject, BubbleObject, DecorObject, DybukBlockObject, LevelObject, NpcObject, ObjectType, PortalObject, SimpleObject, TriggerObject } from '../level/types';
 import { backdropFrame, textureAt } from '../level/textures';
 import type { Cameras } from './cameras';
 import { crumbs, emitSound, pigmentBurst, PIGMENTS } from './effects';
@@ -105,6 +107,7 @@ export class AreaWorld {
   private readonly colliders: Phaser.Physics.Arcade.Collider[] = [];
   private readonly sprites: Phaser.GameObjects.Sprite[] = [];
   private readonly puddles: Box[] = [];
+  private readonly heroine: Heroine;
   /** Grey blocks still standing. */
   private blocks: { object: LevelObject; box: Box; sprite: Phaser.GameObjects.Sprite }[] = [];
   private readonly portals: PortalObject[] = [];
@@ -153,7 +156,8 @@ export class AreaWorld {
     this.drawings = look.drawings;
     this.echoes = look.echoes ?? new Set();
     this.looks = look.looks ?? (() => undefined);
-    this.place = { area, costume: (type) => this.themed(OBJECTS[type].sprite!) };
+    this.heroine = heroine;
+    this.place = { area, costume: (type) => this.themed(type === 'dybuk' ? DYBUK_LOOK.sprite : OBJECTS[type].sprite!) };
 
     const { width, height } = areaSize(area);
     // The floor stays open: falling below the world is how a hole kills.
@@ -378,9 +382,18 @@ export class AreaWorld {
       this.things.splice(this.things.indexOf(object), 1);
       pigmentBurst(this.scene, x, y);
       this.addStain(x, y);
+      if (object.type === 'dybukBlock') this.releaseDybuk(object);
     }
     if (hit.length > 0) this.blocks = this.blocks.filter((block) => !hit.includes(block));
     return hit.length;
+  }
+
+  /** Out of its broken block, where she is not. */
+  private releaseDybuk(block: DybukBlockObject): void {
+    const { x, y } = this.heroine;
+    const home = { x: block.x, y: block.y - TILE / 2 };
+    const start = dybukStart(home, block.radius * TILE, { x, y: y - TILE }, DYBUK.keepAway, Math.random);
+    this.addEnemy(new Dybuk(this.scene, this.place, block, start));
   }
 
   /** Turpentine, or something a vampire threw. */
@@ -595,7 +608,7 @@ export class AreaWorld {
       Math.abs(point.x - x) < STORY.sightX && Math.abs(point.y - y) < STORY.sightY;
     return new Set<ObjectType>([
       ...this.things.filter((thing) => near(thing) && this.session.allows(thing as SimpleObject) && !this.session.isCollected(thing.id)).map(({ type }) => type),
-      ...this.enemies.filter(near).map(({ enemyType }) => enemyType),
+      ...this.enemies.filter(near).map(({ enemyType }) => (enemyType === 'dybuk' ? 'dybukBlock' : enemyType)),
     ]);
   }
 
@@ -755,6 +768,8 @@ export class AreaWorld {
       this.arenas.push({ object, boss });
       return this.addEnemy(boss);
     }
+    // A Dybuk let out in this visit and not beaten comes out again after a death.
+    if (object.type === 'dybukBlock' && this.session.isBroken(id) && !this.session.isDefeated(id)) return this.releaseDybuk(object);
     if (key === null || type === 'npc' || this.session.isDefeated(id) || this.session.isCollected(id) || this.session.isBroken(id)) return;
     if (object.type === 'gallerist') {
       // One per level; she does not come back once she has her painting.
@@ -818,9 +833,11 @@ export class AreaWorld {
     else if (type === 'easel') {
       this.obstacles.add(sprite);
       this.paintEasel(object, sprite);
-    } else if (type === 'greyBlock') {
+    } else if (type === 'greyBlock' || type === 'dybukBlock') {
       this.obstacles.add(sprite);
       this.blocks.push({ object, box, sprite });
+      // Its eyes do not blink together with the other blocks'.
+      if (type === 'dybukBlock' && sprite.anims.isPlaying) sprite.anims.setProgress(Math.random());
     }
   }
 

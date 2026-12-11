@@ -22,6 +22,9 @@ const ELEMENT_ID = /^[A-Za-z0-9_-]{1,64}$/;
 export const MAX_COLUMNS = 1000;
 export const MAX_ROWS = 200;
 export const MAX_BUBBLE = 120;
+/** Tiles around a Szary blok z Dybukiem where its Dybuk may fly. */
+export const MIN_DYBUK_RADIUS = 2;
+export const MAX_DYBUK_RADIUS = 12;
 const MAX_OBJECTS = 2000;
 /** Most columns of the road from the start to the finish without a Checkpoint. */
 export const CHECKPOINT_GAP = 150;
@@ -268,6 +271,11 @@ function checkObject(value: unknown, path: string, errors: string[]): void {
     } else if (value['masked'] === true && attacks.some((attack) => UNMASKED_ATTACKS.includes(attack))) {
       errors.push(`${path}.attacks: w maseczce nie ma ataków ${UNMASKED_ATTACKS.join(', ')}.`);
     }
+  }
+  if (type === 'dybukBlock') {
+    keys.push('radius');
+    const radius = value['radius'];
+    if (!(Number.isInteger(radius) && (radius as number) >= MIN_DYBUK_RADIUS && (radius as number) <= MAX_DYBUK_RADIUS)) errors.push(`${path}.radius: wymagany promień ${MIN_DYBUK_RADIUS}–${MAX_DYBUK_RADIUS} kratek.`);
   }
   if (type === 'stop') {
     keys.push('time');

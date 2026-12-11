@@ -55,6 +55,10 @@ Rozlana Przeszkoda, która rani jak dotyk wampira.
 Przeszkoda, która stoi jak Teren, dopóki nie rozbije jej Zryw; wraca przy każdym wejściu do Poziomu.
 _Avoid_: Ściana, kamień
 
+**Szary blok z Dybukiem**:
+Szary blok, w którym co kilka sekund mrugają oczy: po rozbiciu Zrywem wychodzi z niego Dybuk. Jak każdy Szary blok wraca przy każdym wejściu do Poziomu, a w nim jego Dybuk.
+_Avoid_: Respawn, spawner Dybuka
+
 **Klocek**:
 Element Poziomu z grafiką narysowaną w edytorze, zajmujący jedną albo kilka kratek, który stoi jak Teren ze wszystkich stron; Zryw go nie rozbija. Wspólny dla wszystkich Poziomów, jak Tekstura.
 _Avoid_: Blok (mylony z Szarym blokiem), własny blok
@@ -187,6 +191,10 @@ _Avoid_: Ochroniarz, tank
 **Służby specjalne**:
 Wampir w masce przeciw czosnkowi, który idzie prosto na Bohaterkę i staje na krawędzi; Czosnkowy oddech na niego nie działa, pokonują go tylko Kołki; ignoruje Świece.
 _Avoid_: Agent, SWAT
+
+**Dybuk**:
+Wampir zamknięty w Szarym bloku z Dybukiem. Gdy Zryw rozbije blok, Dybuk zjawia się w losowym miejscu swojego promienia wokół bloku, z dala od Bohaterki, i przez chwilę nie rani; potem leci wolno za nią przez Teren, ale nie opuszcza tego promienia. W Terenie jest półprzezroczysty i nie rani. Kołki przez niego przechodzą: ginie tylko od Czosnkowego oddechu. Nie liczy się do Koloru ani do Wszystkich kolorów.
+_Avoid_: Duch (Niewidek też nim nie jest)
 
 **Pigment**:
 Chmura farby, w którą rozpada się pokonany wampir; nie zostawia przedmiotów, a dusza wampira wraca do oryginalnego świata jako mały ognik.
@@ -369,12 +377,12 @@ Obszar wokół wampira, w którym Teren i tło tracą kolor.
 _Avoid_: Kleks
 
 **Wszystkie kolory**:
-Osiągnięcie Rozdziału za pokonanie w jednej grze każdego wampira postawionego w jego Poziomach, także w Ukrytych pomieszczeniach; Wampirki od Wampirzej Mamy i Bossa się nie liczą.
+Osiągnięcie Rozdziału za pokonanie w jednej grze każdego wampira postawionego w jego Poziomach, także w Ukrytych pomieszczeniach; Wampirki od Wampirzej Mamy, Dybuki i Boss się nie liczą.
 
 ### Postęp
 
 **Lampka**:
-Ocena przejścia Poziomu: po jednej za wszystkie Pędzle, za Kolor (każdy wampir Poziomu pokonany w tej grze; w Poziomie z Bossem za Bossów) i za przejście bez straty życia.
+Ocena przejścia Poziomu: po jednej za wszystkie Pędzle, za Kolor (każdy wampir Poziomu poza Dybukami pokonany w tej grze; w Poziomie z Bossem za Bossów) i za przejście bez straty życia.
 _Avoid_: Gwiazdka, ocena
 
 **Rekord**:

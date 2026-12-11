@@ -443,6 +443,15 @@ export class View {
       this.outline({ left: object.x - half, right: object.x + half, top: object.y - 6 * TILE, bottom: object.y }, '#e2246f');
       c.setLineDash([]);
     }
+    if (object.type === 'dybukBlock') {
+      // Where its Dybuk comes out and flies.
+      c.setLineDash([4, 3]);
+      c.strokeStyle = selected.length > 0 ? '#fff' : '#9fb4e0';
+      c.beginPath();
+      c.arc(object.x, object.y - TILE / 2, object.radius * TILE, 0, Math.PI * 2);
+      c.stroke();
+      c.setLineDash([]);
+    }
     if (object.type !== 'vampire') return;
     object.landingPoints.forEach((point, index) => {
       const chosen = selected.some(({ landing }) => landing === index);

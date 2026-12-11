@@ -190,6 +190,21 @@ export const GALLERIST = { walk: { speed: 16, range: 48, turnEvery: [1500, 4000]
 /** Nietoperek: flies back and forth around its spot, waving up and down. */
 export const BATLING = { range: 56, speed: 1.4, wave: 4.2, waveHeight: 10 } as const;
 
+/** Dybuk: comes out of its block where the heroine is not, and flies after her through the terrain within its radius. */
+export const DYBUK = {
+  /** Tiles, for a new block in the editor. */
+  radius: 5,
+  /** Its middle comes out at least this far from hers. */
+  keepAway: 2 * TILE,
+  /** Harmless while it takes shape. */
+  appearTime: 1000,
+  /** Slower than her run. */
+  speed: 48,
+  alpha: 0.85,
+  /** Inside the terrain it is a shadow and does not hurt. */
+  wallAlpha: 0.35,
+} as const;
+
 /** Wampirzy strażnik: slower than a vampire; after the armour falls nothing hurts it for a while. */
 export const GUARD_VAMPIRE = { walk: { speed: 14, range: 36, turnEvery: [1800, 3800] }, shakenTime: 2000 } as const;
 

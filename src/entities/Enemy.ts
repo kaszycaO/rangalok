@@ -3,7 +3,7 @@ import { animationKey } from '../core/assets';
 import type { Box } from '../core/box';
 import { boxAt } from '../core/box';
 import type { Circle } from '../core/zones';
-import { OBJECTS } from '../level/objects';
+import { DYBUK_LOOK, OBJECTS } from '../level/objects';
 import type { Area } from '../level/types';
 
 export interface EnemyContext {
@@ -17,7 +17,7 @@ export interface EnemyContext {
   view: Box;
 }
 
-export type EnemyType = 'vampling' | 'vampire' | 'vampireMother' | 'waterVampire' | 'lightVampire' | 'hedgeVampire' | 'clerkVampire' | 'batling' | 'guardVampire' | 'specialVampire' | 'boss' | 'arena';
+export type EnemyType = 'vampling' | 'vampire' | 'vampireMother' | 'waterVampire' | 'lightVampire' | 'hedgeVampire' | 'clerkVampire' | 'batling' | 'guardVampire' | 'specialVampire' | 'dybuk' | 'boss' | 'arena';
 /** What hit a vampire. */
 export type HitKind = 'breath' | 'stomp';
 /** Where, and in which costume: the sprite of an enemy type. */
@@ -41,7 +41,7 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   }
 
   get hitbox(): Box {
-    const { width, height } = OBJECTS[this.enemyType];
+    const { width, height } = this.enemyType === 'dybuk' ? DYBUK_LOOK : OBJECTS[this.enemyType];
     return boxAt(this.x, this.y, width, height);
   }
 

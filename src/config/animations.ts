@@ -10,6 +10,8 @@ export const REQUIRED_ANIMATIONS: Record<string, readonly string[]> = {
   'hedge-vampire': ['idle', 'walk'],
   'clerk-vampire': ['idle', 'throw'],
   batling: ['fly'],
+  dybuk: ['fly', 'appear'],
+  'dybuk-block': ['loop'],
   'guard-vampire': ['walk', 'bare'],
   'special-vampire': ['walk'],
   candle: ['out', 'lit'],

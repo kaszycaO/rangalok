@@ -181,6 +181,13 @@ export interface WaveObject extends BaseObject {
   stopId?: string;
 }
 
+/** Szary blok z Dybukiem: a grey block the dash breaks; its Dybuk comes out somewhere within `radius` tiles of it and stays there. */
+export interface DybukBlockObject extends BaseObject {
+  type: 'dybukBlock';
+  /** Tiles from the block's middle. */
+  radius: number;
+}
+
 /** A Klocek: stands like terrain, drawn in the editor; whole tiles, its size given by its spec. */
 export interface BlockObject extends BaseObject {
   type: 'block';
@@ -189,7 +196,7 @@ export interface BlockObject extends BaseObject {
 }
 
 /** x and y point at the bottom centre of the object, in pixels. */
-export type LevelObject = SimpleObject | PortalObject | VampireObject | NpcObject | TriggerObject | BubbleObject | DecorObject | BookObject | BossObject | ArenaObject | StopObject | MarcherObject | WaveObject | BlockObject;
+export type LevelObject = SimpleObject | PortalObject | VampireObject | NpcObject | TriggerObject | BubbleObject | DecorObject | BookObject | BossObject | ArenaObject | StopObject | MarcherObject | WaveObject | BlockObject | DybukBlockObject;
 export type ObjectType = LevelObject['type'];
 
 /** One continuous space: the main map or a hidden room. */

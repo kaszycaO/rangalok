@@ -1,5 +1,5 @@
 import { WAVE_ENEMIES, type LevelObject, type Point, type ProcessionSettings, type StoryConditions } from '../level/types';
-import { LEVEL_ID, validateLevel } from '../level/validate';
+import { LEVEL_ID, MAX_DYBUK_RADIUS, MIN_DYBUK_RADIUS, validateLevel } from '../level/validate';
 import type { AssetManifest } from '../core/assets';
 import { FULL_COLOR } from '../core/colorMask';
 import { EMPTY_STORY } from '../story/load';
@@ -531,6 +531,10 @@ function objectExtras(editor: Editor, object: LevelObject): HTMLElement[] {
         pick('Ucieczka', object.fleeScene, scenes(), (fleeScene) => change({ fleeScene })),
       ], object.fleeScene || 'brak'),
     );
+  }
+  if (object.type === 'dybukBlock') {
+    const tiles = Array.from({ length: MAX_DYBUK_RADIUS - MIN_DYBUK_RADIUS + 1 }, (_, index): Option => [String(MIN_DYBUK_RADIUS + index), String(MIN_DYBUK_RADIUS + index)]);
+    parts.push(pick('Promień (kratki)', String(object.radius), tiles, (value) => change({ radius: Number(value) })));
   }
   if (object.type === 'stop') {
     const fallback = editor.level.procession;

@@ -29,6 +29,8 @@ export const OBJECTS: Record<ObjectType, ObjectDefinition> = {
   turpentine: { ...grounded, sprite: 'turpentine', width: 16, height: 8 },
   /** Stands like terrain until the dash breaks it. */
   greyBlock: { ...item, sprite: 'grey-block' },
+  /** A grey block with a Dybuk inside: eyes blink in it now and then. */
+  dybukBlock: { ...item, sprite: 'dybuk-block' },
   portal: { ...grounded, sprite: 'portal', width: 32, height: 48 },
   vampling: { ...grounded, sprite: 'vampling', width: 14, height: 20 },
   vampire: { ...grounded, sprite: 'vampire', width: 16, height: 30 },
@@ -76,6 +78,9 @@ export const OBJECTS: Record<ObjectType, ObjectDefinition> = {
   /** Fala: invisible, where the vampires of a wave come out. */
   wave: { ...item, mainOnly: true, sprite: null, width: 16, height: 16 },
 };
+
+/** Dybuk: comes out of a Szary blok z Dybukiem, never placed by itself. */
+export const DYBUK_LOOK = { sprite: 'dybuk', width: 12, height: 22 } as const;
 
 /** Objects that may belong to the story only for a while. */
 export const CONDITIONAL: readonly ObjectType[] = ['npc', 'trigger', 'bubble', 'decor', 'brush', 'garlic', 'onion', 'hunter'];

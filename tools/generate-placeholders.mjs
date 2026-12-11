@@ -444,6 +444,20 @@ saveSheet('candle', 16, 16, [candle(null), candle(0), candle(1)]);
 saveSheet('hook', 16, 16, [[['#6b4a2b', 7, 4, 2, 12], ['#2a2436', 9, 3, 3, 1, 11, 4, 1, 3]]]);
 const wreath = [['#5e7a3a', 3, 2, 10, 2, 2, 4, 2, 8, 12, 4, 2, 8, 3, 12, 10, 2], ['#f4ead0', 3, 5, 3, 3, 10, 5, 3, 3, 6, 11, 4, 3, 2, 8, 3, 3, 11, 8, 3, 3], ['#d8cdb2', 4, 7, 1, 1, 11, 7, 1, 1, 7, 13, 2, 1]];
 saveSheet('wreath', 16, 16, [wreath]);
+// Szary blok z Dybukiem: a grey block whose eyes open now and then.
+const greyBlock = placeholders['grey-block'][2];
+saveSheet('dybuk-block', 16, 16, [greyBlock, [...greyBlock, ['#2a2436', 5, 7, 2, 1, 9, 7, 2, 1]], [...greyBlock, ['#2a2436', 4, 6, 4, 3, 8, 6, 4, 3], ['#c2173f', 5, 7, 2, 2, 9, 7, 2, 2], ['#ffd0d8', 5, 7, 1, 1, 9, 7, 1, 1]]]);
+// Dybuk: a bride in a white veil with a crown of flowers, pale blue, flowing into mist instead of legs.
+const veil = (hem) => [['#eeeaf6', 11, 5, 10, 4, 10, 8, 2, 10 + hem, 20, 8, 2, 10 + hem], ['#e2246f', 12, 5, 2, 1, 15, 4, 2, 1, 18, 5, 2, 1]];
+const eyes = [['#c2173f', 13, 11, 2, 2, 17, 11, 2, 2]];
+const dybuk = (tail) => [
+  ['#a9bde0', 12, 15, 8, 7, 13, 22, 6, 3, 14 + tail, 25, 4, 3, 15 + tail * 2, 28, 2, 3],
+  ...veil(tail),
+  ['#c6d4ee', 12, 9, 8, 6, 9, 17, 2, 2, 21, 17, 2, 2],
+  ...eyes,
+  ['#ffffff', 14, 14, 1, 1, 17, 14, 1, 1],
+];
+saveSheet('dybuk', 32, 32, [dybuk(0), dybuk(1), [...veil(0), ...eyes]]);
 // A soul going home: a small white light.
 save('wisp', 8, 8, (bitmap) => rects(bitmap, [['#fff8e6', 2, 1, 4, 6, 1, 2, 6, 4], ['#ffffff', 3, 2, 2, 3]]));
 const mother = (dy) => [

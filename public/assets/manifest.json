@@ -43,6 +43,21 @@
     "easel": { "file": "sprites/easel.png", "frameWidth": 16, "frameHeight": 32 },
     "turpentine": { "file": "sprites/turpentine.png", "frameWidth": 16, "frameHeight": 16 },
     "grey-block": { "file": "sprites/grey-block.png", "frameWidth": 16, "frameHeight": 16 },
+    "dybuk-block": {
+      "file": "sprites/dybuk-block.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "animations": { "loop": { "frames": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 1, 0, 1, 2, 1], "frameRate": 6, "repeat": true } }
+    },
+    "dybuk": {
+      "file": "sprites/dybuk.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": {
+        "fly": { "frames": [0, 1], "frameRate": 4, "repeat": true },
+        "appear": { "frames": [2], "frameRate": 1, "repeat": true }
+      }
+    },
     "vampling": {
       "file": "sprites/vampling.png",
       "frameWidth": 32,

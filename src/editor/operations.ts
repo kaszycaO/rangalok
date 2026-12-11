@@ -1,4 +1,4 @@
-import { TILE, VIEW } from '../config/gameplay';
+import { DYBUK, TILE, VIEW } from '../config/gameplay';
 import { OBJECTS } from '../level/objects';
 import { TEXTURE_LETTERS } from '../level/textures';
 import { EMPTY, SOLID } from '../level/terrain';
@@ -186,6 +186,7 @@ function makeObject(type: ObjectType, point: Point, preset: Preset = {}): LevelO
   if (type === 'wave') return { ...base, type, enemy: 'vampling', count: 3, delay: 2, every: 3 };
   if (type === 'stop' || type === 'marcher') return { ...base, type };
   if (type === 'block') return { ...base, type, blockId: preset.blockId ?? '' };
+  if (type === 'dybukBlock') return { ...base, type, radius: DYBUK.radius };
   return { ...base, type };
 }
 
@@ -198,7 +199,7 @@ export function addObject(level: Level, areaId: string, type: ObjectType, point:
 }
 
 /** Changes the story part of an NPC, a trigger or a bubble, the checkpoint of a boss or the picture of a decor. An empty condition or image is removed. */
-export function setStory(level: Level, areaId: string, objectId: string, change: { characterId?: string; sceneId?: string; lines?: string[]; after?: string; until?: string; liked?: string; answered?: string; bookId?: string; checkpointId?: string; decorId?: string; blockId?: string; introScene?: string; fleeScene?: string; width?: number; hits?: number; attacks?: string[]; masked?: boolean; pace?: number; time?: number; untargetable?: boolean; colored?: boolean; enemy?: string; count?: number; delay?: number; every?: number; stopId?: string; topics?: Topic[]; image?: string; text?: string }): Level {
+export function setStory(level: Level, areaId: string, objectId: string, change: { characterId?: string; sceneId?: string; lines?: string[]; after?: string; until?: string; liked?: string; answered?: string; bookId?: string; checkpointId?: string; decorId?: string; blockId?: string; introScene?: string; fleeScene?: string; width?: number; hits?: number; attacks?: string[]; masked?: boolean; pace?: number; time?: number; untargetable?: boolean; colored?: boolean; enemy?: string; count?: number; delay?: number; every?: number; stopId?: string; topics?: Topic[]; image?: string; text?: string; radius?: number }): Level {
   return updateObjects(level, areaId, (objects) =>
     objects.map((object) => {
       if (object.id !== objectId) return object;
