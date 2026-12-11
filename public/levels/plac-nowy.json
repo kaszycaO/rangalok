@@ -149,6 +149,23 @@
         "decorId": "lamp"
       },
       {
+        "id": "missing-brother",
+        "type": "decor",
+        "x": 1280,
+        "y": 184,
+        "decorId": "poster-picture",
+        "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB8AAAAiCAYAAACnSgJKAAADT0lEQVR42t2VbU+SURjH/SjmsgfNMp/Cp5qiqFMUHIGCGBgqitJSDAdqpSZiaGCgZGZomKZuusyiZjXnarbe1NaLtlZrc6u19R3+dQ7jXiggxL25urdrnh2v8/9dT+cQE7Pf31bsMfjsz71APoH8g50LpBEyiFB/gwkFCmSvwPYUC1doZ0VCVXNXAMHKEyl8r7MBMw8300h6HkojZO/ZHuZ9v01hO99d3UIoM5jdkGvtjAnrbVC1jcLqWgt6hhW4pMGCjKpJpMmXkKFYYSyr/hFyayaDBhEVnAjmi01Ir5n3g+4MgHvhOfiKYXbhtZohHOJZ/GBn1Kvg1Ewjp26BgskegZ+SudE7MsMenFvZjcQKJwPOV0zCWCeAVcPDhF4MgbSTgn0BKFpH2IGTkifkdeGEyMWAO6ryMHg+HxZ1McwNFehXFkBbLaT/I3COxOnX+7+Gtxtv0JKTISOlbpMUYcqgwub0dXxdd+Pn1gq1hyOdyJbYmAqQc1HDhbX9OFJipYIlMhP04kwsD13E+q0rFPrl2QyeOrph1VahXd2EIt0GnQFW4L5+n272QC6SwqkTwTE2hU5DH4X/eLUEdasB7vGbaBHk0AEk2bMCj0tppHAi2KGU4JqKj28bD6gR+Ke1O3T9xj0MY3U2vQHEV6SyRAf3DVtSpXeQpMUFFO7r8/fNRbxbtNO1x96D2R4RhZOyC86ZooP7hu2kxE3LXlddC2fHWVpqAtx+OYcPy066/uxxQVGYQctO5iNqOMn8YKaOZk4EC6uuYUhTge0Xs1744xl8nB+ja1e3EvoWDQ2S+Da2DbPTcx+cXDVZuRD9eu+kvx7tw/t7Nrp2XlKCK3cwDxErA1cqMfq9bjzVFLKKtHi7NMn0nrRBUGtmntlkvpWdR0Ys0+EApx2J5eN+PyL85vu4bTZTa253MOAU6RyO8gZ+B21gAogYTg4ez2pAQqkNyWIXEspsiC8YQCLfzhi5AaQVyZVO717ZKPUj/sRSi7uoTkRw3dUJxKW3IEnoZIQ4igVm7TOz3QNN75OQPiSAsOEk0tjUJj8wsdz65V3ChwtNu/Z2+hGdsOES5WXEcwf2FA0XTixseKCs02SzAUvKOnxfv4nRQbBtMf/c999m+ws/y1oIOR8ZxgAAAABJRU5ErkJggg=="
+      },
+      {
+        "id": "missing-lomdi",
+        "type": "decor",
+        "x": 1304,
+        "y": 188,
+        "decorId": "poster-picture",
+        "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAYCAYAAAD6S912AAACDElEQVR42rWTYUtTURjH/QCRKL7oRZGCQQkhKx2kq5SmzKk0nEwxB7q27gzFmE2G2u52r1Fbs9TpNcfSMXRbWhS5CIuE0sgX4SDEiN6HL/oO/zgXNtq8u5wL68CP5znnOed3OA+coqL/NQ73X0OKvQ9LYAUf8tXTyAoD4QDqffdRynpFSqamxFjO8bAG/fi0uUQv1PMsipfDKH4Wygu5IPlink54nudkZYTjwhwWhUk6IelZhcWKEustHHPfy+IEO4ErnAsak0lZD8+WVqCqrBzbT0fxLTKOFfdNbM2PiJCc0WuVC1uqVfgeY7Ho7IOtrRl3uo2YZHowYDRg8LpOudDerMEsY8DssBkRIYgno0NYDXhwt78HYzcMyoWd6gvYemxHMjCMNf42wi4Lkg/tYu6xdtMLf32NZ3qY8DL4uc7jxxqHVHQCOwsOHDz3IjE9Ti984BgQZYSLJ8/gjW8Q+6ExfDR0YNNoROyRU9lP+VdIcLQ34L3fJjLjYpR/PSI8V3YaTacq4VZV45XtGr7MdCDJmRFtu4q4qR0bfpfYGirhut+OVK8Kn3WaDH+iNVnznZbLeKlrwN7GgryQbHjb2ph1mPA7qMZuV92RdbI3LZUULrdq8U576Qi7jBopZ61kTdA1SgsLNqr0Icit5dbTcxIl98kdyD2Ym0tFKqGSSC2kvTDzjHx9U9zDQo+/w9oTI0ZukR8AAAAASUVORK5CYII=",
+        "after": "R2-P-03"
+      },
+      {
         "id": "main-trigger-2",
         "type": "trigger",
         "x": 1288,
