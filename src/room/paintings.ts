@@ -16,7 +16,11 @@ export interface Painting extends Furnishing {
   original: string;
 }
 
-const painting = (id: string, title: string, quality: Quality, original: string, width = 24, height = 30): Painting => ({
+/**
+ * `width` and `height` are the PNG's pixels. `scale` is how many room pixels one of them takes at the back wall:
+ * 2 for the old pictures (24×30), 1 for pictures drawn twice as fine (48×60) that hang just as big.
+ */
+const painting = (id: string, title: string, quality: Quality, original: string, width = 24, height = 30, scale = 2): Painting => ({
   kind: 'furnishing',
   id: `painting-${id}`,
   title,
@@ -25,7 +29,7 @@ const painting = (id: string, title: string, quality: Quality, original: string,
   image: `room/paintings/${id}.png`,
   width,
   height,
-  scale: 2,
+  scale,
   quality,
   original,
 });
