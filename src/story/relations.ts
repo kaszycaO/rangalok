@@ -1,5 +1,5 @@
 import { findChosen } from './runner.ts';
-import { choiceCharacters, isChoice, isStage, type ChoiceOption, type ChoiceStep, type Choices, type Lasting, type Line, type Narration, type Sentiment, type Step, type Story, type StoryScene } from './types.ts';
+import { choiceCharacters, isChoice, isStage, type Character, type ChoiceOption, type ChoiceStep, type Choices, type Lasting, type Line, type Narration, type Sentiment, type Step, type Story, type StoryScene } from './types.ts';
 
 export interface Relation {
   characterId: string;
@@ -56,11 +56,15 @@ export function allAnswered(story: Story, choices: Choices, characterId: string,
 export const chapterScenes = ({ chapters = [] }: Pick<Story, 'chapters'>, index: number): Set<string> =>
   new Set(chapters[index]?.sections.flatMap(({ scenes }) => scenes) ?? []);
 
-/** The name the heroine knows them by now: an alias until its scene has been seen. */
+/** Whether they go by their alias now: from its `after` scene, e.g. the mask put on, until its `until` scene. */
+export const underAlias = ({ alias }: Character, seen: (sceneId: string) => boolean): boolean =>
+  alias !== undefined && (alias.after === undefined || seen(alias.after)) && !seen(alias.until);
+
+/** The name the heroine knows them by now: an alias between its scenes. */
 export function nameOf({ characters }: Pick<Story, 'characters'>, characterId: string, seen: (sceneId: string) => boolean): string {
   const character = characters[characterId];
   if (!character) return characterId;
-  return character.alias && !seen(character.alias.until) ? character.alias.name : character.name;
+  return underAlias(character, seen) ? character.alias!.name : character.name;
 }
 
 /**

@@ -22,7 +22,7 @@ import { recipePages, scenePages, type Reading } from './story/pages';
 import { recipesOf } from './story/recipes';
 import { COOK_ID, moodOf, onionsToGive, RECIPES_PER_ONION, trade, undoTrade } from './story/cook';
 import type { SoundKey } from './config/sounds';
-import { allAnswered, castOf, chapterScenes, coloredCharacters, friendsOf, hasOffended, lastingRelations, likesHer, lookOf, nameOf, refusal, relations, seenBefore } from './story/relations';
+import { allAnswered, castOf, chapterScenes, coloredCharacters, friendsOf, hasOffended, lastingRelations, likesHer, lookOf, nameOf, refusal, relations, seenBefore, underAlias } from './story/relations';
 import type { RoomView } from './room/view';
 import { DECOR } from './room/catalog';
 import { mainMenu } from './ui/menu/mainMenu';
@@ -1105,11 +1105,12 @@ export class App {
     const colored = coloredCharacters(story, (id) => chronicle.hasScene(id));
 
     const relationsList = relations(story, save?.choices ?? {}, save?.scenes ?? [], save?.lasting).map(({ characterId, name, label }): RelationEntry => {
-      const { calls, about: realAbout, regains, alias } = story.characters[characterId]!;
+      const character = story.characters[characterId]!;
+      const { calls, about: realAbout, regains, alias } = character;
       const regained = regains === undefined || colored.has(characterId);
       const known = (id: string): boolean => chronicle.hasScene(id);
       // Under an alias she is described as she was met.
-      const about = alias && !known(alias.until) ? alias.about : realAbout;
+      const about = underAlias(character, known) ? alias!.about : realAbout;
       const look = lookOf(story, characterId, known);
       const where = sections.filter(({ scenes }) => scenes.some((id) => chronicle.hasScene(id) && speaksIn(id, characterId))).map(({ title }) => title);
       return {

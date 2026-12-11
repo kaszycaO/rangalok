@@ -48,6 +48,7 @@ export function validateStory(story: Story): { errors: string[]; warnings: strin
     if (alias !== undefined) {
       if (!alias.name) errors.push(`characters.${id}: alias wymaga nazwy (name).`);
       if (!story.scenes[alias.until]) errors.push(`characters.${id}: alias.until wskazuje brakującą scenkę "${alias.until}".`);
+      if (alias.after !== undefined && !story.scenes[alias.after]) errors.push(`characters.${id}: alias.after wskazuje brakującą scenkę "${alias.after}".`);
     }
     if (sameAs !== undefined) {
       const other = story.characters[sameAs];

@@ -121,8 +121,8 @@ export interface Character {
   calls?: string;
   /** A few words about them in the chronicle. */
   about?: string;
-  /** Known under another name until the scene `until` has been seen; the Relation is the same. */
-  alias?: { name: string; until: string; about?: string };
+  /** Known under another name from the scene `after`, or from the start, until the scene `until` has been seen; the Relation is the same. */
+  alias?: { name: string; until: string; after?: string; about?: string };
   /** Another name of the same person: the Relation is the one of that character. */
   sameAs?: string;
   /** Made of the heroine's memory: golden glow, a little see-through. */

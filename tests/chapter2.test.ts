@@ -66,10 +66,11 @@ describe('characters of the second chapter', () => {
   const story = readStory();
   const seen = (...ids: string[]) => (id: string) => ids.includes(id);
 
-  it('Trytytka is the masked vampire until her mask breaks in Lipnica', () => {
-    expect(nameOf(story, 'trytytka', seen())).toBe('Zamaskowana Wampirzyca');
-    expect(nameOf(story, 'trytytka', seen('R2-2-03', 'R2-3-05', 'R2-4-04'))).toBe('Zamaskowana Wampirzyca');
-    expect(nameOf(story, 'trytytka', seen('R2-4-05'))).toBe('Trytytka');
+  it('Trytytka is the masked vampire from the bite in Kraków until her mask breaks in Lipnica', () => {
+    expect(nameOf(story, 'trytytka', seen())).toBe('Trytytka');
+    expect(nameOf(story, 'trytytka', seen('R2-P-05'))).toBe('Zamaskowana Wampirzyca');
+    expect(nameOf(story, 'trytytka', seen('R2-P-05', 'R2-2-03', 'R2-3-05', 'R2-4-04'))).toBe('Zamaskowana Wampirzyca');
+    expect(nameOf(story, 'trytytka', seen('R2-P-05', 'R2-4-05'))).toBe('Trytytka');
   });
 
   it('looks change with what has been seen', () => {
@@ -107,6 +108,15 @@ describe('characters of the second chapter', () => {
     // Outside the chronicle's order: what has been seen.
     expect(seenBefore(tale, 'topic', all)('unmask')).toBe(true);
     expect(seenBefore(tale, 'meet', all)('topic')).toBe(true);
+  });
+
+  it('Trytytka keeps her name in Kraków, before the mask', () => {
+    const all = seen('R2-P-01a', 'R2-P-02', 'R2-P-05', 'R2-1-06', 'R2-4-05');
+    expect(nameOf(story, 'trytytka', seenBefore(story, 'R2-P-02', all))).toBe('Trytytka');
+    expect(nameOf(story, 'trytytka', seenBefore(story, 'R2-P-05', all))).toBe('Trytytka');
+    expect(nameOf(story, 'trytytka', seenBefore(story, 'R2-1-06', all))).toBe('Zamaskowana Wampirzyca');
+    expect(nameOf(story, 'trytytka', seenBefore(story, 'R2-4-05', all))).toBe('Zamaskowana Wampirzyca');
+    expect(nameOf(story, 'trytytka', all)).toBe('Trytytka');
   });
 
   it('Sovereign shares the Relation of Bechehra', () => {

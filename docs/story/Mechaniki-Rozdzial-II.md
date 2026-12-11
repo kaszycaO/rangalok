@@ -31,15 +31,16 @@ Kolejność sekcji jest sugerowaną kolejnością prac: od danych i fabuły do n
   "trytytka": {
     "name": "Trytytka",
     "relation": 1,
-    "alias": { "name": "Zamaskowana Wampirzyca", "until": "R2-4-05" }
+    "alias": { "name": "Zamaskowana Wampirzyca", "after": "R2-P-05", "until": "R2-4-05" }
   }
   ```
 
-  - Dopóki scenka z `until` nie została obejrzana, gra używa `alias.name` wszędzie: nad kwestiami, na pasku zdrowia, w komunikacie „… to zapamięta” i w Kronice Relacji (z portretem w maseczce i aliasowym `about`, jeśli jest `alias.about`).
+  - Od scenki z `after` (bez niej: od początku), dopóki scenka z `until` nie została obejrzana, gra używa `alias.name` wszędzie: nad kwestiami, na pasku zdrowia, w komunikacie „… to zapamięta” i w Kronice Relacji (z portretem w maseczce i aliasowym `about`, jeśli jest `alias.about`).
   - Relacja jest jedna, liczona po id `trytytka` od pierwszego wyboru w Poziomie 1. Zmienia się tylko wyświetlana nazwa.
   - Po `until` Kronika pokazuje prawdziwą nazwę. Powtórka starej scenki w Kronice pokazuje już prawdziwe imię **[?]** (prościej) albo alias z tamtej chwili.
   - Różnica wobec Wołodii / Vladimira: tam dwa id i Relacja tylko u Wołodii. Tutaj jedno id, bo to wciąż ta sama osoba dla gracza.
-  - Walidator: `until` musi wskazywać istniejącą scenkę.
+  - W Pilocie (Plac Nowy, przed ugryzieniem w R2-P-05) Trytytka jest jeszcze Trytytką, także przy powtórce.
+  - Walidator: `until` i `after` muszą wskazywać istniejące scenki.
 - `tutorials`: nowe klucze `batling`, `hunter`, `guardVampire`, `specialVampire`, `procession`, `candle`, `doubleJump`.
 - `boss` dla Rozdziału II: zob. §8.
 - Kronika: Rozdział II w karuzeli z barwą `#FDB51E` (już jest w `Menu-UI.md`).
