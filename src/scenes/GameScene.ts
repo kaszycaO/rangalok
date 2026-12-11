@@ -329,7 +329,7 @@ export class GameScene extends Phaser.Scene {
     this.updateBubble(delta);
 
     this.hud.update(this.session);
-    this.touch.setBreath(this.session.hasGarlic && !this.breath.active, this.breath.cooldownFraction);
+    this.touch.setBreath(this.garlicToBreathe && !this.breath.active, this.breath.cooldownFraction);
   }
 
   /** Read by end-to-end tests. */
@@ -982,9 +982,14 @@ export class GameScene extends Phaser.Scene {
     this.heroine.showIdle();
   }
 
+  /** Only Lomdi breathes garlic: Trytytka, played instead of her, does not even eat it. */
+  private get garlicToBreathe(): boolean {
+    return this.session.hasGarlic && this.level.player === undefined;
+  }
+
   private updateBreath(delta: number): void {
-    this.breath.update(delta, this.session.hasGarlic);
-    if (this.controls.consume('breath') && this.breath.start(this.session.hasGarlic)) {
+    this.breath.update(delta, this.garlicToBreathe);
+    if (this.controls.consume('breath') && this.breath.start(this.garlicToBreathe)) {
       this.blownNow = 0;
       this.playSound('breath');
       this.scareEnemies();
