@@ -4,7 +4,7 @@
       "title": "Rozdział II",
       "sections": [
         { "title": "W tym samym czasie", "scenes": ["R2-P-01a", "R2-P-01b", "R2-P-02", "R2-P-03", "R2-P-04", "R2-P-05"] },
-        { "title": "Wystawa „Dybuk”", "scenes": ["R2-1-01", "R2-1-02", "R2-1-03", "dadi-batling", "dadi-hunter", "R2-1-04", "R2-1-05", "R2-1-06", "R2-1-07", "R2-1-09", "R2-1-10"] },
+        { "title": "Wystawa „Dybuk”", "scenes": ["R2-1-01", "R2-1-02", "R2-1-03", "dadi-batling", "dadi-hunter", "dadi-dybukBlock", "R2-1-04", "R2-1-05", "R2-1-06", "R2-1-07", "R2-1-09", "R2-1-10"] },
         { "title": "Przenosiny", "scenes": ["R2-2-01", "izabela-guardVampire", "R2-2-02", "R2-2-04", "R2-2-03", "R2-2-05", "R2-2-07", "R2-2-08", "R2-2-09"] },
         { "title": "Wspólnota", "scenes": ["R2-3-01", "priest-candle", "R2-3-02", "dadi-specialVampire", "R2-3-03", "R2-3-04", "R2-3-05"] },
         { "title": "Plener w Lipnicy", "scenes": ["R2-4-01", "R2-4-02", "R2-4-03", "R2-4-04", "R2-4-05"] },
@@ -67,6 +67,7 @@
   "tutorials": {
     "batling": "dadi-batling",
     "hunter": "dadi-hunter",
+    "dybukBlock": "dadi-dybukBlock",
     "guardVampire": "izabela-guardVampire",
     "specialVampire": "dadi-specialVampire",
     "candle": "priest-candle",
@@ -309,6 +310,17 @@
         { "speaker": "dadi", "text": "Moi klienci. Kupili trochę czosnku i poczuli się bohaterami." },
         { "speaker": "dadi", "text": "Jak wampir któregoś ugryzie, ten szarzeje i siada. Pokonaj tego wampira, a Łowca wstanie." },
         { "speaker": "dadi", "text": "I nie mów im, że czosnek był ze zniżką. Duma to też towar." }
+      ]
+    },
+    "dadi-dybukBlock": {
+      "title": "Dadi o Dybuku",
+      "steps": [
+        { "speaker": "lomdi", "text": "Dadi, w tym szarym bloku coś mrugnęło." },
+        { "speaker": "dadi", "text": "Oczy, beti. Siedzi tam Dybuk. Dusza, która nie odeszła, tylko z kłami." },
+        { "speaker": "dadi", "text": "Rozbijesz blok, to wyleci. Chwilę się zbiera i wtedy nic ci nie zrobi." },
+        { "speaker": "dadi", "text": "Potem leci za tobą, nawet przez ściany. W ścianie jest tylko cieniem, nie ugryzie." },
+        { "speaker": "dadi", "text": "Nie skacz mu na głowę, Kołki przez niego przelecą. Tylko czosnek. Dmuchnij prosto w niego." },
+        { "speaker": "dadi", "text": "Od swojego bloku daleko nie odejdzie. Nie masz czosnku? Odbiegnij, a on zostanie i będzie się dąsał." }
       ]
     },
     "R2-1-04": {
