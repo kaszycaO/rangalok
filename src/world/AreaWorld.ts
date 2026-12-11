@@ -24,7 +24,7 @@ import { Gallerist } from '../entities/Gallerist';
 import { drawingForEasel, EASEL_CANVAS, type Drawing } from '../paint/drawing';
 import { hasCommission } from '../paint/gallerist';
 import { coloredSprite, decorKey, HALF_MASK, OBJECTS, RANGOLI } from '../level/objects';
-import { framedCanvas, pictureInColor, pictureKey } from '../level/picture';
+import { framedCanvas, mountOf, pictureInColor, pictureKey } from '../level/picture';
 import { areaSize, isSolid, TERRAIN_FRAMES, terrainFrame } from '../level/terrain';
 import type { Area, ArenaObject, WaveEnemy, BookObject, BubbleObject, DecorObject, LevelObject, NpcObject, ObjectType, PortalObject, SimpleObject, TriggerObject } from '../level/types';
 import { backdropFrame, textureAt } from '../level/textures';
@@ -549,15 +549,16 @@ export class AreaWorld {
     return this.painted(this.scene.textures.exists(own) ? own : key);
   }
 
-  /** Puts an uploaded picture, framed in this world's colours (the coloured frame always in colour), in place of the decor's own sheet once it is ready. */
+  /** Puts an uploaded picture, framed (or on a Plakat) in this world's colours (the always-coloured ones in colour), in place of the decor's own sheet once it is ready. */
   private hangPicture(decor: Phaser.GameObjects.Sprite, url: string, decorId: string): void {
     const inColor = pictureInColor(decorId, this.inColor);
-    const key = pictureKey(url, inColor);
+    const mount = mountOf(decorId);
+    const key = pictureKey(url, inColor, mount);
     const show = (): void => {
       if (decor.active) decor.setTexture(key).setOrigin(0.5, 1);
     };
     if (this.scene.textures.exists(key)) return show();
-    framedCanvas(url, inColor)
+    framedCanvas(url, inColor, mount)
       .then((canvas) => {
         if (!this.scene.textures.exists(key)) this.scene.textures.addCanvas(key, canvas);
         show();

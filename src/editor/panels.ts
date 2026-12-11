@@ -590,7 +590,7 @@ function objectExtras(editor: Editor, object: LevelObject): HTMLElement[] {
 /** Longest side of the next uploaded picture; kept between pictures, so a series comes out alike. */
 let pictureSize: number = DEFAULT_PICTURE_SIZE;
 
-/** Obraz z grafiką: the uploaded picture, made small and kept in the level; an empty one is removed. */
+/** Obraz z grafiką and Plakat: the uploaded picture, made small and kept in the level; an empty one is removed. */
 function pictureSection(image: string | undefined, commit: (image: string) => void): HTMLElement {
   const input = create('input', { type: 'file', accept: 'image/*' });
   input.addEventListener('change', async () => {
@@ -610,7 +610,7 @@ function pictureSection(image: string | undefined, commit: (image: string) => vo
     pick('Dłuższy bok', String(pictureSize), sizes, (size) => (pictureSize = Number(size))),
     create('label', {}, create('span', {}, image ? 'Zmień grafikę' : 'Wgraj grafikę'), input),
     ...(image ? [button('Usuń grafikę', () => commit(''))] : []),
-    create('p', { className: 'hint' }, 'Grafika zmniejsza się do wybranego rozmiaru i zapisuje w planszy; rama dorysowuje się sama. W szarym świecie obraz jest szary, w kolorowym kolorowy. Żeby zmienić rozmiar, wgraj grafikę jeszcze raz.'),
+    create('p', { className: 'hint' }, 'Grafika zmniejsza się do wybranego rozmiaru i zapisuje w planszy; rama albo kartka plakatu dorysowuje się sama. W szarym świecie obraz jest szary, w kolorowym kolorowy. Żeby zmienić rozmiar, wgraj grafikę jeszcze raz.'),
   ], image ? 'wgrana' : 'brak');
 }
 

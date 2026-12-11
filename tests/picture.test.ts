@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitPicture, FRAME, framePicture, greyOf, MAX_PICTURE_URL, pictureInColor, pictureKey, takesPicture } from '../src/level/picture';
+import { fitPicture, FRAME, framePicture, greyOf, MAX_PICTURE_URL, mountOf, PAPER, pictureInColor, pictureKey, takesPicture } from '../src/level/picture';
 import type { Level } from '../src/level/types';
 import { validateLevel } from '../src/level/validate';
 import { setStory } from '../src/editor/operations';
@@ -51,6 +51,35 @@ describe('Obraz z grafiką', () => {
     expect(pictureInColor('frame', false)).toBe(false);
     expect(pictureInColor('frame', true)).toBe(true);
     expect(pictureInColor('frame-color', false)).toBe(true);
+  });
+});
+
+describe('Plakat', () => {
+  it('puts the picture on a sheet of paper, taped at the top, with square corners', () => {
+    const poster = framePicture(red(10, 6), true, 'poster');
+    expect([poster.width, poster.height]).toEqual([10 + PAPER * 2, 6 + PAPER * 2]);
+    expect(pixel(poster, 0, poster.height - 1)).toEqual([0x1b, 0x0b, 0x1e, 255]);
+    expect(pixel(poster, PAPER, PAPER)).toEqual([200, 20, 20, 255]);
+    expect(pixel(poster, 1, 1)).toEqual([0xf4, 0xec, 0xd8, 255]);
+    expect(pixel(poster, Math.floor(poster.width / 2), 0)).toEqual([0xe2, 0xd6, 0x98, 255]);
+  });
+
+  it('is grey in a world without colours and shows the paper through transparent pixels', () => {
+    expect(pixel(framePicture(red(4, 4), false, 'poster'), PAPER, PAPER)).toEqual([...greyOf(200, 20, 20), 255]);
+    const clear = { width: 2, height: 2, data: new Uint8ClampedArray(16) };
+    expect(pixel(framePicture(clear, true, 'poster'), PAPER, PAPER)).toEqual([0xf4, 0xec, 0xd8, 255]);
+  });
+
+  it('takes a picture like the frame, with a texture of its own', () => {
+    expect(takesPicture('poster-picture')).toBe(true);
+    expect(takesPicture('poster-picture-color')).toBe(true);
+    expect(takesPicture('poster')).toBe(false);
+    expect(mountOf('poster-picture')).toBe('poster');
+    expect(mountOf('frame-color')).toBe('frame');
+    expect(pictureInColor('poster-picture', false)).toBe(false);
+    expect(pictureInColor('poster-picture-color', false)).toBe(true);
+    const url = 'data:image/png;base64,AAAA';
+    expect(pictureKey(url, true, 'poster')).not.toBe(pictureKey(url, true));
   });
 });
 

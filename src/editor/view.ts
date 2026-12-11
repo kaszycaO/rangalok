@@ -3,7 +3,7 @@ import type { AssetManifest, BlockSpec, TextureSpec } from '../core/assets';
 import { ownBlockKey, ownBlockSpecs, ownTextureKey, ownTextureSpecs } from '../level/own';
 import { boxAt, type Box } from '../core/box';
 import { decorKey, npcSprite, OBJECTS } from '../level/objects';
-import { framedCanvas, pictureInColor, pictureKey } from '../level/picture';
+import { framedCanvas, mountOf, pictureInColor, pictureKey, type Mount } from '../level/picture';
 import { areaSize, EMPTY, isSolid, terrainFrame } from '../level/terrain';
 import { backdropFrame, textureAt } from '../level/textures';
 import type { Area, LevelObject, ObjectType, OwnAssets, Point } from '../level/types';
@@ -140,7 +140,7 @@ export class View {
     if (object.type === 'npc') return npcSprite(object.characterId);
     if (object.type === 'marcher' && object.characterId !== undefined) return npcSprite(object.characterId);
     if (object.type === 'block') return this.blockSpecs[object.blockId]?.sheet ?? null;
-    if (object.type === 'decor') return (object.image && this.picture(object.image, pictureInColor(object.decorId, false))) ?? decorKey(object.decorId, (key) => this.sprites.has(key));
+    if (object.type === 'decor') return (object.image && this.picture(object.image, pictureInColor(object.decorId, false), mountOf(object.decorId))) ?? decorKey(object.decorId, (key) => this.sprites.has(key));
     return OBJECTS[object.type].sprite;
   }
 
@@ -148,12 +148,12 @@ export class View {
   private readonly framing = new Set<string>();
 
   /** The sheet of an uploaded picture in its frame, grey as the editor shows the world unless the frame is coloured; null until it is ready. */
-  private picture(url: string, inColor: boolean): string | null {
-    const key = pictureKey(url, inColor);
+  private picture(url: string, inColor: boolean, mount: Mount): string | null {
+    const key = pictureKey(url, inColor, mount);
     if (this.sprites.has(key)) return key;
     if (!this.framing.has(key)) {
       this.framing.add(key);
-      framedCanvas(url, inColor)
+      framedCanvas(url, inColor, mount)
         .then((canvas) => {
           this.sprites.set(key, { image: canvas, width: canvas.width, height: canvas.height });
           this.invalidate();

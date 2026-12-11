@@ -82,6 +82,8 @@ export const DECOR_LABELS: Record<string, string> = {
   'pot-half': 'Przepołowiony garnek na ścianę',
   frame: 'Obraz z grafiką',
   'frame-color': 'Obraz z grafiką (zawsze w kolorze)',
+  'poster-picture': 'Plakat z grafiką',
+  'poster-picture-color': 'Plakat z grafiką (zawsze w kolorze)',
 };
 
 /** A few words to find a character by, beside the name. */
