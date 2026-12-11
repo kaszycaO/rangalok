@@ -1510,7 +1510,7 @@ export class GameScene extends Phaser.Scene {
   private startHoli(grand: boolean): void {
     if (this.holi) return;
     const { x, y } = this.heroine.feet;
-    this.holi = new Holi(this, x, y, grand, areaSize(this.world.area).width);
+    this.holi = new Holi(this, x, y, grand, areaSize(this.world.area).width, (id) => this.world.standing(id));
   }
 
   private showBite(attacker: Enemy): void {

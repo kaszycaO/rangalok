@@ -12,10 +12,16 @@ export class Holi {
   private readonly scene: Phaser.Scene;
   private readonly dancers: Phaser.GameObjects.Sprite[] = [];
 
-  constructor(scene: Phaser.Scene, x: number, y: number, grand: boolean, roomWidth: number) {
+  /** `standing`: a character already there, who dances where they stand instead of coming twice. */
+  constructor(scene: Phaser.Scene, x: number, y: number, grand: boolean, roomWidth: number, standing: (characterId: string) => Phaser.GameObjects.Sprite | undefined = () => undefined) {
     this.scene = scene;
     const guests = grand ? [...FRIENDS, ...RESIDENTS] : FRIENDS;
     for (const [id, offset] of guests) {
+      const there = standing(id);
+      if (there) {
+        this.dancers.push(there);
+        continue;
+      }
       const wanted = coloredSprite(npcSprite(id));
       const key = scene.textures.exists(wanted) ? wanted : npcSprite(id);
       const to = Math.min(roomWidth - 16, Math.max(16, x + offset));

@@ -550,6 +550,11 @@ export class AreaWorld {
     this.walls.delete(boss);
   }
 
+  /** The sprite of a character standing visible here, if any. */
+  standing(characterId: string): Phaser.GameObjects.Sprite | undefined {
+    return this.npcs.find(({ object, sprite }) => object.characterId === characterId && sprite.visible)?.sprite;
+  }
+
   /** The visible character of that name, for scenes; the boss plays everyone else. */
   actor(characterId: string): Actor | undefined {
     const npc = this.npcs.find(({ object, sprite }) => object.characterId === characterId && sprite.visible);

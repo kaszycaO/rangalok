@@ -25,3 +25,22 @@ export function bossScenes({ boss, bosses }: Pick<Story, 'boss' | 'bosses'>, lev
   }
   return ids;
 }
+
+/** Scenes the objects of this level play: its triggers and its characters' conversations. */
+export function levelScenes({ main, hiddenRooms }: Pick<Level, 'main' | 'hiddenRooms'>): Set<string> {
+  const ids = new Set<string>();
+  for (const { objects } of [main, ...hiddenRooms]) {
+    for (const object of objects) {
+      if (object.type === 'trigger' || object.type === 'npc') {
+        if (object.sceneId !== '') ids.add(object.sceneId);
+        if (object.type === 'npc') for (const { sceneId } of object.topics ?? []) ids.add(sceneId);
+      }
+    }
+  }
+  return ids;
+}
+
+/** Scenes of this level that finish it or the game: without them it cannot be left, so they play every time. */
+export function endingScenes({ scenes }: Pick<Story, 'scenes'>, level: Pick<Level, 'main' | 'hiddenRooms'>): Set<string> {
+  return new Set([...levelScenes(level)].filter((id) => scenes[id]?.ends === true || scenes[id]?.over === true));
+}

@@ -6,7 +6,7 @@ import { summaryView } from './ui/summary';
 import { answersKnown, storyChoices } from './story/choices';
 import { NO_PERKS, perksOf, type Perks } from './core/perks';
 import { hasRed, hasYellow, heroineColorOf } from './core/powers';
-import { bossScenes } from './story/replay';
+import { bossScenes, endingScenes, levelScenes } from './story/replay';
 import type { Awards } from './ui/awards';
 import type { Chronicle } from './core/chronicle';
 import { FULL_COLOR } from './core/colorMask';
@@ -1345,11 +1345,11 @@ export class App {
       const index = chapter === undefined ? -1 : this.chapters.findIndex(({ id }) => id === chapter);
       return allAnswered(story, data.choices, character, sentiment, index < 0 ? undefined : chapterScenes(story, index));
     };
-    // The bosses' scenes play at every fight; every scene with the setting.
-    const replayed = this.parts.settings.replayScenes ? 'all' : bossScenes(this.parts.story, [level]);
+    // The bosses' scenes play at every fight, and those that finish the level every time; every scene with the setting.
+    const replayed = this.parts.settings.replayScenes ? 'all' : new Set([...bossScenes(this.parts.story, [level]), ...endingScenes(this.parts.story, level)]);
     // A procession begun anew asks its choice again.
     if (replayed !== 'all' && level.procession && data.checkpointId === null) replayed.add(level.procession.scene);
-    this.session.replay(replayed);
+    this.session.replay(replayed, levelScenes(level));
     this.clearInput();
     const color = level.heroineColor ?? FULL_COLOR;
     // A test has the dash, but shows the colours the level gives her.
