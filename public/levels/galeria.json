@@ -932,7 +932,7 @@
         "id": "main-brush-86",
         "type": "brush",
         "x": 6760,
-        "y": 250
+        "y": 218
       },
       {
         "id": "main-brush-87",
@@ -950,7 +950,7 @@
         "id": "main-brush-89",
         "type": "brush",
         "x": 6808,
-        "y": 250
+        "y": 218
       },
       {
         "id": "main-brush-90",
@@ -1003,22 +1003,20 @@
       {
         "id": "main-lightVampire-2",
         "type": "lightVampire",
+        "x": 6784,
+        "y": 256
+      },
+      {
+        "id": "main-easel-1",
+        "type": "easel",
         "x": 6760,
         "y": 256
       },
       {
-        "id": "main-decor-62",
-        "type": "decor",
-        "x": 6760,
-        "y": 256,
-        "decorId": "easel"
-      },
-      {
-        "id": "main-decor-63",
-        "type": "decor",
+        "id": "main-easel-2",
+        "type": "easel",
         "x": 6808,
-        "y": 256,
-        "decorId": "easel"
+        "y": 256
       },
       {
         "id": "main-checkpoint-3",
