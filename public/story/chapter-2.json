@@ -402,7 +402,7 @@
     "R2-1-06": {
       "title": "Zamaskowana Wampirzyca",
       "steps": [
-        { "narration": "Między gablotami stoi wampirzyca w czarnej półmasce. Ciemnoblond loki ma upięte w kok." },
+        { "narration": "Między gablotami stoi wampirzyca w czarnej półmasce. Blond loki ma upięte w kok." },
         { "speaker": "trytytka", "text": "Ty. Ze zdjęcia. Mam cię zatrzymać." },
         { "speaker": "lomdi", "text": "Zatrzymać? Ja tylko zwiedzam." },
         { "speaker": "trytytka", "text": "To zwiedzaj szybciej. Nie mogę długo patrzeć na twoją twarz. Boli mnie od niej głowa." }
@@ -731,7 +731,7 @@
         { "speaker": "trytytka", "text": "Starczy! Nie będę się bić przy tej ławce." },
         { "narration": "Wampirzyca zerka na szarą sylwetkę i nuci pod nosem. Fałszywie." },
         { "speaker": "lomdi", "text": "Najbardziej fałszywie na świecie. Tak śpiewała tylko jedna osoba.", "style": "thought" },
-        { "narration": "Szara sylwetka drga. Na sekundę ma ciemnoblond loki, kok i zieloną trytytkę." },
+        { "narration": "Szara sylwetka drga. Na sekundę ma blond loki, kok i zieloną trytytkę." },
         { "speaker": "lomdi", "text": "To ty. Tam siedziałaś. Trytytka." },
         { "stage": "unmask", "actor": "trytytka" },
         { "narration": "Półmaska pęka i spada na ławkę. Lomdi pierwszy raz widzi jej twarz w Rangaloku." },
