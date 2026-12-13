@@ -610,7 +610,8 @@
       "animations": { "walk": { "frames": [0, 1], "frameRate": 6, "repeat": true } }
     },
     "block-zarowka": { "file": "sprites/block-zarowka.png", "frameWidth": 16, "frameHeight": 16 },
-    "block-pedzel": { "file": "sprites/block-pedzel.png", "frameWidth": 16, "frameHeight": 16 }
+    "block-pedzel": { "file": "sprites/block-pedzel.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-szary": { "file": "sprites/texture-szary.png", "frameWidth": 16, "frameHeight": 16 }
   },
   "backgrounds": {
     "main": {
@@ -768,7 +769,8 @@
     "water": { "sheet": "texture-water", "label": "Woda", "group": "Inne" },
     "ground-ogrody": { "sheet": "terrain-ogrody", "label": "Grunt: ogrody", "group": "Grunty" },
     "hedge": { "sheet": "texture-hedge", "label": "Żywopłot", "group": "Inne" },
-    "ground-tron": { "sheet": "terrain-tron", "label": "Grunt: Sala Tronowa", "group": "Grunty" }
+    "ground-tron": { "sheet": "terrain-tron", "label": "Grunt: Sala Tronowa", "group": "Grunty" },
+    "szary": { "sheet": "texture-szary", "label": "szary", "group": "Własne", "own": true }
   },
   "blocks": {
     "zarowka": { "sheet": "block-zarowka", "label": "zarowka", "width": 1, "height": 1 },

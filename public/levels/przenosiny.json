@@ -2027,13 +2027,5 @@
     "opening",
     "wall-cellar",
     "szary"
-  ],
-  "own": {
-    "textures": {
-      "szary": {
-        "label": "szary",
-        "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAAQCAYAAAD506FJAAAASUlEQVR4Xu3UAQEAIAzAIJ/3EQyvQQYhmN37DpA0AoAuAUCYACBMABAmAAgTAIQJAMIEAGECgDABQJgAIEwAECYACBMAhAkAwj56GyUR9CwpDwAAABBkZUJHM0M4QjRFRkZENEREODUxMA5ZhVYAAAAASUVORK5CYII="
-      }
-    }
-  }
+  ]
 }
