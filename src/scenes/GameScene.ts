@@ -61,7 +61,9 @@ const HOLI_TIME = 2200;
 const DANCE_BEATS = 8;
 /** Lomdi at a shut arena, and how long before she says it again. */
 const ARENA_WAIT = 'Najpierw pochód. Poczekam, aż dojdą.';
-const ARENA_WAIT_SAY = 4000;
+const MARCH_WAIT = 'Muszę poczekać na pochód.';
+/** Before she says either of them again. */
+const WAIT_SAY = 4000;
 const HUNTER_THANKS = ['Dzięki, Lomdi!', 'Znowu widzę kolory!', 'Ratunku… a, już po wszystkim.', 'Czosnek, nie zawodzi!'];
 const RETREAT_DISTANCE = 22;
 const COLLAPSE_TIME = 500;
@@ -1215,8 +1217,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   /**
-   * One screen behind the last member at most, and one ahead of the head while it marches. An arena stays shut until
-   * the procession has reached its last stop: she stops at its edge and says so.
+   * One screen behind the last member at most, and one ahead of the head while it marches: there she says she has to
+   * wait. An arena stays shut until the procession has reached its last stop: she stops at its edge and says so.
    */
   private keepNearProcession(): void {
     const procession = this.marching;
@@ -1231,13 +1233,18 @@ export class GameScene extends Phaser.Scene {
     }
     const x = Phaser.Math.Clamp(this.heroine.x, left, right ?? Infinity);
     if (x === this.heroine.x) return;
+    const tooFar = x < this.heroine.x;
     this.heroine.setX(x);
     this.heroine.body.setVelocityX(0);
-    if (!shut || this.waitToastLeft > 0) return;
-    this.waitToastLeft = ARENA_WAIT_SAY;
+    // Left behind, she is the one who has to hurry.
+    if (!shut && !tooFar) return;
+    const quiet = this.waitToastLeft > 0;
+    // The march's edge moves on with it: while she keeps pushing, once is enough.
+    if (!quiet || !shut) this.waitToastLeft = WAIT_SAY;
+    if (quiet) return;
     this.taunter = null;
     this.bubbleAt = null;
-    this.bubble.say(ARENA_WAIT);
+    this.bubble.say(shut ? ARENA_WAIT : MARCH_WAIT);
   }
 
   // ---- Boss ----

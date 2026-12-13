@@ -114,6 +114,27 @@ test('an arena stays shut until the procession has reached its last stop', async
   await expect.poll(fighting, { timeout: 8000 }).toBe(true);
 });
 
+test('one screen ahead of the marching procession she stops and says she has to wait, but not when left behind', async ({ page }) => {
+  await play(page);
+  const bubble = page.locator('#bubble');
+  // During the wait for the choice nothing holds her.
+  await place(page, 1100);
+  await page.waitForTimeout(300);
+  await expect(bubble).toBeHidden();
+  await choose(page, 'together');
+  await expect(bubble).toHaveText('Muszę poczekać na pochód.');
+  const { x, procession: { head } } = await state(page);
+  const width = await page.evaluate(() => (window as any).garlicGirl.gameScene.view.width);
+  expect(x).toBeLessThanOrEqual(head + width + 1);
+  // Behind the last member there is an edge too, without a word.
+  await place(page, 200);
+  await expect(bubble).toBeHidden();
+  await page.evaluate(() => ((window as any).garlicGirl.gameScene.procession.limits = () => ({ left: 150, right: null })));
+  await place(page, 130);
+  await expect.poll(async () => (await state(page)).x).toBeGreaterThanOrEqual(150);
+  await expect(bubble).toBeHidden();
+});
+
 test('a member marked as coloured walks in its colours, the others as they are', async ({ page }) => {
   await play(page, [
     { id: 'p', type: 'marcher', x: 24, y: FLOOR, characterId: 'pianisty', untargetable: true, colored: true },
