@@ -5,6 +5,7 @@
   "theme": "city",
   "heroineColor": 4,
   "prologue": true,
+  "inColor": true,
   "player": "trytytka",
   "textures": [
     "wall-grey",

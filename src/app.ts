@@ -274,7 +274,9 @@ export class App {
   /** Who is drawn in colour in a conversation: those who regained their colours, and everyone else in a world in colour. */
   private portraitColors(seen: (sceneId: string) => boolean): Pick<DialogueRequest, 'colored' | 'inColor' | 'grey'> {
     const { story } = this.parts;
-    return { colored: coloredCharacters(story, seen), inColor: worldInColor(story, this.session!.data.choices, seen), grey: greyCharacters(story, seen) };
+    const colored = coloredCharacters(story, seen);
+    if (this.level?.inColor) return { colored, inColor: true, grey: new Set() };
+    return { colored, inColor: worldInColor(story, this.session!.data.choices, seen), grey: greyCharacters(story, seen) };
   }
 
   /** She chooses what to talk about; leaving without a word is allowed. */

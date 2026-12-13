@@ -183,7 +183,7 @@ export function greyCharacters({ characters }: Story, seen: (sceneId: string) =>
   return new Set(Object.entries(characters).flatMap(([id, { regains }]) => (regains !== undefined && !seen(regains) ? [id] : [])));
 }
 
-/** The heroine and the world are in colour for good: a seen scene or a given answer had a recolor. */
+/** The world is in colour for good: a seen scene or a given answer had a recolor. A level may be in colour by itself, see Level.inColor. */
 export function worldInColor({ scenes }: Story, choices: Choices, seen: (sceneId: string) => boolean): boolean {
   const recolors = (steps: readonly Step[]): boolean => steps.some((step) => isStage(step) && step.stage === 'recolor');
   return Object.entries(scenes).some(

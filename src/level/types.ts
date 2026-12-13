@@ -226,6 +226,8 @@ export interface Level {
   prologue?: boolean;
   /** In a prologue she walks in her sari, not in her own clothes: the prologue happens in Rangalok, e.g. Holi in chapter II. */
   sari?: boolean;
+  /** Everything here is in colour whatever the answers so far, also characters yet to regain theirs, e.g. Trytytka's Kraków; only frame-grey stays grey. */
+  inColor?: boolean;
   /** Who is played, when not Lomdi: a character id with a sheet of the heroine's animations, e.g. trytytka. */
   player?: string;
   /** Dark: only around the heroine and around lit candles can anything be seen. */

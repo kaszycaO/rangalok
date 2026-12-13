@@ -5,6 +5,7 @@
   "theme": "tron",
   "heroineColor": 4,
   "prologue": true,
+  "inColor": true,
   "sari": true,
   "textures": [
     "cloth-red"

@@ -406,7 +406,7 @@ export class GameScene extends Phaser.Scene {
       specs: { ...this.manifest.textures, ...ownTextureSpecs(this.level) },
       blocks: { ...this.manifest.blocks, ...ownBlockSpecs(this.level) },
       colored: coloredCharacters(this.story, (id) => this.session.hasSeen(id)),
-      grey: greyCharacters(this.story, (id) => this.session.hasSeen(id)),
+      grey: this.level.inColor ? new Set() : greyCharacters(this.story, (id) => this.session.hasSeen(id)),
       inColor: this.inColor,
       levelId: this.session.data.levelId,
       drawings: this.drawings.all,
@@ -438,9 +438,9 @@ export class GameScene extends Phaser.Scene {
     if (area === this.level.main) this.world.showCheckpoint(this.checkpoint?.id ?? null);
   }
 
-  /** The heroine and the world have regained every colour for good. */
+  /** The world has regained every colour for good, or this level always has them. */
   private get inColor(): boolean {
-    return this.recolored || worldInColor(this.story, this.session.data.choices, (id) => this.session.hasSeen(id));
+    return this.level.inColor === true || this.recolored || worldInColor(this.story, this.session.data.choices, (id) => this.session.hasSeen(id));
   }
 
   /** Every frame moves the world by its own length: a fixed rate would stutter on 75 Hz or 144 Hz screens. */

@@ -10,7 +10,8 @@ import { StoryRunner } from '../src/story/runner';
 import { validateStory } from '../src/story/validate';
 import { heldBack } from '../src/core/achievements';
 import { PUBLIC_DIR, readJson, readStory } from '../tools/lib';
-import { chapterLevelIds, prologuesOf, type ChapterList } from '../src/level/types';
+import { chapterLevelIds, prologuesOf, type ChapterList, type Level } from '../src/level/types';
+import { validateLevel } from '../src/level/validate';
 
 const frame = { onGround: false, pressed: false, held: true, velocityY: 0, deltaMs: 16 };
 const empty: Story = { characters: {}, tutorials: {}, scenes: {} };
@@ -200,6 +201,15 @@ describe('decisions of chapter II', () => {
 });
 
 describe('prologue in parts', () => {
+  it('is in colour whatever the answers, but for the one painting of Lomdi', () => {
+    const { chapters } = readJson(`${PUBLIC_DIR}levels/chapters.json`) as ChapterList;
+    const levels = prologuesOf(chapters[1]!).map((id) => readJson(`${PUBLIC_DIR}levels/${id}.json`) as Level);
+    expect(levels.map(({ inColor }) => inColor)).toEqual([true, true, true]);
+    const decor = levels.flatMap(({ main, hiddenRooms }) => [main, ...hiddenRooms]).flatMap(({ objects }) => objects.flatMap((object) => (object.type === 'decor' ? [object.decorId] : [])));
+    expect(decor.filter((id) => id === 'frame-grey')).toHaveLength(1);
+    expect(validateLevel({ ...levels[0]!, inColor: 'yes' }).errors).toHaveLength(1);
+  });
+
   it('Holi, Kraków, Holi again, then the first level', () => {
     expect(prologuesOf({ prologue: 'pilot' })).toEqual(['pilot']);
     expect(prologuesOf({})).toEqual([]);
