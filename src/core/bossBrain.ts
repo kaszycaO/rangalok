@@ -22,7 +22,7 @@ const ATTACKS: Record<MiniAttack, readonly Beat[]> = {
   bat: [['batWarning', 600], ['bat', 2200], ['dive', 900]],
   hair: [['hairWarning', 600], ['hair', 350]],
 };
-const REST = 1500;
+const REST = 900;
 
 /** The attacks one after another, a rest before each; `pace` shortens the rests. */
 export function patternOf(attacks: readonly MiniAttack[], pace = 1): Beat[] {
@@ -83,6 +83,9 @@ export class BossBrain {
   private readonly patience: number;
   /** What a hit is answered with. */
   private readonly hurtBeats: readonly Beat[];
+  /** After a hit nothing stops its next attack: it cannot be hit again before that attack begins. */
+  private readonly guards: boolean;
+  private guarded = false;
   private index = 0;
   private left = 0;
   private time = 0;
@@ -90,7 +93,8 @@ export class BossBrain {
   private queue: Beat[] = [];
   move: BossMove = 'rest';
 
-  constructor(id: BossId | readonly Beat[], patience = 1, hurtBeats: readonly Beat[] = HURT) {
+  constructor(id: BossId | readonly Beat[], patience = 1, hurtBeats: readonly Beat[] = HURT, guards = false) {
+    this.guards = guards;
     this.hurtBeats = hurtBeats;
     this.pattern = typeof id === 'string' ? ((BOSS_PATTERNS as Record<string, readonly Beat[]>)[id] ?? BOSS_PATTERNS.trytytka) : id;
     this.patience = patience;
@@ -102,9 +106,9 @@ export class BossBrain {
     return 1 - Math.max(0, this.left) / this.time;
   }
 
-  /** Cannot be hit: it has just been. */
+  /** Cannot be hit, and does not hurt by touch: it has just been hit. */
   get shaken(): boolean {
-    return this.queue.length > 0 || this.move === 'escape';
+    return this.queue.length > 0 || this.move === 'escape' || this.guarded;
   }
 
   /** True when another move has just begun. */
@@ -123,7 +127,9 @@ export class BossBrain {
       return;
     }
     this.index = (this.index + 1) % this.pattern.length;
-    this.begin(this.pattern[this.index]!);
+    const beat = this.pattern[this.index]!;
+    if (!isWarning(beat[0])) this.guarded = false;
+    this.begin(beat);
   }
 
   /** After a hit it strikes back nearby, moves away, then goes on with its next attack: being hit must not repeat the same one. */
@@ -136,6 +142,7 @@ export class BossBrain {
       break;
     }
     this.queue = [...this.hurtBeats];
+    this.guarded = this.guards;
     this.next();
   }
 

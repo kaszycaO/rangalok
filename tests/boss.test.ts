@@ -60,6 +60,18 @@ describe('BossBrain', () => {
     expect(watch(brain, 3)).toEqual(['escape', 'flashWarning', 'flash']);
     expect(brain.shaken).toBe(false);
   });
+
+  it('a mini-boss cannot be hit again before its next attack begins', () => {
+    const brain = new BossBrain(patternOf(['scream', 'brushes']), 1, [['hurt', 600], ['escape', 1100]], true);
+    watch(brain, 1);
+    brain.hurt();
+    const seen: [BossMove, boolean][] = [];
+    for (let time = 0; time < 5000; time += 10) {
+      if (seen.at(-1)?.[0] !== brain.move) seen.push([brain.move, brain.shaken]);
+      brain.update(10);
+    }
+    expect(seen.slice(0, 5)).toEqual([['hurt', true], ['escape', true], ['screamWarning', true], ['scream', false], ['rest', false]]);
+  });
 });
 
 it('a burst reaches only nearby', () => {

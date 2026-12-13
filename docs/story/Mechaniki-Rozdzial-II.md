@@ -174,6 +174,7 @@ Mechanika już istnieje (NPC + `sceneId` + warunki). Potrzebne tylko dane i jedn
   - **Ataki:** Poziom 1 Krzyk i Pędzle, Poziom 2 + Tarcza, Poziom 3 + Wybuch, Poziom 4 (Lipnica) te same cztery, bez nowego ataku, szybsze tempo i więcej trafień. Lot i Cios włosami tylko u Bossa.
   - **Sprite.** `boss-trytytka-mask.png` przerysowany na podstawie `boss-trytytka.png` (te same 16 klatek i włosy) z czarną Półmaską z filtrem; w masce bez klatek Ciosu włosami. Arkusz z kucykiem i jasną maseczką odpadł.
   - **Zrobione (2026-12-07).** Arena wcześniej w ogóle nie powstawała (obiekt bez sprite'a kończył `addObject` za wcześnie), więc żadna walka z Trytytką się nie odpalała. Naprawione razem z powyższym; test `e2e/arena.spec.ts`.
+  - **Trudniejsza walka (2026-12-13).** Przerwy między atakami skrócone o 40% (`REST` w `src/core/bossBrain.ts`, też w Bossie). W Arenach po trafieniu Trytytka mruga, jest nietykalna i nie rani dotykiem, aż zacznie następny atak, więc każde kolejne trafienie wymaga uniknięcia ataku.
 
 ---
 

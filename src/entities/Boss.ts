@@ -16,7 +16,7 @@ const ALOFT: readonly BossMove[] = ['summonWarning', 'summon', 'hover', 'land'];
 const UNSTOPPABLE_TINT = 0xff8a8a;
 /** Knocked down from the air by the breath: a moment to hit her. */
 const STUNNED: readonly Beat[] = [['stunned', 2000]];
-/** A mini-boss only blinks and moves away after a hit. */
+/** A mini-boss only blinks and moves away after a hit; it blinks on until its next attack, which cannot be stopped. */
 const ARENA_HURT: readonly Beat[] = [['hurt', 600], ['escape', 1100]];
 /** How a sheet without the animation of a move shows it. */
 const SHOWN_AS: Partial<Record<BossMove, string>> = {
@@ -155,7 +155,7 @@ export class Boss extends Enemy implements Actor {
     this.hitsLeft = setup.hits;
     this.stopAt = setup.stopAt ?? 0;
     this.fighting = false;
-    this.brain = new BossBrain(setup.pattern ?? setup.character, patience, this.mini ? ARENA_HURT : undefined);
+    this.brain = new BossBrain(setup.pattern ?? setup.character, patience, this.mini ? ARENA_HURT : undefined, this.mini);
     this.spot = 0;
     this.dress(this.bossId);
     this.appear(this.object.x);
@@ -311,7 +311,7 @@ export class Boss extends Enemy implements Actor {
     else if (move === 'shield' && progress > 0.75) this.setTint(this.scene.time.now % (2 * BLINK_TIME) < BLINK_TIME ? 0xffffff : 0xb0c4ff);
     else if (move === 'shield') this.setTint(0xb0c4ff);
     else this.clearTint();
-    this.setAlpha((move === 'hurt' || move === 'escape') && this.scene.time.now % (2 * BLINK_TIME) < BLINK_TIME ? 0.35 : 1);
+    this.setAlpha((move === 'hurt' || move === 'escape' || (this.mini && this.brain.shaken)) && this.scene.time.now % (2 * BLINK_TIME) < BLINK_TIME ? 0.35 : 1);
     this.show();
   }
 
