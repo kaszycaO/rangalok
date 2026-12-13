@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, type Profile, type Send, type State } from '../src/account/api';
-import { CloudStorage } from '../src/account/cloudStorage';
+import { CloudStorage, localProfile } from '../src/account/cloudStorage';
+import { forgetAccount, lastAccount, rememberAccount } from '../src/account/lastAccount';
 
 const SAVE = 'garlic-girl:save';
 
@@ -156,5 +157,73 @@ describe('cloud storage', () => {
     expect(local.getItem(SAVE)).toBe('{"lives":1}');
     expect(server.state).toEqual({ save: { lives: 1 } });
     expect(other.state).toEqual({});
+  });
+});
+
+describe('a start without a connection', () => {
+  const start = () => {
+    const profile = localProfile(local, lastAccount(local))!;
+    const cloud = new CloudStorage(local, server.send, profile);
+    cloud.openOffline();
+    return cloud;
+  };
+
+  beforeEach(async () => {
+    Object.assign(server, { revision: 3, state: { save: { lives: 5 } } });
+    await open();
+    rememberAccount(local, server.profile());
+    server.offline = true;
+  });
+
+  it('needs an account that played here and did not sign out', async () => {
+    expect(localProfile(local, lastAccount(local))).toMatchObject({ id: 1, nick: 'n', tag: 'n#1000', revision: 3 });
+    expect(localProfile(local, { id: 2, nick: 'x', tag: 'x#1', admin: false })).toBeNull();
+    forgetAccount(local);
+    expect(localProfile(local, lastAccount(local))).toBeNull();
+    local.setItem('garlic-girl:account', '{broken');
+    expect(lastAccount(local)).toBeNull();
+  });
+
+  it('keeps the game here and sends it once the server answers', async () => {
+    const cloud = start();
+    expect(cloud.getItem(SAVE)).toBe('{"lives":5}');
+    cloud.setItem(SAVE, '{"lives":4}');
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(cloud).toMatchObject({ disconnected: true, pending: true, outdated: false });
+    server.offline = false;
+    await vi.advanceTimersByTimeAsync(16_000);
+    expect(server).toMatchObject({ revision: 4, state: { save: { lives: 4 } } });
+    expect(cloud).toMatchObject({ disconnected: false, pending: false });
+  });
+
+  it('waits also for a server in trouble', async () => {
+    const cloud = start();
+    Object.assign(server, { offline: false, error: 'server' });
+    await vi.advanceTimersByTimeAsync(16_000);
+    expect(cloud).toMatchObject({ disconnected: true, outdated: false });
+    server.error = null;
+    await vi.advanceTimersByTimeAsync(16_000);
+    expect(cloud).toMatchObject({ disconnected: false, outdated: false });
+  });
+
+  it('notices a game played elsewhere, even with nothing to send, and overwrites nothing', async () => {
+    const cloud = start();
+    cloud.onConnected = vi.fn();
+    Object.assign(server, { offline: false, revision: 7, lastWrite: 'elsewhere', state: { save: { lives: 9 } } });
+    await vi.advanceTimersByTimeAsync(16_000);
+    expect(cloud.onConnected).toHaveBeenCalledOnce();
+    expect(cloud.outdated).toBe(true);
+    expect(server.state).toEqual({ save: { lives: 9 } });
+  });
+
+  it('stops when the session has ended, with the changes kept for the next sign-in', async () => {
+    const cloud = start();
+    cloud.setItem(SAVE, '{"lives":1}');
+    Object.assign(server, { offline: false, error: 'signed-out' });
+    await vi.advanceTimersByTimeAsync(16_000);
+    expect(cloud.outdated).toBe(true);
+    server.error = null;
+    await open();
+    expect(server.state).toEqual({ save: { lives: 1 } });
   });
 });

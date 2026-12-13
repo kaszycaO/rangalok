@@ -1,4 +1,5 @@
 import { ApiError, type Profile, type Send, type State } from './api';
+import type { LastAccount } from './lastAccount';
 
 type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
@@ -57,6 +58,13 @@ function memoryStorage(): KeyValueStorage {
   };
 }
 
+/** The account as this browser last knew it, for a start without a connection; null when her game is not here. */
+export function localProfile(local: KeyValueStorage | null, account: LastAccount | null): Profile | null {
+  const meta = parse(local?.getItem(META_KEY) ?? null);
+  if (!account || !isMeta(meta) || meta.account !== account.id) return null;
+  return { ...account, revision: meta.revision, lastWrite: null, state: {} };
+}
+
 /** Browser storage whose game data follow the account to the server. The local copy keeps the game going without a connection. */
 export class CloudStorage {
   private readonly local: KeyValueStorage;
@@ -65,6 +73,9 @@ export class CloudStorage {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private sending = false;
   private stopped = false;
+  private offline = false;
+  /** Called when a game started without a connection has reached the server; it may have turned out outdated. */
+  onConnected: () => void = () => {};
 
   constructor(local: KeyValueStorage | null, send: Send, profile: Profile) {
     this.local = local ?? memoryStorage();
@@ -75,6 +86,17 @@ export class CloudStorage {
   /** Saving is no longer possible until the page signs in again: the state or the session has changed elsewhere. */
   get outdated(): boolean {
     return this.stopped;
+  }
+
+  /** Started without a connection, and the server has not answered yet. */
+  get disconnected(): boolean {
+    return this.offline;
+  }
+
+  /** Plays on with the local copy of a profile from localProfile(); the server is asked again until it answers. */
+  openOffline(): void {
+    this.offline = true;
+    this.schedule(RETRY_DELAY);
   }
 
   /** Brings the local copy and the server together; a conflict needs the player's decision. */
@@ -138,6 +160,7 @@ export class CloudStorage {
   async push(): Promise<void> {
     clearTimeout(this.timer);
     this.timer = undefined;
+    if (this.offline && !(await this.connect())) return;
     const meta = this.meta();
     if (this.sending || this.stopped || !meta || meta.account !== this.profile.id || meta.changes === 0) return;
     this.sending = true;
@@ -159,14 +182,33 @@ export class CloudStorage {
     if ((this.meta()?.changes ?? 0) > 0) this.schedule(0);
   }
 
+  /** The first answer after a start without a connection: was the game played elsewhere meanwhile? */
+  private async connect(): Promise<boolean> {
+    if (this.sending || this.stopped) return false;
+    this.sending = true;
+    try {
+      await this.resolveConflict(true);
+    } finally {
+      this.sending = false;
+    }
+    if (this.offline) this.schedule(RETRY_DELAY);
+    else this.onConnected();
+    return !this.offline && !this.stopped;
+  }
+
   /** The server may hold an earlier write of this browser, whose answer was lost. */
-  private async resolveConflict(): Promise<void> {
+  private async resolveConflict(starting = false): Promise<void> {
     try {
       const profile = await this.send<Profile>('GET', 'me');
+      this.offline = false;
       const meta = this.meta();
       if (meta?.account !== profile.id || (meta.revision !== profile.revision && !this.adopt(meta, profile))) this.stopped = true;
     } catch (error) {
-      if (!(error instanceof ApiError && error.code === 'offline')) this.stopped = true;
+      const code = error instanceof ApiError ? error.code : '';
+      // A start without a connection waits also for a server in trouble; only the end of the session stops it.
+      if (code === 'offline' || (starting && code !== 'signed-out')) return;
+      this.offline = false;
+      this.stopped = true;
     }
   }
 

@@ -47,13 +47,22 @@ function showForm(screens: Screens, { id, title, text = [], fields, submit, onSu
   screens.show({ id, title, text, body: form, backdrop: 'menu', ...(onBack ? { onBack } : {}), buttons });
 }
 
-/** Resolves once somebody is signed in. */
-export async function signIn(screens: Screens, send: Send): Promise<Profile> {
+/** How long the server may take to answer when the game could start without it, in ms. */
+const PATIENCE = 6000;
+
+/**
+ * Resolves once somebody is signed in. `local` is the account this browser last played with: without a connection the
+ * game starts as hers, and `offline` says so.
+ */
+export async function signIn(screens: Screens, send: Send, local: Profile | null): Promise<{ profile: Profile; offline: boolean }> {
   for (;;) {
     try {
-      return await send<Profile>('GET', 'me');
+      const asked = send<Profile>('GET', 'me');
+      const late = new Promise<never>((_, reject) => void (local && setTimeout(() => reject(new ApiError('offline')), PATIENCE)));
+      return { profile: await Promise.race([asked, late]), offline: false };
     } catch (error) {
       if (error instanceof ApiError && error.code === 'signed-out') break;
+      if (local) return { profile: local, offline: true };
       await new Promise<void>((resolve) => {
         screens.show({
           id: 'offline',
@@ -65,14 +74,15 @@ export async function signIn(screens: Screens, send: Send): Promise<Profile> {
       });
     }
   }
-  return new Promise((resolve) => {
+  return new Promise((done) => {
+    const resolve = (profile: Profile): void => done({ profile, offline: false });
     const login = (): void =>
       showForm(screens, {
         id: 'login',
         title: 'Rangalok',
         fields: [NICK, { name: 'password', label: 'Hasło', type: 'password', autocomplete: 'current-password' }],
         submit: 'Zaloguj',
-        onSubmit: async (values) => resolve(await send('POST', 'login', values)),
+        onSubmit: async (values) => resolve(await send<Profile>('POST', 'login', values)),
         buttons: [{ label: 'Mam zaproszenie', onSelect: register }],
       });
     const register = (): void =>
@@ -85,7 +95,7 @@ export async function signIn(screens: Screens, send: Send): Promise<Profile> {
           { name: 'password', label: 'Hasło', type: 'password', autocomplete: 'new-password', minLength: 8 },
         ],
         submit: 'Załóż konto',
-        onSubmit: async (values) => resolve(await send('POST', 'register', values)),
+        onSubmit: async (values) => resolve(await send<Profile>('POST', 'register', values)),
         onBack: login,
         buttons: [{ label: 'Mam już konto', onSelect: login }],
       });
@@ -117,10 +127,11 @@ export interface AccountParts {
 }
 
 /** Sends what is waiting and signs out; the page starts anew. Resolves with what went wrong otherwise. */
-export async function logout({ send, flush }: AccountParts): Promise<string> {
+export async function logout({ send, flush }: AccountParts, onDone: () => void): Promise<string> {
   const sent = await flush();
   try {
     await send('POST', 'logout', {});
+    onDone();
     location.reload();
     return '';
   } catch (error) {

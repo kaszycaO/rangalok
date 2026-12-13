@@ -6,7 +6,9 @@ import './ui/menu/menu.css';
 import './fale/fale.css';
 import { chooseState, logout, showPassword, signIn } from './account/accountScreens';
 import { createApi } from './account/api';
-import { CloudStorage } from './account/cloudStorage';
+import { CloudStorage, localProfile } from './account/cloudStorage';
+import { forgetAccount, lastAccount, rememberAccount } from './account/lastAccount';
+import { keepForOffline } from './offline/register';
 import { App } from './app';
 import { AudioPlayer } from './core/audio';
 import type { AssetManifest } from './core/assets';
@@ -128,11 +130,13 @@ async function onAssetsReady(): Promise<void> {
   // Empty until it is known whose room it is.
   const roomView = new RoomView(element<HTMLCanvasElement>('room'), new RoomStore(null).room);
   roomView.show(new RoomStore(null).room);
-  const profile = await signIn(screens, send);
+  const { profile, offline } = await signIn(screens, send, localProfile(storage, lastAccount(storage)));
+  rememberAccount(storage, profile);
   const cloud = new CloudStorage(storage, send, profile);
   // A test neither changes the save nor asks about it.
   if (testLevelId === null) {
-    if ((await cloud.open()) === 'conflict') await ((await chooseState(screens)) === 'local' ? cloud.useLocal() : cloud.useServer());
+    if (offline) cloud.openOffline();
+    else if ((await cloud.open()) === 'conflict') await ((await chooseState(screens)) === 'local' ? cloud.useLocal() : cloud.useServer());
     const push = (): void => void cloud.push();
     window.addEventListener('online', push);
     window.addEventListener('pagehide', push);
@@ -234,8 +238,10 @@ async function onAssetsReady(): Promise<void> {
           ? { text: 'Gra jest otwarta gdzie indziej. Odśwież stronę.', good: false }
           : cloud.pending
             ? { text: 'Zmiany czekają na wysłanie.', good: false }
-            : { text: 'Zapis na serwerze jest aktualny.', good: true },
-      logout: () => logout({ screens, send, profile, flush: () => cloud.flush() }),
+            : cloud.disconnected
+              ? { text: 'Brak połączenia. Gra zapisuje się na tym urządzeniu.', good: false }
+              : { text: 'Zapis na serwerze jest aktualny.', good: true },
+      logout: () => logout({ screens, send, profile, flush: () => cloud.flush() }, () => forgetAccount(storage)),
       password: (on, back) => showPassword({ screens: on, send, profile, flush: () => cloud.flush() }, () => back()),
       faleStats: async () => faleStatsRows(await send<FaleStats>('GET', 'fale/stats')),
     },
@@ -275,6 +281,11 @@ async function onAssetsReady(): Promise<void> {
   });
   // Pages from the dev server are kept fresh by Vite; a test opened by the editor must not reload.
   if (!import.meta.env.DEV && testLevelId === null) watch.start();
+  if (!import.meta.env.DEV) void keepForOffline();
+  // Played elsewhere meanwhile: the menu starts anew and asks which game to keep.
+  cloud.onConnected = () => {
+    if (cloud.outdated && screens.current === 'menu') location.reload();
+  };
   void app.start(testLevelId);
 }
 

@@ -43,7 +43,11 @@ https://reeja.store/garlic-test/ to osobna kopia gry do sprawdzania zmian przed 
 
 ## Nowe wersje
 
-Build zapisuje swój identyfikator (commit, `+` przy niezacommitowanych zmianach, i czas) w `dist/version.json` i w kodzie gry; widać go w konsoli przeglądarki i w prawym górnym rogu Ustawień. Otwarta gra sprawdza ten plik co minutę i po powrocie do karty. Gdy pojawi się nowa wersja, przeładowuje się dopiero w bezpiecznym momencie, czyli w menu albo przy starcie Poziomu (wtedy po przeładowaniu ten Poziom rusza sam). W trakcie gry nic się nie dzieje. Przed przeładowaniem zapis trafia na serwer; bez połączenia gra zostaje przy starej wersji. Działa tylko na buildzie, nie w `npm run dev`.
+Build zapisuje swój identyfikator (commit, `+` przy niezacommitowanych zmianach, i czas) w `dist/version.json` i w kodzie gry; widać go w konsoli przeglądarki i w prawym górnym rogu Ustawień. Otwarta gra sprawdza ten plik co minutę i po powrocie do karty. Gdy pojawi się nowa wersja, przeładowuje się dopiero w bezpiecznym momencie, czyli w menu albo przy starcie Poziomu (wtedy po przeładowaniu ten Poziom rusza sam). W trakcie gry nic się nie dzieje. Przed przeładowaniem zapis trafia na serwer; bez połączenia gra zostaje przy starej wersji, a uruchomiona bez niego bierze ostatnią pobraną. Działa tylko na buildzie, nie w `npm run dev`.
+
+## Gra bez połączenia
+
+Fabuła działa bez serwera, a połączenia wymagają tylko Multiplayer, logowanie i pierwsze uruchomienie na urządzeniu. Pliki gry trzyma w przeglądarce service worker `src/offline/sw.js` (tylko na buildzie, nie w `npm run dev`); ich listę wpisuje do `dist/sw.js` `vite.config.ts`. Bez połączenia gra startuje jako konto ostatnio zalogowane na tym urządzeniu, a po jego powrocie wysyła zmiany na serwer. Decyzje: [docs/adr/0007](docs/adr/0007-start-gry-bez-polaczenia.md).
 
 ## Podmiana grafik
 
