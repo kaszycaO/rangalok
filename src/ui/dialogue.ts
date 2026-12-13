@@ -287,7 +287,9 @@ export class Dialogue {
     // The kind one must not always be in the same place.
     const shown = shownOptions(this.story, this.request?.choices ?? {}, step, this.request?.lasting);
     return shuffled(Math.random, shown).map((option) => {
-      const button = create('button', { type: 'button', className: option.requirement === undefined ? '' : 'unlocked' }, option.text);
+      // Gold for one a friend may say, cold blue for one only a foe would.
+      const className = option.requirement !== undefined ? 'unlocked' : option.requirementMax !== undefined ? 'cold' : '';
+      const button = create('button', { type: 'button', className }, option.text);
       button.addEventListener('click', (event) => {
         event.stopPropagation();
         if (this.guarded) return;

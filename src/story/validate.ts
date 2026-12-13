@@ -1,5 +1,6 @@
 import { isObjectType } from '../level/objects.ts';
 import type { Level, StoryConditions } from '../level/types.ts';
+import { visibleAt } from './relations.ts';
 import { ACTED, bossOf, choiceCharacters, COLORS, HEROINE_ID, isChoice, isStage, LINE_STYLES, MAX_SENTIMENT, RECIPE_ITEMS, STAGE_ACTIONS, STYLE_COLORS, type ColorId, type Line, type Narration, type StageStep, type Step, type Story, type TalkAnswer, type TalkOffer, type TalkSteps } from './types.ts';
 
 /** Tutorials of things done rather than seen. */
@@ -86,13 +87,18 @@ export function validateStory(story: Story): { errors: string[]; warnings: strin
       const characters = choiceCharacters(step);
       if (characters.length === 0) errors.push(`${label}: wskaż postać.`);
       for (const character of characters) if (!story.characters[character]) errors.push(`${label}: nieznana postać "${character}".`);
-      const open = step.options.filter(({ requirement }) => requirement === undefined).length;
+      const open = step.options.filter(({ requirement, requirementMax }) => requirement === undefined && requirementMax === undefined).length;
       if (open < 2 || open > 3) errors.push(`${label}: potrzebne 2 lub 3 Odpowiedzi bez wymagania.`);
-      if (step.options.length > 4) errors.push(`${label}: najwyżej 4 Odpowiedzi razem z ukrytymi.`);
+      // Hidden answers that never show together (one for a friend, one for a foe) share a place.
+      const bounds = step.options.flatMap(({ requirement, requirementMax }) => [requirement, requirementMax]).filter((bound) => bound !== undefined);
+      const most = Math.max(open, ...bounds.map((value) => step.options.filter((option) => visibleAt(option, value)).length));
+      if (most > 4) errors.push(`${label}: najwyżej 4 Odpowiedzi naraz, razem z ukrytymi.`);
       if (new Set(step.options.map((option) => option.id)).size !== step.options.length) errors.push(`${label}: id Odpowiedzi się powtarzają.`);
-      for (const { text, sentiment, requirement, reply } of step.options) {
+      for (const { text, sentiment, requirement, requirementMax, reply } of step.options) {
         if (!Number.isInteger(sentiment) || Math.abs(sentiment) > MAX_SENTIMENT) errors.push(`${label}: Sentyment to liczba całkowita od -${MAX_SENTIMENT} do ${MAX_SENTIMENT}.`);
         if (requirement !== undefined && !Number.isInteger(requirement)) errors.push(`${label}: wymaganie (requirement) to liczba całkowita.`);
+        if (requirementMax !== undefined && !Number.isInteger(requirementMax)) errors.push(`${label}: wymaganie (requirementMax) to liczba całkowita.`);
+        if (requirement !== undefined && requirementMax !== undefined && requirement > requirementMax) errors.push(`${label}: Odpowiedź z requirement większym niż requirementMax nigdy się nie pokaże.`);
         if (!text) errors.push(`${label}: pusta Odpowiedź.`);
         else if (text.length > MAX_ANSWER) warnings.push(`${label}: Odpowiedź ma ${text.length} znaków (zalecane do ${MAX_ANSWER}).`);
         for (const line of reply) {

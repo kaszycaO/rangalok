@@ -100,6 +100,27 @@ it('a hidden answer shows once the relation reaches its requirement', () => {
   expect(validateStory(withScene([...choice.options.slice(0, 2), { ...choice.options[2]!, requirement: 1.5 }])).errors).toHaveLength(1);
 });
 
+it('a cold answer shows only while the relation stays at or below its requirementMax', () => {
+  const choice: ChoiceStep = { choice: 'c2', character: 'dadi', options: [
+    { id: 'a', text: 'a', sentiment: 0, reply: [] },
+    { id: 'b', text: 'b', sentiment: 0, reply: [] },
+    { id: 'c', text: 'c', sentiment: 0, reply: [] },
+    { id: 'secret', text: 'secret', sentiment: 1, requirement: 3, reply: [] },
+    { id: 'cold', text: 'cold', sentiment: -1, requirementMax: 1, reply: [] },
+  ] };
+  const ids = (choices: Record<string, string>) => shownOptions(story, choices, choice).map(({ id }) => id);
+  expect(ids({})).toEqual(['a', 'b', 'c']);
+  expect(ids({ c1: 'kind' })).toEqual(['a', 'b', 'c', 'secret']);
+  expect(ids({ c1: 'rude' })).toEqual(['a', 'b', 'c', 'cold']);
+  const withScene = (options: ChoiceOption[]): Story => ({ ...story, scenes: { s2: { title: 'S2', steps: [{ ...choice, options }] } } });
+  // Five answers, but never more than four at once.
+  expect(validateStory(withScene(choice.options)).errors).toEqual([]);
+  const both = { ...choice.options[4]!, id: 'both', requirementMax: 3 };
+  expect(validateStory(withScene([...choice.options.slice(0, 4), both])).errors).toHaveLength(1);
+  expect(validateStory(withScene([...choice.options.slice(0, 3), { ...choice.options[4]!, requirementMax: 0.5 }])).errors).toHaveLength(1);
+  expect(validateStory(withScene([...choice.options.slice(0, 3), { ...choice.options[4]!, requirement: 2 }])).errors).toHaveLength(1);
+});
+
 it('a scene with a requirement is refused while the relation is too low', () => {
   const guarded: Story = { ...story, scenes: { ...story.scenes, s2: { title: 'S2', requirement: { character: 'dadi', relation: 3 }, steps: [line('secret')] } } };
   expect(refusal(guarded, {}, guarded.scenes['s2']!)).toEqual({ narration: REFUSAL });

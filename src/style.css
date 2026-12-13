@@ -166,6 +166,8 @@ body:has(#screen:not([data-screen='menu'])) #install-hint { display: none; }
 #dialogue button { font: 24px/1.1 var(--pixel-font); min-height: 48px; padding: 4px 16px; border: 3px solid #1b0b1e; color: #3a0f35; background: #ffb31a; touch-action: manipulation; }
 /* Shown only thanks to a good Relation. */
 #dialogue .answers button.unlocked { background: #ffd27a; border-color: #b0306a; }
+/* Shown only because the Relation is bad. */
+#dialogue .answers button.cold { background: #a9b8d6; border-color: #2b3a6b; }
 #dialogue .answers button:active { background: #fff1d6; }
 /* A conversation heard already, or none at all. */
 #dialogue .answers button:is(.seen, .leave) { background: #e0c9a0; }

@@ -72,6 +72,8 @@ export interface ChoiceOption {
   sentiment: Sentiment;
   /** Hidden until the Relation of the choice's character is at least this; see shownOptions. */
   requirement?: number;
+  /** Hidden while the Relation of the choice's character is above this: a cold answer only for one who dislikes her; see shownOptions. */
+  requirementMax?: number;
   /** May also lead the scene another way: levels can ask for the answer, see StoryConditions. */
   reply: (Line | Narration | StageStep)[];
 }

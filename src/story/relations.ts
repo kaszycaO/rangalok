@@ -111,12 +111,17 @@ export function startOf({ characters }: Story, characterId: string, lasting: Las
 export const lastingRelations = (story: Story, choices: Choices, lasting: Lasting = {}): Record<string, number> =>
   Object.fromEntries(Object.entries(story.characters).filter(([, character]) => character.lasting).map(([id]) => [id, relationValue(story, choices, id, lasting)]));
 
-/** The answers she may give now: one with a requirement only when the Relation has reached it. */
+/** The answers she may give now: one with a requirement only when the Relation has reached it, one with requirementMax only while it has not gone past it. */
 export function shownOptions(story: Story, choices: Choices, step: ChoiceStep, lasting: Lasting = {}): ChoiceOption[] {
-  // With several characters each of them must be close enough.
-  const value = Math.min(...choiceCharacters(step).map((character) => relationValue(story, choices, character, lasting)));
-  return step.options.filter(({ requirement }) => requirement === undefined || value >= requirement);
+  // With several characters each of them must be close enough, or cold enough.
+  const values = choiceCharacters(step).map((character) => relationValue(story, choices, character, lasting));
+  const [low, high] = [Math.min(...values), Math.max(...values)];
+  return step.options.filter(({ requirement, requirementMax }) => (requirement === undefined || low >= requirement) && (requirementMax === undefined || high <= requirementMax));
 }
+
+/** Whether the answer is shown while the Relation is at this value. */
+export const visibleAt = ({ requirement, requirementMax }: ChoiceOption, value: number): boolean =>
+  (requirement === undefined || value >= requirement) && (requirementMax === undefined || value <= requirementMax);
 
 /** Told instead of a scene while the Relation is too low for it, unless the scene says what the character answers. */
 export const REFUSAL = 'Lomdi czuje, że nie powinna teraz zaczynać rozmowy, i przechodzi obojętnie.';
