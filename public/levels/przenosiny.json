@@ -146,27 +146,6 @@
         "decorId": "banner"
       },
       {
-        "id": "main-decor-2",
-        "type": "decor",
-        "x": 136,
-        "y": 304,
-        "decorId": "paper-tower"
-      },
-      {
-        "id": "main-decor-3",
-        "type": "decor",
-        "x": 408,
-        "y": 304,
-        "decorId": "statue"
-      },
-      {
-        "id": "main-decor-4",
-        "type": "decor",
-        "x": 440,
-        "y": 304,
-        "decorId": "easel"
-      },
-      {
         "id": "main-brush-10",
         "type": "brush",
         "x": 784,
@@ -319,7 +298,7 @@
       {
         "id": "main-decor-7",
         "type": "decor",
-        "x": 488,
+        "x": 464,
         "y": 304,
         "decorId": "stall-red"
       },
@@ -345,13 +324,6 @@
         "decorId": "stall-teal"
       },
       {
-        "id": "main-decor-11",
-        "type": "decor",
-        "x": 1208,
-        "y": 304,
-        "decorId": "charpai"
-      },
-      {
         "id": "main-decor-12",
         "type": "decor",
         "x": 1416,
@@ -369,13 +341,13 @@
         "id": "main-decor-14",
         "type": "decor",
         "x": 792,
-        "y": 224,
+        "y": 176,
         "decorId": "lantern"
       },
       {
         "id": "portal-przenosiny",
         "type": "portal",
-        "x": 1712,
+        "x": 1728,
         "targetPortalId": "portal-przenosiny-back",
         "y": 192
       },
@@ -450,8 +422,8 @@
       {
         "id": "main-decor-16",
         "type": "decor",
-        "x": 1752,
-        "y": 192,
+        "x": 1864,
+        "y": 144,
         "decorId": "lantern"
       },
       {
@@ -688,7 +660,7 @@
       {
         "id": "main-decor-22",
         "type": "decor",
-        "x": 2664,
+        "x": 2656,
         "y": 320,
         "decorId": "boat"
       },
@@ -971,7 +943,7 @@
       {
         "id": "main-decor-25",
         "type": "decor",
-        "x": 4264,
+        "x": 4288,
         "y": 304,
         "decorId": "stall-red"
       },
@@ -990,24 +962,17 @@
         "decorId": "parasol"
       },
       {
-        "id": "main-decor-28",
-        "type": "decor",
-        "x": 4600,
-        "y": 304,
-        "decorId": "charpai"
-      },
-      {
         "id": "main-decor-29",
         "type": "decor",
-        "x": 3384,
-        "y": 256,
+        "x": 3256,
+        "y": 160,
         "decorId": "lantern"
       },
       {
         "id": "main-decor-30",
         "type": "decor",
-        "x": 3784,
-        "y": 256,
+        "x": 3608,
+        "y": 176,
         "decorId": "lantern"
       },
       {
@@ -1044,23 +1009,9 @@
       {
         "id": "main-decor-31",
         "type": "decor",
-        "x": 4760,
+        "x": 4768,
         "y": 304,
         "decorId": "statue"
-      },
-      {
-        "id": "main-decor-32",
-        "type": "decor",
-        "x": 4888,
-        "y": 304,
-        "decorId": "easel"
-      },
-      {
-        "id": "main-decor-33",
-        "type": "decor",
-        "x": 5048,
-        "y": 304,
-        "decorId": "paper-tower"
       },
       {
         "id": "main-decor-34",
@@ -1072,8 +1023,8 @@
       {
         "id": "main-decor-35",
         "type": "decor",
-        "x": 4824,
-        "y": 256,
+        "x": 4832,
+        "y": 248,
         "decorId": "banner"
       },
       {
@@ -1153,20 +1104,6 @@
         "x": 5384,
         "y": 304,
         "decorId": "scaffold"
-      },
-      {
-        "id": "main-decor-38",
-        "type": "decor",
-        "x": 5608,
-        "y": 304,
-        "decorId": "papers"
-      },
-      {
-        "id": "main-decor-39",
-        "type": "decor",
-        "x": 5768,
-        "y": 304,
-        "decorId": "paper-tower"
       },
       {
         "id": "main-brush-91",
@@ -1303,16 +1240,9 @@
       {
         "id": "main-decor-40",
         "type": "decor",
-        "x": 6568,
+        "x": 6616,
         "y": 304,
         "decorId": "scaffold"
-      },
-      {
-        "id": "main-decor-41",
-        "type": "decor",
-        "x": 6184,
-        "y": 176,
-        "decorId": "lantern"
       },
       {
         "id": "main-checkpoint-yard",
@@ -1455,30 +1385,9 @@
         "decorId": "statue"
       },
       {
-        "id": "main-decor-44",
-        "type": "decor",
-        "x": 7432,
-        "y": 304,
-        "decorId": "desk"
-      },
-      {
-        "id": "main-decor-45",
-        "type": "decor",
-        "x": 7432,
-        "y": 272,
-        "decorId": "papers"
-      },
-      {
-        "id": "main-decor-46",
-        "type": "decor",
-        "x": 7576,
-        "y": 304,
-        "decorId": "banner"
-      },
-      {
         "id": "main-decor-47",
         "type": "decor",
-        "x": 7688,
+        "x": 7640,
         "y": 304,
         "decorId": "lamp"
       },
@@ -1506,6 +1415,47 @@
         "x": 4592,
         "y": 304,
         "type": "garlic"
+      },
+      {
+        "id": "decor-ylvaie",
+        "type": "decor",
+        "x": 1000,
+        "y": 176,
+        "decorId": "lantern"
+      },
+      {
+        "id": "decor-31u6y7",
+        "type": "decor",
+        "x": 3560,
+        "y": 160,
+        "decorId": "lantern"
+      },
+      {
+        "id": "decor-md3kh6",
+        "type": "decor",
+        "x": 3944,
+        "y": 176,
+        "decorId": "lantern"
+      },
+      {
+        "id": "decor-1en1uvx",
+        "type": "decor",
+        "x": 3992,
+        "y": 144,
+        "decorId": "lantern"
+      },
+      {
+        "id": "decor-zrvrmg",
+        "type": "decor",
+        "x": 4264,
+        "y": 144,
+        "decorId": "lantern"
+      },
+      {
+        "id": "easel-1p5sytf",
+        "x": 4896,
+        "y": 304,
+        "type": "easel"
       }
     ],
     "skin": [
@@ -1551,9 +1501,9 @@
       "accaaccaaccaaccaaccaaccaaa......eeeeeeeeeeeeee....gggggggggggg....hcchhcchhcchhcch........emmeemmeemmeeeeeeeeeemmeee........oooooooooooooooooooooooooooooooooooo............................................gccggccggccggccggg....hhhhhhhhhhhhhhhhhhhh....emmeemmeemmeemme....gccggccggccggccggccggg..pppppppppppppppppppppppppppppppppp..pccppccppccppccppccppccppccppccppccppccp..ppppppppppppkppkpppkppppkppppppp......emmeemmeemmeemmeemmeemmeemmeemmeemmeemmeemmeemmeemmeemmeemmeemmeemmeemme",
       "accaaccaaccaaccaaccaaccaaa......eeeeeeeeeeeeee....gccggccggccg....hhhhhhhhhhhhhhhh........eeeeeeeeeeeeeeeeeeeeeeeeee........oooooooooooooooooooooooooooooooooooo............................................gccggccggccggccggg....hcchhcchhcchhcchhcch....eeeeeeeeeeeeeeee....gccggccggccggccggccggg..pppppppppppppppppppppppppppppppppp..pppppppppppppppppppppppppppppppppppppppp..pqqppqqppqqpkqqkpqqkpqqpkqqppqqp......eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
       "aaaaaaaaaaaaaaaaaaaaaaaaaa......ecceecceecceee....gccggccggccg....hhhhhhhhhhhhhhhh........eeeeeeeekekeeeeeeeeeeeeeee........occooccooccooccoocckoccokccooccoocco..................k.k.......................gggggggggggkggkggg....hcchhcchhcchhckhhkch....eeeeeeeeeeeeeeee....gggggggggggggggggggggg..pmmppmmppmmppmmppmmppmmppmmppmmppp..pppppppppppppppppppppppppppppppppppppppp..pqqppqkpkqqpkqqkpqqkpqqpkqqpkqkp......eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
-      "aaaaaaaaaaaaddaaaaaaaaaaaa......ecceecddecceee....gggggggggggg....hhhhhhhddhhhhhhh........eeeeeeeekekedeeeeeeeeeeeee........occooccooccooccoocckoccokccooccoocco..................k.k.......................ggggggggddgkggkggg....hhhhhhhhhhhhhhkhhkhh....eeeeeeeddeeeeeee....gggggggggggggggggggggg..pmmppmmppmmppmmppmmppmmppmmppmmppp..pppppppppppppppppppddppppppppppppppppppp..ppppppkpkpppkppkpppkppppkpppkpkp......eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeddeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
-      "aaaaaaaaaaaaddaaaaaaaaaaaa......eeeeeeddkeeeke....gggggggggggg....hhhhhhhddhhhhhhh........eekekeeekekedeeeeeeeeeeeee........oooooooooooooooooookooookooooooooooo...........k..k...k.k...k..k................gggggkggkdgkggkgggk...khhhhhhkhhhkhhkhhkhh....ekeeekeddeeeeeee....gggggggggggggggggggggg..pppppppppppppppppppppppppppppppppp..pppppppppppppppppppddppppppppppppppppppp..ppppppkpkpppkppkpppkppppkpppkpkp......eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeddeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
-      "aaaaaaaaaaaaddaaaaaaaaaaaa......eeeeeeddkeeeke....gggggggggggg....hhhhhhhddhhhhhhh........eekekeeekekedeeeeeeeeeeeee........oooooooooooooooooookooookooooooooooo...........k..k...k.k...k..k................gggggkggkdgkggkgggk...khhhhhhkhhhkhhkhhkhh....ekeeekeddeeeeeee....gggggggggggggggggggggg..pppppppppppppppppppppppppppppppppp..pppppppppppppppppppddppppppppppppppppppp..kpkpppkpkpppkppkpppkppppkpppkpkp......eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeddeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "aaaaaaaaaaaaddaaaaaaaaaaaa......ecceecceecceee....gggggggggggg....hhhhhhhddhhhhhhh........eeeeeeeekekedeeeeeeeeeeeee........occooccooccooccoocckoccokccooccoocco..................k.k.......................ggggggggddgkggkggg....hhhhhhhhhhhhhhkhhkhh....eeeeeeeddeeeeeee....gggggggggggggggggggggg..pmmppmmppmmppmmppmmppmmppmmppmmppp..pppppppppppppppppppddppppppppppppppppppp..ppppppkpkpppkppkpppkppppkpppkpkp......eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeddeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "aaaaaaaaaaaaddaaaaaaaaaaaa......eeeeeeeeeeeeee....gggggggggggg....hhhhhhhddhhhhhhh........eekekeeekekedeeeeeeeeeeeee........oooooooooooooooooookooookooooooooooo...........k..k...k.k...k..k................gggggkggkdgkggkgggk...khhhhhhkhhhkhhkhhkhh....ekeeekeddeeeeeee....gggggggggggggggggggggg..pppppppppppppppppppppppppppppppppp..pppppppppppppppppppddppppppppppppppppppp..ppppppkpkpppkppkpppkppppkpppkpkp......eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeddeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "aaaaaaaaaaaaddaaaaaaaaaaaa......eeeeeeeeeeeeee....gggggggggggg....hhhhhhhddhhhhhhh........eekekeeekekedeeeeeeeeeeeee........oooooooooooooooooookooookooooooooooo...........k..k...k.k...k..k................gggggkggkdgkggkgggk...khhhhhhkhhhkhhkhhkhh....ekeeekeddeeeeeee....gggggggggggggggggggggg..pppppppppppppppppppppppppppppppppp..pppppppppppppppppppddppppppppppppppppppp..kpkpppkpkpppkppkpppkppppkpppkpkp......eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeddeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
       "....................................iii.......................iiii..................................................................................................iiii......................................iii.......iiii..........iii............iiii...........................................................................................................................krkrrrkrkrrrkrrkrrrkrrrrkrrrkrkr..............................................................................",
       "....................................iii.......................iiii..................................................................................................iiii......................................iii.......iiii..........iii............iiii...........................................................................................................................krkrrrkrkrrrkrrkrrrkrrrrkrrrkrkr..............................................................................",
       "....................................iii.......................iiii..................................................................................................iiii......................................iii.......iiii..........iii............iiii...........................................................................................................................krkrrrkrkrrrkrrkrrrkrrrrkrrrkrkr..............................................................................",
@@ -1566,18 +1516,30 @@
       "id": "przenosiny-room",
       "name": "Wóz z obrazami",
       "terrain": [
-        "####........................####",
-        "####........................####",
-        "####........................####",
-        "####........................####",
-        "####........................####",
-        "####........................####",
-        "####........................####",
-        "####........................####",
-        "####........................####",
-        "################################",
-        "################################",
-        "################################"
+        "..........................................##.....................",
+        "..........................................##.....................",
+        "..........................................##.....................",
+        "..........................................##.....................",
+        ".................................................................",
+        ".................................................................",
+        ".................................................................",
+        ".................................................................",
+        ".....................................###.........................",
+        "..........................................##.....................",
+        "................................##........##.###.................",
+        "..........................................##.....................",
+        "####..###..........................#......##.....###.............",
+        "####.......#..............................##.....................",
+        "####..........###....................###..##.........###.........",
+        "####......................................##.....................",
+        "####............................####......##.............##......",
+        "####................####..................##.....................",
+        "####.........................###..........##................#....",
+        "####............###.......................##.....................",
+        "####......................................##.....................",
+        "#################################################################",
+        "#################################################################",
+        "#################################################################"
       ],
       "objects": [
         {
@@ -1585,57 +1547,463 @@
           "type": "portal",
           "x": 96,
           "targetPortalId": "portal-przenosiny",
-          "y": 144
+          "y": 336
         },
         {
           "id": "przenosiny-room-book-1",
           "type": "book",
-          "x": 392,
+          "x": 1000,
           "bookId": "book-move",
-          "y": 144
+          "y": 336
         },
         {
           "id": "przenosiny-room-brush-1",
           "type": "brush",
           "x": 200,
-          "y": 112
+          "y": 304
         },
         {
           "id": "przenosiny-room-brush-2",
           "type": "brush",
           "x": 216,
-          "y": 112
+          "y": 304
         },
         {
           "id": "przenosiny-room-brush-3",
           "type": "brush",
           "x": 232,
-          "y": 112
+          "y": 304
         },
         {
           "id": "przenosiny-room-brush-4",
           "type": "brush",
           "x": 248,
-          "y": 112
+          "y": 304
         },
         {
           "id": "przenosiny-room-brush-5",
           "type": "brush",
           "x": 264,
-          "y": 112
+          "y": 304
         },
         {
           "id": "przenosiny-room-brush-6",
           "type": "brush",
           "x": 280,
-          "y": 112
+          "y": 304
         },
         {
           "id": "przenosiny-room-garlic-1",
           "type": "garlic",
+          "x": 16,
+          "y": 192
+        },
+        {
+          "id": "npc-1tgs048",
+          "x": 224,
+          "y": 336,
+          "type": "npc",
+          "characterId": "safed",
+          "sceneId": ""
+        },
+        {
+          "id": "greyBlock-jx57q9",
+          "x": 416,
+          "y": 336,
+          "type": "greyBlock"
+        },
+        {
+          "id": "greyBlock-l0uthb",
+          "x": 416,
+          "y": 320,
+          "type": "greyBlock"
+        },
+        {
+          "id": "greyBlock-iom4z9",
+          "x": 416,
+          "y": 304,
+          "type": "greyBlock"
+        },
+        {
+          "id": "greyBlock-bu43mx",
+          "x": 416,
+          "y": 288,
+          "type": "greyBlock"
+        },
+        {
+          "id": "greyBlock-e9upb9",
+          "x": 416,
+          "y": 272,
+          "type": "greyBlock"
+        },
+        {
+          "id": "greyBlock-61z8y",
+          "x": 416,
+          "y": 256,
+          "type": "greyBlock"
+        },
+        {
+          "id": "greyBlock-6owq4h",
+          "x": 416,
+          "y": 240,
+          "type": "greyBlock"
+        },
+        {
+          "id": "greyBlock-wq71wp",
+          "x": 432,
+          "y": 240,
+          "type": "greyBlock"
+        },
+        {
+          "id": "greyBlock-802kik",
+          "x": 432,
+          "y": 256,
+          "type": "greyBlock"
+        },
+        {
+          "id": "greyBlock-a2falo",
+          "x": 432,
+          "y": 272,
+          "type": "greyBlock"
+        },
+        {
+          "id": "greyBlock-h6pxdc",
+          "x": 432,
+          "y": 288,
+          "type": "greyBlock"
+        },
+        {
+          "id": "greyBlock-15iqi0b",
+          "x": 432,
+          "y": 304,
+          "type": "greyBlock"
+        },
+        {
+          "id": "greyBlock-1ngzcev",
+          "x": 432,
+          "y": 320,
+          "type": "greyBlock"
+        },
+        {
+          "id": "greyBlock-1jgdh16",
+          "x": 432,
+          "y": 336,
+          "type": "greyBlock"
+        },
+        {
+          "id": "greyBlock-k55u9i",
+          "x": 448,
+          "y": 336,
+          "type": "greyBlock"
+        },
+        {
+          "id": "greyBlock-ut7n7g",
+          "x": 448,
+          "y": 320,
+          "type": "greyBlock"
+        },
+        {
+          "id": "greyBlock-14jdspd",
+          "x": 448,
+          "y": 304,
+          "type": "greyBlock"
+        },
+        {
+          "id": "greyBlock-1sch0no",
+          "x": 448,
+          "y": 288,
+          "type": "greyBlock"
+        },
+        {
+          "id": "greyBlock-169qj8j",
+          "x": 448,
+          "y": 272,
+          "type": "greyBlock"
+        },
+        {
+          "id": "greyBlock-nn09ba",
+          "x": 448,
+          "y": 256,
+          "type": "greyBlock"
+        },
+        {
+          "id": "greyBlock-hjsnrk",
+          "x": 448,
+          "y": 240,
+          "type": "greyBlock"
+        },
+        {
+          "id": "greyBlock-1va36qx",
+          "x": 416,
+          "y": 224,
+          "type": "greyBlock"
+        },
+        {
+          "id": "greyBlock-1i2be4v",
+          "x": 432,
+          "y": 224,
+          "type": "greyBlock"
+        },
+        {
+          "id": "greyBlock-1r6vx0n",
+          "x": 448,
+          "y": 224,
+          "type": "greyBlock"
+        },
+        {
+          "id": "greyBlock-1jdmmtr",
+          "x": 416,
+          "y": 208,
+          "type": "greyBlock"
+        },
+        {
+          "id": "greyBlock-nx8t9",
+          "x": 432,
+          "y": 208,
+          "type": "greyBlock"
+        },
+        {
+          "id": "greyBlock-r6uxg7",
+          "x": 448,
+          "y": 208,
+          "type": "greyBlock"
+        },
+        {
+          "id": "brush-q6dvji",
+          "x": 184,
+          "y": 200,
+          "type": "brush"
+        },
+        {
+          "id": "brush-1yir89y",
+          "x": 136,
+          "y": 192,
+          "type": "brush"
+        },
+        {
+          "id": "brush-ftqm62",
+          "x": 104,
+          "y": 192,
+          "type": "brush"
+        },
+        {
+          "id": "brush-5hwbc0",
+          "x": 40,
+          "y": 192,
+          "type": "brush"
+        },
+        {
+          "id": "brush-f47dbk",
+          "x": 56,
+          "y": 192,
+          "type": "brush"
+        },
+        {
+          "id": "brush-mohgwx",
           "x": 328,
-          "y": 128
+          "y": 272,
+          "type": "brush"
+        },
+        {
+          "id": "brush-5mw0ng",
+          "x": 344,
+          "y": 272,
+          "type": "brush"
+        },
+        {
+          "id": "brush-1j028o1",
+          "x": 368,
+          "y": 272,
+          "type": "brush"
+        },
+        {
+          "id": "brush-menkqt",
+          "x": 360,
+          "y": 272,
+          "type": "brush"
+        },
+        {
+          "id": "brush-oqazzk",
+          "x": 472,
+          "y": 288,
+          "type": "brush"
+        },
+        {
+          "id": "brush-ubd5dq",
+          "x": 488,
+          "y": 288,
+          "type": "brush"
+        },
+        {
+          "id": "brush-1fhvt47",
+          "x": 504,
+          "y": 288,
+          "type": "brush"
+        },
+        {
+          "id": "brush-1bcsghx",
+          "x": 536,
+          "y": 256,
+          "type": "brush"
+        },
+        {
+          "id": "brush-1ujhmuz",
+          "x": 608,
+          "y": 224,
+          "type": "brush"
+        },
+        {
+          "id": "brush-541dne",
+          "x": 608,
+          "y": 128,
+          "type": "brush"
+        },
+        {
+          "id": "brush-106lavn",
+          "x": 568,
+          "y": 184,
+          "type": "brush"
+        },
+        {
+          "id": "brush-i5okk0",
+          "x": 536,
+          "y": 160,
+          "type": "brush"
+        },
+        {
+          "id": "brush-1pn2llu",
+          "x": 528,
+          "y": 160,
+          "type": "brush"
+        },
+        {
+          "id": "brush-mxpqh8",
+          "x": 624,
+          "y": 128,
+          "type": "brush"
+        },
+        {
+          "id": "brush-1e833mu",
+          "x": 696,
+          "y": 144,
+          "type": "brush"
+        },
+        {
+          "id": "brush-1ftetw6",
+          "x": 736,
+          "y": 152,
+          "type": "brush"
+        },
+        {
+          "id": "brush-15qxv40",
+          "x": 752,
+          "y": 144,
+          "type": "brush"
+        },
+        {
+          "id": "brush-1hsl9ge",
+          "x": 808,
+          "y": 192,
+          "type": "brush"
+        },
+        {
+          "id": "brush-1xus9p3",
+          "x": 872,
+          "y": 224,
+          "type": "brush"
+        },
+        {
+          "id": "brush-lsfwzc",
+          "x": 856,
+          "y": 216,
+          "type": "brush"
+        },
+        {
+          "id": "brush-8l5vh9",
+          "x": 920,
+          "y": 256,
+          "type": "brush"
+        },
+        {
+          "id": "brush-gt4k8h",
+          "x": 968,
+          "y": 288,
+          "type": "brush"
+        },
+        {
+          "id": "brush-1a1pp35",
+          "x": 784,
+          "y": 336,
+          "type": "brush"
+        },
+        {
+          "id": "brush-18gb0ym",
+          "x": 808,
+          "y": 336,
+          "type": "brush"
+        },
+        {
+          "id": "brush-1u4oduz",
+          "x": 832,
+          "y": 336,
+          "type": "brush"
+        },
+        {
+          "id": "easel-7s99vm",
+          "x": 168,
+          "y": 336,
+          "type": "easel"
+        },
+        {
+          "id": "easel-dny9pu",
+          "x": 368,
+          "y": 336,
+          "type": "easel"
+        },
+        {
+          "id": "easel-yv4i68",
+          "x": 720,
+          "y": 336,
+          "type": "easel"
+        },
+        {
+          "id": "easel-bfke6t",
+          "x": 744,
+          "y": 336,
+          "type": "easel"
+        },
+        {
+          "id": "easel-1o50h12",
+          "x": 768,
+          "y": 336,
+          "type": "easel"
         }
+      ],
+      "skin": [
+        "..........................................ss.....................",
+        "..........................................ss.....................",
+        "..........................................ss.....................",
+        "..........................................ss.....................",
+        ".................................................................",
+        ".................................................................",
+        ".................................................................",
+        ".................................................................",
+        ".....................................kkk.........................",
+        "..........................................ss.....................",
+        "................................kk........ss.kkk.................",
+        "..........................................ss.....................",
+        "kkkk..kkk..........................k......ss.....kkk.............",
+        "kkkk.......k..............................ss.....................",
+        "kkkk..........kkk....................kkk..ss.........kkk.........",
+        "kkkk......................................ss.....................",
+        "kkkk............................kkkk......ss.............kk......",
+        "kkkk................kkkk..................ss.....................",
+        "kkkk.........................kkk..........ss................k....",
+        "kkkk............kkk.......................ss.....................",
+        "kkkk......................................ss.....................",
+        "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+        "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+        "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
       ]
     }
   ],
@@ -1657,6 +2025,15 @@
     "wall-sandstone",
     "wall-marble",
     "opening",
-    "wall-cellar"
-  ]
+    "wall-cellar",
+    "szary"
+  ],
+  "own": {
+    "textures": {
+      "szary": {
+        "label": "szary",
+        "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAAQCAYAAAD506FJAAAASUlEQVR4Xu3UAQEAIAzAIJ/3EQyvQQYhmN37DpA0AoAuAUCYACBMABAmAAgTAIQJAMIEAGECgDABQJgAIEwAECYACBMAhAkAwj56GyUR9CwpDwAAABBkZUJHM0M4QjRFRkZENEREODUxMA5ZhVYAAAAASUVORK5CYII="
+      }
+    }
+  }
 }
