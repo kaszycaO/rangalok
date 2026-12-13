@@ -163,7 +163,7 @@ test('a scene can open the easel: Pianisty gets his palace without pay, and the 
   // Asked again, she paints it.
   await toEasel(page);
   await expect(dialogue(page)).toBeHidden();
-  await expect(page.locator('#screen')).toContainText('pałac w Stradamiu');
+  await expect(page.locator('#screen')).toContainText('pałac w Stradomi');
   // Too little paint: the easel stays.
   await page.locator('#screen').getByRole('button', { name: 'Oddaj obraz' }).tap();
   await expect(screen(page, 'paint')).toBeVisible();
