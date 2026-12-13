@@ -1,5 +1,5 @@
 import { TILE } from '../config/gameplay';
-import { OBJECTS } from '../level/objects';
+import { kindOf, objectTypes, rulesOf } from './kinds';
 import { EMPTY, SOLID } from '../level/terrain';
 import { TEXTURE_LETTERS, textureAt } from '../level/textures';
 import type { Area, Level, LevelObject, Point } from '../level/types';
@@ -52,7 +52,7 @@ export function captureStamp(level: Level, areaId: string, a: Cell, b: Cell, nam
   const inside = ({ x, y }: Point): boolean => x >= box.left && x < box.right && y > box.top && y <= box.bottom;
   const shift = ({ x, y }: Point): Point => ({ x: x - box.left, y: y - box.top });
   const objects = area.objects
-    .filter((object) => inside(object) && !OBJECTS[object.type].single)
+    .filter((object) => inside(object) && !rulesOf(kindOf(level), object.type).single)
     .map((object): LevelObject => {
       const copy = { ...structuredClone(object), ...shift(object) };
       if (copy.type === 'portal') copy.targetPortalId = '';
@@ -70,6 +70,7 @@ export function captureStamp(level: Level, areaId: string, a: Cell, b: Cell, nam
  */
 export function placeStamp(level: Level, areaId: string, stamp: Stamp, at: Cell): { level: Level; ids: string[] } {
   const isMain = level.main.id === areaId;
+  const kind = kindOf(level);
   const groups = new Map<string, Cell[]>();
   const add = (layer: Layer, texture: string | null, cell: Cell): void => {
     const key = `${layer}:${texture ?? ''}`;
@@ -93,7 +94,8 @@ export function placeStamp(level: Level, areaId: string, stamp: Stamp, at: Cell)
   const height = area.terrain.length * TILE;
   const shift = ({ x, y }: Point): Point => ({ x: x + at.column * TILE, y: y + at.row * TILE });
   const objects = stamp.objects
-    .filter(({ type }) => !OBJECTS[type].single && (isMain || !OBJECTS[type].mainOnly))
+    // A piece of a Poziom may hold objects a Dzielnica has not, and the other way round.
+    .filter(({ type }) => objectTypes(kind).includes(type) && !rulesOf(kind, type).single && (isMain || !rulesOf(kind, type).mainOnly))
     .map((object): LevelObject => {
       const copy = { ...structuredClone(object), id: newId(object.type), ...shift(object) };
       if (copy.type === 'vampire') copy.landingPoints = copy.landingPoints.map(shift);

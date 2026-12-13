@@ -1,0 +1,8 @@
+# The image of server/Dockerfile needs only package.json, src/, server/ and some of public/.
+*
+!package.json
+!src/
+!server/
+!public/waves/
+!public/districts/
+server/Dockerfile

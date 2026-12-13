@@ -1,3 +1,5 @@
+import { copyKeys, DEFAULT_KEYS, parseKeys, type KeyBindings } from './keys';
+
 export interface Settings {
   /** Percentages. */
   music: number;
@@ -8,6 +10,10 @@ export interface Settings {
   vibration: boolean;
   /** Real mode: after a death every scene plays again, not only those of the bosses. Choices are still remembered. */
   replayScenes: boolean;
+  /** Fale: Pingi and emotki of the other players are not shown (§9). */
+  mutePings: boolean;
+  /** Keys of the keyboard for each action (Ustawienia → Sterowanie). */
+  keys: KeyBindings;
 }
 
 interface Range {
@@ -25,7 +31,7 @@ export const SETTING_RANGES = {
 } as const satisfies Partial<Record<keyof Settings, Range>>;
 
 export type RangeSetting = keyof typeof SETTING_RANGES;
-export type ToggleSetting = 'leftHanded' | 'vibration' | 'replayScenes';
+export type ToggleSetting = 'leftHanded' | 'vibration' | 'replayScenes' | 'mutePings';
 
 export const DEFAULT_SETTINGS: Settings = {
   music: 70,
@@ -35,7 +41,12 @@ export const DEFAULT_SETTINGS: Settings = {
   leftHanded: false,
   vibration: true,
   replayScenes: false,
+  mutePings: false,
+  keys: DEFAULT_KEYS,
 };
+
+/** The defaults, with keys of their own to change. */
+export const defaultSettings = (): Settings => ({ ...DEFAULT_SETTINGS, keys: copyKeys(DEFAULT_KEYS) });
 
 export const stepSetting = (key: RangeSetting, value: number, direction: -1 | 1): number => {
   const { min, max, step } = SETTING_RANGES[key];
@@ -44,7 +55,7 @@ export const stepSetting = (key: RangeSetting, value: number, direction: -1 | 1)
 
 /** Takes what is usable from stored settings and fills the rest with defaults. */
 export function parseSettings(text: string | null): Settings {
-  const settings = { ...DEFAULT_SETTINGS };
+  const settings = defaultSettings();
   let stored: Partial<Record<keyof Settings, unknown>> | null = null;
   try {
     stored = JSON.parse(text ?? 'null');
@@ -57,9 +68,10 @@ export function parseSettings(text: string | null): Settings {
     const { min, max } = SETTING_RANGES[key];
     if (typeof value === 'number' && value >= min && value <= max) settings[key] = value;
   }
-  for (const key of ['leftHanded', 'vibration', 'replayScenes'] as const) {
+  for (const key of ['leftHanded', 'vibration', 'replayScenes', 'mutePings'] as const) {
     const value = stored[key];
     if (typeof value === 'boolean') settings[key] = value;
   }
+  settings.keys = parseKeys(stored.keys);
   return settings;
 }

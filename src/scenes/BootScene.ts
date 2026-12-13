@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { animationKey, backgroundTexture, maskSource, maskTexture, type AssetManifest } from '../core/assets';
+import { animationKey, backgroundTexture, maskSource, maskTexture, zonesTexture, type AssetManifest } from '../core/assets';
 import { MaskedSheet } from './maskedSheet';
 
 /** Loads everything listed in public/assets/manifest.json and registers its animations. */
@@ -21,7 +21,8 @@ export class BootScene extends Phaser.Scene {
     this.load.setPath('assets/');
     this.load.json('asset-manifest', 'manifest.json');
     this.load.once('filecomplete-json-asset-manifest', (_key: string, _type: string, manifest: AssetManifest) => {
-      for (const [key, { file, frameWidth, frameHeight, mask }] of Object.entries(manifest.spritesheets)) {
+      for (const [key, { file, frameWidth, frameHeight, mask, zones }] of Object.entries(manifest.spritesheets)) {
+        if (zones) this.load.image(zonesTexture(key), zones);
         if (mask) {
           this.load.image(maskSource(key), file);
           this.load.image(maskTexture(key), mask);

@@ -1,26 +1,33 @@
-import type { Level } from '../level/types';
-import { parseLevel } from '../level/validate';
+import { fileOf, parseDocument } from './district';
+import type { EditorDoc } from './kinds';
 
-/** Levels saved in the editor, in this browser, so that work goes on without exporting a file each time. */
+/** Poziomy and Dzielnice saved in the editor, in this browser, so that work goes on without exporting a file each time. */
 export interface SavedLevel {
+  /** Where it is kept: a Poziom and a Dzielnica may share an id. */
+  key: string;
   id: string;
   name: string;
+  district: boolean;
   /** Milliseconds since the epoch. */
   savedAt: number;
 }
 
 const PREFIX = 'garlic-girl:editor-saved:';
+const DISTRICT_PREFIX = `${PREFIX}dzielnica:`;
+
+/** Saving a document with the same kind and id replaces it. */
+export const savedKeyOf = (doc: EditorDoc): string => (doc.district ? DISTRICT_PREFIX : PREFIX) + doc.id;
 
 interface Entry {
   savedAt: number;
-  level: Level;
+  doc: EditorDoc;
 }
 
 function read(key: string): Entry | null {
   try {
-    const entry = JSON.parse(localStorage.getItem(key) ?? 'null') as Entry | null;
-    const { level } = parseLevel(entry?.level);
-    return entry && level && typeof entry.savedAt === 'number' ? { savedAt: entry.savedAt, level } : null;
+    const entry = JSON.parse(localStorage.getItem(key) ?? 'null') as { savedAt?: unknown; level?: unknown } | null;
+    const { doc } = parseDocument(entry?.level);
+    return entry && doc && typeof entry.savedAt === 'number' ? { savedAt: entry.savedAt, doc } : null;
   } catch {
     return null;
   }
@@ -33,23 +40,22 @@ export function listSaved(): SavedLevel[] {
     const key = localStorage.key(index);
     if (!key?.startsWith(PREFIX)) continue;
     const entry = read(key);
-    if (entry) found.push({ id: entry.level.id, name: entry.level.name, savedAt: entry.savedAt });
+    if (entry) found.push({ key, id: entry.doc.id, name: entry.doc.name, district: entry.doc.district === true, savedAt: entry.savedAt });
   }
   return found.sort((a, b) => b.savedAt - a.savedAt);
 }
 
-export const loadSaved = (id: string): Level | null => read(PREFIX + id)?.level ?? null;
+export const loadSaved = (key: string): EditorDoc | null => read(key)?.doc ?? null;
 
-/** Saved under its id: saving a level with the same id replaces it. */
-export function saveLevel(level: Level, now = Date.now()): boolean {
+export function saveLevel(doc: EditorDoc, now = Date.now()): boolean {
   try {
-    localStorage.setItem(PREFIX + level.id, JSON.stringify({ savedAt: now, level }));
+    localStorage.setItem(savedKeyOf(doc), JSON.stringify({ savedAt: now, level: fileOf(doc) }));
     return true;
   } catch {
     return false;
   }
 }
 
-export function removeSaved(id: string): void {
-  localStorage.removeItem(PREFIX + id);
+export function removeSaved(key: string): void {
+  localStorage.removeItem(key);
 }

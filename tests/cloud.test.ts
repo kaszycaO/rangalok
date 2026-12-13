@@ -34,7 +34,7 @@ class FakeServer {
   }) as unknown as Send;
 
   profile(id = 1): Profile {
-    return { id, nick: 'n', admin: false, revision: this.revision, lastWrite: this.lastWrite, state: this.state };
+    return { id, nick: 'n', tag: 'n#1000', admin: false, revision: this.revision, lastWrite: this.lastWrite, state: this.state };
   }
 }
 

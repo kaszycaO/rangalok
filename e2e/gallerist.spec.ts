@@ -155,7 +155,7 @@ test('a scene can open the easel: Pianisty gets his palace without pay, and the 
   // The scene plays as a trigger would play it. Walking away: he stays grey, is sorry and asks again.
   await toEasel(page);
   await page.locator('#screen').getByRole('button', { name: 'Odejdź' }).tap();
-  await expect(dialogue(page)).toContainText('Nic nie pamiętam', { timeout: 5000 });
+  await expect(dialogue(page)).toContainText('Nawet kształt mi się rozmywa', { timeout: 5000 });
   await listen(page);
   await expect(dialogue(page)).toBeHidden();
   expect(await pianistyLook(page)).toBe('npc-pianisty');

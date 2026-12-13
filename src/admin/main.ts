@@ -1,39 +1,89 @@
+import '@fontsource/jersey-10/latin.css';
+import '@fontsource/jersey-10/latin-ext.css';
 import './admin.css';
 import { ApiError, createApi, type State } from '../account/api';
 import { newGame, parseSave, type Mode } from '../core/save';
 import { create } from '../ui/dom';
 import { chapterLevelIds, type ChapterList } from '../level/types';
+import type { Presence } from '../sim/friends';
+import { STATUS_STALE, type MatchStatus, type SeatStatus, type ServerView } from '../sim/serverStatus';
 
 interface Overview {
-  accounts: { id: number; nick: string; admin: number; blocked: number; createdAt: number; seenAt: number | null; revision: number }[];
+  accounts: { id: number; nick: string; admin: number; blocked: number; createdAt: number; seenAt: number | null; revision: number; presence: Presence | null }[];
   invites: { code: string; note: string; admin: number; createdAt: number; usedAt: number | null; nick: string | null }[];
   logins: { nick: string; at: number }[];
   scenarios: { id: number; name: string; updatedAt: number }[];
 }
 
+const TABS = [
+  ['serwer', 'Serwer'],
+  ['konta', 'Konta'],
+  ['zaproszenia', 'Zaproszenia'],
+  ['scenariusze', 'Scenariusze'],
+  ['logowania', 'Logowania'],
+] as const;
+type Tab = (typeof TABS)[number][0];
+
+/** The Serwer tab asks again this often while it is open. */
+const LIVE_EVERY = 3000;
+const MODES: Record<string, string> = { easy: 'Łatwy', classic: 'Klasyczny', real: 'Rzeczywisty' };
+const PHASES: Record<MatchStatus['phase'], string> = { countdown: 'Odliczanie', break: 'Przerwa', wave: 'Fala', over: 'Koniec' };
+
 const send = createApi('../api/');
 const panel = document.getElementById('panel')!;
 const message = create('div', { id: 'message' });
 message.setAttribute('role', 'status');
-const content = create('div');
-panel.append(message, content);
+const tabList = create('nav', { className: 'tabs' });
+tabList.setAttribute('role', 'tablist');
+tabList.setAttribute('aria-label', 'Sekcje panelu');
+const content = create('section', { className: 'content' });
+content.setAttribute('role', 'tabpanel');
+
+let overview: Overview | null = null;
+let server: ServerView | null = null;
+let serverError: string | null = null;
+let levels: string[] = [];
+const chapterOf = new Map<string, string>();
+const districtNames = new Map<string, string>();
+let live = true;
+/** A state open in the editor: nothing refreshes under it. */
+let editing = false;
+
+const tabOf = (hash: string): Tab => TABS.find(([id]) => `#${id}` === hash)?.[0] ?? 'serwer';
+let tab: Tab = tabOf(location.hash);
+
+// ── Small pieces ────────────────────────────────────────────────────────────
 
 const when = (at: number | null): string => (at === null ? '–' : new Date(at).toLocaleString('pl-PL', { dateStyle: 'short', timeStyle: 'short' }));
+const clock = (at: number): string => new Date(at).toLocaleTimeString('pl-PL');
+
+/** 45 s, 12 min 05 s, 3 h 20 min, 2 d 4 h. */
+function span(ms: number): string {
+  const seconds = Math.max(0, Math.floor(ms / 1000));
+  const [d, h, m, s] = [Math.floor(seconds / 86400), Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60];
+  if (d > 0) return `${d} d ${h} h`;
+  if (h > 0) return `${h} h ${m} min`;
+  if (m > 0) return `${m} min ${String(s).padStart(2, '0')} s`;
+  return `${s} s`;
+}
+const megabytes = (bytes: number): string => `${Math.round(bytes / 1024 / 1024)} MB`;
 
 function say(text: string, error = false): void {
   message.textContent = text;
   message.className = error ? 'error' : '';
 }
 
-const button = (label: string, onSelect: () => Promise<void> | void, danger = false): HTMLButtonElement => {
-  const node = create('button', { type: 'button', className: danger ? 'danger' : '' }, label);
+const failure = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+const button = (label: string, onSelect: () => Promise<void> | void, kind: '' | 'danger' | 'ghost' = ''): HTMLButtonElement => {
+  const node = create('button', { type: 'button', className: kind }, label);
   node.addEventListener('click', () => {
     void (async () => {
       node.disabled = true;
       try {
         await onSelect();
       } catch (error) {
-        say(error instanceof Error ? error.message : String(error), true);
+        say(failure(error), true);
       }
       node.disabled = false;
     })();
@@ -42,20 +92,50 @@ const button = (label: string, onSelect: () => Promise<void> | void, danger = fa
 };
 
 type Cell = string | Node;
-const table = (head: string[], rows: Cell[][]): HTMLElement =>
-  create(
-    'div',
-    { className: 'scroll' },
-    create(
-      'table',
-      {},
-      create('thead', {}, create('tr', {}, ...head.map((text) => create('th', {}, text)))),
-      create('tbody', {}, ...rows.map((cells) => create('tr', {}, ...cells.map((cell) => create('td', {}, cell))))),
-    ),
-  );
-const section = (title: string, ...nodes: Node[]): HTMLElement => create('section', {}, create('h2', {}, title), ...nodes);
+const table = (head: string[], rows: Cell[][], empty = 'Nic tu nie ma.'): HTMLElement =>
+  rows.length === 0
+    ? create('p', { className: 'empty' }, empty)
+    : create(
+        'div',
+        { className: 'scroll' },
+        create(
+          'table',
+          {},
+          create('thead', {}, create('tr', {}, ...head.map((text) => create('th', {}, text)))),
+          create('tbody', {}, ...rows.map((cells) => create('tr', {}, ...cells.map((cell) => create('td', {}, cell))))),
+        ),
+      );
 const row = (...nodes: Cell[]): HTMLElement => create('div', { className: 'row' }, ...nodes);
+const card = (title: string | null, ...nodes: Cell[]): HTMLElement =>
+  create('div', { className: 'card' }, ...(title === null ? [] : [create('h3', {}, title)]), ...nodes);
+const pill = (text: string, tone: 'green' | 'pink' | 'yellow' | 'grey' | 'plum' = 'grey'): HTMLElement => create('span', { className: `pill ${tone}` }, text);
+const field = (label: string, control: HTMLElement): HTMLElement => create('label', { className: 'field' }, create('span', {}, label), control);
 const picker = (options: [string, string][]): HTMLSelectElement => create('select', {}, ...options.map(([value, label]) => create('option', { value }, label)));
+const heading = (title: string, ...extra: Cell[]): HTMLElement => create('div', { className: 'heading' }, create('h2', {}, title), ...extra);
+
+const presencePill = (presence: Presence | null): HTMLElement =>
+  presence === 'game' ? pill('w grze', 'green') : presence === 'menu' ? pill('w menu', 'yellow') : pill('offline');
+
+const levelName = (id: string | null): string => (id === null ? '?' : chapterOf.has(id) ? `${id} · ${chapterOf.get(id)}` : id);
+const districtName = (id: string): string => districtNames.get(id) ?? id;
+
+/** Names of the Dzielnice, from the game's own files, once each. */
+async function learnDistricts(ids: string[]): Promise<void> {
+  const unknown = [...new Set(ids)].filter((id) => !districtNames.has(id));
+  await Promise.all(
+    unknown.map(async (id) => {
+      districtNames.set(id, id);
+      try {
+        const { name } = (await (await fetch(`../districts/${encodeURIComponent(id)}.json`)).json()) as { name?: string };
+        if (name) districtNames.set(id, name);
+      } catch {
+        // The id will do.
+      }
+    }),
+  );
+}
+
+// ── States and scenarios ────────────────────────────────────────────────────
 
 const loadScenario = async (id: number): Promise<State> => (await send<{ state: State }>('GET', `admin/scenarios/${id}`)).state;
 
@@ -73,84 +153,17 @@ function parseState(text: string): State {
   return state as State;
 }
 
-/** Lets edit a state by hand. */
+/** Lets edit a state by hand, in place of the tab. */
 function editState(title: string, state: State, actions: (read: () => State) => HTMLButtonElement[]): void {
+  editing = true;
   const area = create('textarea', { value: JSON.stringify(state, null, 2), spellcheck: false });
-  content.replaceChildren(section(title, area, row(...actions(() => parseState(area.value)), button('Wróć', refresh))));
-}
-
-function accountsSection({ accounts, scenarios }: Overview): HTMLElement {
-  const rows = accounts.map(({ id, nick, admin, blocked, seenAt, createdAt }): Cell[] => {
-    const scenario = picker([['', 'Wczytaj scenariusz…'], ...scenarios.map((item): [string, string] => [String(item.id), item.name])]);
-    scenario.addEventListener('change', () => {
-      const name = scenario.selectedOptions[0]!.text;
-      const chosen = Number(scenario.value);
-      scenario.value = '';
-      if (!confirm(`Zastąpić stan konta „${nick}” scenariuszem „${name}”?`)) return;
-      void (async () => {
-        try {
-          await send('PUT', `admin/accounts/${id}/state`, { state: await loadScenario(chosen) });
-          say(`Wczytano „${name}” na konto „${nick}”. Otwarta gra pobierze go w menu albo po odświeżeniu.`);
-        } catch (error) {
-          say(error instanceof Error ? error.message : String(error), true);
-        }
-      })();
-    });
-    return [
-      `${nick}${admin ? ' (admin)' : ''}${blocked ? ' – zablokowane' : ''}`,
-      when(createdAt),
-      when(seenAt),
-      row(
-        button('Stan', async () => {
-          const { state } = await send<{ state: State }>('GET', `admin/accounts/${id}/state`);
-          editState(`Stan konta „${nick}”`, state, (read) => [
-            button('Zapisz na koncie', async () => {
-              const next = read();
-              if (!confirm(`Zastąpić stan konta „${nick}”?`)) return;
-              await send('PUT', `admin/accounts/${id}/state`, { state: next });
-              say('Zapisano.');
-              await refresh();
-            }),
-            button('Zapisz jako scenariusz', () => saveScenario(read())),
-          ]);
-        }),
-        scenario,
-        button('Nowe hasło', async () => {
-          if (!confirm(`Ustawić nowe hasło dla „${nick}”? Obecne przestanie działać.`)) return;
-          const { password } = await send<{ password: string }>('POST', `admin/accounts/${id}/password`, {});
-          say(`Nowe hasło „${nick}”: ${password}`);
-        }),
-        button(blocked ? 'Odblokuj' : 'Zablokuj', async () => {
-          await send('POST', `admin/accounts/${id}/blocked`, { blocked: !blocked });
-          await refresh();
-        }, !blocked),
-      ),
-    ];
-  });
-  return section('Konta', table(['Nick', 'Założone', 'Ostatnio', ''], rows));
-}
-
-function invitesSection({ invites }: Overview): HTMLElement {
-  const note = create('input', { placeholder: 'Dla kogo', maxLength: 100 });
-  const admin = create('input', { type: 'checkbox' });
-  const rows = invites.map(({ code, note: text, admin: forAdmin, usedAt, nick, createdAt }): Cell[] => [
-    create('code', {}, code),
-    `${text}${forAdmin ? ' (admin)' : ''}`,
-    when(createdAt),
-    usedAt === null ? 'czeka' : `${nick ?? 'usunięte konto'}, ${when(usedAt)}`,
-    usedAt !== null ? '' : button('Cofnij', async () => {
-      await send('DELETE', `admin/invites/${encodeURIComponent(code)}`);
-      await refresh();
-    }, true),
-  ]);
-  return section(
-    'Zaproszenia',
-    row(note, create('label', {}, admin, ' admin'), button('Utwórz kod', async () => {
-      const { code } = await send<{ code: string }>('POST', 'admin/invites', { note: note.value, admin: admin.checked });
-      say(`Kod: ${code}`);
-      await refresh();
-    })),
-    table(['Kod', 'Dla kogo', 'Utworzony', 'Użyty', ''], rows),
+  area.setAttribute('aria-label', 'Stan w JSON');
+  content.replaceChildren(
+    heading(title),
+    card(null, area, row(...actions(() => parseState(area.value)), button('Wróć', () => {
+      editing = false;
+      return refresh();
+    }, 'ghost'))),
   );
 }
 
@@ -161,56 +174,404 @@ async function saveScenario(state: State): Promise<void> {
   say(`Zapisano scenariusz „${name}”.`);
 }
 
-function scenariosSection({ scenarios }: Overview, levels: string[]): HTMLElement {
-  const level = picker(levels.map((id) => [id, id]));
-  const mode = picker([['easy', 'Łatwy'], ['classic', 'Klasyczny'], ['real', 'Rzeczywisty']]);
-  const lives = create('input', { type: 'number', min: '1', value: '3' });
-  const brushes = create('input', { type: 'number', min: '0', value: '0' });
-  return section(
-    'Scenariusze',
-    row('Poziom', level, 'Tryb', mode, 'Życia', lives, 'Pędzle', brushes, button('Nowy', () => {
-      const save = newGame(mode.value as Mode, level.value);
-      save.lives = Math.max(1, Math.floor(Number(lives.value)) || 1);
-      save.brushes = Math.max(0, Math.floor(Number(brushes.value)) || 0);
-      save.completed = levels.slice(0, levels.indexOf(level.value));
-      editState('Nowy scenariusz', { save }, (read) => [button('Zapisz', () => saveScenario(read()))]);
-    })),
-    table(['Nazwa', 'Zmieniony', ''], scenarios.map(({ id, name, updatedAt }): Cell[] => [
-      name,
-      when(updatedAt),
-      row(
-        button('Edytuj', async () => {
-          editState(`Scenariusz „${name}”`, await loadScenario(id), (read) => [
-            button('Zapisz', async () => {
-              await send('POST', 'admin/scenarios', { name, state: read() });
-              say('Zapisano.');
-            }),
-            button('Zapisz jako…', () => saveScenario(read())),
-          ]);
-        }),
-        button('Usuń', async () => {
-          if (!confirm(`Usunąć scenariusz „${name}”?`)) return;
-          await send('DELETE', `admin/scenarios/${id}`);
-          await refresh();
-        }, true),
-      ),
-    ])),
+// ── Serwer ──────────────────────────────────────────────────────────────────
+
+const stat = (label: string, value: number | string, note: string, tone = ''): HTMLElement =>
+  create('div', { className: `stat ${tone}` }, create('span', { className: 'label' }, label), create('strong', {}, String(value)), create('span', { className: 'note' }, note));
+
+const facts = (items: [string, Cell][]): HTMLElement => create('dl', { className: 'facts' }, ...items.flatMap(([term, value]) => [create('dt', {}, term), create('dd', {}, value)]));
+
+function seatState({ state, connected, left }: SeatStatus): HTMLElement {
+  if (left !== null) return pill(`opuściła w Fali ${left}`);
+  if (!connected) return pill('rozłączona', 'pink');
+  if (state === 'downed') return pill('powalona', 'yellow');
+  if (state === 'out') return pill('wyłączona', 'pink');
+  return pill('w grze', 'green');
+}
+
+function matchCard(match: MatchStatus, now: number): HTMLElement {
+  const phaseTone = match.phase === 'wave' ? 'pink' : match.phase === 'break' ? 'green' : 'yellow';
+  return create(
+    'article',
+    { className: 'card match' },
+    create(
+      'header',
+      {},
+      create('div', {}, create('h3', {}, districtName(match.district)), create('span', { className: 'muted' }, `Kod `, create('code', {}, match.code), ` · ${match.public ? 'publiczna' : 'prywatna'} · od ${span(now - match.startedAt)}`)),
+      create('div', { className: 'badges' }, pill(match.phase === 'wave' ? `Fala ${match.wave}` : PHASES[match.phase], phaseTone), pill(`${match.points} pkt`, 'plum'), pill(span(match.time))),
+    ),
+    table(
+      ['Gracz', 'Stan', 'Serca', 'Pędzle', 'Zabójstwa', 'Powalenia', 'Ping'],
+      match.players.map((seat): Cell[] => [
+        seat.nick,
+        seatState(seat),
+        create('span', { className: 'hearts' }, '♥'.repeat(Math.max(0, seat.hearts)), create('span', { className: 'lost' }, '♥'.repeat(Math.max(0, seat.maxHearts - seat.hearts)))),
+        String(seat.brushes),
+        String(seat.kills),
+        String(seat.downs),
+        seat.connected && seat.left === null && seat.ping > 0 ? `${seat.ping} ms` : '–',
+      ]),
+    ),
   );
 }
 
-async function refresh(): Promise<void> {
-  const overview = await send<Overview>('GET', 'admin/overview');
-  const { chapters } = (await (await fetch('../levels/chapters.json')).json()) as ChapterList;
-  const levels = chapters.flatMap(chapterLevelIds);
-  content.replaceChildren(
-    create('h1', {}, 'Panel Rangaloka'),
-    row(create('a', { href: '../' }, 'Gra'), create('a', { href: '../editor/' }, 'Edytor')),
-    accountsSection(overview),
-    invitesSection(overview),
-    scenariosSection(overview, levels),
-    section('Ostatnie logowania', table(['Nick', 'Kiedy'], overview.logins.map(({ nick, at }) => [nick, when(at)]))),
+function serverTab(): HTMLElement[] {
+  const refreshRow = (): HTMLElement => {
+    const toggle = create('input', { type: 'checkbox', checked: live });
+    toggle.addEventListener('change', () => {
+      live = toggle.checked;
+    });
+    return create(
+      'div',
+      { className: 'live' },
+      create('span', { className: `dot ${live ? 'on' : ''}` }),
+      server ? `Stan z ${clock(server.now)}` : 'Brak danych',
+      create('label', {}, toggle, ` na żywo (co ${LIVE_EVERY / 1000} s)`),
+      button('Odśwież', () => loadServer().then(render), 'ghost'),
+    );
+  };
+  if (!server) return [heading('Stan serwera', refreshRow()), card(null, create('p', { className: 'empty' }, serverError ?? 'Ładuję…'))];
+
+  const { now, api, match, online } = server;
+  const age = match === null ? null : now - match.at;
+  const silent = age !== null && age > STATUS_STALE;
+  const status = match !== null && !silent ? match.status : null;
+  const matches = status?.matches ?? [];
+  const lobbies = status?.lobbies ?? [];
+  const inMatch = new Map(matches.flatMap((game) => game.players.filter(({ left }) => left === null).map(({ nick }): [string, MatchStatus] => [nick, game])));
+  const inLobby = new Map(lobbies.flatMap((lobby) => lobby.members.map(({ nick }): [string, string] => [nick, lobby.code])));
+  const story = online.filter(({ presence, nick }) => presence === 'game' && !inMatch.has(nick));
+  const playing = matches.reduce((sum, game) => sum + game.players.filter(({ left }) => left === null).length, 0);
+  const waiting = lobbies.reduce((sum, lobby) => sum + lobby.members.length, 0);
+
+  const matchHealth =
+    match === null
+      ? pill('zatrzymany', 'grey')
+      : silent
+        ? pill(`brak sygnału od ${span(age!)}`, 'pink')
+        : pill('działa', 'green');
+
+  return [
+    heading('Stan serwera', refreshRow()),
+    create(
+      'div',
+      { className: 'stats' },
+      stat('Mecze Fal', matches.length, playing === 1 ? '1 gracz' : `${playing} graczy`, matches.length > 0 ? 'hot' : ''),
+      stat('Poczekalnie', lobbies.length, `${waiting} czeka`),
+      stat('W fabule', story.length, 'gra w Rozdziały'),
+      stat('Online', online.length, `${online.filter(({ presence }) => presence === 'menu').length} w menu`),
+    ),
+    create(
+      'div',
+      { className: 'grid two' },
+      card('API', facts([['Stan', pill('działa', 'green')], ['Działa od', span(now - api.startedAt)], ['Pamięć', megabytes(api.memory)], ['Node', api.node]])),
+      card(
+        'Serwer meczów',
+        facts([
+          ['Stan', matchHealth],
+          ['Działa od', match ? span(now - match.status.startedAt) : '–'],
+          ['Pamięć', match ? megabytes(match.status.memory) : '–'],
+          ['Połączenia', match ? String(match.status.connections) : '–'],
+        ]),
+      ),
+    ),
+    heading('Mecze Fal w toku'),
+    ...(matches.length > 0 ? matches.map((game) => matchCard(game, now)) : [card(null, create('p', { className: 'empty' }, silent || match === null ? 'Serwer meczów nie odpowiada.' : 'Żaden mecz się nie toczy.'))]),
+    heading('Poczekalnie'),
+    card(
+      null,
+      table(
+        ['Kod', 'Dzielnica', 'Rodzaj', 'Gracze', 'Start'],
+        lobbies.map((lobby): Cell[] => [
+          create('code', {}, lobby.code),
+          districtName(lobby.district),
+          lobby.public ? pill('publiczna', 'yellow') : pill('prywatna'),
+          create('span', { className: 'people' }, ...lobby.members.map(({ nick, ready }, index) => pill(`${index === 0 ? '★ ' : ''}${nick}${ready ? ' ✓' : ''}`, ready ? 'green' : 'grey'))),
+          lobby.startsIn === null ? '–' : `za ${span(lobby.startsIn)}`,
+        ]),
+        'Nikt nie czeka w Poczekalni.',
+      ),
+    ),
+    heading('Gracze online'),
+    card(
+      null,
+      table(
+        ['Gracz', 'Gdzie', 'Ostatni sygnał'],
+        online.map(({ nick, presence, at, levelId, mode }): Cell[] => {
+          const game = inMatch.get(nick);
+          const lobby = inLobby.get(nick);
+          const where = game
+            ? create('span', {}, pill('Fale', 'pink'), ` ${districtName(game.district)} · `, create('code', {}, game.code))
+            : presence === 'game'
+              ? create('span', {}, pill('Fabuła', 'plum'), ` ${levelName(levelId)}${mode ? ` · ${MODES[mode] ?? mode}` : ''}`)
+              : create('span', {}, pill('Menu', 'yellow'), lobby ? ` w Poczekalni ` : '', ...(lobby ? [create('code', {}, lobby)] : []));
+          return [nick, where, `${span(now - at)} temu`];
+        }),
+        'Nikt nie jest teraz w grze.',
+      ),
+    ),
+  ];
+}
+
+// ── Konta ───────────────────────────────────────────────────────────────────
+
+let filter = '';
+
+function accountsTab({ accounts, scenarios }: Overview): HTMLElement[] {
+  const search = create('input', { type: 'search', placeholder: 'Szukaj nicku', value: filter });
+  search.setAttribute('aria-label', 'Szukaj nicku');
+  const body = create('div');
+  const fill = (): void => {
+    const shown = accounts.filter(({ nick }) => nick.toLowerCase().includes(filter.toLowerCase()));
+    body.replaceChildren(table(['Nick', 'Status', 'Założone', 'Ostatnio', ''], shown.map(accountRow), 'Brak kont o takim nicku.'));
+  };
+  search.addEventListener('input', () => {
+    filter = search.value;
+    fill();
+  });
+  const accountRow = ({ id, nick, admin, blocked, seenAt, createdAt, presence }: Overview['accounts'][number]): Cell[] => {
+    const scenario = picker([['', 'Wczytaj scenariusz…'], ...scenarios.map((item): [string, string] => [String(item.id), item.name])]);
+    scenario.setAttribute('aria-label', `Scenariusz dla ${nick}`);
+    scenario.addEventListener('change', () => {
+      const name = scenario.selectedOptions[0]!.text;
+      const chosen = Number(scenario.value);
+      scenario.value = '';
+      if (!confirm(`Zastąpić stan konta „${nick}” scenariuszem „${name}”?`)) return;
+      void (async () => {
+        try {
+          await send('PUT', `admin/accounts/${id}/state`, { state: await loadScenario(chosen) });
+          say(`Wczytano „${name}” na konto „${nick}”. Otwarta gra pobierze go w menu albo po odświeżeniu.`);
+        } catch (error) {
+          say(failure(error), true);
+        }
+      })();
+    });
+    return [
+      create('span', { className: 'nick' }, create('strong', {}, nick), ...(admin ? [pill('admin', 'plum')] : []), ...(blocked ? [pill('zablokowane', 'pink')] : [])),
+      presencePill(presence),
+      when(createdAt),
+      when(seenAt),
+      create(
+        'div',
+        { className: 'actions' },
+        button('Stan', async () => {
+          const { state } = await send<{ state: State }>('GET', `admin/accounts/${id}/state`);
+          editState(`Stan konta „${nick}”`, state, (read) => [
+            button('Zapisz na koncie', async () => {
+              const next = read();
+              if (!confirm(`Zastąpić stan konta „${nick}”?`)) return;
+              await send('PUT', `admin/accounts/${id}/state`, { state: next });
+              say('Zapisano.');
+              editing = false;
+              await refresh();
+            }),
+            button('Zapisz jako scenariusz', () => saveScenario(read()), 'ghost'),
+          ]);
+        }, 'ghost'),
+        scenario,
+        button('Nowe hasło', async () => {
+          if (!confirm(`Ustawić nowe hasło dla „${nick}”? Obecne przestanie działać.`)) return;
+          const { password } = await send<{ password: string }>('POST', `admin/accounts/${id}/password`, {});
+          say(`Nowe hasło „${nick}”: ${password}`);
+        }, 'ghost'),
+        button(blocked ? 'Odblokuj' : 'Zablokuj', async () => {
+          await send('POST', `admin/accounts/${id}/blocked`, { blocked: !blocked });
+          await refresh();
+        }, blocked ? 'ghost' : 'danger'),
+      ),
+    ];
+  };
+  fill();
+  const online = accounts.filter(({ presence }) => presence !== null).length;
+  return [heading('Konta', create('span', { className: 'muted' }, `${accounts.length} kont · ${online} online`), search), card(null, body)];
+}
+
+// ── Zaproszenia ─────────────────────────────────────────────────────────────
+
+function invitesTab({ invites }: Overview): HTMLElement[] {
+  const note = create('input', { placeholder: 'Dla kogo', maxLength: 100 });
+  const admin = create('input', { type: 'checkbox' });
+  const rows = invites.map(({ code, note: text, admin: forAdmin, usedAt, nick, createdAt }): Cell[] => [
+    create('code', {}, code),
+    create('span', { className: 'nick' }, text || '–', ...(forAdmin ? [pill('admin', 'plum')] : [])),
+    when(createdAt),
+    usedAt === null ? pill('czeka', 'yellow') : create('span', {}, pill('użyty', 'green'), ` ${nick ?? 'usunięte konto'}, ${when(usedAt)}`),
+    usedAt !== null ? '' : button('Cofnij', async () => {
+      await send('DELETE', `admin/invites/${encodeURIComponent(code)}`);
+      await refresh();
+    }, 'danger'),
+  ]);
+  const open = invites.filter(({ usedAt }) => usedAt === null).length;
+  return [
+    heading('Zaproszenia', create('span', { className: 'muted' }, `${open} czeka na użycie`)),
+    card(
+      'Nowe zaproszenie',
+      row(note, create('label', { className: 'check' }, admin, ' konto admina'), button('Utwórz kod', async () => {
+        const { code } = await send<{ code: string }>('POST', 'admin/invites', { note: note.value, admin: admin.checked });
+        say(`Kod: ${code}`);
+        await refresh();
+      })),
+    ),
+    card(null, table(['Kod', 'Dla kogo', 'Utworzony', 'Użyty', ''], rows, 'Nie ma jeszcze zaproszeń.')),
+  ];
+}
+
+// ── Scenariusze ─────────────────────────────────────────────────────────────
+
+function scenariosTab({ scenarios }: Overview): HTMLElement[] {
+  const level = picker(levels.map((id) => [id, levelName(id)]));
+  const mode = picker([['easy', 'Łatwy'], ['classic', 'Klasyczny'], ['real', 'Rzeczywisty']]);
+  const lives = create('input', { type: 'number', min: '1', value: '3' });
+  const brushes = create('input', { type: 'number', min: '0', value: '0' });
+  return [
+    heading('Scenariusze', create('span', { className: 'muted' }, 'Gotowe stany do wczytania na konto')),
+    card(
+      'Nowy scenariusz',
+      row(field('Poziom', level), field('Tryb', mode), field('Życia', lives), field('Pędzle', brushes), button('Nowy', () => {
+        const save = newGame(mode.value as Mode, level.value);
+        save.lives = Math.max(1, Math.floor(Number(lives.value)) || 1);
+        save.brushes = Math.max(0, Math.floor(Number(brushes.value)) || 0);
+        save.completed = levels.slice(0, levels.indexOf(level.value));
+        editState('Nowy scenariusz', { save }, (read) => [button('Zapisz', () => saveScenario(read()))]);
+      })),
+    ),
+    card(
+      null,
+      table(['Nazwa', 'Zmieniony', ''], scenarios.map(({ id, name, updatedAt }): Cell[] => [
+        create('strong', {}, name),
+        when(updatedAt),
+        create(
+          'div',
+          { className: 'actions' },
+          button('Edytuj', async () => {
+            editState(`Scenariusz „${name}”`, await loadScenario(id), (read) => [
+              button('Zapisz', async () => {
+                await send('POST', 'admin/scenarios', { name, state: read() });
+                say('Zapisano.');
+              }),
+              button('Zapisz jako…', () => saveScenario(read()), 'ghost'),
+            ]);
+          }, 'ghost'),
+          button('Usuń', async () => {
+            if (!confirm(`Usunąć scenariusz „${name}”?`)) return;
+            await send('DELETE', `admin/scenarios/${id}`);
+            await refresh();
+          }, 'danger'),
+        ),
+      ]), 'Nie ma jeszcze scenariuszy. Utwórz pierwszy powyżej.'),
+    ),
+  ];
+}
+
+// ── Logowania ───────────────────────────────────────────────────────────────
+
+const loginsTab = ({ logins }: Overview): HTMLElement[] => [
+  heading('Ostatnie logowania', create('span', { className: 'muted' }, '50 ostatnich')),
+  card(null, table(['Nick', 'Kiedy'], logins.map(({ nick, at }) => [create('strong', {}, nick), when(at)]), 'Nikt się jeszcze nie logował.')),
+];
+
+// ── The page ────────────────────────────────────────────────────────────────
+
+function counts(): Partial<Record<Tab, number>> {
+  const matches = server?.match && server.now - server.match.at <= STATUS_STALE ? server.match.status.matches.length : 0;
+  return {
+    serwer: matches,
+    konta: overview?.accounts.length ?? 0,
+    zaproszenia: overview?.invites.filter(({ usedAt }) => usedAt === null).length ?? 0,
+    scenariusze: overview?.scenarios.length ?? 0,
+  };
+}
+
+function renderTabs(): void {
+  const badges = counts();
+  tabList.replaceChildren(
+    ...TABS.map(([id, label]) => {
+      const node = create('button', { type: 'button', id: `tab-${id}`, className: 'tab', tabIndex: id === tab ? 0 : -1 }, label);
+      node.setAttribute('role', 'tab');
+      node.setAttribute('aria-selected', String(id === tab));
+      node.setAttribute('aria-controls', 'tab-content');
+      const badge = badges[id];
+      if (badge) node.append(create('span', { className: `badge ${id === 'serwer' ? 'live' : ''}` }, String(badge)));
+      node.addEventListener('click', () => choose(id));
+      node.addEventListener('keydown', (event) => {
+        const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+        if (step === 0) return;
+        const index = (TABS.findIndex(([each]) => each === tab) + step + TABS.length) % TABS.length;
+        choose(TABS[index]![0]);
+        document.getElementById(`tab-${tab}`)?.focus();
+      });
+      return node;
+    }),
   );
 }
+
+function render(): void {
+  if (!overview) return;
+  renderTabs();
+  if (editing) return;
+  content.setAttribute('aria-labelledby', `tab-${tab}`);
+  const views: Record<Tab, () => HTMLElement[]> = {
+    serwer: serverTab,
+    konta: () => accountsTab(overview!),
+    zaproszenia: () => invitesTab(overview!),
+    scenariusze: () => scenariosTab(overview!),
+    logowania: () => loginsTab(overview!),
+  };
+  content.replaceChildren(...views[tab]());
+}
+
+function choose(next: Tab): void {
+  editing = false;
+  tab = next;
+  history.replaceState(null, '', `#${tab}`);
+  render();
+  if (tab === 'serwer') void loadServer().then(render);
+}
+
+async function loadServer(): Promise<void> {
+  try {
+    server = await send<ServerView>('GET', 'admin/server');
+    serverError = null;
+    const status = server.match?.status;
+    await learnDistricts([...(status?.matches ?? []), ...(status?.lobbies ?? [])].map(({ district }) => district));
+  } catch (error) {
+    serverError = `Nie udało się pobrać stanu serwera: ${failure(error)}`;
+  }
+}
+
+async function refresh(): Promise<void> {
+  const [next] = await Promise.all([send<Overview>('GET', 'admin/overview'), loadServer()]);
+  overview = next;
+  if (levels.length === 0) {
+    const { chapters } = (await (await fetch('../levels/chapters.json')).json()) as ChapterList;
+    for (const chapter of chapters) for (const id of chapterLevelIds(chapter)) chapterOf.set(id, chapter.name);
+    levels = chapters.flatMap(chapterLevelIds);
+  }
+  render();
+}
+
+function frame(): void {
+  content.id = 'tab-content';
+  const links = create('nav', { className: 'links' }, create('a', { href: '../' }, 'Gra'), create('a', { href: '../editor/' }, 'Edytor'));
+  panel.replaceChildren(
+    create(
+      'header',
+      { className: 'top' },
+      create('div', { className: 'bar' }, create('h1', {}, create('span', { className: 'mark' }, 'R'), 'Panel Rangaloka'), links),
+      tabList,
+    ),
+    create('main', {}, message, content),
+  );
+}
+
+frame();
+window.addEventListener('hashchange', () => {
+  if (tabOf(location.hash) !== tab) choose(tabOf(location.hash));
+});
+setInterval(() => {
+  if (!live || editing || tab !== 'serwer' || document.visibilityState !== 'visible' || !overview) return;
+  void loadServer().then(render);
+}, LIVE_EVERY);
 
 refresh().catch((error: unknown) => {
   const refused = error instanceof ApiError && (error.code === 'signed-out' || error.code === 'not-admin');

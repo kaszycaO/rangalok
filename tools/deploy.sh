@@ -5,11 +5,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 case "${1:-}" in
   '')
-    path=garlic compose=compose.yaml port=8090
+    path=garlic compose=compose.yaml port=8090 match_port=8092
     export STORAGE_PREFIX=''
     ;;
   test)
-    path=garlic-test compose=compose.test.yaml port=8091
+    path=garlic-test compose=compose.test.yaml port=8091 match_port=8093
     # The two builds share the browser's storage on reeja.store; account ids repeat across their databases.
     export STORAGE_PREFIX='garlic-test:'
     ;;
@@ -19,15 +19,19 @@ case "${1:-}" in
     ;;
 esac
 target=/var/www/$path
-if ! grep -q "location /$path/api/" /etc/nginx/sites-enabled/reeja.store; then
-  echo "nginx does not pass /$path/api/ on yet: see deploy/nginx-$path.conf" >&2
-  exit 1
-fi
+for location in "/$path/api/" "/$path/api/match"; do
+  if ! grep -q "location $location " /etc/nginx/sites-enabled/reeja.store; then
+    echo "nginx does not pass $location on yet: see deploy/nginx-$path.conf" >&2
+    exit 1
+  fi
+done
 npm test
 npm run build
 docker compose -f "$compose" up -d --build --wait
 # Without accounts nobody could play the new version.
 curl -fsS "http://127.0.0.1:$port/api/health" > /dev/null
+# Nor without the match server could anyone play Fale.
+curl -fsS "http://127.0.0.1:$match_port/api/match/health" > /dev/null
 sudo mkdir -p "$target"
 # version.json goes last: open pages reload when it changes, so everything it names must be there by then.
 sudo find dist -mindepth 1 -maxdepth 1 ! -name version.json -exec cp -r {} "$target/" \;

@@ -2,6 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 /** The server of accounts used by account.spec.ts. */
 export const API_ENV = { DB_PATH: 'test-api.db', PORT: '4180' };
+/** The match process of Fale, used by fale.spec.ts. */
+export const MATCH_ENV = { DB_PATH: 'test-api.db', PORT: '4181', PUBLIC_DIR: 'public/' };
 
 // iPhone/iPad projects run on WebKit, which needs the container: see tools/e2e-webkit.sh.
 export default defineConfig({
@@ -15,6 +17,12 @@ export default defineConfig({
       command: 'rm -f "$DB_PATH"* && node server/main.ts',
       url: 'http://127.0.0.1:4180/api/health',
       env: API_ENV,
+    },
+    {
+      // After the API has made the database anew: the matches read its sessions.
+      command: 'until curl -sf http://127.0.0.1:4180/api/health > /dev/null; do sleep 0.2; done; node server/match.ts',
+      url: 'http://127.0.0.1:4181/api/match/health',
+      env: MATCH_ENV,
     },
   ],
   projects: [

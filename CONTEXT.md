@@ -86,13 +86,13 @@ Odliczanie na Przystanku, gdy Bohaterka poszła przodem: pochód czeka, a ona mo
 _Avoid_: czas na rozwieszanie
 
 **Haczyk**:
-Miejsce przy Fali na trasie pochodu, na którym Bohaterka wiesza Wianek; gdy wianek coś tam da, świeci nad nim wykrzyknik.
+Miejsce przy Fali na trasie pochodu, na którym Bohaterka wiesza Wianek; gdy wianek coś tam da, świeci nad nim wykrzyknik. W Dzielnicy gracz stawia na nim Pomocnika: Wianek albo Lampkę diya.
 
 **Wianek**:
 Wianek czosnku na Haczyku: Fale obok niego (poza Służbami specjalnymi) już nigdy nie wypuszczą wampirów. Zapas wianków jest jeden na cały Pochód.
 
 **Fala**:
-Wampiry, które wychodzą po kolei z jednego miejsca, gdy pochód ruszy z Przystanku.
+Wampiry, które ruszają razem: w Pochodzie wychodzą po kolei z jednego miejsca, gdy pochód ruszy z Przystanku, a w Falach to jedna runda, która kończy się, gdy wszystkie są pokonane.
 
 ### Bohaterka
 
@@ -411,3 +411,96 @@ Tryb, w którym Game over cofa do początku Rozdziału.
 
 **Rzeczywisty**:
 Tryb odblokowany po ukończeniu pierwszego Rozdziału: jedno życie, a śmierć cofa do pierwszego Poziomu gry (z pominięciem Pilota). Zostają Pędzle, Wyposażenie i fabuła (obejrzane Scenki, Odpowiedzi, Relacje), oprócz Scenek Bossa, które gra się od nowa. Pędzle i Cebule w Poziomach wracają na swoje miejsca. Pozwala kupować Wyposażenie.
+
+### Fale
+
+**Fale**:
+Tryb wieloosobowy (1–4 graczy online), w którym drużyna broni się w Dzielnicy przed coraz trudniejszymi Falami wampirów.
+_Avoid_: Tryb Fal, survival, zombies
+
+**Mecz**:
+Jedna rozgrywka Fal od startu do chwili, gdy żaden gracz nie stoi na nogach.
+_Avoid_: Gra, sesja
+
+**Dzielnica**:
+Zamknięty obszar gry w Falach, np. Bazar.
+_Avoid_: Mapa, plansza, Poziom
+
+**Strefa**:
+Część Dzielnicy oddzielona Szarymi blokami; otwiera się po rozbiciu bloku Zrywem.
+_Avoid_: Pokój, sektor
+
+**Punkt wejścia**:
+Miejsce w Dzielnicy, z którego wychodzą wampiry; działa tylko w otwartej Strefie.
+_Avoid_: Spawn
+
+**Punkt startu**:
+Miejsce w Dzielnicy, w którym gracz pojawia się na początku Meczu.
+
+**Przerwa**:
+Czas między Falami, kiedy działają NPC i sklep.
+
+**Sprzedawca ulepszeń**:
+Rola Sovereigna w Przerwie: sprzedaje Ulepszenia z losowej trójki.
+
+**Ulepszenie**:
+Zakup w Meczu zmieniający zdolności gracza do końca Meczu.
+_Avoid_: Perk, Wyposażenie
+
+**Klątwa**:
+Darmowe Ulepszenie z utrudnieniem i nagrodą, działające tylko na gracza, który je wybrał.
+
+**Hazard**:
+Losowanie Ulepszenia u Ulicznego artysty, które może dać nic albo coś bezużytecznego.
+
+**Pomocnik**:
+Wianek albo Lampka diya postawiona na Haczyku w Dzielnicy do końca następnej Fali.
+
+**Powalenie**:
+Stan gracza po utracie ostatniego serca; czeka 30 s na Wskrzeszenie.
+
+**Wskrzeszenie**:
+Podniesienie powalonego gracza przez przytrzymanie Interakcji.
+_Avoid_: Revive
+
+**Wyłączenie**:
+Koniec gry gracza do następnej Przerwy, gdy nikt go nie wskrzesił.
+
+**Manekin**:
+Wspólny szkielet postaci w Falach, kolorowany strefami.
+
+**Postać gracza**:
+Manekin z kolorami gracza albo gotowy sprite.
+_Avoid_: Awatar
+
+**Zniknięcie**:
+Moc Błękitu: chwila niewidzialności i nietykalności.
+
+**Podbicie**:
+Odbicie gracza od głowy innego gracza, jak od wampira, bez obrażeń i bez odnowienia Zrywu.
+_Avoid_: Boost
+
+**Ping**:
+Znacznik gracza w świecie Fal („Tutaj!”, „Pomocy!”…) widoczny dla drużyny; obok niego emotki nad postacią.
+
+**Elitarny**:
+Wampir Fali od 25. z modyfikatorem Pancerny, Szybki albo Uparty; daje ×2 Pędzli i Punktów.
+
+**Poczekalnia**:
+Miejsce zbierania drużyny przed Meczem, z kodem.
+_Avoid_: Lobby
+
+**Ranking**:
+Tabele najlepszych wyników Fal.
+_Avoid_: Leaderboard
+
+**Znajomy**:
+Inne konto dodane przez nick z numerem.
+
+**Kamień milowy**:
+Nagroda konta za pierwsze przetrwanie danej Fali w Falach: Postać gracza, Obraz z puli Oblężenie albo Wystrój Pokoju.
+_Avoid_: Milestone
+
+**Szybka gra**:
+Dołączenie do najpełniejszej publicznej Poczekalni z wolnym miejscem albo utworzenie nowej; startuje sama po 10 s, gdy wszyscy są gotowi.
+_Avoid_: Matchmaking

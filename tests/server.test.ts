@@ -8,7 +8,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../server/app';
 import { backUp } from '../server/backup';
 import { openDatabase } from '../server/db';
+import { createFaleStore } from '../server/fale';
 import { createInvite } from '../server/invites';
+import { writeMatchStatus } from '../server/status';
 import { pngDataUrl } from './helpers/png';
 
 let db: DatabaseSync;
@@ -117,6 +119,41 @@ describe('state', () => {
   });
 });
 
+describe('Fale', () => {
+  it('shows the Ranking and her statistics only to the signed in, and checks the question', async () => {
+    const client = new Client();
+    expect((await client.send('GET', 'fale/ranking?district=bazar&players=1&table=wave')).status).toBe(401);
+    const { id } = await client.join('Lomdi');
+    createFaleStore(db).save({ district: 'bazar', players: 1, wave: 7, time: 90_000, points: 500, at: 1, members: [{ id, nick: 'Lomdi', kills: 9, revives: 0, downs: 1, upgrades: { far: 1 }, feats: [] }] });
+    const { body } = await client.send('GET', 'fale/ranking?district=bazar&players=1&table=wave');
+    expect(body).toMatchObject({ top: [{ place: 1, nicks: ['Lomdi'], wave: 7 }], mine: { place: 1 } });
+    expect((await client.send('GET', 'fale/ranking?district=bazar&players=5&table=wave')).status).toBe(400);
+    expect((await client.send('GET', 'fale/ranking?district=bazar&players=1&table=kills')).status).toBe(400);
+    expect((await client.send('GET', 'fale/stats')).body).toEqual({ matches: 1, kills: 9, revives: 0, downs: 1, best: { 1: 7 }, favourite: 'Dalej', feats: [], sieges: 0 });
+  });
+});
+
+describe('Znajomi', () => {
+  it('ask, answer, invite into a Poczekalnia and say where they are', async () => {
+    const lomdi = new Client();
+    const ruti = new Client();
+    const me = await lomdi.join('Lomdi');
+    const her = await ruti.join('Ruti');
+    expect(me.tag).toMatch(/^Lomdi#\d{4}$/);
+    expect((await lomdi.send('POST', 'friends', { tag: 'Ruti#0000' })).body.error).toBe('no-player');
+    expect((await lomdi.send('POST', 'friends', { tag: her.tag })).body).toEqual({ result: 'sent' });
+    expect((await ruti.send('POST', 'presence', { status: 'menu' })).body).toEqual({ invites: [], requests: 1 });
+    expect((await ruti.send('POST', 'friends/answer', { id: me.id, accept: true })).status).toBe(200);
+    expect((await lomdi.send('POST', 'friends/invite', { id: her.id, code: 'abc' })).status).toBe(400);
+    expect((await lomdi.send('POST', 'friends/invite', { id: her.id, code: 'ABCDEF' })).status).toBe(200);
+    const { invites } = (await ruti.send('POST', 'presence', { status: 'game' })).body;
+    expect(invites).toMatchObject([{ from: me.tag, code: 'ABCDEF' }]);
+    expect((await lomdi.send('GET', 'friends')).body.friends).toEqual([{ id: her.id, tag: her.tag, status: 'game' }]);
+    expect((await ruti.send('POST', 'presence', { status: 'away' })).status).toBe(400);
+    expect((await new Client().send('GET', 'friends')).status).toBe(401);
+  });
+});
+
 describe('admin', () => {
   it('is only for admins', async () => {
     const client = new Client();
@@ -149,6 +186,30 @@ describe('admin', () => {
     const spare = (await admin.send('POST', 'admin/invites', { note: '' })).body.code;
     expect((await admin.send('DELETE', `admin/invites/${spare}`)).status).toBe(200);
     expect((await admin.send('DELETE', `admin/invites/${code}`)).status).toBe(404);
+  });
+
+  it('shows the state of the servers and who is online', async () => {
+    const [admin, player, away] = [new Client(), new Client(), new Client()];
+    await admin.join('Admin', true);
+    await player.join('Ola');
+    await away.join('Ruti');
+    expect((await player.send('GET', 'admin/server')).status).toBe(403);
+    let view = (await admin.send('GET', 'admin/server')).body;
+    expect(view).toMatchObject({ match: null, online: [], api: { node: process.version } });
+
+    await player.send('PUT', 'state', { revision: 0, write: 'w', state: { save: { levelId: 'bazar', mode: 'easy' } } });
+    await player.send('POST', 'presence', { status: 'game' });
+    await admin.send('POST', 'presence', { status: 'menu' });
+    const status = { startedAt: 1, memory: 2, node: 'v24', connections: 3, lobbies: [], matches: [] };
+    writeMatchStatus(db, status, 1234);
+    view = (await admin.send('GET', 'admin/server')).body;
+    expect(view.match).toEqual({ at: 1234, status });
+    expect(view.online).toMatchObject([
+      { nick: 'Ola', presence: 'game', levelId: 'bazar', mode: 'easy' },
+      { nick: 'Admin', presence: 'menu', levelId: null },
+    ]);
+    const { accounts } = (await admin.send('GET', 'admin/overview')).body;
+    expect(accounts.map(({ nick, presence }: any) => [nick, presence])).toEqual([['Admin', 'menu'], ['Ola', 'game'], ['Ruti', null]]);
   });
 
   it('loads scenarios, after which a player cannot overwrite them unawares', async () => {

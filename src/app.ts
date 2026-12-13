@@ -92,6 +92,8 @@ export interface AppParts {
     /** Resolves with what went wrong; the page reloads otherwise. */
     logout: () => Promise<string>;
     password: (screens: Screens, back: () => void) => void;
+    /** The numbers of Fale from the server (§14.2). */
+    faleStats: () => Promise<[string, string][]>;
   };
   update: {
     /** A newer version of the game has been published. */
@@ -106,6 +108,14 @@ export interface AppParts {
   pauseButton: HTMLElement;
   /** Elements that make sense only in the main menu. */
   menuOnly: HTMLElement;
+  /** Fale, the game for 1–4 online (docs/Fale-multiplayer.md). */
+  fale: { open: (exit: () => void) => Promise<void>; join: (code: string, exit: () => void) => Promise<void> };
+  /** Znajomi (§13 of Fale). */
+  friends: {
+    show: (back: () => void) => void;
+    requests: number;
+    statusVisible: { get: () => Promise<boolean>; set: (visible: boolean) => Promise<void> } | null;
+  };
 }
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
@@ -789,14 +799,22 @@ export class App {
         whereNext: save ? this.whereNext(save) : null,
         onContinue: () => (save ? (this.nowhereToGo(save) ? this.showLevels(save, this.chapterIndexOf(save.levelId)) : this.playSafely(save)) : this.showNewGame(null)),
         onChapters: () => this.showChapters(save),
+        onMultiplayer: () => void this.parts.fale.open(back),
         onChronicle: () => this.showChronicle(save, back),
         onFurnish: () => this.showFurnishing(save),
         onShop: save ? () => this.showShop(save, back) : null,
         onNewGame: () => this.showNewGame(save),
         onAccount: () => this.showAccount(),
+        onFriends: () => this.parts.friends.show(back),
+        friendRequests: this.parts.friends.requests,
         onSettings: () => this.showSettings(back),
       }),
     });
+  }
+
+  /** From an invitation of a friend: into Fale and her Poczekalnia (§13). */
+  joinFale(code: string): void {
+    void this.parts.fale.join(code, () => this.showMenu());
   }
 
   private showFurnishing(save: SaveData | null): void {
@@ -1239,6 +1257,7 @@ export class App {
             ['Obrazy', String(room.room.owned.filter((id) => id.startsWith('painting-')).length)],
             ['Malunki', String(this.parts.drawings.all.length)],
           ],
+          faleStats: account.faleStats,
           achievements: ACHIEVEMENT_IDS.map((id) => {
             const { title, hint, secret } = achievement(id);
             const progress = counted[id];
@@ -1286,7 +1305,7 @@ export class App {
       backdrop: this.backdrop,
       buttons: [],
       onBack: back,
-      view: settingsView({ settings, onChange: onSettingsChange, build: describeBuild(__BUILD__), fullscreen, onClose: back }),
+      view: settingsView({ settings, onChange: onSettingsChange, build: describeBuild(__BUILD__), fullscreen, onClose: back, statusVisible: this.parts.friends.statusVisible }),
     });
   }
 
