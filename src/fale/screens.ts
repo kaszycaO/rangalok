@@ -248,7 +248,7 @@ export function lobbyView(spec: LobbySpec): HTMLElement {
     if (index === lobby.host) head.append(uiIcon('crown', { alt: 'Host', className: 'fale-host' }));
     else if (host && !you) head.append(button(null, { icon: 'close', label: `Wyrzuć ${member.nick}`, className: 'fale-kick', onClick: () => spec.onKick(index) }));
 
-    const stage = create('div', { className: 'fale-place-stage' }, create('span', { className: 'fale-floor' }), lookPreview(member.look, { scale: 3 }));
+    const stage = create('div', { className: 'fale-place-stage' }, create('span', { className: 'fale-floor' }), lookPreview(member.look, { scale: 3, classId: member.classId }));
     if (you && designs > 1 && !lobby.playing) {
       const turn = (step: number): void => spec.onLook((spec.chosen + step + designs) % designs);
       stage.append(

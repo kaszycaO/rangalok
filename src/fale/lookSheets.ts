@@ -1,6 +1,7 @@
 /** The sheets of players' looks: the Manekin recoloured once per look (docs/Fale-multiplayer.md §2). */
 import type Phaser from 'phaser';
 import { animationKey, zonesTexture, type AssetManifest } from '../core/assets';
+import { accessoryOf, DEFAULT_CLASS, type ClassId } from '../sim/classes';
 import { colorsOf, recolor, ZONES, type Look } from '../sim/looks';
 
 export const MANEKIN = 'manekin';
@@ -53,25 +54,36 @@ function manekinImages(): Promise<{ source: ImageData; zones: ImageData }> {
   return images;
 }
 
+const accessories = new Map<string, Promise<HTMLImageElement>>();
+/** The sheet of an Akcesorium for the menus, loaded once. */
+function accessoryImage(sheet: string): Promise<HTMLImageElement> {
+  const known = accessories.get(sheet) ?? loadImage(`sprites/${sheet}.png`);
+  accessories.set(sheet, known);
+  return known;
+}
+
 /** Frames of the run (§2.1): the preview of a look in the menus. */
 const RUN = [2, 3, 4, 5];
 
 /**
  * A look for the menus: a canvas that runs while it is on the page, or stands when `still`. The sheet comes a moment
- * later; until then the canvas is empty.
+ * later; until then the canvas is empty. With a Klasa it holds its Akcesorium (§17.6).
  */
-export function lookPreview(look: Look, { scale = 3, still = false }: { scale?: number; still?: boolean } = {}): HTMLCanvasElement {
+export function lookPreview(look: Look, { scale = 3, still = false, classId = DEFAULT_CLASS }: { scale?: number; still?: boolean; classId?: ClassId } = {}): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = FRAME * scale;
   canvas.height = FRAME * scale;
   canvas.className = 'look-preview';
   const context = canvas.getContext('2d')!;
   context.imageSmoothingEnabled = false;
-  void manekinImages().then(({ source, zones }) => {
+  const held = accessoryOf(classId);
+  void Promise.all([manekinImages(), held === null ? null : accessoryImage(held)]).then(([{ source, zones }, accessory]) => {
     const sheet = document.createElement('canvas');
     sheet.width = source.width;
     sheet.height = source.height;
-    sheet.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(recolor(source.data, zones.data, colorsOf(look))), source.width, source.height), 0, 0);
+    const sheetContext = sheet.getContext('2d')!;
+    sheetContext.putImageData(new ImageData(new Uint8ClampedArray(recolor(source.data, zones.data, colorsOf(look))), source.width, source.height), 0, 0);
+    if (accessory) sheetContext.drawImage(accessory, 0, 0);
     let frame = 0;
     const draw = (): void => {
       context.clearRect(0, 0, canvas.width, canvas.height);

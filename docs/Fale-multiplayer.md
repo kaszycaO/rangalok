@@ -811,7 +811,7 @@ Podstawowa jest dostępna od razu. Pozostałe odblokowuje się raz na konto, spe
 2. Walidacja: zasada dostępności dla każdej Klasy i limit prędkości gracza podniesiony z 1,3 do 1,55 (Medyk z Lekkimi stopami III). Bazar i Dybuk przechodzą obecne reguły także przy 1,55. - Done
 3. Odblokowania i zmiana tytułu Osiągnięcia (§17.4). - Done
 4. Wybór w Poczekalni, protokół i ikony (§17.5). - Done
-5. Akcesoria (§17.6).
+5. Akcesoria (§17.6). - Done
 6. Próba na telefonie, w tym HUD z 7 sercami i 3 Czosnkami.
 
 ### 17.8 Do obserwacji w testach

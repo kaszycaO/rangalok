@@ -2,13 +2,13 @@
 import type { Send } from '../account/api';
 import { achievement } from '../core/achievements';
 import { FEAT_ACHIEVEMENT } from './rewards';
-import { CLASS_NAMES } from '../sim/classes';
+import { CLASS_NAMES, DEFAULT_CLASS, type ClassId } from '../sim/classes';
 import { formatTime, RANKING_SIZE, SIEGE_WAVE, type FaleStats, type MatchSummary, type PlayerSummary, type RankingEntry, type RankingTable, type RankingView, type Standing } from '../sim/ranking';
 import { create } from '../ui/dom';
 import { button, choice, dialog, icon } from '../ui/menu/kit';
 import { DISTRICTS } from './screens';
 import { lookPreview } from './lookSheets';
-import { grouped, PLAYER_COLORS, playerNumber, uiIcon } from './ui';
+import { classMark, grouped, PLAYER_COLORS, playerNumber, uiIcon } from './ui';
 import { READY_IDS, readyOf } from '../sim/looks';
 import type { Look } from '../sim/looks';
 
@@ -21,6 +21,8 @@ export interface SummarySpec {
   points: number;
   nicks: string[];
   looks: readonly (Look | null)[];
+  /** Their Klasy; empty when the match ended before it was seen. */
+  classes: readonly ClassId[];
   district: string;
   summary: MatchSummary | null;
   you: number;
@@ -126,16 +128,18 @@ export function summaryView(spec: SummarySpec): HTMLElement {
   );
   const awards = awardsOf(players);
   const cards = players.map((player, index) => {
+    const classId = spec.classes[index] ?? DEFAULT_CLASS;
     const head = create(
       'div',
       { className: 'fale-end-head' },
       playerNumber(index),
+      ...classMark(classId),
       create('b', {}, player.nick),
       create('span', { className: 'fale-place-tag' }, tagNumber(player.tag)),
       ...(awards[index] ? [create('span', { className: 'fale-award' }, awards[index])] : []),
     );
     const look = spec.looks[index];
-    const stage = create('div', { className: 'fale-end-stage' }, create('span', { className: 'fale-floor' }), ...(look ? [lookPreview(look, { scale: 3 })] : []));
+    const stage = create('div', { className: 'fale-end-stage' }, create('span', { className: 'fale-floor' }), ...(look ? [lookPreview(look, { scale: 3, classId })] : []));
     const stats: [string, string][] = [
       ['Zabójstwa', String(player.kills)],
       ['Wskrzeszenia', String(player.revives)],

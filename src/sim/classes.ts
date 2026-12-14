@@ -25,6 +25,9 @@ export const DEFAULT_CLASS = 'basic' satisfies ClassId;
 export const CLASS_IDS = Object.keys(CLASS_STATS) as ClassId[];
 export const CLASS_NAMES: Record<ClassId, string> = { basic: 'Podstawowa', medic: 'Medyk', tank: 'Tank', gambler: 'Hazardzista', garlicFan: 'Fanatyk czosnku' };
 
+/** The sheet of her Akcesorium, on the frames of the Manekin (§17.6); the Podstawowa has none. */
+export const accessoryOf = (id: ClassId): string | null => (id === DEFAULT_CLASS ? null : `accessory-${id}`);
+
 export const isClassId = (id: unknown): id is ClassId => typeof id === 'string' && Object.hasOwn(CLASS_STATS, id);
 
 /** Klasy to be earned: everyone has the Podstawowa. */

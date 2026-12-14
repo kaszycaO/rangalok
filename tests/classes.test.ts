@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BREATH, CLASS_UNLOCKS, HEROINE, MATCH, SHOP, TILE, WAVES } from '../src/config/gameplay';
-import { CLASS_IDS, isClassId, parseEarned, UNLOCK_HINTS, type ClassId } from '../src/sim/classes';
+import { accessoryOf, CLASS_IDS, isClassId, parseEarned, UNLOCK_HINTS, type ClassId } from '../src/sim/classes';
 import { applyUpgrade, breathArea, createMatch, earnedClasses, stepMatch, type Match, type MatchCommand, type MatchEvent, type MatchPlayer } from '../src/sim/match';
 import { NO_INPUT, type PlayerInput } from '../src/sim/player';
 import { shopOf, viewOf } from '../src/sim/protocol';
@@ -317,4 +317,11 @@ describe('the window of Klasy (§17.5)', () => {
     expect(texts('gambler')).toEqual(['+ −50% ceny losu u artysty', '- +25% ceny kart u Sovereigna']);
     expect(texts('garlicFan')).toEqual(['+ Najwięcej Czosnków: 2 zamiast 1', '+ Oddech co 2 s zamiast 3 s', '- −15% wysokości skoku', '- −25% zasięgu oddechu']);
   });
+});
+
+it('every Klasa but the Podstawowa has the sheet of its Akcesorium (§17.6)', () => {
+  const { spritesheets } = JSON.parse(readFileSync('public/assets/manifest.json', 'utf8')) as { spritesheets: Record<string, { frameWidth: number }> };
+  const without = CLASS_IDS.filter((id) => accessoryOf(id) === null);
+  expect(without).toEqual(['basic']);
+  for (const id of CLASS_IDS) if (id !== 'basic') expect(spritesheets[accessoryOf(id)!]).toMatchObject({ frameWidth: 32 });
 });

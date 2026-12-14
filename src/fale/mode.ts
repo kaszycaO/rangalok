@@ -685,7 +685,7 @@ export class FaleMode {
       backdrop: 'dim',
       buttons: [],
       onBack: again,
-      view: summaryView({ ...result, nicks: this.nicks, looks: this.looks, district: this.districtTitle, summary: this.summary, you: this.you, onAgain: again, onMenu: menu, onFriend: (tag) => this.parts.friends.add(tag) }),
+      view: summaryView({ ...result, nicks: this.nicks, looks: this.looks, classes: this.view?.players.map(({ classId }) => classId) ?? [], district: this.districtTitle, summary: this.summary, you: this.you, onAgain: again, onMenu: menu, onFriend: (tag) => this.parts.friends.add(tag) }),
     });
   }
 
