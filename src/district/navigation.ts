@@ -1,4 +1,5 @@
-import { DOUBLE_JUMP, HEROINE, PLAYER_LIMITS, STOMP, TILE, WAVE_VAMPIRE_JUMP } from '../config/gameplay.ts';
+import { DOUBLE_JUMP, HEROINE, MATCH, PLAYER_LIMITS, STOMP, TILE, WAVE_VAMPIRE_JUMP } from '../config/gameplay.ts';
+import { CLASS_IDS, jumpSpeedOf, runSpeedOf, type ClassId } from '../sim/classes.ts';
 import type { TileGrid } from '../sim/grid.ts';
 
 /** Free tiles a body needs above the ground: players and walking vampires are at most 2 tiles tall. */
@@ -62,6 +63,46 @@ export function playerReach(): Reach {
     },
   };
 }
+
+/**
+ * A player of this Klasa without any Ulepszenie or help: one jump at full speed, in the steps of the simulation,
+ * which lose a few px of its height. She takes off from the edge at the latest, so no jump here is a matter of one frame.
+ */
+export function classReach(id: ClassId): Reach {
+  const seconds = MATCH.stepMs / 1000;
+  const run = runSpeedOf(id, {}) * seconds;
+  /** Her way sideways before she is down on a ledge this many px higher; null when she does not get that high. */
+  const way = (rise: number): number | null => {
+    let velocity = -jumpSpeedOf(id, {});
+    let height = 0;
+    for (let steps = 1; ; steps++) {
+      velocity = Math.min(velocity + HEROINE.gravity * seconds, HEROINE.maxFallSpeed);
+      const before = height;
+      height -= velocity * seconds;
+      if (velocity > 0 && height <= rise) return before >= rise ? steps * run : null;
+    }
+  };
+  let rise = 0;
+  while (way((rise + 1) * TILE) !== null) rise++;
+  return {
+    rise,
+    distance: (up) => {
+      const sideways = way(up * TILE);
+      return sideways === null ? 0 : Math.floor((sideways + HEROINE.body.width / 2) / TILE) + 1;
+    },
+  };
+}
+
+/**
+ * Klasy that do not jump everywhere a vampire does. There must be none (§17.1): the validator lets vampires walk
+ * everywhere in a Dzielnica and back, so whoever jumps as they do gets everywhere too, without Ulepszenia.
+ */
+export const classesLeftBehind = (): ClassId[] =>
+  CLASS_IDS.filter((id) => {
+    const reach = classReach(id);
+    const rises = Array.from({ length: VAMPIRE_REACH.rise + 11 }, (_, index) => VAMPIRE_REACH.rise - index);
+    return reach.rise < VAMPIRE_REACH.rise || rises.some((rise) => reach.distance(rise) < VAMPIRE_REACH.distance(rise));
+  });
 
 export class NavGraph {
   readonly segments: Segment[] = [];

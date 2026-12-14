@@ -37,7 +37,7 @@ export const UPGRADES = {
   splash: { name: 'Rozprysk', quality: 'rare', group: 'cloves', requires: 'cloves', levels: ['Ząbek rozpryskuje się przy trafieniu.'] },
   mine: { name: 'Mina', quality: 'rare', group: 'cloves', requires: 'cloves', levels: ['Ząbek leży 5 s i czeka na wampira.'] },
   // §7.5 Wsparcie drużyny
-  quickHands: { name: 'Szybkie ręce', quality: 'rare', group: 'support', levels: ['Wskrzeszasz dwa razy szybciej.'] },
+  quickHands: { name: 'Szybkie ręce', quality: 'rare', group: 'support', levels: ['Wskrzeszasz szybciej: +100% tempa.'] },
   garlicGift: { name: 'Czosnek na drogę', quality: 'rare', group: 'support', levels: ['Wskrzeszony przez ciebie wstaje z Czosnkiem.'] },
   warmSoup: { name: 'Ciepła zupa', quality: 'epic', group: 'support', levels: ['Na początku Przerwy +1 serce graczom obok ciebie.'] },
   dadiShout: { name: 'Okrzyk Dadi', quality: 'epic', group: 'support', levels: ['Przy wskrzeszaniu wampiry się odsuwają.'] },
@@ -49,7 +49,7 @@ export const UPGRADES = {
   lightFeet: { name: 'Lekkie stopy', quality: 'common', group: 'passive', levels: ['Bieg +10%.', 'Bieg +20%.', 'Bieg +30%.'] },
   spring: { name: 'Sprężyna', quality: 'rare', group: 'passive', levels: ['Skok wyżej o kafel.'] },
   huntress: { name: 'Łowczyni', quality: 'common', group: 'passive', levels: ['+20% Pędzli za zabójstwa.', '+40% Pędzli za zabójstwa.'] },
-  stock: { name: 'Zapas', quality: 'rare', group: 'passive', levels: ['Nosisz 2 Czosnki.'] },
+  stock: { name: 'Zapas', quality: 'rare', group: 'passive', levels: ['Nosisz o 1 Czosnek więcej.'] },
   // §7.8 Klątwy: free, on her alone
   fragile: { name: 'Krucha', quality: 'common', group: 'curse', levels: ['−1 serce, ale +50% Pędzli za zabójstwa.'] },
   noGarlic: { name: 'Bez czosnku', quality: 'common', group: 'curse', levels: ['Dadi nie sprzeda ci Czosnku przez 2 Fale, ale następna trójka ma Legendarne.'] },

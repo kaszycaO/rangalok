@@ -338,6 +338,10 @@
       },
       "zones": "sprites/manekin-zones.png"
     },
+    "accessory-medic": { "file": "sprites/accessory-medic.png", "frameWidth": 32, "frameHeight": 32 },
+    "accessory-tank": { "file": "sprites/accessory-tank.png", "frameWidth": 32, "frameHeight": 32 },
+    "accessory-gambler": { "file": "sprites/accessory-gambler.png", "frameWidth": 32, "frameHeight": 32 },
+    "accessory-garlicFan": { "file": "sprites/accessory-garlicFan.png", "frameWidth": 32, "frameHeight": 32 },
     "heroine-modern": {
       "file": "sprites/heroine-modern.png",
       "frameWidth": 32,

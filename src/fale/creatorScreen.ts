@@ -176,7 +176,7 @@ export function creatorView(spec: CreatorSpec): HTMLElement {
       kind: 'main',
       icon: 'check',
       onClick: () => {
-        const saved = spec.onSave({ designs, chosen: slot, shades });
+        const saved = spec.onSave({ ...spec.characters, designs, chosen: slot, shades });
         message = saved ? 'Zapisane. Tą postacią zagrasz w Falach.' : 'Nie udało się zapisać.';
         render();
       },

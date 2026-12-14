@@ -12,7 +12,7 @@ import { cardName, levelOf, UPGRADE_IDS, UPGRADES, type UpgradeDefinition, type 
 import { create } from '../ui/dom';
 import { icon } from '../ui/menu/kit';
 import type { WaveBoss } from '../sim/waves';
-import { BOSS_NAMES, clock, grouped, hearts, playerColor, playerNumber, playerTag, uiIcon, type UiIcon } from './ui';
+import { BOSS_NAMES, classMark, clock, grouped, hearts, playerColor, playerNumber, playerTag, uiIcon, type UiIcon } from './ui';
 
 export interface HudActions {
   /** With the place of the thumb when held on a touch screen. */
@@ -269,10 +269,14 @@ export class FaleHud {
 
   private drawMe(me: PlayerView, frame: HudFrame): void {
     const garlicIcons = Array.from({ length: Math.max(1, me.maxGarlic) }, (_, index) => uiIcon('garlic', { alt: index < me.garlic ? 'Czosnek' : 'Brak Czosnku', className: index < me.garlic ? '' : 'off' }));
-    const key = JSON.stringify([me.hearts, me.maxHearts, me.garlic, me.maxGarlic, me.onions, me.brushes, frame.you]);
+    const key = JSON.stringify([me.hearts, me.maxHearts, me.garlic, me.maxGarlic, me.onions, me.brushes, frame.you, me.classId]);
+    // Too much for one line on a phone: the hearts become a number there.
+    this.me.node.classList.toggle('crowded', me.maxHearts + me.maxGarlic > 5);
     this.me.draw(key, () => [
       playerNumber(frame.you, 'l'),
+      ...classMark(me.classId),
       hearts(me.hearts, me.maxHearts),
+      create('b', { className: 'fh-heart-count', ariaHidden: 'true' }, `${me.hearts}/${me.maxHearts}`),
       divider(),
       ...garlicIcons,
       uiIcon('onion', { alt: me.onions > 0 ? 'Cebula' : 'Brak Cebuli', className: me.onions > 0 ? '' : 'off' }),
@@ -335,13 +339,13 @@ export class FaleHud {
                   : view.phase === 'wave' && player.garlic === 0
                     ? { text: 'bez Czosnku', kind: 'plain' }
                     : { text: '', kind: 'plain' };
-      return { index, nick: player.nick, hearts: player.hearts, maxHearts: player.maxHearts, standing: player.state === 'standing' && player.away === 0, ...status };
+      return { index, nick: player.nick, classId: player.classId, hearts: player.hearts, maxHearts: player.maxHearts, standing: player.state === 'standing' && player.away === 0, ...status };
     });
     this.mates.draw(JSON.stringify(rows), () =>
       rows.map((row) => {
         const plate = create('div', { className: `fh-mate fale-plate ${row.kind}` });
         plate.style.setProperty('--player', playerColor(row.index));
-        const top = create('div', { className: 'fh-mate-row' }, playerNumber(row.index), create('b', { className: 'fh-nick' }, row.nick));
+        const top = create('div', { className: 'fh-mate-row' }, playerNumber(row.index), ...classMark(row.classId, 1), create('b', { className: 'fh-nick' }, row.nick));
         if (row.kind === 'bad') top.append(uiIcon('help'), create('span', { className: 'fh-mate-text' }, row.text));
         else {
           if (row.standing) top.append(hearts(row.hearts, row.maxHearts, 1));
@@ -572,7 +576,7 @@ export class FaleHud {
 
 /** The tag over another player: number, nick, hearts or the time to revive her. */
 export function playerLabel(index: number, player: PlayerView): HTMLElement {
-  const node = create('div', { className: 'fh-player' }, playerTag(index, player.nick));
+  const node = create('div', { className: 'fh-player' }, playerTag(index, player.nick, player.classId));
   if (player.away > 0) node.append(create('span', { className: 'fh-player-note' }, `rozłączenie · ${Math.ceil(player.away / 1000)} s`));
   else if (player.state === 'downed') node.append(create('span', { className: 'fh-player-note bad' }, player.rising ? 'Cebula' : `${Math.ceil(player.downedLeft / 1000)} s`));
   else node.append(hearts(player.hearts, player.maxHearts, 1));

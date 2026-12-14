@@ -191,8 +191,13 @@
 #screen.laid-out .fale-signal-bars span:nth-child(2) { height: 10px; }
 #screen.laid-out .fale-signal-bars span:nth-child(3) { height: 14px; }
 #screen.laid-out .fale-signal-bars span.on { background: var(--f-mint); }
-#screen.laid-out .fale-place-foot { padding: 12px; }
+#screen.laid-out .fale-place-foot { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
 #screen.laid-out .fale-place-foot > * { width: 100%; height: 50px; box-sizing: border-box; font-size: 19px; }
+#screen.laid-out .fale-place-foot > .fale-place-class { display: flex; align-items: center; justify-content: flex-start; gap: 10px; height: 44px; min-height: 44px; padding: 0 10px; font-size: 16px; font-weight: 700; }
+#screen.laid-out .fale-place-foot > div.fale-place-class { color: var(--muted-2); }
+#screen.laid-out .fale-place-class span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#screen.laid-out .fale-place-class svg { margin-left: auto; flex: none; }
+#screen.laid-out .fale-place-class small { display: none; }
 #screen.laid-out .fale-ready-button.on { color: var(--f-mint); background: #1f3a30; animation: fale-pop 0.3s steps(3); }
 #screen.laid-out .fale-status {
   display: flex; align-items: center; justify-content: center; gap: 10px; border: 3px solid var(--dark); color: var(--f-faint); font-weight: 700;
@@ -237,8 +242,13 @@
   #screen.laid-out .fale-turn.prev { left: 4px; }
   #screen.laid-out .fale-turn.next { right: 4px; }
   #screen.laid-out .fale-place-note { top: 4px; font-size: 11px; }
-  #screen.laid-out .fale-place-foot { padding: 6px; }
-  #screen.laid-out .fale-place-foot > * { height: 44px; min-height: 44px; font-size: 16px; }
+  #screen.laid-out .fale-place-foot { flex-direction: row; gap: 6px; padding: 6px; }
+  #screen.laid-out .fale-place-foot > * { flex: 1; min-width: 0; height: 44px; min-height: 44px; padding: 0 6px; font-size: 16px; }
+  /* Only the icon: the name is in the window of Klasy. */
+  #screen.laid-out .fale-place-foot > .fale-place-class { flex: 0 0 48px; width: 48px; flex-direction: column; justify-content: center; gap: 2px; padding: 0; }
+  #screen.laid-out button.fale-place-class .fale-icon { --scale: 1.5 !important; }
+  #screen.laid-out .fale-place-class small { display: block; font-size: 12px; line-height: 1; }
+  #screen.laid-out .fale-place-class :is(span, svg) { display: none; }
   #screen.laid-out .fale-place.empty { padding: 8px; gap: 8px; }
   #screen.laid-out .fale-place.empty .fale-hint { display: none; }
   #screen.laid-out .fale-place.empty b { font-size: 15px; }
@@ -250,6 +260,39 @@
   #screen.laid-out .fale-visibility button { min-height: 36px; font-size: 13px; padding: 0 8px; }
   #screen.laid-out .fale-wait { font-size: 13px; }
   #screen.laid-out .fale-start { min-width: 150px; height: 52px; padding: 0 14px; font-size: 20px; }
+}
+
+/* ---- Klasy (§17.5) ---- */
+#screen.laid-out .fale-class-window { width: min(100%, 1120px); gap: 16px; }
+#screen.laid-out .fale-classes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+#screen.laid-out .fale-class {
+  display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 12px; height: auto; min-height: 260px; padding: 14px 12px; text-align: left; white-space: normal;
+  background: var(--ink); border: 3px solid var(--ink-dark); box-shadow: 0 4px 0 var(--ink-dark); color: var(--f-light); font: inherit; cursor: pointer;
+}
+#screen.laid-out .fale-class:not(:disabled, [aria-checked='true']):hover { border-color: var(--dark-hi); }
+#screen.laid-out .fale-class[aria-checked='true'] { border-color: var(--yellow); }
+#screen.laid-out .fale-class.locked { cursor: default; opacity: 1; background: var(--ink-dark); }
+#screen.laid-out .fale-class-head { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+#screen.laid-out .fale-class-head .fale-icon { height: calc(11px * var(--scale)); object-fit: contain; object-position: left; }
+#screen.laid-out .fale-class-head b { font-size: 20px; line-height: 1.1; }
+#screen.laid-out .fale-class.locked .fale-class-head .fale-icon { filter: grayscale(1); opacity: 0.6; }
+#screen.laid-out .fale-class-traits { display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.2; color: var(--muted-2); }
+#screen.laid-out .fale-class-traits .good { color: var(--f-mint); }
+#screen.laid-out .fale-class-traits .bad { color: #ff8fa3; }
+#screen.laid-out .fale-class-lock { display: flex; gap: 6px; margin-top: auto; font-size: 14px; line-height: 1.2; color: var(--muted-2); }
+#screen.laid-out .fale-class-lock svg { flex: none; }
+#screen.laid-out .fale-class-chosen { display: flex; align-items: center; gap: 6px; margin-top: auto; font-size: 15px; font-weight: 700; color: var(--yellow); }
+
+@media (max-height: 500px) {
+  #screen.laid-out .fale-class-window { gap: 8px; padding: 12px 14px 14px; }
+  #screen.laid-out .fale-class-window .ui-title { font-size: 28px; }
+  #screen.laid-out .fale-classes { gap: 8px; }
+  #screen.laid-out .fale-class { min-height: 190px; gap: 8px; padding: 8px; }
+  #screen.laid-out .fale-class-head { gap: 6px; }
+  #screen.laid-out .fale-class-head .fale-icon { --scale: 2 !important; }
+  #screen.laid-out .fale-class-head b { font-size: 16px; }
+  #screen.laid-out .fale-class-traits { gap: 4px; font-size: 13px; }
+  #screen.laid-out .fale-class-lock { font-size: 12px; }
 }
 
 /* ---- HUD of a Mecz ---- */
@@ -267,6 +310,9 @@
 .fh-left { position: absolute; left: var(--hud-left); top: var(--hud-top); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .fh-me { display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; }
 .fh-me .fale-icon.off, .fh-weapon .fale-icon.off { opacity: 0.25; filter: grayscale(1); }
+.fh-heart-count { display: none; }
+/* Up to the plate of the Fala in the middle. */
+@media (max-width: 1400px) { .fh-me.crowded .fale-hearts .fale-icon { --scale: 1.5 !important; } }
 .fh-brushes { font-size: 24px; min-width: 22px; display: inline-block; }
 .fh-brushes.pop { animation: fale-pop 0.35s steps(4); }
 .fh-me-state:empty { display: none; }
@@ -287,11 +333,14 @@
 .fh-mate.bad { border-color: var(--f-red); animation: fale-alarm 1s steps(2) infinite; }
 .fh-mate.bad .fh-mate-text { color: #ff8fa3; font-size: 14px; font-weight: 700; margin-left: 0; }
 .fh-mate.bad .fale-icon { margin-left: auto; }
+/* Who needs help matters more than her Klasa. */
+.fh-mate.bad .fale-class-icon { display: none; }
 .fh-mate.bad .fh-drain { margin-left: 30px; }
 .fh-mate.good .fh-mate-text { color: var(--f-mint); }
 .fh-mate.gone { opacity: 0.6; }
 .fh-mate .fh-ready { margin-left: 4px; }
 .fh-mate .fale-hearts .fale-icon { --scale: 1.5 !important; }
+.fh-mate .fale-hearts:has(> :nth-child(5)) .fale-icon { --scale: 1 !important; }
 /* Centred without a transform: the Gotowe bar inside is fixed to the screen on a phone. */
 .fh-center { position: absolute; left: 0; right: 0; top: var(--hud-top); display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .fh-phase-plate { display: flex; flex-direction: column; gap: 6px; padding: 8px 16px 10px; min-width: 250px; box-sizing: border-box; }
@@ -736,6 +785,10 @@ body:has(.fale-hud:not([hidden])) #fullscreen { right: max(10px, env(safe-area-i
   .fh-me { gap: 7px; padding: 4px 9px 4px 4px; }
   .fh-me .fale-number.l { width: 22px; height: 22px; font-size: 14px; }
   .fh-me b { font-size: 17px; }
+  .fh-me.crowded { gap: 5px; }
+  .fh-me.crowded .fale-icon { --scale: 1.5 !important; }
+  .fh-me.crowded :is(.fh-divider, .fale-hearts > :not(:first-child)) { display: none; }
+  .fh-me.crowded .fh-heart-count { display: inline; margin-right: 3px; }
   .fh-divider { width: 2px; height: 18px; }
   .fh-mates { flex-direction: row; flex-wrap: wrap; gap: 5px; max-width: 300px; }
   .fh-mate { width: auto; padding: 3px 7px 3px 3px; gap: 3px; }

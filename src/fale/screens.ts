@@ -1,9 +1,10 @@
 import { LOBBY_SIZE, showCode, type LobbyView } from '../sim/protocol';
 import { create } from '../ui/dom';
 import { button, choice, icon } from '../ui/menu/kit';
+import { CLASS_NAMES } from '../sim/classes';
 import { readyOf, type Look } from '../sim/looks';
 import { lookPreview } from './lookSheets';
-import { PLAYER_COLORS, playerNumber, uiIcon } from './ui';
+import { classIcon, PLAYER_COLORS, playerNumber, uiIcon } from './ui';
 
 /** Dzielnice to choose from; Fale start with one (§0). */
 export const DISTRICTS: readonly { id: string; name: string }[] = [
@@ -204,6 +205,8 @@ export interface LobbySpec {
   designs: readonly Look[];
   chosen: number;
   onLook: (index: number) => void;
+  /** Opens the window of Klasy (§17.5). */
+  onClass: () => void;
   onLeave: () => void;
 }
 
@@ -245,7 +248,7 @@ export function lobbyView(spec: LobbySpec): HTMLElement {
     if (index === lobby.host) head.append(uiIcon('crown', { alt: 'Host', className: 'fale-host' }));
     else if (host && !you) head.append(button(null, { icon: 'close', label: `Wyrzuć ${member.nick}`, className: 'fale-kick', onClick: () => spec.onKick(index) }));
 
-    const stage = create('div', { className: 'fale-place-stage' }, create('span', { className: 'fale-floor' }), lookPreview(member.look, { scale: 3 }));
+    const stage = create('div', { className: 'fale-place-stage' }, create('span', { className: 'fale-floor' }), lookPreview(member.look, { scale: 3, classId: member.classId }));
     if (you && designs > 1 && !lobby.playing) {
       const turn = (step: number): void => spec.onLook((spec.chosen + step + designs) % designs);
       stage.append(
@@ -258,6 +261,15 @@ export function lobbyView(spec: LobbySpec): HTMLElement {
     }
 
     const foot = create('div', { className: 'fale-place-foot' });
+    const className = CLASS_NAMES[member.classId];
+    if (you && !lobby.playing) {
+      const change = create('button', { type: 'button', className: 'ui-dark fale-place-class', title: className }, classIcon(member.classId), create('span', {}, className), create('small', {}, 'Klasa'), icon('next', 16));
+      change.setAttribute('aria-label', `Klasa: ${className}, zmień`);
+      change.addEventListener('click', spec.onClass);
+      foot.append(change);
+    } else {
+      foot.append(create('div', { className: 'fale-place-class', title: className }, classIcon(member.classId), create('span', {}, className)));
+    }
     if (index === lobby.host) {
       foot.append(create('div', { className: 'fale-status host' }, uiIcon('crown'), 'HOST'));
     } else if (you) {
@@ -365,4 +377,5 @@ export const LOBBY_ERRORS: Record<string, string> = {
   'no-district': 'Nie ma takiej Dzielnicy.',
   'bad-message': 'Serwer nie zrozumiał gry. Odśwież stronę.',
   'no-look': 'Tej postaci nie masz jeszcze na koncie.',
+  'no-class': 'Tej Klasy nie masz jeszcze na koncie.',
 };

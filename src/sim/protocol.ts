@@ -6,6 +6,7 @@ import type { Box } from '../core/box.ts';
 import { garlicCursed, vampiresLeft, type HelperKind, type Match, type MatchEvent, type MatchPhase, type MatchPlayer, type PlayerState } from './match.ts';
 import type { StationNpc } from '../district/types.ts';
 import type { CharacterData, PlayerInput } from './player.ts';
+import { isClassId, type ClassId } from './classes.ts';
 import { gamblePrice, redPrice, rerollPrice, type Card } from './shop.ts';
 import { levelOf, type Owned } from './upgrades.ts';
 import { SHOP } from '../config/gameplay.ts';
@@ -13,7 +14,7 @@ import type { MatchSummary } from './ranking.ts';
 import { isSignal, type Signal } from './signals.ts';
 
 /** Raised whenever a message changes; a client of another version is told to update (Fale §11.5). */
-export const PROTOCOL_VERSION = 5;
+export const PROTOCOL_VERSION = 6;
 
 /** Players in a Poczekalnia and a Mecz. */
 export const LOBBY_SIZE = 4;
@@ -35,6 +36,8 @@ export type ClientMessage =
   | { type: 'leave' }
   /** Her Postać (§2): sent after hello and whenever she picks another. */
   | { type: 'look'; look: Look }
+  /** Her Klasa (§17.5): sent like the look, only one her account has earned. */
+  | { type: 'class'; classId: ClassId }
   /** In a Mecz. */
   | ({ type: 'input'; frame: number } & PlayerInput)
   | { type: 'ready' }
@@ -54,6 +57,7 @@ export interface LobbyMember {
   tag: string | null;
   ready: boolean;
   look: Look;
+  classId: ClassId;
   /** Round trip to the match server in ms; null until measured. */
   ms: number | null;
 }
@@ -73,10 +77,11 @@ export interface LobbyView {
   startsIn: number | null;
 }
 
-export type LobbyError = 'no-lobby' | 'full' | 'started' | 'not-host' | 'not-ready' | 'no-district' | 'no-look';
+export type LobbyError = 'no-lobby' | 'full' | 'started' | 'not-host' | 'not-ready' | 'no-district' | 'no-look' | 'no-class';
 
 export interface PlayerView {
   nick: string;
+  classId: ClassId;
   state: PlayerState;
   x: number;
   y: number;
@@ -219,6 +224,7 @@ export function viewOf(match: Match): MatchView {
     open: [...match.open],
     players: match.players.map((player) => ({
       nick: player.nick,
+      classId: player.classId,
       state: player.state,
       x: round(player.mover.body.x),
       y: round(player.mover.body.y),
@@ -283,7 +289,7 @@ export function shopOf(match: Match, player: MatchPlayer): ShopView {
   return {
     cards: player.shop.cards.map((card) => (card ? { ...card } : null)),
     reroll: rerollPrice(player.shop),
-    gamble: gamblePrice(player.gambles),
+    gamble: gamblePrice(player.gambles, player.classId),
     red: levelOf(player.upgrades, 'red') > 0 ? null : redPrice(player.upgrades),
     garlic: SHOP.garlic,
     onion: SHOP.onion,
@@ -340,6 +346,8 @@ export function parseClientMessage(text: string): ClientMessage | null {
       const look = parseLook(message['look']);
       return look ? { type: 'look', look } : null;
     }
+    case 'class':
+      return isClassId(message['classId']) ? { type: 'class', classId: message['classId'] } : null;
     case 'buy': {
       const item = message['item'];
       if (item === 'card') return Number.isInteger(message['card']) ? { type: 'buy', item, card: message['card'] as number } : null;

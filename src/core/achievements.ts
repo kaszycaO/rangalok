@@ -61,7 +61,7 @@ export const ACHIEVEMENTS = {
   faleGuard: { title: 'Bazarowa straż', hint: 'Przetrwaj Falę 20 w Falach.', fale: true },
   faleAngel: { title: 'Anioł stróż', hint: 'Wskrześ w Falach 50 graczy, łącznie.', fale: true },
   faleWolf: { title: 'Samotna wilczyca', hint: 'Przetrwaj Falę 15 w Falach solo.', fale: true },
-  faleGambler: { title: 'Hazardzistka', hint: 'Wylosuj Legendarne Ulepszenie u Ulicznego artysty.', fale: true },
+  faleGambler: { title: 'Szczęśliwy los', hint: 'Wylosuj Legendarne Ulepszenie u Ulicznego artysty.', fale: true },
   faleHand: { title: 'Niewidzialna ręka', hint: 'Wskrześ gracza pod Zniknięciem, gdy obok są 3 wampiry.', fale: true },
   faleCanvas: { title: 'Puste płótno', hint: 'Wylosuj „nic” 3 razy w jednym meczu Fal.', fale: true },
   faleEdge: { title: 'Na krawędzi', hint: 'Wstań z Cebuli 5 razy w jednym meczu Fal.', fale: true },

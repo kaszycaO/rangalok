@@ -75,6 +75,8 @@ test('the admin invites and loads a scenario', async ({ page, browser }) => {
   await expect(screen(page, 'menu')).toBeVisible();
   await page.goto('/admin/');
   await expect(page.getByRole('heading', { name: 'Stan serwera' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Balans' }).click();
+  await expect(page.getByRole('heading', { name: 'Balans Fal' })).toBeVisible();
   await page.getByRole('tab', { name: 'Zaproszenia' }).click();
   await page.getByPlaceholder('Dla kogo').fill('Ola');
   await page.getByRole('button', { name: 'Utwórz kod' }).click();

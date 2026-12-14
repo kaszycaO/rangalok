@@ -248,9 +248,10 @@ export const WAVE_VAMPIRE_JUMP = { rise: 3, distance: 4 } as const;
 
 /**
  * Fale: the most Ulepszenia give a player, which a Dzielnica must allow for: Żółć III (two jumps in the air),
- * Sprężyna (+1 tile), three times Lekkie stopy (+10% each) and Czerwień II (a longer Zryw, `dashFactor` is balans).
+ * Sprężyna (+1 tile), three times Lekkie stopy (+10% each) on top of the fastest Klasa (the Medyk, +25%) and
+ * Czerwień II (a longer Zryw, `dashFactor` is balans).
  */
-export const PLAYER_LIMITS = { airJumps: 2, springTiles: 1, runFactor: 1.3, dashFactor: 1.5 } as const;
+export const PLAYER_LIMITS = { airJumps: 2, springTiles: 1, runFactor: 1.55, dashFactor: 1.5 } as const;
 
 /** Fale: the rhythm of a Mecz (docs/Fale-multiplayer.md §1, §3). */
 export const WAVES = {
@@ -419,6 +420,18 @@ export const UPGRADE_EFFECTS = {
   /** Wampirzy magnes: she seems this much nearer to vampires. */
   magnet: 0.3,
 } as const;
+
+/** Fale §17: what each Klasa changes against the Podstawowa; what it leaves out is as hers. Parts: 0.25 is +25%. (balans) */
+export const CLASS_STATS = {
+  basic: { run: 0, jump: 0, reach: 0, reviveRate: 1, cooldown: BREATH.cooldown, hearts: WAVES.hearts, garlic: 1, drawPrice: 0, cardPrice: 0 },
+  medic: { run: 0.25, reach: -0.5, reviveRate: 2, cooldown: 5000 },
+  tank: { run: -0.3, hearts: 5 },
+  gambler: { drawPrice: -0.5, cardPrice: 0.25 },
+  garlicFan: { jump: -0.15, reach: -0.25, cooldown: 2000, garlic: 2 },
+} as const;
+
+/** Fale §17.4: how many in one Mecz give each Klasa for good: Wskrzeszenia, hits taken, draws of nothing useful, Czosnki bought. */
+export const CLASS_UNLOCKS = { medic: 2, tank: 10, gambler: 3, garlicFan: 5 } as const;
 
 /** Fale §5.4: Wampirza Mama makes a Wampirek every 2–5 s while fewer than three of hers are about. */
 export const WAVE_MOTHER = { spawnEvery: [2000, 5000], most: 3 } as const;

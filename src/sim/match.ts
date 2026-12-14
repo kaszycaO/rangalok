@@ -1,7 +1,8 @@
 import type { FaleFeat } from './ranking.ts';
-import { BOSS, BREAK_PAUSE, BREATH, CLERK_VAMPIRE, DISCONNECT, ELITE, HEROINE, MATCH, SHOP, STOMP, TILE, UPGRADE_EFFECTS, WAVES, WAVE_BOSS, WAVE_MOTHER, WAVE_REWARDS, WAVE_TRAITS, WAVE_VAMPIRES } from '../config/gameplay.ts';
+import { BOSS, BREAK_PAUSE, BREATH, CLASS_UNLOCKS, CLERK_VAMPIRE, DISCONNECT, ELITE, HEROINE, MATCH, SHOP, STOMP, TILE, UPGRADE_EFFECTS, WAVES, WAVE_BOSS, WAVE_MOTHER, WAVE_REWARDS, WAVE_TRAITS, WAVE_VAMPIRES } from '../config/gameplay.ts';
 import { BOSS_PATTERNS, BossBrain, isWarning, patternOf, type Beat, type BossMove } from '../core/bossBrain.ts';
 import type { StationNpc } from '../district/types.ts';
+import { breathCooldownOf, breathReach, DEFAULT_CLASS, jumpSpeedOf, runSpeedOf, statsOf, type ClassId, type EarnedClass } from './classes.ts';
 import { deal, emptyShop, gamble, gamblePrice, redPrice, rerollPrice, type PlayerShop } from './shop.ts';
 import { cardName, isCurse, levelOf, UPGRADE_IDS, UPGRADES, type Owned, type UpgradeId } from './upgrades.ts';
 import { BreathController } from '../core/breath.ts';
@@ -15,7 +16,7 @@ import { PathField, segmentOf } from './paths.ts';
 import { bounceOffHeads, bouncePlayer, createPlayer, NO_INPUT, reaches, stepCharacter, type Character, type PlayerInput, type PlayerState } from './player.ts';
 import type { Signal } from './signals.ts';
 import { createDice, roll, rollBetween, rollWeighted, shuffle, type Dice } from './random.ts';
-import { createVampire, ELITES, hitVampire, isAwake, isFlier, lightSpot, makeElite, scareVampire, stepVampire, type Chase, type WaveVampire, type WaveVampireType } from './vampire.ts';
+import { createVampire, ELITES, hitVampire, isAwake, isFlier, lightSpot, makeElite, scareVampire, stepVampire, type Chase, type HitResult, type WaveVampire, type WaveVampireType } from './vampire.ts';
 import type { WaveBoss } from './waves.ts';
 import { mergeWaves, waveAt, waveSize, type WaveDefinition, type WaveSize } from './waves.ts';
 
@@ -24,6 +25,8 @@ export type { PlayerState };
 
 export interface MatchPlayer extends Character {
   nick: string;
+  /** Her Klasa, for the whole match (§17). */
+  classId: ClassId;
   hearts: number;
   maxHearts: number;
   maxGarlic: number;
@@ -49,13 +52,20 @@ export interface MatchPlayer extends Character {
   left: number | null;
   /** What Osiągnięcia of Fale look for (§15.2). */
   feats: { blanks: number; onionUps: number; legendary: boolean; ghostRevive: boolean; cursed15: boolean };
+  /** What earns a Klasa (§17.4), with `revives`. */
+  earning: { hits: number; duds: number; garlicBought: number };
+  /**
+   * For balance (§18): her breaths in a Fala, and those that did something to a vampire. `now` is the last one: not
+   * counted (begun in a Przerwa), a miss so far, or a hit.
+   */
+  aim: { breaths: number; hits: number; now: 'off' | 'miss' | 'hit' };
   /** Her Wskrzeszenie, 0 to 1, while she is down. */
   revive: number;
   /** The fallen player she is reviving. */
   reviving: number | null;
   /** Hit while reviving: she must let go of Interakcja first. */
   reviveBlocked: boolean;
-  /** How fast she revives; Szybkie ręce double it. */
+  /** How fast she revives: Szybkie ręce and the Medyk add 1 each. */
   reviveRate: number;
   /** Frames of her last Pingi and emotki. */
   signals: number[];
@@ -92,12 +102,15 @@ export interface MatchPlayer extends Character {
   startY: number;
 }
 
+/** What hit a player: a kind of vampire, a boss by name, an Urzędnik's Teczka, or Terpentyna. */
+export type HitSource = Exclude<WaveVampireType, 'boss'> | WaveBoss | 'folder' | 'turpentine';
+
 export type MatchEvent =
   | { type: 'phase'; phase: MatchPhase; wave: number }
   | { type: 'spawned'; id: number; vampire: WaveVampireType }
   | { type: 'defeated'; id: number; by: number | null; brushes: number; points: number }
   | { type: 'armour'; id: number }
-  | { type: 'hurt'; player: number; lost: 'garlic' | 'heart' }
+  | { type: 'hurt'; player: number; lost: 'garlic' | 'heart'; by: HitSource }
   | { type: 'drained'; player: number }
   | { type: 'thrown'; id: number }
   | { type: 'downed'; player: number }
@@ -276,22 +289,27 @@ export interface MatchOptions {
   waves: readonly WaveDefinition[];
   seed: number;
   nicks: string[];
+  /** Klasy by player; Podstawowa when left out. */
+  classes?: readonly ClassId[];
   junk?: readonly string[];
 }
 
-export function createMatch({ district, waves, seed, nicks, junk = DEFAULT_JUNK }: MatchOptions): Match {
+export function createMatch({ district, waves, seed, nicks, classes = [], junk = DEFAULT_JUNK }: MatchOptions): Match {
   const layout = new ZoneLayout(district);
   const broken = new Set<string>();
   const grid = districtGrid(district, broken);
   const starts = district.objects.filter(({ type }) => type === 'start').sort((a, b) => a.x - b.x);
   const players = nicks.map((nick, index): MatchPlayer => {
     const { x, y } = starts[index % starts.length]!;
-    return {
+    const classId = classes[index] ?? DEFAULT_CLASS;
+    const { hearts } = statsOf(classId);
+    const player: MatchPlayer = {
       nick,
+      classId,
       mover: createPlayer(x, y),
       state: 'standing',
-      hearts: WAVES.hearts,
-      maxHearts: WAVES.hearts,
+      hearts,
+      maxHearts: hearts,
       garlic: WAVES.garlic,
       maxGarlic: 1,
       breath: new BreathController(),
@@ -310,6 +328,8 @@ export function createMatch({ district, waves, seed, nicks, junk = DEFAULT_JUNK 
       awayLeft: 0,
       left: null,
       feats: { blanks: 0, onionUps: 0, legendary: false, ghostRevive: false, cursed15: false },
+      earning: { hits: 0, duds: 0, garlicBought: 0 },
+      aim: { breaths: 0, hits: 0, now: 'off' },
       revive: 0,
       reviving: null,
       reviveBlocked: false,
@@ -336,6 +356,8 @@ export function createMatch({ district, waves, seed, nicks, junk = DEFAULT_JUNK 
       startX: x,
       startY: y,
     };
+    refreshStats(player);
+    return player;
   });
   const { width, height } = DISTRICT_OBJECTS.turpentine;
   return {
@@ -448,7 +470,7 @@ function startBreak(match: Match, length: number): void {
     }
     player.pausedBreak = false;
     player.shop.rerolls = 0;
-    deal(match.dice, player.upgrades, player.shop, match.wave);
+    deal(match.dice, player.upgrades, player.shop, match.wave, player.classId);
   });
   // Ciepła zupa: a heart more to everyone near her (§7.5).
   for (const giver of match.players) {
@@ -559,7 +581,7 @@ export function breathArea(match: Match, player: MatchPlayer): Box | null {
   const mouthX = body.x + facing * 6;
   const mouthY = body.y - BREATH.mouth;
   const row = Math.floor(mouthY / TILE);
-  const longest = BREATH.reach * (1 + UPGRADE_EFFECTS.far * levelOf(player.upgrades, 'far'));
+  const longest = BREATH.reach * breathReach(player.classId, player.upgrades);
   const height = BREATH.height * (1 + UPGRADE_EFFECTS.wide * levelOf(player.upgrades, 'wide'));
   let reach = longest;
   for (let distance = 0; distance < longest; distance++) {
@@ -612,9 +634,9 @@ function defeat(match: Match, vampire: WaveVampire, by: number | null): void {
   if (by !== null) match.players[by]!.kills++;
 }
 
-function strike(match: Match, vampire: WaveVampire, kind: 'breath' | 'stomp' | 'trail', by: number): void {
+function strike(match: Match, vampire: WaveVampire, kind: 'breath' | 'stomp' | 'trail', by: number): HitResult {
   // A boss behind its shield, up as a bat, or just hit takes nothing.
-  if (vampire.brain && (BOSS_AWAY.has(vampire.brain.move) || vampire.brain.move === 'shield' || vampire.brain.shaken)) return;
+  if (vampire.brain && (BOSS_AWAY.has(vampire.brain.move) || vampire.brain.move === 'shield' || vampire.brain.shaken)) return 'none';
   const result = hitVampire(vampire, kind, levelOf(match.players[by]!.upgrades, 'mask') > 0);
   if (result === 'hurt' && vampire.brain) {
     vampire.brain.hurt();
@@ -625,6 +647,7 @@ function strike(match: Match, vampire: WaveVampire, kind: 'breath' | 'stomp' | '
     match.events.push({ type: 'armour', id: vampire.id });
     scareVampire(vampire, match.players[by]!.mover.body.x);
   }
+  return result;
 }
 
 /** A boss up in the air: nobody touches it, and it touches nobody. */
@@ -656,7 +679,7 @@ function bossMove(match: Match, boss: WaveVampire, previous: BossMove): void {
   const within = (reach: number, keep: (player: MatchPlayer) => boolean = () => true): void => {
     match.players.forEach((player, index) => {
       const { x, y } = player.mover.body;
-      if (isStanding(player) && keep(player) && Math.hypot(x - body.x, y - body.y) <= reach) hurt(match, player, index, boss);
+      if (isStanding(player) && keep(player) && Math.hypot(x - body.x, y - body.y) <= reach) hurt(match, player, index, boss, sourceOf(boss));
     });
   };
   const land = (): void => {
@@ -729,10 +752,13 @@ function standUp(player: MatchPlayer, hearts: number): void {
   player.reviving = null;
 }
 
-/** A vampire (`by`) or turpentine touched her. */
-function hurt(match: Match, player: MatchPlayer, index: number, by: WaveVampire | null): void {
+const sourceOf = (vampire: WaveVampire): HitSource => vampire.boss ?? (vampire.type as Exclude<WaveVampireType, 'boss'>);
+
+/** A vampire (`by`), or something else (`source`), touched her. */
+function hurt(match: Match, player: MatchPlayer, index: number, by: WaveVampire | null, source: HitSource): void {
   if (player.invulnerableLeft > 0) return;
   player.invulnerableLeft = WAVES.invulnerable;
+  player.earning.hits++;
   // A hit stops her Wskrzeszenie of another (§3.3).
   if (player.reviving !== null) {
     player.reviving = null;
@@ -750,11 +776,11 @@ function hurt(match: Match, player: MatchPlayer, index: number, by: WaveVampire 
   }
   if (player.garlic > 0) {
     player.garlic--;
-    match.events.push({ type: 'hurt', player: index, lost: 'garlic' });
+    match.events.push({ type: 'hurt', player: index, lost: 'garlic', by: source });
     return;
   }
   player.hearts--;
-  match.events.push({ type: 'hurt', player: index, lost: 'heart' });
+  match.events.push({ type: 'hurt', player: index, lost: 'heart', by: source });
   if (player.hearts > 0) return;
   player.state = 'downed';
   player.downedLeft = WAVES.downed;
@@ -785,6 +811,13 @@ function fallenNear(match: Match, reviver: MatchPlayer): number | null {
     }
   });
   return best;
+}
+
+/** Klasy a player's match gives her account for good (§17.4), also those she has already. */
+export function earnedClasses(player: MatchPlayer): EarnedClass[] {
+  const { hits, duds, garlicBought } = player.earning;
+  const counts: Record<EarnedClass, number> = { medic: player.revives, tank: hits, gambler: duds, garlicFan: garlicBought };
+  return (Object.keys(counts) as EarnedClass[]).filter((id) => counts[id] >= CLASS_UNLOCKS[id]);
 }
 
 /** Osiągnięcia of Fale proven by a player's match that ended with `wave` beaten (§15.2). */
@@ -952,7 +985,11 @@ function stepPlayers(match: Match, inputs: readonly PlayerInput[]): void {
     }
     const moved = stepCharacter(player, input, match.grid, MATCH.stepMs, false, player.reviving !== null);
     if (player.state === 'downed') return;
-    if (moved.breathed) match.events.push({ type: 'breath', player: index });
+    if (moved.breathed) {
+      match.events.push({ type: 'breath', player: index });
+      player.aim.now = match.phase === 'wave' ? 'miss' : 'off';
+      if (match.phase === 'wave') player.aim.breaths++;
+    }
     if (moved.jumped) match.events.push({ type: 'jump', player: index, air: moved.jumped === 'air' });
     if (moved.dashed) match.events.push({ type: 'dash', player: index });
     if (moved.threw) throwCloves(match, player, index);
@@ -963,21 +1000,22 @@ function stepPlayers(match: Match, inputs: readonly PlayerInput[]): void {
   });
 }
 
-/** Numbers that follow from her Ulepszenia: again after each one, and when she comes back in (§7). */
+/** Numbers that follow from her Klasa and Ulepszenia: at the start, again after each one, and when she comes back in (§7). */
 function refreshStats(player: MatchPlayer): void {
   const level = (id: UpgradeId): number => levelOf(player.upgrades, id);
-  const { mover, breath } = player;
+  const { mover, breath, classId, upgrades } = player;
   mover.canDash = level('red') > 0;
   mover.dash.time = level('red') >= 2 ? UPGRADE_EFFECTS.red.dashTime : HEROINE.dash.time;
   mover.dash.cooldown = level('red') >= 2 ? UPGRADE_EFFECTS.red.dashCooldown : HEROINE.dash.cooldown;
   mover.jump.airJumps = level('yellow') >= 3 ? 2 : level('yellow') >= 1 ? 1 : 0;
-  mover.runSpeed = HEROINE.runSpeed * (1 + UPGRADE_EFFECTS.lightFeet * level('lightFeet'));
-  mover.jump.speed = level('spring') > 0 ? Math.sqrt(HEROINE.jumpSpeed ** 2 + 2 * HEROINE.gravity * UPGRADE_EFFECTS.spring) : HEROINE.jumpSpeed;
+  mover.runSpeed = runSpeedOf(classId, upgrades);
+  mover.jump.speed = jumpSpeedOf(classId, upgrades);
   breath.duration = BREATH.duration * (1 + UPGRADE_EFFECTS.long * level('long'));
-  breath.cooldown = BREATH.cooldown * (1 - UPGRADE_EFFECTS.dragon * level('dragon'));
+  breath.cooldown = breathCooldownOf(classId, upgrades);
   player.hasCloves = level('cloves') > 0;
-  player.reviveRate = level('quickHands') > 0 ? 2 : 1;
-  player.maxGarlic = level('stock') > 0 ? 2 : 1;
+  const stats = statsOf(classId);
+  player.reviveRate = stats.reviveRate + level('quickHands');
+  player.maxGarlic = stats.garlic + level('stock');
 }
 
 /** Zniknięcie of Błękit (§7.3): untouchable for its time, unseen until she attacks. */
@@ -1290,7 +1328,10 @@ function fight(match: Match): void {
       for (const vampire of [...match.vampires]) {
         const seen = seenBox(match, vampire, player.lag);
         if (overlaps(seen, area)) {
-          strike(match, vampire, 'breath', index);
+          if (strike(match, vampire, 'breath', index) !== 'none' && player.aim.now === 'miss') {
+            player.aim.now = 'hit';
+            player.aim.hits++;
+          }
           if (pushed > 0 && match.vampires.includes(vampire)) push(match, vampire, (facing * UPGRADE_EFFECTS.push[pushed - 1]! * MATCH.stepMs) / 1000);
         }
         if (match.vampires.includes(vampire) && overlaps(seen, near)) scareVampire(vampire, player.mover.body.x);
@@ -1318,7 +1359,11 @@ function fight(match: Match): void {
     const biter = match.vampires.find((vampire) => isAwake(vampire) && !isAway(vampire) && overlaps(bodyBox(vampire.body), box)) ?? null;
     const folder = match.folders.find((one) => overlaps(folderBox(one), box));
     if (folder && player.invulnerableLeft <= 0) match.folders.splice(match.folders.indexOf(folder), 1);
-    if (biter || folder || match.turpentine.some((puddle) => overlaps(puddle, box))) hurt(match, player, index, biter);
+    if (biter || folder || match.turpentine.some((puddle) => overlaps(puddle, box))) {
+      // The Teczki of a boss count as the boss.
+      const thrower = folder && match.vampires.find(({ id }) => id === folder.owner);
+      hurt(match, player, index, biter, biter ? sourceOf(biter) : folder ? (thrower?.boss ?? 'folder') : 'turpentine');
+    }
   });
 }
 
@@ -1402,7 +1447,7 @@ function shopCommand(match: Match, index: number, command: Extract<MatchCommand,
   const bought = (item: ShopItem, name: string, price: number): void => void match.events.push({ type: 'bought', player: index, item, name, price });
   if (command.type === 'gamble') {
     if (!atStation(match, player, 'artist')) return refuse('far');
-    const price = gamblePrice(player.gambles);
+    const price = gamblePrice(player.gambles, player.classId);
     if (!pay(price)) return;
     player.gambles++;
     let result = gamble(match.dice, player.upgrades, match.junk);
@@ -1410,6 +1455,7 @@ function shopCommand(match: Match, index: number, command: Extract<MatchCommand,
     if (result.kind === 'upgrade' && UPGRADES[result.id].group === 'helper' && hasHelper(match, index)) result = { kind: 'blank' };
     if (result.kind === 'upgrade') applyUpgrade(match, player, result.id);
     if (result.kind === 'blank') player.feats.blanks++;
+    if (result.kind !== 'upgrade') player.earning.duds++;
     if (result.kind === 'upgrade' && UPGRADES[result.id].quality === 'legendary') player.feats.legendary = true;
     if (result.kind === 'junk' && !player.junk.includes(result.name)) player.junk.push(result.name);
     const name = result.kind === 'upgrade' ? cardName(result.id, levelOf(player.upgrades, result.id)) : result.kind === 'junk' ? result.name : 'Puste płótno';
@@ -1420,7 +1466,7 @@ function shopCommand(match: Match, index: number, command: Extract<MatchCommand,
     if (!atStation(match, player, 'sovereign')) return refuse('far');
     if (!pay(rerollPrice(player.shop))) return;
     player.shop.rerolls++;
-    deal(match.dice, player.upgrades, player.shop, match.wave);
+    deal(match.dice, player.upgrades, player.shop, match.wave, player.classId);
     return;
   }
   switch (command.item) {
@@ -1430,6 +1476,7 @@ function shopCommand(match: Match, index: number, command: Extract<MatchCommand,
       if (player.garlic >= player.maxGarlic) return refuse('full');
       if (!pay(SHOP.garlic)) return;
       player.garlic++;
+      player.earning.garlicBought++;
       return bought('garlic', 'Czosnek', SHOP.garlic);
     case 'onion':
       if (!atStation(match, player, 'hulia')) return refuse('far');

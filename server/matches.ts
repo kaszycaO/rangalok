@@ -7,11 +7,14 @@ import { DISCONNECT, MATCH } from '../src/config/gameplay.ts';
 import type { District } from '../src/district/types.ts';
 import { validateDistrict } from '../src/district/validate.ts';
 import { InputQueue } from '../src/sim/inputs.ts';
-import { createMatch, MAX_LAG, stepMatch, type Match, type MatchCommand, type MatchEvent, featsOf } from '../src/sim/match.ts';
+import { createMatch, earnedClasses, featsOf, MAX_LAG, stepMatch, type Match, type MatchCommand, type MatchEvent } from '../src/sim/match.ts';
 import { characterData } from '../src/sim/player.ts';
 import { MATCH_PATH, parseClientMessage, PROTOCOL_VERSION, shopOf, viewOf, type ClientMessage, type ServerMessage } from '../src/sim/protocol.ts';
+import { DEFAULT_CLASS, type ClassId, type EarnedClass } from '../src/sim/classes.ts';
+import { BalanceTally } from '../src/sim/balance.ts';
 import { parseWaves, type WaveDefinition } from '../src/sim/waves.ts';
 import { Lobbies, type Lobby } from './lobbies.ts';
+import { createBalanceStore, numbersVersion } from './balance.ts';
 import { createFaleStore, type TeamResult } from './fale.ts';
 import { prepareFriends } from './friends.ts';
 import { bestUpgrade, type MatchSummary } from '../src/sim/ranking.ts';
@@ -44,6 +47,8 @@ interface Client {
   greeted: boolean;
   /** Her Postać (§2), as she last chose it. */
   look: Look;
+  /** Her Klasa (§17), as she last chose it. */
+  classId: ClassId;
   /** Round trip, smoothed, in ms; 0 before the first pong. */
   rtt: number;
   /** What the Poczekalnia was last told of it, so a small change does not redraw everyone's screen. */
@@ -78,6 +83,8 @@ interface Running {
   /** Events since the last snapshot. */
   events: MatchEvent[];
   startedAt: number;
+  /** For balancing the game, without a word of who played (§18). */
+  tally: BalanceTally;
 }
 
 export interface MatchServer {
@@ -112,6 +119,9 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
   const running = new Map<Lobby<Client>, Running>();
   const lobbies = new Lobbies<Client>({ random: (below) => randomInt(below), now });
   const fale = createFaleStore(db);
+  const balance = createBalanceStore(db);
+  const numbers = numbersVersion(waves);
+  balance.begin(numbers, now());
   prepareFriends(db);
   const tagOf = (account: number): string | null => {
     const row = db.prepare('SELECT nick, tag FROM accounts WHERE id = ?').get(account) as { nick: string; tag: number | null } | undefined;
@@ -148,10 +158,10 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
   const begin = (lobby: Lobby<Client>): void => {
     const district = districtOf(lobby.district)!;
     const nicks = lobby.members.map(({ nick }) => nick);
-    const match = createMatch({ district, waves, seed: randomInt(2 ** 31), nicks, ...(junk ? { junk } : {}) });
+    const match = createMatch({ district, waves, seed: randomInt(2 ** 31), nicks, classes: lobby.members.map(({ classId }) => classId), ...(junk ? { junk } : {}) });
     const seats = lobby.members.map(({ connection, look }): Seat => ({ client: connection, account: connection.account, look, inputs: new InputQueue(), commands: [], rtt: 0 }));
     const looks = seats.map(({ look }) => look);
-    const game: Running = { lobby, match, seats, events: [], startedAt: now() };
+    const game: Running = { lobby, match, seats, events: [], startedAt: now(), tally: new BalanceTally(seats.length) };
     for (const seat of seats) seat.client!.heardAt = now();
     running.set(lobby, game);
     tell(lobby);
@@ -162,6 +172,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
   /** The Ranking and statistics take the result only from here (§14.1), then everyone sees the summary. */
   const finish = (game: Running, over: Extract<MatchEvent, { type: 'over' }>): void => {
     const { match, seats, lobby } = game;
+    const earned = match.players.map(earnedClasses);
     const result: TeamResult = {
       district: lobby.district,
       players: seats.length,
@@ -171,21 +182,30 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
       at: now(),
       members: seats.map(({ account }, index) => {
         const { kills, revives, downs, upgrades } = match.players[index]!;
-        return { id: account.id, nick: account.nick, kills, revives, downs, upgrades, feats: featsOf(match, index, over.wave) };
+        return { id: account.id, nick: account.nick, kills, revives, downs, upgrades, feats: featsOf(match, index, over.wave), classes: earned[index]! };
       }),
     };
     let standings: MatchSummary['standings'] = null;
+    let fresh: EarnedClass[][] = seats.map(() => []);
     try {
+      const had = seats.map(({ account }) => fale.classesOf(account.id));
       standings = fale.save(result);
+      fresh = earned.map((classes, index) => classes.filter((id) => !had[index]!.includes(id)));
     } catch (error) {
       console.error('Fale: the result was not saved', error);
+    }
+    try {
+      const numbersOf = game.tally.result(match, over.wave);
+      if (numbersOf) balance.save(numbers, numbersOf, now());
+    } catch (error) {
+      console.error('Fale: the numbers for balance were not saved', error);
     }
     const summary: MatchSummary = {
       wave: over.wave,
       time: over.time,
       points: over.points,
       standings,
-      players: match.players.map(({ nick, kills, revives, downs, earned, upgrades, left }, index) => ({ nick, kills, revives, downs, earned, best: bestUpgrade(upgrades), left, tag: tagOf(seats[index]!.account.id), feats: featsOf(match, index, over.wave) })),
+      players: match.players.map(({ nick, kills, revives, downs, earned, upgrades, left }, index) => ({ nick, kills, revives, downs, earned, best: bestUpgrade(upgrades), left, tag: tagOf(seats[index]!.account.id), feats: featsOf(match, index, over.wave), classes: fresh[index]! })),
     };
     for (const seat of seats) if (seat.client) send(seat.client.socket, { type: 'result', summary });
   };
@@ -224,6 +244,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
       const commands = seats.flatMap((seat, player) => seat.commands.splice(0).map((command) => ({ ...command, player }) as MatchCommand));
       stepMatch(match, seats.map(({ inputs }) => inputs.next()), commands);
       game.events.push(...match.events);
+      game.tally.add(match.wave, match.events);
       // Not back within the minute: her place in the Poczekalnia goes too.
       for (const event of match.events) if (event.type === 'gone' && !seats[event.player]!.client) leaveLobby(game.lobby, seats[event.player]!.account.id);
       if (match.phase === 'over') {
@@ -269,6 +290,9 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
       return false;
     }
   };
+
+  /** The Podstawowa is everyone's, the others must be earned (§17.4). */
+  const mayPlay = (account: number, classId: ClassId): boolean => classId === DEFAULT_CLASS || (fale.classesOf(account) as ClassId[]).includes(classId);
 
   const leaveLobby = (lobby: Lobby<Client>, account: number): void => {
     if (lobbies.of(account) !== lobby) return;
@@ -340,7 +364,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
 
   const lobbyMessage = (client: Client, message: Exclude<ClientMessage, { type: 'hello' | 'input' | 'pong' | SeatCommand['type'] }>): void => {
     const { account } = client;
-    const member = { id: account.id, nick: account.nick, tag: tagOf(account.id), look: client.look, connection: client };
+    const member = { id: account.id, nick: account.nick, tag: tagOf(account.id), look: client.look, classId: client.classId, connection: client };
     const error = (code: Extract<ServerMessage, { type: 'error' }>['code']): void => send(client.socket, { type: 'error', code });
     switch (message.type) {
       case 'create':
@@ -397,13 +421,20 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
         if (lobby) tell(lobby);
         return;
       }
+      case 'class': {
+        if (!mayPlay(account.id, message.classId)) return error('no-class');
+        client.classId = message.classId;
+        const lobby = lobbies.setClass(account.id, message.classId);
+        if (lobby) tell(lobby);
+        return;
+      }
     }
   };
 
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
 
   const play = (socket: WebSocket, account: Account): void => {
-    const client: Client = { socket, account, greeted: false, look: DEFAULT_LOOK, rtt: 0, toldRtt: 0, heardAt: now() };
+    const client: Client = { socket, account, greeted: false, look: DEFAULT_LOOK, classId: DEFAULT_CLASS, rtt: 0, toldRtt: 0, heardAt: now() };
     socket.on('message', (data) => {
       client.heardAt = now();
       const message = parseClientMessage(String(data));

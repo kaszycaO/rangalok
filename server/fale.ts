@@ -11,6 +11,7 @@ import {
   type RankingView,
   type Standing,
 } from '../src/sim/ranking.ts';
+import { EARNED_CLASSES, parseEarned, type EarnedClass } from '../src/sim/classes.ts';
 import { isUpgradeId, UPGRADES, type Owned } from '../src/sim/upgrades.ts';
 import { transaction } from './db.ts';
 
@@ -48,6 +49,8 @@ export interface TeamMember {
   upgrades: Owned;
   /** Osiągnięcia of Fale this match proved for her (§15.2). */
   feats: FaleFeat[];
+  /** Klasy this match gives her (§17.4). */
+  classes: EarnedClass[];
 }
 
 export interface TeamResult {
@@ -107,6 +110,7 @@ export function createFaleStore(db: DatabaseSync) {
   const have = new Set((db.prepare('PRAGMA table_info(fale_stats)').all() as { name: string }[]).map(({ name }) => name));
   if (!have.has('feats')) db.exec("ALTER TABLE fale_stats ADD COLUMN feats TEXT NOT NULL DEFAULT '[]'");
   if (!have.has('sieges')) db.exec('ALTER TABLE fale_stats ADD COLUMN sieges INTEGER NOT NULL DEFAULT 0');
+  if (!have.has('classes')) db.exec("ALTER TABLE fale_stats ADD COLUMN classes TEXT NOT NULL DEFAULT '[]'");
   const all = <T>(sql: string, ...values: SQLInputValue[]): T[] => db.prepare(sql).all(...values) as T[];
   const one = <T>(sql: string, ...values: SQLInputValue[]): T | undefined => db.prepare(sql).get(...values) as T | undefined;
 
@@ -125,7 +129,15 @@ export function createFaleStore(db: DatabaseSync) {
     return { place: place <= RANKING_SIZE ? place : null, betterThan: counts.others === 0 ? 100 : Math.round((100 * counts.worse) / counts.others) };
   };
 
+  /** Klasy the account has earned (§17.4), as kept. */
+  const earnedOf = (account: number): EarnedClass[] => parseEarned(one<{ classes: string }>('SELECT classes FROM fale_stats WHERE account_id = ?', account)?.classes ?? '[]');
+  /** Klasy the account may play: an admin has them all, to try them; nothing is written for her. */
+  const classesOf = (account: number): EarnedClass[] =>
+    one<{ admin: number }>('SELECT admin FROM accounts WHERE id = ?', account)?.admin ? [...EARNED_CLASSES] : earnedOf(account);
+
   return {
+    classesOf,
+
     /** Saves a finished match and its players' statistics, all or nothing; returns where it stands. */
     save(given: TeamResult): Record<RankingTable, Standing> {
       // The match counts its time in steps of 1000/60 ms: whole ms for the INTEGER columns.
@@ -139,6 +151,7 @@ export function createFaleStore(db: DatabaseSync) {
         for (const member of result.members) {
           const old = one<{ best: string; upgrades: string; feats: string }>('SELECT best, upgrades, feats FROM fale_stats WHERE account_id = ?', member.id);
           const feats = [...new Set([...(JSON.parse(old?.feats ?? '[]') as FaleFeat[]), ...member.feats])];
+          const classes = [...new Set([...earnedOf(member.id), ...member.classes])];
           const siege = result.wave >= SIEGE_WAVE ? 1 : 0;
           const best = JSON.parse(old?.best ?? '{}') as Record<string, number>;
           const players = String(result.players);
@@ -146,10 +159,10 @@ export function createFaleStore(db: DatabaseSync) {
           const upgrades = JSON.parse(old?.upgrades ?? '{}') as Record<string, number>;
           for (const [id, level] of Object.entries(member.upgrades)) upgrades[id] = (upgrades[id] ?? 0) + (level ?? 0);
           db.prepare(
-            `INSERT INTO fale_stats (account_id, matches, kills, revives, downs, best, upgrades, feats, sieges) VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?)
+            `INSERT INTO fale_stats (account_id, matches, kills, revives, downs, best, upgrades, feats, classes, sieges) VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?, ?)
              ON CONFLICT (account_id) DO UPDATE SET matches = matches + 1, kills = kills + excluded.kills, revives = revives + excluded.revives,
-               downs = downs + excluded.downs, best = excluded.best, upgrades = excluded.upgrades, feats = excluded.feats, sieges = sieges + excluded.sieges`,
-          ).run(member.id, member.kills, member.revives, member.downs, JSON.stringify(best), JSON.stringify(upgrades), JSON.stringify(feats), siege);
+               downs = downs + excluded.downs, best = excluded.best, upgrades = excluded.upgrades, feats = excluded.feats, classes = excluded.classes, sieges = sieges + excluded.sieges`,
+          ).run(member.id, member.kills, member.revives, member.downs, JSON.stringify(best), JSON.stringify(upgrades), JSON.stringify(feats), JSON.stringify(classes), siege);
         }
         return standings;
       });
@@ -181,7 +194,7 @@ export function createFaleStore(db: DatabaseSync) {
         'SELECT matches, kills, revives, downs, best, upgrades, feats, sieges FROM fale_stats WHERE account_id = ?',
         account,
       );
-      if (!row) return { matches: 0, kills: 0, revives: 0, downs: 0, best: {}, favourite: null, feats: [], sieges: 0 };
+      if (!row) return { matches: 0, kills: 0, revives: 0, downs: 0, best: {}, favourite: null, feats: [], classes: classesOf(account), sieges: 0 };
       const upgrades = Object.entries(JSON.parse(row.upgrades) as Record<string, number>).filter(([id]) => isUpgradeId(id));
       const favourite = upgrades.sort((a, b) => b[1] - a[1])[0];
       return {
@@ -192,6 +205,7 @@ export function createFaleStore(db: DatabaseSync) {
         best: JSON.parse(row.best) as FaleStats['best'],
         favourite: favourite && isUpgradeId(favourite[0]) ? UPGRADES[favourite[0]].name : null,
         feats: JSON.parse(row.feats) as FaleFeat[],
+        classes: classesOf(account),
         sieges: row.sieges,
       };
     },

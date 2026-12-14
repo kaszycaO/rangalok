@@ -1,5 +1,6 @@
-import type { WaveBoss } from '../sim/waves';
 /** Shared pieces of the UI of Fale (canvas „Rangalok – Fale (UI multiplayer)”): player colours, icons, plates. */
+import { CLASS_NAMES, DEFAULT_CLASS, type ClassId } from '../sim/classes';
+import type { WaveBoss } from '../sim/waves';
 import { create } from '../ui/dom';
 import type { EmoteId, PingId, Signal } from '../sim/signals';
 
@@ -11,6 +12,7 @@ export const playerColor = (index: number): string => PLAYER_COLORS[index % PLAY
 export const UI_ICONS = [
   'heart', 'heart-empty', 'garlic', 'onion', 'brush', 'gem', 'vampire', 'help', 'pin', 'bag', 'check',
   'hello', 'dance', 'thanks', 'oops', 'red', 'blue', 'crown', 'hourglass',
+  'class-basic', 'class-medic', 'class-tank', 'class-gambler', 'class-garlicFan',
 ] as const;
 export type UiIcon = (typeof UI_ICONS)[number];
 export const uiIconUrl = (name: UiIcon): string => `assets/ui/${name}.png`;
@@ -23,6 +25,12 @@ export function uiIcon(name: UiIcon, { scale = 2, alt = '', className = '' }: { 
   return image;
 }
 
+/** The icon of a Klasa, read out by its name (§17.5). */
+export const classIcon = (id: ClassId, { scale = 2 }: { scale?: number } = {}): HTMLImageElement => uiIcon(`class-${id}`, { scale, alt: CLASS_NAMES[id], className: 'fale-class-icon' });
+
+/** In a Mecz only a Klasa other than the Podstawowa is marked. */
+export const classMark = (id: ClassId, scale = 2): HTMLImageElement[] => (id === DEFAULT_CLASS ? [] : [classIcon(id, { scale })]);
+
 /** The square with a player's number on her colour. */
 export function playerNumber(index: number, size: 's' | 'm' | 'l' = 'm'): HTMLElement {
   const node = create('span', { className: `fale-number ${size}` }, String(index + 1));
@@ -30,9 +38,9 @@ export function playerNumber(index: number, size: 's' | 'm' | 'l' = 'm'): HTMLEl
   return node;
 }
 
-/** A small label: number and nick on the player's colour. */
-export function playerTag(index: number, nick: string): HTMLElement {
-  const node = create('span', { className: 'fale-tag' }, playerNumber(index, 's'), nick);
+/** A small label: number, Klasa and nick on the player's colour. */
+export function playerTag(index: number, nick: string, classId: ClassId = DEFAULT_CLASS): HTMLElement {
+  const node = create('span', { className: 'fale-tag' }, playerNumber(index, 's'), ...classMark(classId, 1), nick);
   node.style.setProperty('--player', playerColor(index));
   return node;
 }

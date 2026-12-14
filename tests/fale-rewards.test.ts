@@ -7,7 +7,7 @@ import { SIEGE_PAINTINGS } from '../src/room/paintings';
 import { characterItem, UNMASK_SCENE } from '../src/sim/looks';
 import type { FaleStats } from '../src/sim/ranking';
 
-const stats = (extra: Partial<FaleStats> = {}): FaleStats => ({ matches: 1, kills: 0, revives: 0, downs: 0, best: {}, favourite: null, feats: [], sieges: 0, ...extra });
+const stats = (extra: Partial<FaleStats> = {}): FaleStats => ({ matches: 1, kills: 0, revives: 0, downs: 0, best: {}, favourite: null, feats: [], classes: [], sieges: 0, ...extra });
 const items = (rewards: { item: string }[]): string[] => rewards.map(({ item }) => item);
 
 describe('Kamienie milowe of Fale (§15.1)', () => {

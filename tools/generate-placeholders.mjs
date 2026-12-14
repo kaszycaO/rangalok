@@ -252,6 +252,72 @@ POSES.forEach((pose, index) => {
 manekinSheet.save('assets/sprites/manekin.png');
 manekinZones.save('assets/sprites/manekin-zones.png');
 
+// Akcesoria of the Klasy (docs/Fale-multiplayer.md §17.6): drawn over any look, on the Manekin's frames and poses.
+const ACCESSORIES = {
+  /** A first-aid case hanging from her hand. */
+  medic(b, y, arm) {
+    const top = 20 + y + arm;
+    b.rect('#8a2434', 24, top - 1, 4, 1);
+    b.rect('#f2ece4', 22, top, 8, 6);
+    b.rect('#d3122f', 25, top + 1, 2, 4);
+    b.rect('#d3122f', 24, top + 2, 4, 2);
+  },
+  /** A shield held before her. */
+  tank(b, y, arm) {
+    const top = 13 + y + arm;
+    b.rect('#ffc233', 23, top, 7, 8);
+    b.rect('#ffc233', 24, top + 8, 5, 1);
+    b.rect('#ffc233', 25, top + 9, 3, 1);
+    b.rect('#2a66b8', 24, top + 1, 5, 7);
+    b.rect('#2a66b8', 25, top + 8, 3, 1);
+    b.rect('#ffc233', 26, top + 1, 1, 7);
+    b.rect('#ffc233', 24, top + 4, 5, 1);
+  },
+  /** An ace between her fingers. */
+  gambler(b, y, arm) {
+    const top = 10 + y + arm;
+    b.rect('#fff8ec', 24, top, 6, 8);
+    b.rect(OUTLINE, 26, top + 2, 2, 1);
+    b.rect(OUTLINE, 25, top + 3, 4, 2);
+    b.rect(OUTLINE, 26, top + 5, 2, 1);
+    b.rect('#d3122f', 24, top, 1, 1);
+    b.rect('#d3122f', 29, top + 7, 1, 1);
+  },
+  /** A string of garlic round her neck. */
+  garlicFan(b, y) {
+    for (const [x, at] of [[11, 14], [12, 16], [15, 17], [18, 16], [20, 14]]) {
+      b.rect('#5d8a3a', x, at + y, 2, 1);
+      b.rect('#f6eeda', x, at + 1 + y, 2, 2);
+    }
+  },
+};
+for (const [id, draw] of Object.entries(ACCESSORIES)) {
+  const sheet = new Bitmap(32 * POSES.length, 32);
+  POSES.forEach(({ bob = 0, arm = 0 }, index) => {
+    const frame = new Bitmap(32, 32);
+    draw(frame, bob, arm);
+    sheet.paste(frame.outline(OUTLINE), index * 32, 0);
+  });
+  sheet.save(`assets/sprites/accessory-${id}.png`);
+}
+
+/** An icon from letters: each a colour of the palette, '.' nothing. */
+function lettered(rows, palette) {
+  const b = new Bitmap(rows[0].length, rows.length);
+  rows.forEach((row, y) => [...row].forEach((letter, x) => letter !== '.' && b.rect(palette[letter], x, y, 1, 1)));
+  return b;
+}
+// Icons of the Klasy, beside the nick: the Akcesorium of each, a head for the Podstawowa.
+const CLASS_ICONS = {
+  basic: ['...ooooo...', '..ohhhhho..', '.ohhhhhhho.', '.ohsssssho.', '.ohsososho.', '.ohsssssho.', '..ossssso..', '.ottttttto.', 'ottttttttto', 'ottttttttto', 'ooooooooooo'],
+  medic: ['...ooooo...', '...o...o...', 'ooooooooooo', 'owwwwrwwwwo', 'owwwwrwwwwo', 'owwrrrrrwwo', 'owwwwrwwwwo', 'owwwwrwwwwo', 'ooooooooooo'],
+  tank: ['ooooooooooo', 'oyyyyyyyyyo', 'oybbbybbbyo', 'oybbbybbbyo', 'oyyyyyyyyyo', 'oybbbybbbyo', 'oybbbybbbyo', '.oybbybbyo.', '..oybybyo..', '...oyyyo...', '....ooo....'],
+  gambler: ['.ooooooooo.', '.orwwwwwwo.', '.owwwowwwo.', '.owwooowwo.', '.owooooowo.', '.owooooowo.', '.owwwowwwo.', '.owwooowwo.', '.owwwwwwro.', '.ooooooooo.'],
+  garlicFan: ['..o.....o..', '.ogo...ogo.', 'owwwo.owwwo', 'owwwo.owwwo', '.ooo...ooo.', '.ogo...ogo.', 'owwwooowwwo', 'owwwogowwwo', '.ooowwwooo.', '...owwwo...', '....ooo....'],
+};
+const ICON_COLORS = { o: OUTLINE, h: '#6a4028', s: '#d9ab83', t: '#19a39a', w: '#f6eeda', r: '#d3122f', y: '#ffc233', b: '#2a66b8', g: '#5d8a3a' };
+for (const [id, rows] of Object.entries(CLASS_ICONS)) lettered(rows, ICON_COLORS).save(`assets/ui/class-${id}.png`);
+
 // Her own, tired clothes in the prologue: a coat, jeans and no bindi.
 const MODERN = {
   ...PAINT, nails: '#b08f8c', lips: '#93686c', hem: '#6d626c', red: '#6d626c', yellow: '#857a84', blue: '#465064', teal: '#5d7572', tealDark: '#465a58',

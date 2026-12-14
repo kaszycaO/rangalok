@@ -24,6 +24,7 @@ import type { MatchView, PlayerView, ServerMessage, VampireView } from '../sim/p
 import type { FaleConnection, FaleMessage } from './connection';
 import { PLAYER_COLORS, playerColor, signalIcon, uiIcon, type UiIcon } from './ui';
 import { REFUSALS } from './shopScreens';
+import { accessoryOf, breathReach, type ClassId } from '../sim/classes';
 import { levelOf } from '../sim/upgrades';
 import { hookLabel, playerLabel, stationLabel, type FaleHud, type ToastKind } from './hud';
 import { create } from '../ui/dom';
@@ -107,6 +108,8 @@ interface Figure {
   /** Her Postać's sheet (§2). */
   sheet: string;
   sprite: Phaser.GameObjects.Sprite;
+  /** Of her Klasa, over the sprite (§17.6). */
+  accessory: Phaser.GameObjects.Sprite | null;
   cloud: Phaser.GameObjects.Sprite;
   ring: Phaser.GameObjects.Ellipse;
 }
@@ -683,13 +686,15 @@ export class FaleScene extends Phaser.Scene {
     };
   }
 
-  private figure(index: number): Figure {
+  private figure(index: number, classId: ClassId): Figure {
     const color = Phaser.Display.Color.HexStringToColor(PLAYER_COLORS[index % PLAYER_COLORS.length]!).color;
     const sheet = this.figures[index]?.sheet ?? lookSheet(this, this.data_.welcome.looks[index] ?? DEFAULT_LOOK);
+    const accessory = accessoryOf(classId);
     return (this.figures[index] ??= {
       sheet,
       ring: this.add.ellipse(0, 0, 18, 5).setStrokeStyle(2, color).setDepth(1.9),
       sprite: this.add.sprite(0, 0, sheet).setOrigin(0.5, 1).setDepth(2),
+      accessory: accessory === null ? null : this.add.sprite(0, 0, accessory, 0).setOrigin(0.5, 1).setDepth(2),
       cloud: this.add.sprite(0, 0, 'breath').setOrigin(0, 0.5).setDepth(3).play(animationKey('breath', 'loop')),
     });
   }
@@ -880,7 +885,7 @@ export class FaleScene extends Phaser.Scene {
   }
 
   private drawPlayer(index: number, player: PlayerView): void {
-    const { sheet, sprite, cloud, ring } = this.figure(index);
+    const { sheet, sprite, accessory, cloud, ring } = this.figure(index, player.classId);
     const visible = player.state !== 'out';
     const x = Math.round(player.x);
     const y = Math.round(player.y);
@@ -889,7 +894,8 @@ export class FaleScene extends Phaser.Scene {
     const blink = player.invulnerable && player.vanishLeft === 0 && Math.floor(this.time.now / 90) % 2 === 0;
     // Disconnected: a pale silhouette where she was (§11.4).
     const away = player.away > 0;
-    sprite.setTint(away ? 0x9a9aa8 : player.vanished ? 0x8fc8ff : this.tintOf(player)).setAlpha(away ? 0.3 : player.vanished ? 0.4 : blink ? 0.3 : 1);
+    const tint = away ? 0x9a9aa8 : player.vanished ? 0x8fc8ff : this.tintOf(player);
+    sprite.setTint(tint).setAlpha(away ? 0.3 : player.vanished ? 0.4 : blink ? 0.3 : 1);
     if (player.state === 'downed' && player.revive > 0) this.drawBar(x, y - 40, player.revive);
     const onion = (this.onionIcons[index] ??= this.add.image(0, 0, 'onion').setDepth(4).setScale(0.75));
     onion.setVisible(visible && player.rising).setPosition(x, y - 40 + Math.sin(this.time.now / 120) * 2);
@@ -906,8 +912,10 @@ export class FaleScene extends Phaser.Scene {
               ? 'run'
               : 'idle';
     sprite.play(animationKey(sheet, animation), true);
-    // Dalej and Szerzej make the breath bigger (§7.4).
-    const far = 1 + UPGRADE_EFFECTS.far * levelOf(player.upgrades, 'far');
+    // The Akcesorium does what she does, frame by frame.
+    accessory?.setVisible(visible).setPosition(x, y).setFlipX(sprite.flipX).setFrame(sprite.frame.name).setTint(tint).setAlpha(sprite.alpha);
+    // Her Klasa, Dalej and Szerzej change the size of the breath (§7.4, §17).
+    const far = breathReach(player.classId, player.upgrades);
     const wide = 1 + UPGRADE_EFFECTS.wide * levelOf(player.upgrades, 'wide');
     cloud
       .setVisible(visible && player.breathing && player.state === 'standing')

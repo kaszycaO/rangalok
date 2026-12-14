@@ -8,7 +8,7 @@ let db: DatabaseSync;
 let store: FaleStore;
 const ids: Record<string, number> = {};
 
-const member = (nick: string, extra: Partial<TeamMember> = {}): TeamMember => ({ id: ids[nick]!, nick, kills: 1, revives: 0, downs: 0, upgrades: {}, feats: [], ...extra });
+const member = (nick: string, extra: Partial<TeamMember> = {}): TeamMember => ({ id: ids[nick]!, nick, kills: 1, revives: 0, downs: 0, upgrades: {}, feats: [], classes: [], ...extra });
 const result = (nicks: string[], wave: number, time: number, points: number, extra: Partial<TeamResult> = {}): TeamResult => ({
   district: 'bazar',
   players: nicks.length,
@@ -79,12 +79,39 @@ describe('the Ranking of Fale (§14.1)', () => {
   it('adds up her statistics: matches, kills, the best Fala by players, her favourite Ulepszenie', () => {
     store.save({ ...result(['Lomdi'], 7, 1, 1), members: [member('Lomdi', { kills: 10, revives: 0, downs: 2, upgrades: { far: 2, red: 1 } })] });
     store.save({ ...result(['Lomdi', 'Ruti'], 4, 1, 1), members: [member('Lomdi', { kills: 5, revives: 3, downs: 1, upgrades: { far: 1 } }), member('Ruti')] });
-    expect(store.stats(ids['Lomdi']!)).toEqual({ matches: 2, kills: 15, revives: 3, downs: 3, best: { 1: 7, 2: 4 }, favourite: 'Dalej', feats: [], sieges: 0 });
-    expect(store.stats(ids['Dadi']!)).toEqual({ matches: 0, kills: 0, revives: 0, downs: 0, best: {}, favourite: null, feats: [], sieges: 0 });
+    expect(store.stats(ids['Lomdi']!)).toEqual({ matches: 2, kills: 15, revives: 3, downs: 3, best: { 1: 7, 2: 4 }, favourite: 'Dalej', feats: [], classes: [], sieges: 0 });
+    expect(store.stats(ids['Dadi']!)).toEqual({ matches: 0, kills: 0, revives: 0, downs: 0, best: {}, favourite: null, feats: [], classes: [], sieges: 0 });
     // Osiągnięcia and Obrazy of Oblężenie (§15).
     store.save({ ...result(['Lomdi'], 15, 1, 1), members: [member('Lomdi', { feats: ['legendary', 'onions'] })] });
     store.save({ ...result(['Lomdi'], 16, 1, 1), members: [member('Lomdi', { feats: ['onions'] })] });
     expect(store.stats(ids['Lomdi']!)).toMatchObject({ matches: 4, feats: ['legendary', 'onions'], sieges: 2 });
+  });
+
+  it('keeps the Klasy she has earned, from one match to the next (§17.4)', () => {
+    expect(store.classesOf(ids['Lomdi']!)).toEqual([]);
+    store.save({ ...result(['Lomdi'], 3, 1, 1), members: [member('Lomdi', { classes: ['tank'] })] });
+    store.save({ ...result(['Lomdi'], 3, 1, 1), members: [member('Lomdi', { classes: ['tank', 'garlicFan'] })] });
+    store.save({ ...result(['Lomdi'], 3, 1, 1), members: [member('Lomdi')] });
+    expect(store.classesOf(ids['Lomdi']!)).toEqual(['tank', 'garlicFan']);
+    expect(store.stats(ids['Lomdi']!).classes).toEqual(['tank', 'garlicFan']);
+    expect(store.classesOf(ids['Dadi']!)).toEqual([]);
+  });
+
+  it('gives an admin every Klasa, and writes down only the earned ones (§17.4)', () => {
+    db.prepare("UPDATE accounts SET admin = 1 WHERE nick = 'Dadi'").run();
+    const every = ['medic', 'tank', 'gambler', 'garlicFan'];
+    expect(store.stats(ids['Dadi']!).classes).toEqual(every);
+    store.save({ ...result(['Dadi'], 3, 1, 1), members: [member('Dadi', { classes: ['tank'] })] });
+    expect(store.classesOf(ids['Dadi']!)).toEqual(every);
+    db.prepare("UPDATE accounts SET admin = 0 WHERE nick = 'Dadi'").run();
+    expect(store.stats(ids['Dadi']!).classes).toEqual(['tank']);
+  });
+
+  it('adds the Klasy to a database from before them, keeping what is there', () => {
+    store.save({ ...result(['Lomdi'], 9, 1, 1), members: [member('Lomdi', { feats: ['onions'] })] });
+    db.exec('ALTER TABLE fale_stats DROP COLUMN classes');
+    const again = createFaleStore(db);
+    expect(again.stats(ids['Lomdi']!)).toMatchObject({ matches: 1, feats: ['onions'], classes: [] });
   });
 });
 

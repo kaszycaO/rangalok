@@ -1,5 +1,7 @@
 /** Postać gracza in Fale (docs/Fale-multiplayer.md §2): the Manekin's zones and colours, and the ready characters. Shared by the page and the servers. */
 
+import { DEFAULT_CLASS, isClassId, type ClassId } from './classes.ts';
+
 /** Zones of the Manekin, in the order of its zone mask (§2.1). */
 export const ZONES = ['skin', 'hair', 'eyes', 'top', 'bottom', 'shoes', 'extra'] as const;
 export type Zone = (typeof ZONES)[number];
@@ -99,12 +101,14 @@ export interface Characters {
   designs: Look[];
   chosen: number;
   shades: string[];
+  /** The Klasa she last chose (§17.5); the match server lets her play an earned one only. */
+  classId: ClassId;
 }
 export const DESIGNS = 3;
 export const SHADES = 8;
 
 export function parseCharacters(text: string | null): Characters {
-  const characters: Characters = { designs: [DEFAULT_LOOK], chosen: 0, shades: [] };
+  const characters: Characters = { designs: [DEFAULT_LOOK], chosen: 0, shades: [], classId: DEFAULT_CLASS };
   let value: unknown;
   try {
     value = JSON.parse(text ?? 'null');
@@ -118,6 +122,7 @@ export function parseCharacters(text: string | null): Characters {
   }
   const chosen = value['chosen'];
   if (Number.isSafeInteger(chosen) && (chosen as number) >= 0 && (chosen as number) < characters.designs.length) characters.chosen = chosen as number;
+  if (isClassId(value['classId'])) characters.classId = value['classId'];
   if (Array.isArray(value['shades'])) characters.shades = [...new Set(value['shades'].filter(isColor))].slice(0, SHADES);
   return characters;
 }

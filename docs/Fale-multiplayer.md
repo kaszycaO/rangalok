@@ -1,13 +1,14 @@
-# Fale – tryb wieloosobowy: specyfikacja (v0.4)
+# Fale – tryb wieloosobowy: specyfikacja (v0.5)
 
 Tryb przetrwania dla 1–4 graczy online (w duchu „Zombies” z Call of Duty): zamknięta Dzielnica, coraz trudniejsze Fale wampirów, sklep w przerwach, wskrzeszanie i ranking.
 
 > **v0.2:** Szare bloki dzielą Dzielnicę na Strefy, a Punkty wejścia za blokami działają dopiero po ich rozbiciu (§4.3).
 > **v0.3:** wpisane odpowiedzi na „Do decyzji”. Nowe: mieszanie kolorów w kreatorze (§2.1), szybsze wskrzeszanie we dwoje i we troje (§3.3), Sovereign jako Sprzedawca ulepszeń (§7.1), Błękit zamiast Pomarańczu (§7.3), pauza w Przerwie także w multi (§10).
 > **v0.4:** rozstrzygnięte ostatnie sprawy: Sovereign pod własnym imieniem, pauza blokuje wszystkie akcje, Błękit bez zmian względem propozycji.
+> **v0.5:** Klasy postaci (§17): Medyk, Tank, Hazardzista i Fanatyk czosnku obok Podstawowej.
 
 Słownictwo jak w `CONTEXT.md`. Nowe hasła na końcu (§16).
-Wszystkie decyzje są rozstrzygnięte (v0.4). Liczby oznaczone *(balans)* to propozycje startowe do testów.
+Wszystkie decyzje są rozstrzygnięte (v0.5). Liczby oznaczone *(balans)* to propozycje startowe do testów.
 
 > **Nazwa trybu.** W `CONTEXT.md` **Tryb** oznacza już poziom trudności (Łatwy / Klasyczny), a **Poziom** to etap Rozdziału. Dlatego tryb nazywa się **Fale**, jego etap to **Fala**, a obszar gry to **Dzielnica**. Słowa „tryb Fal”, „poziom” i „mapa” w tym znaczeniu nie trafiają do kodu ani UI.
 
@@ -75,7 +76,7 @@ Poczekalnia ─► Odliczanie 3 s ─► Przerwa 0 (krótka, 10 s, NPC dostępni
 
 ### 2.1 Manekin i strefy
 
-- Jeden **Manekin**: wspólny szkielet, hitbox i zestaw animacji (stanie, bieg, skok, spadanie, zionięcie, rzut, Kołki, Zryw, Podskok, powalenie, wskrzeszanie, emotki). Wszystkie postacie w Falach mają **identyczną fizykę i hitbox**, więc ruch i balans są wspólne.
+- Jeden **Manekin**: wspólny szkielet, hitbox i zestaw animacji (stanie, bieg, skok, spadanie, zionięcie, rzut, Kołki, Zryw, Podskok, powalenie, wskrzeszanie, emotki). Wszystkie postacie w Falach mają **identyczny hitbox i klatki**. Wygląd nie wpływa na grę: prędkość, skok i oddech zależą tylko od Klasy (§17) i Ulepszeń.
 - Sprite Manekina ma **maskę stref** (osobna tekstura z indeksem strefy w kanale). Shader podmienia kolor strefy na kolor wybrany z palety, z cieniowaniem z oryginału (jasność piksela × kolor).
 - Strefy *(propozycja)*: skóra, włosy, oczy, góra stroju, dół stroju, buty, dodatek (szal / dupatta / opaska).
 - **Paleta:** kolory z palety gry + **mieszanie**, jak farby na palecie malarza:
@@ -111,8 +112,8 @@ Poczekalnia ─► Odliczanie 3 s ─► Przerwa 0 (krótka, 10 s, NPC dostępni
 
 ### 3.1 Serca i Czosnek
 
-- **3 serca** (maks. 5 z ulepszeniami).
-- **Czosnek** (jak w fabule, najwyżej 1 naraz; ulepszenie „Zapas” daje 2):
+- **3 serca** (maks. 5 z ulepszeniami; Tank 5, maks. 7, §17).
+- **Czosnek** (jak w fabule, najwyżej 1 naraz; ulepszenie „Zapas” i Fanatyk czosnku dają po 1 więcej, §17):
   - bez Czosnku **nie ma zionięcia** (ani rzucania ząbkami, §7.4); zostają Kołki i kupione Barwy,
   - trafienie przy Czosnku zabiera Czosnek zamiast serca,
   - po trafieniu ok. 1 s nietykalności (miganie), jak w fabule.
@@ -140,7 +141,7 @@ Poczekalnia ─► Odliczanie 3 s ─► Przerwa 0 (krótka, 10 s, NPC dostępni
   | 2 | ×1,5 | 2 s |
   | 3 | ×2,0 | 1,5 s |
 
-  - Tempo = 1 + 0,5 × (liczba wskrzeszających − 1). „Szybkie ręce” (§7.5) mnożą tempo danego gracza ×2 przed zsumowaniem, np. Szybkie ręce + zwykły gracz = 2,0 + 0,5 = ×2,5.
+  - Tempo = 1 + 0,5 × (liczba wskrzeszających − 1). „Szybkie ręce” (§7.5) i Klasa Medyk (§17) dodają po +100% do tempa danego gracza, zanim tempa się zsumują: najszybszy liczy się cały, pozostali w połowie. Np. Szybkie ręce + zwykły gracz = 2,0 + 0,5 = ×2,5.
   - Trafiony wskrzeszający wypada z sumy (pasek nie zeruje się, dopóki ktoś jeszcze trzyma); pasek zeruje się, gdy puszczą wszyscy.
   - Pędzle i Punkty za wskrzeszenie dostaje każdy, kto trzymał w chwili ukończenia.
 
@@ -431,7 +432,7 @@ Barwy w Falach są **kupowane w meczu**, niezależnie od postępu w fabule.
 
 | Ulepszenie | Działanie | Jakość |
 |---|---|---|
-| Szybkie ręce | wskrzeszanie 3 s → 1,5 s | Rare |
+| Szybkie ręce | +100% tempa wskrzeszania (3 s → 1,5 s; Medyk 1,5 s → 1 s) | Rare |
 | Czosnek na drogę | wskrzeszony przez ciebie wstaje z Czosnkiem | Rare |
 | Ciepła zupa | na początku Przerwy +1 serce wszystkim graczom w promieniu 6 kafli | Epic |
 | Okrzyk Dadi | przy wskrzeszaniu wampiry w pobliżu się odsuwają | Epic |
@@ -456,7 +457,7 @@ Barwy w Falach są **kupowane w meczu**, niezależnie od postępu w fabule.
 | Lekkie stopy | +10% prędkości biegu (do 3 razy) | Common |
 | Sprężyna | +1 kafel wysokości skoku (1 poziom; walidator Dzielnicy to uwzględnia, §4.2) | Rare |
 | Łowczyni | +20% Pędzli za zabójstwa (do 2 razy) | Common |
-| Zapas | można nosić 2 Czosnki | Rare |
+| Zapas | można nosić o 1 Czosnek więcej | Rare |
 
 ### 7.8 Klątwy
 
@@ -600,7 +601,7 @@ Barwy w Falach są **kupowane w meczu**, niezależnie od postępu w fabule.
 - **„Fale”** w menu (nowa pozycja paska: Rozdziały, **Fale**, Kronika | Urządź, Sklep | Nowa gra) otwiera ekran z przyciskami: **Utwórz**, **Dołącz kodem**, **Szybka gra** (publiczne), **Ranking**, **Postać** (kreator).
 - **Utwórz:** gracz zostaje hostem; Poczekalnia dostaje **kod 6 znaków** bez mylących znaków (bez 0/O, 1/I/L), np. `K7Q-3MX`. Kod ważny, dopóki Poczekalnia istnieje.
 - Ustawienia hosta: Dzielnica (na start 1), **Publiczna / Prywatna**.
-- Widok: 4 miejsca z postaciami graczy na tle Dzielnicy, nicki, wybór projektu postaci, „Gotowe”. Host ma „Start”, aktywny, gdy wszyscy gotowi (albo gdy jest sam).
+- Widok: 4 miejsca z postaciami graczy na tle Dzielnicy, nicki, wybór projektu postaci i Klasy (§17), „Gotowe”. Host ma „Start”, aktywny, gdy wszyscy gotowi (albo gdy jest sam).
 - Host wychodzi → hostem zostaje najdłużej obecny gracz.
 - Host może wyrzucić gracza (przed startem).
 - **Bez dołączania w trakcie meczu.** W trakcie meczu Poczekalnia jest zamknięta. Po meczu „Zagraj ponownie” wraca do tej samej Poczekalni.
@@ -676,7 +677,7 @@ Nagrody należą do konta (jak Pokój) i zostają po Nowej grze.
 | Bazarowa straż | Przetrwaj Falę 20 |
 | Anioł stróż | Wskrześ 50 graczy (łącznie) |
 | Samotna wilczyca | Przetrwaj Falę 15 solo |
-| Hazardzistka | Wylosuj Legendary u Ulicznego artysty |
+| Szczęśliwy los *(dawniej Hazardzistka, §17.4)* | Wylosuj Legendary u Ulicznego artysty |
 | Niewidzialna ręka | Wskrześ gracza pod Zniknięciem, gdy obok są 3 wampiry |
 | Puste płótno | Wylosuj „nic” 3 razy w jednym meczu |
 | Na krawędzi | Wstań z Cebuli 5 razy w jednym meczu |
@@ -711,6 +712,138 @@ Nowa sekcja **„### Fale”**:
 - **Poczekalnia**: miejsce zbierania drużyny przed meczem, z kodem. _Avoid_: Lobby.
 - **Ranking**: tabele najlepszych wyników Fal. _Avoid_: Leaderboard.
 - **Znajomy**: inne konto dodane przez `nick#numer`.
+- **Klasa**, **Podstawowa**, **Medyk**, **Tank**, **Hazardzista**, **Fanatyk czosnku**, **Akcesorium**: hasła w `CONTEXT.md`, zasady w §17.
+
+---
+
+## 17. Klasy postaci
+
+Klasa daje graczowi zaletę kosztem innych statystyk. Punktem odniesienia jest **Podstawowa**, czyli postać sprzed wprowadzenia Klas.
+
+### 17.1 Klasy
+
+| Statystyka | Podstawowa | Medyk | Tank | Hazardzista | Fanatyk czosnku |
+|---|---|---|---|---|---|
+| Prędkość biegu | 130 px/s | **+25%** | **−30%** | – | – |
+| Wysokość skoku | 3,9 kafla | – | – | – | **−15%** |
+| Zasięg oddechu | 44 px | **−50%** | – | – | **−25%** |
+| Czas trwania oddechu | 1 s | – | – | – | – |
+| Cooldown oddechu | 3 s | **5 s** | – | – | **2 s** |
+| Tempo wskrzeszania | ×1 (3 s) | **×2 (1,5 s)** | – | – | – |
+| Serca na starcie i maks. | 3 | – | **5** | – | – |
+| Najwięcej Czosnków | 1 | – | – | – | **2** |
+| Ceny (§17.3) | – | – | – | **losy −50%, karty Sovereigna +25%** | – |
+
+- „–” znaczy: jak Podstawowa. Wszystkie liczby to *(balans)*.
+- −15% skoku dotyczy **wysokości**, nie prędkości wybicia.
+- Każda Klasa zaczyna Mecz z 1 Czosnkiem. Trafienie zabiera Fanatykowi jeden Czosnek, jak każdemu.
+- **Ząbki czosnku (§7.4) są takie same dla wszystkich.** Klasa zmienia tylko oddech, tak jak Ulepszenia oddechu.
+
+**Zasada dostępności.** Każda Klasa, bez Ulepszeń i bez podbicia od kolegi, musi dojść wszędzie tam, gdzie Podstawowa. Sprężyna i Lekkie stopy wypadają losowo, więc nie można na nie liczyć. Stąd granice: już przy −20% skoku gracz nie wejdzie na półki co 3 kafle, a przy −50% prędkości nie przejdzie całego Bazaru. Pilnuje tego `npm run validate`: każda Klasa musi skakać co najmniej tak jak wampir (3 kafle w górę, 4 kolumny w bok). Walidator Dzielnicy wymaga, żeby wampiry doszły wszędzie i z powrotem (§4.2), więc taka Klasa też dojdzie wszędzie, na każdej mapie.
+
+### 17.2 Klasa a Ulepszenia
+
+- **Procenty się dodają**, liczone od wartości Podstawowej: Tank z Lekkimi stopami III ma −30% + 30% = 100% prędkości, a Medyk z Dalej III ma −50% + 75% = 125% zasięgu. Każde Ulepszenie daje więc każdej Klasie tyle samo.
+- **Cooldown oddechu to wyjątek:** Klasa ustala bazę, a „Oddech jak smok” skraca ją o 20% na poziom. Na poziomie III: Podstawowa 1,2 s, Medyk 2 s, Fanatyk 0,8 s. Przy dodawaniu Fanatyk miałby 0,2 s, czyli prawie ciągłe zionięcie.
+- **Ulepszenie o tym samym efekcie co Klasa sumuje się z nią:**
+
+  | Klasa | Ulepszenie | Razem |
+  |---|---|---|
+  | Medyk | Szybkie ręce | ×3 (1 s) |
+  | Fanatyk czosnku | Zapas | 3 Czosnki |
+  | Tank | Mocne serce II | 7 serc |
+
+- Karty dostają opisy prawdziwe dla każdej Klasy: Zapas „Nosisz o 1 Czosnek więcej.”, Szybkie ręce „Wskrzeszasz szybciej: +100% tempa.”
+
+### 17.3 Ceny Hazardzisty
+
+| Cena | Podstawowa | Hazardzista |
+|---|---|---|
+| Los u Ulicznego artysty | 12, 16, 20, 24… | 6, 8, 10, 12… |
+| Karty Sovereigna (Common / Rare / Epic / Legendary) | 20 / 40 / 80 / 150 | 25 / 50 / 100 / 188 |
+| Czerwień I (stała oferta), przelosowanie, Dadi, Hulia | – | bez zmian |
+
+- Czerwień I jest bez dopłaty, bo artysta zwykle stoi za Szarymi blokami: dopiero ona daje dostęp do zalety tej Klasy.
+- „Pośpiech” (§7.8) sumuje się z dopłatą: +25% − 30% = −5%. Czerwień I ma u niego zwykłe −30%.
+
+### 17.4 Odblokowanie
+
+Podstawowa jest dostępna od razu. Pozostałe odblokowuje się raz na konto, spełniając warunek **w jednym Meczu**:
+
+| Klasa | Warunek |
+|---|---|
+| Medyk | Wskrześ innych graczy 2 razy. |
+| Tank | Przyjmij 10 trafień (także tych, które zabierają Czosnek). |
+| Hazardzista | Wylosuj 3 razy puste płótno albo coś bezużytecznego (powtórki się liczą). |
+| Fanatyk czosnku | Kup u Dadi 5 Czosnków. |
+
+- Liczy i zapisuje serwer po Meczu, tak samo jak Osiągnięcia Fal (§15.2). Wcześniejsze Mecze się nie liczą.
+- Medyka nie da się odblokować solo.
+- Zablokowaną Klasę widać w wyborze razem z warunkiem.
+- Konto admina ma od razu wszystkie Klasy, do prób. Nic się przy tym nie zapisuje: po odebraniu roli zostają tylko te zdobyte w Meczach.
+- Osiągnięcie „Hazardzistka” (`faleGambler`) zmienia tytuł na **„Szczęśliwy los”**, żeby nie myliło się z Klasą. Identyfikator zostaje, więc nikt go nie traci.
+
+### 17.5 Wybór
+
+- W Poczekalni, do startu Meczu; potem Klasa jest stała do końca Meczu.
+- Niezależnie od Postaci gracza (§2): każdy wygląd może mieć każdą Klasę.
+- Klasy mogą się powtarzać w drużynie.
+- Gra pamięta ostatni wybór; bez wyboru gra się Podstawową.
+- Serwer sprawdza, czy konto ma wybraną Klasę odblokowaną.
+- Ikona Klasy jest przy nicku w Poczekalni i w Meczu.
+- Ranking się nie zmienia: ta sama wersja balansu, jedna tabela, bez Klas przy wynikach.
+
+### 17.6 Akcesoria
+
+| Klasa | Akcesorium |
+|---|---|
+| Podstawowa | brak |
+| Medyk | apteczka (teczka z krzyżem) |
+| Tank | tarcza |
+| Hazardzista | as w ręce |
+| Fanatyk czosnku | wianek czosnku na szyi |
+
+- Nakładka na sprite: osobny arkusz na Klasę z tymi samymi 12 klatkami 32×32 co Manekin. Pasuje do Manekina i gotowych sprite'ów i nie zależy od kolorów gracza.
+- Nakładka robi to samo co postać: odwraca się z nią, szarzeje przy Powaleniu i blednie przy Zniknięciu.
+
+### 17.7 Kolejność prac
+
+1. Dane Klas i statystyki w symulacji (§17.1–17.3), z testami; nowe opisy dwóch kart. - Done
+2. Walidacja: zasada dostępności dla każdej Klasy i limit prędkości gracza podniesiony z 1,3 do 1,55 (Medyk z Lekkimi stopami III). Bazar i Dybuk przechodzą obecne reguły także przy 1,55. - Done
+3. Odblokowania i zmiana tytułu Osiągnięcia (§17.4). - Done
+4. Wybór w Poczekalni, protokół i ikony (§17.5). - Done
+5. Akcesoria (§17.6). - Done
+6. Próba na telefonie, w tym HUD z 7 sercami i 3 Czosnkami. - Done (emulacja Pixela 7 w Chromium; na prawdziwym telefonie jeszcze nie)
+
+### 17.8 Do obserwacji w testach
+
+- **Fanatyk czosnku może być za mocny.** Krótszy cooldown prawie wyrównuje mniejszy zasięg, −15% skoku nie odcina żadnej półki, a drugi Czosnek dostaje za darmo.
+- **Medyk solo** nie ma kogo wskrzeszać, więc zostaje mu tylko prędkość.
+
+---
+
+## 18. Dane do balansu
+
+Serwer meczów po każdym Meczu zapisuje anonimowe liczby. Ogląda je admin w panelu, w zakładce **Balans**, i może je pobrać jako JSON. - Done
+
+**Co się zapisuje**
+
+- **O Meczu:** Dzielnica, liczba graczy, ostatnia pokonana Fala, Fala, w której Mecz się skończył, czas w minutach.
+- **O graczu:** Klasa, trafienia (w której Fali, kto trafił, czy zabrał Czosnek czy serce, czy skończyło się Powaleniem), Czosnki zabrane światłem Oświetleniowca, Powalenia, Wyłączenia, Wskrzeszenia, zabójstwa, oddechy w trakcie Fali i ile z nich trafiło, zdobyte Pędzle, kupione Czosnki, Cebule i Zupy, losowania u artysty, Ulepszenia na koniec, Fala wyjścia przed końcem.
+- **Kto trafił:** typ wampira, boss z imienia, Teczka Urzędnika albo Terpentyna. Teczka rzucona przez bossa liczy się jako boss.
+
+- **Celność oddechu:** część oddechów, które choć jednemu wampirowi coś zrobiły: pokonały go, zraniły albo zbiły pancerz. Trafienie kilku naraz to dalej jeden celny oddech. Spłoszenie wampira, zdmuchnięcie Teczki i zionięcie na Służby specjalne bez „Przez maskę” to pudło. Oddechy w Przerwie, Ząbki i Chmura się nie liczą.
+
+**Anonimowość**
+
+- Bez konta, nicku, kodu Poczekalni i dokładnej godziny: zostaje tylko tydzień (data poniedziałku). Gracze są w losowej kolejności, a wpis ma losowy klucz, żeby nie dało się go zestawić z Rankingiem po kolejności.
+- Ranking (§14) osobno trzyma nicki, Falę i czas. Gdy w tygodniu zagrano mało Meczów, osoba z dostępem do bazy może się domyślić, który to był.
+
+**Wersja liczb.** Każdy wpis ma skrót wszystkich liczb gry (`config/gameplay.ts`, Ulepszenia, Fale). Zmiana którejkolwiek zaczyna nową wersję, więc panel nie miesza Meczów sprzed zmiany balansu i po niej. Nie zależy to od `BALANCE_VERSION` Rankingu. Zmiana mapy Dzielnicy nie zaczyna nowej wersji.
+
+**Jak czytać.** Trafienia i reszta są w przeliczeniu na jedną rozegraną Falę gracza, bo dłuższy Mecz to więcej trafień. Późniejsze Fale są trudniejsze, więc Klasę, która dochodzi dalej, trafia się też częściej: trzeba patrzeć razem na średnią Falę. Przy kilku Meczach różnice to przypadek.
+
+Mecz, w którym nie zaczęła się żadna Fala, nie jest zapisywany.
 
 ---
 
