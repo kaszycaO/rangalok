@@ -159,6 +159,7 @@ describe('admin', () => {
     const client = new Client();
     await client.join('Lomdi');
     expect((await client.send('GET', 'admin/overview')).status).toBe(403);
+    expect((await client.send('GET', 'admin/balance')).status).toBe(403);
     expect((await client.send('POST', 'admin/invites', { note: '' })).status).toBe(403);
     expect((await new Client().send('GET', 'admin/overview')).status).toBe(401);
   });

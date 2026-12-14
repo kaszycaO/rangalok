@@ -9,6 +9,7 @@ import { openDatabase } from '../server/db';
 import { createMatchServer, type MatchServer } from '../server/matches';
 import { hashToken } from '../server/secrets';
 import { CLASS_UNLOCKS, DISCONNECT, MATCH } from '../src/config/gameplay';
+import { createBalanceStore } from '../server/balance';
 import { DEFAULT_COLORS } from '../src/sim/looks';
 import { MATCH_PATH, PROTOCOL_VERSION, type LobbyView, type ServerMessage } from '../src/sim/protocol';
 import { QUICK_START } from '../server/lobbies';
@@ -293,6 +294,36 @@ describe('the match server', () => {
     expect(await play()).toEqual(['tank']);
     expect(await play()).toEqual([]);
     expect(db.prepare('SELECT classes FROM fale_stats').all()).toEqual([{ classes: '["tank"]' }]);
+  });
+
+  it('keeps the numbers of a match for balance, without a word of who played (§18)', async () => {
+    const host = await player('Lomdi');
+    db.prepare("UPDATE accounts SET admin = 1 WHERE nick = 'Lomdi'").run();
+    host.say({ type: 'class', classId: 'tank' });
+    host.say({ type: 'create', district: 'bazar', public: false });
+    const { code } = await lobbyOf(host);
+    const balance = createBalanceStore(db);
+    const play = async (wave: number): Promise<void> => {
+      host.say({ type: 'start' });
+      await host.next('welcome');
+      const [game] = matches.running.values();
+      for (let step = 0; step < 200; step++) matches.step();
+      game!.match.wave = wave;
+      game!.match.players[0]!.kills = 4;
+      game!.match.players[0]!.state = 'out';
+      matches.step();
+      await host.next('result');
+    };
+    // Over before the first Fala: nothing to learn.
+    await play(0);
+    expect(balance.read().matches).toEqual([]);
+    time = Date.UTC(2026, 11, 17, 20, 15);
+    await play(3);
+    const { versions, matches: saved } = balance.read();
+    expect(versions).toHaveLength(1);
+    expect(saved).toEqual([expect.objectContaining({ version: versions[0]!.id, week: '2026-12-14', district: 'bazar', reached: 3, players: [expect.objectContaining({ classId: 'tank', kills: 4, left: null, hits: [] })] })]);
+    const text = JSON.stringify(db.prepare('SELECT * FROM fale_balance').all());
+    for (const trace of ['Lomdi', code, String(time)]) expect(text).not.toContain(trace);
   });
 
   it('puts Szybka gra players together and starts them without a host', async () => {

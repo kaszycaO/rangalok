@@ -97,12 +97,15 @@ export interface MatchPlayer extends Character {
   startY: number;
 }
 
+/** What hit a player: a kind of vampire, a boss by name, an Urzędnik's Teczka, or Terpentyna. */
+export type HitSource = Exclude<WaveVampireType, 'boss'> | WaveBoss | 'folder' | 'turpentine';
+
 export type MatchEvent =
   | { type: 'phase'; phase: MatchPhase; wave: number }
   | { type: 'spawned'; id: number; vampire: WaveVampireType }
   | { type: 'defeated'; id: number; by: number | null; brushes: number; points: number }
   | { type: 'armour'; id: number }
-  | { type: 'hurt'; player: number; lost: 'garlic' | 'heart' }
+  | { type: 'hurt'; player: number; lost: 'garlic' | 'heart'; by: HitSource }
   | { type: 'drained'; player: number }
   | { type: 'thrown'; id: number }
   | { type: 'downed'; player: number }
@@ -669,7 +672,7 @@ function bossMove(match: Match, boss: WaveVampire, previous: BossMove): void {
   const within = (reach: number, keep: (player: MatchPlayer) => boolean = () => true): void => {
     match.players.forEach((player, index) => {
       const { x, y } = player.mover.body;
-      if (isStanding(player) && keep(player) && Math.hypot(x - body.x, y - body.y) <= reach) hurt(match, player, index, boss);
+      if (isStanding(player) && keep(player) && Math.hypot(x - body.x, y - body.y) <= reach) hurt(match, player, index, boss, sourceOf(boss));
     });
   };
   const land = (): void => {
@@ -742,8 +745,10 @@ function standUp(player: MatchPlayer, hearts: number): void {
   player.reviving = null;
 }
 
-/** A vampire (`by`) or turpentine touched her. */
-function hurt(match: Match, player: MatchPlayer, index: number, by: WaveVampire | null): void {
+const sourceOf = (vampire: WaveVampire): HitSource => vampire.boss ?? (vampire.type as Exclude<WaveVampireType, 'boss'>);
+
+/** A vampire (`by`), or something else (`source`), touched her. */
+function hurt(match: Match, player: MatchPlayer, index: number, by: WaveVampire | null, source: HitSource): void {
   if (player.invulnerableLeft > 0) return;
   player.invulnerableLeft = WAVES.invulnerable;
   player.earning.hits++;
@@ -764,11 +769,11 @@ function hurt(match: Match, player: MatchPlayer, index: number, by: WaveVampire 
   }
   if (player.garlic > 0) {
     player.garlic--;
-    match.events.push({ type: 'hurt', player: index, lost: 'garlic' });
+    match.events.push({ type: 'hurt', player: index, lost: 'garlic', by: source });
     return;
   }
   player.hearts--;
-  match.events.push({ type: 'hurt', player: index, lost: 'heart' });
+  match.events.push({ type: 'hurt', player: index, lost: 'heart', by: source });
   if (player.hearts > 0) return;
   player.state = 'downed';
   player.downedLeft = WAVES.downed;
@@ -1340,7 +1345,11 @@ function fight(match: Match): void {
     const biter = match.vampires.find((vampire) => isAwake(vampire) && !isAway(vampire) && overlaps(bodyBox(vampire.body), box)) ?? null;
     const folder = match.folders.find((one) => overlaps(folderBox(one), box));
     if (folder && player.invulnerableLeft <= 0) match.folders.splice(match.folders.indexOf(folder), 1);
-    if (biter || folder || match.turpentine.some((puddle) => overlaps(puddle, box))) hurt(match, player, index, biter);
+    if (biter || folder || match.turpentine.some((puddle) => overlaps(puddle, box))) {
+      // The Teczki of a boss count as the boss.
+      const thrower = folder && match.vampires.find(({ id }) => id === folder.owner);
+      hurt(match, player, index, biter, biter ? sourceOf(biter) : folder ? (thrower?.boss ?? 'folder') : 'turpentine');
+    }
   });
 }
 

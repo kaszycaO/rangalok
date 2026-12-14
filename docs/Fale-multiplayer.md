@@ -822,6 +822,29 @@ Podstawowa jest dostępna od razu. Pozostałe odblokowuje się raz na konto, spe
 
 ---
 
+## 18. Dane do balansu
+
+Serwer meczów po każdym Meczu zapisuje anonimowe liczby. Ogląda je admin w panelu, w zakładce **Balans**, i może je pobrać jako JSON. - Done
+
+**Co się zapisuje**
+
+- **O Meczu:** Dzielnica, liczba graczy, ostatnia pokonana Fala, Fala, w której Mecz się skończył, czas w minutach.
+- **O graczu:** Klasa, trafienia (w której Fali, kto trafił, czy zabrał Czosnek czy serce, czy skończyło się Powaleniem), Czosnki zabrane światłem Oświetleniowca, Powalenia, Wyłączenia, Wskrzeszenia, zabójstwa, użycia oddechu, zdobyte Pędzle, kupione Czosnki, Cebule i Zupy, losowania u artysty, Ulepszenia na koniec, Fala wyjścia przed końcem.
+- **Kto trafił:** typ wampira, boss z imienia, Teczka Urzędnika albo Terpentyna. Teczka rzucona przez bossa liczy się jako boss.
+
+**Anonimowość**
+
+- Bez konta, nicku, kodu Poczekalni i dokładnej godziny: zostaje tylko tydzień (data poniedziałku). Gracze są w losowej kolejności, a wpis ma losowy klucz, żeby nie dało się go zestawić z Rankingiem po kolejności.
+- Ranking (§14) osobno trzyma nicki, Falę i czas. Gdy w tygodniu zagrano mało Meczów, osoba z dostępem do bazy może się domyślić, który to był.
+
+**Wersja liczb.** Każdy wpis ma skrót wszystkich liczb gry (`config/gameplay.ts`, Ulepszenia, Fale). Zmiana którejkolwiek zaczyna nową wersję, więc panel nie miesza Meczów sprzed zmiany balansu i po niej. Nie zależy to od `BALANCE_VERSION` Rankingu. Zmiana mapy Dzielnicy nie zaczyna nowej wersji.
+
+**Jak czytać.** Trafienia i reszta są w przeliczeniu na jedną rozegraną Falę gracza, bo dłuższy Mecz to więcej trafień. Późniejsze Fale są trudniejsze, więc Klasę, która dochodzi dalej, trafia się też częściej: trzeba patrzeć razem na średnią Falę. Przy kilku Meczach różnice to przypadek.
+
+Mecz, w którym nie zaczęła się żadna Fala, nie jest zapisywany.
+
+---
+
 ## Kolejność prac (propozycja)
 
 1. **ADR serwera meczów** i wydzielenie symulacji od prezentacji (§11.2). Bez tego reszta nie ruszy. - Done

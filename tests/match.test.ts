@@ -302,9 +302,9 @@ describe('a Mecz', () => {
       player.invulnerableLeft = 0;
       return run(match, 1);
     };
-    expect(bite()).toEqual([{ type: 'hurt', player: 0, lost: 'garlic' }]);
+    expect(bite()).toEqual([{ type: 'hurt', player: 0, lost: 'garlic', by: 'vampling' }]);
     const events = [bite(), bite(), bite()].flat();
-    expect(events.filter(({ type }) => type === 'hurt')).toEqual(Array.from({ length: 3 }, () => ({ type: 'hurt', player: 0, lost: 'heart' })));
+    expect(events.filter(({ type }) => type === 'hurt')).toEqual(Array.from({ length: 3 }, () => ({ type: 'hurt', player: 0, lost: 'heart', by: 'vampling' })));
     expect(events).toContainEqual({ type: 'downed', player: 0 });
     expect(events).toContainEqual(expect.objectContaining({ type: 'over', wave: 3 }));
     expect(match.phase).toBe('over');
@@ -433,7 +433,7 @@ describe('the ways of Rozdział I in a Fala (§5.3)', () => {
     expect(events).toContainEqual({ type: 'thrown', id });
     expect(match.folders).toHaveLength(1);
     const hurt = run(match, seconds(1200));
-    expect(hurt).toContainEqual({ type: 'hurt', player: 0, lost: 'heart' });
+    expect(hurt).toContainEqual({ type: 'hurt', player: 0, lost: 'heart', by: 'folder' });
 
     const calm = quiet(newMatch());
     calm.players[0]!.mover.body.x = at(4);
@@ -462,7 +462,7 @@ describe('the ways of Rozdział I in a Fala (§5.3)', () => {
     heroine.mover.body.velocityY = 200;
     const landed = run(stomp, 10);
     expect(vampire(stomp, below)).toBeDefined();
-    expect(landed).toContainEqual({ type: 'hurt', player: 0, lost: 'garlic' });
+    expect(landed).toContainEqual({ type: 'hurt', player: 0, lost: 'garlic', by: 'waterVampire' });
   });
 
   it('hides a Niewidek until the breath shows it', () => {
@@ -1233,7 +1233,7 @@ describe('Fale 11 and on (§5.4, §5.7, §6)', () => {
     expect(warned.filter(({ type }) => type === 'hurt')).toEqual([]);
     const events = run(match, seconds(500));
     expect(events).toContainEqual({ type: 'attack', id, move: 'scream' });
-    expect(events).toContainEqual({ type: 'hurt', player: 0, lost: 'heart' });
+    expect(events).toContainEqual({ type: 'hurt', player: 0, lost: 'heart', by: 'trytytkaMasked' });
     run(match, seconds(1000));
     expect(vampire(match, id)!.brain!.move).toBe('shield');
     player.garlic = 1;
@@ -1262,7 +1262,7 @@ describe('Fale 11 and on (§5.4, §5.7, §6)', () => {
     looking.mover.facing = 1;
     looking.garlic = 0;
     const seen = run(flash.match, seconds(900 + 20));
-    expect(seen).toContainEqual({ type: 'hurt', player: 0, lost: 'heart' });
+    expect(seen).toContainEqual({ type: 'hurt', player: 0, lost: 'heart', by: 'vladimir' });
     while (brain.move !== 'flashWarning') brain.next();
     looking.mover.facing = -1;
     looking.invulnerableLeft = 0;

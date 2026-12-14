@@ -1,3 +1,4 @@
+import { createBalanceStore } from './balance.ts';
 import { createFaleStore } from './fale.ts';
 import { createFriendStore, FriendError } from './friends.ts';
 import type { RankingView } from '../src/sim/ranking.ts';
@@ -128,6 +129,7 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
   };
 
   const fale = createFaleStore(db);
+  const balance = createBalanceStore(db);
   const friends = createFriendStore(db);
   prepareStatus(db);
 
@@ -283,6 +285,8 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
         const view: ServerView = { now, api: processStatus(), match: readMatchStatus(db), online };
         return view;
       }
+      case 'GET balance':
+        return balance.read();
       case 'POST invites':
         return { code: createInvite(db, text(body, 'note', 100), body['admin'] === true) };
       case 'DELETE invites/:id':

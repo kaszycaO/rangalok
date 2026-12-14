@@ -11,8 +11,10 @@ import { createMatch, earnedClasses, featsOf, MAX_LAG, stepMatch, type Match, ty
 import { characterData } from '../src/sim/player.ts';
 import { MATCH_PATH, parseClientMessage, PROTOCOL_VERSION, shopOf, viewOf, type ClientMessage, type ServerMessage } from '../src/sim/protocol.ts';
 import { DEFAULT_CLASS, type ClassId, type EarnedClass } from '../src/sim/classes.ts';
+import { BalanceTally } from '../src/sim/balance.ts';
 import { parseWaves, type WaveDefinition } from '../src/sim/waves.ts';
 import { Lobbies, type Lobby } from './lobbies.ts';
+import { createBalanceStore, numbersVersion } from './balance.ts';
 import { createFaleStore, type TeamResult } from './fale.ts';
 import { prepareFriends } from './friends.ts';
 import { bestUpgrade, type MatchSummary } from '../src/sim/ranking.ts';
@@ -81,6 +83,8 @@ interface Running {
   /** Events since the last snapshot. */
   events: MatchEvent[];
   startedAt: number;
+  /** For balancing the game, without a word of who played (§18). */
+  tally: BalanceTally;
 }
 
 export interface MatchServer {
@@ -115,6 +119,9 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
   const running = new Map<Lobby<Client>, Running>();
   const lobbies = new Lobbies<Client>({ random: (below) => randomInt(below), now });
   const fale = createFaleStore(db);
+  const balance = createBalanceStore(db);
+  const numbers = numbersVersion(waves);
+  balance.begin(numbers, now());
   prepareFriends(db);
   const tagOf = (account: number): string | null => {
     const row = db.prepare('SELECT nick, tag FROM accounts WHERE id = ?').get(account) as { nick: string; tag: number | null } | undefined;
@@ -154,7 +161,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     const match = createMatch({ district, waves, seed: randomInt(2 ** 31), nicks, classes: lobby.members.map(({ classId }) => classId), ...(junk ? { junk } : {}) });
     const seats = lobby.members.map(({ connection, look }): Seat => ({ client: connection, account: connection.account, look, inputs: new InputQueue(), commands: [], rtt: 0 }));
     const looks = seats.map(({ look }) => look);
-    const game: Running = { lobby, match, seats, events: [], startedAt: now() };
+    const game: Running = { lobby, match, seats, events: [], startedAt: now(), tally: new BalanceTally(seats.length) };
     for (const seat of seats) seat.client!.heardAt = now();
     running.set(lobby, game);
     tell(lobby);
@@ -186,6 +193,12 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
       fresh = earned.map((classes, index) => classes.filter((id) => !had[index]!.includes(id)));
     } catch (error) {
       console.error('Fale: the result was not saved', error);
+    }
+    try {
+      const numbersOf = game.tally.result(match, over.wave);
+      if (numbersOf) balance.save(numbers, numbersOf, now());
+    } catch (error) {
+      console.error('Fale: the numbers for balance were not saved', error);
     }
     const summary: MatchSummary = {
       wave: over.wave,
@@ -231,6 +244,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
       const commands = seats.flatMap((seat, player) => seat.commands.splice(0).map((command) => ({ ...command, player }) as MatchCommand));
       stepMatch(match, seats.map(({ inputs }) => inputs.next()), commands);
       game.events.push(...match.events);
+      game.tally.add(match.wave, match.events);
       // Not back within the minute: her place in the Poczekalnia goes too.
       for (const event of match.events) if (event.type === 'gone' && !seats[event.player]!.client) leaveLobby(game.lobby, seats[event.player]!.account.id);
       if (match.phase === 'over') {

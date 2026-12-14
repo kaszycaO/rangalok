@@ -195,7 +195,7 @@ describe('what Klasy do in a Mecz', () => {
     const vampire = createVampire(made.nextId++, 'vampling', fan.mover.body.x, fan.mover.body.y, 1, 0);
     vampire.emergeLeft = 0;
     made.vampires.push(vampire);
-    expect(run(made, 2)).toContainEqual({ type: 'hurt', player: 0, lost: 'garlic' });
+    expect(run(made, 2)).toContainEqual({ type: 'hurt', player: 0, lost: 'garlic', by: 'vampling' });
     expect(fan).toMatchObject({ garlic: 1, hearts: 3 });
   });
 });

@@ -4,8 +4,13 @@ import './admin.css';
 import { ApiError, createApi, type State } from '../account/api';
 import { newGame, parseSave, type Mode } from '../core/save';
 import { create } from '../ui/dom';
+import { LABELS } from '../editor/labels';
+import { BOSS_NAMES } from '../fale/ui';
 import { chapterLevelIds, type ChapterList } from '../level/types';
+import { balanceReport, type BalanceData } from '../sim/balance';
+import { CLASS_IDS, CLASS_NAMES } from '../sim/classes';
 import type { Presence } from '../sim/friends';
+import type { HitSource } from '../sim/match';
 import { STATUS_STALE, type MatchStatus, type SeatStatus, type ServerView } from '../sim/serverStatus';
 
 interface Overview {
@@ -17,6 +22,7 @@ interface Overview {
 
 const TABS = [
   ['serwer', 'Serwer'],
+  ['balans', 'Balans'],
   ['konta', 'Konta'],
   ['zaproszenia', 'Zaproszenia'],
   ['scenariusze', 'Scenariusze'],
@@ -42,6 +48,10 @@ content.setAttribute('role', 'tabpanel');
 let overview: Overview | null = null;
 let server: ServerView | null = null;
 let serverError: string | null = null;
+let balance: BalanceData | null = null;
+let balanceError: string | null = null;
+/** What the Balans tab counts; an empty one is all. The version is null until she picks one: then the newest played. */
+const balanceFilter: { version: string | null; players: string; district: string } = { version: null, players: '', district: '' };
 let levels: string[] = [];
 const chapterOf = new Map<string, string>();
 const districtNames = new Map<string, string>();
@@ -463,6 +473,111 @@ function scenariosTab({ scenarios }: Overview): HTMLElement[] {
   ];
 }
 
+// ── Balans ──────────────────────────────────────────────────────────────────
+
+const SOURCE_NAMES: Record<HitSource, string> = {
+  vampling: LABELS.vampling,
+  batling: LABELS.batling,
+  vampire: LABELS.vampire,
+  guardVampire: LABELS.guardVampire,
+  clerkVampire: LABELS.clerkVampire,
+  waterVampire: LABELS.waterVampire,
+  hedgeVampire: LABELS.hedgeVampire,
+  lightVampire: LABELS.lightVampire,
+  specialVampire: LABELS.specialVampire,
+  mother: LABELS.vampireMother,
+  ...BOSS_NAMES,
+  folder: 'Teczka Urzędnika',
+  turpentine: LABELS.turpentine,
+};
+
+/** Small ones more exactly: 0,25 and 2,1. */
+function decimal(value: number): string {
+  const digits = value > 0 && value < 1 ? 2 : 1;
+  return value.toLocaleString('pl-PL', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+const day = (at: number): string => new Date(at).toLocaleDateString('pl-PL');
+
+function download(name: string, text: string): void {
+  const link = create('a', { href: URL.createObjectURL(new Blob([text], { type: 'application/json' })), download: name });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+/** The Mecze of Fale without a word of who played them (docs/Fale-multiplayer.md §18). */
+function balanceTab(): HTMLElement[] {
+  if (balanceError) return [heading('Balans Fal'), card(null, create('p', { className: 'empty' }, balanceError))];
+  if (!balance) return [heading('Balans Fal'), card(null, create('p', { className: 'empty' }, 'Wczytuję…'))];
+  const data = balance;
+  const title = heading(
+    'Balans Fal',
+    create('span', { className: 'muted' }, 'Bez nicków i kont'),
+    button('Pobierz JSON', () => download(`balans-fal-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 1)), 'ghost'),
+  );
+  if (data.matches.length === 0) return [title, card(null, create('p', { className: 'empty' }, 'Nie ma jeszcze danych. Pojawią się po pierwszym Meczu, w którym zaczęła się Fala.'))];
+
+  const played = data.versions.map((version) => ({ ...version, count: data.matches.filter((match) => match.version === version.id).length })).filter(({ count }) => count > 0);
+  const version = balanceFilter.version ?? played[0]?.id ?? '';
+  const filterPicker = (key: 'version' | 'players' | 'district', options: [string, string][], value: string): HTMLSelectElement => {
+    const node = picker(options);
+    node.value = value;
+    node.addEventListener('change', () => {
+      balanceFilter[key] = node.value;
+      render();
+    });
+    return node;
+  };
+  const filters = card(
+    null,
+    row(
+      field('Wersja liczb w grze', filterPicker('version', [...played.map(({ id, since, count }): [string, string] => [id, `od ${day(since)} · ${id} (mecze: ${count})`]), ['', 'wszystkie wersje']], version)),
+      field('Gracze', filterPicker('players', [['', 'dowolnie'], ['1', 'solo'], ['2', '2'], ['3', '3'], ['4', '4']], balanceFilter.players)),
+      field('Dzielnica', filterPicker('district', [['', 'wszystkie'], ...[...new Set(data.matches.map(({ district }) => district))].map((id): [string, string] => [id, districtName(id)])], balanceFilter.district)),
+    ),
+  );
+
+  const matches = data.matches.filter(
+    (match) => (version === '' || match.version === version) && (balanceFilter.players === '' || match.players.length === Number(balanceFilter.players)) && (balanceFilter.district === '' || match.district === balanceFilter.district),
+  );
+  const report = balanceReport(matches);
+  const classes = CLASS_IDS.filter((id) => report.classes.some(({ classId }) => classId === id));
+  return [
+    title,
+    filters,
+    heading('Klasy', create('span', { className: 'muted' }, `Mecze: ${report.matches} · trafienia, powalenia i dalsze: średnio na jedną Falę gracza`)),
+    card(null, table(
+      ['Klasa', 'Gry', 'Średnia Fala', 'Trafienia', 'Powalenia', 'Zabójstwa', 'Wskrzeszenia', 'Oddechy', 'Pędzle', 'Wyszło wcześniej'],
+      report.classes.map((one) => [
+        create('strong', {}, CLASS_NAMES[one.classId]), String(one.players), one.wave === null ? '–' : decimal(one.wave), decimal(one.hits), decimal(one.downs), decimal(one.kills),
+        decimal(one.revives), decimal(one.breaths), decimal(one.earned), String(one.left),
+      ]),
+      'Brak Meczów z takimi filtrami.',
+    )),
+    heading('Kto trafia graczy', create('span', { className: 'muted' }, 'Kolumny Klas: trafienia na jedną Falę gracza')),
+    card(null, table(
+      ['Przeciwnik', 'Trafienia', 'Powalenia', ...classes.map((id) => CLASS_NAMES[id])],
+      report.sources.map(({ by, hits, downs, classes: rates }) => [create('strong', {}, SOURCE_NAMES[by] ?? by), String(hits), String(downs), ...classes.map((id) => decimal(rates[id] ?? 0))]),
+      'Nikt jeszcze nikogo nie trafił.',
+    )),
+    heading('Fale', create('span', { className: 'muted' }, 'Gdzie kończą się Mecze')),
+    card(null, table(
+      ['Fala', 'Doszło Meczów', 'Tu się skończyło', 'Trafienia na gracza', 'Powalenia na gracza'],
+      report.waves.map(({ wave, reached, ended, hits, downs }) => [create('strong', {}, String(wave)), String(reached), ended === 0 ? '–' : `${ended} (${Math.round((100 * ended) / reached)}%)`, decimal(hits), decimal(downs)]),
+      'Brak Meczów z takimi filtrami.',
+    )),
+  ];
+}
+
+async function loadBalance(): Promise<void> {
+  try {
+    balance = await send<BalanceData>('GET', 'admin/balance');
+    balanceError = null;
+    await learnDistricts(balance.matches.map(({ district }) => district));
+  } catch (error) {
+    balanceError = `Nie udało się pobrać danych: ${failure(error)}`;
+  }
+}
+
 // ── Logowania ───────────────────────────────────────────────────────────────
 
 const loginsTab = ({ logins }: Overview): HTMLElement[] => [
@@ -512,6 +627,7 @@ function render(): void {
   content.setAttribute('aria-labelledby', `tab-${tab}`);
   const views: Record<Tab, () => HTMLElement[]> = {
     serwer: serverTab,
+    balans: balanceTab,
     konta: () => accountsTab(overview!),
     zaproszenia: () => invitesTab(overview!),
     scenariusze: () => scenariosTab(overview!),
@@ -526,6 +642,7 @@ function choose(next: Tab): void {
   history.replaceState(null, '', `#${tab}`);
   render();
   if (tab === 'serwer') void loadServer().then(render);
+  if (tab === 'balans') void loadBalance().then(render);
 }
 
 async function loadServer(): Promise<void> {
@@ -540,7 +657,7 @@ async function loadServer(): Promise<void> {
 }
 
 async function refresh(): Promise<void> {
-  const [next] = await Promise.all([send<Overview>('GET', 'admin/overview'), loadServer()]);
+  const [next] = await Promise.all([send<Overview>('GET', 'admin/overview'), loadServer(), ...(tab === 'balans' ? [loadBalance()] : [])]);
   overview = next;
   if (levels.length === 0) {
     const { chapters } = (await (await fetch('../levels/chapters.json')).json()) as ChapterList;
