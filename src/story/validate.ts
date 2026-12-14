@@ -1,6 +1,10 @@
 import { isObjectType } from '../level/objects.ts';
 import type { Level, StoryConditions } from '../level/types.ts';
-import { isChoice, isStage, LINE_STYLES, RECIPE_ITEMS, STAGE_ACTIONS, type Line, type Narration, type StageStep, type Story, type TalkAnswer, type TalkOffer, type TalkSteps } from './types.ts';
+import { visibleAt } from './relations.ts';
+import { ACTED, bossOf, choiceCharacters, COLORS, HEROINE_ID, isChoice, isStage, LINE_STYLES, MAX_SENTIMENT, RECIPE_ITEMS, STAGE_ACTIONS, STYLE_COLORS, type ColorId, type Line, type Narration, type StageStep, type Step, type Story, type TalkAnswer, type TalkOffer, type TalkSteps } from './types.ts';
+
+/** Tutorials of things done rather than seen. */
+export const TUTORIAL_EVENTS = ['stomp', 'pigment', 'dash', 'doubleJump', 'procession'] as const;
 
 /** About two lines in the dialogue box. */
 export const MAX_LINE = 100;
@@ -22,18 +26,46 @@ export function validateStory(story: Story): { errors: string[]; warnings: strin
     if ('speaker' in line && !story.characters[line.speaker]) errors.push(`${label}: nieznana postać "${line.speaker}".`);
     if ('style' in line && !LINE_STYLES.includes(line.style!)) errors.push(`${label}: nieznany styl "${line.style}" (${LINE_STYLES.join(', ')}).`);
   };
-  const checkStage = (id: string, { stage, actor, portal }: StageStep): void => {
+  const checkStage = (id: string, { stage, actor, portal, color, subject, left, look }: StageStep): void => {
     if (!STAGE_ACTIONS.includes(stage)) errors.push(`${id}: nieznana akcja "${stage}".`);
-    if (['vanish', 'approach', 'leave', 'eat', 'draw', 'bloom', 'retreat', 'appear', 'flee', 'burst', 'glimpse', 'come', 'laugh'].includes(stage) && !story.characters[actor ?? '']) errors.push(`${id}/${stage}: wskaż postać.`);
+    if (ACTED.includes(stage) && !story.characters[actor ?? '']) errors.push(`${id}/${stage}: wskaż postać.`);
     if (stage === 'enter' && !portal) errors.push(`${id}/enter: wskaż Portal.`);
+    if (color !== undefined && !COLORS.includes(color)) errors.push(`${id}/${stage}: nieznana barwa "${color}" (${COLORS.join(', ')}).`);
+    if (stage === 'crumble' && color === undefined) errors.push(`${id}/crumble: wskaż barwę smugi (color).`);
+    if (stage === 'paint' && !subject) errors.push(`${id}/paint: wpisz temat obrazu (subject).`);
+    if (look !== undefined && !story.characters[actor ?? '']?.looks?.some((one) => one.look === look)) errors.push(`${id}/${stage}: postać nie ma wyglądu "${look}" w looks.`);
+    if (left !== undefined) {
+      if (stage !== 'paint') errors.push(`${id}/${stage}: kwestie po odejściu (left) ma tylko sztaluga (paint).`);
+      // Only lines: walking away from the easel opens nothing more on the stage.
+      for (const line of left) {
+        if (isStage(line) || isChoice(line)) errors.push(`${id}/paint/left: po odejściu od sztalugi tylko kwestie.`);
+        else checkLine(`${id}/paint/left`, line);
+      }
+    }
   };
-  for (const [id, { regains, relation, lasting }] of Object.entries(story.characters)) {
+  for (const [id, { regains, relation, lasting, alias, sameAs, looks }] of Object.entries(story.characters)) {
     if (relation !== undefined && !Number.isInteger(relation)) errors.push(`characters.${id}: Relacja początkowa to liczba całkowita.`);
     if (lasting && relation === undefined) errors.push(`characters.${id}: trwała Relacja (lasting) wymaga Relacji początkowej.`);
     if (regains !== undefined && !story.scenes[regains]) errors.push(`characters.${id}: nie ma scenki "${regains}".`);
+    if (alias !== undefined) {
+      if (!alias.name) errors.push(`characters.${id}: alias wymaga nazwy (name).`);
+      if (!story.scenes[alias.until]) errors.push(`characters.${id}: alias.until wskazuje brakującą scenkę "${alias.until}".`);
+      if (alias.after !== undefined && !story.scenes[alias.after]) errors.push(`characters.${id}: alias.after wskazuje brakującą scenkę "${alias.after}".`);
+    }
+    if (sameAs !== undefined) {
+      const other = story.characters[sameAs];
+      if (!other) errors.push(`characters.${id}: sameAs wskazuje nieznaną postać "${sameAs}".`);
+      else if (other.sameAs !== undefined) errors.push(`characters.${id}: sameAs nie może wskazywać postaci, która sama ma sameAs.`);
+      if (relation !== undefined) errors.push(`characters.${id}: postać z sameAs nie ma własnej Relacji.`);
+    }
+    for (const { look, after } of looks ?? []) {
+      if (!look) errors.push(`characters.${id}: looks wymaga nazwy wyglądu (look).`);
+      if (!story.scenes[after]) errors.push(`characters.${id}: looks wskazuje brakującą scenkę "${after}".`);
+    }
   }
-  for (const [id, { title, steps, requirement, ends, over }] of Object.entries(story.scenes)) {
+  for (const [id, { title, steps, requirement, ends, over, hero }] of Object.entries(story.scenes)) {
     if (!title || steps.length === 0) errors.push(`${id}: scenka wymaga tytułu i kwestii.`);
+    if (hero !== undefined && !story.characters[hero]) errors.push(`${id}: nieznana postać "${hero}" (hero).`);
     if (requirement !== undefined) {
       if (story.characters[requirement.character]?.relation === undefined) errors.push(`${id}: "${requirement.character}" nie ma Relacji (requirement).`);
       if (!Number.isInteger(requirement.relation)) errors.push(`${id}: wymaganie (requirement.relation) to liczba całkowita.`);
@@ -52,14 +84,21 @@ export function validateStory(story: Story): { errors: string[]; warnings: strin
       const label = `${id}/${step.choice}`;
       if (choiceIds.has(step.choice)) errors.push(`${label}: id wyboru się powtarza.`);
       choiceIds.add(step.choice);
-      if (!story.characters[step.character]) errors.push(`${label}: nieznana postać "${step.character}".`);
-      const open = step.options.filter(({ requirement }) => requirement === undefined).length;
+      const characters = choiceCharacters(step);
+      if (characters.length === 0) errors.push(`${label}: wskaż postać.`);
+      for (const character of characters) if (!story.characters[character]) errors.push(`${label}: nieznana postać "${character}".`);
+      const open = step.options.filter(({ requirement, requirementMax }) => requirement === undefined && requirementMax === undefined).length;
       if (open < 2 || open > 3) errors.push(`${label}: potrzebne 2 lub 3 Odpowiedzi bez wymagania.`);
-      if (step.options.length > 4) errors.push(`${label}: najwyżej 4 Odpowiedzi razem z ukrytymi.`);
+      // Hidden answers that never show together (one for a friend, one for a foe) share a place.
+      const bounds = step.options.flatMap(({ requirement, requirementMax }) => [requirement, requirementMax]).filter((bound) => bound !== undefined);
+      const most = Math.max(open, ...bounds.map((value) => step.options.filter((option) => visibleAt(option, value)).length));
+      if (most > 4) errors.push(`${label}: najwyżej 4 Odpowiedzi naraz, razem z ukrytymi.`);
       if (new Set(step.options.map((option) => option.id)).size !== step.options.length) errors.push(`${label}: id Odpowiedzi się powtarzają.`);
-      for (const { text, sentiment, requirement, reply } of step.options) {
-        if (![-1, 0, 1].includes(sentiment)) errors.push(`${label}: Sentyment to -1, 0 albo 1.`);
+      for (const { text, sentiment, requirement, requirementMax, reply } of step.options) {
+        if (!Number.isInteger(sentiment) || Math.abs(sentiment) > MAX_SENTIMENT) errors.push(`${label}: Sentyment to liczba całkowita od -${MAX_SENTIMENT} do ${MAX_SENTIMENT}.`);
         if (requirement !== undefined && !Number.isInteger(requirement)) errors.push(`${label}: wymaganie (requirement) to liczba całkowita.`);
+        if (requirementMax !== undefined && !Number.isInteger(requirementMax)) errors.push(`${label}: wymaganie (requirementMax) to liczba całkowita.`);
+        if (requirement !== undefined && requirementMax !== undefined && requirement > requirementMax) errors.push(`${label}: Odpowiedź z requirement większym niż requirementMax nigdy się nie pokaże.`);
         if (!text) errors.push(`${label}: pusta Odpowiedź.`);
         else if (text.length > MAX_ANSWER) warnings.push(`${label}: Odpowiedź ma ${text.length} znaków (zalecane do ${MAX_ANSWER}).`);
         for (const line of reply) {
@@ -84,15 +123,18 @@ export function validateStory(story: Story): { errors: string[]; warnings: strin
       if (length > MAX_PAGE) warnings.push(`recipes.${id}: ${part} mają ${length} znaków (zalecane do ${MAX_PAGE}).`);
     }
   }
-  if (story.boss) {
-    const { phases, finale } = story.boss;
-    for (const { character, lines, breath, scenes } of phases) {
+  for (const { phases, finale } of story.bosses ?? (story.boss ? [story.boss] : [])) {
+    for (const { character, lines, breath, scenes, hits, interruptAt } of phases) {
       if (!story.characters[character]) errors.push(`boss: nieznana postać "${character}".`);
       if (lines.length === 0 || [...lines, breath].some((text) => !text)) errors.push(`boss/${character}: brak okrzyków.`);
       for (const id of scenes) if (!story.scenes[id]) errors.push(`boss/${character}: nie ma scenki "${id}".`);
+      if (hits !== undefined && !(Number.isInteger(hits) && hits > 0)) errors.push(`boss/${character}: hits to dodatnia liczba całkowita.`);
+      if (interruptAt !== undefined && !(Number.isInteger(interruptAt) && interruptAt > 0 && interruptAt < (hits ?? Infinity))) errors.push(`boss/${character}: interruptAt to liczba kresek mniejsza od hits.`);
     }
     for (const id of [finale.grand, finale.modest]) if (!story.scenes[id]) errors.push(`boss/finale: nie ma scenki "${id}".`);
+    for (const id of finale.absent ?? []) if (!story.characters[id]) errors.push(`boss/finale: nieznana postać "${id}" w absent.`);
   }
+  checkStyleLocks(story, errors);
   const placed = (story.chapters ?? []).flatMap(({ sections }) => sections.flatMap(({ scenes }) => scenes));
   for (const id of placed) if (!story.scenes[id]) errors.push(`chapters: nie ma scenki "${id}".`);
   for (const id of new Set(placed)) if (placed.filter((other) => other === id).length > 1) errors.push(`chapters: scenka "${id}" się powtarza.`);
@@ -101,10 +143,35 @@ export function validateStory(story: Story): { errors: string[]; warnings: strin
   }
   if (story.talk) checkTalk(story, checkLine, errors, warnings);
   for (const [key, id] of Object.entries(story.tutorials)) {
-    if (!isObjectType(key) && key !== 'stomp' && key !== 'pigment' && key !== 'dash') errors.push(`tutorials: nieznany element "${key}".`);
+    if (!isObjectType(key) && !(TUTORIAL_EVENTS as readonly string[]).includes(key)) errors.push(`tutorials: nieznany element "${key}".`);
     if (!story.scenes[id]) errors.push(`tutorials.${key}: nie ma scenki "${id}".`);
   }
   return { errors, warnings };
+}
+
+/** Steps of a scene with the replies of its choices in place. */
+const flatSteps = (steps: readonly Step[]): Step[] => steps.flatMap((step) => (isChoice(step) ? step.options.flatMap(({ reply }) => reply) : [step]));
+
+/**
+ * The heroine has no feeling of a colour she has lost: from her bite (a `bite` without an actor) until she regains
+ * the colour, she speaks without its style. The order is the one of the chronicle.
+ */
+function checkStyleLocks(story: Story, errors: string[]): void {
+  const order = (story.chapters ?? []).flatMap(({ sections }) => sections.flatMap(({ scenes }) => scenes));
+  let bitten = false;
+  const regained = new Set<ColorId>();
+  for (const id of order) {
+    for (const step of flatSteps(story.scenes[id]?.steps ?? [])) {
+      if (isStage(step)) {
+        if (step.stage === 'bite' && step.actor === undefined) bitten = true;
+        if (step.stage === 'regain') regained.add(step.color ?? 'red');
+        continue;
+      }
+      if (!('speaker' in step) || step.speaker !== HEROINE_ID || step.style === undefined) continue;
+      const color = STYLE_COLORS[step.style];
+      if (color && bitten && !regained.has(color)) errors.push(`${id}: Lomdi nie ma stylu "${step.style}" przed odzyskaniem barwy (${color}).`);
+    }
+  }
 }
 
 /** What the artist, Hulia and Safed say: every part there, and only the placeholders the game fills in. */
@@ -175,6 +242,16 @@ export const answerKeys = (story: Story): [string, string][] =>
     steps.flatMap((step) => (isChoice(step) ? step.options.map(({ id, text }): [string, string] => [`${step.choice}/${id}`, text]) : [])),
   );
 
+/** The conditions of an object, or of one of its topics, refer only to what the story has. */
+function checkConditions(id: string, { after, until, liked, answered, allAnswers }: StoryConditions, story: Story, errors: string[]): void {
+  if (allAnswers !== undefined && !story.characters[allAnswers.character]) errors.push(`${id}: allAnswers wskazuje nieznaną postać "${allAnswers.character}".`);
+  for (const other of [after, until]) {
+    if (other !== undefined && !story.scenes[other] && !story.books?.[other]) errors.push(`${id}: nie ma scenki ani Książki "${other}".`);
+  }
+  if (liked !== undefined && story.characters[liked]?.relation === undefined) errors.push(`${id}: "${liked}" nie ma Relacji.`);
+  if (answered !== undefined && !answerKeys(story).some(([key]) => key === answered)) errors.push(`${id}: nie ma Odpowiedzi "${answered}".`);
+}
+
 /** Checks that a level refers only to what the story has. */
 export function validateLevelStory(level: Level, story: Story): string[] {
   const errors: string[] = [];
@@ -183,14 +260,19 @@ export function validateLevelStory(level: Level, story: Story): string[] {
       if ((object.type === 'npc' || object.type === 'trigger') && object.sceneId !== '' && !story.scenes[object.sceneId]) {
         errors.push(`${object.id}: nie ma scenki "${object.sceneId}".`);
       }
-      const { after, until, liked, answered } = object as StoryConditions;
-      for (const id of [after, until]) {
-        if (id !== undefined && !story.scenes[id] && !story.books?.[id]) errors.push(`${object.id}: nie ma scenki ani Książki "${id}".`);
+      if (object.type === 'arena') {
+        for (const id of [object.introScene, object.fleeScene]) if (id !== '' && !story.scenes[id]) errors.push(`${object.id}: nie ma scenki "${id}".`);
+        if (!story.characters[object.characterId]) errors.push(`${object.id}: nie ma postaci "${object.characterId}".`);
       }
-      if (object.type === 'boss' && story.boss?.phases.length !== 2) errors.push(`${object.id}: fabuła musi mieć dwie fazy Bossa (boss.phases).`);
+      checkConditions(object.id, object as StoryConditions, story, errors);
+      if (object.type === 'npc') {
+        for (const topic of object.topics ?? []) {
+          if (!story.scenes[topic.sceneId]) errors.push(`${object.id}: nie ma scenki "${topic.sceneId}" wśród tematów.`);
+          checkConditions(`${object.id}/${topic.sceneId}`, topic, story, errors);
+        }
+      }
+      if (object.type === 'boss' && bossOf(story, level.id)?.phases.length !== 2) errors.push(`${object.id}: fabuła musi mieć dwie fazy Bossa (boss.phases).`);
       if (object.type === 'book' && !story.books?.[object.bookId]) errors.push(`${object.id}: nie ma Książki "${object.bookId}".`);
-      if (liked !== undefined && story.characters[liked]?.relation === undefined) errors.push(`${object.id}: "${liked}" nie ma Relacji.`);
-      if (answered !== undefined && !answerKeys(story).some(([key]) => key === answered)) errors.push(`${object.id}: nie ma Odpowiedzi "${answered}".`);
       if ((object.type === 'npc' || object.type === 'bubble') && !story.characters[object.characterId]) {
         errors.push(`${object.id}: nie ma postaci "${object.characterId}".`);
       }

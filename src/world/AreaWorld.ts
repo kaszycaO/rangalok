@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import { BOSS, COLOR, STORY, TILE } from '../config/gameplay';
-import { animationKey, type TextureSpec } from '../core/assets';
+import { BOSS, CANDLE, COLOR, DYBUK, HUNTER, STORY, TILE, WISP } from '../config/gameplay';
+import { animationKey, type BlockSpec, type TextureSpec } from '../core/assets';
 import type { Circle, Stain } from '../core/zones';
 import { boxAt, overlaps, type Box } from '../core/box';
 import type { ItemType, Session } from '../core/session';
@@ -15,22 +15,35 @@ import { WaterVampire } from '../entities/WaterVampire';
 import { LightVampire } from '../entities/LightVampire';
 import { HedgeVampire } from '../entities/HedgeVampire';
 import { ClerkVampire } from '../entities/ClerkVampire';
+import { Batling } from '../entities/Batling';
+import { GuardVampire } from '../entities/GuardVampire';
+import { SpecialVampire } from '../entities/SpecialVampire';
+import { Dybuk } from '../entities/Dybuk';
+import { dybukStart } from '../core/dybuk';
+import { Hunter } from '../entities/Hunter';
 import { Vampling } from '../entities/Vampling';
 import { Gallerist } from '../entities/Gallerist';
 import { drawingForEasel, EASEL_CANVAS, type Drawing } from '../paint/drawing';
 import { hasCommission } from '../paint/gallerist';
-import { coloredSprite, decorKey, OBJECTS, RANGOLI } from '../level/objects';
+import { coloredSprite, decorKey, DYBUK_LOOK, HALF_MASK, OBJECTS, RANGOLI } from '../level/objects';
+import { framedCanvas, mountOf, pictureInColor, pictureKey } from '../level/picture';
+import { signCanvas, signInColor, signKey, takesText } from '../level/sign';
 import { areaSize, isSolid, TERRAIN_FRAMES, terrainFrame } from '../level/terrain';
-import type { Area, BookObject, BubbleObject, DecorObject, LevelObject, NpcObject, ObjectType, PortalObject, SimpleObject, TriggerObject } from '../level/types';
+import type { Area, ArenaObject, WaveEnemy, BookObject, BubbleObject, DecorObject, DybukBlockObject, LevelObject, NpcObject, ObjectType, PortalObject, SimpleObject, TriggerObject } from '../level/types';
 import { backdropFrame, textureAt } from '../level/textures';
 import type { Cameras } from './cameras';
-import { emitSound, pigmentBurst, PIGMENTS } from './effects';
+import { crumbs, emitSound, pigmentBurst, PIGMENTS } from './effects';
 import { drawingTexture } from './easels';
+
+/** How far from the one unmasked her fallen mask may lie, in pixels. */
+const MASK_REACH = 320;
 
 const PORTAL_RANGE = TILE;
 const BOOK_MARK_HEIGHT = 18;
 const VENDOR_MARK_HEIGHT = 34;
 const BACKDROP_TINT = 0xcfc6d2;
+/** Mury Areny: darker than a grey block, since the dash does not break them. */
+const ARENA_WALL = { tint: 0x9a92a4, fall: 380, stagger: 22, rise: 6 * TILE };
 /** Around a sprite, to draw its silhouette as a black outline behind it. */
 const OUTLINE_OFFSETS: readonly [number, number][] = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
 /** Obstacles get an outline, so they read as different from decor even when they share a look. */
@@ -41,14 +54,25 @@ export interface AreaLook {
   /** Texture ids of the level. */
   textures: readonly string[];
   specs: Record<string, TextureSpec>;
+  /** Klocki, by id. */
+  blocks?: Record<string, BlockSpec>;
   /** Characters who have regained colours. */
   colored: ReadonlySet<string>;
-  /** Everything wears its coloured sheet where one is drawn, everyone included; see worldInColor. */
+  /** Characters still waiting for the scene that gives them their colours back: grey even in a world in colour. */
+  grey?: ReadonlySet<string>;
+  /** Everything wears its coloured sheet where one is drawn, everyone else included; see worldInColor. */
   inColor: boolean;
   levelId: string;
   /** Lomdi's paintings, shown on the easels. */
   drawings: readonly Drawing[];
+  /** Characters made of memory: golden and see-through. */
+  echoes?: ReadonlySet<string>;
+  /** The look each character wears now, see Character.looks. */
+  looks?: (characterId: string) => string | undefined;
 }
+
+/** Sent to the scene when a hunter is bitten or saved. */
+export const HUNTER_EVENT = 'hunter';
 
 interface Item {
   id: string;
@@ -69,15 +93,21 @@ export class AreaWorld {
   private readonly cameras: Cameras;
   private readonly theme: string | undefined;
   private readonly colored: ReadonlySet<string>;
+  private readonly grey: ReadonlySet<string>;
+  private readonly looks: (characterId: string) => string | undefined;
   private readonly inColor: boolean;
+  private readonly blockSpecs: Record<string, BlockSpec>;
   private readonly place: EnemyPlace;
   private readonly decors: { object: DecorObject; sprite: Phaser.GameObjects.Sprite }[] = [];
+  /** Decors a scene has already shown before the story allows them, e.g. a mask that has just fallen. */
+  private readonly shownEarly = new Set<string>();
   private readonly terrain: Phaser.Tilemaps.TilemapLayer;
   private readonly terrainOutline: Phaser.GameObjects.Graphics;
   private readonly obstacles: Phaser.Physics.Arcade.StaticGroup;
   private readonly colliders: Phaser.Physics.Arcade.Collider[] = [];
   private readonly sprites: Phaser.GameObjects.Sprite[] = [];
   private readonly puddles: Box[] = [];
+  private readonly heroine: Heroine;
   /** Grey blocks still standing. */
   private blocks: { object: LevelObject; box: Box; sprite: Phaser.GameObjects.Sprite }[] = [];
   private readonly portals: PortalObject[] = [];
@@ -96,12 +126,21 @@ export class AreaWorld {
   private finish: Box | null = null;
   private items: Item[] = [];
   boss: Boss | null = null;
+  /** Mini-boss fights not yet won, each with its own Boss, standing in her arena until the fight. */
+  readonly arenas: { object: ArenaObject; boss: Boss }[] = [];
+  /** Mury Areny of the arenas whose fight goes on. */
+  private readonly walls = new Map<Boss, Phaser.GameObjects.Sprite[]>();
   /** Safed, while she waits for a painting here. */
   gallerist: Gallerist | null = null;
   private readonly levelId: string;
   private readonly drawings: readonly Drawing[];
   /** Garlic of the arena on its way back. */
   private returning: { object: SimpleObject; left: number }[] = [];
+  private readonly hunters: Hunter[] = [];
+  private readonly candles: { object: LevelObject; sprite: Phaser.GameObjects.Sprite; lit: boolean }[] = [];
+  private readonly echoes: ReadonlySet<string>;
+  /** Przystanki of a procession: checkpoints the procession reaches, not her. */
+  private readonly stops: { object: LevelObject; sprite: Phaser.GameObjects.Sprite }[] = [];
 
   constructor(scene: Phaser.Scene, area: Area, session: Session, heroine: Heroine, cameras: Cameras, look: AreaLook) {
     this.scene = scene;
@@ -110,10 +149,15 @@ export class AreaWorld {
     this.cameras = cameras;
     this.theme = look.theme;
     this.colored = look.colored;
+    this.grey = look.grey ?? new Set();
     this.inColor = look.inColor;
+    this.blockSpecs = look.blocks ?? {};
     this.levelId = look.levelId;
     this.drawings = look.drawings;
-    this.place = { area, costume: (type) => this.themed(OBJECTS[type].sprite!) };
+    this.echoes = look.echoes ?? new Set();
+    this.looks = look.looks ?? (() => undefined);
+    this.heroine = heroine;
+    this.place = { area, costume: (type) => this.themed(type === 'dybuk' ? DYBUK_LOOK.sprite : OBJECTS[type].sprite!) };
 
     const { width, height } = areaSize(area);
     // The floor stays open: falling below the world is how a hole kills.
@@ -136,12 +180,24 @@ export class AreaWorld {
     this.updateStory(heroine.x);
   }
 
-  step(context: Omit<EnemyContext, 'pace'>): void {
+  /** `aim`: in a procession vampires go for whoever is nearest, so that one stands for her in their context. */
+  step(context: Omit<EnemyContext, 'pace'>, aim?: (enemy: Enemy) => { x: number; y: number }): void {
     // The haunted urn makes vampires faster: their time runs quicker.
     const pace = this.session.perks.enemyPace;
     const fast = { ...context, deltaMs: context.deltaMs * pace, pace };
     // Mothers append to the list while it is walked; newcomers start moving next frame.
-    for (const enemy of [...this.enemies]) enemy.step(fast);
+    for (const enemy of [...this.enemies]) {
+      if (enemy.stunLeft > 0) {
+        enemy.stunLeft = Math.max(0, enemy.stunLeft - fast.deltaMs);
+        continue;
+      }
+      const before = enemy.x;
+      const target = aim?.(enemy);
+      enemy.step(target ? { ...fast, heroineX: target.x, heroineY: target.y } : fast);
+      this.keepOutOfLight(enemy, before, fast.deltaMs);
+    }
+    for (const hunter of this.hunters) hunter.step(context.deltaMs, this.enemies);
+    this.updateCandles(context.heroineX, context.heroineY);
     this.updateStory(context.heroineX);
     this.gallerist?.step(context.deltaMs, context.heroineX);
     this.returnGarlic(context.deltaMs);
@@ -160,7 +216,7 @@ export class AreaWorld {
   /** Shows what belongs to the story now. */
   private updateStory(heroineX: number): void {
     for (const { object, mark } of this.books) mark.setVisible(!this.session.hasSeen(object.bookId));
-    for (const { object, sprite } of this.decors) sprite.setVisible(this.session.allows(object));
+    for (const { object, sprite } of this.decors) sprite.setVisible(this.shownEarly.has(object.id) || this.session.allows(object));
     for (const { object, sprite } of this.items) sprite.setVisible(this.session.allows(object));
     for (const { object, sprite, mark } of this.vendors) {
       sprite.setFlipX(heroineX < object.x);
@@ -168,6 +224,9 @@ export class AreaWorld {
     }
     for (const npc of this.npcs) {
       npc.sprite.setVisible(npc.present && this.session.allows(npc.object));
+      // A scene of this visit may have changed her, e.g. a bite.
+      const look = this.looks(npc.object.characterId);
+      if (look !== npc.look) npc.wear(look);
       const { sceneId } = npc.object;
       npc.step(heroineX, sceneId !== '' && this.session.awaits(sceneId));
     }
@@ -198,9 +257,61 @@ export class AreaWorld {
     const { left, right, top, bottom } = enemy.hitbox;
     emitSound(this.scene, 'stomp');
     pigmentBurst(this.scene, (left + right) / 2, (top + bottom) / 2);
+    this.releaseSoul((left + right) / 2, top);
     if (enemy.levelId !== null) this.session.defeat(enemy.levelId);
     this.addStain((left + right) / 2, (top + bottom) / 2);
     this.removeEnemy(enemy);
+    for (const hunter of this.hunters) if (hunter.drainedBy === enemy) hunter.rescue();
+  }
+
+  /** A defeated vampire does not die: its soul goes home, as a small light flying up. */
+  private releaseSoul(x: number, y: number): void {
+    if (!this.scene.textures.exists('wisp')) return;
+    const wisp = this.scene.add.sprite(x, y, 'wisp').setDepth(3).setAlpha(0.9);
+    this.scene.tweens.add({ targets: wisp, y: y - WISP.rise, x: x + (Math.random() * 2 - 1) * 12, alpha: 0, duration: WISP.time, ease: 'Sine.easeOut', onComplete: () => wisp.destroy() });
+  }
+
+  /** Lit candles: where the warm light keeps vampires out. */
+  get litCandles(): { x: number; y: number }[] {
+    return this.candles.filter(({ lit }) => lit).map(({ object }) => ({ x: object.x, y: object.y - 8 }));
+  }
+
+  /** She lights a candle by walking past it; a batling flying through the flame puts it out. */
+  private updateCandles(heroineX: number, heroineY: number): void {
+    for (const candle of this.candles) {
+      const { object, sprite } = candle;
+      if (!candle.lit && Math.abs(object.x - heroineX) < CANDLE.lightRange && Math.abs(object.y - heroineY) < TILE * 1.5) {
+        candle.lit = true;
+        sprite.play(animationKey(sprite.texture.key, 'lit'));
+        emitSound(this.scene, 'checkpoint');
+        continue;
+      }
+      if (!candle.lit) continue;
+      const flame = boxAt(object.x, object.y - 8, 8, 8);
+      if (this.enemies.some((enemy) => enemy.enemyType === 'batling' && overlaps(enemy.hitbox, flame))) {
+        candle.lit = false;
+        sprite.play(animationKey(sprite.texture.key, 'out'));
+        crumbs(this.scene, object.x, object.y - 12);
+      }
+    }
+  }
+
+  /** A vampire that fears the light does not walk into it; one caught inside steps out. */
+  private keepOutOfLight(enemy: Enemy, before: number, deltaMs: number): void {
+    if (!enemy.fearsLight || enemy.enemyType === 'boss' || enemy.enemyType === 'arena') return;
+    const lights = this.litCandles.map((light) => ({ ...light, radius: CANDLE.radius }));
+    if (lights.length === 0) return;
+    const { top, bottom } = enemy.hitbox;
+    const y = (top + bottom) / 2;
+    const inside = (x: number): { x: number; y: number } | undefined => lights.find((light) => Math.hypot(light.x - x, light.y - y) < light.radius);
+    const light = inside(enemy.x);
+    if (!light) return;
+    if (enemy instanceof Vampling) {
+      enemy.scare(light.x);
+      return;
+    }
+    if (!inside(before)) enemy.setX(before);
+    else enemy.setX(enemy.x + Math.sign(enemy.x - light.x || 1) * (30 * deltaMs) / 1000);
   }
 
   /** A boss's helper: it does not run from the breath. */
@@ -236,6 +347,16 @@ export class AreaWorld {
       .sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
   }
 
+  /** The hidden torn mask nearest to a place, within reach of the one who lost it; shown from now on. */
+  dropMask(x: number): Phaser.GameObjects.Sprite | undefined {
+    const found = this.decors
+      .filter(({ object, sprite }) => object.decorId === HALF_MASK && !sprite.visible && Math.abs(sprite.x - x) < MASK_REACH)
+      .sort((a, b) => Math.abs(a.sprite.x - x) - Math.abs(b.sprite.x - x))[0];
+    if (!found) return undefined;
+    this.shownEarly.add(found.object.id);
+    return found.sprite.setVisible(true);
+  }
+
   /** Someone who has just noticed the heroine. */
   vampireNear(x: number, y: number): Enemy | undefined {
     return this.enemies.find(
@@ -261,9 +382,18 @@ export class AreaWorld {
       this.things.splice(this.things.indexOf(object), 1);
       pigmentBurst(this.scene, x, y);
       this.addStain(x, y);
+      if (object.type === 'dybukBlock') this.releaseDybuk(object);
     }
     if (hit.length > 0) this.blocks = this.blocks.filter((block) => !hit.includes(block));
     return hit.length;
+  }
+
+  /** Out of its broken block, where she is not. */
+  private releaseDybuk(block: DybukBlockObject): void {
+    const { x, y } = this.heroine;
+    const home = { x: block.x, y: block.y - TILE / 2 };
+    const start = dybukStart(home, block.radius * TILE, { x, y: y - TILE }, DYBUK.keepAway, Math.random);
+    this.addEnemy(new Dybuk(this.scene, this.place, block, start));
   }
 
   /** Turpentine, or something a vampire threw. */
@@ -285,9 +415,26 @@ export class AreaWorld {
     return this.checkpoints.find(({ box }) => overlaps(box, heroine))?.object;
   }
 
+  /** A vampire of a procession's wave; it belongs to no level object, so nothing remembers it. */
+  spawnEnemy(type: WaveEnemy, x: number, y: number): Enemy {
+    const object = { id: '', type, x, y } as const;
+    const enemy =
+      type === 'vampling'
+        ? new Vampling(this.scene, this.place, x, y, null)
+        : type === 'batling'
+          ? new Batling(this.scene, this.place, object)
+          : type === 'guardVampire'
+            ? new GuardVampire(this.scene, this.place, object)
+            : new SpecialVampire(this.scene, this.place, object);
+    (enemy as { levelId: string | null }).levelId = null;
+    this.addEnemy(enemy);
+    pigmentBurst(this.scene, x, y - 12);
+    return enemy;
+  }
+
   /** Raises the flag of the active checkpoint only. */
   showCheckpoint(id: string | null): void {
-    for (const { object, sprite } of this.checkpoints) {
+    for (const { object, sprite } of [...this.checkpoints, ...this.stops]) {
       sprite.play(animationKey(sprite.texture.key, object.id === id ? 'reached' : 'idle'), true);
     }
   }
@@ -330,7 +477,13 @@ export class AreaWorld {
     return this.npcs
       .filter(({ sprite }) => sprite.visible)
       .map(({ object }) => object)
-      .find((npc) => npc.sceneId !== '' && Math.abs(npc.x - x) < STORY.talkRange && Math.abs(npc.y - y) < TILE);
+      .find((npc) => this.topicsOf(npc).length > 0 && Math.abs(npc.x - x) < STORY.talkRange && Math.abs(npc.y - y) < TILE);
+  }
+
+  /** The scenes this character can talk about now: her scene, then the topics whose conditions are met. */
+  topicsOf(npc: NpcObject): string[] {
+    const topics = (npc.topics ?? []).filter((topic) => this.session.allows(topic)).map(({ sceneId }) => sceneId);
+    return [...new Set([npc.sceneId, ...topics])].filter((id) => id !== '');
   }
 
   /** The scene whose column the heroine has reached, even if she jumped over it and has only landed now. */
@@ -363,15 +516,89 @@ export class AreaWorld {
     return index < 0 ? undefined : this.bubbles.splice(index, 1)[0];
   }
 
+  /** Two Mury Areny fall from the sky on both sides of the arena, the lowest block first; `onClosed` once they stand. */
+  closeArena(boss: Boss, onClosed: () => void): void {
+    const { left, right } = boss.arena;
+    const floor = boss.object.y;
+    const count = Math.max(1, Math.ceil(floor / TILE));
+    const blocks: Phaser.GameObjects.Sprite[] = [];
+    let falling = 2 * count;
+    for (const x of [left - TILE / 2, right + TILE / 2]) {
+      for (let i = 0; i < count; i++) {
+        const y = floor - TILE / 2 - i * TILE;
+        const block = this.scene.add.sprite(x, y - floor - ARENA_WALL.rise, 'grey-block').setTint(ARENA_WALL.tint).setDepth(1);
+        blocks.push(block);
+        this.sprites.push(block);
+        this.scene.tweens.add({ targets: block, y, duration: ARENA_WALL.fall, delay: i * ARENA_WALL.stagger, ease: 'Quad.easeIn', onComplete: () => void (--falling === 0 && onClosed()) });
+      }
+    }
+    this.walls.set(boss, blocks);
+  }
+
+  /** The mini-boss has run away: her arena is gone and its walls crumble. */
+  endArena(boss: Boss): void {
+    const index = this.arenas.findIndex((arena) => arena.boss === boss);
+    if (index >= 0) this.arenas.splice(index, 1);
+    if (boss.active) this.removeEnemy(boss);
+    for (const [i, block] of (this.walls.get(boss) ?? []).entries()) {
+      this.scene.time.delayedCall(i % 4 * 60, () => {
+        if (!block.active) return;
+        crumbs(this.scene, block.x, block.y);
+        this.scene.tweens.add({ targets: block, y: block.y + TILE, alpha: 0, angle: (Math.random() * 2 - 1) * 30, duration: 420, ease: 'Quad.easeIn', onComplete: () => block.destroy() });
+      });
+    }
+    this.walls.delete(boss);
+  }
+
+  /** The sprite of a character standing visible here, if any. */
+  standing(characterId: string): Phaser.GameObjects.Sprite | undefined {
+    return this.npcs.find(({ object, sprite }) => object.characterId === characterId && sprite.visible)?.sprite;
+  }
+
   /** The visible character of that name, for scenes; the boss plays everyone else. */
   actor(characterId: string): Actor | undefined {
-    return this.npcs.find(({ object, sprite }) => object.characterId === characterId && sprite.visible) ?? this.boss ?? undefined;
+    const npc = this.npcs.find(({ object, sprite }) => object.characterId === characterId && sprite.visible);
+    const arena = this.arenas.find(({ object, boss }) => object.characterId === characterId && boss.present);
+    return npc ?? arena?.boss ?? this.boss ?? undefined;
   }
 
   /** The look of a thing in this theme. */
   themed(key: string): string {
     const own = `${key}-${this.theme}`;
     return this.painted(this.scene.textures.exists(own) ? own : key);
+  }
+
+  /** Puts an uploaded picture, framed (or on a Plakat) in this world's colours (the always-coloured ones in colour), in place of the decor's own sheet once it is ready. */
+  private hangPicture(decor: Phaser.GameObjects.Sprite, url: string, decorId: string): void {
+    const inColor = pictureInColor(decorId, this.inColor);
+    const mount = mountOf(decorId);
+    const key = pictureKey(url, inColor, mount);
+    const show = (): void => {
+      if (decor.active) decor.setTexture(key).setOrigin(0.5, 1);
+    };
+    if (this.scene.textures.exists(key)) return show();
+    framedCanvas(url, inColor, mount)
+      .then((canvas) => {
+        if (!this.scene.textures.exists(key)) this.scene.textures.addCanvas(key, canvas);
+        show();
+      })
+      .catch(() => console.warn('Nie wczytano wgranej grafiki.'));
+  }
+
+  /** Puts the board with its text, in this world's colours, in place of the empty board once it is drawn. */
+  private writeSign(decor: Phaser.GameObjects.Sprite, text: string, decorId: string): void {
+    const inColor = signInColor(decorId, this.inColor);
+    const key = signKey(text, decorId, inColor);
+    const show = (): void => {
+      if (decor.active) decor.setTexture(key).setOrigin(0.5, 1);
+    };
+    if (this.scene.textures.exists(key)) return show();
+    signCanvas(text, decorId, inColor)
+      .then((canvas) => {
+        if (!this.scene.textures.exists(key)) this.scene.textures.addCanvas(key, canvas);
+        show();
+      })
+      .catch(() => console.warn('Nie narysowano tabliczki.'));
   }
 
   /** The coloured sheet of `key` while the world is in colour, when there is one. */
@@ -386,12 +613,13 @@ export class AreaWorld {
       Math.abs(point.x - x) < STORY.sightX && Math.abs(point.y - y) < STORY.sightY;
     return new Set<ObjectType>([
       ...this.things.filter((thing) => near(thing) && this.session.allows(thing as SimpleObject) && !this.session.isCollected(thing.id)).map(({ type }) => type),
-      ...this.enemies.filter(near).map(({ enemyType }) => enemyType),
+      ...this.enemies.filter(near).map(({ enemyType }) => (enemyType === 'dybuk' ? 'dybukBlock' : enemyType)),
     ]);
   }
 
   destroy(): void {
     for (const npc of this.npcs) npc.destroy();
+    for (const hunter of this.hunters) hunter.destroy();
     this.gallerist?.destroy();
     for (const collider of this.colliders) collider.destroy();
     for (const enemy of this.enemies) enemy.destroy();
@@ -498,9 +726,19 @@ export class AreaWorld {
 
   private addObject(object: LevelObject): void {
     const { id, type, x, y } = object;
+    // The procession has its own members, hooks and waves, see Procession.
+    if (type === 'marcher' || type === 'hook' || type === 'wave') return;
+    if (type === 'stop') {
+      this.stops.push({ object, sprite: this.addSprite(x, y, this.themed('checkpoint'), false) });
+      return;
+    }
     const { sprite: plainKey, width, height } = OBJECTS[type];
     const key = plainKey === null ? null : this.themed(plainKey);
-    if (object.type === 'npc') this.npcs.push(new Npc(this.scene, object, this.inColor || this.colored.has(object.characterId)));
+    if (object.type === 'npc') {
+      const npc = new Npc(this.scene, object, this.colored.has(object.characterId) || (this.inColor && !this.grey.has(object.characterId)), this.looks(object.characterId));
+      if (this.echoes.has(object.characterId)) npc.sprite.setAlpha(0.85).setTint(0xffecb0);
+      this.npcs.push(npc);
+    }
     else if (object.type === 'trigger') this.triggers.push(object);
     else if (object.type === 'bubble') this.bubbles.push(object);
     if (object.type === 'decor') {
@@ -511,8 +749,32 @@ export class AreaWorld {
       this.cameras.sendBack(decor);
       this.sprites.push(decor);
       this.decors.push({ object, sprite: decor });
+      if (object.image) this.hangPicture(decor, object.image, object.decorId);
+      if (takesText(object.decorId) && object.text) this.writeSign(decor, object.text, object.decorId);
       return;
     }
+    // A Klocek stands like terrain; its picture and size come from its spec.
+    if (object.type === 'block') {
+      const spec = this.blockSpecs[object.blockId];
+      if (!spec || !this.scene.textures.exists(spec.sheet)) {
+        console.warn(`No Klocek "${object.blockId}"`);
+        return;
+      }
+      this.obstacles.add(this.addSprite(x, y, this.painted(spec.sheet), true));
+      return;
+    }
+    // An arena has no sprite of its own: its mini-boss is the one drawn.
+    if (object.type === 'arena') {
+      // She fights at every meeting, but once a visit: gone once she has fled.
+      if (object.fleeScene !== '' && !this.session.awaits(object.fleeScene)) return;
+      const half = (object.width * TILE) / 2;
+      const boss = new Boss(this.scene, this.place, object, { left: Math.max(0, x - half), right: Math.min(areaSize(this.area).width, x + half) });
+      boss.standBy(object.characterId, object.masked === true);
+      this.arenas.push({ object, boss });
+      return this.addEnemy(boss);
+    }
+    // A Dybuk let out in this visit and not beaten comes out again after a death.
+    if (object.type === 'dybukBlock' && this.session.isBroken(id) && !this.session.isDefeated(id)) return this.releaseDybuk(object);
     if (key === null || type === 'npc' || this.session.isDefeated(id) || this.session.isCollected(id) || this.session.isBroken(id)) return;
     if (object.type === 'gallerist') {
       // One per level; she does not come back once she has her painting.
@@ -521,7 +783,8 @@ export class AreaWorld {
     }
 
     if (object.type === 'boss') {
-      this.boss = new Boss(this.scene, this.place, object, areaSize(this.area).width);
+      const arena = { left: x - BOSS.arena.left, right: Math.min(areaSize(this.area).width, x + BOSS.arena.right) };
+      this.boss = new Boss(this.scene, this.place, object, arena, object.checkpointId);
       return this.addEnemy(this.boss);
     }
     if (type === 'vampling') return this.addEnemy(new Vampling(this.scene, this.place, x, y, id));
@@ -533,6 +796,20 @@ export class AreaWorld {
     if (type === 'lightVampire') return this.addEnemy(new LightVampire(this.scene, this.place, object));
     if (type === 'hedgeVampire') return this.addEnemy(new HedgeVampire(this.scene, this.place, object));
     if (type === 'clerkVampire') return this.addEnemy(new ClerkVampire(this.scene, this.place, object));
+    if (type === 'batling') return this.addEnemy(new Batling(this.scene, this.place, object));
+    if (type === 'guardVampire') return this.addEnemy(new GuardVampire(this.scene, this.place, object));
+    if (type === 'specialVampire') return this.addEnemy(new SpecialVampire(this.scene, this.place, object));
+    if (object.type === 'hunter') {
+      // Not every time: a resident who happens to be about.
+      if (this.session.allows(object) && Math.random() < HUNTER.chance) this.hunters.push(new Hunter(this.scene, this.area, object, this.hunterHost));
+      return;
+    }
+    if (type === 'candle') {
+      const sprite = this.addSprite(x, y, key, false);
+      sprite.play(animationKey(key, 'out'));
+      this.candles.push({ object, sprite, lit: false });
+      return;
+    }
 
     const sprite = this.addSprite(x, y, key, OBSTACLE_TYPES.includes(type));
     this.things.push(object);
@@ -561,11 +838,23 @@ export class AreaWorld {
     else if (type === 'easel') {
       this.obstacles.add(sprite);
       this.paintEasel(object, sprite);
-    } else if (type === 'greyBlock') {
+    } else if (type === 'greyBlock' || type === 'dybukBlock') {
       this.obstacles.add(sprite);
       this.blocks.push({ object, box, sprite });
+      // Its eyes do not blink together with the other blocks'.
+      if (type === 'dybukBlock' && sprite.anims.isPlaying) sprite.anims.setProgress(Math.random());
     }
   }
+
+  private readonly hunterHost = {
+    defeat: (enemy: Enemy): void => this.defeat(enemy),
+    onDrained: (hunter: Hunter): void => void this.scene.events.emit(HUNTER_EVENT, 'drained', hunter),
+    onRescued: (hunter: Hunter): void => {
+      // His thanks: a clove of garlic left at his feet, once per hunter until the level starts again.
+      this.addObject({ id: `${hunter.object.id}-gift`, type: 'garlic', x: hunter.sprite.x, y: hunter.object.y });
+      this.scene.events.emit(HUNTER_EVENT, 'rescued', hunter);
+    },
+  };
 
   /** One of Lomdi's paintings on the canvas of the easel. */
   private paintEasel({ id }: LevelObject, easel: Phaser.GameObjects.Sprite): void {

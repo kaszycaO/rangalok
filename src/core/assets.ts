@@ -10,6 +10,8 @@ export interface SpritesheetSpec {
   frameHeight: number;
   /** Marks which colours come back when: see colorMask.ts. */
   mask?: string;
+  /** The zones of the Manekin, coloured by each player (docs/Fale-multiplayer.md §2.1). */
+  zones?: string;
   animations?: Record<string, AnimationSpec>;
 }
 
@@ -38,11 +40,24 @@ export interface TextureSpec {
   group: string;
   /** Has edges also against other textures: windows, doors. */
   inset?: boolean;
+  /** Drawn in the editor and imported with a level: its editable copy is on the server, see own.ts. */
+  own?: boolean;
+}
+
+/** A Klocek: a sheet of one frame of its whole size. */
+export interface BlockSpec {
+  sheet: string;
+  label: string;
+  /** In tiles. */
+  width: number;
+  height: number;
 }
 
 export interface AssetManifest {
   /** What terrain and backdrops can be painted with, in every theme. */
   textures: Record<string, TextureSpec>;
+  /** Klocki drawn in the editor and imported with a level. */
+  blocks?: Record<string, BlockSpec>;
   spritesheets: Record<string, SpritesheetSpec>;
   backgrounds: Record<BackgroundKey, BackgroundSpec>;
   sounds: Record<string, { file: string }>;
@@ -59,4 +74,5 @@ export function backgroundKey({ backgrounds }: AssetManifest, theme: string | un
 export const animationKey = (sheet: string, animation: string): string => `${sheet}:${animation}`;
 export const maskSource = (key: string): string => `source:${key}`;
 export const maskTexture = (key: string): string => `mask:${key}`;
+export const zonesTexture = (key: string): string => `zones:${key}`;
 export const backgroundTexture = (key: string, index: number): string => `background:${key}:${index}`;

@@ -1,9 +1,13 @@
 import { FULL_COLOR } from '../core/colorMask.ts';
+import { wavesAtHook } from '../core/procession.ts';
 import { HEROINE, TILE, VIEW } from '../config/gameplay.ts';
 import { CONDITIONAL, isObjectType, OBJECTS } from './objects.ts';
+import { MAX_PICTURE_URL, PICTURE_URL } from './picture.ts';
+import { signProblem } from './sign.ts';
 import { areaSize, EMPTY, holes, overHole, overlapsTerrain, SOLID, standsOnTerrain } from './terrain.ts';
 import { TEXTURE_LETTERS } from './textures.ts';
-import { LEVEL_FORMAT_VERSION, type Area, type Level, type LevelObject, type Point } from './types.ts';
+import { blockProblems, textureProblems } from './own.ts';
+import { LEVEL_FORMAT_VERSION, MINI_ATTACKS, UNMASKED_ATTACKS, WAVE_ENEMIES, type Area, type Level, type LevelObject, type Point, type WaveObject } from './types.ts';
 
 export interface ValidationResult {
   /** Present only when there are no errors. */
@@ -18,16 +22,19 @@ const ELEMENT_ID = /^[A-Za-z0-9_-]{1,64}$/;
 export const MAX_COLUMNS = 1000;
 export const MAX_ROWS = 200;
 export const MAX_BUBBLE = 120;
+/** Tiles around a Szary blok z Dybukiem where its Dybuk may fly. */
+export const MIN_DYBUK_RADIUS = 2;
+export const MAX_DYBUK_RADIUS = 12;
 const MAX_OBJECTS = 2000;
 /** Most columns of the road from the start to the finish without a Checkpoint. */
 export const CHECKPOINT_GAP = 150;
 
-type Json = Record<string, unknown>;
-const isRecord = (value: unknown): value is Json =>
+export type Json = Record<string, unknown>;
+export const isRecord = (value: unknown): value is Json =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const isLines = (value: unknown): boolean =>
   Array.isArray(value) && value.every((line) => typeof line === 'string' && line.length <= MAX_BUBBLE);
-const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+export const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
 /** Longest flat jump, in whole tiles. */
 const jumpTiles = (): number =>
@@ -45,13 +52,30 @@ export function parseLevel(input: unknown): { level: Level | null; errors: strin
     errors.push(`formatVersion: oczekiwano ${LEVEL_FORMAT_VERSION}.`);
     return done();
   }
-  checkKeys(input, ['formatVersion', 'id', 'name', 'tutorials', 'heroineColor', 'theme', 'prologue', 'taunts', 'textures', 'main', 'hiddenRooms'], 'plansza', errors);
+  checkKeys(input, ['formatVersion', 'id', 'name', 'tutorials', 'heroineColor', 'theme', 'prologue', 'sari', 'inColor', 'player', 'night', 'procession', 'taunts', 'textures', 'own', 'main', 'hiddenRooms'], 'plansza', errors);
+  checkOwn(input['own'], errors);
+  if (input['player'] !== undefined && !(typeof input['player'] === 'string' && LEVEL_ID.test(input['player']))) errors.push('player: wymagane id postaci.');
+  if (input['night'] !== undefined && typeof input['night'] !== 'boolean') errors.push('night: wymagane true albo false.');
   const color = input['heroineColor'];
   if (color !== undefined && !(Number.isInteger(color) && (color as number) >= 0 && (color as number) <= FULL_COLOR)) {
     errors.push(`heroineColor: wymagana liczba całkowita 0–${FULL_COLOR}.`);
   }
   if (input['theme'] !== undefined && !(typeof input['theme'] === 'string' && LEVEL_ID.test(input['theme']))) errors.push('theme: wymagana nazwa motywu.');
   if (input['prologue'] !== undefined && typeof input['prologue'] !== 'boolean') errors.push('prologue: wymagane true albo false.');
+  if (input['sari'] !== undefined && typeof input['sari'] !== 'boolean') errors.push('sari: wymagane true albo false.');
+  if (input['inColor'] !== undefined && typeof input['inColor'] !== 'boolean') errors.push('inColor: wymagane true albo false.');
+  const procession = input['procession'];
+  if (procession !== undefined) {
+    if (!isRecord(procession)) errors.push('procession: wymagany obiekt.');
+    else {
+      checkKeys(procession, ['choice', 'ahead', 'scene', 'time', 'wreaths'], 'procession', errors);
+      for (const key of ['choice', 'ahead', 'scene']) if (typeof procession[key] !== 'string' || procession[key] === '') errors.push(`procession.${key}: wymagane id.`);
+      for (const [key, low, high] of [['time', 0, 300], ['wreaths', 0, 20]] as const) {
+        const value = procession[key];
+        if (!(isNumber(value) && value >= low && value <= high)) errors.push(`procession.${key}: wymagana liczba ${low}–${high}.`);
+      }
+    }
+  }
   const taunts = input['taunts'];
   if (taunts !== undefined && !isLines(taunts)) errors.push(`taunts: wymagana lista kwestii do ${MAX_BUBBLE} znaków.`);
   if (input['tutorials'] !== undefined && typeof input['tutorials'] !== 'boolean') errors.push('tutorials: wymagane true albo false.');
@@ -86,17 +110,18 @@ export function validateLevel(input: unknown): ValidationResult {
   checkCounts(level, errors);
   checkPortals(level, errors);
   checkStory(level, errors);
+  checkProcession(level, errors, warnings);
   checkHints(level, warnings);
   return { level: errors.length === 0 ? level : null, errors, warnings };
 }
 
-function checkKeys(value: Json, allowed: string[], path: string, errors: string[]): void {
+export function checkKeys(value: Json, allowed: string[], path: string, errors: string[]): void {
   for (const key of Object.keys(value)) {
     if (!allowed.includes(key)) errors.push(`${path}: nieznane pole "${key}".`);
   }
 }
 
-function checkName(value: unknown, path: string, errors: string[]): void {
+export function checkName(value: unknown, path: string, errors: string[]): void {
   if (typeof value !== 'string' || value.trim() === '' || value.length > 80) {
     errors.push(`${path}: wymagany tekst do 80 znaków.`);
   }
@@ -112,17 +137,7 @@ function checkArea(value: unknown, path: string, errors: string[], textureCount:
   checkName(value['name'], `${path}.name`, errors);
   checkTerrain(value['terrain'], `${path}.terrain`, errors);
 
-  for (const key of ['skin', 'backdrop']) {
-    const rows = value[key];
-    const terrain = value['terrain'];
-    if (rows === undefined || !Array.isArray(terrain)) continue;
-    const letters = EMPTY + TEXTURE_LETTERS.slice(0, textureCount);
-    const fits =
-      Array.isArray(rows) &&
-      rows.length === terrain.length &&
-      rows.every((row) => typeof row === 'string' && row.length === terrain[0]?.length && [...row].every((letter) => letters.includes(letter)));
-    if (!fits) errors.push(`${path}.${key}: wymagane wiersze wielkości Terenu, złożone z "${EMPTY}" i liter tekstur.`);
-  }
+  checkLayers(value, path, errors, textureCount);
 
   const objects = value['objects'];
   if (!Array.isArray(objects)) {
@@ -134,7 +149,22 @@ function checkArea(value: unknown, path: string, errors: string[], textureCount:
   }
 }
 
-function checkTerrain(value: unknown, path: string, errors: string[]): void {
+/** The skin and the backdrop: rows as large as the terrain, of the level's texture letters. */
+export function checkLayers(value: Json, path: string, errors: string[], textureCount: number): void {
+  for (const key of ['skin', 'backdrop']) {
+    const rows = value[key];
+    const terrain = value['terrain'];
+    if (rows === undefined || !Array.isArray(terrain)) continue;
+    const letters = EMPTY + TEXTURE_LETTERS.slice(0, textureCount);
+    const fits =
+      Array.isArray(rows) &&
+      rows.length === terrain.length &&
+      rows.every((row) => typeof row === 'string' && row.length === terrain[0]?.length && [...row].every((letter) => letters.includes(letter)));
+    if (!fits) errors.push(`${path}${path === '' ? '' : '.'}${key}: wymagane wiersze wielkości Terenu, złożone z "${EMPTY}" i liter tekstur.`);
+  }
+}
+
+export function checkTerrain(value: unknown, path: string, errors: string[]): void {
   const minColumns = VIEW.minWidth / TILE;
   const minRows = VIEW.minHeight / TILE;
   if (!Array.isArray(value) || value.length < minRows || value.length > MAX_ROWS) {
@@ -153,6 +183,33 @@ function checkTerrain(value: unknown, path: string, errors: string[]): void {
       errors.push(`${path}[${index}]: dozwolone są tylko znaki "${SOLID}" i "${EMPTY}".`);
     }
   });
+}
+
+/** Own Tekstury and Klocki carried by a level from the editor, see own.ts. */
+function checkOwn(own: unknown, errors: string[]): void {
+  if (own === undefined) return;
+  if (!isRecord(own)) {
+    errors.push('own: wymagany obiekt.');
+    return;
+  }
+  checkKeys(own, ['textures', 'blocks'], 'own', errors);
+  for (const [key, check] of [['textures', textureProblems], ['blocks', blockProblems]] as const) {
+    const group = own[key];
+    if (group === undefined) continue;
+    if (!isRecord(group)) {
+      errors.push(`own.${key}: wymagany obiekt.`);
+      continue;
+    }
+    for (const [id, value] of Object.entries(group)) {
+      const path = `own.${key}.${id}`;
+      if (!LEVEL_ID.test(id)) errors.push(`${path}: niepoprawne id.`);
+      if (!isRecord(value)) errors.push(`${path}: wymagany obiekt.`);
+      else {
+        checkKeys(value, key === 'textures' ? ['label', 'group', 'inset', 'image'] : ['label', 'width', 'height', 'image'], path, errors);
+        errors.push(...check(value as never, path));
+      }
+    }
+  }
 }
 
 function checkObject(value: unknown, path: string, errors: string[]): void {
@@ -180,15 +237,82 @@ function checkObject(value: unknown, path: string, errors: string[]): void {
     keys.push('sceneId');
     if (typeof value['sceneId'] !== 'string') errors.push(`${path}.sceneId: wymagane id scenki.`);
   }
+  if (type === 'npc') {
+    keys.push('topics');
+    const topics = value['topics'];
+    const topicKeys = ['sceneId', 'after', 'until', 'liked', 'answered'];
+    const fine = (topic: unknown): boolean =>
+      isRecord(topic) &&
+      typeof topic['sceneId'] === 'string' &&
+      topic['sceneId'] !== '' &&
+      Object.keys(topic).every((key) => topicKeys.includes(key)) &&
+      topicKeys.slice(1).every((key) => topic[key] === undefined || (typeof topic[key] === 'string' && topic[key] !== ''));
+    if (topics !== undefined && !(Array.isArray(topics) && topics.every(fine))) errors.push(`${path}.topics: wymagana lista { sceneId, after?, until?, liked?, answered? }.`);
+  }
   if (CONDITIONAL.includes(type)) {
-    keys.push('after', 'until', 'liked', 'answered');
+    keys.push('after', 'until', 'liked', 'answered', 'allAnswers');
     for (const key of ['after', 'until', 'liked', 'answered']) {
       if (value[key] !== undefined && (typeof value[key] !== 'string' || value[key] === '')) errors.push(`${path}.${key}: wymagane id.`);
     }
+    const all = value['allAnswers'];
+    if (all !== undefined && !(isRecord(all) && typeof all['character'] === 'string' && Number.isInteger(all['sentiment']) && (all['chapter'] === undefined || typeof all['chapter'] === 'string'))) {
+      errors.push(`${path}.allAnswers: wymagane { character, sentiment, chapter? }.`);
+    }
+  }
+  if (type === 'arena') {
+    keys.push('characterId', 'width', 'hits', 'attacks', 'pace', 'masked', 'introScene', 'fleeScene');
+    if (typeof value['characterId'] !== 'string') errors.push(`${path}.characterId: wymagane id postaci.`);
+    for (const key of ['introScene', 'fleeScene']) if (typeof value[key] !== 'string') errors.push(`${path}.${key}: wymagane id scenki (może być puste).`);
+    const width = value['width'];
+    if (!(Number.isInteger(width) && (width as number) >= 8 && (width as number) <= 80)) errors.push(`${path}.width: wymagana szerokość 8–80 kratek.`);
+    const hits = value['hits'];
+    // With one hit left she runs away, so one is not a fight.
+    if (!(Number.isInteger(hits) && (hits as number) >= 2 && (hits as number) <= 20)) errors.push(`${path}.hits: wymagana liczba trafień 2–20 (ucieka, gdy zostaje jedno).`);
+    const pace = value['pace'];
+    if (pace !== undefined && !(isNumber(pace) && pace >= 0.5 && pace <= 3)) errors.push(`${path}.pace: wymagana liczba 0,5–3.`);
+    if (value['masked'] !== undefined && typeof value['masked'] !== 'boolean') errors.push(`${path}.masked: wymagane true albo false.`);
+    const attacks = value['attacks'];
+    if (!Array.isArray(attacks) || attacks.length === 0 || attacks.some((attack) => !(MINI_ATTACKS as readonly unknown[]).includes(attack))) {
+      errors.push(`${path}.attacks: wymagana lista ataków (${MINI_ATTACKS.join(', ')}).`);
+    } else if (value['masked'] === true && attacks.some((attack) => UNMASKED_ATTACKS.includes(attack))) {
+      errors.push(`${path}.attacks: w maseczce nie ma ataków ${UNMASKED_ATTACKS.join(', ')}.`);
+    }
+  }
+  if (type === 'dybukBlock') {
+    keys.push('radius');
+    const radius = value['radius'];
+    if (!(Number.isInteger(radius) && (radius as number) >= MIN_DYBUK_RADIUS && (radius as number) <= MAX_DYBUK_RADIUS)) errors.push(`${path}.radius: wymagany promień ${MIN_DYBUK_RADIUS}–${MAX_DYBUK_RADIUS} kratek.`);
+  }
+  if (type === 'stop') {
+    keys.push('time');
+    if (value['time'] !== undefined && !(isNumber(value['time']) && value['time'] >= 0 && value['time'] <= 300)) errors.push(`${path}.time: wymagana liczba sekund 0–300.`);
+  }
+  if (type === 'marcher') {
+    keys.push('characterId', 'untargetable', 'colored');
+    if (value['characterId'] !== undefined && typeof value['characterId'] !== 'string') errors.push(`${path}.characterId: wymagane id postaci.`);
+    if (value['untargetable'] !== undefined && typeof value['untargetable'] !== 'boolean') errors.push(`${path}.untargetable: wymagane true albo false.`);
+    if (value['colored'] !== undefined && typeof value['colored'] !== 'boolean') errors.push(`${path}.colored: wymagane true albo false.`);
+  }
+  if (type === 'wave') {
+    keys.push('enemy', 'count', 'delay', 'every', 'stopId');
+    if (!(WAVE_ENEMIES as readonly unknown[]).includes(value['enemy'])) errors.push(`${path}.enemy: wymagany typ wampira (${WAVE_ENEMIES.join(', ')}).`);
+    if (!(Number.isInteger(value['count']) && (value['count'] as number) >= 1 && (value['count'] as number) <= 20)) errors.push(`${path}.count: wymagana liczba wampirów 1–20.`);
+    for (const key of ['delay', 'every']) if (!(isNumber(value[key]) && value[key] >= 0 && value[key] <= 120)) errors.push(`${path}.${key}: wymagana liczba sekund 0–120.`);
+    if (value['stopId'] !== undefined && typeof value['stopId'] !== 'string') errors.push(`${path}.stopId: wymagane id Przystanku.`);
   }
   if (type === 'decor') {
-    keys.push('decorId');
+    keys.push('decorId', 'image', 'text');
     if (typeof value['decorId'] !== 'string' || !LEVEL_ID.test(value['decorId'])) errors.push(`${path}.decorId: wymagana nazwa ozdoby.`);
+    const { image } = value;
+    if (image !== undefined && !(typeof image === 'string' && image.length <= MAX_PICTURE_URL && PICTURE_URL.test(image))) {
+      errors.push(`${path}.image: wymagana mała grafika PNG (data URL do ${MAX_PICTURE_URL} znaków).`);
+    }
+    const problem = value['text'] === undefined ? null : signProblem(value['text']);
+    if (problem) errors.push(`${path}.text: ${problem}.`);
+  }
+  if (type === 'block') {
+    keys.push('blockId');
+    if (typeof value['blockId'] !== 'string' || !LEVEL_ID.test(value['blockId'])) errors.push(`${path}.blockId: wybierz Klocek.`);
   }
   if (type === 'book') {
     keys.push('bookId');
@@ -287,6 +411,7 @@ function checkStory(level: Level, errors: string[]): void {
         errors.push(`${object.id}: wybierz Checkpoint między fazami.`);
       }
       if (object.type === 'trigger' && object.sceneId === '') errors.push(`${object.id}: wybierz scenkę.`);
+      if (object.type === 'arena' && object.fleeScene === '') errors.push(`${object.id}: wybierz Scenkę ucieczki (po niej Arena znika).`);
       if (object.type === 'bubble' && !object.lines.some((line) => line.trim() !== '')) errors.push(`${object.id}: wpisz kwestię.`);
     }
   }
@@ -313,14 +438,14 @@ function checkPortals(level: Level, errors: string[]): void {
     if (!room.objects.some((object) => object.type === 'portal')) errors.push(`${room.id}: brak Portalu.`);
   }
 }
-
+/** Start, the Checkpoints (a stop of a procession is one) on the way and the finish, in the order she meets them. A detour behind the start does not count. */
 /** Start, the Checkpoints on the way and the finish, in the order she meets them. A detour behind the start does not count. */
 function roadStops(area: Area): number[] {
   const start = area.objects.find(({ type }) => type === 'start');
   const finish = area.objects.find(({ type }) => type === 'finish');
   if (!start || !finish) return [];
   const [low, high] = [Math.min(start.x, finish.x), Math.max(start.x, finish.x)];
-  const checkpoints = area.objects.filter(({ type, x }) => type === 'checkpoint' && x > low && x < high).map(({ x }) => x);
+  const checkpoints = area.objects.filter(({ type, x }) => (type === 'checkpoint' || type === 'stop') && x > low && x < high).map(({ x }) => x);
   const direction = finish.x >= start.x ? 1 : -1;
   return [start.x, ...checkpoints.sort((a, b) => (a - b) * direction), finish.x];
 }
@@ -354,5 +479,41 @@ function checkHints(level: Level, warnings: string[]): void {
     for (const [column, size] of holes(area)) {
       if (size > reach) warnings.push(`${area.id}: Dziura od kolumny ${column} ma ${size} kratek, a skok sięga ${reach}.`);
     }
+  }
+}
+
+const PROCESSION_ONLY = ['stop', 'marcher', 'hook', 'wave'] as const;
+/** Members a vampire can bite: the procession needs some, or it cannot be lost. */
+export const MIN_MARCHERS = 4;
+
+function checkProcession(level: Level, errors: string[], warnings: string[]): void {
+  const objects = level.main.objects;
+  if (!level.procession) {
+    for (const type of PROCESSION_ONLY) {
+      if (objects.some((object) => object.type === type)) errors.push(`Obiekt ${type} działa tylko w Poziomie z Pochodem (pole procession).`);
+    }
+    return;
+  }
+  const stops = objects.filter((object) => object.type === 'stop');
+  if (stops.length < 2) errors.push('Pochód: postaw co najmniej dwa Przystanki: pierwszy to miejsce wymarszu, ostatni to cel.');
+  const asks = [level.main, ...level.hiddenRooms].some(({ objects: all }) => all.some((object) => (object.type === 'trigger' || object.type === 'npc') && object.sceneId === level.procession!.scene));
+  if (!asks) errors.push(`Pochód: żadna Scenka ani Postać nie gra „${level.procession.scene}”, więc pochód nie ruszy.`);
+  const biteable = objects.filter((object) => object.type === 'marcher' && !object.untargetable).length;
+  if (biteable < MIN_MARCHERS) errors.push(`Pochód: potrzeba co najmniej ${MIN_MARCHERS} zwykłych członków (bez „nietykalny”), jest ${biteable}.`);
+  const first = Math.min(...stops.map(({ x }) => x));
+  for (const marcher of objects.filter((object) => object.type === 'marcher')) {
+    if (marcher.x > first + TILE * 4) warnings.push(`${marcher.id}: członek pochodu stoi za pierwszym Przystankiem; ustaw go przy nim albo przed nim.`);
+  }
+  for (const wave of objects) {
+    if (wave.type === 'wave' && wave.stopId !== undefined && !stops.some(({ id }) => id === wave.stopId)) errors.push(`${wave.id}: nie ma Przystanku "${wave.stopId}".`);
+  }
+  const waves = objects.filter((object): object is WaveObject => object.type === 'wave');
+  for (const hook of objects) {
+    if (hook.type === 'hook' && wavesAtHook(hook, waves).length === 0) warnings.push(`${hook.id}: przy Haczyku nie ma Fali do zablokowania (do 2 kratek, bez Służb specjalnych); wianek nic tu nie da.`);
+  }
+  // Before its end the stops are the checkpoints; after it the level goes on as any other.
+  const last = Math.max(...stops.map(({ x }) => x));
+  for (const checkpoint of objects) {
+    if (checkpoint.type === 'checkpoint' && checkpoint.x < last) errors.push(`${checkpoint.id}: Checkpoint przed ostatnim Przystankiem; w trakcie pochodu Checkpointem jest każdy Przystanek.`);
   }
 }

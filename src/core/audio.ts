@@ -1,4 +1,4 @@
-import type { SoundKey } from '../config/sounds';
+import { SOUND_VOLUME, type SoundKey } from '../config/sounds';
 import type { AssetManifest } from './assets';
 import type { Settings } from './settings';
 
@@ -15,19 +15,24 @@ export class AudioPlayer {
   private readonly context: AudioContext | null;
   private readonly effects: GainNode | null = null;
   private readonly music: GainNode | null = null;
+  /** Under the volume of the settings: how loud the game wants the music now, e.g. quieter to the end of a Przerwa. */
+  private readonly level: GainNode | null = null;
+  private wantedLevel = 1;
   private readonly buffers = new Map<string, AudioBuffer>();
   private hidden = false;
   private tracks: AssetManifest['music'] | null = null;
   private base = '';
-  /** The menu's track first, so the main one does not start before it. */
-  private wanted = 'menu';
+  /** The first of these the manifest has plays. The menu's track first, so the main one does not start before it. */
+  private wanted: readonly string[] = ['menu'];
   private playing: { key: string; source: AudioBufferSourceNode; gain: GainNode } | null = null;
 
   constructor() {
     this.context = typeof AudioContext === 'function' ? new AudioContext() : null;
     if (!this.context) return;
     this.effects = this.addChannel(this.context);
-    this.music = this.addChannel(this.context);
+    this.level = this.addChannel(this.context);
+    this.music = this.context.createGain();
+    this.music.connect(this.level);
   }
 
   /** Browsers keep sound off until the first touch; iOS may also stop it after a call or an app switch. */
@@ -65,23 +70,38 @@ export class AudioPlayer {
     await this.changeTrack();
   }
 
-  /** Themes without their own track keep the main one. */
-  playMusic(theme = 'main'): void {
-    this.wanted = theme;
+  /** 0 to 1, reached in `seconds`; the track goes on underneath, silent at 0. */
+  setMusicLevel(level: number, seconds = 0.3): void {
+    const { context, level: node } = this;
+    if (!context || !node || Math.abs(level - this.wantedLevel) < 0.01) return;
+    this.wantedLevel = level;
+    const now = context.currentTime;
+    node.gain.cancelScheduledValues(now);
+    node.gain.setValueAtTime(node.gain.value, now);
+    node.gain.linearRampToValueAtTime(level, now + seconds);
+  }
+
+  /** The first of `keys` that has a track, e.g. a level's own and then its theme's; without any, the main one. */
+  playMusic(...keys: (string | undefined)[]): void {
+    this.wanted = keys.filter((key) => key !== undefined);
     void this.changeTrack();
+  }
+
+  private wantedKey(tracks: AssetManifest['music']): string {
+    return this.wanted.find((key) => tracks[key]) ?? 'main';
   }
 
   private async changeTrack(): Promise<void> {
     const { context, tracks, music } = this;
     if (!context || !tracks || !music) return;
-    const key = tracks[this.wanted] ? this.wanted : 'main';
+    const key = this.wantedKey(tracks);
     if (this.playing?.key === key) return;
     const name = `music:${key}`;
     const buffer = this.buffers.get(name) ?? (await this.fetchBuffer(context, this.base + tracks[key]!.file));
     if (!buffer) return;
     this.buffers.set(name, buffer);
     // Something else may be wanted by now, or the same started meanwhile.
-    if (key !== (tracks[this.wanted] ? this.wanted : 'main') || this.playing?.key === key) return;
+    if (key !== this.wantedKey(tracks) || this.playing?.key === key) return;
     const now = context.currentTime;
     if (this.playing) {
       const { source, gain } = this.playing;
@@ -107,7 +127,13 @@ export class AudioPlayer {
     if (!buffer || !this.effects || this.context?.state !== 'running') return;
     const source = this.context.createBufferSource();
     source.buffer = buffer;
-    source.connect(this.effects);
+    const volume = SOUND_VOLUME[key];
+    if (volume === undefined) source.connect(this.effects);
+    else {
+      const gain = this.context.createGain();
+      gain.gain.value = volume;
+      source.connect(gain).connect(this.effects);
+    }
     source.start();
   }
 

@@ -36,6 +36,7 @@ async function open(page: Page, save: object = {}): Promise<void> {
     { id: 'boss', type: 'boss', x: 540, y: FLOOR, checkpointId: CHECKPOINT },
   ];
   const level = { formatVersion: 1, id: 'one', name: 'One', hiddenRooms: [], main: { id: 'main', name: 'Main', terrain, objects } };
+  await page.route('**/story/chapter-2.json', (route) => route.fulfill({ json: { characters: {}, tutorials: {}, scenes: {} } }));
   await page.route('**/story/chapter-1.json', (route) => route.fulfill({ json: story }));
   await page.route('**/levels/chapters.json', (route) => route.fulfill({ json: { chapters: [{ id: 'r', name: 'R', levels: ['one'] }] } }));
   await page.route('**/levels/one.json', (route) => route.fulfill({ json: level }));
@@ -107,14 +108,22 @@ test('both phases, the checkpoint between them and the end', async ({ page }) =>
   expect(errors).toEqual([]);
 });
 
-test('a game resumed between the phases begins with the second, and scenes seen before are not repeated', async ({ page }) => {
+test('a game resumed between the phases begins with the second, and the boss scenes play again', async ({ page }) => {
   test.setTimeout(150_000);
   await open(page, { checkpointId: CHECKPOINT, scenes: ['first', 'second', 'modest'], choices: { c: 'rude' } });
   await enterArena(page);
   await protect(page);
   await expect(page.locator('#boss')).toContainText('Vladimir');
   await fight(page);
-  await expect(page.locator('#screen[data-screen="finish"]')).toBeVisible({ timeout: 20_000 });
+  // Scenes of a boss come back every time; the first phase's is not played, she began with the second.
+  const said: string[] = [];
+  await watch(page, async () => {
+    said.push((await dialogue(page).textContent()) ?? '');
+    return page.locator('#screen[data-screen="finish"]').isVisible();
+  });
+  expect(said.some((text) => text.includes('To moje.'))).toBe(true);
+  expect(said.some((text) => text.includes('Małe Holi.'))).toBe(true);
+  expect(said.some((text) => text.includes('Dość!'))).toBe(false);
 });
 
 test('garlic of the arena comes back, and there is no way out during the fight', async ({ page }) => {
@@ -192,4 +201,23 @@ test('three helpers come at once', async ({ page }) => {
   await protect(page);
   await page.evaluate(() => (window as any).garlicGirl.gameScene.fight.onSummon((window as any).garlicGirl.gameScene.world.boss));
   expect((await state(page)).enemies.filter(({ type }: any) => type === 'vampling')).toHaveLength(3);
+});
+
+test('a thrown joke is told in a small Dymek above the boss, not written on the paper', async ({ page }) => {
+  await open(page, { scenes: ['meet'], choices: { c: 'kind' } });
+  await protect(page);
+  await enterArena(page);
+  // As Ruti throws: the joke is one of the lines of her phase.
+  // Every small Dymek shown, however short: a slow test browser may miss it between two looks.
+  await page.evaluate(() => {
+    const shown: string[] = ((window as any).shown = []);
+    new MutationObserver(() => {
+      for (const line of document.querySelectorAll<HTMLElement>('#lines .line')) if (!line.hidden && !shown.includes(line.textContent!)) shown.push(line.textContent!);
+    }).observe(document.getElementById('lines')!, { childList: true, attributes: true, subtree: true });
+    const { gameScene } = (window as any).garlicGirl;
+    const { boss } = gameScene.world;
+    Object.defineProperty(boss, 'bossId', { value: 'ruti' });
+    gameScene.fight.onThrow(boss);
+  });
+  await expect.poll(() => page.evaluate(() => (window as any).shown)).toEqual(['Na wczoraj!']);
 });

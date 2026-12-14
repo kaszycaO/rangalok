@@ -4,17 +4,27 @@ import { REQUIRED_ANIMATIONS } from '../src/config/animations.ts';
 import type { AssetManifest } from '../src/core/assets.ts';
 import { SOUND_KEYS } from '../src/config/sounds.ts';
 import { TERRAIN_FRAMES } from '../src/level/terrain.ts';
+import { TILE } from '../src/config/gameplay.ts';
 import { coloredSprite, decorKey, decorSprite, npcSprite, OBJECTS, portraitSprite } from '../src/level/objects.ts';
-import type { ChapterList, Level } from '../src/level/types.ts';
+import { chapterLevelIds, upcomingProblems, type ChapterList, type Level } from '../src/level/types.ts';
 import { HEROINE_ID, isChoice, isStage, type Story } from '../src/story/types.ts';
 import { validateLevelStory, validateStory } from '../src/story/validate.ts';
 import { validateLevel } from '../src/level/validate.ts';
+import { validateDistrict } from '../src/district/validate.ts';
+import { validateWaves } from '../src/sim/waves.ts';
+import { mergeStories, STORY_FILES } from '../src/story/merge.ts';
 
 export const PUBLIC_DIR = fileURLToPath(new URL('../public/', import.meta.url));
 
 export const readJson = (path: string): unknown => JSON.parse(readFileSync(path, 'utf8'));
 
-export const readStory = (publicDir = PUBLIC_DIR): Story => readJson(`${publicDir}story/chapter-1.json`) as Story;
+/** Every chapter's file, merged; `errors` names ids used in more than one. */
+export function readStoryChecked(publicDir = PUBLIC_DIR): { story: Story; errors: string[] } {
+  const parts = STORY_FILES.filter((file) => existsSync(`${publicDir}story/${file}.json`)).map((file) => readJson(`${publicDir}story/${file}.json`) as Story);
+  return mergeStories(parts);
+}
+
+export const readStory = (publicDir = PUBLIC_DIR): Story => readStoryChecked(publicDir).story;
 
 /** Checks every level file and the chapter list. */
 export function validateLevels(publicDir = PUBLIC_DIR): { errors: string[]; warnings: string[] } {
@@ -40,26 +50,60 @@ export function validateLevels(publicDir = PUBLIC_DIR): { errors: string[]; warn
     if (result.level) levels.push(result.level);
     if (result.level && result.level.id !== id) errors.push(`${file}: id planszy to "${result.level.id}".`);
   }
-  const story = readStory(publicDir);
+  const { story, errors: overlaps } = readStoryChecked(publicDir);
+  errors.push(...overlaps.map((message) => `fabuła: ${message}`));
   const checked = validateStory(story);
   errors.push(...checked.errors.map((message) => `fabuła: ${message}`));
   warnings.push(...checked.warnings.map((message) => `fabuła: ${message}`));
   for (const level of levels) errors.push(...validateLevelStory(level, story).map((message) => `${level.id}: ${message}`));
   const { chapters, other = [] } = readJson(`${directory}chapters.json`) as ChapterList;
   for (const chapter of chapters) {
-    for (const id of [...(chapter.prologue ? [chapter.prologue] : []), ...chapter.levels]) {
+    for (const id of chapterLevelIds(chapter)) {
       if (!ids.has(id)) errors.push(`chapters.json: rozdział ${chapter.id} wskazuje brakującą planszę "${id}".`);
     }
+    errors.push(...upcomingProblems(chapter).map((message) => `chapters.json: ${message}`));
   }
   for (const id of other) if (!ids.has(id)) errors.push(`chapters.json: brak planszy "${id}".`);
   return { errors, warnings };
+}
+
+/** Checks every Dzielnica of Fale, in public/districts/. */
+export function validateDistricts(publicDir = PUBLIC_DIR): string[] {
+  const directory = `${publicDir}districts/`;
+  if (!existsSync(directory)) return [];
+  const errors: string[] = [];
+  for (const file of readdirSync(directory)) {
+    if (!file.endsWith('.json')) continue;
+    let input: unknown;
+    try {
+      input = readJson(directory + file);
+    } catch (error) {
+      errors.push(`${file}: ${(error as Error).message}`);
+      continue;
+    }
+    const result = validateDistrict(input);
+    errors.push(...result.errors.map((message) => `${file}: ${message}`));
+    if (result.district && result.district.id !== file.slice(0, -'.json'.length)) errors.push(`${file}: id Dzielnicy to "${result.district.id}".`);
+  }
+  return errors;
+}
+
+/** Checks public/waves/waves.json, the Fale every Dzielnica plays. */
+export function validateWaveFile(publicDir = PUBLIC_DIR): string[] {
+  const path = `${publicDir}waves/waves.json`;
+  if (!existsSync(path)) return ['brak pliku waves/waves.json'];
+  try {
+    return validateWaves(readJson(path));
+  } catch (error) {
+    return [(error as Error).message];
+  }
 }
 
 /** Checks that every asset exists, fits its frames and covers every object. */
 export function validateAssets(publicDir = PUBLIC_DIR): string[] {
   const errors: string[] = [];
   const directory = `${publicDir}assets/`;
-  const { textures = {}, spritesheets, backgrounds, sounds, music } = readJson(`${directory}manifest.json`) as AssetManifest;
+  const { textures = {}, blocks = {}, spritesheets, backgrounds, sounds, music } = readJson(`${directory}manifest.json`) as AssetManifest;
   const checkFile = (key: string, file: string | undefined): void => {
     if (!file || !existsSync(directory + file)) errors.push(`${key}: brak pliku ${file ?? '(brak wpisu)'}.`);
   };
@@ -126,16 +170,23 @@ export function validateAssets(publicDir = PUBLIC_DIR): string[] {
   for (const [id, { sheet }] of Object.entries(textures)) {
     if (!spritesheets[sheet]) errors.push(`Tekstura ${id} wymaga assetu "${sheet}".`);
   }
+  for (const [id, { sheet, width, height }] of Object.entries(blocks)) {
+    const spec = spritesheets[sheet];
+    if (!spec) errors.push(`Klocek ${id} wymaga assetu "${sheet}".`);
+    else if (spec.frameWidth !== width * TILE || spec.frameHeight !== height * TILE) errors.push(`Klocek ${id}: klatka musi mieć ${width * TILE}×${height * TILE}.`);
+  }
   const usedNpcs = new Set<string>();
   const usedDecors = new Set<string>();
   for (const file of readdirSync(`${publicDir}levels/`)) {
-    const { theme, textures: used = [], main, hiddenRooms = [] } = readJson(`${publicDir}levels/${file}`) as Partial<Level>;
+    const { theme, textures: used = [], own, main, hiddenRooms = [] } = readJson(`${publicDir}levels/${file}`) as Partial<Level>;
     for (const area of main ? [main, ...hiddenRooms] : []) {
       for (const object of area.objects) {
         if (object.type === 'npc') usedNpcs.add(object.characterId);
         if (object.type === 'decor') usedDecors.add(object.decorId);
+        if (object.type === 'block' && !blocks[object.blockId]) errors.push(`${file}: nie ma klocka "${object.blockId}".`);
       }
     }
+    if (own !== undefined) errors.push(`${file}: własne tekstury i klocki trafiają do gry przez npm run level:import.`);
     for (const id of used) if (!textures[id]) errors.push(`${file}: nie ma tekstury "${id}".`);
     if (theme !== undefined && !backgrounds[theme]) errors.push(`${file}: motyw "${theme}" wymaga tła.`);
   }

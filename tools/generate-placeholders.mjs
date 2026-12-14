@@ -193,6 +193,65 @@ POSES.forEach((pose, index) => {
 heroineSheet.save('assets/sprites/heroine.png');
 heroineMask.save('assets/sprites/heroine-mask.png');
 
+// The Manekin of Fale (docs/Fale-multiplayer.md §2.1): her frames and poses, drawn in grey for colouring, with a
+// mask of its zones. Every zone is a slightly different grey of the same brightness, so shading keeps their edges.
+const MANEKIN = {
+  skin: '#c8c8c8', hair: '#c9c9c9', eyes: '#cacaca', top: '#cbcbcb', bottom: '#cccccc', shoes: '#cdcdcd', extra: '#cecece',
+  lips: '#9a6a70', pale: '#c8c8c8', outline: OUTLINE,
+};
+const ZONE_MASK = {
+  skin: '#ff0000', hair: '#00ff00', eyes: '#0000ff', top: '#ffff00', bottom: '#ff00ff', shoes: '#00ffff', extra: '#ffffff',
+  lips: '#000000', pale: '#ff0000', outline: '#000000',
+};
+
+/** One 32x32 Manekin frame facing right: the heroine's shape without her glasses and bindi. */
+function manekin(p, { bob = 0, left = [0, 0], right = [0, 0], braid = 0, arm = 0, stakes = false, mouth = false, pale = false }) {
+  const b = new Bitmap(32, 32);
+  const y = bob;
+  b.rect(p.hair, 8 - braid, 12 + y, 4, 11);
+  b.rect(p.extra, 8 - braid, 18 + y, 4, 2);
+  for (const [[dx, dy], x] of [[left, 12], [right, 17]]) {
+    b.rect(p.bottom, x + dx, 24, 4, 5 + dy);
+    b.rect(p.shoes, x + dx, 28 + dy, 5, 3);
+  }
+  if (stakes) {
+    b.rect(p.shoes, 13 + left[0], 29, 2, 3);
+    b.rect(p.shoes, 18 + right[0], 29, 2, 3);
+  }
+  b.rect(p.top, 11, 15 + y, 11, 10);
+  b.rect(p.top, 10, 21 + y, 13, 5);
+  for (let i = 0; i < 7; i++) b.rect(p.extra, 18 - i, 15 + i + y, 1, 1);
+  b.rect(p.extra, 10, 24 + y, 13, 1);
+  b.rect(p.top, 21, 16 + y + arm, 3, 3);
+  b.rect(p.skin, 24, 17 + y + arm, 3, 2);
+  b.rect(p.skin, 11, 5 + y, 11, 10);
+  b.rect(p.hair, 9, 4 + y, 13, 3);
+  b.rect(p.hair, 9, 5 + y, 4, 10);
+  b.rect(p.extra, 8, 3 + y, 15, 2);
+  if (pale) {
+    for (const x of [14, 19]) {
+      for (const [dx, dy] of [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]]) b.rect(p.outline, x + dx, 8 + y + dy, 1, 1);
+    }
+    b.rect(p.lips, 16, 13 + y, 4, 1);
+  } else {
+    for (const x of [15, 19]) {
+      b.rect(p.hair, x - 1, 7 + y, 3, 1);
+      b.rect(p.eyes, x, 8 + y, 1, 2);
+    }
+    if (mouth) b.rect(p.lips, 19, 12 + y, 3, 2);
+    else b.rect(p.lips, 16, 12 + y, 4, 1);
+  }
+  return b;
+}
+const manekinSheet = new Bitmap(32 * POSES.length, 32);
+const manekinZones = new Bitmap(32 * POSES.length, 32);
+POSES.forEach((pose, index) => {
+  manekinSheet.paste(manekin(MANEKIN, pose).shade().outline(OUTLINE), index * 32, 0);
+  manekinZones.paste(manekin(ZONE_MASK, pose), index * 32, 0);
+});
+manekinSheet.save('assets/sprites/manekin.png');
+manekinZones.save('assets/sprites/manekin-zones.png');
+
 // Her own, tired clothes in the prologue: a coat, jeans and no bindi.
 const MODERN = {
   ...PAINT, nails: '#b08f8c', lips: '#93686c', hem: '#6d626c', red: '#6d626c', yellow: '#857a84', blue: '#465064', teal: '#5d7572', tealDark: '#465a58',
@@ -246,8 +305,9 @@ function terrainSheet(name, { base, joint, light, dark, edge, top, topLight, top
   sheet.save(`assets/sprites/terrain-${name}.png`);
 }
 terrainSheet('bazar', { base: '#d9a066', joint: '#b07a48', light: '#ecc08a', dark: '#c08850', edge: OUTLINE, top: '#c2203c', topLight: '#ec5a5f', topDark: '#8f1433', drop: ['#ffc233', '#19a39a', '#ffc233', '#ff7a3d'] });
-terrainSheet('krakow-color', { base: '#b89a7a', joint: '#8e7058', light: '#cdb294', dark: '#a3866a', edge: '#3a2a26', top: '#c46a4a', topLight: '#de8a64', topDark: '#9a4a34', drop: ['#ffc233', '#4d9a3a', '#e2246f', '#4d9a3a'] });
-terrainSheet('krakow', { base: '#77737a', joint: '#636067', light: '#868289', dark: '#6c6970', edge: '#2d2a31', top: '#8f8b92', topLight: '#a19da4', topDark: '#757179', drop: ['#858188', '#858188', '#858188', '#858188'] });
+terrainSheet('city-color', { base: '#b89a7a', joint: '#8e7058', light: '#cdb294', dark: '#a3866a', edge: '#3a2a26', top: '#c46a4a', topLight: '#de8a64', topDark: '#9a4a34', drop: ['#ffc233', '#4d9a3a', '#e2246f', '#4d9a3a'] });
+terrainSheet('city', { base: '#77737a', joint: '#636067', light: '#868289', dark: '#6c6970', edge: '#2d2a31', top: '#8f8b92', topLight: '#a19da4', topDark: '#757179', drop: ['#858188', '#858188', '#858188', '#858188'] });
+terrainSheet('interior', { base: '#4a3a44', joint: '#3a2c36', light: '#584652', dark: '#42343e', edge: OUTLINE, top: '#8a5a34', topLight: '#a8743f', topDark: '#6a4226', drop: ['#a8743f', '#6a4226', '#a8743f', '#6a4226'] });
 
 for (let mask = 0; mask < 16; mask++) {
   const tile = new Bitmap(16, 16);
@@ -425,6 +485,41 @@ saveSheet('clerk-vampire', 32, 32, [
   [...clerk.slice(0, 1), ...shift(clerk.slice(1, 2), 1), ...clerk.slice(2), ['#d9a441', 21, 17, 7, 9], ['#8a5a20', 21, 20, 7, 1]],
   [...clerk, ['#d9a441', 22, 1, 8, 8], ['#8a5a20', 22, 4, 8, 1]],
 ]);
+// ---- Chapter II ----
+// Wampirzy strażnik: a breastplate and a helmet of folders; without them, a bare clerk.
+const guard = recolor(vampire, { '#4a0f3a': '#4a4458', '#1f5f9e': '#e8e4ec', '#ffcc3d': '#c2173f' });
+const armour = [['#d9a441', 8, 13, 16, 11, 10, 0, 12, 3], ['#8a5a20', 8, 16, 16, 1, 8, 20, 16, 1, 10, 2, 12, 1], ['#fff8e6', 10, 14, 3, 2]];
+const bob = (list) => [...list.slice(0, 1), ...shift(list.slice(1, 2), 1), ...list.slice(2)];
+saveSheet('guard-vampire', 32, 32, [[...guard, ...armour], [...bob(guard), ...shift(armour, 1)], guard, bob(guard)]);
+// Wampirze służby specjalne: black uniform and a gas mask against garlic.
+const special = [...recolor(vampire, { '#4a0f3a': '#1d1d24', '#1f5f9e': '#2a2a33', '#ffcc3d': '#57565e' }), ['#6f6b70', 11, 9, 10, 4], ['#3a6b3a', 14, 10, 4, 4], ['#8fc08f', 15, 11, 2, 1], ['#2a2436', 10, 8, 1, 3, 21, 8, 1, 3]];
+saveSheet('special-vampire', 32, 32, [special, bob(special)]);
+// Nietoperek: smaller than a vampire's bat, with yellow eyes.
+const batling = (wing) => [['#3a1a4a', 1, wing, 4, 3, 11, wing, 4, 3], ['#5d2a6b', 5, 5, 6, 6], ['#ffe14a', 6, 7, 1, 1, 9, 7, 1, 1], ['#ffffff', 7, 10, 1, 1, 8, 10, 1, 1]];
+saveSheet('batling', 16, 16, [batling(4), batling(8)]);
+// A candle of the community: out, then a flame that flickers.
+const candle = (flame) => [['#f4ead0', 6, 7, 4, 8], ['#d8cdb2', 9, 7, 1, 8], ['#2a2436', 7, 5, 1, 2], ...(flame === null ? [] : [['#ffb31a', 6, 1 + flame, 3, 4 - flame], ['#fff1a0', 7, 2 + flame, 1, 2]])];
+saveSheet('candle', 16, 16, [candle(null), candle(0), candle(1)]);
+// A hook of the procession's route, and a garlic wreath hung on it.
+saveSheet('hook', 16, 16, [[['#6b4a2b', 7, 4, 2, 12], ['#2a2436', 9, 3, 3, 1, 11, 4, 1, 3]]]);
+const wreath = [['#5e7a3a', 3, 2, 10, 2, 2, 4, 2, 8, 12, 4, 2, 8, 3, 12, 10, 2], ['#f4ead0', 3, 5, 3, 3, 10, 5, 3, 3, 6, 11, 4, 3, 2, 8, 3, 3, 11, 8, 3, 3], ['#d8cdb2', 4, 7, 1, 1, 11, 7, 1, 1, 7, 13, 2, 1]];
+saveSheet('wreath', 16, 16, [wreath]);
+// Szary blok z Dybukiem: a grey block whose eyes open now and then.
+const greyBlock = placeholders['grey-block'][2];
+saveSheet('dybuk-block', 16, 16, [greyBlock, [...greyBlock, ['#2a2436', 5, 7, 2, 1, 9, 7, 2, 1]], [...greyBlock, ['#2a2436', 4, 6, 4, 3, 8, 6, 4, 3], ['#c2173f', 5, 7, 2, 2, 9, 7, 2, 2], ['#ffd0d8', 5, 7, 1, 1, 9, 7, 1, 1]]]);
+// Dybuk: a bride in a white veil with a crown of flowers, pale blue, flowing into mist instead of legs.
+const veil = (hem) => [['#eeeaf6', 11, 5, 10, 4, 10, 8, 2, 10 + hem, 20, 8, 2, 10 + hem], ['#e2246f', 12, 5, 2, 1, 15, 4, 2, 1, 18, 5, 2, 1]];
+const eyes = [['#c2173f', 13, 11, 2, 2, 17, 11, 2, 2]];
+const dybuk = (tail) => [
+  ['#a9bde0', 12, 15, 8, 7, 13, 22, 6, 3, 14 + tail, 25, 4, 3, 15 + tail * 2, 28, 2, 3],
+  ...veil(tail),
+  ['#c6d4ee', 12, 9, 8, 6, 9, 17, 2, 2, 21, 17, 2, 2],
+  ...eyes,
+  ['#ffffff', 14, 14, 1, 1, 17, 14, 1, 1],
+];
+saveSheet('dybuk', 32, 32, [dybuk(0), dybuk(1), [...veil(0), ...eyes]]);
+// A soul going home: a small white light.
+save('wisp', 8, 8, (bitmap) => rects(bitmap, [['#fff8e6', 2, 1, 4, 6, 1, 2, 6, 4], ['#ffffff', 3, 2, 2, 3]]));
 const mother = (dy) => [
   ['#a3123f', 12, 24, 24, 10, 7, 31, 34, 16],
   ['#ffc02e', 7, 43, 34, 3],
@@ -540,6 +635,15 @@ const CHARACTERS = {
   artist: { skin: '#b07a4e', dark: '#8c5a36', hair: '#1d1216', top: '#efe2c8', trim: '#c9b48e', scarf: '#ff8a1a', eye: '#2a1420', brow: '#1d1216', hairStyle: 'short', moustache: '#1d1216', hat: 'beret', hatColor: '#c2173f', hatDark: '#8c1d3a', mouth: '#8a3030', splats: true, palette: true },
   safed: { skin: '#c9926a', dark: '#a5734e', hair: '#e4e0e8', top: '#f4f1ea', trim: '#c9c2b8', scarf: '#d3122f', eye: '#2a1420', brow: '#9a94a0', hairStyle: 'bun', earring: true, glasses: true, mouth: '#c2173f' },
   vendor: { skin: '#b5aba8', dark: '#938986', hair: '#5a5453', top: '#8f8a8c', trim: '#c9c4c4', eye: '#b3122f', brow: '#5a5453', hairStyle: 'short', hat: 'cap', mouth: '#6b6567' },
+  // Chapter II.
+  ruti: { skin: '#e8c4a8', dark: '#c4a084', hair: '#d9a441', top: '#ffd23f', trim: '#ff8a1a', scarf: '#ff8a1a', eye: '#e0122f', brow: '#9a7a3c', hairStyle: 'long', ribbon: '#ffd23f', earring: true, mouth: '#c2483c' },
+  pianisty: { skin: '#b5b0b1', dark: '#948f90', hair: '#d0cccd', top: '#5d5a60', trim: '#8e898c', scarf: '#a39e9e', eye: '#3a3638', brow: '#d0cccd', hairStyle: 'short', moustache: '#d0cccd', glasses: true, old: true, mouth: '#6b6567' },
+  'pianisty-color': { skin: '#e0b89a', dark: '#bd9578', hair: '#f4f1ea', top: '#2f5a8f', trim: '#ffc233', scarf: '#c2203c', eye: '#2a1420', brow: '#f4f1ea', hairStyle: 'short', moustache: '#f4f1ea', glasses: true, old: true, mouth: '#a8485a' },
+  piedmont: { skin: '#d9a98a', dark: '#b5866a', hair: '#6b4a2a', top: '#7a5a3a', trim: '#ffd56a', scarf: '#2f8f5b', eye: '#2a1420', brow: '#6b4a2a', hairStyle: 'short', moustache: '#6b4a2a', hat: 'beret', hatColor: '#2f5a3a', hatDark: '#1f3f28', mouth: '#a8485a' },
+  priest: { skin: '#e0bfa5', dark: '#bd9c82', hair: '#8a8586', top: '#1d1730', trim: '#2a2436', collar: '#f4f1ea', eye: '#2a1420', brow: '#8a8586', hairStyle: 'short', old: true, mouth: '#a8485a' },
+  sovereign: { skin: '#d9b39a', dark: '#b5907a', hair: '#2a1d1a', top: '#2a66b8', trim: '#9fd8e6', scarf: '#4da3ff', eye: '#2a4a8a', brow: '#2a1d1a', hairStyle: 'short', mouth: '#a8485a' },
+  hunter: { skin: '#c99272', dark: '#a5704f', hair: '#4a2e22', top: '#6b8f3a', trim: '#f4f1ea', scarf: '#f4f1ea', eye: '#2a1420', brow: '#4a2e22', hairStyle: 'short', hat: 'cap', moustache: '#4a2e22', mouth: '#a8485a' },
+  mayor: { skin: '#e0b89a', dark: '#bd9578', hair: '#8a8586', top: '#2a2436', trim: '#ffc933', collar: '#ffc933', eye: '#2a1420', brow: '#8a8586', hairStyle: 'short', moustache: '#8a8586', old: true, mouth: '#a8485a' },
 };
 
 function portrait(c, finish = true) {
@@ -935,16 +1039,16 @@ const gallery = new Bitmap(256, 270);
 }
 gallery.save('assets/backgrounds/gallery.png');
 
-// ---- Kraków: almost without colour. ----
+// ---- City (Kraków for now): almost without colour. ----
 
 const greySky = new Bitmap(64, 270);
 ['#9a979d', '#a6a3a8', '#b3b0b4', '#bfbdc0'].forEach((color, band) => greySky.rect(color, 0, band * 60, 64, 270));
-greySky.save('assets/backgrounds/krakow-sky.png');
+greySky.save('assets/backgrounds/city-sky.png');
 
 const towers = new Bitmap(384, 190);
 for (const [x, w, top] of [[0, 384, 130], [70, 26, 46], [118, 22, 70], [84, 46, 96], [270, 30, 84]]) towers.rect('#a19ea4', x, top, w, 190 - top);
 for (const [x, top, w] of [[83, 20, 34], [129, 48, 26], [285, 62, 36]]) for (let i = 0; i < 26; i++) towers.rect('#a19ea4', Math.round(x - (i / 26) * (w / 2)), top + i, Math.round((i / 26) * w) + 1, 1);
-raise(towers, 20, '#a19ea4').save('assets/backgrounds/krakow-towers.png');
+raise(towers, 20, '#a19ea4').save('assets/backgrounds/city-towers.png');
 
 const houses = new Bitmap(512, 150);
 [[0, 96, 26, '#86828a'], [96, 80, 44, '#7d7a82'], [176, 112, 14, '#8b878d'], [288, 88, 36, '#807c84'], [376, 136, 22, '#88848b']].forEach(([x, w, top, color]) => {
@@ -959,7 +1063,7 @@ const houses = new Bitmap(512, 150);
     }
   }
 });
-raise(houses, 64, '#757179').save('assets/backgrounds/krakow-houses.png');
+raise(houses, 64, '#757179').save('assets/backgrounds/city-houses.png');
 
 const corridor = new Bitmap(256, 270);
 corridor.rect('#8d8990', 0, 0, 256, 270);
@@ -970,18 +1074,18 @@ for (let x = 0; x < 256; x += 64) {
   corridor.rect('#a5a1a8', x + 2, 20, 14, 5);
   arch(corridor, '#9d99a0', x + 39, 46, 34, 168);
 }
-corridor.save('assets/backgrounds/krakow-room.png');
+corridor.save('assets/backgrounds/city-room.png');
 
-// ---- Kraków in colour: the ending where she rests. ----
+// ---- City in colour: the ending where she rests. ----
 
 const blueSky = new Bitmap(64, 270);
 ['#7cc4ec', '#94d0f0', '#acdcf4', '#c6e8f6'].forEach((color, band) => blueSky.rect(color, 0, band * 60, 64, 270));
-blueSky.save('assets/backgrounds/krakow-color-sky.png');
+blueSky.save('assets/backgrounds/city-color-sky.png');
 
 const brickTowers = new Bitmap(384, 190);
 for (const [x, w, top] of [[0, 384, 130], [70, 26, 46], [118, 22, 70], [84, 46, 96], [270, 30, 84]]) brickTowers.rect('#c26a52', x, top, w, 190 - top);
 for (const [x, top, w] of [[83, 20, 34], [129, 48, 26], [285, 62, 36]]) for (let i = 0; i < 26; i++) brickTowers.rect('#3f8a6a', Math.round(x - (i / 26) * (w / 2)), top + i, Math.round((i / 26) * w) + 1, 1);
-raise(brickTowers, 20, '#c26a52').save('assets/backgrounds/krakow-color-towers.png');
+raise(brickTowers, 20, '#c26a52').save('assets/backgrounds/city-color-towers.png');
 
 const tenements = new Bitmap(512, 150);
 [[0, 96, 26, '#e6b768'], [96, 80, 44, '#de8f94'], [176, 112, 14, '#6fb7bd'], [288, 88, 36, '#f2cd88'], [376, 136, 22, '#a8c48a']].forEach(([x, w, top, color]) => {
@@ -996,7 +1100,7 @@ const tenements = new Bitmap(512, 150);
     }
   }
 });
-raise(tenements, 64, '#a08a78').save('assets/backgrounds/krakow-color-houses.png');
+raise(tenements, 64, '#a08a78').save('assets/backgrounds/city-color-houses.png');
 
 const brightCorridor = new Bitmap(256, 270);
 brightCorridor.rect('#efe2c8', 0, 0, 256, 270);
@@ -1007,7 +1111,7 @@ for (let x = 0; x < 256; x += 64) {
   brightCorridor.rect('#ffffff', x + 2, 20, 14, 5);
   arch(brightCorridor, '#e6d3b0', x + 39, 46, 34, 168);
 }
-brightCorridor.save('assets/backgrounds/krakow-room-color.png');
+brightCorridor.save('assets/backgrounds/city-room-color.png');
 
 // ---- The bazaar: as bright as it gets. ----
 
@@ -1268,6 +1372,70 @@ for (const x of [0, 64, 128, 192]) {
 }
 raise(cabinets, 60, '#3d2c46').save('assets/backgrounds/tron-cabinets.png');
 
+// ---- Interior: any room of a building, e.g. a gallery, an office or a restaurant. ----
+
+const interiorWall = new Bitmap(256, 270);
+interiorWall.rect('#4f3f52', 0, 0, 256, 270);
+// The cornice under the ceiling and the wainscot along the floor.
+interiorWall.rect('#6a5670', 0, 14, 256, 6);
+interiorWall.rect('#3e3142', 0, 20, 256, 2);
+interiorWall.rect('#3e3142', 0, 196, 256, 74);
+interiorWall.rect('#6a5670', 0, 194, 256, 3);
+for (let x = 0; x < 256; x += 32) interiorWall.rect('#4a3b4e', x + 4, 206, 24, 54);
+for (const x of [0, 128]) {
+  // A tall window, then a picture in a gold frame.
+  interiorWall.rect('#2e2433', x + 14, 48, 40, 120);
+  interiorWall.rect('#6f6a9a', x + 18, 52, 32, 112);
+  interiorWall.rect('#8a86b4', x + 18, 52, 32, 8);
+  interiorWall.rect('#2e2433', x + 33, 52, 2, 112);
+  for (let y = 88; y < 164; y += 36) interiorWall.rect('#2e2433', x + 18, y, 32, 2);
+  interiorWall.rect('#5c4a5f', x + 10, 168, 48, 4);
+  interiorWall.rect('#8a6a32', x + 78, 74, 36, 44);
+  interiorWall.rect(x === 0 ? '#3a3a5a' : '#5a4a3a', x + 82, 78, 28, 36);
+  interiorWall.rect(x === 0 ? '#5a6a8a' : '#8a6a4a', x + 86, 94, 20, 14);
+  interiorWall.rect('#8a6a32', x + 70, 134, 20, 26);
+  interiorWall.rect('#5a3a4a', x + 73, 137, 14, 20);
+  interiorWall.rect('#8a6a32', x + 98, 140, 16, 16);
+  interiorWall.rect('#3a4a4a', x + 101, 143, 10, 10);
+}
+interiorWall.save('assets/backgrounds/interior-wall.png');
+
+const interiorFront = new Bitmap(256, 230);
+for (const x of [0, 128]) {
+  // A pilaster up to the ceiling, a bench and a plant in a pot.
+  interiorFront.rect('#5c4a5f', x + 2, 0, 18, 230);
+  interiorFront.rect('#6a5670', x, 0, 22, 4);
+  interiorFront.rect('#6a5670', x, 196, 22, 6);
+  interiorFront.rect('#4a3b4e', x + 8, 0, 4, 196);
+  interiorFront.rect('#5a3c2c', x + 44, 200, 52, 6);
+  interiorFront.rect('#4a3024', x + 48, 206, 4, 24);
+  interiorFront.rect('#4a3024', x + 88, 206, 4, 24);
+  interiorFront.rect('#7a4a3a', x + 108, 210, 14, 20);
+  interiorFront.rect('#3f6a4a', x + 104, 188, 22, 22);
+  interiorFront.rect('#4f7a56', x + 110, 180, 10, 12);
+}
+raise(interiorFront, 40, '#3e3142').save('assets/backgrounds/interior-front.png');
+
+const storeroom = new Bitmap(256, 270);
+storeroom.rect('#3a3040', 0, 0, 256, 270);
+for (const x of [0, 128]) {
+  for (let y = 60; y < 200; y += 46) {
+    storeroom.rect('#5a3c2c', x + 8, y, 112, 4);
+    for (let i = 0; i < 4; i++) {
+      const height = 14 + ((i * 11 + y) % 16);
+      storeroom.rect(['#7a6a5a', '#6a5670', '#8a6a32', '#5a6a7a'][(i + y) % 4], x + 14 + i * 26, y - height, 20, height);
+    }
+  }
+  storeroom.rect('#4a3024', x + 8, 56, 4, 150);
+  storeroom.rect('#4a3024', x + 116, 56, 4, 150);
+  // Pictures leaning against the wall.
+  storeroom.rect('#8a6a32', x + 30, 226, 30, 40);
+  storeroom.rect('#3a3a5a', x + 34, 230, 22, 32);
+  storeroom.rect('#8a6a32', x + 70, 236, 24, 30);
+  storeroom.rect('#5a3a4a', x + 73, 239, 18, 24);
+}
+storeroom.save('assets/backgrounds/interior-room.png');
+
 // ---- Textures for painting terrain and backdrops: sixteen tiles each, like the terrain. ----
 
 function texture(id, draw) {
@@ -1493,11 +1661,13 @@ decor('lamp', 16, 64, [['#4a474d', 7, 10, 2, 53, 4, 60, 8, 3], ['#59565e', 4, 2,
 decor('bench', 32, 16, [['#59565e', 3, 6, 3, 9, 26, 6, 3, 9], ['#6d6a71', 1, 6, 30, 3, 1, 1, 30, 2]]);
 decor('painting', 32, 32, [['#57545a', 1, 1, 30, 26], ['#a8a5aa', 4, 4, 24, 20], ['#8a878c', 4, 15, 24, 9, 8, 9, 7, 6], ['#c0bdc1', 18, 7, 5, 5]]);
 decor('desk', 48, 32, [['#4d4246', 2, 14, 44, 4, 4, 18, 4, 13, 40, 18, 4, 13, 26, 18, 14, 10], ['#cfcccf', 8, 6, 14, 8, 10, 2, 11, 4], ['#b5b2b6', 8, 8, 14, 1, 8, 11, 14, 1], ['#c2203c', 32, 9, 4, 5]]);
-save('portal-krakow-color', 32, 48, (bitmap) => rects(bitmap, [['#6b3a20', 3, 2, 26, 46], ['#a86c3c', 6, 5, 20, 43], ['#8a5228', 9, 9, 6, 14, 17, 9, 6, 14, 9, 27, 6, 16, 17, 27, 6, 16], ['#ffc233', 22, 26, 2, 3]]));
+save('portal-city-color', 32, 48, (bitmap) => rects(bitmap, [['#6b3a20', 3, 2, 26, 46], ['#a86c3c', 6, 5, 20, 43], ['#8a5228', 9, 9, 6, 14, 17, 9, 6, 14, 9, 27, 6, 16, 17, 27, 6, 16], ['#ffc233', 22, 26, 2, 3]]));
 decor('lamp-color', 16, 64, [['#2d3a3a', 7, 10, 2, 53, 4, 60, 8, 3], ['#3d4f4c', 4, 2, 8, 9], ['#ffd469', 6, 4, 4, 5]]);
 decor('bench-color', 32, 16, [['#2d3a3a', 3, 6, 3, 9, 26, 6, 3, 9], ['#a86c3c', 1, 6, 30, 3, 1, 1, 30, 2]]);
+// Trytytka's Półmaska, cracked in two, lying on the Lipnica bench: same frame as the bench, so it sits on its seat.
+decor('half-mask', 32, 16, [['#a8a5aa', 10, 5, 4, 1, 28, 5, 4, 1], ['#3a3442', 14, 3, 6, 3, 13, 4, 1, 1, 22, 4, 6, 2], ['#5c5666', 15, 3, 3, 1, 23, 4, 3, 1], ['#c9c6d4', 16, 4, 2, 2, 25, 5, 2, 1]]);
 decor('painting-color', 32, 32, [['#b8872c', 1, 1, 30, 26], ['#8fd0f0', 4, 4, 24, 20], ['#4d9a3a', 4, 15, 24, 9], ['#e2246f', 8, 9, 7, 6], ['#ffc233', 18, 7, 5, 5]]);
-save('portal-krakow', 32, 48, (bitmap) => rects(bitmap, [['#57545a', 3, 2, 26, 46], ['#79757c', 6, 5, 20, 43], ['#68656b', 9, 9, 6, 14, 17, 9, 6, 14, 9, 27, 6, 16, 17, 27, 6, 16], ['#c9c6ca', 22, 26, 2, 3]]));
+save('portal-city', 32, 48, (bitmap) => rects(bitmap, [['#57545a', 3, 2, 26, 46], ['#79757c', 6, 5, 20, 43], ['#68656b', 9, 9, 6, 14, 17, 9, 6, 14, 9, 27, 6, 16, 17, 27, 6, 16], ['#c9c6ca', 22, 26, 2, 3]]));
 
 const food = [['#c98432', 2, 6, 20, 5], ['#e8b45c', 2, 6, 20, 2], ['#c2203c', 4, 5, 3, 2, 12, 5, 4, 2], ['#fff8e6', 7, 5, 3, 2, 16, 5, 3, 2, 10, 7, 2, 1], ['#4d9a3a', 9, 4, 2, 2, 17, 4, 2, 1]];
 /** Bitten from the side of the mouth. */
@@ -1527,6 +1697,8 @@ furnish('lantern', 16, 24, [['#6b4428', 7, 0, 2, 5], ['#c08a2a', 5, 5, 6, 2, 5, 
 furnish('plant', 32, 32, [['#b4513a', 10, 22, 12, 9, 9, 21, 14, 3], ['#2f7a3f', 14, 10, 3, 12, 5, 8, 9, 7, 18, 6, 9, 8, 11, 2, 9, 8], ['#4d9a3a', 6, 9, 6, 2, 20, 7, 5, 2, 13, 3, 5, 2]]);
 furnish('garland', 48, 16, [['#4d9a3a', 2, 3, 44, 1], ['#ff8a1a', 2, 2, 5, 5, 9, 5, 5, 5, 16, 8, 5, 5, 26, 8, 5, 5, 33, 5, 5, 5, 41, 2, 5, 5], ['#ffc933', 6, 4, 4, 4, 13, 7, 4, 4, 21, 9, 5, 5, 30, 7, 4, 4, 37, 4, 4, 4]]);
 furnish('garlic-braid', 16, 32, [['#8d5a32', 7, 1, 2, 28], ['#c9b98a', 6, 2, 4, 4], ['#fff1d6', 2, 6, 6, 6, 8, 9, 6, 6, 2, 14, 6, 6, 8, 17, 6, 6, 5, 23, 6, 7], ['#c79bc4', 4, 7, 1, 4, 11, 10, 1, 4, 4, 15, 1, 4, 11, 18, 1, 4, 8, 24, 1, 4]]);
+// Over the door, for Fala 25 reached in Fale (docs/Fale-multiplayer.md §15.1).
+furnish('garlic-wreath', 32, 32, [['#4d9a3a', 6, 4, 20, 4, 4, 8, 4, 16, 24, 8, 4, 16, 6, 24, 20, 4], ['#2f7a3f', 8, 6, 2, 2, 22, 6, 2, 2, 6, 22, 2, 2, 24, 22, 2, 2], ['#fff1d6', 5, 3, 4, 4, 23, 3, 4, 4, 3, 13, 4, 4, 25, 13, 4, 4, 5, 23, 4, 4, 23, 23, 4, 4, 14, 2, 4, 4, 14, 25, 4, 4], ['#c79bc4', 6, 5, 1, 2, 24, 5, 1, 2, 4, 15, 1, 2, 26, 15, 1, 2, 15, 4, 1, 2, 15, 27, 1, 2], ['#c2173f', 13, 27, 6, 3, 14, 30, 1, 2, 17, 30, 1, 2]]);
 furnish('diya', 16, 16, [['#b4513a', 2, 10, 12, 3, 4, 13, 8, 2], ['#ffc933', 7, 4, 3, 6], ['#ff8a1a', 8, 7, 1, 3]]);
 furnish('grey-mirror', 16, 48, [['#6b4428', 2, 2, 12, 38, 6, 40, 4, 5, 3, 45, 10, 2], ['#8d5a32', 3, 3, 10, 36], ['#a8a5b8', 4, 4, 8, 34], ['#c9c6d4', 5, 6, 2, 12, 8, 20, 2, 8], ['#e6e3ec', 5, 7, 1, 5]]);
 
@@ -1558,6 +1730,23 @@ const PAINTING_SCENES = {
   grunwald: [40, 24, [['#8a8a96', 0, 0, 34, 7], ['#6b6070', 0, 7, 34, 11], ['#8d5a32', 0, 15, 34, 3], ['#c2173f', 3, 8, 3, 5, 14, 9, 3, 5, 26, 8, 3, 5], ['#2a66b8', 8, 9, 3, 5, 20, 8, 3, 5, 30, 9, 3, 5], ['#c9c4d0', 4, 6, 2, 2, 9, 7, 2, 2, 15, 7, 2, 2, 21, 6, 2, 2, 27, 6, 2, 2, 31, 7, 2, 2], ['#6b4428', 5, 1, 1, 7, 18, 0, 1, 9, 25, 2, 1, 6], ['#ffc233', 19, 0, 6, 4], ...bulb(20, 0), ['#1d1216', 11, 12, 3, 3, 23, 12, 3, 3], ['#cfc3d9', 11, 11, 2, 1, 23, 11, 2, 1], ...smallBat(28, 2), ...smallBat(1, 3)]],
   mona: [24, 30, [['#7a8a5a', 0, 0, 18, 24], ['#a8b07a', 0, 3, 18, 3], ['#5a6a8a', 0, 7, 5, 2, 13, 6, 5, 2], ['#2a1a14', 4, 4, 10, 20], ['#3a2a1a', 3, 14, 12, 10], ['#cfc3d9', 6, 5, 6, 8, 6, 20, 6, 2], ['#1d1216', 5, 3, 8, 3, 5, 5, 1, 7, 12, 5, 1, 7], ['#e0122f', 7, 8, 1, 1, 10, 8, 1, 1], ['#a84a55', 7, 11, 4, 1], ['#ffffff', 7, 12, 1, 1, 10, 12, 1, 1], ['#8a6a3a', 6, 15, 6, 1]]],
   lady: [24, 30, [['#141018', 0, 0, 18, 24], ['#c2203c', 4, 14, 11, 10], ['#2a66b8', 4, 14, 3, 10], ['#ffc233', 7, 14, 5, 1], ['#e9ccae', 7, 4, 6, 9, 8, 13, 4, 2], ['#3a2a1a', 6, 3, 8, 2, 6, 5, 1, 6], ['#4a2413', 9, 7, 1, 1, 12, 7, 1, 1], ['#c2203c', 10, 10, 2, 1], ['#1b0b1e', 8, 16, 4, 4, 3, 15, 5, 2, 12, 15, 5, 2, 9, 15, 1, 1, 11, 15, 1, 1], ['#e0122f', 9, 17, 1, 1, 11, 17, 1, 1], ['#e9ccae', 7, 19, 3, 2]]],
+  // Chapter II: Kraków, France and Lipnica.
+  boznanska: [24, 30, [['#5a5048', 0, 0, 18, 24], ['#3a2a24', 5, 3, 8, 5, 4, 5, 2, 8, 12, 5, 2, 8], ['#e9d6c0', 6, 5, 6, 7], ['#2a1a18', 7, 7, 1, 1, 10, 7, 1, 1], ['#b07a70', 8, 10, 2, 1], ['#e8e0d4', 4, 12, 10, 12], ['#c8beb0', 4, 12, 1, 12, 13, 12, 1, 12], ['#4d9a3a', 7, 13, 1, 2, 10, 14, 1, 2], ...bulb(6, 15), ...bulb(9, 16)]],
+  gossamer: [32, 24, [['#c8dce8', 0, 0, 26, 7], ['#d9b85a', 0, 7, 26, 11], ['#b8943a', 0, 12, 26, 6], ['#fff8e6', 2, 4, 6, 1, 20, 2, 5, 1], ['#e8d090', 3, 9, 8, 1, 15, 8, 6, 1], ['#3a2a2a', 8, 12, 3, 2], ['#e9ccae', 10, 12, 2, 2], ['#e8e0d0', 12, 13, 9, 2], ['#5a3a2a', 20, 13, 3, 2], ...smallBat(17, 3)]],
+  hunters: [32, 24, [['#a8b8b4', 0, 0, 26, 6], ['#f2f2ee', 0, 6, 26, 12], ['#8fb0b0', 12, 11, 14, 3], ['#3a2a24', 2, 4, 1, 6, 6, 5, 1, 5, 22, 2, 1, 8], ['#2a1a18', 3, 9, 2, 4, 7, 10, 2, 4, 10, 9, 2, 4], ['#1d1d26', 14, 12, 2, 1, 18, 12, 2, 1, 21, 13, 1, 1], ...bulb(4, 5), ...smallBat(16, 2)]],
+  planty: [24, 30, [['#8aa0c0', 0, 0, 18, 8], ['#c8b8d0', 0, 8, 18, 3], ['#5a6a80', 0, 11, 18, 13], ['#3a4a60', 0, 18, 18, 6], ['#d8c070', 2, 9, 4, 12, 11, 8, 4, 13], ['#b89a48', 3, 9, 1, 12, 13, 8, 1, 13], ['#e0122f', 3, 12, 1, 1, 5, 12, 1, 1, 12, 11, 1, 1, 14, 11, 1, 1], ['#2a2a3a', 8, 10, 1, 12], ['#ffe08a', 7, 9, 3, 1]]],
+  picnic: [32, 24, [['#3a5a3a', 0, 0, 26, 18], ['#5a8a4a', 0, 0, 26, 4, 18, 4, 8, 6], ['#7aa070', 0, 13, 26, 5], ['#1d1d26', 3, 7, 4, 6, 14, 6, 4, 7], ['#cfc3d9', 4, 5, 2, 2], ['#e0122f', 4, 5, 1, 1], ['#e9ccae', 15, 4, 2, 2, 9, 6, 3, 2], ['#e8e0d0', 8, 8, 5, 5], ['#a8703c', 19, 13, 5, 3], ...bulb(20, 10)]],
+  afternoon: [32, 24, [['#9ac4e0', 0, 0, 26, 6], ['#3a8ab0', 0, 6, 26, 4], ['#5aa04a', 0, 10, 26, 8], ['#8ac070', 0, 12, 26, 1, 3, 15, 8, 1, 14, 16, 9, 1], ['#1d1216', 5, 9, 2, 7, 14, 10, 2, 6, 20, 8, 2, 8], ['#e8e0d0', 4, 7, 4, 1, 19, 6, 4, 1], ['#c2203c', 13, 9, 4, 1], ['#e9ccae', 5, 8, 2, 1, 14, 9, 2, 1, 20, 7, 2, 1], ['#ffe08a', 2, 2, 1, 1, 9, 3, 1, 1, 16, 1, 1, 1, 23, 4, 1, 1, 11, 13, 1, 1, 18, 15, 1, 1], ...bulb(9, 13)]],
+  ball: [32, 24, [['#4a6a5a', 0, 0, 26, 18], ['#6a8a6a', 0, 0, 26, 4], ['#ffe08a', 3, 1, 2, 2, 10, 1, 2, 2, 18, 1, 2, 2], ['#6b4428', 0, 4, 26, 1], ['#e8c090', 0, 14, 26, 4], ['#2a3a6a', 4, 9, 3, 7, 13, 10, 3, 6], ['#e8a0b0', 7, 9, 3, 7, 16, 10, 3, 6, 21, 11, 3, 5], ['#e9ccae', 4, 7, 3, 2, 7, 7, 3, 2, 13, 8, 3, 2, 16, 8, 3, 2, 21, 9, 3, 2], ['#fff8e6', 2, 12, 1, 1, 11, 13, 1, 1, 24, 10, 1, 1], ...bulb(0, 5), ...bulb(23, 5)]],
+  stanczyk: [24, 30, [['#2a2030', 0, 0, 18, 24], ['#8a6a3a', 11, 2, 6, 10], ['#ffe08a', 12, 3, 4, 8], ['#e8a0b0', 13, 6, 1, 3, 15, 7, 1, 3], ['#c2173f', 3, 9, 7, 12, 2, 4, 6, 3], ['#ffc233', 2, 4, 1, 1, 7, 4, 1, 1], ['#e9ccae', 3, 6, 4, 4], ['#2a1a18', 4, 7, 1, 1, 6, 7, 1, 1], ['#6b4428', 2, 20, 10, 4], ['#e8e0d0', 10, 15, 3, 1], ...bulb(12, 18)]],
+  liberty: [40, 20, [['#a89a7a', 0, 0, 34, 14], ['#d8c8a0', 10, 0, 14, 6], ['#6a5a4a', 0, 7, 34, 7], ['#6b4428', 19, 0, 1, 6], ['#ffffff', 20, 0, 3, 3], ['#4d9a3a', 23, 0, 2, 3], ['#c79bc4', 21, 1, 1, 1], ['#e8e0d0', 15, 4, 4, 6], ['#e9ccae', 16, 2, 2, 2, 19, 1, 1, 3], ['#2a2a3a', 4, 6, 3, 8, 9, 7, 3, 7, 24, 6, 3, 8, 28, 7, 3, 7], ['#2a66b8', 25, 8, 2, 3], ['#c2173f', 10, 9, 2, 2], ['#e9ccae', 5, 5, 2, 1, 10, 6, 2, 1, 25, 5, 2, 1, 29, 6, 2, 1], ...smallBat(3, 1), ...smallBat(29, 2)]],
+  overcity: [24, 30, [['#3a4a8a', 0, 0, 18, 24], ['#5a6ab0', 0, 0, 18, 8], ['#6a8a5a', 0, 18, 18, 6], ['#c8a070', 1, 15, 4, 5, 7, 16, 4, 4, 13, 14, 4, 6], ['#6b4428', 1, 14, 4, 1, 7, 15, 4, 1, 13, 13, 4, 1], ['#ffe08a', 2, 17, 1, 1, 8, 17, 1, 1, 14, 16, 1, 1, 2, 2, 1, 1, 16, 10, 1, 1], ['#1d1d26', 3, 6, 9, 2], ['#e9ccae', 12, 5, 2, 2, 9, 3, 2, 2], ['#2a8a5a', 7, 3, 3, 4], ...bulb(14, 1)]],
+  // Oblężenie: only for Fale reached (docs/Fale-multiplayer.md §15.1), never from the street artist.
+  'siege-gate': [32, 24, [['#2a2040', 0, 0, 26, 18], ['#8d5a32', 4, 6, 18, 12], ['#6b4428', 9, 9, 8, 9], ['#ffc233', 4, 5, 18, 1], ...bulb(6, 7), ...bulb(18, 7), ...smallBat(3, 1), ...smallBat(10, 2), ...smallBat(19, 1), ['#e0122f', 1, 14, 1, 1, 3, 14, 1, 1, 23, 13, 1, 1, 25, 13, 1, 1]]],
+  'siege-wall': [24, 30, [['#3a3050', 0, 0, 18, 24], ['#a89a8a', 0, 10, 18, 14], ['#8a7a6a', 0, 13, 18, 1, 0, 17, 18, 1, 0, 21, 18, 1, 5, 10, 1, 3, 12, 14, 1, 3, 6, 18, 1, 3], ['#4d9a3a', 2, 8, 6, 2, 10, 8, 6, 2], ...bulb(3, 5), ...bulb(11, 5), ['#ffe08a', 14, 2, 2, 2], ...smallBat(5, 1)]],
+  'siege-night': [32, 24, [['#141018', 0, 0, 26, 18], ['#2a2040', 0, 12, 26, 6], ['#e0122f', 2, 4, 1, 1, 4, 4, 1, 1, 8, 7, 1, 1, 10, 7, 1, 1, 15, 3, 1, 1, 17, 3, 1, 1, 21, 8, 1, 1, 23, 8, 1, 1, 5, 10, 1, 1, 7, 10, 1, 1], ['#ffc233', 12, 13, 2, 3], ['#ff8a1a', 12, 12, 2, 1], ['#e9ccae', 13, 14, 1, 1]]],
+  'siege-dawn': [32, 24, [['#ff9e5a', 0, 0, 26, 8], ['#ffd08a', 0, 8, 26, 4], ['#5a3a4a', 0, 12, 26, 6], ['#ffe08a', 11, 9, 5, 3], ...smallBat(2, 2), ...smallBat(6, 1), ...smallBat(20, 3), ['#2a66b8', 9, 13, 2, 4, 15, 13, 2, 4], ['#c2203c', 12, 13, 2, 4], ['#e9ccae', 9, 12, 2, 1, 12, 12, 2, 1, 15, 12, 2, 1]]],
+  'siege-team': [32, 24, [['#4a6a8a', 0, 0, 26, 10], ['#c9a060', 0, 10, 26, 8], ['#FDB51E', 3, 8, 3, 6], ['#4DA3FF', 9, 8, 3, 6], ['#8FE0B0', 15, 8, 3, 6], ['#FF4F8B', 21, 8, 3, 6], ['#e9ccae', 3, 6, 3, 2, 9, 6, 3, 2, 15, 6, 3, 2, 21, 6, 3, 2], ['#2a1420', 3, 5, 3, 1, 9, 5, 3, 1, 15, 5, 3, 1, 21, 5, 3, 1], ...bulb(11, 1), ...bulb(13, 2)]],
 };
 for (const [name, [width, height, list]] of Object.entries(PAINTING_SCENES)) {
   const canvas = new Bitmap(width - 6, height - 6);

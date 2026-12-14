@@ -1,10 +1,11 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Chronicle } from '../src/core/chronicle';
 import { FULL_COLOR, RED_STEP } from '../src/core/colorMask';
-import { hasRed, heroineColorOf, MIRROR_ID } from '../src/core/powers';
+import { hasRed, hasYellow, heroineColorOf, MIRROR_ID } from '../src/core/powers';
 import { newGame } from '../src/core/save';
 import { DECOR, EQUIPMENT, ROOM_ITEMS, surfacesOf, type Surface } from '../src/room/catalog';
+import { PAINTINGS } from '../src/room/paintings';
 import { Projection } from '../src/room/projection';
 import { buy } from '../src/room/purchase';
 import { parseRoom, RoomStore } from '../src/room/store';
@@ -24,6 +25,17 @@ describe('catalog', () => {
     const ids = [...DECOR, ...EQUIPMENT].map(({ id }) => id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids.every((id) => ROOM_ITEMS.has(id))).toBe(true);
+  });
+
+  it('knows the size of every painting, and those drawn finer hang just as big', () => {
+    for (const { id, image, width, height, scale } of PAINTINGS) {
+      const png = readFileSync(`public/assets/${image}`);
+      // Width and height of the IHDR chunk.
+      expect({ width: png.readUInt32BE(16), height: png.readUInt32BE(20) }, id).toEqual({ width, height });
+      expect([1, 2], id).toContain(scale);
+      // On the back wall no bigger than the old ones: 80×60 room pixels at most.
+      expect(width * scale <= 80 && height * scale <= 60, id).toBe(true);
+    }
   });
 });
 
@@ -114,6 +126,11 @@ describe('colours of the account', () => {
     expect(hasRed(true, [])).toBe(true);
     expect(hasRed(true, ['bed', MIRROR_ID])).toBe(false);
     expect(hasRed(false, [])).toBe(false);
+    // A later chapter is made for the powers before it: the mirror leaves them there.
+    expect(hasRed(true, [MIRROR_ID], 1)).toBe(true);
+    expect(hasYellow(true, [MIRROR_ID], 1)).toBe(false);
+    expect(hasYellow(true, [MIRROR_ID], 2)).toBe(true);
+    expect(hasYellow(true, [], 1)).toBe(true);
   });
 
   it('she begins in the colours she has', () => {

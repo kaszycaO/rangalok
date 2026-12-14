@@ -27,3 +27,33 @@
 ## Gra
 
 1. [x] Osiągnięcie: Przywróć wszystkie kolory  I- zabicie wszystkich wampirów w 1. rozdziale (kolejne będą miały podobne)
+
+# Rozdział II
+
+Zrobione (do przetestowania w grze): nowe pliki fabuły (chapter-2.json scalany z chapter-1.json), alias, sameAs, Echa, Sentyment ±3, wybór dla kilku postaci, styl `laugh` i blokada stylów, Nietoperek, Strażnik, Służby specjalne, Łowcy z wysysaniem, Świece i Poziom nocny, Arena z mini-bossem Trytytką, Boss dwufazowy z przerwaniem (Trytytka → Ruti), nowe akcje Scenek, Diwali, Podskok radości, grywalna Trytytka w prologu, ognik duszy, Osiągnięcia, szkice 6 Poziomów.
+
+## Do decyzji
+
+1. Szkic fabuły w public/story/chapter-2.json - przeczytać i poprawić teksty (pisałem z Fabuły v0.8).
+
+Rozstrzygnięte 2026-12-07 (wpisane do Mechaniki-Rozdzial-II.md, „Do decyzji”): Trytytka woła „Lomdi”; Zryw bez obrażeń; Czosnek za Łowcę; świeca przejściem; Relacje Pianistego / Piedmonta / Benoît na razie tylko rosną; „Mól książkowy” i „Wszystkie drogi” zablokowane do końca gry (GAME_COMPLETE); prolog jako dialog; wariant mały bez B-07; Diwali bez Trytytki, Ruti i Izabeli; rozmowa po Arenie przez NPC z warunkiem; epilog z Podskokiem daje notatkę Sovereigna.
+
+## Grafika
+
+1. Placeholdery do podmiany: guard-vampire, special-vampire, batling, candle, wisp, portrety i NPC: ruti, pianisty, piedmont, priest, sovereign, hunter, mayor.
+2. Ruti jako boss: nie ma arkusza boss-ruti (teraz walczy sprite'em npc-ruti bez animacji ataku).
+3. Barwy Lomdi w trakcie Rozdziału (kolczyki → bransoletki → nagietek → haft): maska heroine ma teraz tylko krok żółci (5). Potrzebne nowe kolory w masce, jeśli każdy Poziom ma dodawać jeden element.
+4. Tymczasowe Motywy Poziomów: plac-nowy = krakow, galeria = rangmahal, przenosiny = bazar, wspolnota = ghaty (noc), lipnica = ogrody, restauracja = tron. Potrzebne własne tła i muzyka (Diwali gra teraz muzykę Holi).
+5. Twarz Bechehry w R2-B-03: akcja `face` szuka arkusza `npc-bechehra-face`; bez niego tylko rozjaśnia sprite.
+6. Dziura we wspomnieniu (szara drgająca sylwetka na ławce w Lipnicy) - potrzebna Ozdoba.
+7. Wampiry w nocy powinny zdradzać się czerwonymi oczami - teraz po prostu znikają w ciemności.
+
+## Poziomy
+
+1. Szkice z tools/level-generator/chapter2.py (nie nadpisuje istniejących plików bez --force): plac-nowy, galeria, przenosiny, wspolnota, lipnica, restauracja. Do przerobienia w edytorze.
+2. Wysokie półki pod Podskok radości w Poziomach Rozdziału I (w Rozdziale II są: po dwie na Poziom, z Cebulą).
+3. Szare bloki na głównej drodze Rozdziału II? Szare lustro wyłącza Zryw, więc taka ściana zamknęłaby Poziom. Teraz Szare bloki są tylko w skrytkach.
+
+## Jeszcze nie zrobione
+
+Wszystko z tej listy zrobione (2026-12-07).

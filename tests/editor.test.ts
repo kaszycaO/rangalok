@@ -18,6 +18,8 @@ import {
   resizeArea,
   setPoint,
   snap,
+  parseTopic,
+  topicLine,
 } from '../src/editor/operations';
 import { captureStamp, placeStamp } from '../src/editor/stamps';
 import { decorKey } from '../src/level/objects';
@@ -262,5 +264,23 @@ describe('decor pictures', () => {
     const sheets = new Set(['decor-lantern', 'npc-dadi', 'lantern']);
     expect(decorKey('lantern', (key) => sheets.has(key))).toBe('decor-lantern');
     expect(decorKey('npc-dadi', (key) => sheets.has(key))).toBe('npc-dadi');
+  });
+});
+
+describe('topics', () => {
+  it('are written as a scene and its conditions, and read back', () => {
+    const topic = { sceneId: 'R2-2-07', after: 'book-dadi', answered: 'c/a' };
+    expect(topicLine(topic)).toBe('R2-2-07 po=book-dadi odp=c/a');
+    expect(parseTopic(topicLine(topic))).toEqual(topic);
+    expect(parseTopic('  x  nie=wiem do=')).toEqual({ sceneId: 'x' });
+    expect(parseTopic('   ')).toBeNull();
+  });
+
+  it('must be a list of scenes in the level file', () => {
+    const level = createLevel();
+    level.main.objects.push({ id: 'dadi', type: 'npc', x: 64, y: FLOOR, characterId: 'dadi', sceneId: '', topics: [{ sceneId: 'a', until: 'b' }] });
+    expect(validateLevel(JSON.parse(JSON.stringify(level))).errors).toEqual([]);
+    (level.main.objects[level.main.objects.length - 1] as { topics: unknown }).topics = [{ sceneId: '' }];
+    expect(validateLevel(JSON.parse(JSON.stringify(level))).errors.join()).toContain('topics');
   });
 });

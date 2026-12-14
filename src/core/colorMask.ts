@@ -13,6 +13,8 @@ export const MASK_STEPS: readonly (readonly [number, number, number])[] = [
 export const FULL_COLOR = MASK_STEPS.length + 1;
 /** All the red is back: the colour of the first chapter. */
 export const RED_STEP = 4;
+/** The yellow and the orange are back: the colour of the second chapter. */
+export const YELLOW_STEP = 5;
 
 export const luminance = (r: number, g: number, b: number): number => Math.round(0.299 * r + 0.587 * g + 0.114 * b);
 

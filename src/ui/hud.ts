@@ -7,6 +7,8 @@ export interface Hud {
   toast(text: string, time?: number): void;
   /** The hits a boss can still take; null hides them. */
   showBoss(boss: { name: string; left: number; all: number } | null): void;
+  /** Pochód: Zapas czasu in seconds (null while marching) and the wreaths she carries; null hides both. */
+  showProcession(state: { time: number | null; wreaths: number } | null): void;
 }
 
 const TOAST_TIME = 1600;
@@ -21,6 +23,9 @@ export function createHud(root: HTMLElement, toast: HTMLElement, icon: (key: str
   for (const image of root.querySelectorAll<HTMLImageElement>('img')) image.src = icon(image.dataset['icon']!);
 
   const boss = root.querySelector<HTMLElement>('#boss')!;
+  const wreaths = root.querySelector<HTMLElement>('[data-hud="wreaths"]')!;
+  const clock = root.querySelector<HTMLElement>('[data-hud="time"]')!;
+  let marching = '';
   let timer = 0;
   let shown = '';
   return {
@@ -35,6 +40,17 @@ export function createHud(root: HTMLElement, toast: HTMLElement, icon: (key: str
       brushes.textContent = String(session.brushes);
       onions.textContent = String(session.onions);
       garlic.classList.toggle('missing', !session.hasGarlic);
+    },
+    showProcession(state) {
+      const now = state === null ? '' : `${state.time}/${state.wreaths}`;
+      if (now === marching) return;
+      marching = now;
+      wreaths.hidden = state === null;
+      clock.hidden = state?.time === null || state === null;
+      if (!state) return;
+      wreaths.querySelector('b')!.textContent = String(state.wreaths);
+      clock.querySelector('b')!.textContent = String(state.time ?? '');
+      clock.classList.toggle('short', state.time !== null && state.time <= 5);
     },
     showBoss(state) {
       boss.hidden = state === null;

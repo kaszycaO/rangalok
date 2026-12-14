@@ -1,21 +1,40 @@
 import { TILE } from '../config/gameplay';
-import type { AssetManifest, TextureSpec } from '../core/assets';
+import type { AssetManifest, BlockSpec, TextureSpec } from '../core/assets';
+import { ownBlockKey, ownBlockSpecs, ownTextureKey, ownTextureSpecs } from '../level/own';
 import { boxAt, type Box } from '../core/box';
-import { decorKey, npcSprite, OBJECTS } from '../level/objects';
+import type { Segment } from '../district/navigation';
+import { decorKey, npcSprite } from '../level/objects';
+import { framedCanvas, mountOf, pictureInColor, pictureKey, type Mount } from '../level/picture';
+import { signCanvas, signInColor, signKey, takesText } from '../level/sign';
 import { areaSize, EMPTY, isSolid, terrainFrame } from '../level/terrain';
 import { backdropFrame, textureAt } from '../level/textures';
-import type { Area, LevelObject, ObjectType, Point } from '../level/types';
+import type { Area, LevelObject, OwnAssets, Point } from '../level/types';
 import { CHECKPOINT_GAP, checkpointHints } from '../level/validate';
-import { LABELS } from './labels';
+import { asDistrictObject } from './district';
+import { rulesFor, type Rules } from './kinds';
 import type { Cell, Layer, Selected } from './operations';
 
 const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 6;
 const LANDING_RADIUS = 6;
 
+/** A Dzielnica's Strefy and problems, drawn over its ground. */
+export interface Overlay {
+  zones: { name: string; start: boolean; segments: Segment[] }[];
+  /** Ground where vampires never come. */
+  outside: Segment[];
+  /** Ground the problems are about. */
+  marked: Segment[];
+}
+
 export interface Scene {
   area: Area;
   isMain: boolean;
+  /** What each type of object is, for the kind of document shown. */
+  rules: Rules;
+  /** Lines suggesting where checkpoints go, in a Poziom. */
+  hints: boolean;
+  overlay: Overlay | null;
   theme: string | undefined;
   textures: readonly string[];
   layer: Layer;
@@ -23,13 +42,13 @@ export interface Scene {
   /** Marquee or rectangle being drawn. */
   frame: Box | null;
   /** Object about to be placed, with its own picture for a character or a decor. */
-  ghost: { type: ObjectType; point: Point; sprite?: string } | null;
+  ghost: { type: string; point: Point; sprite?: string } | null;
   /** Saved piece about to be placed, at its top left corner. */
   stampGhost: { area: Area; textures: readonly string[]; at: Point } | null;
 }
 
 interface Sprite {
-  image: HTMLImageElement;
+  image: CanvasImageSource;
   width: number;
   height: number;
 }
@@ -40,6 +59,12 @@ export class View {
   private context: CanvasRenderingContext2D;
   private readonly sprites = new Map<string, Sprite>();
   private specs: Record<string, TextureSpec> = {};
+  private blockSpecs: Record<string, BlockSpec> = {};
+  /** What the manifest has, before the own ones are added. */
+  private builtIn: { textures: Record<string, TextureSpec>; blocks: Record<string, BlockSpec> } = { textures: {}, blocks: {} };
+  /** Own pictures as last given: a changed one is loaded again. */
+  private ownImages = new Map<string, string>();
+  private own: OwnAssets = {};
   private x = 0;
   private y = 0;
   private zoom = 2;
@@ -56,7 +81,8 @@ export class View {
   async loadSprites(base: string): Promise<AssetManifest> {
     const manifest = (await (await fetch(`${base}manifest.json`)).json()) as AssetManifest;
     const { spritesheets } = manifest;
-    this.specs = manifest.textures;
+    this.builtIn = { textures: manifest.textures, blocks: manifest.blocks ?? {} };
+    this.setOwn(this.own);
     await Promise.all(
       Object.entries(spritesheets).map(async ([key, { file, frameWidth, frameHeight }]) => {
         const image = new Image();
@@ -73,6 +99,50 @@ export class View {
     return manifest;
   }
 
+  /** Own Tekstury and Klocki beside the game's, see own.ts; theirs win where both have an id. */
+  setOwn(own: OwnAssets): void {
+    this.own = own;
+    this.specs = { ...this.builtIn.textures, ...ownTextureSpecs({ own }) };
+    this.blockSpecs = { ...this.builtIn.blocks, ...ownBlockSpecs({ own }) };
+    const wanted = [
+      ...Object.entries(own.textures ?? {}).map(([id, { image }]) => [ownTextureKey(id), image, TILE, TILE] as const),
+      ...Object.entries(own.blocks ?? {}).map(([id, { image, width, height }]) => [ownBlockKey(id), image, width * TILE, height * TILE] as const),
+    ];
+    for (const [key, url, width, height] of wanted) {
+      if (this.ownImages.get(key) === url) continue;
+      this.ownImages.set(key, url);
+      const image = new Image();
+      image.src = url;
+      image
+        .decode()
+        .then(() => {
+          if (this.ownImages.get(key) !== url) return;
+          this.sprites.set(key, { image, width, height });
+          this.thumbnails.delete(key);
+          this.invalidate();
+          this.onOwnLoaded();
+        })
+        .catch(() => console.warn(`Nie wczytano ${key}`));
+    }
+    this.invalidate();
+  }
+
+  /** Called when an own picture is ready, e.g. to redraw the catalog. */
+  onOwnLoaded: () => void = () => {};
+
+  /** A Klocek of the game or an own one. */
+  blockSpec(id: string | undefined): BlockSpec | undefined {
+    return id === undefined ? undefined : this.blockSpecs[id];
+  }
+
+  get allBlocks(): Readonly<Record<string, BlockSpec>> {
+    return this.blockSpecs;
+  }
+
+  get allTextures(): Readonly<Record<string, TextureSpec>> {
+    return this.specs;
+  }
+
   /** Screen pixels per level pixel. */
   get scale(): number {
     return this.zoom;
@@ -82,17 +152,68 @@ export class View {
     return this.sprites.has(key);
   }
 
+  private get rules(): Rules {
+    return this.scene?.rules ?? LEVEL_RULES;
+  }
+
   /** The picture of an object as placed in the level. */
   spriteOf(object: LevelObject): string | null {
+    const type: string = object.type;
+    if (type === 'station') {
+      const station = asDistrictObject(object);
+      return station.type === 'station' ? npcSprite(station.npc) : null;
+    }
     if (object.type === 'npc') return npcSprite(object.characterId);
-    if (object.type === 'decor') return decorKey(object.decorId, (key) => this.sprites.has(key));
-    return OBJECTS[object.type].sprite;
+    if (object.type === 'marcher' && object.characterId !== undefined) return npcSprite(object.characterId);
+    if (object.type === 'block') return this.blockSpecs[object.blockId]?.sheet ?? null;
+    if (object.type === 'decor' && takesText(object.decorId) && object.text) return this.sign(object.text, object.decorId) ?? decorKey(object.decorId, (key) => this.sprites.has(key));
+    if (object.type === 'decor') return (object.image && this.picture(object.image, pictureInColor(object.decorId, false), mountOf(object.decorId))) ?? decorKey(object.decorId, (key) => this.sprites.has(key));
+    return this.rules(object.type).sprite;
+  }
+
+  /** Uploaded pictures being framed: until one is ready its decor shows its own sheet. */
+  private readonly framing = new Set<string>();
+
+  /** The sheet of an uploaded picture in its frame, grey as the editor shows the world unless the frame is coloured; null until it is ready. */
+  private picture(url: string, inColor: boolean, mount: Mount): string | null {
+    const key = pictureKey(url, inColor, mount);
+    if (this.sprites.has(key)) return key;
+    if (!this.framing.has(key)) {
+      this.framing.add(key);
+      framedCanvas(url, inColor, mount)
+        .then((canvas) => {
+          this.sprites.set(key, { image: canvas, width: canvas.width, height: canvas.height });
+          this.invalidate();
+        })
+        .catch(() => console.warn('Nie wczytano wgranej grafiki.'));
+    }
+    return null;
+  }
+
+  /** The sheet of a Tabliczka with its text, grey as the editor shows the world unless it is always coloured; null until it is drawn. */
+  private sign(text: string, decorId: string): string | null {
+    const inColor = signInColor(decorId, false);
+    const key = signKey(text, decorId, inColor);
+    if (this.sprites.has(key)) return key;
+    if (!this.framing.has(key)) {
+      this.framing.add(key);
+      signCanvas(text, decorId, inColor)
+        .then((canvas) => {
+          this.sprites.set(key, { image: canvas, width: canvas.width, height: canvas.height });
+          this.invalidate();
+        })
+        .catch(() => console.warn('Nie narysowano tabliczki.'));
+    }
+    return null;
   }
 
   /** What the pointer can grab: the picture of a character or a decor, the rules' size of anything else. */
   boxOf = (object: LevelObject): Box => {
-    const sprite = object.type === 'npc' || object.type === 'decor' ? this.sprites.get(this.spriteOf(object) ?? '') : undefined;
-    return sprite ? boxAt(object.x, object.y, sprite.width, sprite.height) : objectBox(object);
+    const own = ['npc', 'decor', 'station'].includes(object.type);
+    const sprite = own ? this.sprites.get(this.spriteOf(object) ?? '') : undefined;
+    if (sprite) return boxAt(object.x, object.y, sprite.width, sprite.height);
+    const block = object.type === 'block' ? this.blockSpecs[object.blockId] : undefined;
+    return block ? boxAt(object.x, object.y, block.width * TILE, block.height * TILE) : objectBox(object, this.rules);
   };
 
   private readonly thumbnails = new Map<string, string>();
@@ -117,13 +238,13 @@ export class View {
   }
 
   /** A whole area drawn small, for the picture of a saved piece. */
-  snapshot(area: Area, theme: string | undefined, textures: readonly string[], size = 80): string {
+  snapshot(area: Area, theme: string | undefined, textures: readonly string[], rules: Rules = LEVEL_RULES, size = 80): string {
     const { width, height } = areaSize(area);
     const scale = Math.min(size / width, size / height, 2);
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(width * scale));
     canvas.height = Math.max(1, Math.round(height * scale));
-    const saved = { context: this.context, x: this.x, y: this.y, zoom: this.zoom, cull: this.cull };
+    const saved = { context: this.context, x: this.x, y: this.y, zoom: this.zoom, cull: this.cull, scene: this.scene };
     this.context = canvas.getContext('2d')!;
     this.x = 0;
     this.y = 0;
@@ -133,7 +254,8 @@ export class View {
       const c = this.context;
       c.setTransform(scale, 0, 0, scale, 0, 0);
       c.imageSmoothingEnabled = false;
-      const scene: Scene = { area, isMain: false, theme, textures, layer: 'terrain', selection: [], frame: null, ghost: null, stampGhost: null };
+      const scene: Scene = { area, isMain: false, rules, hints: false, overlay: null, theme, textures, layer: 'terrain', selection: [], frame: null, ghost: null, stampGhost: null };
+      this.scene = scene;
       this.drawBackdrop(scene);
       this.drawTerrain(scene);
       for (const object of inDrawOrder(area.objects)) this.drawObject(object, []);
@@ -233,7 +355,8 @@ export class View {
     this.drawTerrain(scene);
     c.globalAlpha = 1;
     this.drawGrid(size.width, size.height);
-    if (scene.isMain) this.drawHints(scene.area, size.height);
+    if (scene.hints) this.drawHints(scene.area, size.height);
+    if (scene.overlay) this.drawOverlay(scene.overlay);
     // Scenery is behind everything, as in the game.
     for (const object of inDrawOrder(scene.area.objects)) this.drawObject(object, scene.selection);
     if (scene.ghost) {
@@ -336,11 +459,42 @@ export class View {
     });
   }
 
+  /** Each Strefa in its own colour over the room above its ground; problems in red. */
+  private drawOverlay({ zones, outside, marked }: Overlay): void {
+    const { context: c } = this;
+    const fill = (segments: readonly Segment[], color: string): void => {
+      c.fillStyle = color;
+      for (const { row, first, last } of segments) c.fillRect(first * TILE, (row - 2) * TILE, (last - first + 1) * TILE, 2 * TILE);
+    };
+    zones.forEach(({ segments }, index) => fill(segments, ZONE_COLORS[index % ZONE_COLORS.length]!));
+    fill(outside, 'rgb(40 30 50 / 0.35)');
+    fill(marked, 'rgb(220 20 40 / 0.45)');
+    for (const { row, first, last } of marked) this.outline({ left: first * TILE, right: (last + 1) * TILE, top: (row - 2) * TILE, bottom: row * TILE }, '#d0142a');
+  }
+
   private drawObject(object: LevelObject, selection: readonly Selected[]): void {
     const { context: c } = this;
     const selected = selection.filter(({ objectId }) => objectId === object.id);
     this.drawSprite(object.type, object, this.spriteOf(object) ?? undefined);
     if (selected.some(({ landing }) => landing === null)) this.outline(this.boxOf(object), '#fff');
+    const type: string = object.type;
+    if (type === 'zone' || type === 'bossArena') this.drawDistrictMark(object, selected.length > 0);
+    if (object.type === 'arena') {
+      // Its walls, where the fight shuts her in.
+      const half = (object.width * TILE) / 2;
+      c.setLineDash([4, 3]);
+      this.outline({ left: object.x - half, right: object.x + half, top: object.y - 6 * TILE, bottom: object.y }, '#e2246f');
+      c.setLineDash([]);
+    }
+    if (object.type === 'dybukBlock') {
+      // Where its Dybuk comes out and flies.
+      c.setLineDash([4, 3]);
+      c.strokeStyle = selected.length > 0 ? '#fff' : '#9fb4e0';
+      c.beginPath();
+      c.arc(object.x, object.y - TILE / 2, object.radius * TILE, 0, Math.PI * 2);
+      c.stroke();
+      c.setLineDash([]);
+    }
     if (object.type !== 'vampire') return;
     object.landingPoints.forEach((point, index) => {
       const chosen = selected.some(({ landing }) => landing === index);
@@ -359,9 +513,22 @@ export class View {
     });
   }
 
-  private drawSprite(type: ObjectType, { x, y }: Point, own?: string): void {
+  /** The name of a Strefa above its marker; the room of a boss arena. */
+  private drawDistrictMark(object: LevelObject, selected: boolean): void {
+    const mark = asDistrictObject(object);
+    if (mark.type === 'zone') {
+      this.text(mark.name, mark.x - 8, mark.y - 18, selected ? '#fff' : '#2a0b29');
+    } else if (mark.type === 'bossArena') {
+      const half = (mark.width * TILE) / 2;
+      this.context.setLineDash([4, 3]);
+      this.outline({ left: mark.x - half, right: mark.x + half, top: mark.y - mark.height * TILE, bottom: mark.y }, '#e2246f');
+      this.context.setLineDash([]);
+    }
+  }
+
+  private drawSprite(type: string, { x, y }: Point, own?: string): void {
     const { context: c } = this;
-    const { sprite: defaultKey, width, height } = OBJECTS[type];
+    const { sprite: defaultKey, width, height, label } = this.rules(type);
     const key = own ?? defaultKey;
     const sprite = key === null ? undefined : (this.sprites.get(`${key}-${this.scene?.theme}`) ?? this.sprites.get(key));
     if (sprite) {
@@ -370,7 +537,7 @@ export class View {
     }
     c.fillStyle = 'rgb(226 36 111 / 0.6)';
     c.fillRect(x - width / 2, y - height, width, height);
-    this.text(LABELS[type], x - width / 2, y - height - 2, '#3a0f35');
+    this.text(label, x - width / 2, y - height - 2, '#3a0f35');
   }
 
   private outline({ left, top, right, bottom }: Box, color: string): void {
@@ -390,8 +557,13 @@ const inDrawOrder = (objects: readonly LevelObject[]): LevelObject[] => [
   ...objects.filter(({ type }) => type !== 'decor'),
 ];
 
-export const objectBox = ({ type, x, y }: LevelObject): Box => {
-  const { width, height } = OBJECTS[type];
+const LEVEL_RULES = rulesFor('level');
+
+/** Strefy of a Dzielnica, told apart; see-through so the terrain shows. */
+const ZONE_COLORS = ['rgb(60 200 120 / 0.28)', 'rgb(70 140 240 / 0.28)', 'rgb(240 190 40 / 0.3)', 'rgb(190 90 230 / 0.28)', 'rgb(40 200 210 / 0.28)', 'rgb(240 120 60 / 0.28)'];
+
+export const objectBox = ({ type, x, y }: LevelObject, rules: Rules = LEVEL_RULES): Box => {
+  const { width, height } = rules(type);
   return boxAt(x, y, Math.max(12, width), Math.max(12, height));
 };
 

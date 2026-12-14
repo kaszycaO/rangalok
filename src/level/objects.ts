@@ -29,6 +29,8 @@ export const OBJECTS: Record<ObjectType, ObjectDefinition> = {
   turpentine: { ...grounded, sprite: 'turpentine', width: 16, height: 8 },
   /** Stands like terrain until the dash breaks it. */
   greyBlock: { ...item, sprite: 'grey-block' },
+  /** A grey block with a Dybuk inside: eyes blink in it now and then. */
+  dybukBlock: { ...item, sprite: 'dybuk-block' },
   portal: { ...grounded, sprite: 'portal', width: 32, height: 48 },
   vampling: { ...grounded, sprite: 'vampling', width: 14, height: 20 },
   vampire: { ...grounded, sprite: 'vampire', width: 16, height: 30 },
@@ -47,16 +49,41 @@ export const OBJECTS: Record<ObjectType, ObjectDefinition> = {
   hedgeVampire: { ...grounded, sprite: 'hedge-vampire', width: 16, height: 30 },
   /** Urzędnik: throws folders like Izabela. */
   clerkVampire: { ...grounded, sprite: 'clerk-vampire', width: 16, height: 30 },
+  /** Nietoperek: flies and bites; not a vampire's bat. */
+  batling: { ...item, sprite: 'batling', width: 12, height: 10 },
+  /** Wampirzy strażnik: the first hit takes its armour of folders. */
+  guardVampire: { ...grounded, sprite: 'guard-vampire', width: 16, height: 30 },
+  /** Wampirze służby specjalne: a mask against garlic; always comes at the heroine. */
+  specialVampire: { ...grounded, sprite: 'special-vampire', width: 16, height: 30 },
+  /** Łowca: a resident with garlic who throws it at vampires. */
+  hunter: { ...grounded, sprite: 'npc-hunter', width: 16, height: 30 },
+  /** A candle of the community: lit, it keeps vampires out of its warm light. */
+  candle: { ...grounded, sprite: 'candle', width: 16, height: 16 },
+  /** A mini-boss fight: invisible, see ArenaObject. */
+  arena: { ...marker, single: false, sprite: null, width: 24, height: 40 },
   /** The street artist selling paintings for the room. */
   artist: { ...grounded, sprite: 'npc-artist', width: 16, height: 30 },
   /** Hulia, who gives recipes for onions. */
   cook: { ...grounded, sprite: 'npc-hulia', width: 16, height: 30 },
   /** Safed, who walks around and asks for a painting. */
   gallerist: { ...grounded, sprite: 'npc-safed', width: 16, height: 30 },
+  /** Przystanek of a procession: a checkpoint the procession reaches. */
+  stop: { ...marker, single: false, sprite: 'checkpoint', width: 16, height: 32 },
+  /** A member of a procession. */
+  marcher: { ...grounded, mainOnly: true, sprite: 'npc-resident-1', width: 16, height: 30 },
+  /** Haczyk: a wreath of garlic hangs here. */
+  hook: { ...item, mainOnly: true, sprite: 'hook' },
+  /** Klocek: its picture and size come from its spec, see BlockSpec; this is one tile of it. */
+  block: { ...item, sprite: null },
+  /** Fala: invisible, where the vampires of a wave come out. */
+  wave: { ...item, mainOnly: true, sprite: null, width: 16, height: 16 },
 };
 
+/** Dybuk: comes out of a Szary blok z Dybukiem, never placed by itself. */
+export const DYBUK_LOOK = { sprite: 'dybuk', width: 12, height: 22 } as const;
+
 /** Objects that may belong to the story only for a while. */
-export const CONDITIONAL: readonly ObjectType[] = ['npc', 'trigger', 'bubble', 'decor', 'brush', 'garlic', 'onion'];
+export const CONDITIONAL: readonly ObjectType[] = ['npc', 'trigger', 'bubble', 'decor', 'brush', 'garlic', 'onion', 'hunter'];
 
 export const npcSprite = (characterId: string): string => `npc-${characterId}`;
 export const decorSprite = (decorId: string): string => `decor-${decorId}`;
@@ -65,6 +92,8 @@ export const decorKey = (decorId: string, exists: (key: string) => boolean): str
   exists(decorSprite(decorId)) ? decorSprite(decorId) : decorId;
 /** The decor drawn step by step in a scene. */
 export const RANGOLI = 'rangoli';
+/** A torn mask lying where it fell, shown by the `unmask` stage before its scene ends. */
+export const HALF_MASK = 'half-mask';
 export const portraitSprite = (characterId: string): string => `portrait-${characterId}`;
 /** A character who has regained the colours. */
 export const coloredSprite = (sprite: string): string => `${sprite}-color`;

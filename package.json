@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "api": "node server/main.ts",
+    "match": "node server/match.ts",
     "invite": "node server/invite.ts",
     "build": "npm run validate && npm run typecheck && vite build",
     "preview": "vite preview",
@@ -15,17 +16,20 @@
     "assets:placeholders": "node tools/generate-placeholders.mjs",
     "assets:sounds": "node tools/generate-sounds.mjs",
     "deploy": "bash tools/deploy.sh",
+    "deploy:test": "bash tools/deploy.sh test",
     "validate": "node tools/validate.ts",
     "level:import": "node tools/import-level.ts",
     "tester": "node tools/full-progress.ts | node server/tester.ts"
   },
   "dependencies": {
     "@fontsource/jersey-10": "5.3.0",
-    "phaser": "4.2.1"
+    "phaser": "4.2.1",
+    "ws": "8.23.2"
   },
   "devDependencies": {
     "@playwright/test": "1.61.1",
     "@types/node": "26.6.11",
+    "@types/ws": "8.18.2",
     "typescript": "7.0.2",
     "vite": "8.4.1",
     "vitest": "5.1.2"

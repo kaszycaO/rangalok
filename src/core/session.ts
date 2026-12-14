@@ -27,8 +27,12 @@ export class Session {
   private replayed: ReadonlySet<string> | 'all' = new Set();
   /** Scenes played in this visit: a replayed one plays once a visit. */
   private readonly played = new Set<string>();
+  /** Scenes this level plays; see seenNow. */
+  private here: ReadonlySet<string> = new Set();
 
   private readonly likes: (characterId: string) => boolean;
+  /** Whether every answer to a character had a sentiment; see StoryConditions.allAnswers. */
+  answeredAll: (condition: NonNullable<StoryConditions['allAnswers']>) => boolean = () => false;
   readonly perks: Perks;
   private readonly random: Random;
   private regrowLeft: number;
@@ -59,6 +63,11 @@ export class Session {
       (count, [levelId, items]) => count + Object.entries(items).filter(([id, type]) => type === 'onion' && !traded.includes(`${levelId}/${id}`)).length,
       0,
     );
+  }
+
+  /** A reward without an item, e.g. from a procession that arrived. */
+  addBrushes(count: number): void {
+    this.data.brushes += count;
   }
 
   get brushes(): number {
@@ -127,9 +136,15 @@ export class Session {
     return this.data.scenes.includes(sceneId);
   }
 
-  /** Lets seen scenes play again in this visit: the bosses' always, every one with the setting. */
-  replay(ids: ReadonlySet<string> | 'all'): void {
+  /** Lets seen scenes play again in this visit: the bosses' always, every one with the setting. `here`: the scenes of this level. */
+  replay(ids: ReadonlySet<string> | 'all', here: ReadonlySet<string> = new Set()): void {
     this.replayed = ids;
+    this.here = here;
+  }
+
+  /** Seen, unless this level plays it again in this visit and it has not played yet: what comes after it waits for it again. */
+  private seenNow(sceneId: string): boolean {
+    return this.hasSeen(sceneId) && !(this.here.has(sceneId) && this.awaits(sceneId));
   }
 
   /** A scene to play now: never seen, or one to play again that has not played in this visit. */
@@ -150,10 +165,11 @@ export class Session {
   }
 
   /** Whether something of the story belongs here now. */
-  allows({ after, until, liked, answered }: StoryConditions): boolean {
+  allows({ after, until, liked, answered, allAnswers }: StoryConditions): boolean {
     return (
-      (after === undefined || this.hasSeen(after)) &&
-      (until === undefined || !this.hasSeen(until)) &&
+      (allAnswers === undefined || this.answeredAll(allAnswers)) &&
+      (after === undefined || this.seenNow(after)) &&
+      (until === undefined || !this.seenNow(until)) &&
       (liked === undefined || this.likes(liked)) &&
       (answered === undefined || this.hasAnswered(answered))
     );

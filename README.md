@@ -14,6 +14,7 @@ Platformówka 2D na przeglądarkę, projektowana najpierw na telefon w poziomie.
 | `npm run e2e -- --project=android` | testy w Chromium (wymaga builda) |
 | `tools/e2e-webkit.sh` | testy iPhone i iPad w WebKit, w kontenerze (wymaga builda) |
 | `npm run deploy` | testy, build, serwer kont w Dockerze i kopia do `/var/www/garlic` |
+| `npm run deploy:test` | to samo dla wersji testowej: https://reeja.store/garlic-test/ |
 | `npm run level:import -- plik.json` | sprawdza planszę i dodaje ją do gry; `--replace` podmienia istniejącą, `--chapter id` wybiera rozdział |
 | `npm run validate` | sprawdza wszystkie plansze i assety (także przy buildzie) |
 | `npm run assets:placeholders` | rysuje brakujące grafiki zastępcze; `-- --force` nadpisuje wszystkie |
@@ -32,9 +33,21 @@ Konto testowe z pełnym postępem gry (wszystkie Poziomy ukończone, wszystkie s
 - lokalnie: `npm run tester -- [nick] [--password]`
 - na serwerze: `node tools/full-progress.ts | docker compose exec -T api node server/tester.ts tester`
 
+## Wersja testowa
+
+https://reeja.store/garlic-test/ to osobna kopia gry do sprawdzania zmian przed produkcją. `npm run deploy:test` publikuje tam bieżący stan katalogu, także niezacommitowane zmiany. Ma własny serwer kont (`compose.test.yaml`, port 8091, wolumen `garlic-test_data`), więc konta i zapisy są inne niż w `/garlic/`. Zapis w przeglądarce ma klucze z przedrostkiem `garlic-test:` (`STORAGE_PREFIX` przy buildzie), bo obie wersje dzielą localStorage domeny `reeja.store`, a numery kont w obu bazach się powtarzają. Konfiguracja nginx: [deploy/nginx-garlic-test.conf](deploy/nginx-garlic-test.conf).
+
+- kod zaproszenia: `docker compose -f compose.test.yaml exec api node server/invite.ts --admin`
+- konto z pełnym postępem: `node tools/full-progress.ts | docker compose -f compose.test.yaml exec -T api node server/tester.ts tester`
+- panel admina: https://reeja.store/garlic-test/admin/
+
 ## Nowe wersje
 
-Build zapisuje swój identyfikator (commit, `+` przy niezacommitowanych zmianach, i czas) w `dist/version.json` i w kodzie gry; widać go w konsoli przeglądarki i w prawym górnym rogu Ustawień. Otwarta gra sprawdza ten plik co minutę i po powrocie do karty. Gdy pojawi się nowa wersja, przeładowuje się dopiero w bezpiecznym momencie, czyli w menu albo przy starcie Poziomu (wtedy po przeładowaniu ten Poziom rusza sam). W trakcie gry nic się nie dzieje. Przed przeładowaniem zapis trafia na serwer; bez połączenia gra zostaje przy starej wersji. Działa tylko na buildzie, nie w `npm run dev`.
+Build zapisuje swój identyfikator (commit, `+` przy niezacommitowanych zmianach, i czas) w `dist/version.json` i w kodzie gry; widać go w konsoli przeglądarki i w prawym górnym rogu Ustawień. Otwarta gra sprawdza ten plik co minutę i po powrocie do karty. Gdy pojawi się nowa wersja, przeładowuje się dopiero w bezpiecznym momencie, czyli w menu albo przy starcie Poziomu (wtedy po przeładowaniu ten Poziom rusza sam). W trakcie gry nic się nie dzieje. Przed przeładowaniem zapis trafia na serwer; bez połączenia gra zostaje przy starej wersji, a uruchomiona bez niego bierze ostatnią pobraną. Działa tylko na buildzie, nie w `npm run dev`.
+
+## Gra bez połączenia
+
+Fabuła działa bez serwera, a połączenia wymagają tylko Multiplayer, logowanie i pierwsze uruchomienie na urządzeniu. Pliki gry trzyma w przeglądarce service worker `src/offline/sw.js` (tylko na buildzie, nie w `npm run dev`); ich listę wpisuje do `dist/sw.js` `vite.config.ts`. Bez połączenia gra startuje jako konto ostatnio zalogowane na tym urządzeniu, a po jego powrocie wysyła zmiany na serwer. Decyzje: [docs/adr/0007](docs/adr/0007-start-gry-bez-polaczenia.md).
 
 ## Podmiana grafik
 
@@ -46,13 +59,15 @@ Tła są w `backgrounds`, od najdalszej warstwy. `parallax` 0 stoi, 1 porusza si
 
 ### Motywy i ozdoby
 
-Pole „Motyw” planszy (`theme`) wybiera tło `backgrounds.<motyw>` i `backgrounds.<motyw>-room` (pomieszczenia), muzykę `music.<motyw>` oraz grafiki z dopiskiem motywu, np. `terrain-bazar` albo `portal-krakow`. Czego motyw nie ma, to bierze wspólne. Ozdoby to grafiki `decor-<nazwa>`: wystarczy dodać wpis w manifeście, a pojawią się w edytorze. Jako ozdoby można też stawiać inne grafiki, zob. Edytor.
+Pole „Motyw” planszy (`theme`) wybiera tło `backgrounds.<motyw>` i `backgrounds.<motyw>-room` (pomieszczenia), muzykę `music.<motyw>` (chyba że w `music` jest utwór o id planszy, np. `music.przenosiny`: wtedy gra ten) oraz grafiki z dopiskiem motywu, np. `terrain-bazar` albo `portal-city`. Czego motyw nie ma, to bierze wspólne. Motywy ogólne nadają się do wielu Poziomów: `city` (ulice miasta, z wersją w kolorze) i `interior` (wnętrza: galeria, biuro, restauracja). Pozostałe należą do miejsc z Rozdziału I. Ozdoby to grafiki `decor-<nazwa>`: wystarczy dodać wpis w manifeście, a pojawią się w edytorze. Jako ozdoby można też stawiać inne grafiki, zob. Edytor.
 
 Wampiry też mogą mieć kostiumy motywu, np. `vampire-rangmahal` z tymi samymi animacjami.
 
 ### Tekstury
 
 `textures` w manifeście to tekstury do malowania w edytorze: `sheet`, `label`, `group` (grupa w edytorze). Arkusz ma 16 klatek 16×16, po jednej na każdy układ brzegów (góra 1, prawo 2, dół 4, lewo 8). `inset: true` mają okna i drzwi: ich brzegi rysują się także na tle innej tekstury. Każda plansza ma dostęp do wszystkich. Nie zmieniaj id tekstur użytych w planszach.
+
+Tekstury z `own: true` i `blocks` (Klocki: `sheet`, `label`, `width` i `height` w kratkach) dopisuje `npm run level:import` z własnych, narysowanych w edytorze, zob. Edytor.
 
 ### Barwy Lomdi
 
@@ -78,9 +93,11 @@ Podmień plik w `public/assets/sounds/` albo wskaż inny w `sounds` i `music` w 
 
 Pliki są w `public/levels/`, a kolejność w `chapters.json`. Adres `/garlic/?level=id` uruchamia wybraną planszę. Format opisują typy w `src/level/types.ts`, a reguły obiektów `src/level/objects.ts`. W `chapters.json` pole `prologue` to wstęp grany raz przed Poziomami, a `other` to plansze poza Rozdziałem (`akademia`, `poligon`).
 
+Poziomy w przygotowaniu: pole `upcoming` Rozdziału wymienia jego ostatnie Poziomy, jeszcze niewydane, np. `"upcoming": ["wspolnota", "lipnica", "restauracja"]`. Ich karty stoją na liście z napisem „Już wkrótce”, a po ostatnim wydanym Poziomie nie ma przycisku „Następny poziom”. Konto admina gra je normalnie. Mogą to być tylko ostatnie Poziomy po kolei, aż do Bossa; Epilog czeka razem z Bossem, a Pilota nie wpisuje się wcale (Rozdział z niegotowym wstępem po prostu czeka w całości). Wydanie Poziomu to usunięcie go z `upcoming`.
+
 ## Fabuła
 
-Teksty są w `public/story/chapter-1.json`: `characters` (postacie), `tutorials` (co tłumaczy Dadi), `scenes` (scenki), `chapters` (podział Scenek w Kronice na rozdziały i działy). Krok scenki to kwestia (`speaker`, `text`, opcjonalnie `style: "thought"`), opis (`narration`) albo wybór (`choice`, `character`, 2–3 `options` z `sentiment` -1, 0 lub 1; `reply` może zawierać też akcje). Krok może też być akcją (`stage`): `vanish`, `approach` i `leave` z polem `actor` (postać znika, doskakuje, odchodzi), `enter` z polem `portal` (Lomdi wychodzi z Portalu), `eat` z polem `actor` (Lomdi zjada zapiekankę od tej postaci), `draw` i `bloom` (postać rysuje najbliższą Ozdobę `rangoli`, a potem odzyskuje z nią kolor), `flash`, `retreat`, `ambush` i `rescue` (wampiry otaczają Lomdi, potem spada czosnek), `slam`, `bite`, `drain`, `white`, `wait`. Pole `outfit` scenki zmienia portret Lomdi, a `ends` kończy po niej planszę, a `over` całą grę. Kwestia ma do 100 znaków, Odpowiedź do 65. Pole `regains` postaci to scenka, po której ma ona kolory: sprite `npc-<id>-color` i portret `portrait-<id>-color`. Nie zmieniaj id wyborów i Odpowiedzi: pamięta je Zapis. Ściąga: [docs/story/Wybory-Rozdzial-I.md](docs/story/Wybory-Rozdzial-I.md).
+Teksty są w `public/story/chapter-1.json`: `characters` (postacie), `tutorials` (co tłumaczy Dadi), `scenes` (scenki), `chapters` (podział Scenek w Kronice na rozdziały i działy). Krok scenki to kwestia (`speaker`, `text`, opcjonalnie `style: "thought"`), opis (`narration`) albo wybór (`choice`, `character`, 2–3 `options` z `sentiment` -1, 0 lub 1; `reply` może zawierać też akcje). Krok może też być akcją (`stage`): `vanish`, `approach` i `leave` z polem `actor` (postać znika, doskakuje, odchodzi), `enter` z polem `portal` (Lomdi wychodzi z Portalu), `eat` z polem `actor` (Lomdi zjada zapiekankę od tej postaci), `draw` i `bloom` (postać rysuje najbliższą Ozdobę `rangoli`, a potem odzyskuje z nią kolor), `flash`, `retreat`, `ambush` i `rescue` (wampiry otaczają Lomdi, potem spada czosnek), `slam`, `bite`, `drain`, `white`, `wait`. Pole `outfit` scenki zmienia portret Lomdi, a `ends` kończy po niej planszę, a `over` całą grę. Kwestia ma do 100 znaków, Odpowiedź do 65. Pole `regains` postaci to scenka, po której ma ona kolory: sprite `npc-<id>-color` i portret `portrait-<id>-color`. W świecie w kolorze ten sprite i portret nosi też każda inna postać, która je ma, a `ends` lub `over` gra się zawsze, także bez powtarzania Scenek. Nie zmieniaj id wyborów i Odpowiedzi: pamięta je Zapis. Ściąga: [docs/story/Wybory-Rozdzial-I.md](docs/story/Wybory-Rozdzial-I.md).
 
 Kronika pamięta każdą Odpowiedź wybraną w którejkolwiek grze (`answers` w `garlic-girl:chronicle`), a zakładka „Wybory” pokazuje je przy każdym wyborze; nieznane to „???”, bez treści i Sentymentu. Kolejność to kolejność Scenek w `chapters`: `src/story/choices.ts`.
 
@@ -117,11 +134,13 @@ Każdy Motyw ma swojego wampira; wszystkie giną od oddechu, liczą się do Kolo
 
 Adres `/garlic/editor/` (lokalnie `npm run dev`, potem `/editor/`). Szkic zapisuje się w przeglądarce. „Zapisz” (Ctrl+S) trzyma planszę w edytorze pod jej id, a „Zapisane…” pozwala ją otworzyć albo usunąć; to wciąż tylko ta przeglądarka. „Testuj” uruchamia planszę w grze bez wpływu na Zapis (gdy są błędy, pokazuje je i pozwala testować mimo to), a „Eksportuj” pobiera plik dla `npm run level:import`.
 
-Narzędzia są zawsze w górnym pasku. Z lewej jest katalog z wyszukiwarką: obiekty gry, każda Postać z fabuły osobno, Ozdoby, Tekstury i Moje obiekty. Ozdobą może być każda grafika z manifestu poza kafelkami terenu i tekstur: `decorId` to nazwa `decor-<nazwa>` albo, gdy takiej nie ma, klucz arkusza (np. `zapiekanka`). Z prawej są ustawienia zaznaczonego obiektu: dla Postaci i Scenki podgląd pierwszych kwestii i warunki „Kiedy widoczna” opisane słowami. Tam też „Dodaj albo utnij z boku” powiększa obszar z każdej strony; obiekty jadą razem z Terenem.
+Narzędzia są zawsze w górnym pasku. Z lewej jest katalog z wyszukiwarką: obiekty gry, każda Postać z fabuły osobno, Ozdoby, Tekstury i Moje obiekty. Ozdobą może być każda grafika z manifestu poza kafelkami terenu i tekstur: `decorId` to nazwa `decor-<nazwa>` albo, gdy takiej nie ma, klucz arkusza (np. `zapiekanka`). Ozdoba „Obraz z grafiką” (`frame`) bierze grafikę wgraną w ustawieniach: edytor zmniejsza ją do wybranego dłuższego boku (24–64 px) i zapisuje w planszy jako `image` (PNG w data URL), a rama, kolorowa albo szara jak świat, dorysowuje się sama. Z prawej są ustawienia zaznaczonego obiektu: dla Postaci i Scenki podgląd pierwszych kwestii i warunki „Kiedy widoczna” opisane słowami. Tam też „Dodaj albo utnij z boku” powiększa obszar z każdej strony; obiekty jadą razem z Terenem.
 
 „Zapisz jako obiekt” (O): obrysuj coś zbudowanego (Teren, Tło, obiekty), nazwij, a trafi do Moich obiektów w katalogu, dostępnych w każdej planszy tej przeglądarki. Wstawia się go kliknięciem, środkiem pod kursorem; puste kratki są przezroczyste, a Start, Koniec i to, czego nie może mieć pomieszczenie, się pomija.
 
 Malowanie: wybierz warstwę (Teren albo Tło) w pasku, teksturę w katalogu i narzędzie Maluj lub Prostokąt. Budynek to prostokąt ściany i dachu na warstwie Tło, a na nim okna i drzwi. Tekstury już użyte w planszy są na początku listy.
+
+Własne Tekstury i Klocki: admin rysuje je w edytorze pikseli („Nowa tekstura” w Teksturach, „Nowy klocek” w Klockach, ✎ przy własnej, żeby zmienić). Tekstura to 16 klatek 16×16, jedna na każdy układ brzegów: pomarańczowa kreska pokazuje odsłonięty brzeg, a podgląd maluje nią mały pokój. Najszybciej narysować klatkę 0, „Kopiuj klatkę”, „Wklej do wszystkich” i dorysować brzegi. Klocek ma od 1×1 do 4×4 kratek, stoi jak Teren ze wszystkich stron i zawsze trafia w kratki. Narzędzia: ołówek (P), gumka (E, też prawy przycisk), wiadro (F), pipeta (K, też Alt), Ctrl+Z; „Wgraj PNG” bierze arkusz dokładnego rozmiaru (dla tekstury także jedną kratkę 16×16 do wszystkich klatek). Zapisują się na serwerze (trzeba być zalogowanym w grze; zmieniać może tylko admin) i są w katalogu każdej planszy w każdej przeglądarce. „Testuj” i „Eksportuj” dokładają do planszy te użyte (`own`), a `npm run level:import` zapisuje je jako `public/assets/sprites/texture-<id>.png` i `block-<id>.png` z wpisami w manifeście, a z planszy je zdejmuje (docs/adr/0005).
 
 | Skrót | Działanie |
 | --- | --- |

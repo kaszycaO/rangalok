@@ -191,7 +191,7 @@ function melody(track, beat, start, notes, options) {
   track.save('music-bazar', 0.75, 1);
 }
 
-// Kraków: slow and tired, a few low piano-like notes over a drone.
+// City (Kraków): slow and tired, a few low piano-like notes over a drone.
 {
   const beat = 60 / 72;
   const bars = 8;
@@ -213,7 +213,7 @@ function melody(track, beat, start, notes, options) {
   [0, -5, -4, -5, 0, -2, -4, 0].forEach((root, bar) => {
     for (const offset of [-24, -17, -12]) track.tone({ at: bar * 4 * beat, length: 4.4 * beat, from: hz(root + offset), wave: 'triangle', volume: 0.12, attack: 0.5, decay: 0.6 });
   });
-  track.save('music-krakow', 0.6, 1);
+  track.save('music-city', 0.6, 1);
 }
 
 // The ghats: calm and wide, in Bhoopali (D E F# A B), a flute over bells and a soft drone.

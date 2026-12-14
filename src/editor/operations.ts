@@ -1,8 +1,9 @@
-import { TILE, VIEW } from '../config/gameplay';
-import { OBJECTS } from '../level/objects';
+import { DYBUK, TILE, VIEW } from '../config/gameplay';
+import { makeDistrictObject, onGrid } from './district';
+import { kindOf, rulesFor, rulesOf, type Rules } from './kinds';
 import { TEXTURE_LETTERS } from '../level/textures';
 import { EMPTY, SOLID } from '../level/terrain';
-import type { Area, Level, LevelObject, ObjectType, Point, PortalObject } from '../level/types';
+import type { Area, Level, LevelObject, ObjectType, Point, PortalObject, Topic } from '../level/types';
 import { HEROINE_ID } from '../story/types';
 import { MAX_COLUMNS, MAX_ROWS } from '../level/validate';
 
@@ -149,12 +150,22 @@ export function rectangleCells(a: Cell, b: Cell): Cell[] {
   return cells;
 }
 
-/** Grounded objects always sit on the grid vertically: otherwise they could not stand on terrain. */
-export function snap(type: ObjectType, { x, y }: Point, enabled: boolean): Point {
+/**
+ * Grounded objects always sit on the grid vertically: otherwise they could not stand on terrain. Some sit in a tile,
+ * and a Klocek fills whole ones: `tiles` is its width, so that its edges fall on the grid.
+ */
+export function snap(type: string, point: Point, enabled: boolean, rules: Rules = rulesFor('level'), tiles = 1): Point {
+  const { grounded, onGrid: inTile } = rules(type);
+  if (inTile) return onGrid(point);
+  const { x, y } = point;
   const to = (value: number, step: number): number => Math.round(value / step) * step;
+  if (type === 'block') {
+    const half = (tiles * TILE) / 2;
+    return { x: to(x - half, TILE) + half, y: to(y, TILE) };
+  }
   return {
     x: enabled ? to(x, ITEM_STEP) : Math.round(x),
-    y: OBJECTS[type].grounded ? to(y, TILE) : enabled ? to(y, ITEM_STEP) : Math.round(y),
+    y: grounded ? to(y, TILE) : enabled ? to(y, ITEM_STEP) : Math.round(y),
   };
 }
 
@@ -162,6 +173,7 @@ export function snap(type: ObjectType, { x, y }: Point, enabled: boolean): Point
 export interface Preset {
   characterId?: string;
   decorId?: string;
+  blockId?: string;
 }
 
 function makeObject(type: ObjectType, point: Point, preset: Preset = {}): LevelObject {
@@ -173,24 +185,38 @@ function makeObject(type: ObjectType, point: Point, preset: Preset = {}): LevelO
   if (type === 'bubble') return { ...base, type, characterId: preset.characterId ?? HEROINE_ID, lines: [] };
   if (type === 'book') return { ...base, type, bookId: '' };
   if (type === 'boss') return { ...base, type, checkpointId: '' };
+  if (type === 'arena') return { ...base, type, characterId: 'trytytka', width: 24, hits: 3, attacks: ['scream', 'brushes'], masked: true, introScene: '', fleeScene: '' };
   if (type === 'decor') return { ...base, type, decorId: preset.decorId ?? 'lantern' };
+  if (type === 'wave') return { ...base, type, enemy: 'vampling', count: 3, delay: 2, every: 3 };
+  if (type === 'stop' || type === 'marcher') return { ...base, type };
+  if (type === 'block') return { ...base, type, blockId: preset.blockId ?? '' };
+  if (type === 'dybukBlock') return { ...base, type, radius: DYBUK.radius };
   return { ...base, type };
 }
 
-/** A start or finish that already exists is moved instead of doubled. */
-export function addObject(level: Level, areaId: string, type: ObjectType, point: Point, preset: Preset = {}): { level: Level; id: string } {
-  const existing = OBJECTS[type].single ? level.main.objects.find((object) => object.type === type) : undefined;
+/** A start or finish that already exists is moved instead of doubled. A type the document cannot have changes nothing. */
+export function addObject(level: Level, areaId: string, type: string, point: Point, preset: Preset = {}): { level: Level; id: string } {
+  const kind = kindOf(level);
+  const existing = rulesOf(kind, type).single ? level.main.objects.find((object) => object.type === type) : undefined;
   if (existing) return { level: setPoint(level, areaId, { objectId: existing.id, landing: null }, point), id: existing.id };
-  const object = makeObject(type, point, preset);
+  const object = kind === 'district' ? (makeDistrictObject(level, type, newId(type), point, preset) as unknown as LevelObject | null) : makeObject(type as ObjectType, point, preset);
+  if (!object) return { level, id: '' };
   return { level: updateObjects(level, areaId, (objects) => [...objects, object]), id: object.id };
 }
 
-/** Changes the story part of an NPC, a trigger or a bubble, the checkpoint of a boss or the picture of a decor. An empty condition is removed. */
-export function setStory(level: Level, areaId: string, objectId: string, change: { characterId?: string; sceneId?: string; lines?: string[]; after?: string; until?: string; liked?: string; answered?: string; bookId?: string; checkpointId?: string; decorId?: string }): Level {
+/** Changes the story part of an NPC, a trigger or a bubble, the checkpoint of a boss or the picture of a decor. An empty condition or image is removed. */
+export function setStory(level: Level, areaId: string, objectId: string, change: { characterId?: string; sceneId?: string; lines?: string[]; after?: string; until?: string; liked?: string; answered?: string; bookId?: string; checkpointId?: string; decorId?: string; blockId?: string; introScene?: string; fleeScene?: string; width?: number; hits?: number; attacks?: string[]; masked?: boolean; pace?: number; time?: number; untargetable?: boolean; colored?: boolean; enemy?: string; count?: number; delay?: number; every?: number; stopId?: string; topics?: Topic[]; image?: string; text?: string; radius?: number }): Level {
   return updateObjects(level, areaId, (objects) =>
     objects.map((object) => {
       if (object.id !== objectId) return object;
-      const changed = Object.entries({ ...object, ...change }).filter(([key, value]) => !(['after', 'until', 'liked', 'answered'].includes(key) && value === ''));
+      // An empty condition, or an empty optional field of the procession, is removed.
+      const changed = Object.entries({ ...object, ...change }).filter(
+        ([key, value]) =>
+          !(['after', 'until', 'liked', 'answered', 'stopId', 'characterId', 'image', 'text'].includes(key) && value === '') &&
+          !(key === 'time' && Number.isNaN(value)) &&
+          !(key === 'colored' && value === false) &&
+          !(key === 'topics' && Array.isArray(value) && value.length === 0),
+      );
       return Object.fromEntries(changed) as unknown as LevelObject;
     }),
   );
@@ -252,7 +278,7 @@ export function removeSelected(level: Level, areaId: string, selection: readonly
 export function duplicate(level: Level, areaId: string, selection: readonly Selected[]): { level: Level; ids: string[] } {
   const ids = new Set(selection.filter(({ landing }) => landing === null).map(({ objectId }) => objectId));
   const copies = findArea(level, areaId)
-    .objects.filter(({ id, type }) => ids.has(id) && !OBJECTS[type].single)
+    .objects.filter(({ id, type }) => ids.has(id) && !rulesOf(kindOf(level), type).single)
     .map((object): LevelObject => {
       const copy = { ...structuredClone(object), id: newId(object.type), x: object.x + TILE };
       if (copy.type === 'portal') copy.targetPortalId = '';
@@ -351,4 +377,25 @@ export function addRoom(level: Level): { level: Level; id: string } {
 
 export function removeRoom(level: Level, roomId: string): Level {
   return unlinkMissing({ ...level, hiddenRooms: level.hiddenRooms.filter(({ id }) => id !== roomId) });
+}
+
+/** How a topic is written in the editor: its scene, then `po=`, `do=`, `lubi=`, `odp=` conditions. */
+const TOPIC_WORDS = { po: 'after', do: 'until', lubi: 'liked', odp: 'answered' } as const;
+
+export function topicLine(topic: Topic): string {
+  const words = Object.entries(TOPIC_WORDS).flatMap(([word, key]) => (topic[key] === undefined ? [] : [`${word}=${topic[key]}`]));
+  return [topic.sceneId, ...words].join(' ');
+}
+
+/** A topic from its line; words that mean nothing are left out. */
+export function parseTopic(line: string): Topic | null {
+  const [sceneId, ...words] = line.trim().split(/\s+/);
+  if (sceneId === undefined || sceneId === '') return null;
+  const topic: Topic = { sceneId };
+  for (const word of words) {
+    const [name, value] = word.split('=');
+    const key = TOPIC_WORDS[name as keyof typeof TOPIC_WORDS];
+    if (key !== undefined && value) topic[key] = value;
+  }
+  return topic;
 }

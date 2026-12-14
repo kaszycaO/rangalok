@@ -1,0 +1,657 @@
+import type Phaser from 'phaser';
+import type { InputState } from '../core/input';
+import type { Settings } from '../core/settings';
+import type { District, StationNpc } from '../district/types';
+import { BREAK_PAUSE, DISCONNECT, FALE_MUSIC } from '../config/gameplay';
+import type { SoundKey } from '../config/sounds';
+import type { Look } from '../sim/looks';
+import type { MatchEvent } from '../sim/match';
+import type { LobbyView, MatchView, ServerMessage, ShopView } from '../sim/protocol';
+import type { Screens } from '../ui/screens';
+import type { TouchControls } from '../ui/touchControls';
+import { FaleConnection, type FaleMessage } from './connection';
+import type { FaleSceneData } from './FaleScene';
+import { DISTRICTS, districtName, homeView, LOBBY_ERRORS, lobbyView } from './screens';
+import { FaleHud } from './hud';
+import { SignalWheel } from './wheel';
+import { actionOf } from '../core/keys';
+import { drawnOf, gameMenuScreen, pauseScreen, REEL, setBreakClock, shopScreen, spinning, type Drawn } from './shopScreens';
+import { rankingView, summaryView } from './rankingScreens';
+import { creatorView } from './creatorScreen';
+import type { CharacterStore } from './characters';
+import type { ReadyId } from '../sim/looks';
+import type { Send } from '../account/api';
+import type { FaleStats, MatchSummary } from '../sim/ranking';
+import { bestWave } from './rewards';
+
+export interface FaleParts {
+  game: Phaser.Game;
+  screens: Screens;
+  input: InputState;
+  touch: TouchControls;
+  menuOnly: HTMLElement;
+  pauseButton: HTMLElement;
+  settings: Settings;
+  /** The API, for the Ranking. */
+  send: Send;
+  nick: string;
+  /** Her Postacie (§2). */
+  characters: CharacterStore;
+  /** Znajomi (§13). */
+  friends: {
+    showInvites: (code: string, back: () => void) => void;
+    add: (tag: string) => Promise<string>;
+    show: (back: () => void) => void;
+    /** Friends online now, null when it cannot be known. */
+    online: () => Promise<number | null>;
+  };
+  unlocked: () => ReadonlySet<ReadyId>;
+  /** The result is saved: Osiągnięcia and Kamienie milowe may be due (§15). */
+  onResult: () => void;
+  audio: {
+    play: (key: SoundKey) => void;
+    /** A track by its theme; one without its own plays the main one. */
+    music: (theme: string) => void;
+    musicLevel: (level: number, seconds?: number) => void;
+  };
+}
+
+const LEFT: Record<Extract<ServerMessage, { type: 'left' }>['reason'], string | null> = {
+  kicked: 'Host wyrzucił cię z Poczekalni.',
+  elsewhere: 'Fale są otwarte w innej karcie.',
+  left: null,
+};
+
+/** Fale from the menu (§12): the home screen, the Poczekalnia, the Mecz and back. */
+export class FaleMode {
+  private readonly parts: FaleParts;
+  private readonly connection = new FaleConnection();
+  private lobby: LobbyView | null = null;
+  private message: string | null = null;
+  private toMenu: () => void = () => undefined;
+  /** Fale are on screen: their messages may change it. */
+  private active = false;
+  private stopListening: (() => void) | null = null;
+  private playing = false;
+  /** The match is over: its summary is up. */
+  private over: Extract<MatchEvent, { type: 'over' }> | null = null;
+  /** The server's summary of the match that is over, when it has come. */
+  private summary: MatchSummary | null = null;
+  private nicks: string[] = [];
+  /** The line is gone in a Mecz: trying to get back within the minute (§11.4). */
+  private reconnecting = false;
+  /** Watches the line in a Mecz: a phone that changed networks may never hear its old socket close. */
+  private watchdog: ReturnType<typeof setInterval> | undefined;
+  /** Hidden, the page hears late: back in view it gets the time to catch up before the line counts as dead. */
+  private shownAt = 0;
+  private readonly districts = new Map<string, District>();
+  /** The Dzielnica of the start screen: what Utwórz and a quick match ask for. */
+  private homeDistrict = DISTRICTS[0]!.id;
+  private readonly wheel: SignalWheel;
+  private readonly hud: FaleHud;
+  /** Her seat in the match, and what the server last showed. */
+  private you = 0;
+  private view: MatchView | null = null;
+  private shop: ShopView | null = null;
+  private districtTitle = '';
+  private looks: readonly Look[] = [];
+  /** The NPC whose window is open, and what it showed, to redraw it only on a change. */
+  private station: StationNpc | null = null;
+  private shown = '';
+  /** Her last Los z płótna while the artist's window is open: shown there until it closes. */
+  private drawn: Drawn | null = null;
+  private reelTimer: ReturnType<typeof setTimeout> | undefined;
+  /** How loud the music was last asked to be in the match. */
+  private musicLevel = 0;
+
+  constructor(parts: FaleParts) {
+    this.parts = parts;
+    document.addEventListener('visibilitychange', () => (this.shownAt = performance.now()));
+    parts.pauseButton.addEventListener('click', () => {
+      if (this.playing) this.showGameMenu();
+    });
+    this.hud = new FaleHud({
+      onWheel: (thumb) => (thumb ? this.wheel.open('pointer', thumb) : this.wheel.toggle()),
+      onMenu: () => this.showGameMenu(),
+      onReady: () => this.connection.send({ type: 'ready' }),
+      onPause: () => this.connection.send({ type: 'pause' }),
+    });
+    this.wheel = new SignalWheel(
+      (signal) => this.connection.send({ type: 'signal', ...signal } as Parameters<FaleConnection['send']>[0]),
+      (text) => this.hud.toast(text, 'bad'),
+    );
+    window.addEventListener('keydown', ({ code, repeat }) => {
+      if (!this.playing || this.parts.screens.current !== null || repeat) return;
+      if (code === 'Escape') {
+        if (this.wheel.isOpen) this.wheel.close();
+        else this.showGameMenu();
+      } else if (actionOf(code) === 'wheel') {
+        if (this.wheel.isOpen) this.wheel.close();
+        else this.wheel.open('key');
+      } else if (/^Digit[1-9]$/.test(code)) {
+        this.wheel.fire(Number(code.slice(5)) - 1);
+      }
+    });
+    window.addEventListener('keyup', ({ code }) => {
+      if (actionOf(code) === 'wheel') this.wheel.keyUp();
+    });
+  }
+
+  /** `exit` goes back to the main menu. */
+  async open(exit: () => void): Promise<void> {
+    this.toMenu = exit;
+    this.active = true;
+    this.message = null;
+    this.stopListening ??= this.connection.listen((message) => this.receive(message));
+    this.showHome('Łączę z serwerem…');
+    if (await this.connection.open()) {
+      this.sendLook();
+      this.show();
+    }
+    else this.showHome(this.connection.closed === 'update' ? 'Jest nowsza wersja gry. Odśwież stronę, żeby zagrać.' : 'Nie udało się połączyć z serwerem meczów.');
+  }
+
+  private exit(): void {
+    this.active = false;
+    this.toMenu();
+  }
+
+  private receive(message: FaleMessage): void {
+    if (!this.active) return;
+    switch (message.type) {
+      case 'lobby':
+        this.lobby = message.lobby;
+        if (DISTRICTS.some(({ id }) => id === message.lobby.district)) this.homeDistrict = message.lobby.district;
+        // The window of invitations stays open over the Poczekalnia: a new ping must not close it under her finger.
+        if (!this.playing && this.parts.screens.current !== 'friends-invite') this.show();
+        return;
+      case 'left':
+        this.lobby = null;
+        this.message = LEFT[message.reason];
+        if (this.playing) this.stopMatch();
+        this.show();
+        return;
+      case 'welcome':
+        this.reconnecting = false;
+        void this.startMatch(message);
+        this.watch();
+        return;
+      case 'snapshot':
+        this.view = message.view;
+        this.shop = message.shop;
+        this.refresh();
+        this.music();
+        return;
+      case 'result':
+        this.summary = message.summary;
+        this.parts.onResult();
+        if (this.over && this.parts.screens.current === 'fale-summary') this.showSummary();
+        return;
+      case 'error':
+        this.message = LOBBY_ERRORS[message.code] ?? message.code;
+        if (!this.playing) this.show();
+        return;
+      case 'closed':
+        if (this.reconnecting) return;
+        if (this.playing && !this.over) {
+          void this.reconnect();
+          return;
+        }
+        this.lobby = null;
+        if (this.playing) this.stopMatch();
+        this.showHome('Rozłączono z serwerem meczów.');
+        return;
+      default:
+    }
+  }
+
+  /** The screen for where she is: the Poczekalnia, or the home screen. */
+  private show(): void {
+    const { screens } = this.parts;
+    if (this.playing) return;
+    if (!this.lobby) {
+      this.showHome(this.message);
+      return;
+    }
+    const lobby = this.lobby;
+    const send = this.connection.send.bind(this.connection);
+    const leave = (): void => {
+      send({ type: 'leave' });
+      this.lobby = null;
+      this.showHome(null);
+    };
+    screens.show({
+      id: 'fale-lobby',
+      title: 'Poczekalnia',
+      backdrop: 'menu',
+      buttons: [],
+      onBack: leave,
+      view: lobbyView({
+        lobby,
+        message: this.message,
+        onReady: (ready) => send({ type: 'lobbyReady', ready }),
+        onStart: () => send({ type: 'start' }),
+        onKick: (player) => send({ type: 'kick', player }),
+        onPublic: (open) => send({ type: 'settings', public: open }),
+        onDistrict: (district) => send({ type: 'settings', district }),
+        onInvite: () => this.parts.friends.showInvites(lobby.code, () => this.show()),
+        designs: this.parts.characters.characters.designs,
+        chosen: this.parts.characters.characters.chosen,
+        onLook: (index) => {
+          const { characters } = this.parts;
+          if (!characters.save({ ...characters.characters, chosen: index })) return;
+          this.sendLook();
+        },
+        onLeave: leave,
+      }),
+    });
+    this.message = null;
+  }
+
+  private showHome(message: string | null): void {
+    const send = this.connection.send.bind(this.connection);
+    const district = DISTRICTS.find(({ id }) => id === this.homeDistrict) ?? DISTRICTS[0]!;
+    const { characters } = this.parts;
+    const close = (): void => {
+      if (this.lobby) send({ type: 'leave' });
+      this.lobby = null;
+      this.exit();
+    };
+    this.parts.screens.show({
+      id: 'fale',
+      title: 'Fale',
+      backdrop: 'menu',
+      buttons: [],
+      onBack: close,
+      view: homeView({
+        message,
+        district: {
+          id: district.id,
+          name: district.name,
+          zones: this.districtOf(district.id).then(
+            (loaded) => loaded.objects.flatMap((object) => (object.type === 'zone' ? [object.name] : [])),
+            () => [],
+          ),
+        },
+        record: this.parts.send<FaleStats>('GET', 'fale/stats').then((stats) => bestWave(stats) || null, () => null),
+        look: characters.chosen,
+        lookIndex: characters.characters.chosen,
+        online: this.parts.friends.online(),
+        onCreate: () => send({ type: 'create', district: district.id, public: false }),
+        onJoin: (code) => send({ type: 'join', code }),
+        onQuick: () => send({ type: 'quick', district: district.id }),
+        onDistrict: (id) => {
+          this.homeDistrict = id;
+          this.showHome(message);
+        },
+        onRanking: () => this.showRanking(),
+        onCharacter: () => this.showCreator(),
+        onFriends: () => this.parts.friends.show(() => this.show()),
+        onClose: close,
+      }),
+    });
+    this.message = null;
+  }
+
+  /** Straight into a Poczekalnia by its code: an invitation of a friend (§13). */
+  async join(code: string, exit: () => void): Promise<void> {
+    if (this.playing) return;
+    if (!this.active) await this.open(exit);
+    this.connection.send({ type: 'join', code });
+  }
+
+  /** In a Mecz now, or with its summary up. */
+  get inMatch(): boolean {
+    return this.playing;
+  }
+
+  private sendLook(): void {
+    this.connection.send({ type: 'look', look: this.parts.characters.chosen });
+  }
+
+  private showCreator(): void {
+    const { characters, screens } = this.parts;
+    screens.show({
+      id: 'fale-creator',
+      title: 'Postać',
+      backdrop: 'menu',
+      buttons: [],
+      onBack: () => this.show(),
+      view: creatorView({
+        characters: characters.characters,
+        unlocked: this.parts.unlocked(),
+        onSave: (changed) => {
+          const saved = characters.save(changed);
+          if (saved) this.sendLook();
+          return saved;
+        },
+        onClose: () => this.show(),
+      }),
+    });
+  }
+
+  private showRanking(): void {
+    this.parts.screens.show({
+      id: 'fale-ranking',
+      title: 'Ranking',
+      backdrop: 'menu',
+      buttons: [],
+      onBack: () => this.show(),
+      view: rankingView({ send: this.parts.send, nick: this.parts.nick, onClose: () => this.show() }),
+    });
+  }
+
+  private async districtOf(id: string): Promise<District> {
+    const known = this.districts.get(id);
+    if (known) return known;
+    const district = (await (await fetch(`districts/${id}.json`)).json()) as District;
+    this.districts.set(id, district);
+    return district;
+  }
+
+  /** Music only to shop by in a Przerwa, quieter as it ends: silence means the Fala has begun. */
+  private music(): void {
+    const view = this.view;
+    if (!this.playing || !view) return;
+    const level = view.phase === 'break' && !this.over ? Math.min(1, Math.max(0, view.phaseLeft / FALE_MUSIC.fade)) : 0;
+    const jump = Math.abs(level - this.musicLevel);
+    this.musicLevel = level;
+    this.parts.audio.musicLevel(level, jump < 0.2 ? 0.3 : level > 0 ? FALE_MUSIC.in : FALE_MUSIC.out);
+  }
+
+  /** Keeps the window of an NPC and the Pauza in step with the match. */
+  private refresh(): void {
+    const { screens } = this.parts;
+    const view = this.view;
+    const me = view?.players[this.you];
+    if (!this.playing || this.over || !view || !me) return;
+    const send = this.connection.send.bind(this.connection);
+    if (view.pause) {
+      const wait = BREAK_PAUSE.othersAfter - view.pause.elapsed;
+      const canResume = view.pause.by === this.you || wait <= 0;
+      const by = view.players[view.pause.by]?.nick ?? 'Ktoś';
+      const key = JSON.stringify([by, canResume, Math.ceil(wait / 1000), Math.ceil((BREAK_PAUSE.longest - view.pause.elapsed) / 1000)]);
+      this.showOnce(key, () => screens.show(pauseScreen(by, canResume, wait, view.pause!.elapsed, BREAK_PAUSE.longest, send)));
+      return;
+    }
+    if (screens.current === 'fale-pause') {
+      screens.hide();
+      this.shown = '';
+      this.parts.input.clear();
+    }
+    if (screens.current !== 'fale-shop' || !this.station) return;
+    if (view.phase !== 'break' || !this.shop || me.state !== 'standing') {
+      this.closeStation();
+      return;
+    }
+    const npc = this.station;
+    const shop = this.shop;
+    const drawn = this.drawn;
+    const rolling = drawn !== null && spinning(drawn);
+    const reel = { onTick: () => this.parts.audio.play('button'), onSkip: () => this.skipReel() };
+    this.showOnce(JSON.stringify([shop, me.brushes, me.garlic, me.hearts, me.onions, me.upgrades, drawn?.event, rolling]), () =>
+      screens.show(shopScreen(npc, shop, me, view.phaseLeft, send, () => this.closeStation(), drawn, reel)),
+    );
+    // The card turns over once, when the reel has stopped; later redraws show it still.
+    if (drawn && !rolling) drawn.fresh = false;
+    setBreakClock(view.phaseLeft);
+  }
+
+  /** The reel stops at once on what she got. */
+  private skipReel(): void {
+    if (!this.drawn || !spinning(this.drawn)) return;
+    this.drawn.at = performance.now() - REEL.time;
+    this.reelEnded(this.drawn);
+  }
+
+  /** The reel has stopped: what she got, heard and said, once. */
+  private reelEnded(drawn: Drawn): void {
+    clearTimeout(this.reelTimer);
+    if (this.drawn === drawn) {
+      this.shown = '';
+      this.refresh();
+    }
+    this.announceDraw(drawn.event);
+  }
+
+  /** The sound and the news of a Los z płótna (§7.9). */
+  private announceDraw(event: Drawn['event']): void {
+    this.parts.audio.play(event.result === 'upgrade' ? 'bloom' : event.result === 'junk' ? 'shutter' : 'page');
+    this.hud.toast(event.result === 'blank' ? 'Puste płótno…' : `Z płótna: ${event.name}`, event.result === 'upgrade' ? 'good' : 'plain', 'brush');
+  }
+
+  /** Shows a screen again only when it changed, keeping the button in focus. */
+  private showOnce(key: string, show: () => void): void {
+    if (key === this.shown) return;
+    const buttons = (): HTMLButtonElement[] => [...document.querySelectorAll<HTMLButtonElement>('#screen button')];
+    const focused = buttons().indexOf(document.activeElement as HTMLButtonElement);
+    this.shown = key;
+    show();
+    if (focused >= 0) buttons()[focused]?.focus({ preventScroll: true });
+  }
+
+  private openStation(npc: StationNpc): void {
+    if (this.parts.screens.current !== null) return;
+    // Dadi sells at once, without a window (§7.1).
+    if (npc === 'dadi') {
+      this.connection.send({ type: 'buy', item: 'garlic' });
+      return;
+    }
+    this.station = npc;
+    this.drawn = null;
+    this.shown = '';
+    this.parts.input.clear();
+    this.parts.screens.show({ id: 'fale-shop', title: '', buttons: [] });
+    this.refresh();
+  }
+
+  private closeStation(): void {
+    this.station = null;
+    this.drawn = null;
+    this.shown = '';
+    if (this.parts.screens.current === 'fale-shop') this.parts.screens.hide();
+    this.parts.input.clear();
+  }
+
+  private async startMatch(welcome: Extract<ServerMessage, { type: 'welcome' }>): Promise<void> {
+    const { game, screens, touch, menuOnly, pauseButton, input } = this.parts;
+    this.playing = true;
+    this.over = null;
+    this.summary = null;
+    this.nicks = welcome.nicks;
+    this.looks = welcome.looks;
+    this.you = welcome.you;
+    this.view = null;
+    this.shop = null;
+    this.station = null;
+    this.shown = '';
+    const district = await this.districtOf(welcome.district);
+    this.districtTitle = districtName(district.id);
+    if (!this.playing) return;
+    // No music in the match until the first Przerwa; the Dzielnica's own track waits under it.
+    this.musicLevel = 0;
+    this.parts.audio.musicLevel(0, FALE_MUSIC.out);
+    this.parts.audio.music(district.id);
+    const data: FaleSceneData = {
+      connection: this.connection,
+      welcome,
+      district,
+      onEvent: (event) => this.onEvent(event),
+      settings: this.parts.settings,
+      openStation: (npc) => this.openStation(npc),
+      hud: this.hud,
+      playSound: (key) => this.parts.audio.play(key),
+      garlicPrice: () => (this.shop && !this.shop.noGarlic ? this.shop.garlic : null),
+      districtName: districtName(district.id),
+    };
+    input.clear();
+    game.scene.start('fale', data);
+    screens.hide();
+    menuOnly.hidden = true;
+    touch.setVisible(true);
+    touch.setDashVisible(false);
+    touch.setInteractVisible(true);
+    // The HUD has its own buttons for the menu and the Pingi.
+    pauseButton.hidden = true;
+    this.hud.setVisible(true);
+  }
+
+  /** The server keeps her place for a minute; it sends the match again once she is back (§11.4). */
+  private async reconnect(): Promise<void> {
+    if (this.reconnecting) return;
+    this.reconnecting = true;
+    const until = Date.now() + DISCONNECT.back;
+    const quit = (): void => {
+      this.reconnecting = false;
+      this.connection.send({ type: 'leave' });
+      this.lobby = null;
+      if (this.playing) this.stopMatch();
+      this.exit();
+    };
+    this.parts.screens.show({
+      id: 'fale-reconnect',
+      title: 'Rozłączono',
+      text: ['Łączę ponownie… Drużyna czeka na ciebie do minuty.'],
+      backdrop: 'dim',
+      onBack: quit,
+      buttons: [{ label: 'Opuść mecz', onSelect: quit }],
+    });
+    const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+    // Greeted without a welcome a few times: the match is over or her place is gone.
+    let greeted = 0;
+    while (this.reconnecting && Date.now() < until && greeted < 3) {
+      if (await this.connection.open()) {
+        greeted++;
+        // Her seat comes back with a welcome.
+        await wait(3000);
+      } else {
+        await wait(2000);
+      }
+    }
+    if (!this.reconnecting) return;
+    this.reconnecting = false;
+    this.lobby = null;
+    if (this.playing) this.stopMatch();
+    this.parts.screens.show({
+      id: 'fale-lost',
+      title: 'Nie udało się wrócić',
+      text: ['Nie udało się wrócić do meczu. Jeśli trwa, a od rozłączenia nie minęła minuta, spróbuj jeszcze raz.'],
+      backdrop: 'menu',
+      onBack: () => this.showHome(null),
+      buttons: [
+        { label: 'Połącz ponownie', onSelect: () => void this.reconnect() },
+        { label: 'Wróć do Fal', onSelect: () => this.showHome(null) },
+      ],
+    });
+  }
+
+  /** In a Mecz the server speaks 20 times a second: silence means the line is dead, though no one has said so. */
+  private watch(): void {
+    clearInterval(this.watchdog);
+    this.shownAt = performance.now();
+    this.watchdog = setInterval(() => {
+      if (!this.playing) {
+        clearInterval(this.watchdog);
+        return;
+      }
+      if (this.over || this.reconnecting || document.hidden || performance.now() - Math.max(this.connection.heardAt, this.shownAt) < DISCONNECT.quiet) return;
+      this.connection.close();
+      void this.reconnect();
+    }, 1000);
+  }
+
+  private stopMatch(): void {
+    const { game, touch, pauseButton, menuOnly } = this.parts;
+    this.playing = false;
+    game.scene.stop('fale');
+    // Back in the menus of Fale: an invitation of a friend may show again (§13).
+    menuOnly.hidden = false;
+    this.parts.audio.music('menu');
+    this.parts.audio.musicLevel(1, FALE_MUSIC.in);
+    touch.setVisible(false);
+    touch.setActionVisible('swap', false);
+    touch.setActionVisible('vanish', false);
+    touch.setInteractLook(null);
+    touch.setSwapLabel('Zmień');
+    touch.setVanishWait(null);
+    pauseButton.hidden = true;
+    this.hud.setVisible(false);
+    this.wheel.close();
+  }
+
+  private onEvent(event: MatchEvent): void {
+    if (event.type === 'gambled' && event.player === this.you) {
+      // The window closed meanwhile: no reel, the news at once.
+      if (this.station !== 'artist') {
+        this.announceDraw(event);
+        return;
+      }
+      // A new object each draw, so the window shows it even when the same thing comes twice.
+      const drawn = drawnOf({ ...event });
+      if (this.drawn && spinning(this.drawn)) this.announceDraw(this.drawn.event);
+      this.drawn = drawn;
+      this.shown = '';
+      clearTimeout(this.reelTimer);
+      this.reelTimer = setTimeout(() => this.reelEnded(drawn), REEL.time);
+    }
+    if (event.type === 'over') {
+      this.over = event;
+      this.music();
+      // A moment to see the Dzielnica go grey.
+      setTimeout(() => this.showSummary(), 1500);
+    }
+  }
+
+  /** §1.1: what the team got, and, once the server has saved it, where it stands. */
+  private showSummary(): void {
+    const result = this.over;
+    if (!this.playing || !result) return;
+    const again = (): void => {
+      this.stopMatch();
+      this.show();
+    };
+    const menu = (): void => {
+      this.connection.send({ type: 'leave' });
+      this.lobby = null;
+      this.stopMatch();
+      this.exit();
+    };
+    this.parts.screens.show({
+      id: 'fale-summary',
+      title: 'Koniec meczu',
+      backdrop: 'dim',
+      buttons: [],
+      onBack: again,
+      view: summaryView({ ...result, nicks: this.nicks, looks: this.looks, district: this.districtTitle, summary: this.summary, you: this.you, onAgain: again, onMenu: menu, onFriend: (tag) => this.parts.friends.add(tag) }),
+    });
+  }
+
+  /** Over the game, which goes on (§10): back to it, or out of the match. */
+  private showGameMenu(): void {
+    if (!this.playing) return;
+    const { screens } = this.parts;
+    const back = (): void => screens.hide();
+    const quit = (): void => {
+      this.connection.send({ type: 'leave' });
+      this.lobby = null;
+      this.stopMatch();
+      this.exit();
+    };
+    const inBreak = this.view?.phase === 'break';
+    const pause = (): void => {
+      screens.hide();
+      this.connection.send({ type: 'pause' });
+    };
+    screens.show(
+      gameMenuScreen({
+        when: !this.view || this.view.phase === 'countdown' ? 'Za chwilę start' : inBreak ? `Przerwa przed Falą ${this.view.wave + 1}` : `Fala ${this.view.wave}`,
+        district: this.districtTitle,
+        inBreak,
+        pauseUsed: this.hud.pauseUsed,
+        onBack: back,
+        onPause: pause,
+        onQuit: quit,
+      }),
+    );
+  }
+}

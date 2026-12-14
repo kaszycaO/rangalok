@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { BITE, BOSS, BREATH, CAMERA, HEROINE, MAX_FRAME_TIME, MAX_PHYSICS_STEP, STOMP, STORY, TILE } from '../config/gameplay';
 import type { SoundKey } from '../config/sounds';
-import { RED_STEP } from '../core/colorMask';
+import { FULL_COLOR, RED_STEP, YELLOW_STEP } from '../core/colorMask';
 import { animationKey, backgroundKey, type AssetManifest } from '../core/assets';
 import { isStomp, overlaps, type Box } from '../core/box';
 import { BreathController } from '../core/breath';
@@ -9,25 +9,35 @@ import { seesBreath } from '../core/scare';
 import { FollowAxis } from '../core/follow';
 import { InputState } from '../core/input';
 import type { Session, DeathResult } from '../core/session';
-import { Boss, BOSS_PHASES } from '../entities/Boss';
-import type { Enemy } from '../entities/Enemy';
+import { Boss, type PhaseSetup } from '../entities/Boss';
+import { Npc, type Actor } from '../entities/Npc';
+import { patternOf } from '../core/bossBrain';
+import type { ArenaObject } from '../level/types';
+import type { Enemy, HitKind } from '../entities/Enemy';
 import { Heroine } from '../entities/Heroine';
 import { areaSize, isSolid } from '../level/terrain';
 import type { Area, Level, LevelObject, Point, PortalObject } from '../level/types';
-import { coloredCharacters, friendsOf, worldInColor } from '../story/relations';
-import { HEROINE_ID, type BossPhase, type StageStep, type Story } from '../story/types';
+import { castOf, chapterOfScene, chapterScenes, coloredCharacters, friendsOf, greyCharacters, lookOf, nameOf, seenBefore, unmaskedLook, worldInColor } from '../story/relations';
+import { bossOf, HEROINE_ID, type BossPhase, type ColorId, type BossStory, type StageStep, type Story } from '../story/types';
 import type { SpeechBubble } from '../ui/bubble';
+import type { SmallBubbles } from '../ui/lines';
 import type { Hud } from '../ui/hud';
 import type { TouchControls } from '../ui/touchControls';
-import { AreaWorld } from '../world/AreaWorld';
+import { AreaWorld, HUNTER_EVENT } from '../world/AreaWorld';
+import { Procession } from '../world/Procession';
+import { PROCESSION } from '../core/procession';
 import { BossFight } from '../world/BossFight';
 import { DANCE_BEAT, Holi } from '../world/holi';
+import { Night } from '../world/night';
+import type { Hunter } from '../entities/Hunter';
 import { Cameras } from '../world/cameras';
 import { WorldColorFilter } from '../world/colorFilter';
 import { Background } from '../world/Background';
 import { coloredSprite, npcSprite } from '../level/objects';
+import { ownBlockSpecs, ownTextureSpecs } from '../level/own';
 import type { Drawing } from '../paint/drawing';
 import { crumbs, pigmentBurst, redRain, SOUND_EVENT, snapFangs } from '../world/effects';
+import { LINE_EVENT, sayAbove, type Speaker } from '../world/lines';
 
 const FADE_TIME = 250;
 const FINISH_TIME = 900;
@@ -38,13 +48,23 @@ const LEAVE_TIME = 900;
 const LEAVE_DISTANCE = 120;
 const VANISH_TIME = 600;
 /** She stands and watches. */
-const STANDING: readonly StageStep['stage'][] = ['draw', 'bloom', 'flash', 'retreat', 'leave', 'vanish', 'ambush', 'appear', 'flee', 'burst', 'regain', 'holi', 'dance', 'glimpse', 'collapse', 'come', 'laugh', 'recolor'];
+const STANDING: readonly StageStep['stage'][] = ['draw', 'bloom', 'flash', 'retreat', 'leave', 'vanish', 'ambush', 'appear', 'flee', 'burst', 'regain', 'holi', 'dance', 'glimpse', 'collapse', 'come', 'laugh', 'recolor', 'shield', 'face', 'crumble', 'scream', 'kneel', 'unmask', 'release', 'diwali', 'lamp', 'redEyes'];
+/** The colours of a streak, of a rain of colour: dark and light. */
+const PAINT: Record<ColorId, readonly [number, number]> = { red: [0xe0122f, 0xff5a6e], yellow: [0xf2a516, 0xffd23f], blue: [0x2f7fd8, 0x7cc4ff] };
+/** Where the colours come back on the mask of the heroine. */
+const COLOR_STEPS: Record<ColorId, number> = { red: RED_STEP, yellow: YELLOW_STEP, blue: FULL_COLOR };
 /** Nothing is pressed. */
 const NO_INPUT = new InputState();
 /** How often a boss says something when attacking. */
 const BOSS_TALK = 0.5;
 const HOLI_TIME = 2200;
 const DANCE_BEATS = 8;
+/** Lomdi at a shut arena, and how long before she says it again. */
+const ARENA_WAIT = 'Najpierw pochód. Poczekam, aż dojdą.';
+const MARCH_WAIT = 'Muszę poczekać na pochód.';
+/** Before she says either of them again. */
+const WAIT_SAY = 4000;
+const HUNTER_THANKS = ['Dzięki, Lomdi!', 'Znowu widzę kolory!', 'Ratunku… a, już po wszystkim.', 'Czosnek, nie zawodzi!'];
 const RETREAT_DISTANCE = 22;
 const COLLAPSE_TIME = 500;
 const COME_TIME = 1800;
@@ -66,6 +86,8 @@ export interface GameEvents {
   onCheckpoint(): void;
   /** Scenes to play one after another while the game stands still; `insist` plays them whatever the Relation. */
   onScenes(ids: string[], insist?: boolean): void;
+  /** Several conversations to choose from; see NpcObject.topics. */
+  onTopics(characterId: string, ids: string[]): void;
   onBook(id: string): void;
   /** The heroine has come to look at the street artist's paintings. */
   onArtist(): void;
@@ -74,14 +96,17 @@ export interface GameEvents {
   /** The heroine has come to Safed, who wants a painting. */
   onGallerist(): void;
   /** Two vampires in one jump or in one breath. */
-  onFeat(feat: 'combo' | 'breath'): void;
+  onFeat(feat: 'combo' | 'breath' | 'nobodyLeft'): void;
+  /** A hunter has been saved from the vampire that drained him. */
+  onRescue(): void;
   onHurt(deadly: boolean): void;
   onDeath(): void;
   onGameOver(): void;
   onFinish(): void;
   /** The heroine has regained colours. */
   onColor(step: number): void;
-  onMusic(key: string): void;
+  /** The first of these with a track plays. */
+  onMusic(...keys: (string | undefined)[]): void;
 }
 
 export interface Sounds {
@@ -106,6 +131,7 @@ export class GameScene extends Phaser.Scene {
   private app!: GameEvents;
   private audio!: Sounds;
   private bubble!: SpeechBubble;
+  private lines!: SmallBubbles;
   private story!: Story;
   private drawings!: { readonly all: readonly Drawing[] };
   /** Where the bubble points; null is the heroine. */
@@ -124,6 +150,8 @@ export class GameScene extends Phaser.Scene {
   private settleLeft = 0;
   private breath!: BreathController;
   private fight: BossFight | null = null;
+  /** A mini-boss fight going on in an arena. */
+  private arenaFight: { object: ArenaObject; boss: Boss; fight: BossFight; ended: boolean; closing: boolean } | null = null;
   private stunLeft = 0;
   /** Vampires defeated in this jump and in this breath. */
   private stompedNow = 0;
@@ -131,6 +159,15 @@ export class GameScene extends Phaser.Scene {
   /** Someone who came in a scene. */
   private visitor: Phaser.GameObjects.Sprite | null = null;
   private holi: Holi | null = null;
+  private night: Night | null = null;
+  /** Pochód of this level; it outlives a visit to a hidden room, not a return to a stop. */
+  private procession: Procession | null = null;
+  /** Her wreaths as the procession reached a stop: what she has again when it begins there anew. */
+  private wreathsAt: { stopId: string; wreaths: number } | null = null;
+  /** Until the finish may say again that the procession is not there yet. */
+  private waitToastLeft = 0;
+  /** Diwali has been lit in this area. */
+  private diwali = false;
   private cloud!: Phaser.GameObjects.Sprite;
   private background: Background | null = null;
   private view!: Cameras;
@@ -155,9 +192,10 @@ export class GameScene extends Phaser.Scene {
     this.currentWorld?.gallerist?.leave();
   }
 
-  connect(hud: Hud, app: GameEvents, audio: Sounds, bubble: SpeechBubble, story: Story, drawings: { readonly all: readonly Drawing[] }): void {
+  connect(hud: Hud, app: GameEvents, audio: Sounds, bubble: SpeechBubble, lines: SmallBubbles, story: Story, drawings: { readonly all: readonly Drawing[] }): void {
     this.drawings = drawings;
     this.bubble = bubble;
+    this.lines = lines;
     this.story = story;
     this.hud = hud;
     this.app = app;
@@ -187,7 +225,13 @@ export class GameScene extends Phaser.Scene {
     this.callLeft = 0;
     this.ambushers = [];
     this.fight = null;
+    this.arenaFight = null;
     this.holi = null;
+    this.night = null;
+    this.procession = null;
+    this.wreathsAt = null;
+    this.waitToastLeft = 0;
+    this.diwali = false;
     this.visitor = null;
     this.stompedNow = 0;
     this.blownNow = 0;
@@ -195,11 +239,14 @@ export class GameScene extends Phaser.Scene {
 
   create(): void {
     const { x, y } = this.returnPoint;
-    this.heroine = new Heroine(this, x, y, this.level.prologue);
+    this.heroine = new Heroine(this, x, y, this.level.prologue, this.level.player, this.level.sari);
     this.heroine.runFactor = this.session.perks.runFactor;
     this.heroine.canDash = this.session.data.dash && !this.level.prologue;
     // Dadi explains the dash the first time she has it.
     if (this.heroine.canDash) this.pendingTutorials.push('dash');
+    // Not in the prologue, nor while someone else is played.
+    this.heroine.canDoubleJump = this.session.data.joy && !this.level.prologue && this.level.player === undefined;
+    if (this.heroine.canDoubleJump) this.pendingTutorials.push('doubleJump');
     this.heroine.setDepth(1);
     this.heroine.setCollideWorldBounds(true);
     if (this.inColor) this.heroine.recolor();
@@ -214,11 +261,16 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.events.on(SOUND_EVENT, this.playSound, this);
+    this.events.on(LINE_EVENT, this.sayLine, this);
+    this.events.on(HUNTER_EVENT, this.onHunter, this);
     this.scale.on(Phaser.Scale.Events.RESIZE, this.fitCamera, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.bubble.clear();
+      this.lines.clear();
       this.hud.showBoss(null);
       this.events.off(SOUND_EVENT, this.playSound, this);
+      this.events.off(LINE_EVENT, this.sayLine, this);
+      this.events.off(HUNTER_EVENT, this.onHunter, this);
       this.scale.off(Phaser.Scale.Events.RESIZE, this.fitCamera, this);
     });
   }
@@ -242,16 +294,27 @@ export class GameScene extends Phaser.Scene {
     });
     if (this.heroine.dashing) this.breakBlocks(delta);
     const { worldView } = this.cameras.main;
-    this.world.step({
-      deltaMs: delta,
-      heroineX: this.heroine.x,
-      heroineY: this.heroine.feet.y,
-      view: { left: worldView.left, right: worldView.right, top: worldView.top, bottom: worldView.bottom },
-    });
+    const marching = this.marching;
+    this.world.step(
+      {
+        deltaMs: delta,
+        heroineX: this.heroine.x,
+        heroineY: this.heroine.feet.y,
+        view: { left: worldView.left, right: worldView.right, top: worldView.top, bottom: worldView.bottom },
+      },
+      marching ? (enemy) => marching.aim(enemy, this.heroine.feet) : undefined,
+    );
+    this.updateProcession(delta);
     this.fight?.step(delta * this.session.perks.enemyPace, this.heroine.feet);
+    this.arenaFight?.fight.step(delta * this.session.perks.enemyPace, this.heroine.feet);
     this.stepPhysics(time, delta);
+    this.keepNearProcession();
     this.world.removeFallen();
     this.followHeroine(delta);
+    if (this.night) {
+      const { x, y } = this.heroine;
+      this.night.draw(this.view, { x, y: y - HEROINE.body.height / 2 }, this.world.litCandles);
+    }
 
     for (const { type, brushes } of this.world.collectItems(this.heroine.box)) {
       this.playSound(type);
@@ -264,10 +327,11 @@ export class GameScene extends Phaser.Scene {
     this.settleLeft = Math.max(0, this.settleLeft - delta);
     if (!this.inTransition && !this.sys.isPaused()) this.updateStory(this.settleLeft === 0);
     if (!this.inTransition && !this.sys.isPaused() && this.settleLeft === 0) this.updateFight();
+    if (!this.inTransition && !this.sys.isPaused() && this.settleLeft === 0 && !this.staging) this.updateArena();
     this.updateBubble(delta);
 
     this.hud.update(this.session);
-    this.touch.setBreath(this.session.hasGarlic && !this.breath.active, this.breath.cooldownFraction);
+    this.touch.setBreath(this.garlicToBreathe && !this.breath.active, this.breath.cooldownFraction);
   }
 
   /** Read by end-to-end tests. */
@@ -287,6 +351,14 @@ export class GameScene extends Phaser.Scene {
       brushes: this.session.brushes,
       hasGarlic: this.session.hasGarlic,
       stunned: this.stunLeft > 0,
+      procession: this.procession && {
+        phase: this.procession.clock.phase,
+        head: this.procession.clock.head,
+        wreaths: this.procession.clock.wreaths,
+        timeLeft: this.procession.clock.timeLeft,
+        arrived: this.procession.arrived,
+      },
+      checkpointId: this.session.data.checkpointId,
       boss: this.world.boss && { id: this.world.boss.bossId, hitsLeft: this.world.boss.hitsLeft, fighting: this.world.boss.fighting, move: this.world.boss.move },
       enemies: this.world.enemies.map(({ enemyType, harmful, x: enemyX, y: enemyY }) => ({
         type: enemyType,
@@ -316,7 +388,8 @@ export class GameScene extends Phaser.Scene {
 
   private get checkpoint(): LevelObject | undefined {
     const { checkpointId } = this.session.data;
-    return this.level.main.objects.find(({ type, id }) => type === 'checkpoint' && id === checkpointId);
+    // In a procession the stops are the checkpoints.
+    return this.level.main.objects.find(({ type, id }) => (type === 'checkpoint' || type === 'stop') && id === checkpointId);
   }
 
   private enter(area: Area, { x, y }: Point): void {
@@ -325,16 +398,32 @@ export class GameScene extends Phaser.Scene {
     this.settleLeft = STORY.settleTime;
     this.bubble.clear();
     this.taunter = null;
+    this.confine(null);
     this.heroine.respawn(x, y);
+    const echoes = new Set(Object.entries(this.story.characters).filter(([, { echo }]) => echo === true).map(([id]) => id));
     this.currentWorld = new AreaWorld(this, area, this.session, this.heroine, this.view, {
       theme: this.level.theme,
       textures: this.level.textures ?? [],
-      specs: this.manifest.textures,
+      // The level's own ones beside the game's: see own.ts.
+      specs: { ...this.manifest.textures, ...ownTextureSpecs(this.level) },
+      blocks: { ...this.manifest.blocks, ...ownBlockSpecs(this.level) },
       colored: coloredCharacters(this.story, (id) => this.session.hasSeen(id)),
+      grey: this.level.inColor ? new Set() : greyCharacters(this.story, (id) => this.session.hasSeen(id)),
       inColor: this.inColor,
       levelId: this.session.data.levelId,
       drawings: this.drawings.all,
+      echoes,
+      looks: (id) => lookOf(this.story, id, (scene) => this.session.hasSeen(scene)),
     });
+    if (this.level.procession) {
+      if (area !== this.level.main) this.procession?.setVisible(false);
+      else if (this.procession) this.procession.rebind(this.world);
+      else {
+        const from = this.session.data.checkpointId;
+        const wreaths = this.wreathsAt !== null && this.wreathsAt.stopId === from ? this.wreathsAt.wreaths : this.level.procession.wreaths;
+        this.procession = new Procession(this, this.level, this.world, from, echoes, wreaths);
+      }
+    }
     const plain = backgroundKey(this.manifest, this.level.theme, area !== this.level.main);
     const key = this.inColor && this.manifest.backgrounds[coloredSprite(plain)] ? coloredSprite(plain) : plain;
     this.background?.destroy();
@@ -343,15 +432,17 @@ export class GameScene extends Phaser.Scene {
     this.heroine.clearTint();
     this.prepareFight();
     this.fitCamera();
+    this.night?.destroy();
+    this.night = this.level.night ? new Night(this, this.view.width, this.view.height) : null;
     this.followX.snap(x);
     this.followY.snap(y);
     this.followHeroine(0);
     if (area === this.level.main) this.world.showCheckpoint(this.checkpoint?.id ?? null);
   }
 
-  /** The heroine and the world have regained every colour for good. */
+  /** The world has regained every colour for good, or this level always has them. */
   private get inColor(): boolean {
-    return this.recolored || worldInColor(this.story, this.session.data.choices, (id) => this.session.hasSeen(id));
+    return this.level.inColor === true || this.recolored || worldInColor(this.story, this.session.data.choices, (id) => this.session.hasSeen(id));
   }
 
   /** Every frame moves the world by its own length: a fixed rate would stutter on 75 Hz or 144 Hz screens. */
@@ -403,13 +494,17 @@ export class GameScene extends Phaser.Scene {
     this.touch.setInteractVisible(false);
     try {
       await this.playStage(step, skipped);
+      // A look put on stays to the end of the scene; the next scene asks for its own.
+      const actor = step.look === undefined || step.actor === undefined ? undefined : this.world.actor(step.actor);
+      if (actor instanceof Npc) actor.wear(step.look);
     } finally {
       this.staging = false;
     }
   }
 
-  private async playStage({ stage, actor, portal, grand = false }: StageStep, skipped: boolean): Promise<void> {
-    const npc = actor === undefined ? undefined : this.world.actor(actor);
+  private async playStage({ stage, actor, portal, grand = false, color }: StageStep, skipped: boolean): Promise<void> {
+    // The one played, when not Lomdi, acts as herself.
+    const npc: Actor | undefined = actor === undefined ? undefined : actor === this.level.player ? { sprite: this.heroine, present: true } : this.world.actor(actor);
     // Once she has fallen she stays down.
     if (STANDING.includes(stage) && this.heroine.angle === 0) this.heroine.showIdle();
     const { front } = this.view;
@@ -419,6 +514,15 @@ export class GameScene extends Phaser.Scene {
         if (!npc) resolve();
         else this.tweens.add({ targets: npc.sprite, ...config, duration: skipped ? 1 : duration, onComplete: () => resolve() });
       });
+    /** Plays the actor's own frame for the step, when its sheet has one. */
+    const pose = (name: string): boolean => {
+      const sprite = npc?.sprite;
+      if (!(sprite instanceof Phaser.GameObjects.Sprite)) return false;
+      const key = animationKey(sprite.texture.key, name);
+      if (!this.anims.exists(key)) return false;
+      sprite.play(key, true);
+      return true;
+    };
     switch (stage) {
       case 'vanish':
         await move({ alpha: 0 }, VANISH_TIME);
@@ -549,6 +653,8 @@ export class GameScene extends Phaser.Scene {
       }
       case 'flee':
         if (!skipped) this.playSound('bat');
+        // As a bat, when her sheet has one, e.g. Trytytka.
+        pose('bat');
         npc?.sprite.setFlipX(false);
         await move({ x: `+=${LEAVE_DISTANCE}`, alpha: { value: 0, ease: 'Quad.easeIn' } }, LEAVE_TIME);
         npc?.sprite.setVisible(false);
@@ -571,14 +677,146 @@ export class GameScene extends Phaser.Scene {
       }
       case 'regain': {
         const { x, y } = this.heroine.feet;
+        const paint = PAINT[color ?? 'red'];
         if (!skipped) {
           this.playSound('bloom');
-          redRain(this, x, y - HEROINE.body.height / 2);
+          redRain(this, x, y - HEROINE.body.height / 2, paint);
           await wait(1100);
-          front.flash(400, 226, 36, 62);
+          front.flash(400, (paint[1] >> 16) & 0xff, (paint[1] >> 8) & 0xff, paint[1] & 0xff);
         }
-        this.app.onColor(RED_STEP);
+        this.app.onColor(COLOR_STEPS[color ?? 'red']);
         await wait(700);
+        return;
+      }
+      case 'shield': {
+        // Between her and whoever attacks: the boss, or the side she faces.
+        const { x } = this.heroine.feet;
+        const boss = this.world.boss?.visible ? this.world.boss : undefined;
+        const toX = boss ? (x + boss.x) / 2 : x + this.heroine.facing * 26;
+        if (!skipped) this.playSound('jump');
+        npc?.sprite.setFlipX(boss ? boss.x < toX : this.heroine.facing < 0).setDepth(2);
+        await Promise.all([move({ x: toX }, 450), move({ y: '-=18', yoyo: true, ease: 'Sine.easeOut' }, 225)]);
+        return;
+      }
+      case 'face': {
+        // A face for a moment, brightened.
+        if (!npc) return;
+        const own = `${npc.sprite.texture.key}-face`;
+        const before = npc.sprite.texture.key;
+        if (this.textures.exists(own)) npc.sprite.setTexture(own, 0);
+        npc.sprite.setTint(0xfff6e0).setTintMode(Phaser.TintModes.FILL);
+        if (!skipped) this.playSound('bloom');
+        await wait(150);
+        npc.sprite.setTintMode(Phaser.TintModes.MULTIPLY).setTint(0xfff1d0);
+        await wait(1600);
+        npc.sprite.clearTint();
+        if (this.textures.exists(own)) npc.sprite.setTexture(before, 0);
+        return;
+      }
+      case 'crumble': {
+        // A streak of colour that floats away; nothing is left on the ground.
+        if (!npc) return;
+        const { x, y } = npc.sprite;
+        const paint = PAINT[color ?? 'blue'];
+        if (!skipped) {
+          this.playSound('bloom');
+          for (let i = 0; i < 40; i++) {
+            const speck = this.add.rectangle(x + (Math.random() * 2 - 1) * 8, y - Math.random() * 30, 2, 2, paint[i % 2]).setDepth(3);
+            this.tweens.add({ targets: speck, x: speck.x + 90 + Math.random() * 60, y: speck.y - 60 - Math.random() * 40, alpha: 0, delay: i * 25, duration: 1300, ease: 'Sine.easeIn', onComplete: () => speck.destroy() });
+          }
+        }
+        await move({ alpha: 0 }, 1000);
+        npc.present = false;
+        npc.sprite.setVisible(false);
+        await wait(600);
+        return;
+      }
+      case 'scream':
+        if (!skipped) {
+          this.playSound('slam');
+          this.view.shake(this, 500, 5);
+          if (npc) {
+            const ring = this.add.circle(npc.sprite.x, npc.sprite.y - 20, 10).setStrokeStyle(2, 0xc9b6ff).setDepth(3);
+            this.tweens.add({ targets: ring, scale: 12, alpha: 0, duration: 700, onComplete: () => ring.destroy() });
+          }
+        }
+        await wait(700);
+        return;
+      case 'kneel':
+        if (pose('kneel')) await wait(400);
+        else await move({ scaleY: 0.78, y: '+=1' }, 400);
+        return;
+      case 'unmask': {
+        if (!npc) return;
+        if (npc instanceof Boss) npc.unmask();
+        if (npc instanceof Npc) npc.wear(unmaskedLook(this.story, npc.object.characterId, npc.look));
+        const { x, y } = npc.sprite;
+        // Where it is to stay, e.g. on the Lipnica bench: it lies there from now on.
+        const fallen = this.world.dropMask(x);
+        if (skipped) return;
+        if (fallen) {
+          // It tears off her face and lands where it lies.
+          const rest = { x: fallen.x, y: fallen.y };
+          fallen.setPosition(x, y - 20).setAngle(-30);
+          this.tweens.add({ targets: fallen, x: rest.x, angle: 0, duration: 700, ease: 'Sine.easeOut' });
+          this.tweens.add({ targets: fallen, y: rest.y, duration: 700, ease: 'Bounce.easeOut' });
+          this.playSound('page');
+          await wait(800);
+          return;
+        }
+        // The mask tears and falls.
+        for (const side of [-1, 1]) {
+          const piece = this.add.rectangle(x + side * 3, y - 26, 5, 4, 0x9a9aa2).setDepth(3);
+          this.tweens.add({ targets: piece, x: piece.x + side * 10, y, angle: side * 160, duration: 700, ease: 'Bounce.easeOut' });
+          this.time.delayedCall(2500, () => piece.destroy());
+        }
+        this.playSound('page');
+        await wait(800);
+        return;
+      }
+      case 'release': {
+        // Her soul goes home, to the world she came from.
+        if (!npc) return;
+        const { x, y } = npc.sprite;
+        // A sheet with its own frame glows by itself.
+        if (!pose('release')) npc.sprite.setTint(0xfff6c8).setTintMode(Phaser.TintModes.FILL);
+        if (!skipped) {
+          this.playSound('bloom');
+          const soul = this.add.sprite(x, y - 20, this.textures.exists('wisp') ? 'wisp' : 'mark').setDepth(3).setScale(2);
+          this.tweens.add({ targets: soul, y: y - 200, alpha: 0, scale: 1, duration: 2200, ease: 'Sine.easeIn', onComplete: () => soul.destroy() });
+        }
+        await move({ alpha: 0 }, 1200);
+        npc.sprite.setTintMode(Phaser.TintModes.MULTIPLY).clearTint().setVisible(false);
+        npc.present = false;
+        await wait(1000);
+        return;
+      }
+      case 'diwali':
+        this.diwali = true;
+        this.app.onMusic('holi');
+        if (!skipped) await this.lightDiwali(grand, wait);
+        return;
+      case 'lamp': {
+        const { x, y } = this.heroine.feet;
+        this.addDiya(x + this.heroine.facing * 14, y);
+        if (!skipped) this.playSound('checkpoint');
+        await wait(900);
+        return;
+      }
+      case 'paint':
+        // The easel is a screen of the app, see App.paintInScene.
+        return;
+      case 'redEyes': {
+        if (!npc) return;
+        const { x, y } = npc.sprite;
+        const side = npc.sprite.flipX ? -1 : 1;
+        const eyes = [-2, 2].map((dx) => this.add.rectangle(x + dx + side, y - 25, 1, 1, 0xff0022).setDepth(3));
+        if (!skipped) {
+          this.playSound('bite');
+          front.flash(250, 120, 0, 20);
+        }
+        await wait(1200);
+        for (const eye of eyes) this.tweens.add({ targets: eye, alpha: 0, duration: 600, onComplete: () => eye.destroy() });
         return;
       }
       case 'holi':
@@ -746,9 +984,14 @@ export class GameScene extends Phaser.Scene {
     this.heroine.showIdle();
   }
 
+  /** Only Lomdi breathes garlic: Trytytka, played instead of her, does not even eat it. */
+  private get garlicToBreathe(): boolean {
+    return this.session.hasGarlic && this.level.player === undefined;
+  }
+
   private updateBreath(delta: number): void {
-    this.breath.update(delta, this.session.hasGarlic);
-    if (this.controls.consume('breath') && this.breath.start(this.session.hasGarlic)) {
+    this.breath.update(delta, this.garlicToBreathe);
+    if (this.controls.consume('breath') && this.breath.start(this.garlicToBreathe)) {
       this.blownNow = 0;
       this.playSound('breath');
       this.scareEnemies();
@@ -783,11 +1026,12 @@ export class GameScene extends Phaser.Scene {
       bottom: mouthY + BREATH.height / 2,
     };
     for (const enemy of this.world.enemies.filter(({ hitbox }) => overlaps(hitbox, area))) {
-      this.strike(enemy, true);
+      if (!this.strike(enemy, 'breath')) continue;
       if (!(enemy instanceof Boss) && ++this.blownNow === FEAT) this.app.onFeat('breath');
       this.pendingTutorials.push('pigment');
     }
     this.fight?.blow(area);
+    this.arenaFight?.fight.blow(area);
     this.world.blow(area);
   }
 
@@ -829,8 +1073,7 @@ export class GameScene extends Phaser.Scene {
     const stomped = this.world.enemies.filter((enemy) => enemy.solid && isStomp(previousBottom, box, enemy.hitbox));
     if (stomped.length > 0) {
       for (const enemy of stomped) {
-        this.strike(enemy, false);
-        if (!(enemy instanceof Boss) && ++this.stompedNow === FEAT) this.app.onFeat('combo');
+        if (this.strike(enemy, 'stomp') && !(enemy instanceof Boss) && ++this.stompedNow === FEAT) this.app.onFeat('combo');
       }
       this.pendingTutorials.push('stomp', 'pigment');
       this.heroine.bounce(this.controls.isHeld('jump') ? STOMP.highBounceSpeed : STOMP.bounceSpeed);
@@ -842,8 +1085,9 @@ export class GameScene extends Phaser.Scene {
       this.hud.toast('Światło zabrało Czosnek!', 1200);
       this.hud.update(this.session);
     }
+    // The dash breaks grey blocks only: it neither hurts vampires nor shields from them.
     const attacker = this.world.enemies.find((enemy) => enemy.harmful && overlaps(enemy.hitbox, box));
-    if (!attacker && !this.world.touchesPuddle(box) && !this.fight?.touches(box)) return;
+    if (!attacker && !this.world.touchesPuddle(box) && !this.fight?.touches(box) && !this.arenaFight?.fight.touches(box)) return;
     const result = this.session.hit();
     if (result === 'ignored') return;
     if (result === 'dodged') {
@@ -870,7 +1114,12 @@ export class GameScene extends Phaser.Scene {
     this.app.onHurt(true);
     if (result === 'died') this.app.onDeath();
     this.time.delayedCall(delay, () => {
-      if (result === 'died') this.transition(() => this.enter(this.level.main, this.returnPoint));
+      if (result === 'died') {
+        this.transition(() => {
+          this.dropProcession();
+          this.enter(this.level.main, this.returnPoint);
+        });
+      }
       else {
         this.playSound('gameOver');
         this.app.onGameOver();
@@ -883,69 +1132,273 @@ export class GameScene extends Phaser.Scene {
     const checkpoint = this.world.checkpointAt(box);
     // Only forward: walking back must not undo progress.
     // The one between the phases of a boss is reached by winning.
-    if (checkpoint && checkpoint.id !== this.world.boss?.object.checkpointId && checkpoint.x > (this.checkpoint?.x ?? -1)) {
+    if (checkpoint && checkpoint.id !== this.world.boss?.checkpointId && checkpoint.x > (this.checkpoint?.x ?? -1)) {
       this.session.data.checkpointId = checkpoint.id;
       this.world.showCheckpoint(checkpoint.id);
       this.playSound('checkpoint');
       this.app.onCheckpoint();
     }
-    if (this.world.touchesFinish(box)) this.finish();
+    if (!this.world.touchesFinish(box)) return;
+    const procession = this.marching;
+    if (procession && procession.clock.phase !== 'done') {
+      if (this.waitToastLeft === 0) this.hud.toast('Najpierw musi tu dojść pochód.', 1400);
+      this.waitToastLeft = 1600;
+      return;
+    }
+    this.finish();
   }
 
   private finish(): void {
     this.stopPlay();
+    const procession = this.marching;
+    if (procession) {
+      const brushes = procession.arrived * PROCESSION.brushesPerMember;
+      this.session.addBrushes(brushes);
+      if (brushes > 0) this.hud.toast(`Pochód dotarł: +${brushes} Pędzli`, 1600);
+      if (procession.nobodyLeftBehind) this.app.onFeat('nobodyLeft');
+    }
     this.playSound('finish');
     this.heroine.showIdle();
     this.view.front.flash(FINISH_TIME / 2, 255, 241, 214);
     this.time.delayedCall(FINISH_TIME, () => this.app.onFinish());
   }
 
+  // ---- Pochód ----
+
+  /** The procession, while she is in the main map with it. */
+  private get marching(): Procession | null {
+    return this.procession && this.world.area === this.level.main ? this.procession : null;
+  }
+
+  /** It is gone with a return to a stop: the next one begins there, in order. */
+  private dropProcession(): void {
+    this.procession?.destroy();
+    this.procession = null;
+    this.hud.showProcession(null);
+  }
+
+  private updateProcession(delta: number): void {
+    this.waitToastLeft = Math.max(0, this.waitToastLeft - delta);
+    const procession = this.marching;
+    if (!procession) {
+      this.hud.showProcession(null);
+      return;
+    }
+    const settings = this.level.procession!;
+    // The choice counts once its scene has played in this visit: a level begun anew asks again.
+    if (procession.clock.phase === 'waiting' && !this.session.awaits(settings.scene) && this.session.data.choices[settings.choice] !== undefined) {
+      procession.begin(this.session.data.choices[settings.choice] === settings.ahead);
+    }
+    const events = procession.step(delta);
+    if (events.arrived) {
+      this.wreathsAt = { stopId: events.arrived, wreaths: procession.clock.wreaths };
+      this.session.data.checkpointId = events.arrived;
+      this.world.showCheckpoint(events.arrived);
+      this.playSound('checkpoint');
+      this.app.onCheckpoint();
+    }
+    if (events.bell) {
+      this.playSound('shutter');
+      this.hud.toast('Dzwonek! Pochód rusza.', 1400);
+    }
+    if (events.done) this.hud.toast('Pochód doszedł na miejsce!', 1400);
+    this.hud.showProcession(procession.state);
+    if (events.fellApart && !this.inTransition) {
+      this.stopPlay();
+      this.hud.toast('Pochód się rozpadł. Wracamy na Przystanek.', 1800);
+      this.playSound('hurt');
+      this.time.delayedCall(BITE.duration, () =>
+        this.transition(() => {
+          this.dropProcession();
+          this.enter(this.level.main, this.returnPoint);
+        }),
+      );
+    }
+  }
+
+  /**
+   * One screen behind the last member at most, and one ahead of the head while it marches: there she says she has to
+   * wait. An arena stays shut until the procession has reached its last stop: she stops at its edge and says so.
+   */
+  private keepNearProcession(): void {
+    const procession = this.marching;
+    if (!procession) return;
+    const { body } = this.heroine;
+    const heroineX = this.heroine.feet.x;
+    let { left, right } = procession.limits(this.view.width);
+    const shut = procession.clock.phase === 'done' ? undefined : this.world.arenas.find(({ boss }) => heroineX > boss.arena.left - TILE && heroineX < boss.arena.right + TILE);
+    if (shut) {
+      const { arena } = shut.boss;
+      const half = HEROINE.body.width / 2;
+      if (heroineX < (arena.left + arena.right) / 2) right = Math.min(right ?? Infinity, arena.left - half);
+      else left = Math.max(left, arena.right + half);
+    }
+    const x = Phaser.Math.Clamp(heroineX, left, right ?? Infinity);
+    if (x === heroineX) return;
+    const tooFar = x < heroineX;
+    // The body, not the sprite: after the frame the sprite still moves by what the body has moved.
+    body.position.x += x - heroineX;
+    body.updateCenter();
+    body.setVelocityX(0);
+    // Left behind, she is the one who has to hurry.
+    if (!shut && !tooFar) return;
+    const quiet = this.waitToastLeft > 0;
+    // The march's edge moves on with it: while she keeps pushing, once is enough.
+    if (!quiet || !shut) this.waitToastLeft = WAIT_SAY;
+    if (quiet) return;
+    this.taunter = null;
+    this.bubbleAt = null;
+    this.bubble.say(shut ? ARENA_WAIT : MARCH_WAIT);
+  }
+
   // ---- Boss ----
+
+  /** A hunter saved stands up in colour and thanks her. */
+  private onHunter(kind: 'drained' | 'rescued', hunter: Hunter): void {
+    if (kind !== 'rescued') return;
+    this.app.onRescue();
+    const { x, y } = hunter.sprite;
+    pigmentBurst(this, x, y - 16);
+    sayAbove(this, hunter.sprite, HUNTER_THANKS[Math.floor(Math.random() * HUNTER_THANKS.length)]!);
+  }
+
+  /** The boss of this level: each chapter has its own. */
+  private get bossStory(): BossStory | undefined {
+    return bossOf(this.story, this.level.id);
+  }
 
   private prepareFight(): void {
     const { boss } = this.world;
     this.hud.showBoss(null);
     this.fight?.destroy();
     this.fight = null;
+    this.arenaFight?.fight.destroy();
+    this.arenaFight = null;
     if (!boss) return;
     this.fight = new BossFight(this, this.world, boss, {
       onBurst: () => this.view.shake(this, 200, 3),
       onFlash: () => this.seeFlash(boss),
       onAttack: () => this.hearBoss(boss, this.phaseOf(boss)?.lines ?? [], BOSS_TALK),
+      joke: () => {
+        const lines = this.phaseOf(boss)?.lines ?? [];
+        return lines[Math.floor(Math.random() * lines.length)] ?? '';
+      },
     });
-    this.startPhase(boss, this.session.data.checkpointId === boss.object.checkpointId ? 1 : 0, this.patienceOf(1));
+    const phase = this.session.data.checkpointId === boss.checkpointId ? 1 : 0;
+    this.startPhase(boss, phase, this.patienceOf(phase));
   }
 
   /** Each phase may have its own music. */
   private startPhase(boss: Boss, phase: number, patience: number): void {
-    boss.startPhase(phase, patience);
-    this.app.onMusic(this.phaseOf(boss)?.music ?? this.level.theme ?? 'main');
+    const { character = 'izabela', hits = BOSS.hits, interruptAt } = this.bossStory?.phases[phase] ?? {};
+    const setup: PhaseSetup = { character, hits, stopAt: interruptAt };
+    boss.startPhase(phase, setup, patience);
+    this.app.onMusic(this.phaseOf(boss)?.music, this.level.id, this.level.theme);
   }
 
   private phaseOf(boss: Boss): BossPhase | undefined {
-    return this.story.boss?.phases[boss.phase];
+    return this.bossStory?.phases[boss.phase];
   }
 
   /** Wołodia warns for longer someone he likes. */
   private patienceOf(phase: number): number {
-    return phase === 1 && this.session.allows({ liked: 'wolodia' }) ? BOSS.patience : 1;
+    return this.bossStory?.phases[phase]?.character === 'vladimir' && this.session.allows({ liked: 'wolodia' }) ? BOSS.patience : 1;
   }
 
-  private strike(enemy: Enemy, byBreath: boolean): void {
+  /** True when a vampire, not a boss, has been defeated. */
+  private strike(enemy: Enemy, kind: HitKind): boolean {
     if (!(enemy instanceof Boss)) {
+      if (!enemy.takeHit(kind)) return false;
       this.world.defeat(enemy);
-      return;
+      return true;
     }
-    if (!enemy.strike()) return;
+    if (!enemy.strike(kind, this.heroine.x)) return false;
     this.view.shake(this, 150, 2);
     this.showBossBar(enemy);
-    if (byBreath) this.hearBoss(enemy, [this.phaseOf(enemy)?.breath ?? ''], 1);
+    if (enemy.mini) {
+      if (enemy.beaten) this.arenaFight?.fight.clear();
+      return false;
+    }
+    if (kind === 'breath') this.hearBoss(enemy, [this.phaseOf(enemy)?.breath ?? ''], 1);
     if (enemy.beaten) this.fight?.clear();
+    return false;
   }
 
+  /** The name of its time, as in the fight's scenes: a replayed fight with the masked one keeps her alias. */
   private showBossBar(boss: Boss): void {
-    const { character = '' } = this.phaseOf(boss) ?? {};
-    this.hud.showBoss({ name: this.story.characters[character]?.name ?? '', left: boss.hitsLeft, all: BOSS.hits });
+    const arena = boss.mini ? this.arenaFight?.object : undefined;
+    const character = boss.mini ? (arena?.characterId ?? '') : (this.phaseOf(boss)?.character ?? '');
+    const scene = boss.mini ? arena?.introScene || arena?.fleeScene : this.phaseOf(boss)?.scenes[0];
+    const name = nameOf(this.story, character, seenBefore(this.story, scene || undefined, (id) => this.session.hasSeen(id)));
+    this.hud.showBoss({ name, left: boss.hitsLeft, all: boss.hits });
+  }
+
+  /**
+   * Keeps the heroine between the walls of a fight, or lets her go with null. Only her: the world's bounds would also
+   * pull every vampling of the level, which keeps to them, into the arena and drop it on her head.
+   */
+  private confine(arena: { left: number; right: number } | null): void {
+    const { body } = this.heroine;
+    if (!arena) {
+      body.setBoundsRectangle();
+      return;
+    }
+    body.setBoundsRectangle(new Phaser.Geom.Rectangle(arena.left, 0, arena.right - arena.left, areaSize(this.world.area).height));
+  }
+
+  /** A mini-boss: Mury Areny fall when she comes near, and crumble when the mini-boss runs away. */
+  private updateArena(): void {
+    const current = this.arenaFight;
+    if (current) {
+      const { boss, object, fight } = current;
+      if (current.closing) return;
+      if (!boss.fighting && !boss.beaten && !current.ended) {
+        // The scene of the entrance is over.
+        boss.fighting = true;
+        return;
+      }
+      if (!boss.beaten || current.ended || !this.heroine.body.blocked.down) return;
+      current.ended = true;
+      fight.clear();
+      this.hud.showBoss(null);
+      this.bubble.clear();
+      this.confine(null);
+      this.app.onMusic(this.level.id, this.level.theme);
+      // Her escape: a word, the choice of the Relation, and away.
+      const scenes = [object.fleeScene].filter((id) => id !== '' && this.story.scenes[id] && this.session.awaits(id));
+      fight.destroy();
+      this.arenaFight = null;
+      if (scenes.length > 0) {
+        // She runs away in the scene; whatever is left of her goes once it is over.
+        this.events.once('playable', () => this.world.endArena(boss));
+        this.app.onScenes(scenes, true);
+      } else {
+        this.world.endArena(boss);
+      }
+      return;
+    }
+    const { x, y } = this.heroine.feet;
+    const found = this.world.arenas.find(({ boss }) => x > boss.arena.left + BOSS.entry && x < boss.arena.right - BOSS.entry && Math.abs(y - boss.object.y) < 3 * TILE);
+    if (!found) return;
+    const { object, boss } = found;
+    const fight = new BossFight(this, this.world, boss, {
+      onBurst: () => this.view.shake(this, 200, 3),
+      onFlash: () => this.seeFlash(boss),
+      onAttack: () => {},
+    });
+    boss.startPhase(0, { character: object.characterId, hits: object.hits, stopAt: BOSS.fleesAt, pattern: patternOf(object.attacks, object.pace), masked: object.masked }, 1);
+    boss.fighting = false;
+    const opening = { object, boss, fight, ended: false, closing: true };
+    this.arenaFight = opening;
+    this.confine(boss.arena);
+    this.world.closeArena(boss, () => {
+      if (this.arenaFight !== opening) return;
+      opening.closing = false;
+      this.view.shake(this, 200, 3);
+      this.playSound('slam');
+      this.showBossBar(boss);
+      if (object.introScene !== '' && this.session.awaits(object.introScene)) this.app.onScenes([object.introScene], true);
+    });
   }
 
   private hearBoss(boss: Boss, lines: readonly string[], chance: number): void {
@@ -978,9 +1431,8 @@ export class GameScene extends Phaser.Scene {
     }
     if (boss.fighting || x < boss.arena.left + BOSS.entry || this.world.sceneWaitsAt(x)) return;
     boss.fighting = true;
-    const { left, right } = boss.arena;
     // No way back until it is over.
-    this.physics.world.setBounds(left, 0, right - left, areaSize(this.world.area).height, true, true, false, false);
+    this.confine(boss.arena);
     this.showBossBar(boss);
     this.playSound('slam');
   }
@@ -989,10 +1441,14 @@ export class GameScene extends Phaser.Scene {
   private endPhase(boss: Boss): void {
     this.hud.showBoss(null);
     this.bubble.clear();
-    const last = boss.phase === BOSS_PHASES.length - 1;
+    const phases = this.bossStory?.phases ?? [];
+    const last = boss.phase >= phases.length - 1;
     const scenes = [...(this.phaseOf(boss)?.scenes ?? [])];
-    const finale = last ? this.story.boss?.finale : undefined;
-    const grand = finale !== undefined && friendsOf(this.story, (liked) => this.session.allows({ liked })) >= finale.friends;
+    const finale = last ? this.bossStory?.finale : undefined;
+    // Friends of this chapter only: those it lets her meet.
+    const cast = finale ? castOf(this.story, chapterScenes(this.story, chapterOfScene(this.story, finale.grand))) : undefined;
+    for (const id of finale?.absent ?? []) cast?.delete(id);
+    const grand = finale !== undefined && friendsOf(this.story, (liked) => this.session.allows({ liked }), cast && cast.size > 0 ? cast : undefined) >= finale.friends;
     if (finale) scenes.push(grand ? finale.grand : finale.modest);
     const next = scenes.find((id) => this.story.scenes[id] && this.session.awaits(id));
     if (next !== undefined) {
@@ -1001,14 +1457,14 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (!last) {
-      this.session.data.checkpointId = boss.object.checkpointId;
-      this.world.showCheckpoint(boss.object.checkpointId);
+      this.session.data.checkpointId = boss.checkpointId;
+      this.world.showCheckpoint(boss.checkpointId);
       this.playSound('checkpoint');
       this.app.onCheckpoint();
       this.startPhase(boss, boss.phase + 1, this.patienceOf(boss.phase + 1));
       return;
     }
-    if (this.holi) {
+    if (this.holi || this.diwali) {
       this.finish();
       return;
     }
@@ -1016,17 +1472,61 @@ export class GameScene extends Phaser.Scene {
     this.stopPlay();
     this.controls.discardPresses();
     void (async () => {
-      await this.perform({ stage: 'burst' }, !boss.visible);
-      await this.perform({ stage: 'holi', grand }, false);
-      await this.perform({ stage: 'dance', grand }, false);
+      // The feast of the chapter: Holi in the first, Diwali in the second.
+      if (this.bossStory?.level !== undefined) {
+        await this.perform({ stage: 'diwali', grand }, false);
+      } else {
+        await this.perform({ stage: 'burst' }, !boss.visible);
+        await this.perform({ stage: 'holi', grand }, false);
+        await this.perform({ stage: 'dance', grand }, false);
+      }
       this.finish();
     })();
+  }
+
+  /** Rows of diya lamps, rangoli and, with the whole city, fireworks. */
+  private async lightDiwali(grand: boolean, wait: (time: number) => Promise<void>): Promise<void> {
+    const { x, y } = this.heroine.feet;
+    const { left, right, top } = this.view.back.worldView;
+    const count = grand ? 14 : 5;
+    const step = grand ? (right - left - 40) / (count - 1) : 18;
+    const from = grand ? left + 20 : x - (step * (count - 1)) / 2;
+    for (let i = 0; i < count; i++) {
+      this.addDiya(from + i * step, y);
+      this.playSound('checkpoint');
+      await wait(grand ? 120 : 260);
+    }
+    if (!grand) {
+      await wait(1200);
+      return;
+    }
+    for (let i = 0; i < 8; i++) {
+      const burstX = left + 30 + Math.random() * (right - left - 60);
+      const burstY = top + 30 + Math.random() * 50;
+      const paint = Object.values(PAINT)[i % 3]!;
+      for (let j = 0; j < 16; j++) {
+        const angle = (j / 16) * Math.PI * 2;
+        const spark = this.add.rectangle(burstX, burstY, 2, 2, paint[j % 2]).setDepth(3);
+        this.tweens.add({ targets: spark, x: burstX + Math.cos(angle) * 34, y: burstY + Math.sin(angle) * 34 + 10, alpha: 0, duration: 900, ease: 'Quad.easeOut', onComplete: () => spark.destroy() });
+      }
+      this.playSound('stomp');
+      await wait(380);
+    }
+    await wait(800);
+  }
+
+  /** A small clay lamp with a flame; it stays until the area is left. */
+  private addDiya(x: number, y: number): void {
+    this.add.ellipse(x, y - 2, 8, 4, 0xb5562a).setDepth(1);
+    const flame = this.add.ellipse(x, y - 6, 3, 5, 0xffd23f).setDepth(1);
+    const glow = this.add.circle(x, y - 6, 8, 0xffb347, 0.25).setDepth(1);
+    this.tweens.add({ targets: [flame, glow], scaleY: 0.8, alpha: { from: 1, to: 0.75 }, yoyo: true, repeat: -1, duration: 180 + Math.random() * 120 });
   }
 
   private startHoli(grand: boolean): void {
     if (this.holi) return;
     const { x, y } = this.heroine.feet;
-    this.holi = new Holi(this, x, y, grand, areaSize(this.world.area).width);
+    this.holi = new Holi(this, x, y, grand, areaSize(this.world.area).width, (id) => this.world.standing(id));
   }
 
   private showBite(attacker: Enemy): void {
@@ -1060,7 +1560,8 @@ export class GameScene extends Phaser.Scene {
     const bubble = this.bubble.visible ? undefined : this.world.takeBubble(x, y);
     if (bubble) {
       this.taunter = null;
-      this.bubbleAt = bubble.characterId === HEROINE_ID ? null : { x: bubble.x, y: bubble.y };
+      // The one she plays speaks over her head, e.g. Trytytka in Kraków.
+      this.bubbleAt = bubble.characterId === HEROINE_ID || bubble.characterId === this.level.player ? null : { x: bubble.x, y: bubble.y };
       this.bubble.say(bubble.lines[Math.floor(Math.random() * bubble.lines.length)]!);
     }
     else if (!this.bubble.visible && !this.hearVendor(x, y)) this.hearTaunt(x, y);
@@ -1071,13 +1572,18 @@ export class GameScene extends Phaser.Scene {
     }
     if (!this.level.tutorials) return;
     const keys = [...this.pendingTutorials, ...this.world.typesNear(x, y)];
-    this.pendingTutorials = [];
-    const scenes = keys.map((key) => this.story.tutorials[key]).filter((id) => id !== undefined && !this.session.hasSeen(id) && !this.askedTutorials.has(id));
+    const waiting = (key: string): boolean => {
+      const id = this.story.tutorials[key];
+      return id !== undefined && !this.session.hasSeen(id) && !this.askedTutorials.has(id);
+    };
+    const scenes = keys.filter(waiting).map((key) => this.story.tutorials[key]);
     // Things done are explained together, things seen one at a time.
     const done = [this.story.tutorials['stomp'], this.story.tutorials['pigment']];
     const together = scenes.filter((id) => done.includes(id));
     const ids = together.length > 0 ? together : scenes.slice(0, 1);
     for (const id of ids) this.askedTutorials.add(id!);
+    // A power not explained yet, e.g. Podskok radości after the dash, waits for the next quiet moment.
+    this.pendingTutorials = this.pendingTutorials.filter(waiting);
     if (ids.length > 0) this.app.onScenes([...new Set(ids)] as string[]);
   }
 
@@ -1124,6 +1630,11 @@ export class GameScene extends Phaser.Scene {
       x: (x - camera.scrollX) * zoom,
       y: (y - HEROINE.body.height - 10 - camera.scrollY) * zoom,
     });
+    this.lines.update(delta, (worldX, worldY) => ({ x: (worldX - camera.scrollX) * zoom, y: (worldY - camera.scrollY) * zoom }));
+  }
+
+  private sayLine(speaker: Speaker, text: string): void {
+    this.lines.say(speaker, text);
   }
 
   private updateInteraction(): void {
@@ -1134,10 +1645,32 @@ export class GameScene extends Phaser.Scene {
     const vendor = onGround ? this.world.vendorAt(x, y) : undefined;
     const gallerist = onGround ? this.world.galleristAt(x, y) : undefined;
     const portal = onGround ? this.world.portalAt(x, y) : undefined;
-    this.touch.setInteractVisible(npc !== undefined || book !== undefined || vendor !== undefined || gallerist !== undefined || portal !== undefined);
+    const hook = this.marching?.hookAt(x, y);
+    const call = this.marching?.canCall(x) === true;
+    this.touch.setInteractVisible(npc !== undefined || book !== undefined || vendor !== undefined || gallerist !== undefined || portal !== undefined || hook !== undefined || call);
+    // On a phone its button says what it does here, in the order the press below picks.
+    this.touch.setInteractLook(
+      npc
+        ? { label: 'Rozmowa', icon: 'hello' }
+        : book
+          ? { label: 'Czytaj', icon: 'check' }
+          : vendor || gallerist
+            ? { label: 'Sklep', icon: 'bag' }
+            : hook
+              ? { label: 'Powieś', icon: 'pin' }
+              : call
+                ? { label: 'Ruszamy', icon: 'help' }
+                : portal
+                  ? { label: 'Wejdź', icon: 'pin' }
+                  : null,
+    );
     // A scene waiting right here goes first.
     if (!this.controls.consume('interact') || this.world.sceneWaitsAt(x)) return;
-    if (npc) this.app.onScenes([npc.sceneId]);
+    if (npc) {
+      const topics = this.world.topicsOf(npc);
+      if (topics.length > 1) this.app.onTopics(npc.characterId, topics);
+      else this.app.onScenes(topics);
+    }
     else if (book) this.app.onBook(book.bookId);
     else if (vendor) {
       this.bubble.clear();
@@ -1147,6 +1680,11 @@ export class GameScene extends Phaser.Scene {
     } else if (gallerist) {
       this.bubble.clear();
       this.app.onGallerist();
+    }
+    else if (hook) this.marching!.hang(hook);
+    else if (call) {
+      this.marching!.call();
+      this.hud.toast('Ruszamy!', 1000);
     }
     else if (portal) this.usePortal(portal);
   }

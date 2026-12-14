@@ -14,7 +14,17 @@ export interface Achievement {
   chapter?: string;
   /** Earned by lighting every lamp in every level of this chapter, by id. */
   lamps?: string;
+  /** Earned in Fale, see fale/rewards. */
+  fale?: boolean;
+  /** Counts every chapter: held back while the game still lacks some of them (GAME_COMPLETE). */
+  wholeGame?: boolean;
 }
+
+/** All chapters are in the game. Until then achievements with `wholeGame` cannot be earned. */
+export const GAME_COMPLETE = false;
+
+/** Hunters to save for „Ratowniczka”, in all games together. */
+export const RESCUES = 10;
 
 /** Ids are stored: do not change them. */
 export const ACHIEVEMENTS = {
@@ -25,7 +35,7 @@ export const ACHIEVEMENTS = {
   brushes: { title: 'Pełny piórnik', hint: 'Zbierz wszystkie Pędzle w Poziomie.' },
   combo: { title: 'Po głowach do celu', hint: 'Pokonaj Kołkami dwa wampiry w jednym skoku.' },
   breath: { title: 'Podwójny sos czosnkowy', hint: 'Pokonaj dwa wampiry jednym Czosnkowym oddechem.' },
-  books: { title: 'Mól książkowy', hint: 'Przeczytaj wszystkie Książki.' },
+  books: { title: 'Mól książkowy', hint: 'Przeczytaj wszystkie Książki.', wholeGame: true },
   recipes: { title: 'Książka kucharska Hulii Nowak', hint: 'Zdobądź od Hulii wszystkie Przepisy.' },
   firstTerm: { title: 'Zaliczone w pierwszym terminie', hint: 'Ukończ Poziom z Bossem bez straty życia.' },
   modestHoli: { title: 'Kameralna impreza', hint: 'Zobacz małe Holi.', scene: 'B-08' },
@@ -37,12 +47,36 @@ export const ACHIEVEMENTS = {
   colorsI: { title: 'Wszystkie kolory', hint: 'Przywróć wszystkie kolory Rozdziału I: pokonaj w jednej grze każdego jego wampira.', chapter: 'rozdzial-1' },
   realist: { title: 'Bez taryfy ulgowej', hint: 'Ukończ Rozdział w Trybie Rzeczywistym.' },
   lampsI: { title: 'Pełna iluminacja', hint: 'Zapal wszystkie trzy lampki diya w każdym Poziomie Rozdziału I.', lamps: 'rozdzial-1' },
-  paths: { title: 'Wszystkie drogi', hint: 'Poznaj każdą Odpowiedź w fabule.', secret: true },
+  paths: { title: 'Wszystkie drogi', hint: 'Poznaj każdą Odpowiedź w fabule.', secret: true, wholeGame: true },
+  modestDiwali: { title: 'Rząd lampek', hint: 'Zobacz małe Diwali.', scene: 'R2-B-08' },
+  grandDiwali: { title: 'Wielkie Diwali', hint: 'Zobacz wielkie Diwali.', scene: 'R2-B-07' },
+  rescuer: { title: 'Ratowniczka', hint: `Uratuj ${RESCUES} Łowców przed wampirami.` },
+  colorsII: { title: 'Wszystkie wspomnienia', hint: 'Pokonaj w jednej grze każdego wampira Rozdziału II.', chapter: 'rozdzial-2' },
+  lampsII: { title: 'Święto świateł', hint: 'Zapal wszystkie trzy lampki diya w każdym Poziomie Rozdziału II.', lamps: 'rozdzial-2' },
+  nobodyLeft: { title: 'Nikt nie został w tyle', hint: 'Doprowadź Pochód od pierwszego Przystanku do celu tak, żeby wampiry nie wyssały nikogo.' },
+  /** For the fight with Blue Prince in the blue chapter; listed now so that the list stays stable. */
+  brokenHeart: { title: 'Rozdarte serce', hint: 'Odpowiadaj Bechehrze zawsze najchłodniej, w obu Rozdziałach.', secret: true },
+  // Fale (docs/Fale-multiplayer.md §15.2).
+  faleShift: { title: 'Pierwsza zmiana', hint: 'Przetrwaj Falę 5 w Falach.', fale: true },
+  faleGuard: { title: 'Bazarowa straż', hint: 'Przetrwaj Falę 20 w Falach.', fale: true },
+  faleAngel: { title: 'Anioł stróż', hint: 'Wskrześ w Falach 50 graczy, łącznie.', fale: true },
+  faleWolf: { title: 'Samotna wilczyca', hint: 'Przetrwaj Falę 15 w Falach solo.', fale: true },
+  faleGambler: { title: 'Hazardzistka', hint: 'Wylosuj Legendarne Ulepszenie u Ulicznego artysty.', fale: true },
+  faleHand: { title: 'Niewidzialna ręka', hint: 'Wskrześ gracza pod Zniknięciem, gdy obok są 3 wampiry.', fale: true },
+  faleCanvas: { title: 'Puste płótno', hint: 'Wylosuj „nic” 3 razy w jednym meczu Fal.', fale: true },
+  faleEdge: { title: 'Na krawędzi', hint: 'Wstań z Cebuli 5 razy w jednym meczu Fal.', fale: true },
+  faleCursed: { title: 'Przeklęta', hint: 'Ukończ Falę 15 z 3 Klątwami.', fale: true },
+  faleFour: { title: 'Cała czwórka', hint: 'Przetrwaj Falę 10 w 4 osoby, zanim ktoś zostanie Wyłączony.', fale: true },
+  faleZones: { title: 'Dzielnica bez tajemnic', hint: 'Otwórz wszystkie Strefy przed Falą 10.', fale: true },
+  faleClosed: { title: 'Za zamkniętymi drzwiami', hint: 'Przetrwaj Falę 15, nie otwierając żadnej Strefy.', fale: true },
 } satisfies Record<string, Achievement>;
 
 export type AchievementId = keyof typeof ACHIEVEMENTS;
 export const ACHIEVEMENT_IDS = Object.keys(ACHIEVEMENTS) as AchievementId[];
 export const achievement = (id: AchievementId): Achievement => ACHIEVEMENTS[id];
+
+/** Cannot be earned yet: it waits for the last chapter. */
+export const heldBack = (id: AchievementId, complete = GAME_COMPLETE): boolean => !complete && (achievement(id).wholeGame ?? false);
 
 /** Real mode opens after the first chapter; earlier games proved it with these. */
 export const opensRealMode = (has: (id: AchievementId) => boolean): boolean =>
@@ -85,6 +119,18 @@ export class Achievements {
 
   has(id: AchievementId): boolean {
     return this.earned.has(id);
+  }
+
+  /** Adds to a count kept with the achievements, e.g. of hunters saved, and returns it. */
+  tally(name: string, by = 1): number {
+    const key = `${this.key}:${name}`;
+    const now = (Number(this.storage?.getItem(key)) || 0) + by;
+    try {
+      this.storage?.setItem(key, String(now));
+    } catch {
+      // It still counts until the page closes.
+    }
+    return now;
   }
 
   /** Returns those that are new. */

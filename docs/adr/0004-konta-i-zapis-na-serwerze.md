@@ -10,7 +10,7 @@ Gra wymaga konta założonego kodem zaproszenia, a Zapis, Kronika i Osiągnięci
 
 ## Consequences
 
-- Przeglądarka trzyma kopię stanu, więc utrata połączenia nie przerywa gry. Rozpoczęcie gry wymaga połączenia.
+- Przeglądarka trzyma kopię stanu, więc utrata połączenia nie przerywa gry. Rozpoczęcie gry wymaga połączenia tylko na nowym urządzeniu i po wylogowaniu ([ADR 0007](0007-start-gry-bez-polaczenia.md)).
 - Stan ma numer wersji. Serwer odrzuca zapis oparty na starszej, a gra pyta gracza, który stan zostawić.
 - Każdy zapis ma własny identyfikator. Po nim przeglądarka poznaje swój zapis, gdy odpowiedź zginęła.
 - Niewysłane zmiany jednego konta czekają w przeglądarce, gdy zaloguje się na niej inne.

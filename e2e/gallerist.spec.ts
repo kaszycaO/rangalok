@@ -25,10 +25,16 @@ async function answer(page: Page, text: string): Promise<void> {
 /** Taps through the rest of the conversation, until this text if given. */
 async function listen(page: Page, until?: string): Promise<void> {
   await expect(async () => {
-    if (until === undefined ? await dialogue(page).isHidden() : ((await dialogue(page).textContent()) ?? '').includes(until)) return;
+    if (until === undefined) {
+      if (await dialogue(page).isHidden()) return;
+    } else {
+      // Only a line written to its end: one still being written could end between the look and the tap, which would then skip it.
+      if (!(await dialogue(page).locator('.more').isVisible())) throw new Error('Still writing');
+      if (((await dialogue(page).textContent()) ?? '').includes(until)) return;
+    }
     await tapDialogue(page);
     throw new Error('Still talking');
-  }).toPass({ timeout: 10_000, intervals: [400] });
+  }).toPass({ timeout: until === undefined ? 10_000 : 20_000, intervals: [400] });
 }
 
 /** Brings the heroine to Safed, wherever she has walked, and talks to her. */
@@ -115,4 +121,66 @@ test('Safed pays for a painting, leaves, and the painting hangs on the easels', 
   await expect.poll(() => page.evaluate(() => (window as any).garlicGirl?.gameScene.heroineState?.onGround).catch(() => false)).toBe(true);
   expect(await page.evaluate(() => (window as any).garlicGirl.gameScene.currentWorld.gallerist)).toBeNull();
   expect(await page.evaluate(() => (window as any).garlicGirl.game.textures.getTextureKeys().filter((key: string) => key.startsWith('drawing-')).length)).toBe(1);
+});
+
+const pianistyLook = (page: Page): Promise<string> =>
+  page.evaluate(() => (window as any).garlicGirl.gameScene.currentWorld.npcs.find((npc: any) => npc.object.characterId === 'pianisty').sprite.texture.key);
+
+async function toEasel(page: Page): Promise<void> {
+  await page.evaluate(() => (window as any).garlicGirl.gameScene.app.onScenes(['R2-1-05']));
+  await listen(page, 'Lomdi maluje pałac');
+  await expect(async () => {
+    if (await screen(page, 'paint').isVisible()) return;
+    await tapDialogue(page);
+    throw new Error('No easel yet');
+  }).toPass({ timeout: 10_000, intervals: [400] });
+}
+
+test('a scene can open the easel: Pianisty gets his palace without pay, and the scene goes on', async ({ page }) => {
+  const terrain = Array.from({ length: 16 }, (_, row) => (row >= 12 ? '#' : '.').repeat(40));
+  const level = {
+    formatVersion: 1,
+    id: 'e2e',
+    name: 'E2E',
+    main: {
+      id: 'main',
+      name: 'Main',
+      terrain,
+      objects: [
+        { id: 'start', type: 'start', x: 40, y: 192 },
+        { id: 'pianisty', type: 'npc', x: 120, y: 192, characterId: 'pianisty', sceneId: '' },
+        { id: 'finish', type: 'finish', x: 600, y: 192 },
+      ],
+    },
+    hiddenRooms: [],
+  };
+  await page.route('**/levels/e2e.json', (route) => route.fulfill({ json: level }));
+  await page.goto('/?level=e2e');
+  await expect.poll(() => page.evaluate(() => (window as any).garlicGirl?.gameScene.heroineState?.onGround).catch(() => false)).toBe(true);
+  expect(await pianistyLook(page)).toBe('npc-pianisty');
+  // The scene plays as a trigger would play it. Walking away: he stays grey, is sorry and asks again.
+  await toEasel(page);
+  await page.locator('#screen').getByRole('button', { name: 'Odejdź' }).tap();
+  await expect(dialogue(page)).toContainText('Nawet kształt mi się rozmywa', { timeout: 5000 });
+  await listen(page);
+  await expect(dialogue(page)).toBeHidden();
+  expect(await pianistyLook(page)).toBe('npc-pianisty');
+  expect(await page.evaluate(() => (window as any).garlicGirl.gameScene.session.hasSeen('R2-1-05'))).toBe(false);
+  // Asked again, she paints it.
+  await toEasel(page);
+  await expect(dialogue(page)).toBeHidden();
+  await expect(page.locator('#screen')).toContainText('pałac w Stradomi');
+  // Too little paint: the easel stays.
+  await page.locator('#screen').getByRole('button', { name: 'Oddaj obraz' }).tap();
+  await expect(screen(page, 'paint')).toBeVisible();
+  await page.getByRole('button', { name: 'Pędzel 5' }).tap();
+  await paint(page, 4);
+  await expect(page.locator('#screen .reward')).toHaveText('Gotowy do oddania.');
+  await page.locator('#screen').getByRole('button', { name: 'Oddaj obraz' }).tap();
+  await expect(screen(page, 'paint')).toBeHidden();
+  // The scene goes on where it stopped, and he regains his colours.
+  await expect(dialogue(page)).toContainText('krzywa rynna', { timeout: 5000 });
+  await listen(page);
+  await expect(dialogue(page)).toBeHidden();
+  expect(await pianistyLook(page)).toBe('npc-pianisty-color');
 });

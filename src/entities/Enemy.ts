@@ -3,7 +3,7 @@ import { animationKey } from '../core/assets';
 import type { Box } from '../core/box';
 import { boxAt } from '../core/box';
 import type { Circle } from '../core/zones';
-import { OBJECTS } from '../level/objects';
+import { DYBUK_LOOK, OBJECTS } from '../level/objects';
 import type { Area } from '../level/types';
 
 export interface EnemyContext {
@@ -17,7 +17,9 @@ export interface EnemyContext {
   view: Box;
 }
 
-export type EnemyType = 'vampling' | 'vampire' | 'vampireMother' | 'waterVampire' | 'lightVampire' | 'hedgeVampire' | 'clerkVampire' | 'boss';
+export type EnemyType = 'vampling' | 'vampire' | 'vampireMother' | 'waterVampire' | 'lightVampire' | 'hedgeVampire' | 'clerkVampire' | 'batling' | 'guardVampire' | 'specialVampire' | 'dybuk' | 'boss' | 'arena';
+/** What hit a vampire. */
+export type HitKind = 'breath' | 'stomp';
 /** Where, and in which costume: the sprite of an enemy type. */
 export interface EnemyPlace {
   area: Area;
@@ -39,7 +41,7 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   }
 
   get hitbox(): Box {
-    const { width, height } = OBJECTS[this.enemyType];
+    const { width, height } = this.enemyType === 'dybuk' ? DYBUK_LOOK : OBJECTS[this.enemyType];
     return boxAt(this.x, this.y, width, height);
   }
 
@@ -78,6 +80,19 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
 
   /** Sees the breath begin at this x. Most vampires do not care. */
   scare(_fromX: number): void {}
+
+  /** Dazed, e.g. by a hunter's garlic: it stands still for this long. */
+  stunLeft = 0;
+
+  /** True when the hit defeats it; armour or a mask may take it instead. */
+  takeHit(_kind: HitKind): boolean {
+    return true;
+  }
+
+  /** Whether it keeps out of the warm light of a candle. */
+  get fearsLight(): boolean {
+    return true;
+  }
 
   protected animate(name: string): void {
     this.play(animationKey(this.texture.key, name), true);

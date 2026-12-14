@@ -5,3 +5,9 @@ export const SOUND_KEYS = [
 ] as const;
 
 export type SoundKey = (typeof SOUND_KEYS)[number];
+
+/** Loudness of an effect as a part of its file's, for those that stood out too much. */
+export const SOUND_VOLUME: Partial<Record<SoundKey, number>> = {
+  // Heard at every jump: half as loud (about −6 dB).
+  jump: 0.5,
+};

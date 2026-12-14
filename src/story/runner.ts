@@ -27,10 +27,16 @@ export class StoryRunner {
     this.settle();
   }
 
-  /** Jumps to the next open choice or to the end: an answer is never skipped. Returns what was to happen on the stage. */
+  /** Says these steps instead of everything still to come. */
+  divert(steps: readonly Step[]): void {
+    this.queue.splice(0, this.queue.length, ...steps);
+    this.settle();
+  }
+
+  /** Jumps to the next open choice, the next easel or to the end: an answer or a painting is never skipped. Returns what was to happen on the stage. */
   skip(): StageStep[] {
     const skipped: StageStep[] = [];
-    while (this.current && !isChoice(this.current)) {
+    while (this.current && !isChoice(this.current) && !isPainting(this.current)) {
       if (isStage(this.current)) skipped.push(this.current);
       this.advance();
     }
@@ -61,6 +67,8 @@ export class StoryRunner {
     }
   }
 }
+
+const isPainting = (step: Step): boolean => isStage(step) && step.stage === 'paint';
 
 const spoken = ({ text, reply }: ChoiceOption): Step[] => [{ speaker: HEROINE_ID, text }, ...reply];
 

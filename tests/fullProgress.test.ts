@@ -6,7 +6,7 @@ import { provenBy } from '../src/core/achievements';
 import { Records } from '../src/core/summary';
 import { fullProgress } from '../src/core/fullProgress';
 import { parseSave } from '../src/core/save';
-import type { ChapterList } from '../src/level/types';
+import { chapterLevelIds, type ChapterList } from '../src/level/types';
 import { parseRoom } from '../src/room/store';
 import type { Story } from '../src/story/types';
 
@@ -21,7 +21,7 @@ describe('fullProgress', () => {
   it('is a valid save with every level done', () => {
     const save = parseSave(JSON.stringify(state['save']))!;
     expect(save).not.toBeNull();
-    const levels = chapters.flatMap(({ prologue, levels: ids }) => [...(prologue ? [prologue] : []), ...ids]);
+    const levels = chapters.flatMap(chapterLevelIds);
     expect(save.completed).toEqual(levels);
     expect(save.hasGarlic).toBe(true);
   });

@@ -6,7 +6,7 @@ import type { Cameras } from './cameras';
 export class Background {
   private readonly layers: { sprite: Phaser.GameObjects.TileSprite; parallax: number; anchor: 'top' | 'bottom' }[];
 
-  constructor(scene: Phaser.Scene, cameras: Cameras, key: BackgroundKey, { color, layers }: BackgroundSpec) {
+  constructor(scene: Phaser.Scene, cameras: Pick<Cameras, 'back' | 'sendBack'>, key: BackgroundKey, { color, layers }: BackgroundSpec) {
     cameras.back.setBackgroundColor(color);
     this.layers = layers.map(({ parallax, anchor }, index) => {
       const texture = backgroundTexture(key, index);
@@ -18,7 +18,7 @@ export class Background {
   }
 
   /** `climb` is how far the view is above the bottom of the area. */
-  update(camera: Cameras, scrollX: number, climb: number): void {
+  update(camera: Pick<Cameras, 'width' | 'height'>, scrollX: number, climb: number): void {
     for (const { sprite, parallax, anchor } of this.layers) {
       if (sprite.width !== camera.width) sprite.setSize(camera.width, sprite.height);
       sprite.tilePositionX = Math.round(scrollX * parallax);

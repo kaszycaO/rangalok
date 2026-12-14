@@ -14,6 +14,10 @@ SIZES = {
     'start': 16, 'finish': 32, 'checkpoint': 16, 'brush': 16, 'garlic': 16, 'onion': 16, 'easel': 16,
     'turpentine': 16, 'portal': 32, 'vampling': 14, 'vampire': 16, 'npc': 16, 'trigger': 8, 'bubble': 16,
     'decor': 16, 'book': 16, 'vampireMother': 36, 'artist': 16, 'cook': 16, 'gallerist': 16,
+    # chapter II
+    'arena': 24, 'hunter': 16, 'batling': 12, 'greyBlock': 16, 'candle': 16, 'guardVampire': 16, 'specialVampire': 16,
+    'waterVampire': 14, 'lightVampire': 16, 'hedgeVampire': 16, 'clerkVampire': 16, 'stop': 16, 'marcher': 16, 'hook': 16,
+    'wave': 16,
 }
 ITEMS = {'brush', 'garlic', 'onion'}
 JUMP, GRAV, RUN = 345, 950, 130
@@ -319,7 +323,10 @@ class Level:
         if marks:
             sym = {'start': 'S', 'finish': 'F', 'checkpoint': 'C', 'portal': 'P', 'vampire': 'V', 'vampling': 'v',
                    'vampireMother': 'M', 'turpentine': 't', 'easel': 'E', 'garlic': 'g', 'onion': 'o', 'brush': '*',
-                   'npc': 'n', 'trigger': '!', 'cook': 'H', 'artist': 'A', 'gallerist': 'G', 'decor': '~'}
+                   'npc': 'n', 'trigger': '!', 'cook': 'H', 'artist': 'A', 'gallerist': 'G', 'decor': '~',
+                   'arena': 'T', 'hunter': 'h', 'batling': 'b', 'greyBlock': '=', 'candle': 'i', 'guardVampire': 'K',
+                   'specialVampire': 'X', 'lightVampire': 'L', 'hedgeVampire': 'N', 'clerkVampire': 'U', 'waterVampire': 'W',
+                   'stop': 'C', 'marcher': 'm', 'hook': 'j', 'wave': 'w'}
             for o in self.objs:
                 s = sym.get(o['type'])
                 if not s:

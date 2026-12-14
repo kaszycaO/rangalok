@@ -18,8 +18,9 @@ const sequence = (...values: number[]) => {
 const count = (quality: Quality) => PAINTINGS.filter((painting) => painting.quality === quality).length;
 
 describe('paintings', () => {
-  it('are 20 with the planned qualities, prices and images', () => {
-    expect([count('common'), count('rare'), count('epic'), count('legendary')]).toEqual([10, 5, 3, 2]);
+  it('are 30 with the planned qualities, prices and images', () => {
+    // Twenty of the first chapter and ten of the second, in one pool.
+    expect([count('common'), count('rare'), count('epic'), count('legendary')]).toEqual([15, 8, 4, 3]);
     expect(Object.values(QUALITIES).reduce((sum, { chance }) => sum + chance, 0)).toBe(100);
     for (const painting of PAINTINGS) {
       expect(painting.price).toBe(QUALITIES[painting.quality].price);

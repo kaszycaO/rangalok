@@ -1,9 +1,17 @@
+import { createFaleStore } from './fale.ts';
+import { createFriendStore, FriendError } from './friends.ts';
+import type { RankingView } from '../src/sim/ranking.ts';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import { transaction } from './db.ts';
 import { createInvite } from './invites.ts';
 import { Limiter } from './limiter.ts';
+import { OWN_ID, ownSpecOf, type OwnKind } from './ownAssets.ts';
 import { checkPassword, hashPassword, hashToken, newToken, randomCode } from './secrets.ts';
+import { COOKIE, cookieOf } from './sessions.ts';
+import { prepareStatus, processStatus, readMatchStatus } from './status.ts';
+import { ONLINE_TIME } from '../src/sim/friends.ts';
+import type { OnlineAccount, ServerView } from '../src/sim/serverStatus.ts';
 
 export interface AppOptions {
   cookiePath: string;
@@ -11,7 +19,6 @@ export interface AppOptions {
   secure: boolean;
 }
 
-const COOKIE = 'garlic_session';
 const DAY = 24 * 60 * 60 * 1000;
 const SESSION_TIME = 90 * DAY;
 const MAX_BODY = 512 * 1024;
@@ -85,8 +92,6 @@ async function readBody(request: IncomingMessage): Promise<Body> {
   throw new HttpError(400, 'bad-request');
 }
 
-const cookieOf = (request: IncomingMessage): string | null =>
-  (request.headers.cookie ?? '').split(/;\s*/).find((part) => part.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1) ?? null;
 
 export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions): Server {
   const byAddress = new Limiter(30, 15 * MINUTE);
@@ -113,7 +118,7 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
   };
 
   const accountOf = (request: IncomingMessage): Account => {
-    const token = cookieOf(request);
+    const token = cookieOf(request.headers.cookie);
     const account = token === null ? undefined : one<Account>(
       'SELECT accounts.* FROM sessions JOIN accounts ON accounts.id = account_id WHERE token = ? AND expires_at > ? AND blocked = 0',
       hashToken(token), Date.now(),
@@ -122,7 +127,42 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
     return account;
   };
 
-  const profile = ({ id, nick, admin, revision, last_write, state }: Account): Body => ({ id, nick, admin: admin === 1, revision, lastWrite: last_write, state: JSON.parse(state) });
+  const fale = createFaleStore(db);
+  const friends = createFriendStore(db);
+  prepareStatus(db);
+
+  const idIn = (body: Body, key = 'id'): number => {
+    const value = body[key];
+    if (!Number.isSafeInteger(value)) throw new HttpError(400, 'bad-request');
+    return value as number;
+  };
+
+  /** Znajomi (§13): refusals come back as 400 with their own words. */
+  const friendship = async (request: IncomingMessage, action: (me: number, body: Body) => unknown): Promise<unknown> => {
+    const { id } = accountOf(request);
+    const body = request.method === 'GET' ? {} : await readBody(request);
+    try {
+      return (await action(id, body)) ?? {};
+    } catch (error) {
+      if (error instanceof FriendError) throw new HttpError(400, error.code);
+      throw error;
+    }
+  };
+
+  /** The Ranking is for everyone signed in; her own best comes with it (§14.1). */
+  const ranking = (request: IncomingMessage): RankingView => {
+    const me = accountOf(request);
+    const query = new URL(request.url ?? '/', 'http://localhost').searchParams;
+    const district = query.get('district') ?? '';
+    const players = Number(query.get('players'));
+    const table = query.get('table');
+    if (!/^[a-z0-9-]{1,40}$/.test(district) || !Number.isInteger(players) || players < 1 || players > 4 || (table !== 'wave' && table !== 'points')) {
+      throw new HttpError(400, 'bad-request');
+    }
+    return fale.ranking(district, players, table, me.id);
+  };
+
+  const profile = ({ id, nick, admin, revision, last_write, state }: Account): Body => ({ id, nick, tag: friends.tag(id), admin: admin === 1, revision, lastWrite: last_write, state: JSON.parse(state) });
   const accountById = (id: number): Account => {
     const account = one<Account>('SELECT * FROM accounts WHERE id = ?', id);
     if (!account) throw new HttpError(404, 'not-found');
@@ -225,11 +265,24 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
     switch (route) {
       case 'GET overview':
         return {
-          accounts: many('SELECT id, nick, admin, blocked, created_at AS createdAt, seen_at AS seenAt, revision FROM accounts ORDER BY nick_key'),
+          accounts: many(
+            'SELECT id, nick, admin, blocked, created_at AS createdAt, seen_at AS seenAt, revision, CASE WHEN presence_at >= ? THEN presence END AS presence FROM accounts ORDER BY nick_key',
+            Date.now() - ONLINE_TIME,
+          ),
           invites: many('SELECT code, note, invites.admin, invites.created_at AS createdAt, used_at AS usedAt, nick FROM invites LEFT JOIN accounts ON accounts.id = used_by ORDER BY invites.created_at DESC'),
           logins: many('SELECT nick, at FROM logins JOIN accounts ON accounts.id = account_id ORDER BY at DESC LIMIT 50'),
           scenarios: many('SELECT id, name, updated_at AS updatedAt FROM scenarios ORDER BY name'),
         };
+      case 'GET server': {
+        const now = Date.now();
+        const online = many(
+          `SELECT id, nick, presence, presence_at AS at, json_extract(state, '$.save.levelId') AS levelId, json_extract(state, '$.save.mode') AS mode
+           FROM accounts WHERE presence_at >= ? AND blocked = 0 ORDER BY presence = 'game' DESC, nick_key`,
+          now - ONLINE_TIME,
+        ) as OnlineAccount[];
+        const view: ServerView = { now, api: processStatus(), match: readMatchStatus(db), online };
+        return view;
+      }
       case 'POST invites':
         return { code: createInvite(db, text(body, 'note', 100), body['admin'] === true) };
       case 'DELETE invites/:id':
@@ -276,17 +329,45 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
     }
   }
 
+  /** Own Tekstury and Klocki of the editor: everyone signed in reads them, an admin changes them. */
+  async function handleOwn(request: IncomingMessage, method: string, path: string): Promise<unknown> {
+    const me = accountOf(request);
+    if (method === 'GET' && path === '') {
+      const rows = many('SELECT kind, id, spec, image, updated_at AS updatedAt FROM own_assets ORDER BY kind, id') as { kind: OwnKind; id: string; spec: string; image: string; updatedAt: number }[];
+      const of = (kind: OwnKind) => rows.filter((row) => row.kind === kind).map(({ id, spec, image, updatedAt }) => ({ id, ...JSON.parse(spec), image, updatedAt }));
+      return { textures: of('texture'), blocks: of('block') };
+    }
+    if (!me.admin) throw new HttpError(403, 'not-admin');
+    const [kind = '', id = '', rest] = path.split('/');
+    if ((kind !== 'texture' && kind !== 'block') || !OWN_ID.test(id) || rest !== undefined) throw new HttpError(404, 'not-found');
+    if (method === 'PUT') {
+      const own = ownSpecOf(kind, await readBody(request));
+      if (!own) throw new HttpError(400, 'bad-request');
+      run(
+        'INSERT INTO own_assets (kind, id, spec, image, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (kind, id) DO UPDATE SET spec = excluded.spec, image = excluded.image, updated_at = excluded.updated_at',
+        kind, id, JSON.stringify(own.spec), own.image, Date.now(),
+      );
+      return {};
+    }
+    if (method === 'DELETE') {
+      if (run('DELETE FROM own_assets WHERE kind = ? AND id = ?', kind, id) === 0) throw new HttpError(404, 'not-found');
+      return {};
+    }
+    throw new HttpError(404, 'not-found');
+  }
+
   async function handle(request: IncomingMessage, response: ServerResponse): Promise<unknown> {
     const method = request.method ?? 'GET';
     const path = new URL(request.url ?? '/', 'http://localhost').pathname;
     if (method === 'DELETE' && request.headers['content-type'] !== 'application/json') throw new HttpError(415, 'bad-request');
     if (path.startsWith('/api/admin/')) return handleAdmin(request, method, path.slice('/api/admin/'.length));
+    if (path === '/api/own' || path.startsWith('/api/own/')) return handleOwn(request, method, path.slice('/api/own/'.length));
     switch (`${method} ${path}`) {
       case 'GET /api/health':
         return { ok: true };
       case 'GET /api/me': {
         const account = accountOf(request);
-        const token = cookieOf(request)!;
+        const token = cookieOf(request.headers.cookie)!;
         const now = Date.now();
         run('UPDATE sessions SET expires_at = ? WHERE token = ?', now + SESSION_TIME, hashToken(token));
         run('UPDATE accounts SET seen_at = ? WHERE id = ?', now, account.id);
@@ -299,7 +380,7 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
         return login(request, response);
       case 'POST /api/logout': {
         await readBody(request);
-        const token = cookieOf(request);
+        const token = cookieOf(request.headers.cookie);
         if (token !== null) run('DELETE FROM sessions WHERE token = ?', hashToken(token));
         setCookie(response, '', 0);
         return {};
@@ -308,6 +389,36 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
         return changePassword(request, response);
       case 'PUT /api/state':
         return putState(request);
+      case 'GET /api/fale/ranking':
+        return ranking(request);
+      case 'GET /api/fale/stats':
+        return fale.stats(accountOf(request).id);
+      case 'GET /api/friends':
+        return friendship(request, (me) => friends.list(me));
+      case 'POST /api/friends':
+        return friendship(request, (me, body) => ({ result: friends.request(me, text(body, 'tag', 40)) }));
+      case 'POST /api/friends/answer':
+        return friendship(request, (me, body) => friends.answer(me, idIn(body), body['accept'] === true));
+      case 'POST /api/friends/remove':
+        return friendship(request, (me, body) => friends.remove(me, idIn(body)));
+      case 'POST /api/friends/block':
+        return friendship(request, (me, body) => friends.block(me, idIn(body)));
+      case 'POST /api/friends/visible':
+        return friendship(request, (me, body) => friends.setVisible(me, body['visible'] === true));
+      case 'POST /api/friends/invite':
+        return friendship(request, (me, body) => {
+          const code = text(body, 'code', 12);
+          if (!/^[A-Z0-9]{6}$/.test(code)) throw new HttpError(400, 'bad-request');
+          friends.invite(me, idIn(body), code);
+        });
+      case 'POST /api/friends/dismiss':
+        return friendship(request, (me, body) => friends.dismiss(me, idIn(body)));
+      case 'POST /api/presence':
+        return friendship(request, (me, body) => {
+          const status = body['status'];
+          if (status !== 'menu' && status !== 'game') throw new HttpError(400, 'bad-request');
+          return friends.presence(me, status);
+        });
       default:
         throw new HttpError(404, 'not-found');
     }

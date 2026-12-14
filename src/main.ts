@@ -3,9 +3,12 @@ import '@fontsource/jersey-10/latin.css';
 import '@fontsource/jersey-10/latin-ext.css';
 import './style.css';
 import './ui/menu/menu.css';
+import './fale/fale.css';
 import { chooseState, logout, showPassword, signIn } from './account/accountScreens';
 import { createApi } from './account/api';
-import { CloudStorage } from './account/cloudStorage';
+import { CloudStorage, localProfile } from './account/cloudStorage';
+import { forgetAccount, lastAccount, rememberAccount } from './account/lastAccount';
+import { keepForOffline } from './offline/register';
 import { App } from './app';
 import { AudioPlayer } from './core/audio';
 import type { AssetManifest } from './core/assets';
@@ -13,6 +16,7 @@ import { Chronicle } from './core/chronicle';
 import { InputState } from './core/input';
 import { SaveStore } from './core/save';
 import { parseSettings, type Settings } from './core/settings';
+import { setCurrentKeys } from './core/keys';
 import { fetchBuild, UpdateWatch } from './core/updates';
 import { computeViewport } from './core/viewport';
 import { RoomStore } from './room/store';
@@ -20,12 +24,20 @@ import { DrawingStore } from './paint/store';
 import { RoomView } from './room/view';
 import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
+import { FaleScene } from './fale/FaleScene';
+import { FaleMode } from './fale/mode';
+import { CharacterStore, unlockedCharacters } from './fale/characters';
+import { Friends } from './friends/friends';
+import { faleAchievements, faleRewards } from './fale/rewards';
+import { faleStatsRows } from './fale/rankingScreens';
+import type { FaleStats } from './sim/ranking';
 import { portraitSprite } from './level/objects';
 import { loadStory } from './story/load';
 import { SpeechBubble } from './ui/bubble';
+import { SmallBubbles } from './ui/lines';
 import { Dialogue } from './ui/dialogue';
 import { blockBrowserGestures, fullscreenSwitch, getStorage, setupFullscreen, setupRotateButton } from './ui/browser';
-import { Achievements } from './core/achievements';
+import { achievement, Achievements } from './core/achievements';
 import { Records } from './core/summary';
 import { Awards } from './ui/awards';
 import { showShop } from './ui/shopScreen';
@@ -63,6 +75,7 @@ function applySettings(): void {
   style.setProperty('--button-scale', String(settings.buttonSize / 100));
   style.setProperty('--button-opacity', String(settings.buttonOpacity / 100));
   classList.toggle('left-handed', settings.leftHanded);
+  setCurrentKeys(settings.keys);
   audio.setVolumes(settings);
 }
 
@@ -86,6 +99,7 @@ setupRotateButton(document.querySelector<HTMLButtonElement>('#rotate button')!);
 const viewport = () => computeViewport(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
 const initial = viewport();
 const gameScene = new GameScene(input, touch);
+const faleScene = new FaleScene(input, touch);
 const bootScene = new BootScene(() => void onAssetsReady());
 const storyLoading = loadStory();
 const send = createApi('api/');
@@ -104,7 +118,7 @@ const game = new Phaser.Game({
   audio: { noAudio: true },
   physics: { default: 'arcade', arcade: { debug: false, fixedStep: false, customUpdate: true } },
   input: { keyboard: false, mouse: false, touch: false },
-  scene: [bootScene, gameScene],
+  scene: [bootScene, gameScene, faleScene],
 });
 
 const portrait = matchMedia('(orientation: portrait)');
@@ -116,11 +130,13 @@ async function onAssetsReady(): Promise<void> {
   // Empty until it is known whose room it is.
   const roomView = new RoomView(element<HTMLCanvasElement>('room'), new RoomStore(null).room);
   roomView.show(new RoomStore(null).room);
-  const profile = await signIn(screens, send);
+  const { profile, offline } = await signIn(screens, send, localProfile(storage, lastAccount(storage)));
+  rememberAccount(storage, profile);
   const cloud = new CloudStorage(storage, send, profile);
   // A test neither changes the save nor asks about it.
   if (testLevelId === null) {
-    if ((await cloud.open()) === 'conflict') await ((await chooseState(screens)) === 'local' ? cloud.useLocal() : cloud.useServer());
+    if (offline) cloud.openOffline();
+    else if ((await cloud.open()) === 'conflict') await ((await chooseState(screens)) === 'local' ? cloud.useLocal() : cloud.useServer());
     const push = (): void => void cloud.push();
     window.addEventListener('online', push);
     window.addEventListener('pagehide', push);
@@ -135,6 +151,46 @@ async function onAssetsReady(): Promise<void> {
   roomView.show(room.room);
   const store = new SaveStore(gameStorage);
   const drawings = new DrawingStore(gameStorage);
+  const chronicle = new Chronicle(gameStorage);
+  const achievements = new Achievements(gameStorage);
+  const awards = new Awards(element('award'));
+  /** Osiągnięcia and Kamienie milowe of Fale her account has earned, also on another device (§15). */
+  const claimFale = async (): Promise<void> => {
+    try {
+      const stats = await send<FaleStats>('GET', 'fale/stats');
+      awards.announce(achievements.earn(faleAchievements(stats)).map((id) => achievement(id).title));
+      const rewards = faleRewards(stats, (id) => room.owns(id), (id) => chronicle.hasScene(id)).filter(({ item }) => room.add(item));
+      if (rewards.length === 0) return;
+      awards.announce(rewards.map(({ title }) => title), 'Nagroda za Fale');
+      roomView.show(room.room);
+    } catch {
+      // Offline: next time.
+    }
+  };
+  const menuOnly = element('menu-only');
+  let joinFale: (code: string) => void = () => undefined;
+  const friends = new Friends({
+    send,
+    screens,
+    inMenu: () => !menuOnly.hidden && screens.current !== null && !fale.inMatch,
+    joinFale: (code) => joinFale(code),
+  });
+  const fale = new FaleMode({
+    game,
+    screens,
+    input,
+    touch,
+    menuOnly,
+    pauseButton: element('pause'),
+    settings,
+    send,
+    nick: profile.nick,
+    characters: new CharacterStore(gameStorage),
+    unlocked: () => unlockedCharacters(story, (id) => chronicle.hasScene(id), (id) => room.owns(id)),
+    friends,
+    onResult: () => void claimFale(),
+    audio: { play: (key) => audio.play(key), music: (theme) => audio.playMusic(theme), musicLevel: (level, seconds) => audio.setMusicLevel(level, seconds) },
+  });
   const watch = new UpdateWatch(__BUILD__, () => fetchBuild(), () => app.onUpdate());
   const app = new App({
     game,
@@ -142,14 +198,18 @@ async function onAssetsReady(): Promise<void> {
     input,
     touch,
     playSound: (key) => audio.play(key),
-    playMusic: (theme) => audio.playMusic(theme),
+    playMusic: (...keys) => audio.playMusic(...keys),
     screens,
     hud,
-    dialogue: new Dialogue(element('dialogue'), story, (id, look) => icon(portraitSprite(look === undefined ? id : `${id}-${look}`))),
-    chronicle: new Chronicle(gameStorage),
-    achievements: new Achievements(gameStorage),
+    // A look without a portrait of its own, e.g. a coloured one not drawn, shows the plain portrait.
+    dialogue: new Dialogue(element('dialogue'), story, (id, look) => {
+      const key = portraitSprite(look === undefined ? id : `${id}-${look}`);
+      return icon(game.textures.exists(key) ? key : portraitSprite(id));
+    }),
+    chronicle,
+    achievements,
     records: new Records(gameStorage),
-    awards: new Awards(element('award')),
+    awards,
     story,
     setHeroineColor: (step) => bootScene.setHeroineColor(step),
     store,
@@ -171,16 +231,19 @@ async function onAssetsReady(): Promise<void> {
     onRoomChange: () => roomView.show(room.room),
     account: {
       isOutdated: () => cloud.outdated,
-      nick: profile.nick,
+      nick: profile.tag ?? profile.nick,
       admin: Boolean(profile.admin),
       status: () =>
         cloud.outdated
           ? { text: 'Gra jest otwarta gdzie indziej. Odśwież stronę.', good: false }
           : cloud.pending
             ? { text: 'Zmiany czekają na wysłanie.', good: false }
-            : { text: 'Zapis na serwerze jest aktualny.', good: true },
-      logout: () => logout({ screens, send, profile, flush: () => cloud.flush() }),
+            : cloud.disconnected
+              ? { text: 'Brak połączenia. Gra zapisuje się na tym urządzeniu.', good: false }
+              : { text: 'Zapis na serwerze jest aktualny.', good: true },
+      logout: () => logout({ screens, send, profile, flush: () => cloud.flush() }, () => forgetAccount(storage)),
       password: (on, back) => showPassword({ screens: on, send, profile, flush: () => cloud.flush() }, () => back()),
+      faleStats: async () => faleStatsRows(await send<FaleStats>('GET', 'fale/stats')),
     },
     update: {
       ready: () => watch.ready,
@@ -193,8 +256,13 @@ async function onAssetsReady(): Promise<void> {
     },
     pauseButton: element('pause'),
     menuOnly: element('menu-only'),
+    fale,
+    friends,
   });
-  gameScene.connect(hud, app, audio, new SpeechBubble(element('bubble')), story, drawings);
+  joinFale = (code) => app.joinFale(code);
+  if (testLevelId === null) void claimFale();
+  if (testLevelId === null) friends.start();
+  gameScene.connect(hud, app, audio, new SpeechBubble(element('bubble')), new SmallBubbles(element('lines')), story, drawings);
   element('screen').addEventListener('click', ({ target }) => {
     if (target instanceof Element && target.closest('button')) audio.play('button');
   });
@@ -213,6 +281,11 @@ async function onAssetsReady(): Promise<void> {
   });
   // Pages from the dev server are kept fresh by Vite; a test opened by the editor must not reload.
   if (!import.meta.env.DEV && testLevelId === null) watch.start();
+  if (!import.meta.env.DEV) void keepForOffline();
+  // Played elsewhere meanwhile: the menu starts anew and asks which game to keep.
+  cloud.onConnected = () => {
+    if (cloud.outdated && screens.current === 'menu') location.reload();
+  };
   void app.start(testLevelId);
 }
 

@@ -16,7 +16,11 @@ export interface Painting extends Furnishing {
   original: string;
 }
 
-const painting = (id: string, title: string, quality: Quality, original: string, width = 24, height = 30): Painting => ({
+/**
+ * `width` and `height` are the PNG's pixels. `scale` is how many room pixels one of them takes at the back wall:
+ * 2 for the old pictures (24×30), 1 for pictures drawn twice as fine (48×60) that hang just as big.
+ */
+const painting = (id: string, title: string, quality: Quality, original: string, width = 24, height = 30, scale = 2): Painting => ({
   kind: 'furnishing',
   id: `painting-${id}`,
   title,
@@ -25,7 +29,7 @@ const painting = (id: string, title: string, quality: Quality, original: string,
   image: `room/paintings/${id}.png`,
   width,
   height,
-  scale: 2,
+  scale,
   quality,
   original,
 });
@@ -51,5 +55,25 @@ export const PAINTINGS: readonly Painting[] = [
   painting('creation', 'Stworzenie wampira', 'epic', '„Stworzenie Adama”, Michał Anioł', 40, 20),
   painting('grunwald', 'Bitwa pod Czosnkowem', 'epic', '„Bitwa pod Grunwaldem”, Jan Matejko', 40, 24),
   painting('mona', 'Mona Wampira', 'legendary', '„Mona Lisa”, Leonardo da Vinci'),
-  painting('lady', 'Dama z nietoperzem', 'legendary', '„Dama z gronostajem”, Leonardo da Vinci'),
+  painting('lady', 'Dama z nietoperzem', 'legendary', '„Dama z gronostajem”, Leonardo da Vinci', 48, 60, 1),
+  // Chapter II: one pool with the first, so the room is one collection.
+  painting('boznanska', 'Dziewczynka z czosnkiem', 'common', '„Dziewczynka z chryzantemami”, Olga Boznańska', 48, 60, 1),
+  painting('gossamer', 'Babie lato z nietoperzem', 'common', '„Babie lato”, Józef Chełmoński', 64, 48, 1),
+  painting('hunters', 'Łowcy na śniegu', 'common', '„Myśliwi na śniegu”, Pieter Bruegel starszy', 64, 48, 1),
+  painting('planty', 'Planty o północy', 'common', '„Planty o świcie”, Stanisław Wyspiański', 48, 60, 1),
+  painting('picnic', 'Śniadanie na trawie z czosnkiem', 'common', '„Śniadanie na trawie”, Édouard Manet', 64, 48, 1),
+  painting('afternoon', 'Niedzielne popołudnie bez wampirów', 'rare', '„Niedzielne popołudnie na wyspie Grande Jatte”, Georges Seurat', 64, 48, 1),
+  painting('ball', 'Bal w Moulin de l’Ail', 'rare', '„Bal w Moulin de la Galette”, Pierre-Auguste Renoir', 64, 48, 1),
+  painting('stanczyk', 'Stańczyk na wieść o braku czosnku', 'rare', '„Stańczyk”, Jan Matejko', 48, 60, 1),
+  painting('liberty', 'Czosnek wiodący lud', 'epic', '„Wolność wiodąca lud na barykady”, Eugène Delacroix', 80, 40, 1),
+  painting('overcity', 'Nad miastem z czosnkiem', 'legendary', '„Nad miastem”, Marc Chagall'),
+];
+
+/** Oblężenie: given for Fala 15 reached in Fale (docs/Fale-multiplayer.md §15.1), never sold. Ids are stored. */
+export const SIEGE_PAINTINGS: readonly Painting[] = [
+  painting('siege-gate', 'Brama Bazaru o zmroku', 'epic', 'Fale, Fala 15', 32, 24),
+  painting('siege-wall', 'Mur w wieńcach', 'epic', 'Fale, Fala 15'),
+  painting('siege-night', 'Tysiąc czerwonych oczu', 'epic', 'Fale, Fala 15', 32, 24),
+  painting('siege-dawn', 'Świt nad Dzielnicą', 'epic', 'Fale, Fala 15', 32, 24),
+  painting('siege-team', 'Cała czwórka', 'epic', 'Fale, Fala 15', 32, 24),
 ];

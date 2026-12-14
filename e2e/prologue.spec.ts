@@ -74,6 +74,7 @@ async function tapTo(page: Page, text: string): Promise<void> {
 }
 
 test.beforeEach(async ({ page }) => {
+  await page.route('**/story/chapter-2.json', (route) => route.fulfill({ json: { characters: {}, tutorials: {}, scenes: {} } }));
   await page.route('**/story/chapter-1.json', (route) => route.fulfill({ json: story }));
   await page.route('**/levels/chapters.json', (route) =>
     route.fulfill({ json: { chapters: [{ id: 'r', name: 'R', prologue: 'pre', levels: ['one'] }] } }),

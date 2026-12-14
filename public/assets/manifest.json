@@ -43,6 +43,21 @@
     "easel": { "file": "sprites/easel.png", "frameWidth": 16, "frameHeight": 32 },
     "turpentine": { "file": "sprites/turpentine.png", "frameWidth": 16, "frameHeight": 16 },
     "grey-block": { "file": "sprites/grey-block.png", "frameWidth": 16, "frameHeight": 16 },
+    "dybuk-block": {
+      "file": "sprites/dybuk-block.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "animations": { "loop": { "frames": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 1, 0, 1, 2, 1], "frameRate": 6, "repeat": true } }
+    },
+    "dybuk": {
+      "file": "sprites/dybuk.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": {
+        "fly": { "frames": [0, 1], "frameRate": 4, "repeat": true },
+        "appear": { "frames": [2], "frameRate": 1, "repeat": true }
+      }
+    },
     "vampling": {
       "file": "sprites/vampling.png",
       "frameWidth": 32,
@@ -118,10 +133,22 @@
     "portrait-chotu": { "file": "portraits/chotu.png", "frameWidth": 64, "frameHeight": 64 },
     "portrait-director": { "file": "portraits/director.png", "frameWidth": 64, "frameHeight": 64 },
     "portrait-wolodia": { "file": "portraits/wolodia.png", "frameWidth": 64, "frameHeight": 64 },
+    "portrait-trytytka": { "file": "portraits/trytytka.png", "frameWidth": 64, "frameHeight": 64 },
+    "portrait-trytytka-mask": { "file": "portraits/trytytka-mask.png", "frameWidth": 64, "frameHeight": 64 },
+    "portrait-trytytka-vampire": { "file": "portraits/trytytka-vampire.png", "frameWidth": 64, "frameHeight": 64 },
+    "portrait-ruti": { "file": "portraits/ruti.png", "frameWidth": 64, "frameHeight": 64 },
+    "portrait-pianisty": { "file": "portraits/pianisty.png", "frameWidth": 64, "frameHeight": 64 },
+    "portrait-pianisty-color": { "file": "portraits/pianisty-color.png", "frameWidth": 64, "frameHeight": 64 },
+    "portrait-piedmont": { "file": "portraits/piedmont.png", "frameWidth": 64, "frameHeight": 64 },
+    "portrait-priest": { "file": "portraits/priest.png", "frameWidth": 64, "frameHeight": 64 },
+    "portrait-sovereign": { "file": "portraits/sovereign.png", "frameWidth": 64, "frameHeight": 64 },
+    "portrait-hunter": { "file": "portraits/hunter.png", "frameWidth": 64, "frameHeight": 64 },
+    "portrait-mayor": { "file": "portraits/mayor.png", "frameWidth": 64, "frameHeight": 64 },
     "portrait-bechehra": { "file": "portraits/bechehra.png", "frameWidth": 64, "frameHeight": 64 },
     "portrait-vladimir": { "file": "portraits/vladimir.png", "frameWidth": 64, "frameHeight": 64 },
     "portrait-izabela": { "file": "portraits/izabela.png", "frameWidth": 64, "frameHeight": 64 },
     "portrait-vendor": { "file": "portraits/vendor.png", "frameWidth": 64, "frameHeight": 64 },
+    "portrait-vendor-color": { "file": "portraits/vendor-color.png", "frameWidth": 64, "frameHeight": 64 },
     "portrait-safed": { "file": "portraits/safed.png", "frameWidth": 64, "frameHeight": 64 },
     "portrait-artist": { "file": "portraits/artist.png", "frameWidth": 64, "frameHeight": 64 },
     "portrait-hulia": { "file": "portraits/hulia.png", "frameWidth": 64, "frameHeight": 64 },
@@ -143,6 +170,99 @@
       "frameHeight": 32,
       "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
     },
+    "npc-ruti": { "file": "sprites/npc-ruti.png", "frameWidth": 32, "frameHeight": 32, "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } } },
+    "npc-pianisty": { "file": "sprites/npc-pianisty.png", "frameWidth": 32, "frameHeight": 32, "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } } },
+    "npc-pianisty-color": { "file": "sprites/npc-pianisty-color.png", "frameWidth": 32, "frameHeight": 32, "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } } },
+    "npc-piedmont": { "file": "sprites/npc-piedmont.png", "frameWidth": 32, "frameHeight": 32, "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } } },
+    "npc-priest": { "file": "sprites/npc-priest.png", "frameWidth": 32, "frameHeight": 32, "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } } },
+    "npc-sovereign": { "file": "sprites/npc-sovereign.png", "frameWidth": 32, "frameHeight": 32, "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } } },
+    "npc-hunter": { "file": "sprites/npc-hunter.png", "frameWidth": 32, "frameHeight": 32, "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } } },
+    "npc-mayor": { "file": "sprites/npc-mayor.png", "frameWidth": 32, "frameHeight": 32, "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } } },
+    "npc-trytytka": { "file": "sprites/trytytka.png", "frameWidth": 32, "frameHeight": 32, "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } } },
+    "npc-trytytka-mask": { "file": "sprites/boss-trytytka-mask.png", "frameWidth": 48, "frameHeight": 48, "animations": { "idle": { "frames": [0, 1], "frameRate": 3, "repeat": true } } },
+    "npc-trytytka-vampire": { "file": "sprites/boss-trytytka.png", "frameWidth": 48, "frameHeight": 48, "animations": { "idle": { "frames": [0, 1], "frameRate": 3, "repeat": true } } },
+    "trytytka": {
+      "file": "sprites/trytytka.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": {
+        "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true },
+        "run": { "frames": [2, 3, 4, 5], "frameRate": 10, "repeat": true },
+        "jump": { "frames": [6], "frameRate": 1, "repeat": false },
+        "fall": { "frames": [7], "frameRate": 1, "repeat": false },
+        "stomp": { "frames": [8], "frameRate": 1, "repeat": false },
+        "breath": { "frames": [9], "frameRate": 1, "repeat": false },
+        "laugh": { "frames": [9, 0], "frameRate": 6, "repeat": true },
+        "bitten": { "frames": [10, 11], "frameRate": 8, "repeat": true }
+      }
+    },
+    "trytytka-brush": {
+      "file": "sprites/trytytka-brush.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "animations": { "spin": { "frames": [0, 1, 2, 3], "frameRate": 12, "repeat": true } }
+    },
+    "boss-trytytka": {
+      "file": "sprites/boss-trytytka.png",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "animations": {
+        "idle": { "frames": [0, 1], "frameRate": 3, "repeat": true },
+        "screamWarning": { "frames": [2], "frameRate": 1, "repeat": true },
+        "scream": { "frames": [3], "frameRate": 1, "repeat": true },
+        "shield": { "frames": [4, 5], "frameRate": 4, "repeat": true },
+        "throwWarning": { "frames": [6], "frameRate": 1, "repeat": true },
+        "throw": { "frames": [7], "frameRate": 1, "repeat": true },
+        "burstWarning": { "frames": [8], "frameRate": 1, "repeat": true },
+        "burst": { "frames": [9], "frameRate": 1, "repeat": true },
+        "hairWarning": { "frames": [10], "frameRate": 1, "repeat": true },
+        "hair": { "frames": [11], "frameRate": 1, "repeat": true },
+        "bat": { "frames": [12, 13], "frameRate": 10, "repeat": true },
+        "hurt": { "frames": [14], "frameRate": 4, "repeat": true },
+        "jump": { "frames": [15], "frameRate": 1, "repeat": true }
+      }
+    },
+    "boss-ruti": {
+      "file": "sprites/boss-ruti.png",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "animations": {
+        "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true },
+        "jokeWarning": { "frames": [2], "frameRate": 1, "repeat": true },
+        "joke": { "frames": [3], "frameRate": 1, "repeat": true },
+        "screamWarning": { "frames": [4], "frameRate": 1, "repeat": true },
+        "scream": { "frames": [5], "frameRate": 1, "repeat": true },
+        "hurt": { "frames": [6], "frameRate": 4, "repeat": true },
+        "kneel": { "frames": [7], "frameRate": 1, "repeat": true },
+        "release": { "frames": [8], "frameRate": 1, "repeat": true },
+        "bat": { "frames": [9, 10], "frameRate": 10, "repeat": true }
+      }
+    },
+    "boss-trytytka-mask": {
+      "file": "sprites/boss-trytytka-mask.png",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "animations": {
+        "idle": { "frames": [0, 1], "frameRate": 3, "repeat": true },
+        "screamWarning": { "frames": [2], "frameRate": 1, "repeat": true },
+        "scream": { "frames": [3], "frameRate": 1, "repeat": true },
+        "shield": { "frames": [4, 5], "frameRate": 4, "repeat": true },
+        "throwWarning": { "frames": [6], "frameRate": 1, "repeat": true },
+        "throw": { "frames": [7], "frameRate": 1, "repeat": true },
+        "burstWarning": { "frames": [8], "frameRate": 1, "repeat": true },
+        "burst": { "frames": [9], "frameRate": 1, "repeat": true },
+        "hurt": { "frames": [14], "frameRate": 4, "repeat": true },
+        "jump": { "frames": [15], "frameRate": 1, "repeat": true },
+        "bat": { "frames": [12, 13], "frameRate": 10, "repeat": true }
+      }
+    },
+    "batling": { "file": "sprites/batling.png", "frameWidth": 16, "frameHeight": 16, "animations": { "fly": { "frames": [0, 1], "frameRate": 10, "repeat": true } } },
+    "guard-vampire": { "file": "sprites/guard-vampire.png", "frameWidth": 32, "frameHeight": 32, "animations": { "walk": { "frames": [0, 1], "frameRate": 3, "repeat": true }, "bare": { "frames": [2, 3], "frameRate": 3, "repeat": true } } },
+    "special-vampire": { "file": "sprites/special-vampire.png", "frameWidth": 32, "frameHeight": 32, "animations": { "walk": { "frames": [0, 1], "frameRate": 6, "repeat": true } } },
+    "candle": { "file": "sprites/candle.png", "frameWidth": 16, "frameHeight": 16, "animations": { "out": { "frames": [0], "frameRate": 1, "repeat": false }, "lit": { "frames": [1, 2], "frameRate": 5, "repeat": true } } },
+    "wisp": { "file": "sprites/wisp.png", "frameWidth": 8, "frameHeight": 8 },
+    "hook": { "file": "sprites/hook.png", "frameWidth": 16, "frameHeight": 16 },
+    "wreath": { "file": "sprites/wreath.png", "frameWidth": 16, "frameHeight": 16 },
     "npc-wolodia": {
       "file": "sprites/npc-wolodia.png",
       "frameWidth": 32,
@@ -203,6 +323,21 @@
       "frameHeight": 16,
       "animations": { "loop": { "frames": [0, 1], "frameRate": 3, "repeat": true } }
     },
+    "manekin": {
+      "file": "sprites/manekin.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": {
+        "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true },
+        "run": { "frames": [2, 3, 4, 5], "frameRate": 10, "repeat": true },
+        "jump": { "frames": [6], "frameRate": 1, "repeat": false },
+        "fall": { "frames": [7], "frameRate": 1, "repeat": false },
+        "stomp": { "frames": [8], "frameRate": 1, "repeat": false },
+        "breath": { "frames": [9], "frameRate": 1, "repeat": false },
+        "bitten": { "frames": [10, 11], "frameRate": 8, "repeat": true }
+      },
+      "zones": "sprites/manekin-zones.png"
+    },
     "heroine-modern": {
       "file": "sprites/heroine-modern.png",
       "frameWidth": 32,
@@ -232,10 +367,11 @@
       }
     },
     "terrain-bazar": { "file": "sprites/terrain-bazar.png", "frameWidth": 16, "frameHeight": 16 },
-    "terrain-krakow": { "file": "sprites/terrain-krakow.png", "frameWidth": 16, "frameHeight": 16 },
-    "terrain-krakow-color": { "file": "sprites/terrain-krakow-color.png", "frameWidth": 16, "frameHeight": 16 },
-    "portal-krakow": { "file": "sprites/portal-krakow.png", "frameWidth": 32, "frameHeight": 48 },
-    "portal-krakow-color": { "file": "sprites/portal-krakow-color.png", "frameWidth": 32, "frameHeight": 48 },
+    "terrain-city": { "file": "sprites/terrain-city.png", "frameWidth": 16, "frameHeight": 16 },
+    "terrain-city-color": { "file": "sprites/terrain-city-color.png", "frameWidth": 16, "frameHeight": 16 },
+    "terrain-interior": { "file": "sprites/terrain-interior.png", "frameWidth": 16, "frameHeight": 16 },
+    "portal-city": { "file": "sprites/portal-city.png", "frameWidth": 32, "frameHeight": 48 },
+    "portal-city-color": { "file": "sprites/portal-city-color.png", "frameWidth": 32, "frameHeight": 48 },
     "portrait-lomdi-modern": { "file": "portraits/lomdi-modern.png", "frameWidth": 64, "frameHeight": 64 },
     "portrait-lomdi-modern-color": { "file": "portraits/lomdi-modern-color.png", "frameWidth": 64, "frameHeight": 64 },
     "npc-passerby-1": {
@@ -297,6 +433,7 @@
     "decor-lamp-color": { "file": "sprites/decor-lamp-color.png", "frameWidth": 16, "frameHeight": 64 },
     "decor-bench": { "file": "sprites/decor-bench.png", "frameWidth": 32, "frameHeight": 16 },
     "decor-bench-color": { "file": "sprites/decor-bench-color.png", "frameWidth": 32, "frameHeight": 16 },
+    "decor-half-mask": { "file": "sprites/decor-half-mask.png", "frameWidth": 32, "frameHeight": 16 },
     "decor-painting": { "file": "sprites/decor-painting.png", "frameWidth": 32, "frameHeight": 32 },
     "decor-painting-color": { "file": "sprites/decor-painting-color.png", "frameWidth": 32, "frameHeight": 32 },
     "decor-desk": { "file": "sprites/decor-desk.png", "frameWidth": 48, "frameHeight": 32 },
@@ -468,12 +605,28 @@
     "decor-throne": { "file": "sprites/decor-throne.png", "frameWidth": 64, "frameHeight": 64 },
     "decor-paper-tower": { "file": "sprites/decor-paper-tower.png", "frameWidth": 32, "frameHeight": 64 },
     "decor-banner": { "file": "sprites/decor-banner.png", "frameWidth": 32, "frameHeight": 64 },
+    "decor-babka": { "file": "sprites/decor-babka.png", "frameWidth": 64, "frameHeight": 56 },
+    "decor-babka-color": { "file": "sprites/decor-babka-color.png", "frameWidth": 64, "frameHeight": 56 },
+    "decor-pot-half": { "file": "sprites/decor-pot-half.png", "frameWidth": 22, "frameHeight": 26 },
+    "decor-pot-half-color": { "file": "sprites/decor-pot-half-color.png", "frameWidth": 22, "frameHeight": 26 },
+    "decor-frame": { "file": "sprites/decor-frame.png", "frameWidth": 40, "frameHeight": 32 },
+    "decor-frame-color": { "file": "sprites/decor-frame-color.png", "frameWidth": 40, "frameHeight": 32 },
+    "decor-frame-grey": { "file": "sprites/decor-frame.png", "frameWidth": 40, "frameHeight": 32 },
+    "decor-poster-picture": { "file": "sprites/decor-poster-picture.png", "frameWidth": 30, "frameHeight": 38 },
+    "decor-poster-picture-color": { "file": "sprites/decor-poster-picture-color.png", "frameWidth": 30, "frameHeight": 38 },
+    "decor-sign-post": { "file": "sprites/decor-sign-post.png", "frameWidth": 30, "frameHeight": 29 },
+    "decor-sign-post-color": { "file": "sprites/decor-sign-post-color.png", "frameWidth": 30, "frameHeight": 29 },
+    "decor-sign-wall": { "file": "sprites/decor-sign-wall.png", "frameWidth": 30, "frameHeight": 15 },
+    "decor-sign-wall-color": { "file": "sprites/decor-sign-wall-color.png", "frameWidth": 30, "frameHeight": 15 },
     "vampling-tron": {
       "file": "sprites/vampling-ogrody.png",
       "frameWidth": 32,
       "frameHeight": 32,
       "animations": { "walk": { "frames": [0, 1], "frameRate": 6, "repeat": true } }
-    }
+    },
+    "block-zarowka": { "file": "sprites/block-zarowka.png", "frameWidth": 16, "frameHeight": 16 },
+    "block-pedzel": { "file": "sprites/block-pedzel.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-szary": { "file": "sprites/texture-szary.png", "frameWidth": 16, "frameHeight": 16 }
   },
   "backgrounds": {
     "main": {
@@ -485,24 +638,32 @@
       ]
     },
     "hiddenRoom": { "color": "#331a5c", "layers": [{ "file": "backgrounds/gallery.png", "parallax": 0.5, "anchor": "bottom" }] },
-    "krakow": {
+    "city": {
       "color": "#bfbdc0",
       "layers": [
-        { "file": "backgrounds/krakow-sky.png", "parallax": 0, "anchor": "top" },
-        { "file": "backgrounds/krakow-towers.png", "parallax": 0.15, "anchor": "bottom" },
-        { "file": "backgrounds/krakow-houses.png", "parallax": 0.4, "anchor": "bottom" }
+        { "file": "backgrounds/city-sky.png", "parallax": 0, "anchor": "top" },
+        { "file": "backgrounds/city-towers.png", "parallax": 0.15, "anchor": "bottom" },
+        { "file": "backgrounds/city-houses.png", "parallax": 0.4, "anchor": "bottom" }
       ]
     },
-    "krakow-color": {
+    "city-color": {
       "color": "#c6e8f6",
       "layers": [
-        { "file": "backgrounds/krakow-color-sky.png", "parallax": 0, "anchor": "top" },
-        { "file": "backgrounds/krakow-color-towers.png", "parallax": 0.15, "anchor": "bottom" },
-        { "file": "backgrounds/krakow-color-houses.png", "parallax": 0.4, "anchor": "bottom" }
+        { "file": "backgrounds/city-color-sky.png", "parallax": 0, "anchor": "top" },
+        { "file": "backgrounds/city-color-towers.png", "parallax": 0.15, "anchor": "bottom" },
+        { "file": "backgrounds/city-color-houses.png", "parallax": 0.4, "anchor": "bottom" }
       ]
     },
-    "krakow-room": { "color": "#8d8990", "layers": [{ "file": "backgrounds/krakow-room.png", "parallax": 0.5, "anchor": "bottom" }] },
-    "krakow-room-color": { "color": "#efe2c8", "layers": [{ "file": "backgrounds/krakow-room-color.png", "parallax": 0.5, "anchor": "bottom" }] },
+    "city-room": { "color": "#8d8990", "layers": [{ "file": "backgrounds/city-room.png", "parallax": 0.5, "anchor": "bottom" }] },
+    "city-room-color": { "color": "#efe2c8", "layers": [{ "file": "backgrounds/city-room-color.png", "parallax": 0.5, "anchor": "bottom" }] },
+    "interior": {
+      "color": "#4f3f52",
+      "layers": [
+        { "file": "backgrounds/interior-wall.png", "parallax": 0.2, "anchor": "bottom" },
+        { "file": "backgrounds/interior-front.png", "parallax": 0.5, "anchor": "bottom" }
+      ]
+    },
+    "interior-room": { "color": "#3a3040", "layers": [{ "file": "backgrounds/interior-room.png", "parallax": 0.5, "anchor": "bottom" }] },
     "bazar": {
       "color": "#ffc45c",
       "layers": [
@@ -579,13 +740,17 @@
     "main": { "file": "sounds/music.wav" },
     "menu": { "file": "sounds/menu-music.wav" },
     "bazar": { "file": "sounds/music-bazar.wav" },
-    "krakow": { "file": "sounds/music-krakow.wav" },
+    "city": { "file": "sounds/music-city.wav" },
     "ghaty": { "file": "sounds/music-ghaty.wav" },
     "rangmahal": { "file": "sounds/music-rangmahal.wav" },
     "ogrody": { "file": "sounds/music-ogrody.wav" },
     "tron": { "file": "sounds/music-tron.wav" },
     "holi": { "file": "sounds/music-holi.wav" },
-    "vladimir": { "file": "sounds/music-vladimir.wav" }
+    "vladimir": { "file": "sounds/music-vladimir.wav" },
+    "galeria": { "file": "sounds/galeria.wav" },
+    "lipnica": { "file": "sounds/lipnica.wav" },
+    "przenosiny": { "file": "sounds/przenosiny.wav" },
+    "restauracja": { "file": "sounds/restauracja.wav" }
   },
   "textures": {
     "wall-brick": { "sheet": "texture-wall-brick", "label": "Cegła", "group": "Ściany" },
@@ -612,12 +777,18 @@
     "opening": { "sheet": "texture-opening", "label": "Przejście", "group": "Otwory", "inset": true },
     "ground-academy": { "sheet": "terrain", "label": "Grunt: akademia", "group": "Grunty" },
     "ground-bazar": { "sheet": "terrain-bazar", "label": "Grunt: bazar", "group": "Grunty" },
-    "ground-krakow": { "sheet": "terrain-krakow", "label": "Grunt: Kraków", "group": "Grunty" },
+    "ground-city": { "sheet": "terrain-city", "label": "Grunt: Miasto", "group": "Grunty" },
+    "ground-interior": { "sheet": "terrain-interior", "label": "Grunt: Wnętrze", "group": "Grunty" },
     "ground-ghaty": { "sheet": "terrain-ghaty", "label": "Grunt: ghaty", "group": "Grunty" },
     "ground-rangmahal": { "sheet": "terrain-rangmahal", "label": "Grunt: Rang Mahal", "group": "Grunty" },
     "water": { "sheet": "texture-water", "label": "Woda", "group": "Inne" },
     "ground-ogrody": { "sheet": "terrain-ogrody", "label": "Grunt: ogrody", "group": "Grunty" },
     "hedge": { "sheet": "texture-hedge", "label": "Żywopłot", "group": "Inne" },
-    "ground-tron": { "sheet": "terrain-tron", "label": "Grunt: Sala Tronowa", "group": "Grunty" }
+    "ground-tron": { "sheet": "terrain-tron", "label": "Grunt: Sala Tronowa", "group": "Grunty" },
+    "szary": { "sheet": "texture-szary", "label": "szary", "group": "Własne", "own": true }
+  },
+  "blocks": {
+    "zarowka": { "sheet": "block-zarowka", "label": "zarowka", "width": 1, "height": 1 },
+    "pedzel": { "sheet": "block-pedzel", "label": "pedzel", "width": 1, "height": 1 }
   }
 }

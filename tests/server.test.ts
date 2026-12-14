@@ -8,7 +8,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../server/app';
 import { backUp } from '../server/backup';
 import { openDatabase } from '../server/db';
+import { createFaleStore } from '../server/fale';
 import { createInvite } from '../server/invites';
+import { writeMatchStatus } from '../server/status';
+import { pngDataUrl } from './helpers/png';
 
 let db: DatabaseSync;
 let server: Server;
@@ -116,6 +119,41 @@ describe('state', () => {
   });
 });
 
+describe('Fale', () => {
+  it('shows the Ranking and her statistics only to the signed in, and checks the question', async () => {
+    const client = new Client();
+    expect((await client.send('GET', 'fale/ranking?district=bazar&players=1&table=wave')).status).toBe(401);
+    const { id } = await client.join('Lomdi');
+    createFaleStore(db).save({ district: 'bazar', players: 1, wave: 7, time: 90_000, points: 500, at: 1, members: [{ id, nick: 'Lomdi', kills: 9, revives: 0, downs: 1, upgrades: { far: 1 }, feats: [] }] });
+    const { body } = await client.send('GET', 'fale/ranking?district=bazar&players=1&table=wave');
+    expect(body).toMatchObject({ top: [{ place: 1, nicks: ['Lomdi'], wave: 7 }], mine: { place: 1 } });
+    expect((await client.send('GET', 'fale/ranking?district=bazar&players=5&table=wave')).status).toBe(400);
+    expect((await client.send('GET', 'fale/ranking?district=bazar&players=1&table=kills')).status).toBe(400);
+    expect((await client.send('GET', 'fale/stats')).body).toEqual({ matches: 1, kills: 9, revives: 0, downs: 1, best: { 1: 7 }, favourite: 'Dalej', feats: [], sieges: 0 });
+  });
+});
+
+describe('Znajomi', () => {
+  it('ask, answer, invite into a Poczekalnia and say where they are', async () => {
+    const lomdi = new Client();
+    const ruti = new Client();
+    const me = await lomdi.join('Lomdi');
+    const her = await ruti.join('Ruti');
+    expect(me.tag).toMatch(/^Lomdi#\d{4}$/);
+    expect((await lomdi.send('POST', 'friends', { tag: 'Ruti#0000' })).body.error).toBe('no-player');
+    expect((await lomdi.send('POST', 'friends', { tag: her.tag })).body).toEqual({ result: 'sent' });
+    expect((await ruti.send('POST', 'presence', { status: 'menu' })).body).toEqual({ invites: [], requests: 1 });
+    expect((await ruti.send('POST', 'friends/answer', { id: me.id, accept: true })).status).toBe(200);
+    expect((await lomdi.send('POST', 'friends/invite', { id: her.id, code: 'abc' })).status).toBe(400);
+    expect((await lomdi.send('POST', 'friends/invite', { id: her.id, code: 'ABCDEF' })).status).toBe(200);
+    const { invites } = (await ruti.send('POST', 'presence', { status: 'game' })).body;
+    expect(invites).toMatchObject([{ from: me.tag, code: 'ABCDEF' }]);
+    expect((await lomdi.send('GET', 'friends')).body.friends).toEqual([{ id: her.id, tag: her.tag, status: 'game' }]);
+    expect((await ruti.send('POST', 'presence', { status: 'away' })).status).toBe(400);
+    expect((await new Client().send('GET', 'friends')).status).toBe(401);
+  });
+});
+
 describe('admin', () => {
   it('is only for admins', async () => {
     const client = new Client();
@@ -150,6 +188,30 @@ describe('admin', () => {
     expect((await admin.send('DELETE', `admin/invites/${code}`)).status).toBe(404);
   });
 
+  it('shows the state of the servers and who is online', async () => {
+    const [admin, player, away] = [new Client(), new Client(), new Client()];
+    await admin.join('Admin', true);
+    await player.join('Ola');
+    await away.join('Ruti');
+    expect((await player.send('GET', 'admin/server')).status).toBe(403);
+    let view = (await admin.send('GET', 'admin/server')).body;
+    expect(view).toMatchObject({ match: null, online: [], api: { node: process.version } });
+
+    await player.send('PUT', 'state', { revision: 0, write: 'w', state: { save: { levelId: 'bazar', mode: 'easy' } } });
+    await player.send('POST', 'presence', { status: 'game' });
+    await admin.send('POST', 'presence', { status: 'menu' });
+    const status = { startedAt: 1, memory: 2, node: 'v24', connections: 3, lobbies: [], matches: [] };
+    writeMatchStatus(db, status, 1234);
+    view = (await admin.send('GET', 'admin/server')).body;
+    expect(view.match).toEqual({ at: 1234, status });
+    expect(view.online).toMatchObject([
+      { nick: 'Ola', presence: 'game', levelId: 'bazar', mode: 'easy' },
+      { nick: 'Admin', presence: 'menu', levelId: null },
+    ]);
+    const { accounts } = (await admin.send('GET', 'admin/overview')).body;
+    expect(accounts.map(({ nick, presence }: any) => [nick, presence])).toEqual([['Admin', 'menu'], ['Ola', 'game'], ['Ruti', null]]);
+  });
+
   it('loads scenarios, after which a player cannot overwrite them unawares', async () => {
     const [admin, player] = [new Client(), new Client()];
     await admin.join('Admin', true);
@@ -161,6 +223,37 @@ describe('admin', () => {
     await admin.send('PUT', `admin/accounts/${id}/state`, { state });
     expect((await player.send('PUT', 'state', { revision: 1, write: 'w', state: {} })).status).toBe(409);
     expect((await player.send('GET', 'me')).body).toMatchObject({ revision: 2, lastWrite: null, state: { save: { lives: 9 } } });
+  });
+});
+
+describe('own Tekstury and Klocki', () => {
+  it('an admin keeps them, everyone signed in reads them, nobody else changes them', async () => {
+    const [admin, player, stranger] = [new Client(), new Client(), new Client()];
+    await admin.join('Admin', true);
+    await player.join('Ola');
+    const texture = { label: 'Kafle', group: 'Własne', inset: false, image: pngDataUrl(256, 16) };
+    expect((await admin.send('PUT', 'own/texture/kafle', texture)).status).toBe(200);
+    expect((await admin.send('PUT', 'own/block/skrzynia', { label: 'Skrzynia', width: 2, height: 1, image: pngDataUrl(32, 16) })).status).toBe(200);
+    expect((await player.send('PUT', 'own/texture/kafle', texture)).status).toBe(403);
+    expect((await stranger.send('GET', 'own')).status).toBe(401);
+    const { body } = await player.send('GET', 'own');
+    expect(body.textures).toEqual([expect.objectContaining({ id: 'kafle', label: 'Kafle', group: 'Własne', image: texture.image })]);
+    expect(body.textures[0].inset).toBeUndefined();
+    expect(body.blocks).toEqual([expect.objectContaining({ id: 'skrzynia', width: 2, height: 1 })]);
+    expect((await admin.send('DELETE', 'own/block/skrzynia')).status).toBe(200);
+    expect((await player.send('GET', 'own')).body.blocks).toEqual([]);
+  });
+
+  it('take only pictures of the right size', async () => {
+    const admin = new Client();
+    await admin.join('Admin', true);
+    const put = async (kind: string, body: object) => (await admin.send('PUT', `own/${kind}/a`, body)).status;
+    expect(await put('texture', { label: 'A', image: pngDataUrl(64, 64) })).toBe(400);
+    expect(await put('texture', { label: 'A', image: 'data:image/png;base64,AAAA' })).toBe(400);
+    expect(await put('block', { label: 'A', width: 2, height: 2, image: pngDataUrl(32, 16) })).toBe(400);
+    expect(await put('block', { label: 'A', width: 5, height: 1, image: pngDataUrl(80, 16) })).toBe(400);
+    expect(await put('block', { label: '', width: 1, height: 1, image: pngDataUrl(16, 16) })).toBe(400);
+    expect(await put('sprite', { label: 'A', image: pngDataUrl(16, 16) })).toBe(404);
   });
 });
 

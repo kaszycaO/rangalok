@@ -389,6 +389,26 @@ body:has(#screen.laid-out:not([hidden])) :is(#fullscreen, #install-hint) { displ
 .settings-pane .keys .head { padding-bottom: 6px; border-bottom: 2px solid var(--dark); font-size: 13px; font-weight: 700; letter-spacing: 0.1em; color: var(--muted); }
 .settings-pane .keys span { font-size: 17px; font-weight: 600; }
 .settings-pane kbd { justify-self: start; padding: 4px 10px; font: 700 15px var(--pixel-font); color: var(--ink); background: var(--light); border: 3px solid var(--ink-dark); box-shadow: 0 3px 0 var(--ink-dark); }
+.settings-pane .key-list { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
+#screen.laid-out .settings-pane .key-chip { display: inline-flex; align-items: center; gap: 4px; padding: 0; font: inherit; color: var(--muted); background: none; border: 0; cursor: pointer; }
+#screen.laid-out .settings-pane .key-chip > span { font-size: 15px; }
+#screen.laid-out .settings-pane .key-chip:hover:not(:disabled) > span, #screen.laid-out .settings-pane .key-chip:focus-visible > span { color: var(--pink); }
+#screen.laid-out .settings-pane .key-chip:hover:not(:disabled) kbd { background: #ffd2df; }
+#screen.laid-out .settings-pane .key-chip:disabled { cursor: default; }
+#screen.laid-out .settings-pane .key-chip:disabled > span { visibility: hidden; }
+#screen.laid-out .settings-pane .key-chip:focus-visible { outline: 3px solid var(--light); outline-offset: 2px; }
+.settings-pane kbd.fixed { color: var(--muted-2); background: var(--ink); border-color: var(--dark); box-shadow: none; }
+#screen.laid-out .settings-pane .key-add {
+  min-width: 36px; height: 34px; padding: 0 10px; font: 700 16px var(--pixel-font); color: var(--light); cursor: pointer;
+  background: var(--dark); border: 3px solid var(--ink-dark); box-shadow: inset 0 3px 0 var(--dark-hi), 0 3px 0 var(--ink-dark);
+}
+#screen.laid-out .settings-pane .key-add:disabled { opacity: 0.35; cursor: default; }
+#screen.laid-out .settings-pane .key-add.on { color: var(--ink); background: var(--yellow); box-shadow: none; animation: key-wait 0.8s steps(2) infinite; }
+@keyframes key-wait { 50% { background: #ffdf7e; } }
+@media (prefers-reduced-motion: reduce) { #screen.laid-out .settings-pane .key-add.on { animation: none; } }
+.settings-pane .keys-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.settings-pane .keys-status { margin: 0; min-height: 1.2em; font-size: 14px; color: var(--muted-2); }
+.settings-pane .keys-foot .ui-dark { flex: none; min-height: 40px; font-size: 15px; }
 
 /* ---- Shop: the room on the left, the shop on the right ---- */
 body:has(#screen[data-screen='shop']:not([hidden])) #room { width: calc(100% - var(--shop-width, 430px)); }
@@ -564,3 +584,80 @@ body:has(#screen[data-screen='shop']:not([hidden])) #room { width: calc(100% - v
 .book .answers .unknown { color: #8f7f8c; }
 .book .answers em { color: #8f7f8c; font-style: normal; font-size: 0.85em; }
 .book .chip.sentiment-0 { background: #ff8fa3; } .book .chip.sentiment-1 { background: #d8cdb2; } .book .chip.sentiment-2 { background: #8fe0b0; }
+
+/* ---- Fale: home, Poczekalnia, summary (docs/Fale-multiplayer.md §12) ---- */
+.fale-message { margin: 0; color: #ff8fa3; font-size: 15px; }
+/* ---- Postać gracza: the creator (docs/Fale-multiplayer.md §2.1) ---- */
+.look-preview { image-rendering: pixelated; flex: none; }
+.fale-creator { width: min(100%, 940px) !important; }
+.creator { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; }
+.creator-body { display: grid; grid-template-columns: minmax(140px, 1fr) auto minmax(220px, 1.6fr); gap: 16px; align-items: start; }
+.creator-zones { display: flex; flex-direction: column; gap: 6px; }
+#screen.laid-out .creator-zone { justify-content: flex-start; gap: 8px; min-height: 36px; padding: 0 10px; font-size: 15px; }
+#screen .creator-zone::before { content: ''; width: 18px; height: 18px; flex: none; background: var(--swatch); border: 2px solid var(--ink-dark); }
+#screen .creator-zone.chosen { outline: 3px solid var(--yellow); outline-offset: -3px; }
+.creator-stage { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px; background: var(--ink); border: 3px solid var(--dark); }
+.creator-paints, .creator-palette, .creator-mixer { display: flex; flex-direction: column; gap: 8px; }
+.creator-swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+#screen.laid-out .creator-swatch { width: 34px; height: 34px; min-height: 34px; padding: 0; background: var(--swatch); box-shadow: none; }
+#screen.laid-out .creator-swatch:hover:not(:disabled) { background: var(--swatch); filter: brightness(1.15); }
+#screen .creator-swatch.chosen { outline: 3px solid var(--yellow); outline-offset: 1px; }
+.creator-part { display: flex; align-items: center; gap: 8px; }
+.creator-part input { flex: 1; accent-color: var(--yellow); }
+.creator-dot { width: 18px; height: 18px; flex: none; border: 2px solid var(--ink-dark); }
+.creator-dot.big { width: 34px; height: 34px; }
+.creator-mix-result { display: flex; align-items: center; gap: 10px; }
+.creator-ready { display: flex; flex-direction: column; gap: 8px; }
+.creator-ready-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+#screen .creator-character { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 104px; padding: 6px; font-size: 13px; color: var(--light); background: var(--ink); border: 3px solid var(--dark); cursor: pointer; }
+#screen .creator-character.chosen { border-color: var(--yellow); }
+#screen .creator-character.locked { opacity: 0.55; cursor: default; }
+#screen .creator-character small { font-size: 11px; color: var(--muted); text-align: center; }
+.ware.character .look-preview { width: 48px; height: 48px; margin: 0 auto; }
+.shop-footer .buy .look-preview { width: 64px; height: 64px; }
+@media (max-height: 500px) {
+  .creator-body { grid-template-columns: 1fr auto 1.4fr; gap: 10px; }
+  .creator-zones { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  #screen.laid-out .creator-zone { min-height: 32px; font-size: 13px; padding: 0 6px; white-space: normal; }
+  .creator-stage .look-preview { width: 96px; height: 96px; }
+  #screen.laid-out .creator-swatch { width: 28px; height: 28px; min-height: 28px; }
+}
+.fale-ranking { width: min(100%, 820px) !important; }
+.fale-ranking-filters { display: flex; gap: 12px; flex-wrap: wrap; }
+.fale-ranking-list { min-height: 0; max-height: 52vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 6px; }
+.fale-entries { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.fale-entry { display: grid; grid-template-columns: 3em minmax(0, 1fr) 5.5em 5em 5em; gap: 10px; align-items: baseline; padding: 6px 10px; font-size: 14px; background: var(--ink); }
+.fale-entry.you { background: #2e1a33; border-left: 4px solid var(--yellow); }
+.fale-entry .fale-nicks { overflow-wrap: anywhere; }
+.fale-entry .main { color: var(--yellow); font-weight: 700; }
+.fale-place-number { text-align: right; }
+.account-tab { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.account-tab .fale-stats div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 15px; border-bottom: 2px dashed var(--dark); }
+
+/* ---- Znajomi (docs/Fale-multiplayer.md §13) ---- */
+.friends-window { width: min(100%, 640px) !important; }
+.friends { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; }
+.friends h2 { font-size: 18px; letter-spacing: 0.04em; margin: 6px 0 0; }
+.friend-me { margin: 0; }
+.friend-tag-input { min-height: 44px; padding: 6px 12px; font: 600 18px var(--pixel-font); color: var(--light); background: var(--ink-dark); border: 3px solid var(--ink); }
+.friend-tag-input:focus { outline: 3px solid var(--yellow); outline-offset: 0; }
+.friend-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.friend-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 6px 10px; background: var(--ink); }
+.friend-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#screen.laid-out .friend-actions :is(.ui-main, .ui-dark) { min-height: 38px; padding: 0 12px; font-size: 15px; }
+.friend-status { font-size: 14px; color: var(--muted); }
+.friend-status.menu { color: #8fe0b0; }
+.friend-status.game { color: var(--yellow); }
+#screen.laid-out .badged { position: relative; }
+#screen.laid-out .badged::after { content: ''; position: absolute; top: 4px; right: 4px; width: 10px; height: 10px; background: #ff4f6d; border: 2px solid var(--ink-dark); }
+#screen.laid-out .fale-friend { min-height: 34px; padding: 0 10px; font-size: 13px; }
+.game-invite {
+  position: fixed; z-index: 60; top: 12px; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 10px 14px; font: 600 16px var(--pixel-font); color: var(--light); background: var(--ink); border: 3px solid var(--yellow); box-shadow: 0 4px 0 var(--ink-dark);
+}
+.game-invite[hidden] { display: none; }
+.game-invite p { margin: 0; }
+.game-invite .ui-actions { display: flex; gap: 8px; }
+.game-invite button { min-height: 40px; padding: 0 14px; font: inherit; cursor: pointer; }
+.game-invite .ui-main { color: var(--ink); background: var(--yellow); border: 3px solid var(--ink); }
+.game-invite .ui-dark { color: var(--light); background: var(--dark); border: 3px solid var(--ink-dark); }

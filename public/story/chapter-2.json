@@ -1,0 +1,881 @@
+{
+  "chapters": [
+    {
+      "title": "Rozdział II",
+      "sections": [
+        { "title": "W tym samym czasie", "scenes": ["R2-P-01a", "R2-P-01b", "R2-P-02", "R2-P-03", "R2-P-04", "R2-P-05"] },
+        { "title": "Wystawa „Dybuk”", "scenes": ["R2-1-01", "R2-1-02", "R2-1-03", "dadi-batling", "dadi-hunter", "dadi-dybukBlock", "R2-1-04", "R2-1-05", "R2-1-06", "R2-1-07", "R2-1-09", "R2-1-10"] },
+        { "title": "Przenosiny", "scenes": ["R2-2-01", "izabela-guardVampire", "R2-2-02", "R2-2-04", "R2-2-03", "R2-2-05", "R2-2-08", "R2-2-07", "R2-2-09"] },
+        { "title": "Wspólnota", "scenes": ["R2-3-01", "priest-candle", "R2-3-02", "dadi-specialVampire", "R2-3-03", "R2-3-04", "R2-3-05"] },
+        { "title": "Plener w Lipnicy", "scenes": ["R2-4-01", "R2-4-02", "R2-4-03", "R2-4-04", "R2-4-05"] },
+        { "title": "Restauracja", "scenes": ["R2-B-01", "R2-B-03", "R2-B-04", "R2-B-06", "R2-B-07", "R2-B-08"] },
+        { "title": "Poranek po Diwali", "scenes": ["dadi-doubleJump", "R2-E-01"] }
+      ]
+    }
+  ],
+  "characters": {
+    "trytytka": {
+      "name": "Trytytka",
+      "relation": 2,
+      "calls": "„Lomdi”",
+      "about": "Najlepsza przyjaciółka z Krakowa i siostra Sovereigna. Widzi świat w kolorach. Nie je czosnku, „bo potem nikt ze mną nie gada”.",
+      "alias": {
+        "name": "Zamaskowana Wampirzyca",
+        "after": "R2-P-05",
+        "until": "R2-4-05",
+        "about": "Wampirzyca w czarnej półmasce, z zieloną trytytką we włosach. Ma cię „tylko zatrzymać”."
+      },
+      "looks": [
+        { "look": "vampire", "after": "R2-4-05" },
+        { "look": "mask", "after": "R2-P-05" }
+      ]
+    },
+    "ruti": {
+      "name": "Ruti",
+      "relation": 4,
+      "calls": "„Lomcia”",
+      "about": "Koleżanka z ASP, mistrzyni sucharów. Śmieje się za dwoje."
+    },
+    "pianisty": {
+      "name": "Pianisty",
+      "relation": 1,
+      "regains": "R2-1-05",
+      "about": "Profesor z galerii. Mówi o sztuce i o pałacach, ale gubi wątek w pół zdania."
+    },
+    "piedmont": {
+      "name": "Piedmont",
+      "relation": 5,
+      "echo": true,
+      "about": "Prowadzący zajęcia na ASP i przyjaciel. Echo: mówi tylko to, co pamiętasz, tylko lepiej."
+    },
+    "priest": {
+      "name": "Ojciec Benoît",
+      "relation": 2,
+      "about": "Opiekun małej wspólnoty we Francji. Mówi mało i powoli. Chętnie milczy."
+    },
+    "sovereign": {
+      "name": "Sovereign",
+      "sameAs": "bechehra"
+    },
+    "hunter": {
+      "name": "Łowca"
+    },
+    "mayor": {
+      "name": "Wójt"
+    }
+  },
+  "tutorials": {
+    "batling": "dadi-batling",
+    "hunter": "dadi-hunter",
+    "dybukBlock": "dadi-dybukBlock",
+    "guardVampire": "izabela-guardVampire",
+    "specialVampire": "dadi-specialVampire",
+    "candle": "priest-candle",
+    "doubleJump": "dadi-doubleJump"
+  },
+  "boss": {
+    "level": "restauracja",
+    "phases": [
+      {
+        "character": "trytytka",
+        "hits": 5,
+        "interruptAt": 2,
+        "lines": ["Stój!", "Nie znam cię!", "Mam cię zatrzymać!", "Zostaw mnie!"],
+        "breath": "Fuj, czosnek!",
+        "scenes": ["R2-B-03", "R2-B-04"]
+      },
+      {
+        "character": "ruti",
+        "lines": ["Puk, puk!", "A znasz ten?", "Krwista pomarańcza!", "Druga warstwa!", "Hahaha!", "Krwawa Mary!", "Bez czosnku, proszę!", "Krwawe grosze!"],
+        "breath": "Hahaha… khe, khe!",
+        "scenes": ["R2-B-06"]
+      }
+    ],
+    "finale": { "grand": "R2-B-07", "modest": "R2-B-08", "friends": 4, "absent": ["trytytka", "ruti", "izabela"] }
+  },
+  "books": {
+    "book-dybuk": {
+      "title": "O duchach w cudzych ciałach",
+      "pages": [
+        "Dybuk to dusza, która nie odeszła. Wchodzi w ważny dla niego przedmiot i zostaje z nim póki nie zostanie wyrzucony. Dybuk lubi obserwować rodzinę, ale jest niegroźny ... oczywiście tak długo jak jego przedmiot jest bezpieczny.",
+        "Ugryziony w Rangaloku jest jak opętany przez dybuka, tylko odwrotnie: nikt w niego nie wchodzi. Coś z niego wychodzi.",
+        "Pamięć o bliskich nie mieszka w głowie. Mieszka w barwach. Kto stracił barwy do końca, patrzy na matkę i widzi obcą kobietę.",
+        "Zapisano też: barwa rozbłyska, kiedy się ją zabiera. Na jedną chwilę widać wtedy wszystko, co w niej było.",
+        "Na marginesie, innym pismem: „Ona też zapomniała. Ale ja pamiętam za nas dwoje”."
+      ]
+    },
+    "book-move": {
+      "title": "Lista rzeczy do przeniesienia",
+      "pages": [
+        "Sztalugi – 10 szt. (dwie bez nogi, nie wyrzucać, one  mają charakter).\nGipsy – 12 szt. (Wenus ma odklejony nos, zabrać nos osobno).",
+        "Prasa graficzna – 1 szt. (potrzeba sześciu osób, mamy pięć i pół).\nDrabina – 1 szt. (niesie Ruti).",
+        "Teczki z rysunkami – nie liczyć, bo się nie da.\nObraz w złotej ramie poniesie brat.",
+        "Na samym dole, mniejszymi literami: ”Poznać Lomdi z bratem. Pasują do siebie.”."
+      ]
+    },
+    "book-guestbook": {
+      "title": "Księga pamiątkowa wystawy",
+      "pages": [
+        "Wystawa „Dybuk”. Księga pamiątkowa. Prosimy o wpisy czytelne, bez rysunków i bez pytań do Babki.",
+        "„Babka na dużym obrazie patrzy dokładnie jak moja babcia, kiedy nie zjem zupy. Wyszłam i zjadłam zupę”.\n– Zosia, lat 9",
+        "„Ta sala przypomina mi pałac w Stradomi, gdzie w lewym skrzydle, zaraz za salą balową, był korytarz, w którym”\n(dalej wpis się urywa)",
+        "„Byłyśmy tu we dwie (inaczej być nie mogło). Ona śmiała się z dybuka, a ja z niej. Wrócimy”.\n– L. i T.",
+        "„Babka wyszła podobnie. Malarz dalej winien za czosnek”.\n– D.L.",
+        "Ostatni wpis zrobiono pędzlem, grubo, z kleksem na pół strony:\n„NIE PAMIĘTAM, Z KIM TU BYŁAM”."
+      ]
+    },
+    "book-protocol": {
+      "title": "Protokół przekazania, egzemplarz trzeci",
+      "pages": [
+        "Kancelaria Rani Izabeli. Protokół przekazania mienia pracowni. Egzemplarz trzeci. Pierwszy i drugi zaginęły w trakcie przenosin.",
+        "Przekazujący: pracownia. Przyjmujący: pracownia. Uwaga kancelarii: nie wolno przekazywać niczego samemu sobie. Sprawa w toku.",
+        "Poz. 1–10: sztalugi.\nPoz. 11: nos Wenus, przenoszony osobno. Wymaga osobnego protokołu.",
+        "Rzeczy nieprzenaszalne, wykreślić z inwentarza:\n– śmiech pracowni, szt. 1,\n– zapach terpentyny (nie da się policzyć),\n– kawa po przenosinach (termin nieustalony).",
+        "Na dole pieczątka i podpis Izabeli, krzywy, jakby złożony w pośpiechu. Obok ktoś dopisał ołówkiem:\n„Śmiech przenieśliśmy i tak. Bez protokołu”."
+      ]
+    },
+    "book-rule": {
+      "title": "Reguła wspólnoty",
+      "pages": [
+        "Rozdział pierwszy. O radości. Radości nie można posiadać. Można ją tylko oddawać.",
+        "Kto trzyma cudzą radość, nie umie się nią nacieszyć. Śmieje się za dwoje, a i tak mu mało.",
+        "Wokół takiego człowieka kwitną cudze wspomnienia. On chodzi wśród nich i myśli, że to jego ogród.",
+        "Rozdział drugi. O milczeniu. Kto milczy z drugim, rozmawia z nim dłużej niż ten, kto mówi.",
+        "Dopisek na marginesie, pismem z „Listy rzeczy”: „Pomodliłem się o nią. Nie wiem, czy wolno o kogoś, kto cię nie pamięta”."
+      ]
+    },
+    "book-guests": {
+      "title": "Księga gości Lipnicy",
+      "pages": [
+        "„Najpiękniejsze krokusy w Polsce! Wrócimy na pewno” – studenci ASP, II rok.",
+        "„Pan wójt mówił czterdzieści minut. Przeżyłam. Polecam” – Ruti.\n„Dziękujemy za pierogi” – Lomdi.",
+        "„Namalowałam kościółek trzy razy i za każdym razem wyszedł krzywy. Kościółek, nie ja” – [imię rozmazane na szaro].",
+        "Ostatni wpis, pismem z „Listy rzeczy”:\n„Siostra tu jest. Nie poznała mnie. Jeśli coś mi się stanie, nie gniewaj się na nią”."
+      ]
+    },
+    "book-sovereign": {
+      "title": "Ostatnia notatka",
+      "pages": [
+        "Lomdi.\nJeśli to czytasz, skaczesz już wyżej niż ja. Zawsze skakałaś. Ja tylko nosiłem drabiny.",
+        "Nie pamiętasz mnie. To nic. Pamiętam za nas dwoje: przenosiny, Wenus bez nosa i kawę, którą wypiłaś za szybko, bo bałaś się, że ucieknę.",
+        "Nie uciekłem. Stałem z boku kadru. Tu też można stać, kiedy nie ma się koloru.",
+        "Śmiej się, nawet jak tęsknisz. Jedno drugiemu nie przeszkadza.\nZakładkę zostaw sobie. Pachnie czosnkiem, więc nikt jej nie ukradnie.\nS."
+      ]
+    }
+  },
+  "recipes": {
+    "aioli": {"title": "Aïoli", "item": "garlic", "dadi": "Francuzi mówią, że to sos. Ja mówię: tarcza, Mysza!", "ingredients": ["4 ząbki czosnku, szczypta soli", "1 żółtko", "200 ml oliwy", "1 łyżka soku z cytryny"], "steps": ["Utrzyj czosnek z solą w moździerzu na gładką pastę.", "Dodaj żółtko, a potem wlewaj oliwę po kropli, cały czas ucierając, aż sos zgęstnieje.", "Dopraw sokiem z cytryny. Podawaj z warzywami albo rybą. W lodówce najwyżej 2 dni."]},
+    "rasam": {"title": "Rasam czosnkowy", "item": "garlic", "dadi": "Na przeziębienie i na wampira. Jedno i drugie ucieka, Mysza!", "ingredients": ["10 ząbków czosnku, 2 pomidory", "Tamaryndowiec wielkości orzecha, namoczony w szklance wody", "½ łyżeczki kurkumy, 1 łyżeczka czarnego pieprzu, 1 łyżeczka kuminu", "Łyżka ghee, łyżeczka gorczycy, liście curry"], "steps": ["Rozgnieć czosnek z pieprzem i kuminem.", "Gotuj pomidory z wodą z tamaryndowca, kurkumą, solą i połową czosnku 10 minut. Dolej wody i zagotuj, aż się spieni.", "Na ghee podsmaż gorczycę, liście curry i resztę czosnku, wlej do rasamu. Pij gorący albo jedz z ryżem."]},
+    "poulet-ail": {"title": "Kurczak z czterdziestoma ząbkami czosnku", "item": "garlic", "dadi": "Czterdzieści ząbków! Liczyłam dwa razy, Mysza.", "ingredients": ["4 udka kurczaka, sól, pieprz", "40 nieobranych ząbków czosnku", "3 łyżki oliwy, kilka gałązek tymianku", "½ szklanki białego wina albo bulionu"], "steps": ["Obsmaż udka na oliwie ze wszystkich stron.", "Dorzuć czosnek, tymianek i wino. Przykryj szczelnie.", "Piecz w 180°C przez godzinę. Miękki czosnek wyciskaj ze skórek na chleb."]},
+    "lemon-rice": {"title": "Ryż cytrynowy", "item": "garlic", "dadi": "Żółty jak słońce. Wampiry nie lubią słońca, prawda, Mysza?", "ingredients": ["2 szklanki ugotowanego ryżu, ostudzonego", "4 ząbki czosnku, 1 zielone chilli", "½ łyżeczki kurkumy, łyżeczka gorczycy, garść orzeszków ziemnych", "Sok z 1 cytryny, 2 łyżki oleju, sól"], "steps": ["Na oleju podsmaż gorczycę, aż zacznie strzelać, potem orzeszki, posiekany czosnek i chilli.", "Dodaj kurkumę i od razu ryż. Mieszaj, aż ryż zrobi się równo żółty.", "Zdejmij z ognia, skrop cytryną, posól. Dobry na zimno, na drogę."]},
+    "bombay-aloo": {"title": "Bombay aloo", "item": "garlic", "dadi": "Ziemniak też chce być bohaterem!", "ingredients": ["500 g ziemniaków, ugotowanych w mundurkach i pokrojonych w kostkę", "5 ząbków czosnku, kawałek imbiru", "½ łyżeczki kurkumy, 1 łyżeczka kuminu, ½ łyżeczki chilli", "2 łyżki oleju, sól, garść kolendry"], "steps": ["Na oleju podsmaż kumin, potem starty czosnek i imbir.", "Dodaj kurkumę, chilli i ziemniaki. Smaż, aż się przyrumienią.", "Posól i posyp kolendrą."]},
+    "zurek-lipnica": {"title": "Żurek staropolski", "item": "garlic", "dadi": "Z Lipnicy, Mysza. Tam nawet palmy są wyższe od wampirów!", "ingredients": ["1 l bulionu, 300–500 ml zakwasu żytniego", "3 białe kiełbasy, 350 g wędzonego boczku", "2 ząbki czosnku, łyżka chrzanu, łyżka majeranku", "Liść laurowy, 2 ziela angielskie, 3 łyżki śmietanki, jajka na twardo"], "steps": ["Podsmaż boczek w kostce 5–10 minut, potem kiełbasę w plasterkach 5 minut.", "Wlej gorący bulion, dodaj majeranek, ziele, liść i cały czosnek. Gotuj pod przykryciem 10 minut.", "Dodaj chrzan i rozmieszany zakwas, gotuj 2 minuty. Wmieszaj śmietankę, podawaj z jajkami."]},
+    "pissaladiere": {"title": "Pissaladière", "item": "onion", "dadi": "Cebulowa tarta z Nicei. Morze, słońce i ani jednego wampira!", "ingredients": ["Ciasto drożdżowe albo francuskie na blachę", "1 kg cebuli w piórkach", "3 łyżki oliwy, gałązka tymianku", "Kilka anchois i czarnych oliwek"], "steps": ["Duś cebulę na oliwie z tymiankiem pod przykryciem przez 40 minut, aż zrobi się miękka i złota.", "Rozłóż ją na cieście, na wierzchu ułóż anchois w kratkę i oliwki.", "Piecz w 220°C przez 20 minut."]},
+    "kanda-poha": {"title": "Kanda poha", "item": "onion", "dadi": "Śniadanie w pięć minut. Wampir nie zdąży się obudzić!", "ingredients": ["2 szklanki grubych płatków ryżowych (poha)", "1 duża cebula, 1 zielone chilli", "½ łyżeczki kurkumy, łyżeczka gorczycy, kilka liści curry", "Sok z ½ cytryny, cukier i sól do smaku, garść kolendry"], "steps": ["Opłucz płatki na sitku i odstaw na 5 minut.", "Na oleju podsmaż gorczycę, liście curry, chilli i cebulę. Dodaj kurkumę, płatki, sól i szczyptę cukru.", "Mieszaj 3 minuty pod przykryciem. Skrop cytryną i posyp kolendrą."]},
+    "saffron-pulao": {"title": "Pulao szafranowy z chrupiącą cebulką", "item": "onion", "dadi": "Szafran drogi jak złoto, Mysza. Nie rozsyp!", "ingredients": ["1 szklanka ryżu basmati, namoczonego przez 20 minut", "Szczypta szafranu w 2 łyżkach ciepłego mleka", "2 cebule w cienkich piórkach, 3 łyżki ghee", "Cynamon, 3 kardamony, 2 goździki, liść laurowy, sól"], "steps": ["Usmaż cebulę na ghee na ciemnozłoto i odłóż na papier.", "Na tym samym ghee podsmaż przyprawy, dodaj ryż, 1½ szklanki wody i sól. Gotuj pod przykryciem na małym ogniu 12 minut.", "Polej mleko z szafranem, odstaw na 5 minut i posyp chrupiącą cebulką."]},
+    "placki": {"title": "Placki ziemniaczane z cebulą", "item": "onion", "dadi": "Trzesz ziemniaki, trzesz cebulę i płaczesz. Tak się robi placki!", "ingredients": ["1 kg ziemniaków", "1 duża cebula", "1 jajko, 2 łyżki mąki, sól, pieprz", "Olej do smażenia, śmietana albo cukier do podania"], "steps": ["Zetrzyj ziemniaki i cebulę na drobnych oczkach. Odlej sok, a skrobię z dna dodaj z powrotem.", "Dodaj jajko, mąkę, sól i pieprz. Wymieszaj.", "Nakładaj łyżką na rozgrzany olej i smaż z obu stron na złoto."]},
+    "confit-oignons": {"title": "Konfitura z cebuli", "item": "onion", "dadi": "Cebula na słodko. Brzmi jak żart, smakuje jak nagroda, Mysza!", "ingredients": ["1 kg czerwonej cebuli w piórkach", "2 łyżki masła", "4 łyżki brązowego cukru", "6 łyżek octu balsamicznego albo winnego, sól, tymianek"], "steps": ["Duś cebulę na maśle z solą przez 30 minut, często mieszając.", "Dodaj cukier i ocet, gotuj jeszcze 20 minut, aż zgęstnieje.", "Przełóż do słoika. Podawaj z serem albo pieczonym mięsem."]},
+    "kadhi-pakora": {"title": "Kadhi pakora", "item": "onion", "dadi": "Żółte, kwaśne i gorące. Jak ja rano, Mysza!", "ingredients": ["2 szklanki kwaśnego jogurtu, 3 szklanki wody", "½ łyżeczki kurkumy, łyżeczka kuminu, łyżeczka kozieradki", "2 cebule w piórkach, 1 szklanka mąki z ciecierzycy", "Łyżka ghee, suszone chilli, sól, olej do smażenia"], "steps": ["Zmiksuj jogurt z ⅓ szklanki mąki, kurkumą i wodą. Gotuj na małym ogniu, mieszając, 25 minut.", "Cebulę wymieszaj z resztą mąki, solą i łyżką wody. Smaż małe pakory na oleju.", "Na ghee podsmaż kumin, kozieradkę i chilli. Wlej do kadhi, dodaj pakory, podaj z ryżem."]}
+  },
+  "scenes": {
+    "R2-P-01a": {
+      "title": "Holi trwa",
+      "ends": true,
+      "steps": [
+        { "narration": "Sala Tronowa. Holi trwa od wczoraj i nikt nie ma ochoty kończyć." },
+        { "narration": "Całe miasto tańczy. Chotu sypie proszkiem. Reżyser krzyczy „Akcja!” do każdego, kto przechodzi." },
+        { "stage": "holi", "grand": true },
+        { "speaker": "chotu", "text": "Didi, czemu masz taką minę? Jest Holi!" },
+        {
+          "choice": "chotu-holi",
+          "character": "chotu",
+          "options": [
+            { "id": "inside", "text": "Śmieję się w środku, Chotu. Słowo.", "sentiment": 1, "reply": [{ "speaker": "chotu", "text": "To się pośpiesz, didi! Proszek się kończy!" }] },
+            { "id": "tired", "text": "Jestem zmęczona. Tańczymy od wczoraj.", "sentiment": 0, "reply": [{ "speaker": "chotu", "text": "Ja nie jestem zmęczony! Ja mogę do jutra!" }] },
+            { "id": "stop", "text": "Daj mi spokój z tym proszkiem.", "sentiment": -1, "reply": [{ "narration": "Chotu spuszcza głowę i idzie sypać proszkiem na kogoś innego." }] },
+            { "id": "smile", "text": "Narysujesz mi uśmiech, Chotu? Swój zgubiłam.", "sentiment": 1, "requirement": 3, "reply": [{ "narration": "Chotu rysuje jej palcem uśmiech na policzku. Proszkiem. Krzywy." }, { "speaker": "chotu", "text": "Na razie pożyczony, didi. Oddasz, jak znajdziesz swój." }] }
+          ]
+        },
+        { "speaker": "lomdi", "text": "Wszyscy się śmieją. Tańczę, ale nie umiem się zaśmiać.", "style": "thought" },
+        { "speaker": "lomdi", "text": "Trytytka by mnie rozśmieszyła. Zawsze umiała. Pewnie szuka mnie po wszystkich pracowniach.", "style": "thought" },
+        { "speaker": "lomdi", "text": "Mama na pewno dzwoni co godzinę.", "style": "thought" },
+        { "speaker": "lomdi", "text": "I ciągle mam wrażenie, że o kimś zapominam.", "style": "thought" },
+        { "narration": "W tym samym czasie. Kraków." }
+      ]
+    },
+    "R2-P-01b": {
+      "title": "Holi w małym gronie",
+      "ends": true,
+      "steps": [
+        { "narration": "Sala Tronowa. Holi trwa od wczoraj. Garstka przyjaciół tańczy między kolumnami." },
+        { "narration": "Dadi rozdaje słodycze. Chotu sypie proszkiem na wszystkich po kolei, dwa razy." },
+        { "stage": "holi" },
+        { "speaker": "chotu", "text": "Didi, czemu masz taką minę? Jest Holi!" },
+        {
+          "choice": "chotu-holi-small",
+          "character": "chotu",
+          "options": [
+            { "id": "inside", "text": "Śmieję się w środku, Chotu. Słowo.", "sentiment": 1, "reply": [{ "speaker": "chotu", "text": "To się pośpiesz, didi! Proszek się kończy!" }] },
+            { "id": "tired", "text": "Jestem zmęczona. Tańczymy od wczoraj.", "sentiment": 0, "reply": [{ "speaker": "chotu", "text": "Ja nie jestem zmęczony! Ja mogę do jutra!" }] },
+            { "id": "stop", "text": "Daj mi spokój z tym proszkiem.", "sentiment": -1, "reply": [{ "narration": "Chotu spuszcza głowę i idzie sypać proszkiem na kogoś innego." }] },
+            { "id": "smile", "text": "Narysujesz mi uśmiech, Chotu? Swój zgubiłam.", "sentiment": 1, "requirement": 3, "reply": [{ "narration": "Chotu rysuje jej palcem uśmiech na policzku. Proszkiem. Krzywy." }, { "speaker": "chotu", "text": "Na razie pożyczony, didi. Oddasz, jak znajdziesz swój." }] }
+          ]
+        },
+        { "speaker": "lomdi", "text": "Wszyscy się śmieją. Tańczę, ale nie umiem się zaśmiać.", "style": "thought" },
+        { "speaker": "lomdi", "text": "Trytytka by mnie rozśmieszyła. Zawsze umiała. Pewnie szuka mnie po wszystkich pracowniach.", "style": "thought" },
+        { "speaker": "lomdi", "text": "Mama na pewno dzwoni co godzinę.", "style": "thought" },
+        { "speaker": "lomdi", "text": "I ciągle mam wrażenie, że o kimś zapominam.", "style": "thought" },
+        { "narration": "W tym samym czasie. Kraków." }
+      ]
+    },
+    "R2-P-02": {
+      "title": "Plac Nowy",
+      "hero": "trytytka",
+      "steps": [
+        { "speaker": "vendor", "text": "Dla pani? Zapiekanka? Z podwójnym czosnkiem jak dla tamtej?" },
+        { "speaker": "trytytka", "text": "Tamtej, czyli kogo?" },
+        { "speaker": "vendor", "text": "No tej z beretem. Zawsze podwójny czosnek. Od wtorku jej nie widziałem." },
+        { "speaker": "vendor", "text": "Mówiłem jej, że z takim czosnkiem nikt jej nie pocałuje. Może się obraziła." },
+        { "speaker": "trytytka", "text": "Lomdi! Ja też jej nie widziałam od wtorku." },
+        { "speaker": "trytytka", "text": "Dla mnie bez czosnku. Potem nikt ze mną nie gada." }
+      ]
+    },
+    "R2-P-03": {
+      "title": "Zaginął",
+      "hero": "trytytka",
+      "steps": [
+        { "narration": "Na słupie wisi plakat „ZAGINĄŁ”. Na zdjęciu jest jej brat." },
+        { "speaker": "trytytka", "text": "Wisisz tu już trzy dni. Mama mówi, że wrócisz, jak ci się znudzi." },
+        { "speaker": "trytytka", "text": "A teraz jeszcze Lomdi. Co wy macie z tym znikaniem?" },
+        { "narration": "Trytytka wyjmuje z torby kartkę ze zdjęciem Lomdi i przykleja ją obok." },
+        { "speaker": "trytytka", "text": "Proszę. Teraz wisicie razem. Może się gdzieś znajdziecie." }
+      ]
+    },
+    "R2-P-04": {
+      "title": "Szary obraz",
+      "hero": "trytytka",
+      "steps": [
+        { "narration": "Korytarz ASP. Na ścianach wiszą obrazy studentów: krzykliwe, kolorowe, za duże." },
+        { "narration": "Jeden jest szary. Jakby ktoś wyssał z niego farbę." },
+        { "speaker": "trytytka", "text": "To obraz Lomdi. Był najbardziej kolorowy na całym roku." },
+        { "speaker": "trytytka", "text": "Połowę żółtej pożyczyła ode mnie. Do dziś nie oddała." },
+        { "speaker": "trytytka", "text": "Ktoś mi tu robi bardzo głupi żart.", "style": "thought" }
+      ]
+    },
+    "R2-P-05": {
+      "title": "Jaki piękny śmiech",
+      "hero": "trytytka",
+      "ends": true,
+      "steps": [
+        { "speaker": "trytytka", "text": "Dzień dobry. Widziała pani Lomdi? I mój brat też przepadł." },
+        { "speaker": "izabela", "text": "Brata nie mam w kalendarzu, złotko." },
+        { "speaker": "izabela", "text": "Ale Lomdi… Zostawiła mi niedokończony filmik. Termin minął." },
+        { "speaker": "trytytka", "text": "Filmik? Niemożliwe. Poświęciłaby noc, żeby go złożyć." },
+        { "speaker": "trytytka", "text": "Raz zasnęła na klawiaturze i obudziła się z „Enterem” na czole. Hahaha!" },
+        { "speaker": "izabela", "text": "Jaki piękny śmiech… Taki żółty." },
+        { "stage": "approach", "actor": "izabela" },
+        { "stage": "bite", "actor": "trytytka" },
+        { "stage": "redEyes", "actor": "trytytka", "look": "vampire" },
+        { "narration": "Oczy Trytytki płoną czerwienią. Świat wokół niej szarzeje." },
+        { "narration": "Izabela pokazuje jej zdjęcie: Lomdi na ghatach, zrobione z ukrycia." },
+        { "speaker": "izabela", "text": "Tylko jedna malutka rzecz, złotko. Znajdź ją. Zatrzymaj." },
+        { "speaker": "trytytka", "text": "Kogo?" }
+      ]
+    },
+    "R2-1-01": {
+      "title": "Drzwi w ścianie",
+      "steps": [
+        { "narration": "Sala Tronowa. Holi wciąż trwa. W ścianie, gdzie wczoraj nic nie było, stoją drzwi galerii." },
+        { "speaker": "dadi", "text": "Arre, beti, a to co? Znam każde drzwi w tym mieście. Tych nie znam." },
+        { "speaker": "lomdi", "text": "Ja je znam. To galeria. Byłam tu z Trytytką na wystawie." },
+        { "speaker": "dadi", "text": "Rangalok ci coś pokazuje. On tak robi, jak ktoś po drugiej stronie się cieszy." },
+        { "speaker": "lomdi", "text": "Albo jak ktoś tu się cieszy cudzym kosztem." },
+        { "speaker": "dadi", "text": "Idziesz? Ja bym poszła. Ale ja jestem stara i ciekawska." },
+        {
+          "choice": "dadi-door",
+          "character": "dadi",
+          "options": [
+            { "id": "back", "text": "Idę. Ale wróć po mnie, jak zniknę na dłużej.", "sentiment": 1, "reply": [{ "speaker": "dadi", "text": "Zawsze wracam, beti. Jak długi." }] },
+            { "id": "must", "text": "Idę. Ktoś musi.", "sentiment": 0, "reply": [{ "speaker": "dadi", "text": "Ktoś zawsze musi. Zwykle ty." }] },
+            { "id": "nosy", "text": "Ty nie jesteś ciekawska. Ty jesteś wścibska.", "sentiment": -1, "reply": [{ "speaker": "dadi", "text": "Wścibska to brzydkie słowo. Mów: dobrze poinformowana." }] },
+            { "id": "been", "text": "Ty już tam byłaś, prawda? Skrótem przez bazar.", "sentiment": 1, "requirement": 6, "reply": [{ "speaker": "dadi", "text": "Byłam. Babka na obrazie mnie zna. Nie pytaj." }] },
+            { "id": "spy", "text": "Skąd mam wiedzieć, że nie donosisz Izabeli?", "sentiment": -2, "requirementMax": 0, "reply": [{ "narration": "Dadi długo na nią patrzy. Nie śmieje się." }, { "speaker": "dadi", "text": "Nie wiesz, beti. Na bazarze nikt nic nie wie na pewno." }] }
+          ]
+        }
+      ]
+    },
+    "R2-1-02": {
+      "title": "Babka",
+      "steps": [
+        { "narration": "Na wielkim obrazie Babka patrzy spod chusty. Na ścianie za nią wiszą garnki." },
+        { "speaker": "lomdi", "text": "Dadi?!" },
+        { "narration": "Obraz milczy." },
+        { "speaker": "dadi", "text": "Co krzyczysz, beti? Tu jestem. Skrót przez bazar." },
+        { "speaker": "lomdi", "text": "Ona wygląda zupełnie jak ty." },
+        { "speaker": "dadi", "text": "Każda babcia wygląda jak ja. Ja wyglądam lepiej. Mam czosnek." }
+      ]
+    },
+    "R2-1-03": {
+      "title": "Ruti na wystawie",
+      "steps": [
+        { "speaker": "ruti", "text": "Lomcia! Ty też tutaj? Hahaha!" },
+        { "speaker": "lomdi", "text": "Ruti?! Też cię ugryzła?" },
+        { "speaker": "ruti", "text": "Wyobraź sobie! Ale ja się nie przejmuję. Słuchaj, słuchaj:" },
+        { "speaker": "ruti", "text": "Dlaczego wampiry nie studiują na ASP? Bo nie widzą się w lustrze!" },
+        { "speaker": "ruti", "text": "Hahahaha! Hahaha… ha." },
+        {
+          "choice": "ruti-joke",
+          "character": "ruti",
+          "options": [
+            { "id": "funny", "text": "Wiem, że to śmieszne. Po prostu nic nie czuję.", "sentiment": 1, "reply": [{ "speaker": "ruti", "text": "Nic nie szkodzi, Lomcia! Ja się pośmieję za nas dwie!" }] },
+            { "id": "polite", "text": "Hehe. Dobry.", "sentiment": 0, "reply": [{ "speaker": "ruti", "text": "„Hehe”? Wiesz, ile ja nad nim siedziałam? Hahaha!" }] },
+            { "id": "bad", "text": "Ruti, to był najgorszy suchar roku.", "sentiment": -1, "reply": [{ "speaker": "ruti", "text": "Najgorszy? To znaczy, że wygrałam! Hahaha!" }] }
+          ]
+        },
+        { "speaker": "lomdi", "text": "Kiedyś nikt się nie śmiał z jej żartów. Nawet ona sama.", "style": "thought" }
+      ]
+    },
+    "dadi-batling": {
+      "title": "Dadi o Nietoperku",
+      "steps": [
+        { "speaker": "dadi", "text": "Uważaj, beti, Nietoperek! Mały, żółte oczy, piszczy." },
+        { "speaker": "dadi", "text": "Nie myl go z nietoperzem od wampira. Tamten tylko ucieka. Ten gryzie." },
+        { "speaker": "dadi", "text": "Chuchnij czosnkiem albo skocz mu na głowę. Byle nie od boku." }
+      ]
+    },
+    "dadi-hunter": {
+      "title": "Dadi o Łowcach",
+      "steps": [
+        { "speaker": "lomdi", "text": "Dadi, kto to? Rzuca w wampiry czosnkiem." },
+        { "speaker": "dadi", "text": "Moi klienci. Kupili trochę czosnku i poczuli się bohaterami." },
+        { "speaker": "dadi", "text": "Jak wampir któregoś ugryzie, ten szarzeje i siada. Pokonaj tego wampira, a Łowca wstanie." },
+        { "speaker": "dadi", "text": "I nie mów im, że czosnek był ze zniżką. Duma to też towar." }
+      ]
+    },
+    "dadi-dybukBlock": {
+      "title": "Dadi o Dybuku",
+      "steps": [
+        { "speaker": "lomdi", "text": "Dadi, w tym szarym bloku coś mrugnęło." },
+        { "speaker": "dadi", "text": "Dybuk, beti. Dusza, która nie odeszła, tylko z kłami. Rozbij blok, to wyleci." },
+        { "speaker": "dadi", "text": "Leci za tobą nawet przez ściany. Kołki przez niego przelecą, pomoże tylko czosnek." },
+        { "speaker": "dadi", "text": "Od bloku daleko nie odejdzie. Nie masz czosnku? Uciekaj, a on zostanie i będzie się dąsał." }
+      ]
+    },
+    "R2-1-04": {
+      "title": "Pianisty i pałace",
+      "steps": [
+        { "speaker": "pianisty", "text": "A tu, proszę państwa, sala trzecia. Dybuk, czyli dusza, która… która…" },
+        { "speaker": "pianisty", "text": "Zgubiłem wątek. Mówiłem o pałacach?" },
+        { "speaker": "lomdi", "text": "O dybuku. Ale niech pan mówi o pałacach. Widzę, że pan woli." },
+        { "speaker": "pianisty", "text": "Pałac w Stradomi! Biały jak cukier. Barok, kolumny, park nad stawem…" },
+        { "speaker": "pianisty", "text": "Kiedyś go widziałem w kolorze. Teraz pamiętam tylko kształt." },
+        {
+          "choice": "pianisty-palace",
+          "character": "pianisty",
+          "options": [
+            { "id": "paint", "text": "Mogę go panu namalować. Z kolorem.", "sentiment": 3, "reply": [{ "speaker": "pianisty", "text": "Pani by to zrobiła? Dla starego nudziarza?" }] },
+            { "id": "shape", "text": "Kształt to już coś. Od kształtu się zaczyna.", "sentiment": 0, "reply": [{ "speaker": "pianisty", "text": "Mądrze. Ale kształt nie grzeje." }] },
+            { "id": "overrated", "text": "Pałace są przereklamowane.", "sentiment": -1, "reply": [{ "speaker": "pianisty", "text": "Tego nie słyszałem. Mam dobry słuch, ale wybiórczy." }] }
+          ]
+        }
+      ]
+    },
+    "R2-1-05": {
+      "title": "Pałac w Stradomi",
+      "steps": [
+        { "narration": "Lomdi maluje pałac: biel, złote okna, zielony park i niebo nad stawem." },
+        {
+          "stage": "paint",
+          "subject": "pałac w Stradomi",
+          "left": [
+            { "speaker": "pianisty", "text": "Przykro mi, proszę pani. Nawet kształt mi się rozmywa. Ile on miał kolumn?" },
+            { "speaker": "pianisty", "text": "Gdyby jednak pani go namalowała… Bardzo proszę. Poczekam tutaj." }
+          ]
+        },
+        { "speaker": "pianisty", "text": "To… to jest on. Nawet ta krzywa rynna." },
+        { "stage": "bloom", "actor": "pianisty" },
+        { "speaker": "pianisty", "text": "Pamiętam! Wszystko pamiętam. Proszę państwa, sala trzecia: dybuk!" },
+        { "speaker": "pianisty", "text": "A potem, jeśli państwo pozwolą, chwilkę o pałacach." },
+        { "speaker": "lomdi", "text": "Wolałam go, jak gubił wątek.", "style": "thought" }
+      ]
+    },
+    "R2-1-06": {
+      "title": "Zamaskowana Wampirzyca",
+      "steps": [
+        { "narration": "Między gablotami stoi wampirzyca w czarnej półmasce. Blond loki ma upięte w kok." },
+        { "speaker": "trytytka", "text": "Ty. Ze zdjęcia. Mam cię zatrzymać." },
+        { "speaker": "lomdi", "text": "Zatrzymać? Ja tylko zwiedzam." },
+        { "speaker": "trytytka", "text": "To zwiedzaj szybciej. Nie mogę długo patrzeć na twoją twarz. Boli mnie od niej głowa." }
+      ]
+    },
+    "R2-1-07": {
+      "title": "Zielona trytytka",
+      "steps": [
+        { "speaker": "trytytka", "text": "Dość! Ty się nie męczysz? Bo ja mam dość za nas dwie." },
+        { "speaker": "trytytka", "text": "Zostaw mnie! Mam cię tylko zatrzymać!" },
+        {
+          "choice": "trytytka-1",
+          "character": "trytytka",
+          "options": [
+            { "id": "peace", "text": "Nie chcę z tobą walczyć.", "sentiment": 1, "reply": [{ "speaker": "trytytka", "text": "To dlaczego tak dobrze ci idzie?" }] },
+            { "id": "who", "text": "Kto ci kazał?", "sentiment": 0, "reply": [{ "speaker": "trytytka", "text": "Ktoś… ważny. Kto ma do mnie tylko jedną malutką rzecz." }] },
+            { "id": "run", "text": "Uciekaj, póki możesz!", "sentiment": -1, "reply": [{ "speaker": "trytytka", "text": "Uciekam, bo chcę. Nie dlatego, że mi kazałaś." }] }
+          ]
+        },
+        { "stage": "flee", "actor": "trytytka" },
+        { "narration": "Wampirzyca znika między obrazami. Na podłodze zostaje zielona trytytka." },
+        { "speaker": "lomdi", "text": "Zielona trytytka. Trytytka by się uśmiała, że wampiry noszą jej imię we włosach.", "style": "thought" }
+      ]
+    },
+    "R2-1-09": {
+      "title": "Skrót przez bazar",
+      "steps": [
+        { "speaker": "dadi", "text": "Znowu ja. Skrót przez bazar, beti. Bazar ma skróty wszędzie." },
+        { "speaker": "lomdi", "text": "Dadi, ta wampirzyca w czarnej masce. Wiesz, kto to?" },
+        { "speaker": "dadi", "text": "Nowa. Izabela gryzie teraz ludzi z waszej strony. Czuje, że ktoś jej depcze po piętach." },
+        { "speaker": "dadi", "text": "Jak będziesz jej szukać, szukaj w swoich wspomnieniach. Tu wszystko przychodzi z nich." },
+        {
+          "choice": "dadi-shortcut",
+          "character": "dadi",
+          "options": [
+            { "id": "thanks", "text": "Dzięki, Dadi. Nie wiem, co bym bez ciebie zrobiła.", "sentiment": 1, "reply": [{ "speaker": "dadi", "text": "Zgubiłabyś się. Dwa razy dziennie." }] },
+            { "id": "pieces", "text": "Wspomnienia mam w kawałkach. Ale spróbuję.", "sentiment": 0, "reply": [{ "speaker": "dadi", "text": "Kawałki też się sprzedaje, beti. Na wagę." }] },
+            { "id": "riddles", "text": "Mogłabyś choć raz powiedzieć coś wprost.", "sentiment": -1, "reply": [{ "speaker": "dadi", "text": "Wprost to się chodzi do celnika. A ja do celnika nie chodzę." }] },
+            { "id": "knows", "text": "Ty ją znasz, prawda? Tę wampirzycę.", "sentiment": 1, "requirement": 7, "reply": [{ "speaker": "dadi", "text": "Nie znam. Ale znam ten wzrok. Tak patrzy ktoś, kto kogoś szuka." }] },
+            { "id": "paid", "text": "Ciekawe, ile Izabela płaci ci za te skróty.", "sentiment": -2, "requirementMax": -1, "reply": [{ "narration": "Dadi przestaje się uśmiechać." }, { "speaker": "dadi", "text": "Więcej niż ty, beti. Ty mi jeszcze nic nie zapłaciłaś." }] }
+          ]
+        }
+      ]
+    },
+    "R2-1-10": {
+      "title": "Babka z obrazu",
+      "steps": [
+        { "speaker": "lomdi", "text": "Dadi, ta Babka z obrazu cały czas za mną patrzy." },
+        { "speaker": "dadi", "text": "Bo malarz nie zapłacił za czosnek. Ona pilnuje rachunku." },
+        { "speaker": "lomdi", "text": "Czyli to jednak ty?" },
+        { "speaker": "dadi", "text": "Ja? Ja pozuję tylko za gotówkę, beti." },
+        { "speaker": "lomdi", "text": "Nie wiem, czy ona żartuje.", "style": "thought" }
+      ]
+    },
+    "R2-2-01": {
+      "title": "Protokół przekazania",
+      "steps": [
+        { "narration": "Dziedziniec starego budynku ASP. Przed bramą stoją wampiry w pancerzach z teczek." },
+        { "speaker": "izabela", "text": "Złotko! Przedstawiam nową ochronę. Wampirzy strażnicy. Teczki, sama widzisz, ognioodporne." },
+        { "speaker": "izabela", "text": "I nie zgadzam się na żadne przenosiny. A protokół przekazania? Podpisany w trzech egzemplarzach?" },
+        {
+          "choice": "izabela-move",
+          "character": "izabela",
+          "options": [
+            { "id": "join", "text": "Może pani pójdzie z nami? Przyda się ktoś od papierów.", "sentiment": 3, "reply": [{ "narration": "Izabela otwiera usta. Zamyka je. Pierwszy raz nie wie, co powiedzieć." }, { "speaker": "izabela", "text": "…Pomyślę o tym, złotko. Do jutra. Do południa." }] },
+            { "id": "mail", "text": "Protokół przyjdzie pocztą.", "sentiment": 0, "reply": [{ "speaker": "izabela", "text": "Pocztą. Oczywiście. Poleconym, za potwierdzeniem odbioru." }] },
+            { "id": "small", "text": "Mam do pani tylko jedną malutką rzecz: niech pani podpisze.", "sentiment": 3, "requirement": -2, "reply": [{ "speaker": "izabela", "text": "Moją kwestią, złotko? Bezczelne. I bardzo profesjonalne." }, { "narration": "Izabela wyjmuje pióro i podpisuje. Dopiero potem orientuje się, co zrobiła." }] },
+            { "id": "shame", "text": "Nawet pani nie wie, co tu przenosimy.", "sentiment": -3, "reply": [{ "narration": "Strażnicy odwracają wzrok. Ktoś w pochodzie parska śmiechem." }, { "speaker": "izabela", "text": "Zapamiętam to sobie, złotko. Mam bardzo dobrą pamięć do terminów." }] }
+          ]
+        }
+      ]
+    },
+    "izabela-guardVampire": {
+      "title": "Izabela o Strażnikach",
+      "steps": [
+        { "speaker": "izabela", "text": "Wampirzy strażnik, złotko. Pancerz z teczek, sezon wiosna-lato." },
+        { "speaker": "izabela", "text": "Pierwsze uderzenie zdejmuje teczki i nic więcej. Potem strażnik chwilę miga. Wtedy go nie ruszysz." },
+        { "speaker": "izabela", "text": "Dopiero drugie… Ale po co ja ci to mówię? Przepisy BHP, złotko. Muszę." }
+      ]
+    },
+    "R2-2-02": {
+      "title": "Organizatorka",
+      "steps": [
+        { "narration": "Pochód stoi gotowy: sztalugi, gipsy, prasa graficzna. Wszyscy patrzą na Lomdi." },
+        { "speaker": "piedmont", "text": "Ty to organizowałaś. Ty decydujesz. Ja tylko niosę gips." },
+        { "speaker": "pianisty", "text": "Ten gips to Wenus, proszę pana. Nos niosę osobno." },
+        {
+          "choice": "procession-start",
+          "character": ["pianisty", "piedmont"],
+          "options": [
+            { "id": "ahead", "text": "Pójdę przodem i przygotuję trasę.", "sentiment": 0, "reply": [{ "speaker": "piedmont", "text": "Dobrze. Zdążysz powiesić czosnek, zanim ruszymy." }] },
+            { "id": "together", "text": "Pójdźmy razem. Od początku.", "sentiment": 1, "reply": [{ "speaker": "piedmont", "text": "Razem. Tak się nosi ciężkie rzeczy." }, { "speaker": "pianisty", "text": "No, porozmawiamy sobie o pałacach!" }] }
+          ]
+        }
+      ]
+    },
+    "R2-2-04": {
+      "title": "Największy obraz",
+      "steps": [
+        { "narration": "Na końcu pochodu idzie Bechehra. Niesie największy obraz, ten w złotej ramie." },
+        { "speaker": "lomdi", "text": "Kto nam wtedy pomagał nieść ten obraz? Nie pamiętam twarzy.", "style": "thought" },
+        {
+          "choice": "bechehra-painting",
+          "character": "bechehra",
+          "options": [
+            { "id": "help", "text": "Pomóc ci z tym obrazem?", "sentiment": 1, "reply": [{ "narration": "Bechehra kręci głową, ale zwalnia, żeby szła obok." }] },
+            { "id": "frame", "text": "Uważaj na ramę.", "sentiment": 0, "reply": [{ "narration": "Bechehra przytakuje i podnosi ramę wyżej." }] },
+            { "id": "hands", "text": "Ty go wtedy niosłeś. Pamiętam twoje ręce na ramie.", "sentiment": 1, "requirement": 10, "reply": [{ "narration": "Bechehra przekłada obraz na jedno ramię i idzie obok niej. Bliżej niż zwykle." }] },
+            { "id": "behind", "text": "Znowu ty. Zawsze z tyłu, zawsze bez twarzy.", "sentiment": -1, "requirementMax": 5, "reply": [{ "narration": "Bechehra nie odpowiada. Rama skrzypi mu w rękach." }] },
+            { "id": "mine", "text": "Nie pchaj się, to moja grupa.", "sentiment": -1, "reply": [{ "narration": "Bechehra zatrzymuje się. Przepuszcza pochód i idzie z tyłu, sam." }] }
+          ]
+        }
+      ]
+    },
+    "R2-2-03": {
+      "title": "Znowu ona",
+      "steps": [
+        { "narration": "Na dziedzińcu nowego budynku czeka wampirzyca w półmasce. W koku ma nową zieloną trytytkę." },
+        { "speaker": "lomdi", "text": "Znowu ty. Zgubiłaś coś w galerii. Zieloną trytytkę." },
+        { "speaker": "trytytka", "text": "Mam ich pełną kieszeń. Ciągle je gubię." },
+        { "speaker": "lomdi", "text": "Czego ode mnie chcesz?" },
+        { "speaker": "trytytka", "text": "Niczego. Ty jesteś celem. Cel się nie pyta." }
+      ]
+    },
+    "R2-2-05": {
+      "title": "Remis",
+      "steps": [
+        { "speaker": "trytytka", "text": "Dobra, dobra! Remis. Zapisz sobie: remis." },
+        { "speaker": "lomdi", "text": "Remis? Ledwo stoisz." },
+        { "speaker": "trytytka", "text": "Stoję idealnie. To dziedziniec jest krzywy." },
+        {
+          "choice": "trytytka-2",
+          "character": "trytytka",
+          "options": [
+            { "id": "remember", "text": "Nie musisz robić, co ci każą.", "sentiment": 1, "reply": [{ "speaker": "trytytka", "text": "Muszę. Jak nie słucham, w głowie robi mi się szaro." }] },
+            { "id": "help", "text": "Następnym razem weź kogoś do pomocy.", "sentiment": 0, "reply": [{ "speaker": "trytytka", "text": "Nie potrzebuję pomocy. Potrzebuję, żebyś stała w miejscu." }] },
+            { "id": "stairs", "text": "Ktoś mi kiedyś mówił to samo. O schodach.", "sentiment": 1, "requirement": 2, "reply": [{ "speaker": "trytytka", "text": "…O schodach? Schody zawsze są krzywe. Wszyscy to wiedzą." }, { "narration": "Wampirzyca zastyga na chwilę. Potem potrząsa głową." }] },
+            { "id": "give-up", "text": "Następnym razem nie będzie remisu.", "sentiment": -1, "reply": [{ "speaker": "trytytka", "text": "Zobaczymy." }] }
+          ]
+        },
+        { "stage": "flee", "actor": "trytytka" },
+        { "narration": "Wampirzyca przeskakuje mur. Zostaje po niej zapach terpentyny." }
+      ]
+    },
+    "R2-2-07": {
+      "title": "Dlaczego nic nie powiedziałaś wcześniej?",
+      "steps": [
+        { "speaker": "lomdi", "text": "Dadi. Czytałam twój zeszyt. Wiedziałaś, kim jest Wołodia. Od początku." },
+        { "speaker": "dadi", "text": "Wiedziałam, beti." },
+        { "speaker": "lomdi", "text": "Dlaczego nic nie powiedziałaś wcześniej?" },
+        { "speaker": "dadi", "text": "Bo gdybyś wiedziała, jak daleko, nie ruszyłabyś się z bazaru." },
+        { "speaker": "dadi", "text": "Młodzi biegną szybciej, jak nie wiedzą, jak daleko. Byłam taka." },
+        {
+          "choice": "dadi-why",
+          "character": "dadi",
+          "options": [
+            { "id": "thanks", "text": "Dziękuję, że mnie pilnowałaś.", "sentiment": 1, "reply": [{ "speaker": "dadi", "text": "Nie dziękuj. Jedz czosnek. Na jedno wychodzi." }] },
+            { "id": "next", "text": "Następnym razem mów od razu.", "sentiment": 0, "reply": [{ "speaker": "dadi", "text": "Dobrze. Od razu: masz krzywo zawiązaną chustę." }] },
+            { "id": "story", "text": "Byłaś taka? Opowiesz mi kiedyś, Dadi?", "sentiment": 1, "requirement": 9, "reply": [{ "speaker": "dadi", "text": "Kiedyś. Jak będziesz stara i ciekawska. Jak ja." }] },
+            { "id": "ordered", "text": "A może nic nie mówisz, bo Izabela ci zabroniła?", "sentiment": -2, "requirementMax": -3, "reply": [{ "narration": "Dadi odwraca się do straganu." }, { "speaker": "dadi", "text": "Idź już, beti. Mam towar do policzenia." }] },
+            { "id": "lied", "text": "Okłamałaś mnie.", "sentiment": -1, "reply": [{ "speaker": "dadi", "text": "Przemilczałam. Przemytniczka zna różnicę, beti. Ty też poznasz." }] }
+          ]
+        }
+      ]
+    },
+    "R2-2-08": {
+      "title": "Szare kamienie",
+      "steps": [
+        { "speaker": "dadi", "text": "Beti, a wróciłaś do tych szarych kamieni w Sali Tronowej?" },
+        { "speaker": "lomdi", "text": "Jeszcze nie. A co tam jest?" },
+        { "speaker": "dadi", "text": "Zeszyt. Mój. Przeczytaj, a potem porozmawiamy. Wcześniej nie." }
+      ]
+    },
+    "R2-2-09": {
+      "title": "Ostatni w pochodzie",
+      "steps": [
+        { "speaker": "dadi", "text": "Widziałaś ten pochód, beti? Idą jak na odpust, tylko bez straganów." },
+        { "speaker": "lomdi", "text": "Pilnuję, żeby nikt nie został w tyle." },
+        { "speaker": "dadi", "text": "Dobrze robisz. Wampir zawsze gryzie ostatniego." },
+        { "speaker": "dadi", "text": "Na bazarze jest tak samo. Kto przychodzi ostatni, płaci najwięcej." },
+        { "speaker": "lomdi", "text": "Ostatni idzie ten bez twarzy.", "style": "thought" }
+      ]
+    },
+    "R2-3-01": {
+      "title": "Bonsoir",
+      "steps": [
+        { "narration": "Mała miejscowość we Francji. Noc. W oddali ktoś śpiewa, cicho i długo." },
+        { "speaker": "priest", "text": "Bonsoir." },
+        { "narration": "Ksiądz milczy tak długo, że Lomdi zaczyna się zastanawiać, czy to już koniec rozmowy." },
+        { "speaker": "priest", "text": "Ciemno. Zapal świece, dziecko. One tu czekają." }
+      ]
+    },
+    "priest-candle": {
+      "title": "Ojciec Benoît o świecach",
+      "steps": [
+        { "speaker": "priest", "text": "Świeca daje mało światła. Ale to światło jest ciepłe." },
+        { "speaker": "priest", "text": "One nie lubią ciepła. W kręgu świecy możesz odpocząć." },
+        { "speaker": "priest", "text": "Tylko te małe, skrzydlate, gaszą płomień w przelocie. Zapal go znowu." }
+      ]
+    },
+    "R2-3-02": {
+      "title": "O radości",
+      "steps": [
+        { "speaker": "priest", "text": "Szukasz czegoś, co ci zabrano." },
+        { "speaker": "lomdi", "text": "Śmiechu. Ktoś go trzyma." },
+        { "speaker": "priest", "text": "Radości nie da się zatrzymać. Można ją tylko oddać dalej." },
+        { "speaker": "priest", "text": "Kto ją trzyma, śmieje się głośno. Ale mało komu jest przy nim lekko." },
+        { "speaker": "priest", "text": "Był tu człowiek bez twarzy. Klęczał tam, gdzie ty stoisz. Modlił się o kogoś." },
+        {
+          "choice": "bechehra-prayer",
+          "character": "bechehra",
+          "options": [
+            { "id": "me", "text": "Modlił się o mnie?", "sentiment": 1, "reply": [{ "speaker": "priest", "text": "Nie pytałem. Ale patrzył na drzwi, przez które weszłaś." }] },
+            { "id": "odd", "text": "Dziwny człowiek.", "sentiment": 0, "reply": [{ "speaker": "priest", "text": "Wszyscy jesteśmy dziwni. On przynajmniej o tym wie." }] },
+            { "id": "away", "text": "Niech się ode mnie odczepi.", "sentiment": -1, "reply": [{ "speaker": "priest", "text": "…Pomodlę się i o to. Choć nie wiem, czy dobrze robię." }] }
+          ]
+        }
+      ]
+    },
+    "dadi-specialVampire": {
+      "title": "Dadi o Służbach specjalnych",
+      "steps": [
+        { "speaker": "dadi", "text": "Maski! Na mój towar! Co za czasy." },
+        { "speaker": "dadi", "text": "Służby specjalne Izabeli. Przez maskę czosnek nie przejdzie. Chuchaj, nie chuchaj." },
+        { "speaker": "dadi", "text": "Za to idą zawsze prosto na ciebie. Skacz im na głowę, beti." }
+      ]
+    },
+    "R2-3-03": {
+      "title": "Rekolekcje",
+      "steps": [
+        { "speaker": "ruti", "text": "Lomcia! Jestem na rekolekcjach! Proszę księdza, a zna ksiądz ten?" },
+        { "speaker": "ruti", "text": "Za co ksiądz może dostać mandat na moście? Za nawracanie!" },
+        { "speaker": "ruti", "text": "Hahahaha!" },
+        { "narration": "Ojciec Benoît się nie śmieje. Patrzy na Ruti długo i spokojnie." },
+        { "narration": "Ruti pierwszy raz milknie." },
+        { "speaker": "priest", "text": "Ładny śmiech. Czyj?" },
+        { "speaker": "ruti", "text": "…Mój. No przecież mój. Hahaha." },
+        {
+          "choice": "ruti-retreat",
+          "character": "ruti",
+          "options": [
+            { "id": "defend", "text": "Niech się śmieje, proszę księdza. Komuś musi być wesoło.", "sentiment": 1, "reply": [{ "speaker": "ruti", "text": "Dzięki, Lomcia! Ksiądz chyba nie zna się na żartach. Hahaha!" }] },
+            { "id": "punch", "text": "Ksiądz chyba nie ma prawa jazdy.", "sentiment": 0, "reply": [{ "speaker": "ruti", "text": "To dostanie dwa mandaty! Hahaha!" }] },
+            { "id": "suspect", "text": "Ruti, ty coś przed nami ukrywasz.", "sentiment": -1, "reply": [{ "speaker": "ruti", "text": "Ja? Tylko puentę. Hahaha… ha." }] },
+            { "id": "again", "text": "Opowiedz go jeszcze raz. Na spokojnie.", "sentiment": 1, "requirement": 5, "reply": [{ "narration": "Ruti otwiera usta. Nic nie mówi. Pierwszy raz zapomniała puenty." }, { "speaker": "ruti", "text": "…Za zawracanie? Chyba. Hahaha." }] }
+          ]
+        }
+      ]
+    },
+    "R2-3-04": {
+      "title": "Przy świecach",
+      "steps": [
+        { "narration": "Za świecami, na granicy światła, płoną dwa czerwone punkty." },
+        { "speaker": "trytytka", "text": "Znowu ty. Dlaczego za każdym razem, jak cię widzę, coś mi się śni?" },
+        { "speaker": "lomdi", "text": "Bo za każdym razem rzucasz we mnie pędzlami. Mnie też by się śniło." },
+        { "speaker": "trytytka", "text": "Szare sny. Tylko ty jedna masz w nich kolory." }
+      ]
+    },
+    "R2-3-05": {
+      "title": "Najbardziej fałszywie",
+      "steps": [
+        { "speaker": "trytytka", "text": "Za jasno tu od tych świec. Nie widzę, kogo biję." },
+        { "narration": "Wampirzyca kuca za świecą i nuci coś pod nosem. Fałszywie." },
+        { "speaker": "lomdi", "text": "Ty nucisz?" },
+        { "speaker": "trytytka", "text": "Nie umiem śpiewać." },
+        { "speaker": "lomdi", "text": "Słychać." },
+        {
+          "choice": "trytytka-3",
+          "character": "trytytka",
+          "options": [
+            { "id": "sing", "text": "Nuć dalej. Jedną zwrotkę.", "sentiment": 1, "reply": [{ "narration": "Wampirzyca nuci pół taktu. Fałszywie. Urywa i patrzy na swoje ręce." }] },
+            { "id": "candles", "text": "Zgaś świecę, jak ci przeszkadza.", "sentiment": 0, "reply": [{ "speaker": "trytytka", "text": "Świece parzą. Nie lubię świec." }] },
+            { "id": "mock", "text": "Lepiej nie śpiewaj. Wampiry mają czułe uszy.", "sentiment": -1, "reply": [{ "speaker": "trytytka", "text": "Ty też nie śpiewaj. Ani nic nie mów." }] }
+          ]
+        },
+        { "stage": "flee", "actor": "trytytka" },
+        { "narration": "Wampirzyca ucieka w ciemność. Jeszcze długo słychać fałszywe nucenie." }
+      ]
+    },
+    "R2-4-01": {
+      "title": "Krokusy",
+      "steps": [
+        { "narration": "Lipnica Murowana. Ciepło. Wszędzie krokusy i drewniany kościółek w tle." },
+        { "speaker": "piedmont", "text": "Pamiętasz ten plener? Malowałaś kościółek trzy razy." },
+        { "speaker": "lomdi", "text": "I trzy razy wyszedł krzywy." },
+        { "speaker": "piedmont", "text": "Kościółek jest krzywy. Ty malowałaś dobrze. Tylko nikt ci tego wtedy nie powiedział." },
+        { "speaker": "lomdi", "text": "Pan mówi rzeczy, które ja wiem. Tylko lepiej." },
+        { "speaker": "piedmont", "text": "Mówię to, co już wiesz. Ty tylko zapomniałaś, że wiesz." }
+      ]
+    },
+    "R2-4-02": {
+      "title": "Honorowe obywatelstwo",
+      "steps": [
+        { "narration": "Rynek. Uroczystość nadania honorowego obywatelstwa. Wójt rozkłada kartki. Dużo kartek." },
+        { "speaker": "mayor", "text": "Szanowni Państwo! Zanim przejdę do sedna, krótko o historii gminy od roku tysiąc trzysta…" },
+        { "speaker": "lomdi", "text": "Krótko.", "style": "thought" },
+        { "speaker": "piedmont", "text": "Ostatnim razem doszedł do rozbiorów. Mamy jeszcze dwa wieki." },
+        { "speaker": "ruti", "text": "Hahaha!" },
+        { "speaker": "mayor", "text": "…i przez ten najazd spłonęła stodoła sołtysa." },
+        { "speaker": "ruti", "text": "Hahahaha! Stodoła!" },
+        { "speaker": "mayor", "text": "Honorowe obywatelstwo otrzymuje… pan w czapce z czosnkiem!" },
+        { "speaker": "hunter", "text": "Ja? Za co?" },
+        { "speaker": "mayor", "text": "Za całokształt. Proszę nie dyskutować z gminą." },
+        { "speaker": "lomdi", "text": "Długie, nudne i wyjątkowe. Jak wszystko, co się pamięta.", "style": "thought" }
+      ]
+    },
+    "R2-4-03": {
+      "title": "Ławka",
+      "steps": [
+        { "narration": "Na ławce obok miejsca Lomdi siedzi szara sylwetka. Lekko drga, jak obraz w złym telewizorze." },
+        { "speaker": "piedmont", "text": "Tu ktoś siedział, prawda? Ja nie pamiętam kto. Bo ty nie pamiętasz." },
+        { "speaker": "lomdi", "text": "Ktoś bliski. Wiem, że ktoś bliski. Nie widzę twarzy." }
+      ]
+    },
+    "R2-4-04": {
+      "title": "Obok szarej sylwetki",
+      "steps": [
+        { "narration": "Wampirzyca w półmasce stoi przy ławce. Obok niej siedzi szara sylwetka. Mają taki sam kok." },
+        { "speaker": "trytytka", "text": "Ostatni raz. Potem dasz mi spokój." },
+        { "speaker": "lomdi", "text": "Zgoda. Ostatni raz." }
+      ]
+    },
+    "R2-4-05": {
+      "title": "To ty",
+      "steps": [
+        { "speaker": "trytytka", "text": "Starczy! Nie będę się bić przy tej ławce." },
+        { "narration": "Wampirzyca zerka na szarą sylwetkę i nuci pod nosem. Fałszywie." },
+        { "speaker": "lomdi", "text": "Najbardziej fałszywie na świecie. Tak śpiewała tylko jedna osoba.", "style": "thought" },
+        { "narration": "Szara sylwetka drga. Na sekundę ma blond loki, kok i zieloną trytytkę." },
+        { "speaker": "lomdi", "text": "To ty. Tam siedziałaś. Trytytka." },
+        { "stage": "unmask", "actor": "trytytka" },
+        { "narration": "Półmaska pęka i spada na ławkę. Lomdi pierwszy raz widzi jej twarz w Rangaloku." },
+        {
+          "choice": "trytytka-4",
+          "character": "trytytka",
+          "options": [
+            { "id": "face", "text": "Cześć, Trytytko. Tęskniłam.", "sentiment": 1, "reply": [{ "speaker": "trytytka", "text": "Nie mów tak. Nie wiem, co z tym zrobić." }] },
+            { "id": "mask", "text": "Maska i tak nie chroniła przed czosnkiem.", "sentiment": 0, "reply": [{ "speaker": "trytytka", "text": "Wiem. Nosiłam ją, żebyś mnie nie poznała." }] },
+            { "id": "ugly", "text": "Lepiej wyglądałaś w masce.", "sentiment": -1, "reply": [{ "speaker": "trytytka", "text": "A ty lepiej wyglądałaś na zdjęciu." }] }
+          ]
+        },
+        { "narration": "Trytytka zasłania usta ręką." },
+        { "stage": "flee", "actor": "trytytka" },
+        { "narration": "Półmaska zostaje na ławce obok szarej sylwetki." }
+      ]
+    },
+    "R2-B-01": {
+      "title": "Stolik dla dwojga",
+      "steps": [
+        { "narration": "Restauracja. Białe obrusy, świeczki, stolik dla dwojga. Naprzeciwko Lomdi siedzi ktoś bez twarzy." },
+        { "speaker": "lomdi", "text": "Z kim ja tu byłam?" },
+        { "speaker": "ruti", "text": "Stolik dla dwojga? A gdzie druga osoba? Hahaha!" },
+        { "speaker": "lomdi", "text": "Ruti? Jesteś kelnerką?" },
+        { "speaker": "ruti", "text": "Dzisiaj tak! Polecam zupę dnia. W środku nie ma muchy, sprawdzałam. Hahaha!" },
+        { "narration": "Drzwi kuchni otwierają się z hukiem. Wychodzi Trytytka. Bez maski." },
+        { "stage": "appear", "actor": "trytytka" },
+        { "speaker": "trytytka", "text": "Dość. Izabela mówi, że to ostatnia szansa. Dla nas obu." }
+      ]
+    },
+    "R2-B-03": {
+      "title": "Poświęcenie",
+      "steps": [
+        { "narration": "Trytytka podrywa się i leci prosto do szyi Lomdi." },
+        { "stage": "approach", "actor": "trytytka" },
+        { "stage": "shield", "actor": "bechehra" },
+        { "narration": "Bechehra wskakuje między nie. Kły zatapiają się w nim zamiast w niej." },
+        { "stage": "face", "actor": "bechehra" },
+        { "narration": "Barwa rozbłyska, kiedy się ją zabiera. Na sekundę Bechehra ma twarz." },
+        { "speaker": "lomdi", "text": "…Sovereign?" },
+        { "narration": "Wspomnienia wracają falą. Przenosiny. Kawa po przenosinach. Ta kolacja. Ten stolik." },
+        { "speaker": "sovereign", "text": "Zapytałem cię o kawę. Pamiętasz? Prawie stchórzyłem." },
+        {
+          "choice": "bechehra-sacrifice",
+          "character": "bechehra",
+          "options": [
+            { "id": "stay", "text": "Zostań ze mną.", "sentiment": 1, "reply": [{ "speaker": "sovereign", "text": "Zostanę. Tylko trochę inaczej." }] },
+            { "id": "why", "text": "Dlaczego?", "sentiment": 0, "reply": [{ "speaker": "sovereign", "text": "Bo moja siostra by sobie tego nie wybaczyła. A ja bym nie wybaczył sobie." }] },
+            { "id": "didnt-ask", "text": "Nie prosiłam cię o to!", "sentiment": -1, "reply": [{ "speaker": "sovereign", "text": "Wiem. Nigdy o nic nie prosiłaś." }] }
+          ]
+        },
+        { "stage": "crumble", "actor": "bechehra", "color": "blue" },
+        { "narration": "Sovereign rozpada się w jej rękach. Jego barwa nie spada na ziemię, tylko odpływa błękitną smugą." },
+        { "speaker": "lomdi", "text": "Barwy nie giną. Ktoś je trzyma.", "style": "thought" },
+        { "narration": "Trytytka patrzy na swoje ręce. Coś jej się przypomina." },
+        { "stage": "scream", "actor": "trytytka" },
+        { "speaker": "trytytka", "text": "Braciszku?… Co ja… CO JA ZROBIŁAM?!" },
+        { "stage": "flee", "actor": "trytytka" }
+      ]
+    },
+    "R2-B-04": {
+      "title": "Kto trzyma żółć",
+      "steps": [
+        { "narration": "Lomdi siada przy pustym stoliku. Sztućce leżą równo. Nikt nie przyjdzie." },
+        { "speaker": "lomdi", "text": "Nie wiem, co dalej.", "style": "thought" },
+        { "narration": "Ruti podchodzi z tacą. Siada naprzeciwko, na krześle, które zostało puste." },
+        { "speaker": "ruti", "text": "Lomcia… Hej. Znasz ten? Co robi malarz, kiedy jest mu zimno? Zakłada drugą warstwę." },
+        { "narration": "Lomdi nie reaguje." },
+        { "speaker": "ruti", "text": "No tak. Nie możesz się zaśmiać. Bo twój śmiech mam ja." },
+        { "speaker": "lomdi", "text": "…Ty?" },
+        { "speaker": "ruti", "text": "W Krakowie nikt się nie śmiał z moich żartów. Nikt, Lomcia. Nigdy." },
+        { "speaker": "ruti", "text": "A z twoją żółcią śmieje się ktoś. Ja. Wiesz, jakie to uczucie?" },
+        { "speaker": "izabela", "text": "Moja Księżniczka. Strażniczka żółci. Pilnuj jej dobrze, złotko." },
+        { "stage": "vanish", "actor": "ruti" },
+        { "stage": "appear", "actor": "ruti" },
+        { "speaker": "ruti", "text": "Nie oddam ci jej. Przepraszam. Hahaha… Przepraszam." }
+      ]
+    },
+    "R2-B-06": {
+      "title": "Żółć wraca",
+      "steps": [
+        { "stage": "kneel", "actor": "ruti" },
+        { "narration": "Ruti klęka. Z jej rąk wypływa żółć: złota, ciepła, pachnąca szafranem." },
+        { "stage": "regain", "color": "yellow" },
+        { "speaker": "ruti", "text": "Ostatni, Lomcia. Słuchaj. Puk, puk." },
+        { "speaker": "lomdi", "text": "Kto tam?" },
+        { "speaker": "ruti", "text": "Jeż." },
+        { "speaker": "lomdi", "text": "Już jadłam!" },
+        { "speaker": "lomdi", "text": "Hahaha… hahahaha! Ruti, to jest okropne! Hahaha!", "style": "laugh" },
+        { "narration": "Lomdi śmieje się przez łzy. Pierwszy raz od ugryzienia." },
+        { "speaker": "ruti", "text": "Pierwszy raz ktoś się zaśmiał z mojego żartu." },
+        { "speaker": "ruti", "text": "Wiesz co, Lomcia? Jestem wolna. W końcu jestem wolna." },
+        { "speaker": "ruti", "text": "Dziękuję." },
+        { "stage": "release", "actor": "ruti" },
+        { "narration": "Ruti rozpada się w żółty Pigment, a jasny ognik odlatuje wysoko, w stronę Krakowa." },
+        { "speaker": "lomdi", "text": "Ona wraca do domu. One wszystkie wracają do domu.", "style": "thought" }
+      ]
+    },
+    "R2-B-07": {
+      "title": "Wielkie Diwali",
+      "steps": [
+        { "narration": "Restauracja i miasto wokół rozjaśniają się. W każdym oknie zapala się lampka diya." },
+        { "stage": "diwali", "grand": true },
+        { "speaker": "chotu", "text": "Didi! Diwali! Narysowałem rangoli na całą ulicę!" },
+        { "speaker": "dadi", "text": "Jedzcie słodycze! Świeże! Nie, nie pachną czosnkiem. Prawie." },
+        { "speaker": "director", "text": "Akcja! Światło wygrywa z ciemnością! Ujęcie pierwsze i jedyne!" },
+        { "speaker": "pianisty", "text": "W Stradomi też tak świeciło w każde święto. Opowiem pani kiedyś. Długo." },
+        { "speaker": "piedmont", "text": "Smutek i radość naraz. Wolno tak. Nawet trzeba." },
+        { "narration": "Przychodzą też uratowani Łowcy. Jeden wciąż nie wie, za co dostał obywatelstwo." },
+        { "stage": "lamp" },
+        { "narration": "Lomdi stawia jedną lampkę na stoliku dla dwojga. Dla Sovereigna." },
+        { "speaker": "lomdi", "text": "Śmieję się. I tęsknię. Chyba. Jeszcze nie wiem, jak to się robi.", "style": "thought" },
+        { "narration": "Na skraju kadru, gdzie zawsze stał Bechehra, płonie jedna lampka." }
+      ]
+    },
+    "R2-B-08": {
+      "title": "Rząd lampek",
+      "steps": [
+        { "narration": "Na stoliku zapala się jedna lampka diya. Potem druga. Ktoś ustawia rząd przy oknie." },
+        { "stage": "diwali" },
+        { "speaker": "dadi", "text": "Diwali, beti. Światło wygrywa z ciemnością. Nawet jak jest go tylko trochę." },
+        { "speaker": "piedmont", "text": "Smutek i radość naraz. Wolno tak. Nawet trzeba." },
+        { "stage": "lamp" },
+        { "narration": "Lomdi stawia jedną lampkę na stoliku dla dwojga. Dla Sovereigna." },
+        { "speaker": "lomdi", "text": "Śmieję się. I tęsknię. Chyba. Jeszcze nie wiem, jak to się robi.", "style": "thought" },
+        { "narration": "Na skraju kadru, gdzie zawsze stał Bechehra, płonie jedna lampka." }
+      ]
+    },
+    "dadi-doubleJump": {
+      "title": "Dadi o Podskoku radości",
+      "steps": [
+        { "speaker": "dadi", "text": "Beti! Ty skaczesz w powietrzu! Drugi raz, bez ziemi pod nogami!" },
+        { "speaker": "lomdi", "text": "To żółć. Radość nie trzyma się ziemi." },
+        { "speaker": "dadi", "text": "Raz w powietrzu, potem musisz dotknąć ziemi. Albo wampirzej głowy. Też ziemia, tylko gorsza." },
+        { "speaker": "dadi", "text": "Wysokie półki w starych Poziomach czekały na ciebie. Wróć tam kiedyś." }
+      ]
+    },
+    "R2-E-01": {
+      "title": "Niebieski",
+      "steps": [
+        { "narration": "Nad dachami, gdzie zgasła ostatnia lampka, wisi cienka błękitna smuga." },
+        { "speaker": "lomdi", "text": "Barwy nie giną. Ktoś je trzyma.", "style": "thought" },
+        { "speaker": "lomdi", "text": "Trzymaj go dobrze. Przyjdę po niego.", "style": "thought" }
+      ]
+    }
+  }
+}

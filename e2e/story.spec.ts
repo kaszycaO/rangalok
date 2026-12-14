@@ -47,6 +47,7 @@ async function open(page: Page, objects: object[], tutorials = false, ownStory =
       objects: [{ id: 'start', type: 'start', x: 40, y: FLOOR }, { id: 'finish', type: 'finish', x: 920, y: FLOOR }, ...objects],
     },
   };
+  if (ownStory) await page.route('**/story/chapter-2.json', (route) => route.fulfill({ json: { characters: {}, tutorials: {}, scenes: {} } }));
   if (ownStory) await page.route('**/story/chapter-1.json', (route) => route.fulfill({ json: story }));
   await page.route('**/levels/chapters.json', (route) => route.fulfill({ json: { chapters: [{ id: 'r', name: 'R', levels: ['one'] }] } }));
   await page.route('**/levels/one.json', (route) => route.fulfill({ json: level }));
@@ -200,6 +201,7 @@ test('the chronicle keeps its tabs and buttons on the screen', async ({ page }) 
 test('a kind answer brings garlic and a rangoli drawn in a scene brings colours', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', ({ message }) => errors.push(message));
+  await page.route('**/story/chapter-2.json', (route) => route.fulfill({ json: { characters: {}, tutorials: {}, scenes: {} } }));
   await page.route('**/story/chapter-1.json', (route) => {
     const steps = [
       line('Rysuj.', 'chotu'),
@@ -253,6 +255,7 @@ const book = { title: 'Dziennik', pages: ['Strona pierwsza.', 'Strona druga.'] }
 const recipe = { title: 'Dal tadka', item: 'garlic', dadi: 'Gotuj.', ingredients: ['soczewica'], steps: ['Ugotuj.'] };
 async function openWithBooks(page: Page, objects: object[]): Promise<void> {
   await page.addInitScript(() => (Math.random = () => 0.1));
+  await page.route('**/story/chapter-2.json', (route) => route.fulfill({ json: { characters: {}, tutorials: {}, scenes: {} } }));
   await page.route('**/story/chapter-1.json', (route) => route.fulfill({ json: { ...story, books: { b1: book }, recipes: { r1: recipe } } }));
   await open(page, objects, false, false);
 }
@@ -283,6 +286,7 @@ test('a book is read by interaction, unlocks what comes after it and stays in th
 });
 
 test('Hulia gives two recipes for an onion and a life, saved at once', async ({ page }) => {
+  await page.route('**/story/chapter-2.json', (route) => route.fulfill({ json: { characters: {}, tutorials: {}, scenes: {} } }));
   await page.route('**/story/chapter-1.json', (route) => route.fulfill({ json: { ...story, books: { b1: book }, recipes: { r1: recipe, r2: { ...recipe, title: 'Cebulowe pakory', item: 'onion' } } } }));
   await open(page, [{ id: 'o', type: 'onion', x: 200, y: FLOOR - 2 }, { id: 'h', type: 'cook', x: 300, y: FLOOR }], false, false);
   await place(page, 300);
@@ -342,4 +346,70 @@ test('books and recipes fit a small phone', async ({ page }) => {
     await entry(page, title).tap();
     await fits();
   }
+});
+
+test('a character with topics asks what to talk about, and lets her go without a word', async ({ page }) => {
+  await open(page, [{ id: 'n', type: 'npc', x: 300, y: FLOOR, characterId: 'dadi', sceneId: 'talk', topics: [{ sceneId: 'about-brush' }, { sceneId: 'about-stomp', after: 'nothing' }] }]);
+  await place(page, 300);
+  const button = page.locator('[data-action="interact"]');
+  await expect(button).toBeVisible();
+  await page.waitForTimeout(700);
+  await button.tap();
+  const answers = dialogue(page).locator('.answers button');
+  // A topic whose condition is not met is not offered.
+  await expect(answers).toHaveText(['Rozmowa próbna', 'Pędzel', 'Nic, dziękuję']);
+  await page.waitForTimeout(400);
+  await dialogue(page).getByRole('button', { name: 'Nic, dziękuję' }).tap();
+  await expect(dialogue(page)).toBeHidden();
+  await expect(button).toBeVisible();
+  await button.tap();
+  await page.waitForTimeout(400);
+  await dialogue(page).getByRole('button', { name: 'Pędzel' }).tap();
+  await expect(dialogue(page)).toContainText('To pędzel.');
+  await expect(async () => {
+    if (await dialogue(page).isHidden()) return;
+    await tap(page);
+    throw new Error('Still talking');
+  }).toPass({ timeout: 10_000, intervals: [400] });
+  // Heard already: still offered, only paler.
+  await button.tap();
+  await expect(dialogue(page).getByRole('button', { name: 'Pędzel' })).toHaveClass(/seen/);
+});
+
+test('Trytytka wears her own face, then the mask, and the mask falls in the middle of a scene', async ({ page }) => {
+  const said = (text: string) => ({ speaker: 'trytytka', text });
+  const masked = {
+    ...story,
+    characters: { ...story.characters, trytytka: { name: 'Trytytka', looks: [{ look: 'vampire', after: 'unmask' }, { look: 'mask', after: 'bite' }] } },
+    scenes: {
+      ...story.scenes,
+      bite: { title: 'Ugryzienie', steps: [said('Jeszcze ja.')] },
+      unmask: { title: 'Maska', steps: [said('W masce.'), { stage: 'unmask', actor: 'trytytka' }, said('Bez maski.')] },
+    },
+  };
+  await page.route('**/story/chapter-2.json', (route) => route.fulfill({ json: { characters: {}, tutorials: {}, scenes: {} } }));
+  await page.route('**/story/chapter-1.json', (route) => route.fulfill({ json: masked }));
+  await open(page, [
+    { id: 't1', type: 'trigger', x: 300, y: FLOOR, sceneId: 'bite' },
+    { id: 't2', type: 'trigger', x: 500, y: FLOOR, sceneId: 'unmask' },
+    { id: 'n', type: 'npc', x: 560, y: FLOOR, characterId: 'trytytka', sceneId: '', after: 'bite' },
+  ], false, false);
+  const portrait = () => dialogue(page).locator('.portrait.right').getAttribute('data-shown');
+  const sprite = () => page.evaluate(() => (window as any).garlicGirl.gameScene.world.npcs.map((npc: any) => npc.sprite.texture.key));
+  await place(page, 300);
+  await tapTo(page, 'Jeszcze ja.');
+  expect(await portrait()).toBe('trytytka ');
+  await expect(async () => {
+    if (await dialogue(page).isHidden()) return;
+    await tap(page);
+    throw new Error('Still talking');
+  }).toPass({ timeout: 10_000, intervals: [400] });
+  // A new visit of the area shows her as she is now.
+  await place(page, 500);
+  await tapTo(page, 'W masce.');
+  expect(await portrait()).toBe('trytytka mask');
+  expect(await sprite()).toEqual(['npc-trytytka-mask']);
+  await tapTo(page, 'Bez maski.');
+  expect(await portrait()).toBe('trytytka vampire');
+  expect(await sprite()).toEqual(['npc-trytytka-vampire']);
 });

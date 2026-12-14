@@ -1,12 +1,12 @@
 import type Phaser from 'phaser';
-import { achievement, ACHIEVEMENT_IDS, opensRealMode, provenBy, type Achievement, type AchievementId, type Achievements } from './core/achievements';
+import { achievement, ACHIEVEMENT_IDS, heldBack, opensRealMode, provenBy, RESCUES, type Achievement, type AchievementId, type Achievements } from './core/achievements';
 import { colorsRestored } from './core/colors';
 import { LAMPS, levelSummary, type Records } from './core/summary';
 import { summaryView } from './ui/summary';
 import { answersKnown, storyChoices } from './story/choices';
 import { NO_PERKS, perksOf, type Perks } from './core/perks';
-import { hasRed, heroineColorOf } from './core/powers';
-import { bossScenes } from './story/replay';
+import { hasRed, hasYellow, heroineColorOf } from './core/powers';
+import { bossScenes, endingScenes, levelScenes } from './story/replay';
 import type { Awards } from './ui/awards';
 import type { Chronicle } from './core/chronicle';
 import { FULL_COLOR } from './core/colorMask';
@@ -14,14 +14,16 @@ import type { InputState } from './core/input';
 import { newGame, type Mode, type SaveData, SaveStore } from './core/save';
 import { applyFinish, applyGameOver, beginLevel, Session } from './core/session';
 import type { Settings } from './core/settings';
+import { addOwnAssets } from './world/own';
 import { LevelError, loadAllChapters, loadChapters, loadLevel, loadTestLevel, TEST_LEVEL } from './level/load';
-import type { Chapter, Level } from './level/types';
+import { chapterLevelIds, prologuesOf, upcomingOf, type Chapter, type Level } from './level/types';
 import type { GameScene } from './scenes/GameScene';
 import { recipePages, scenePages, type Reading } from './story/pages';
+import { bookPlaces, releasedStory, type Released } from './story/released';
 import { recipesOf } from './story/recipes';
 import { COOK_ID, moodOf, onionsToGive, RECIPES_PER_ONION, trade, undoTrade } from './story/cook';
 import type { SoundKey } from './config/sounds';
-import { coloredCharacters, friendsOf, hasOffended, lastingRelations, likesHer, refusal, relations } from './story/relations';
+import { allAnswered, castOf, chapterScenes, coloredCharacters, friendsOf, greyCharacters, worldInColor, hasOffended, lastingRelations, likesHer, lookOf, nameOf, refusal, relations, seenBefore, underAlias } from './story/relations';
 import type { RoomView } from './room/view';
 import { DECOR } from './room/catalog';
 import { mainMenu } from './ui/menu/mainMenu';
@@ -31,7 +33,7 @@ import { chronicleView, type BookEntry, type ChoiceEntry, type ChronicleTab, typ
 import { accountView } from './ui/menu/account';
 import { settingsView } from './ui/menu/settings';
 import { button, dialog } from './ui/menu/kit';
-import { RECIPE_ITEMS, type Line, type Step, type Story, type StoryScene, type Recipe } from './story/types';
+import { choiceCharacters, RECIPE_ITEMS, type Line, type Step, type Story, type StoryScene, type Recipe } from './story/types';
 import type { Dialogue, DialogueRequest } from './ui/dialogue';
 import type { Hud } from './ui/hud';
 import { create } from './ui/dom';
@@ -90,6 +92,8 @@ export interface AppParts {
     /** Resolves with what went wrong; the page reloads otherwise. */
     logout: () => Promise<string>;
     password: (screens: Screens, back: () => void) => void;
+    /** The numbers of Fale from the server (§14.2). */
+    faleStats: () => Promise<[string, string][]>;
   };
   update: {
     /** A newer version of the game has been published. */
@@ -98,11 +102,20 @@ export interface AppParts {
     install: () => Promise<boolean>;
   };
   playSound: (key: SoundKey) => void;
-  playMusic: (theme?: string) => void;
+  /** The first of these with a track plays; see AudioPlayer.playMusic. */
+  playMusic: (...keys: (string | undefined)[]) => void;
   setHeroineColor: (step: number) => void;
   pauseButton: HTMLElement;
   /** Elements that make sense only in the main menu. */
   menuOnly: HTMLElement;
+  /** Fale, the game for 1–4 online (docs/Fale-multiplayer.md). */
+  fale: { open: (exit: () => void) => Promise<void>; join: (code: string, exit: () => void) => Promise<void> };
+  /** Znajomi (§13 of Fale). */
+  friends: {
+    show: (back: () => void) => void;
+    requests: number;
+    statusVisible: { get: () => Promise<boolean>; set: (visible: boolean) => Promise<void> } | null;
+  };
 }
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
@@ -139,7 +152,10 @@ const pager = (close: string, onClose: () => void, index: number, count: number,
 const artistSays = (text: string): Line => ({ speaker: ARTIST_ID, text });
 const cookSays = (text: string): Line => ({ speaker: COOK_ID, text });
 
-const outfitOf = (scene: StoryScene | undefined): { outfit?: string } => (scene?.outfit === undefined ? {} : { outfit: scene.outfit });
+const outfitOf = (scene: StoryScene | undefined): { outfit?: string; hero?: string } => ({
+  ...(scene?.outfit === undefined ? {} : { outfit: scene.outfit }),
+  ...(scene?.hero === undefined ? {} : { hero: scene.hero }),
+});
 
 /** Moves between the menu, the game and its screens, and decides when to save. */
 export class App {
@@ -209,6 +225,8 @@ export class App {
     const refused = found.map(({ content }) => (insist ? null : refusal(story, data.choices, content, data.lasting)));
     const open = found.filter((_, index) => refused[index] === null);
     const scenes = open.map(({ content }) => content);
+    // Walking away from the easel leaves its scene, and every one after it, to be played again.
+    let leftAt: number | null = null;
     this.freeze();
     dialogue.play({
       steps: found.flatMap(({ content }, index) => {
@@ -218,8 +236,14 @@ export class App {
       ...outfitOf(scenes[0]),
       choices: data.choices,
       lasting: data.lasting,
-      colored: coloredCharacters(story, (id) => data.scenes.includes(id)),
+      ...this.portraitColors((id) => data.scenes.includes(id)),
+      seen: seenBefore(story, found[0]?.id, (id) => data.scenes.includes(id)),
       onStage: async (step, skipped) => {
+        if (step.stage === 'paint') {
+          if (skipped || (await this.paintInScene(step.subject ?? ''))) return;
+          leftAt = found.findIndex(({ content }) => content.steps.includes(step));
+          return 'left';
+        }
         game.scene.resume('game');
         await scene.perform(step, skipped);
         game.scene.pause('game');
@@ -236,7 +260,7 @@ export class App {
         this.save();
       },
       onEnd: () => {
-        for (const { id } of open) {
+        for (const { id } of open.filter((scene) => leftAt === null || found.indexOf(scene) < leftAt)) {
           this.session!.markPlayed(id);
           if (!this.testing) chronicle.addScene(id, data.choices);
         }
@@ -255,6 +279,34 @@ export class App {
         this.parts.scene.events.emit('playable');
       },
     });
+  }
+
+  /** Who is drawn in colour in a conversation: those who regained their colours, and everyone else in a world in colour. */
+  private portraitColors(seen: (sceneId: string) => boolean): Pick<DialogueRequest, 'colored' | 'inColor' | 'grey'> {
+    const { story } = this.parts;
+    const colored = coloredCharacters(story, seen);
+    if (this.level?.inColor) return { colored, inColor: true, grey: new Set() };
+    return { colored, inColor: worldInColor(story, this.session!.data.choices, seen), grey: greyCharacters(story, seen) };
+  }
+
+  /** She chooses what to talk about; leaving without a word is allowed. */
+  onTopics(characterId: string, ids: string[]): void {
+    const { story, dialogue } = this.parts;
+    const { data } = this.session!;
+    const seen = (id: string): boolean => data.scenes.includes(id);
+    this.freeze();
+    void dialogue
+      .ask({
+        character: characterId,
+        topics: ids.map((id) => ({ text: story.scenes[id]?.title ?? id, seen: seen(id) })),
+        ...outfitOf(story.scenes[ids[0]!]),
+        ...this.portraitColors(seen),
+        seen,
+      })
+      .then((index) => {
+        if (index === null) this.resume();
+        else this.onScenes([ids[index]!]);
+      });
   }
 
   onBook(id: string): void {
@@ -473,6 +525,39 @@ export class App {
     });
   }
 
+  /** A painting asked in a scene, e.g. the palace for Pianisty: no pay, no failure; too little paint only asks for more. True when it is given. */
+  private paintInScene(subject: string): Promise<boolean> {
+    const { dialogue, drawings, screens, playSound } = this.parts;
+    const state = newPaintState();
+    dialogue.setHidden(true);
+    return new Promise((resolve) => {
+      const done = (given: boolean): void => {
+        screens.hide();
+        dialogue.setHidden(false);
+        resolve(given);
+      };
+      const open = (): void =>
+        showPaint(screens, state, {
+          title: 'Sztaluga',
+          subject,
+          paid: false,
+          onLeave: () => done(false),
+          onDone: () => {
+            if (rewardFor(state.cells) === 0) {
+              this.parts.hud.toast('Za mało farby na obraz. Maluj dalej.', 1600);
+              open();
+              return;
+            }
+            // Kept among her paintings, as Safed's are; a test keeps nothing.
+            if (!this.testing) drawings.add(encode(state.cells, subject));
+            playSound('page');
+            done(true);
+          },
+        });
+      open();
+    });
+  }
+
   /** The drawing goes to the account, the brushes and her leaving to the save; together, or not at all. */
   private handOver(): void {
     const { drawings, hud, playSound, scene } = this.parts;
@@ -505,8 +590,13 @@ export class App {
     });
   }
 
-  onFeat(feat: 'combo' | 'breath'): void {
+  onFeat(feat: 'combo' | 'breath' | 'nobodyLeft'): void {
     this.earn(feat);
+  }
+
+  onRescue(): void {
+    if (this.testing) return;
+    if (this.parts.achievements.tally('rescued') >= RESCUES) this.earn('rescuer');
   }
 
   onHurt(deadly: boolean): void {
@@ -556,24 +646,29 @@ export class App {
     }
     const summary = levelSummary(level, data);
     const { brushes } = summary;
-    this.earnAtFinish(data, level, brushes.have === brushes.need && brushes.need > 0, next === null);
+    this.earnAtFinish(data, level, brushes.have === brushes.need && brushes.need > 0, this.endsChapter(level.id));
     void this.earnColors(data);
     const beaten = this.testing ? null : this.parts.records.add(level.id, summary);
     this.earnLamps();
     // A finished chapter gives its colour for good, to every game of the account: the red, and with it the dash.
-    const chapter = next === null ? this.chapters[this.chapterIndexOf(level.id)] : undefined;
+    // Its last level finishes it; the epilogue after it is played with the new colour.
+    const chapter = this.endsChapter(level.id) ? this.chapterOf(level.id) : undefined;
     if (chapter && !this.testing) this.parts.chronicle.addChapter(chapter.id);
     if (chapter === this.chapters[0] && chapter !== undefined) data.dash = true;
+    if (chapter === this.chapters[1] && chapter !== undefined) data.joy = true;
     applyFinish(data, next);
     this.save();
     this.freeze();
+    const epilogue = this.chapterOf(level.id)?.epilogue === level.id;
+    const waiting = next === null && this.followingLevel(level.id) !== null;
     this.parts.screens.show({
       id: 'finish',
-      title: next === null ? 'Rozdział ukończony!' : 'Poziom ukończony!',
+      title: chapter ? 'Rozdział ukończony!' : epilogue ? 'Epilog ukończony!' : 'Poziom ukończony!',
+      ...(waiting ? { text: ['Następny Poziom już wkrótce.'] } : {}),
       body: summaryView(summary, beaten),
       guarded: true,
       buttons: [
-        ...(next === null ? [] : [{ label: 'Następny poziom', onSelect: () => this.playSafely(data) }]),
+        ...(next === null ? [] : [{ label: chapter ? 'Epilog' : 'Następny poziom', onSelect: () => this.playSafely(data) }]),
         { label: 'Menu', onSelect: () => this.showMenu() },
       ],
     });
@@ -583,8 +678,8 @@ export class App {
     this.parts.setHeroineColor(step);
   }
 
-  onMusic(key: string): void {
-    this.parts.playMusic(key);
+  onMusic(...keys: (string | undefined)[]): void {
+    this.parts.playMusic(...keys);
   }
 
   /** The story has come to a bad end: the game begins anew, only the chronicle remembers. */
@@ -614,8 +709,10 @@ export class App {
       earned.push('reality');
       if (data.mode === 'classic') earned.push('classic');
       if (data.mode === 'real') earned.push('realist');
-      const possible = friendsOf(story, (id) => (story.characters[id]?.relation ?? -1) >= 0);
-      if (possible > 0 && friendsOf(story, (id) => likesHer(story, data.choices, id, data.lasting)) >= possible) earned.push('friends');
+      // Everyone of the chapter just finished.
+      const cast = castOf(story, chapterScenes(story, this.chapterIndexOf(data.levelId)));
+      const possible = friendsOf(story, (id) => (story.characters[id]?.relation ?? -1) >= 0, cast);
+      if (possible > 0 && friendsOf(story, (id) => likesHer(story, data.choices, id, data.lasting), cast) >= possible) earned.push('friends');
     }
     this.earn(...earned);
   }
@@ -660,7 +757,7 @@ export class App {
   private earn(...ids: AchievementId[]): void {
     const { achievements, awards, chronicle, story } = this.parts;
     if (this.testing) return;
-    awards.announce(achievements.earn([...ids, ...provenBy(chronicle, story)]).map((id) => achievement(id).title));
+    awards.announce(achievements.earn([...ids, ...provenBy(chronicle, story)].filter((id) => !heldBack(id))).map((id) => achievement(id).title));
   }
 
   /** Straight on, without a summary. */
@@ -700,16 +797,24 @@ export class App {
         view: roomView,
         brushes: save?.brushes ?? null,
         whereNext: save ? this.whereNext(save) : null,
-        onContinue: () => (save ? (this.isChapterDone(save) ? this.showLevels(save, this.chapterIndexOf(save.levelId)) : this.playSafely(save)) : this.showNewGame(null)),
+        onContinue: () => (save ? (this.nowhereToGo(save) ? this.showLevels(save, this.chapterIndexOf(save.levelId)) : this.playSafely(save)) : this.showNewGame(null)),
         onChapters: () => this.showChapters(save),
+        onMultiplayer: () => void this.parts.fale.open(back),
         onChronicle: () => this.showChronicle(save, back),
         onFurnish: () => this.showFurnishing(save),
         onShop: save ? () => this.showShop(save, back) : null,
         onNewGame: () => this.showNewGame(save),
         onAccount: () => this.showAccount(),
+        onFriends: () => this.parts.friends.show(back),
+        friendRequests: this.parts.friends.requests,
         onSettings: () => this.showSettings(back),
       }),
     });
+  }
+
+  /** From an invitation of a friend: into Fale and her Poczekalnia (§13). */
+  joinFale(code: string): void {
+    void this.parts.fale.join(code, () => this.showMenu());
   }
 
   private showFurnishing(save: SaveData | null): void {
@@ -731,26 +836,37 @@ export class App {
     return chronicle.hasChapter(first.id);
   }
 
+  /** The second chapter finished in any game: the yellow, and with it Podskok radości. */
+  private yellowEarned(save: SaveData | null): boolean {
+    const second = this.chapters[1];
+    const last = second?.levels.at(-1);
+    if (!second || last === undefined) return false;
+    const { chronicle, records } = this.parts;
+    if (!chronicle.hasChapter(second.id) && (save?.joy || save?.completed.includes(last) || records.of(last) !== undefined)) chronicle.addChapter(second.id);
+    return chronicle.hasChapter(second.id);
+  }
+
   /** e.g. "Rozdz. I · Poziom 4". */
   private whereNext(save: SaveData): string {
     const index = this.chapterIndexOf(save.levelId);
     const chapter = this.chapters[index];
     const number = ROMAN[index] ?? String(index + 1);
     if (!chapter) return '';
-    if (this.isChapterDone(save)) return `Rozdz. ${number} ukończony`;
-    if (chapter.prologue === save.levelId) return `Rozdz. ${number} · Pilot`;
+    if (this.nowhereToGo(save)) return chapter.levels.every((id) => save.completed.includes(id)) ? `Rozdz. ${number} ukończony` : `Rozdz. ${number} · Już wkrótce`;
+    if (prologuesOf(chapter).includes(save.levelId)) return `Rozdz. ${number} · Pilot`;
+    if (chapter.epilogue === save.levelId) return `Rozdz. ${number} · Epilog`;
     const at = chapter.levels.indexOf(save.levelId);
     return `Rozdz. ${number} · ${at === chapter.levels.length - 1 ? 'Boss' : `Poziom ${at + 1}`}`;
   }
 
   private chapterIndexOf(levelId: string): number {
-    return Math.max(0, this.chapters.findIndex(({ prologue, levels }) => prologue === levelId || levels.includes(levelId)));
+    return Math.max(0, this.chapters.findIndex((chapter) => chapterLevelIds(chapter).includes(levelId)));
   }
 
   /** The levels of every chapter, loaded once, for the cards and the chronicle. */
   private levelData(): Promise<Map<string, Level>> {
     this.levelsLoading ??= (async () => {
-      const ids = this.chapters.flatMap(({ prologue, levels }) => [...(prologue ? [prologue] : []), ...levels]);
+      const ids = this.chapters.flatMap(chapterLevelIds);
       const found = await Promise.all(ids.map((id) => loadLevel(id).catch(() => null)));
       this.levelsLoaded = new Map(found.filter((level) => level !== null).map((level) => [level.id, level]));
       return this.levelsLoaded;
@@ -777,8 +893,9 @@ export class App {
       const cards = this.allChapters.map((chapter, index): ChapterCard => {
         const number = ROMAN[index] ?? String(index + 1);
         const previous = this.allChapters[index - 1];
-        const open = chapter.levels.length > 0 && (!previous || done(previous.levels));
-        const books = chapter.levels.flatMap((id) => this.booksIn(levels.get(id)));
+        // A chapter whose every level is still to come waits like one without levels.
+        const open = this.released(chapter).length > 0 && (!previous || done(previous.levels));
+        const books = this.released(chapter).flatMap((id) => this.booksIn(levels.get(id)));
         const playIndex = this.chapters.findIndex(({ id }) => id === chapter.id);
         return {
           number,
@@ -805,62 +922,105 @@ export class App {
       const { chronicle, story } = this.parts;
       const chapter = this.chapters[chapterIndex]!;
       const back = (): void => this.showChapters(save);
+      // A later chapter begins with its prologue the first time.
+      const previous = this.chapters[chapterIndex - 1];
+      const previousDone = previous !== undefined && previous.levels.length > 0 && previous.levels.every((id) => save.completed.includes(id));
       const start = (id: string): void => {
         const begin = (): void => {
-          beginLevel(save, id);
+          const prologue = prologuesOf(chapter);
+          // Played to its end before: the whole prologue, not only its first part.
+          const first = id === chapter.levels[0] && chapterIndex > 0 && prologue.length > 0 && !save.completed.includes(prologue.at(-1)!);
+          beginLevel(save, first ? prologue[0]! : id);
           this.parts.store.write(save);
           this.playSafely(save);
         };
         if (save.checkpointId === null) begin();
         else this.confirm('Zacząć ten Poziom?', 'Stracisz ostatni Checkpoint.', 'Tak, zacznij', begin, () => this.showLevels(save, chapterIndex));
       };
-      const inPrologue = chapter.prologue === save.levelId;
-      const cards = chapter.levels.map((id, index): LevelCard => {
+      const inPrologue = prologuesOf(chapter).includes(save.levelId);
+      // The epilogue is the last card, open once the chapter is finished.
+      const ids = [...chapter.levels, ...(chapter.epilogue === undefined ? [] : [chapter.epilogue])];
+      const cards = ids.map((id, index): LevelCard => {
         const level = levels.get(id);
+        const epilogue = id === chapter.epilogue;
         const boss = index === chapter.levels.length - 1;
         const about = chapter.about?.[id];
         const completed = save.completed.includes(id);
+        const upcoming = this.isUpcoming(id);
         const now = id === save.levelId && !completed;
         // The next one is open too when it was added to the game after the chapter had been finished.
-        const open = completed || now || (!inPrologue && index > 0 && save.completed.includes(chapter.levels[index - 1]!));
-        const state = completed ? 'done' : now ? 'now' : open ? 'open' : 'locked';
+        const open = completed || now || (!inPrologue && index > 0 && save.completed.includes(ids[index - 1]!)) || (index === 0 && previousDone);
+        const state = upcoming ? 'locked' : completed ? 'done' : now ? 'now' : open ? 'open' : 'locked';
         const checkpoints = (level?.main.objects ?? []).filter(({ type }) => type === 'checkpoint').sort((a, b) => a.x - b.x);
         const checkpoint = now && save.checkpointId !== null ? checkpoints.findIndex((object) => object.id === save.checkpointId) + 1 : 0;
         const books = this.booksIn(level);
         const book = books[0];
         const card: LevelCard = {
-          kicker: boss ? 'BOSS' : `POZIOM ${index + 1}`,
+          kicker: epilogue ? 'EPILOG' : boss ? 'BOSS' : `POZIOM ${index + 1}`,
           title: level?.name ?? id,
           caption: about?.caption ?? level?.name ?? id,
-          mark: boss ? 'B' : String(index + 1),
+          mark: epilogue ? 'E' : boss ? 'B' : String(index + 1),
           description: about?.description ?? '',
           state,
-          status: { done: 'UKOŃCZONY', now: checkpoint > 0 ? `W TOKU · CHECKPOINT ${checkpoint}` : 'W TOKU', open: 'OTWARTY', locked: 'ZABLOKOWANY' }[state],
+          status: upcoming ? 'JUŻ WKRÓTCE' : { done: 'UKOŃCZONY', now: checkpoint > 0 ? `W TOKU · CHECKPOINT ${checkpoint}` : 'W TOKU', open: 'OTWARTY', locked: 'ZABLOKOWANY' }[state],
           action:
             state === 'locked'
               ? null
               : state === 'now'
                 ? { label: 'Graj', note: checkpoint > 0 ? `od lampki diya nr ${checkpoint}` : 'od początku', onClick: () => this.playSafely(save) }
                 : { label: state === 'done' ? 'Zagraj ponownie' : 'Graj', onClick: () => start(id) },
-          lockText: inPrologue && index === 0 ? 'Ukończ Pilota' : `Ukończ ${index === 0 ? 'poprzedni Rozdział' : `Poziom ${index}`}`,
+          lockText: upcoming ? 'Już wkrótce' : epilogue ? 'Ukończ Rozdział' : inPrologue && index === 0 ? 'Ukończ Pilota' : `Ukończ ${index === 0 ? 'poprzedni Rozdział' : `Poziom ${index}`}`,
           backdrop: this.backdropOf(level?.theme),
         };
-        if (book !== undefined) card.book = chronicle.hasBook(book) ? (story.books?.[book]?.title ?? '???') : null;
+        if (book !== undefined && !upcoming) card.book = chronicle.hasBook(book) ? (story.books?.[book]?.title ?? '???') : null;
         const record = this.parts.records.of(id);
         card.record = record ? { goals: record.goals, time: record.time } : null;
         return card;
       });
-      const current = chapter.levels.indexOf(save.levelId);
-      const first = current >= 0 ? current : Math.max(0, chapter.levels.findIndex((id) => !save.completed.includes(id)));
+      // A later chapter's prologue is a card of its own before the first level, to be played again.
+      const pilot = chapterIndex > 0 ? this.pilotCard(save, chapter, levels, previousDone, start) : null;
+      const current = ids.indexOf(save.levelId);
+      const first = current >= 0 ? current : Math.max(0, ids.findIndex((id) => !save.completed.includes(id)));
       const view = levelsView({
         chapter: { number: ROMAN[chapterIndex] ?? String(chapterIndex + 1), title: chapter.title ?? chapter.name, color: chapter.color ?? '#FDB51E' },
-        cards,
-        start: first,
+        cards: pilot ? [pilot, ...cards] : cards,
+        start: pilot ? (inPrologue ? 0 : first + 1) : first,
         brushes: save.brushes,
         onBack: back,
       });
       this.parts.screens.show({ id: 'levels', title: 'Poziomy', backdrop: 'menu', buttons: [], view: view.element, onKey: view.onKey, onBack: back });
     });
+  }
+
+  /** The whole prologue of a chapter, from its first part: open with the chapter, played again once finished. */
+  private pilotCard(save: SaveData, chapter: Chapter, levels: Map<string, Level>, previousDone: boolean, start: (id: string) => void): LevelCard | null {
+    const prologue = prologuesOf(chapter);
+    const id = prologue[0];
+    if (id === undefined) return null;
+    // The level the heroine is not, e.g. Plac Nowy, where Trytytka is played.
+    const level = levels.get(prologue.find((part) => levels.get(part)?.player !== undefined) ?? id);
+    const about = chapter.about?.[id];
+    const now = prologue.includes(save.levelId);
+    const done = !now && save.completed.includes(prologue.at(-1)!);
+    const open = done || now || previousDone || save.completed.includes(chapter.levels[0] ?? '');
+    const state = now ? 'now' : done ? 'done' : open ? 'open' : 'locked';
+    return {
+      kicker: 'PILOT',
+      title: level?.name ?? id,
+      caption: about?.caption ?? 'Pilot',
+      mark: 'P',
+      description: about?.description ?? '',
+      state,
+      status: { done: 'UKOŃCZONY', now: 'W TOKU', open: 'OTWARTY', locked: 'ZABLOKOWANY' }[state],
+      action:
+        state === 'locked'
+          ? null
+          : state === 'now'
+            ? { label: 'Graj', onClick: () => this.playSafely(save) }
+            : { label: done ? 'Zagraj ponownie' : 'Graj', onClick: () => start(id) },
+      lockText: 'Ukończ poprzedni Rozdział',
+      backdrop: this.backdropOf(level?.theme),
+    };
   }
 
   /** Chapters are not loaded while testing, so there is no menu to return to. */
@@ -873,8 +1033,9 @@ export class App {
   private showNewGame(save: SaveData | null): void {
     const back = (): void => this.showMenu();
     const start = (mode: Mode): void => {
-      const { prologue, levels } = this.chapters[0]!;
-      const data = newGame(mode, prologue ?? levels[0]!, 0, this.parts.chronicle.lasting);
+      const first = this.chapters[0]!;
+      const prologue = prologuesOf(first)[0];
+      const data = newGame(mode, prologue ?? first.levels[0]!, 0, this.parts.chronicle.lasting);
       this.parts.store.write(data);
       if (prologue === undefined || !this.knowsPrologue) this.playSafely(data);
       else this.offerPrologue(data);
@@ -901,9 +1062,10 @@ export class App {
     this.parts.screens.show({ id: 'prologue', title: 'Wstęp', backdrop: 'menu', buttons: [], onBack: back, view: dialog('Wstęp', back, 'small', text, actions) });
   }
 
+  /** The whole prologue, also when it has several parts. */
   private skipPrologue(data: SaveData): void {
-    const next = this.nextLevel(data.levelId);
-    if (next !== null) this.finishPrologue(data, next, false);
+    const next = this.chapterOf(data.levelId)?.levels[0];
+    if (next !== undefined) this.finishPrologue(data, next, false);
   }
 
   private showPause(message?: string): void {
@@ -963,18 +1125,31 @@ export class App {
     // Sections of the story are named like the levels.
     const levelNamed = (name: string): Level | undefined => [...levels.values()].find((level) => level.name === name);
     const levelNumber = (id: string): string => {
+      if (this.chapters.some(({ epilogue }) => epilogue === id)) return 'Epilog';
       const chapter = this.chapters.find(({ levels: ids }) => ids.includes(id));
       const at = chapter?.levels.indexOf(id) ?? -1;
       return at < 0 ? '' : at === chapter!.levels.length - 1 ? 'Boss' : `Poziom ${at + 1}`;
     };
     const sections = (story.chapters ?? []).flatMap(({ sections: list }) => list);
     const speaksIn = (sceneId: string, characterId: string): boolean =>
-      (story.scenes[sceneId]?.steps ?? []).some((step) => ('speaker' in step && step.speaker === characterId) || ('choice' in step && step.character === characterId));
+      (story.scenes[sceneId]?.steps ?? []).some((step) => ('speaker' in step && step.speaker === characterId) || ('choice' in step && choiceCharacters(step).includes(characterId)));
     const colored = coloredCharacters(story, (id) => chronicle.hasScene(id));
+    const released = this.releasedStory();
+    const sceneIds = Object.keys(story.scenes);
+    // Someone met only in a Poziom w przygotowaniu is not in the chronicle yet.
+    const metLater = (characterId: string): boolean => {
+      const speaks = sceneIds.filter((id) => speaksIn(id, characterId));
+      return speaks.length > 0 && !speaks.some((id) => released.scene(id));
+    };
 
-    const relationsList = relations(story, save?.choices ?? {}, save?.scenes ?? [], save?.lasting).map(({ characterId, name, label }): RelationEntry => {
-      const { calls, about, regains } = story.characters[characterId]!;
+    const relationsList = relations(story, save?.choices ?? {}, save?.scenes ?? [], save?.lasting).filter(({ characterId }) => !metLater(characterId)).map(({ characterId, name, label }): RelationEntry => {
+      const character = story.characters[characterId]!;
+      const { calls, about: realAbout, regains, alias } = character;
       const regained = regains === undefined || colored.has(characterId);
+      const known = (id: string): boolean => chronicle.hasScene(id);
+      // Under an alias she is described as she was met.
+      const about = underAlias(character, known) ? alias!.about : realAbout;
+      const look = lookOf(story, characterId, known);
       const where = sections.filter(({ scenes }) => scenes.some((id) => chronicle.hasScene(id) && speaksIn(id, characterId))).map(({ title }) => title);
       return {
         name,
@@ -982,16 +1157,17 @@ export class App {
         ...(calls ? { calls } : {}),
         ...(about ? { about } : {}),
         where: where.join(', '),
-        portrait: `assets/portraits/${characterId}${regains !== undefined && regained ? '-color' : ''}.png`,
+        portrait: `assets/portraits/${characterId}${regains !== undefined && regained ? '-color' : look ? `-${look}` : ''}.png`,
         colored: regained,
       };
     });
-    const books = Object.entries(story.books ?? {}).map(([id, book]): BookEntry => {
-      const level = [...levels.values()].find((one) => this.booksIn(one).includes(id));
-      return { title: book.title, where: level ? levelNumber(level.id) : '', pages: chronicle.hasBook(id) ? book.pages : null };
+    const places = bookPlaces(levels.values());
+    const books = Object.entries(story.books ?? {}).filter(([id]) => released.book(id)).map(([id, book]): BookEntry => {
+      const place = places.get(id);
+      return { title: book.title, where: place ? levelNumber(place.levelId) : '', hiddenRoom: place?.hiddenRoom ?? false, pages: chronicle.hasBook(id) ? book.pages : null };
     });
     const recipes = RECIPE_ITEMS.flatMap((item) => recipesOf(story, item).map(([id, recipe]): RecipeEntry => ({ item, recipe: chronicle.hasRecipe(id) ? recipe : null })));
-    const scenes = scenePages(story).flatMap(({ section, scenes: ids }) => {
+    const scenes = scenePages(story).filter(({ section }) => released.section(section)).flatMap(({ section, scenes: ids }) => {
       // Names of places not reached yet would give the story away.
       const reached = sections.some((one) => one.title === section && one.scenes.some((id) => chronicle.hasScene(id)));
       const backdrop = section ? this.backdropOf(levelNamed(section)?.theme) : null;
@@ -1005,18 +1181,18 @@ export class App {
           watch: () => {
             screens.hide();
             const shown = coloredCharacters(story, (other) => other !== id && chronicle.hasScene(other));
-            dialogue.play({ steps: scene!.steps, ...outfitOf(scene), choices: chronicle.choicesOf(id), colored: shown, readOnly: true, onEnd: again });
+            dialogue.play({ steps: scene!.steps, ...outfitOf(scene), choices: chronicle.choicesOf(id), colored: shown, seen: seenBefore(story, id, (other) => chronicle.hasScene(other)), readOnly: true, onEnd: again });
           },
         };
       });
     });
-    const choices = storyChoices(story).map(({ sceneId, section, step }): ChoiceEntry => {
+    const choices = storyChoices(story).filter(({ sceneId }) => released.scene(sceneId)).map(({ sceneId, section, step }): ChoiceEntry => {
       const known = chronicle.answersOf(step.choice);
       const reached = sections.some((one) => one.title === section && one.scenes.some((id) => chronicle.hasScene(id)));
       return {
         title: chronicle.hasScene(sceneId) || known.size > 0 ? (story.scenes[sceneId]?.title ?? null) : null,
         where: section === '' ? '' : reached ? section : '???',
-        character: story.characters[step.character]?.name ?? step.character,
+        character: choiceCharacters(step).map((id) => nameOf(story, id, (scene) => chronicle.hasScene(scene))).join(', '),
         answers: step.options.map(({ id, text, sentiment }) => ({ text: known.has(id) ? text : null, sentiment, now: save?.choices[step.choice] === id })),
       };
     });
@@ -1052,14 +1228,15 @@ export class App {
     const save = this.loadSave();
     const again = (message?: string): void => {
       const status = message ? { text: message, good: false } : account.status();
-      const books = Object.keys(story.books ?? {});
+      const released = this.releasedStory();
+      const books = Object.keys(story.books ?? {}).filter((id) => released.book(id));
       const recipes = Object.keys(story.recipes ?? {});
       const counted: Partial<Record<AchievementId, { have: number; need: number }>> = {
         books: { have: books.filter((id) => chronicle.hasBook(id)).length, need: books.length },
         recipes: { have: recipes.filter((id) => chronicle.hasRecipe(id)).length, need: recipes.length },
         ...(save ? this.colorProgress(save, this.levelsLoaded) : {}),
         ...this.lampProgress(),
-        paths: answersKnown(story, (choice) => chronicle.answersOf(choice)),
+        paths: answersKnown(story, (choice) => chronicle.answersOf(choice), (id) => released.scene(id)),
       };
       const chaptersDone = this.chapters.filter(({ levels }) => levels.every((id) => save?.completed.includes(id))).length;
       const things = DECOR.length;
@@ -1080,10 +1257,13 @@ export class App {
             ['Obrazy', String(room.room.owned.filter((id) => id.startsWith('painting-')).length)],
             ['Malunki', String(this.parts.drawings.all.length)],
           ],
+          faleStats: account.faleStats,
           achievements: ACHIEVEMENT_IDS.map((id) => {
             const { title, hint, secret } = achievement(id);
             const progress = counted[id];
-            return { title, hint, secret: Boolean(secret), earned: achievements.has(id), ...(progress && progress.need > 0 ? { progress } : {}) };
+            const earned = achievements.has(id);
+            const note = heldBack(id) && !earned ? ' Odblokuje się, gdy gra będzie miała wszystkie Rozdziały.' : '';
+            return { title, hint: hint + note, secret: Boolean(secret), earned, ...(progress && progress.need > 0 ? { progress } : {}) };
           }),
           onPassword: () => account.password(screens, () => again()),
           onAdmin: account.admin ? () => location.assign('admin/') : null,
@@ -1125,7 +1305,7 @@ export class App {
       backdrop: this.backdrop,
       buttons: [],
       onBack: back,
-      view: settingsView({ settings, onChange: onSettingsChange, build: describeBuild(__BUILD__), fullscreen, onClose: back }),
+      view: settingsView({ settings, onChange: onSettingsChange, build: describeBuild(__BUILD__), fullscreen, onClose: back, statusVisible: this.parts.friends.statusVisible }),
     });
   }
 
@@ -1176,19 +1356,34 @@ export class App {
     // Another level may be loading only from a screen, so no second start can slip in.
     screens.show({ id: 'loading', title: fromWhite ? '' : 'Wczytywanie', buttons: [], backdrop: fromWhite ? 'white' : 'menu' });
     const level = this.fromEditor ? loadTestLevel() : await loadLevel(data.levelId);
+    await addOwnAssets(game.textures, level);
     this.level = level;
-    // A test can try everything; else the colours of the account, unless the grey mirror stands in the room.
-    const red = this.testing || hasRed(this.redEarned(data), this.parts.room.room.placed.map(({ id }) => id));
+    // A test can try everything; else the colours of the account, unless the grey mirror stands in the room:
+    // it leaves the powers the level's chapter is made for.
+    const placed = this.parts.room.room.placed.map(({ id }) => id);
+    const chapter = this.chapterIndexOf(data.levelId);
+    const red = this.testing || hasRed(this.redEarned(data), placed, chapter);
     data.dash = red;
+    const yellow = this.testing || hasYellow(this.yellowEarned(data), placed, chapter);
+    data.joy = yellow;
     this.session = new Session(data, (id) => likesHer(this.parts.story, data.choices, id, data.lasting), level.prologue ? NO_PERKS : this.perks);
-    // The bosses' scenes play at every fight; every scene with the setting.
-    this.session.replay(this.parts.settings.replayScenes ? 'all' : bossScenes(this.parts.story, [level]));
+    this.session.answeredAll = ({ character, sentiment, chapter }) => {
+      const { story } = this.parts;
+      const index = chapter === undefined ? -1 : this.chapters.findIndex(({ id }) => id === chapter);
+      return allAnswered(story, data.choices, character, sentiment, index < 0 ? undefined : chapterScenes(story, index));
+    };
+    // The bosses' scenes play at every fight, and those that finish the level every time; every scene with the setting.
+    const replayed = this.parts.settings.replayScenes ? 'all' : new Set([...bossScenes(this.parts.story, [level]), ...endingScenes(this.parts.story, level)]);
+    // A procession begun anew asks its choice again.
+    if (replayed !== 'all' && level.procession && data.checkpointId === null) replayed.add(level.procession.scene);
+    this.session.replay(replayed, levelScenes(level));
     this.clearInput();
     const color = level.heroineColor ?? FULL_COLOR;
     // A test has the dash, but shows the colours the level gives her.
-    this.parts.setHeroineColor(level.prologue || this.testing ? color : heroineColorOf(color, red));
+    this.parts.setHeroineColor(level.prologue || this.testing ? color : heroineColorOf(color, red, yellow));
     this.setLook(level.prologue === true);
-    this.parts.playMusic(level.theme);
+    // A level's own track, else its theme's.
+    this.parts.playMusic(level.id, level.theme);
     game.scene.start('game', { level, session: this.session, fromWhite });
     this.playing = true;
     menuOnly.hidden = true;
@@ -1257,18 +1452,57 @@ export class App {
   }
 
   private chapterOf(levelId: string): Chapter | undefined {
-    return this.chapters.find(({ prologue, levels }) => prologue === levelId || levels.includes(levelId));
+    return this.chapters.find((chapter) => chapterLevelIds(chapter).includes(levelId));
   }
 
+  /** Its last level, not the epilogue, finishes a chapter. */
+  private endsChapter(levelId: string): boolean {
+    const chapter = this.chapterOf(levelId);
+    return chapter !== undefined && chapter.levels.at(-1) === levelId;
+  }
+
+  /** The level after this one in its chapter, released or not. */
+  private followingLevel(levelId: string): string | null {
+    const chapter = this.chapterOf(levelId);
+    if (!chapter) return null;
+    // The prologue goes on with its next part, then with the first level.
+    const ids = chapterLevelIds(chapter);
+    return ids[ids.indexOf(levelId) + 1] ?? null;
+  }
+
+  /** The level to play after this one; none at the end of the chapter or before a Poziom w przygotowaniu. */
   private nextLevel(levelId: string): string | null {
-    const levels = this.chapterOf(levelId)?.levels ?? [];
-    // A prologue is not among the levels, so the first one follows it.
-    return levels[levels.indexOf(levelId) + 1] ?? null;
+    const next = this.followingLevel(levelId);
+    return next !== null && this.isUpcoming(next) ? null : next;
+  }
+
+  /** Poziom w przygotowaniu: not released yet; an admin plays it all the same. */
+  private isUpcoming(levelId: string): boolean {
+    if (this.parts.account.admin) return false;
+    const chapter = this.chapterOf(levelId);
+    return chapter !== undefined && upcomingOf(chapter).has(levelId);
+  }
+
+  /** What of the story the chronicle shows: nothing of the Poziomy w przygotowaniu, except to an admin. */
+  private releasedStory(): Released {
+    const { account, story } = this.parts;
+    const upcoming = new Set(account.admin ? [] : this.chapters.flatMap((chapter) => [...upcomingOf(chapter)]));
+    return releasedStory(story, this.levelsLoaded.values(), upcoming, account.admin);
+  }
+
+  /** The levels of the chapter that can be played now. */
+  private released(chapter: Chapter): string[] {
+    return this.parts.account.admin ? chapter.levels : chapter.levels.filter((id) => !upcomingOf(chapter).has(id));
   }
 
   /** True once the last level is done; until then there is always somewhere to continue. */
   private isChapterDone(save: SaveData): boolean {
     return save.checkpointId === null && save.completed.includes(save.levelId) && this.nextLevel(save.levelId) === null;
+  }
+
+  /** Nothing to continue: the chapter is done, or the next level is still to come. */
+  private nowhereToGo(save: SaveData): boolean {
+    return this.isChapterDone(save) || this.isUpcoming(save.levelId);
   }
 
   private async guard(action: () => Promise<void>): Promise<void> {

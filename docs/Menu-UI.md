@@ -101,9 +101,9 @@ Każdy ekran ma powrót do menu (przycisk „Menu”/„←” albo „✕” w 
 - Okno z zakładkami w pionie (w grze tylko to, co gra już umie):
   - **Dźwięk**: Muzyka, Efekty (suwaki).
   - **Obraz**: Pełny ekran (gdzie przeglądarka pozwala).
-  - **Sterowanie**: klawisze (do odczytu), Rozmiar i Widoczność przycisków, Strzałki po prawej, Wibracje.
+  - **Sterowanie**: klawisze każdej akcji do zmiany (na komputerze: klik na klawisz go zdejmuje, „+” czeka na nowy i zabiera go innej akcji; najwyżej 3 na akcję, żadna nie zostaje bez klawisza; Esc i P to Pauza, 1–9 to pingi – tych nie można zająć), Rozmiar i Widoczność przycisków, Strzałki po prawej, Wibracje.
 - Stopka: „Przywróć domyślne”, „Gotowe”. Wersja gry w prawym górnym rogu ekranu.
-- Z makiety czekają (gra ich jeszcze nie ma): Wycisz w tle, Drgania ekranu, Ogranicz błyski, Wielkość interfejsu, zmiana klawiszy i pad, zakładka **Tekst** (tempo tekstu, Język).
+- Z makiety czekają (gra ich jeszcze nie ma): Wycisz w tle, Drgania ekranu, Ogranicz błyski, Wielkość interfejsu, pad, zakładka **Tekst** (tempo tekstu, Język).
 
 ## Telefon (poziomo, ~844×390)
 

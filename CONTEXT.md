@@ -14,6 +14,10 @@ _Avoid_: Chapter, świat
 Pojedynczy etap Rozdziału, który gracz przechodzi od startu do końca.
 _Avoid_: Plansza, mapa, level
 
+**Poziom w przygotowaniu**:
+Poziom Rozdziału, którego jeszcze nie wydano: jego karta stoi na swoim miejscu z napisem „Już wkrótce”, ale nikt poza adminem nie może go zagrać. Kronika nie pokazuje nic, co z niego pochodzi (Książek, Scenek, Wyborów ani postaci spotykanych tylko w nim), poza adminem.
+_Avoid_: Zablokowany Poziom (to Poziom, do którego gracz jeszcze nie doszedł)
+
 **Teren**:
 Stała część Poziomu ułożona na siatce: ziemia i platformy.
 _Avoid_: Kafelki, podłoże
@@ -51,6 +55,45 @@ Rozlana Przeszkoda, która rani jak dotyk wampira.
 Przeszkoda, która stoi jak Teren, dopóki nie rozbije jej Zryw; wraca przy każdym wejściu do Poziomu.
 _Avoid_: Ściana, kamień
 
+**Szary blok z Dybukiem**:
+Szary blok, w którym co kilka sekund mrugają oczy: po rozbiciu Zrywem wychodzi z niego Dybuk. Jak każdy Szary blok wraca przy każdym wejściu do Poziomu, a w nim jego Dybuk.
+_Avoid_: Respawn, spawner Dybuka
+
+**Klocek**:
+Element Poziomu z grafiką narysowaną w edytorze, zajmujący jedną albo kilka kratek, który stoi jak Teren ze wszystkich stron; Zryw go nie rozbija. Wspólny dla wszystkich Poziomów, jak Tekstura.
+_Avoid_: Blok (mylony z Szarym blokiem), własny blok
+
+**Tabliczka**:
+Element Poziomu z krótkim tekstem napisanym wprost na nim, który gracz czyta w biegu, bez Interakcji i bez zatrzymywania gry; Bohaterka przechodzi przez nią jak przez dekorację.
+_Avoid_: Napis, znak
+
+**Plakat**:
+Kartka z grafiką wgraną w edytorze, przyklejona w Poziomie; jak Obraz z grafiką, tylko bez ramy i bez własnego tekstu.
+_Avoid_: Ogłoszenie, afisz
+
+**Pochód**:
+Poziom, w którym grupa członków pochodu sama idzie od Przystanku do Przystanku, a Bohaterka chroni ją przed wampirami; Poziom kończy się dopiero, gdy pochód dojdzie do ostatniego Przystanku.
+_Avoid_: Eskorta, procesja
+
+**Przystanek**:
+Miejsce, w którym pochód staje; jest Checkpointem, ale zalicza go pochód, nie Bohaterka.
+
+**Odcinek**:
+Część Pochodu między dwoma Przystankami.
+
+**Zapas czasu**:
+Odliczanie na Przystanku, gdy Bohaterka poszła przodem: pochód czeka, a ona może przygotować trasę; po dzwonku pochód rusza.
+_Avoid_: czas na rozwieszanie
+
+**Haczyk**:
+Miejsce przy Fali na trasie pochodu, na którym Bohaterka wiesza Wianek; gdy wianek coś tam da, świeci nad nim wykrzyknik. W Dzielnicy gracz stawia na nim Pomocnika: Wianek albo Lampkę diya.
+
+**Wianek**:
+Wianek czosnku na Haczyku: Fale obok niego (poza Służbami specjalnymi) już nigdy nie wypuszczą wampirów. Zapas wianków jest jeden na cały Pochód.
+
+**Fala**:
+Wampiry, które ruszają razem: w Pochodzie wychodzą po kolei z jednego miejsca, gdy pochód ruszy z Przystanku, a w Falach to jedna runda, która kończy się, gdy wszystkie są pokonane.
+
 ### Bohaterka
 
 **Bohaterka**:
@@ -66,8 +109,18 @@ _Avoid_: Strzał, pocisk
 _Avoid_: Akcja, użycie
 
 **Zryw**:
-Krótki doskok Bohaterki przed siebie, raz w powietrzu, który rozbija Szare bloki; to Moc czerwieni.
+Krótki doskok Bohaterki przed siebie, raz w powietrzu, który rozbija Szare bloki; wampirów nie rani. To Moc czerwieni.
 _Avoid_: Dash, sprint
+
+**Podskok radości**:
+Drugi skok w powietrzu, raz do dotknięcia ziemi albo wampirzej głowy; to Moc żółci.
+_Avoid_: Double jump
+
+**Poziom nocny**:
+Poziom, w którym widać tylko krąg wokół Bohaterki i zapalonych Świec.
+
+**Świeca**:
+Świeca wspólnoty, którą Bohaterka zapala, przechodząc obok; wampiry nie wchodzą w jej ciepłe światło.
 
 **Kołki**:
 Drewniane kołki wysuwające się z butów Bohaterki, gdy skacze wampirowi na głowę.
@@ -127,9 +180,36 @@ _Avoid_: Biurokrata
 Pocisk Izabeli i Urzędnika, który rani jak dotyk wampira; Czosnkowy oddech go zdmuchuje.
 _Avoid_: Folder, papier
 
+**Nietoperek**:
+Mały latający wampir, który krąży wokół swojego miejsca i rani przy dotyku; gasi Świece. Nie mylić z Nietoperzem Wampira.
+_Avoid_: Nietoperz (to postać Wampira w locie)
+
+**Wampirzy strażnik**:
+Wolny wampir w pancerzu z teczek; pierwsze trafienie zdejmuje pancerz i na chwilę czyni go niewrażliwym, drugie go pokonuje.
+_Avoid_: Ochroniarz, tank
+
+**Służby specjalne**:
+Wampir w masce przeciw czosnkowi, który idzie prosto na Bohaterkę i staje na krawędzi; Czosnkowy oddech na niego nie działa, pokonują go tylko Kołki; ignoruje Świece.
+_Avoid_: Agent, SWAT
+
+**Dybuk**:
+Wampir zamknięty w Szarym bloku z Dybukiem. Gdy Zryw rozbije blok, Dybuk zjawia się w losowym miejscu swojego promienia wokół bloku, z dala od Bohaterki, i przez chwilę nie rani; potem leci wolno za nią przez Teren, ale nie opuszcza tego promienia. W Terenie jest półprzezroczysty i nie rani. Kołki przez niego przechodzą: ginie tylko od Czosnkowego oddechu. Nie liczy się do Koloru ani do Wszystkich kolorów.
+_Avoid_: Duch (Niewidek też nim nie jest)
+
 **Pigment**:
-Chmura farby, w którą rozpada się pokonany wampir; nie zostawia przedmiotów.
+Chmura farby, w którą rozpada się pokonany wampir; nie zostawia przedmiotów, a dusza wampira wraca do oryginalnego świata jako mały ognik.
 _Avoid_: Krew, zwłoki, loot
+
+**Arena**:
+Miejsce walki z Mini-bossem w środku Poziomu. Mini-boss stoi w niej widoczny, bez znaku Interakcji; gdy Bohaterka podejdzie, sama rusza Scenka, a po bokach spadają z nieba dwa Mury Areny. Po ucieczce Mini-bossa Mury się rozsypują, a Arena znika na stałe. W Poziomie z Pochodem Arena jest zamknięta, dopóki Pochód nie dojdzie do ostatniego Przystanku: Bohaterka nie przejdzie przez jej brzeg i mówi o tym w Dymku.
+
+**Mur Areny**:
+Szara ściana zamykająca Arenę z boku na czas walki; Zryw jej nie rozbija.
+_Avoid_: Szary blok (ten rozbija Zryw), ściana areny
+
+**Mini-boss**:
+Postać walcząca w Arenie, np. Trytytka; po zadanej liczbie trafień ucieka, nie ginie.
+_Avoid_: Boss (ten jest na końcu Rozdziału)
 
 ### Fabuła
 
@@ -137,7 +217,10 @@ _Avoid_: Krew, zwłoki, loot
 Imię Bohaterki.
 
 **Pilot**:
-Grywalny wstęp w Krakowie przed pierwszym Poziomem, bez wrogów i śmierci.
+Grywalny wstęp w Krakowie przed pierwszym Poziomem, bez wrogów i śmierci. Rozdział może mieć wstęp z kilku Poziomów po kolei (w Rozdziale II: Holi → Kraków → znów Holi).
+
+**Epilog**:
+Poziom grany po ukończeniu Rozdziału, już z jego nową barwą (pole `epilogue` w `chapters.json`). Rozdział kończy jego ostatni zwykły Poziom, nie Epilog.
 
 **Scenka**:
 Przerywnik fabularny, podczas którego gra stoi. Raz obejrzana nie wraca w tej samej grze, oprócz Scenek Bossa, które grają przy każdej walce. Ustawienie „Powtarzaj wszystkie Scenki” każe oglądać wszystkie Scenki za każdym razem, gdy gra się Poziom (raz na wejście do Poziomu).
@@ -145,6 +228,9 @@ _Avoid_: Cutscenka
 
 **Rozmowa**:
 Wymiana kwestii Bohaterki z postacią, zwykle rozpoczęta Interakcją.
+
+**Temat**:
+Jedna z kilku Rozmów, które postać ma do wyboru; Bohaterka wybiera ją po tytule. Wybór Tematu nie jest Odpowiedzią i nic nie zmienia w Relacji.
 
 **Dymek**:
 Kwestia pojawiająca się nad postacią bez zatrzymywania gry.
@@ -172,11 +258,11 @@ _Avoid_: Kucharka, handlarka
 Stosunek postaci do Bohaterki wynikający z wartości początkowej i Sentymentu Odpowiedzi: Negatywna, Neutralna, Życzliwa albo Bliska; gracz widzi ją słownie, bez liczb. Jedynie Relacja z Izabelą przechodzi do nowej gry: ta zaczyna się od wartości, którą Izabela miała na koniec poprzedniej.
 
 **Moc**:
-Kolor odzyskany na zawsze przez ukończenie Rozdziału w którejkolwiek grze, razem z umiejętnością: czerwień daje Zryw. Należy do konta jak Relacja z Izabelą; w każdej nowej grze Bohaterka zaczyna Poziomy w kolorach swoich Mocy. Wyłącza je Szare lustro.
+Kolor odzyskany na zawsze przez ukończenie Rozdziału w którejkolwiek grze, razem z umiejętnością: czerwień daje Zryw. Należy do konta jak Relacja z Izabelą; w każdej nowej grze Bohaterka zaczyna Poziomy w kolorach swoich Mocy. Szare lustro wyłącza te, których Rozdział Poziomu nie zakłada.
 _Avoid_: Perk, kolor (dla samej umiejętności)
 
 **Szare lustro**:
-Wystrój dostępny w Sklepie po ukończeniu pierwszego Rozdziału; dopóki stoi w Pokoju, Bohaterka gra bez Mocy.
+Wystrój dostępny w Sklepie po ukończeniu pierwszego Rozdziału; dopóki stoi w Pokoju, Bohaterka gra bez Mocy zdobytych ponad to, co zakłada Rozdział Poziomu: w Rozdziale II zostaje jej Zryw, a traci Podskok radości.
 
 **Kronika**:
 Zbiór poznanych Scenek, Książek, Przepisów, Relacji, ukończonych Rozdziałów i wszystkich Odpowiedzi danych w którejkolwiek grze, dostępny z menu.
@@ -227,8 +313,40 @@ Przeciwnik na końcu Rozdziału, którego ataki są powtarzalne i zapowiadane ge
 **Faza**:
 Część walki z Bossem, zakończona pięcioma trafieniami; po pierwszej jest Checkpoint.
 
+**Święto**:
+Finał Rozdziału, wielki albo mały, zależnie od Relacji: Holi w Rozdziale I, Diwali w Rozdziale II.
+
 **Holi**:
-Finał Rozdziału, wielki albo mały, zależnie od Relacji.
+Święto Rozdziału I: deszcz kolorów i taniec.
+
+**Diwali**:
+Święto Rozdziału II: lampki diya, a w wielkim także fajerwerki nad całym miastem.
+
+**Trytytka**:
+Przyjaciółka Lomdi z Krakowa, ugryziona przez Izabelę; w Rozdziale II walczy jako Mini-boss w czarnej Półmasce z filtrami. Ani Lomdi, ani gracz nie wiedzą, że to ona, dopóki Półmaska nie pęknie w Lipnicy; do tej chwili jest „Zamaskowaną Wampirzycą”.
+_Avoid_: Rozpoznanie w Przenosinach
+
+**Półmaska**:
+Czarna maska z filtrami na ustach i nosie Trytytki; kosmetyczna, nie chroni przed Czosnkowym oddechem.
+_Avoid_: Maseczka, maseczka covidowa
+
+**Ruti**:
+Przyjaciółka Lomdi, która trzyma jej żółć i śmieje się za dwie; druga faza Bossa Rozdziału II.
+
+**Łowca**:
+Mieszkaniec z czosnkiem, który pojawia się co drugi raz i rzuca czosnkiem w wampiry; uratowany zostawia Bohaterce Czosnek.
+
+**Wyssanie**:
+Ugryzienie NPC przez wampira: NPC szarzeje i siada, dopóki Bohaterka nie pokona tego wampira.
+
+**Echo**:
+Postać zrobiona ze wspomnienia, np. Piedmont: złota poświata i lekka przezroczystość.
+
+**Dziura we wspomnieniu**:
+Szara sylwetka w miejscu kogoś, kogo Lomdi nie pamięta.
+
+**Blue Prince**:
+Opcjonalny boss Rozdziału niebieskiego; pojawia się, gdy wszystkie odpowiedzi dla Bechehry były najchłodniejsze.
 
 **Motyw**:
 Wygląd i muzyka Poziomu, np. Bazar albo Kraków.
@@ -259,12 +377,12 @@ Obszar wokół wampira, w którym Teren i tło tracą kolor.
 _Avoid_: Kleks
 
 **Wszystkie kolory**:
-Osiągnięcie Rozdziału za pokonanie w jednej grze każdego wampira postawionego w jego Poziomach, także w Ukrytych pomieszczeniach; Wampirki od Wampirzej Mamy i Bossa się nie liczą.
+Osiągnięcie Rozdziału za pokonanie w jednej grze każdego wampira postawionego w jego Poziomach, także w Ukrytych pomieszczeniach; Wampirki od Wampirzej Mamy, Dybuki i Boss się nie liczą.
 
 ### Postęp
 
 **Lampka**:
-Ocena przejścia Poziomu: po jednej za wszystkie Pędzle, za Kolor (każdy wampir Poziomu pokonany w tej grze; w Poziomie z Bossem za Bossów) i za przejście bez straty życia.
+Ocena przejścia Poziomu: po jednej za wszystkie Pędzle, za Kolor (każdy wampir Poziomu poza Dybukami pokonany w tej grze; w Poziomie z Bossem za Bossów) i za przejście bez straty życia.
 _Avoid_: Gwiazdka, ocena
 
 **Rekord**:
@@ -293,3 +411,96 @@ Tryb, w którym Game over cofa do początku Rozdziału.
 
 **Rzeczywisty**:
 Tryb odblokowany po ukończeniu pierwszego Rozdziału: jedno życie, a śmierć cofa do pierwszego Poziomu gry (z pominięciem Pilota). Zostają Pędzle, Wyposażenie i fabuła (obejrzane Scenki, Odpowiedzi, Relacje), oprócz Scenek Bossa, które gra się od nowa. Pędzle i Cebule w Poziomach wracają na swoje miejsca. Pozwala kupować Wyposażenie.
+
+### Fale
+
+**Fale**:
+Tryb wieloosobowy (1–4 graczy online), w którym drużyna broni się w Dzielnicy przed coraz trudniejszymi Falami wampirów.
+_Avoid_: Tryb Fal, survival, zombies
+
+**Mecz**:
+Jedna rozgrywka Fal od startu do chwili, gdy żaden gracz nie stoi na nogach.
+_Avoid_: Gra, sesja
+
+**Dzielnica**:
+Zamknięty obszar gry w Falach, np. Bazar.
+_Avoid_: Mapa, plansza, Poziom
+
+**Strefa**:
+Część Dzielnicy oddzielona Szarymi blokami; otwiera się po rozbiciu bloku Zrywem.
+_Avoid_: Pokój, sektor
+
+**Punkt wejścia**:
+Miejsce w Dzielnicy, z którego wychodzą wampiry; działa tylko w otwartej Strefie.
+_Avoid_: Spawn
+
+**Punkt startu**:
+Miejsce w Dzielnicy, w którym gracz pojawia się na początku Meczu.
+
+**Przerwa**:
+Czas między Falami, kiedy działają NPC i sklep.
+
+**Sprzedawca ulepszeń**:
+Rola Sovereigna w Przerwie: sprzedaje Ulepszenia z losowej trójki.
+
+**Ulepszenie**:
+Zakup w Meczu zmieniający zdolności gracza do końca Meczu.
+_Avoid_: Perk, Wyposażenie
+
+**Klątwa**:
+Darmowe Ulepszenie z utrudnieniem i nagrodą, działające tylko na gracza, który je wybrał.
+
+**Hazard**:
+Losowanie Ulepszenia u Ulicznego artysty, które może dać nic albo coś bezużytecznego.
+
+**Pomocnik**:
+Wianek albo Lampka diya postawiona na Haczyku w Dzielnicy do końca następnej Fali.
+
+**Powalenie**:
+Stan gracza po utracie ostatniego serca; czeka 30 s na Wskrzeszenie.
+
+**Wskrzeszenie**:
+Podniesienie powalonego gracza przez przytrzymanie Interakcji.
+_Avoid_: Revive
+
+**Wyłączenie**:
+Koniec gry gracza do następnej Przerwy, gdy nikt go nie wskrzesił.
+
+**Manekin**:
+Wspólny szkielet postaci w Falach, kolorowany strefami.
+
+**Postać gracza**:
+Manekin z kolorami gracza albo gotowy sprite.
+_Avoid_: Awatar
+
+**Zniknięcie**:
+Moc Błękitu: chwila niewidzialności i nietykalności.
+
+**Podbicie**:
+Odbicie gracza od głowy innego gracza, jak od wampira, bez obrażeń i bez odnowienia Zrywu.
+_Avoid_: Boost
+
+**Ping**:
+Znacznik gracza w świecie Fal („Tutaj!”, „Pomocy!”…) widoczny dla drużyny; obok niego emotki nad postacią.
+
+**Elitarny**:
+Wampir Fali od 25. z modyfikatorem Pancerny, Szybki albo Uparty; daje ×2 Pędzli i Punktów.
+
+**Poczekalnia**:
+Miejsce zbierania drużyny przed Meczem, z kodem.
+_Avoid_: Lobby
+
+**Ranking**:
+Tabele najlepszych wyników Fal.
+_Avoid_: Leaderboard
+
+**Znajomy**:
+Inne konto dodane przez nick z numerem.
+
+**Kamień milowy**:
+Nagroda konta za pierwsze przetrwanie danej Fali w Falach: Postać gracza, Obraz z puli Oblężenie albo Wystrój Pokoju.
+_Avoid_: Milestone
+
+**Szybka gra**:
+Dołączenie do najpełniejszej publicznej Poczekalni z wolnym miejscem albo utworzenie nowej; startuje sama po 10 s, gdy wszyscy są gotowi.
+_Avoid_: Matchmaking

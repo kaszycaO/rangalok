@@ -10,12 +10,17 @@ export interface MainMenuSpec {
   whereNext: string | null;
   onContinue: () => void;
   onChapters: () => void;
+  /** Multiplayer: for now only Fale, the waves for 1–4 players online. */
+  onMultiplayer: () => void;
   onChronicle: () => void;
   onFurnish: () => void;
   /** Null without a save: there are no brushes to spend. */
   onShop: (() => void) | null;
   onNewGame: () => void;
   onAccount: () => void;
+  /** Znajomi (§13 of Fale); with the number of requests waiting. */
+  onFriends: () => void;
+  friendRequests: number;
   onSettings: () => void;
 }
 
@@ -67,6 +72,7 @@ export function mainMenu(spec: MainMenuSpec): HTMLElement {
     'div',
     { className: 'menu-corner' },
     ...(spec.brushes === null ? [] : [brushCount(spec.brushes)]),
+    button(null, { icon: 'friends', label: spec.friendRequests > 0 ? `Znajomi, zaproszenia: ${spec.friendRequests}` : 'Znajomi', onClick: spec.onFriends, className: `square${spec.friendRequests > 0 ? ' badged' : ''}` }),
     button(null, { icon: 'account', label: 'Konto', onClick: spec.onAccount, className: 'square' }),
     button(null, { icon: 'settings', label: 'Ustawienia', onClick: spec.onSettings, className: 'square' }),
   );
@@ -79,6 +85,9 @@ export function mainMenu(spec: MainMenuSpec): HTMLElement {
     create('i', { className: 'dock-gap' }),
     tile('furnish', 'Urządź', spec.onFurnish),
     ...(spec.onShop ? [tile('shop', 'Sklep', spec.onShop)] : []),
+    create('i', { className: 'dock-gap' }),
+    // Its own part: more modes than Fale will come, chosen in the Poczekalnia.
+    tile('waves', 'Multiplayer', spec.onMultiplayer),
     create('i', { className: 'dock-gap' }),
     tile('plus', 'Nowa gra', spec.onNewGame, 'quiet'),
   );
