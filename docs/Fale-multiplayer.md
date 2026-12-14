@@ -812,7 +812,7 @@ Podstawowa jest dostępna od razu. Pozostałe odblokowuje się raz na konto, spe
 3. Odblokowania i zmiana tytułu Osiągnięcia (§17.4). - Done
 4. Wybór w Poczekalni, protokół i ikony (§17.5). - Done
 5. Akcesoria (§17.6). - Done
-6. Próba na telefonie, w tym HUD z 7 sercami i 3 Czosnkami.
+6. Próba na telefonie, w tym HUD z 7 sercami i 3 Czosnkami. - Done (emulacja Pixela 7 w Chromium; na prawdziwym telefonie jeszcze nie)
 
 ### 17.8 Do obserwacji w testach
 

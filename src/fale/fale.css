@@ -310,6 +310,9 @@
 .fh-left { position: absolute; left: var(--hud-left); top: var(--hud-top); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .fh-me { display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; }
 .fh-me .fale-icon.off, .fh-weapon .fale-icon.off { opacity: 0.25; filter: grayscale(1); }
+.fh-heart-count { display: none; }
+/* Up to the plate of the Fala in the middle. */
+@media (max-width: 1400px) { .fh-me.crowded .fale-hearts .fale-icon { --scale: 1.5 !important; } }
 .fh-brushes { font-size: 24px; min-width: 22px; display: inline-block; }
 .fh-brushes.pop { animation: fale-pop 0.35s steps(4); }
 .fh-me-state:empty { display: none; }
@@ -330,11 +333,14 @@
 .fh-mate.bad { border-color: var(--f-red); animation: fale-alarm 1s steps(2) infinite; }
 .fh-mate.bad .fh-mate-text { color: #ff8fa3; font-size: 14px; font-weight: 700; margin-left: 0; }
 .fh-mate.bad .fale-icon { margin-left: auto; }
+/* Who needs help matters more than her Klasa. */
+.fh-mate.bad .fale-class-icon { display: none; }
 .fh-mate.bad .fh-drain { margin-left: 30px; }
 .fh-mate.good .fh-mate-text { color: var(--f-mint); }
 .fh-mate.gone { opacity: 0.6; }
 .fh-mate .fh-ready { margin-left: 4px; }
 .fh-mate .fale-hearts .fale-icon { --scale: 1.5 !important; }
+.fh-mate .fale-hearts:has(> :nth-child(5)) .fale-icon { --scale: 1 !important; }
 /* Centred without a transform: the Gotowe bar inside is fixed to the screen on a phone. */
 .fh-center { position: absolute; left: 0; right: 0; top: var(--hud-top); display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .fh-phase-plate { display: flex; flex-direction: column; gap: 6px; padding: 8px 16px 10px; min-width: 250px; box-sizing: border-box; }
@@ -779,6 +785,10 @@ body:has(.fale-hud:not([hidden])) #fullscreen { right: max(10px, env(safe-area-i
   .fh-me { gap: 7px; padding: 4px 9px 4px 4px; }
   .fh-me .fale-number.l { width: 22px; height: 22px; font-size: 14px; }
   .fh-me b { font-size: 17px; }
+  .fh-me.crowded { gap: 5px; }
+  .fh-me.crowded .fale-icon { --scale: 1.5 !important; }
+  .fh-me.crowded :is(.fh-divider, .fale-hearts > :not(:first-child)) { display: none; }
+  .fh-me.crowded .fh-heart-count { display: inline; margin-right: 3px; }
   .fh-divider { width: 2px; height: 18px; }
   .fh-mates { flex-direction: row; flex-wrap: wrap; gap: 5px; max-width: 300px; }
   .fh-mate { width: auto; padding: 3px 7px 3px 3px; gap: 3px; }

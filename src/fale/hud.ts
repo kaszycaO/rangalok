@@ -270,10 +270,13 @@ export class FaleHud {
   private drawMe(me: PlayerView, frame: HudFrame): void {
     const garlicIcons = Array.from({ length: Math.max(1, me.maxGarlic) }, (_, index) => uiIcon('garlic', { alt: index < me.garlic ? 'Czosnek' : 'Brak Czosnku', className: index < me.garlic ? '' : 'off' }));
     const key = JSON.stringify([me.hearts, me.maxHearts, me.garlic, me.maxGarlic, me.onions, me.brushes, frame.you, me.classId]);
+    // Too much for one line on a phone: the hearts become a number there.
+    this.me.node.classList.toggle('crowded', me.maxHearts + me.maxGarlic > 5);
     this.me.draw(key, () => [
       playerNumber(frame.you, 'l'),
       ...classMark(me.classId),
       hearts(me.hearts, me.maxHearts),
+      create('b', { className: 'fh-heart-count', ariaHidden: 'true' }, `${me.hearts}/${me.maxHearts}`),
       divider(),
       ...garlicIcons,
       uiIcon('onion', { alt: me.onions > 0 ? 'Cebula' : 'Brak Cebuli', className: me.onions > 0 ? '' : 'off' }),
