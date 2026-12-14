@@ -32,6 +32,7 @@ export const isClassId = (id: unknown): id is ClassId => typeof id === 'string' 
 
 /** Klasy to be earned: everyone has the Podstawowa. */
 export type EarnedClass = keyof typeof CLASS_UNLOCKS;
+export const EARNED_CLASSES = Object.keys(CLASS_UNLOCKS) as EarnedClass[];
 /** What gives each for good, in one Mecz (§17.4). */
 export const UNLOCK_HINTS: Record<EarnedClass, string> = {
   medic: `Wskrześ innych graczy ${CLASS_UNLOCKS.medic} razy w jednym Meczu.`,

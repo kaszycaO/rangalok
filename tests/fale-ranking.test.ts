@@ -97,6 +97,16 @@ describe('the Ranking of Fale (§14.1)', () => {
     expect(store.classesOf(ids['Dadi']!)).toEqual([]);
   });
 
+  it('gives an admin every Klasa, and writes down only the earned ones (§17.4)', () => {
+    db.prepare("UPDATE accounts SET admin = 1 WHERE nick = 'Dadi'").run();
+    const every = ['medic', 'tank', 'gambler', 'garlicFan'];
+    expect(store.stats(ids['Dadi']!).classes).toEqual(every);
+    store.save({ ...result(['Dadi'], 3, 1, 1), members: [member('Dadi', { classes: ['tank'] })] });
+    expect(store.classesOf(ids['Dadi']!)).toEqual(every);
+    db.prepare("UPDATE accounts SET admin = 0 WHERE nick = 'Dadi'").run();
+    expect(store.stats(ids['Dadi']!).classes).toEqual(['tank']);
+  });
+
   it('adds the Klasy to a database from before them, keeping what is there', () => {
     store.save({ ...result(['Lomdi'], 9, 1, 1), members: [member('Lomdi', { feats: ['onions'] })] });
     db.exec('ALTER TABLE fale_stats DROP COLUMN classes');

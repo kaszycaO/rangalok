@@ -780,6 +780,7 @@ Podstawowa jest dostępna od razu. Pozostałe odblokowuje się raz na konto, spe
 - Liczy i zapisuje serwer po Meczu, tak samo jak Osiągnięcia Fal (§15.2). Wcześniejsze Mecze się nie liczą.
 - Medyka nie da się odblokować solo.
 - Zablokowaną Klasę widać w wyborze razem z warunkiem.
+- Konto admina ma od razu wszystkie Klasy, do prób. Nic się przy tym nie zapisuje: po odebraniu roli zostają tylko te zdobyte w Meczach.
 - Osiągnięcie „Hazardzistka” (`faleGambler`) zmienia tytuł na **„Szczęśliwy los”**, żeby nie myliło się z Klasą. Identyfikator zostaje, więc nikt go nie traci.
 
 ### 17.5 Wybór
