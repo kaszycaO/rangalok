@@ -1,3 +1,4 @@
+import type { ClassId } from '../src/sim/classes.ts';
 import type { Look } from '../src/sim/looks.ts';
 import { LOBBY_SIZE, readCode, type LobbyError, type LobbyView } from '../src/sim/protocol.ts';
 
@@ -15,6 +16,8 @@ export interface Member<C> {
   ready: boolean;
   /** Postać gracza she plays (§2). */
   look: Look;
+  /** Her Klasa (§17). */
+  classId: ClassId;
   connection: C;
 }
 
@@ -74,7 +77,7 @@ export class Lobbies<C> {
     if (!lobby) return { error: 'no-lobby' };
     if (lobby.members.some(({ id }) => id === member.id)) {
       // The same account again, e.g. from another tab: it takes the place over.
-      Object.assign(lobby.members.find(({ id }) => id === member.id)!, { connection: member.connection, look: member.look });
+      Object.assign(lobby.members.find(({ id }) => id === member.id)!, { connection: member.connection, look: member.look, classId: member.classId });
       return { lobby };
     }
     if (lobby.playing) return { error: 'started' };
@@ -129,6 +132,15 @@ export class Lobbies<C> {
     const member = lobby?.members.find(({ id }) => id === account);
     if (!lobby || !member || lobby.playing) return null;
     member.look = look;
+    return lobby;
+  }
+
+  /** Her Klasa, before the match starts (§17.5). */
+  setClass(account: number, classId: ClassId): Lobby<C> | null {
+    const lobby = this.byAccount.get(account);
+    const member = lobby?.members.find(({ id }) => id === account);
+    if (!lobby || !member || lobby.playing) return null;
+    member.classId = classId;
     return lobby;
   }
 
@@ -204,7 +216,7 @@ export class Lobbies<C> {
       public: lobby.public,
       host: 0,
       you: lobby.members.findIndex(({ id }) => id === account),
-      members: lobby.members.map(({ nick, tag, ready, look, connection }) => ({ nick, tag, ready, look, ms: ms(connection) })),
+      members: lobby.members.map(({ nick, tag, ready, look, classId, connection }) => ({ nick, tag, ready, look, classId, ms: ms(connection) })),
       playing: lobby.playing,
       startsIn: lobby.startsAt === null ? null : Math.max(0, lobby.startsAt - this.now()),
     };

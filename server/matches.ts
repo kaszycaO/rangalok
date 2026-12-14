@@ -10,7 +10,7 @@ import { InputQueue } from '../src/sim/inputs.ts';
 import { createMatch, earnedClasses, featsOf, MAX_LAG, stepMatch, type Match, type MatchCommand, type MatchEvent } from '../src/sim/match.ts';
 import { characterData } from '../src/sim/player.ts';
 import { MATCH_PATH, parseClientMessage, PROTOCOL_VERSION, shopOf, viewOf, type ClientMessage, type ServerMessage } from '../src/sim/protocol.ts';
-import type { EarnedClass } from '../src/sim/classes.ts';
+import { DEFAULT_CLASS, type ClassId, type EarnedClass } from '../src/sim/classes.ts';
 import { parseWaves, type WaveDefinition } from '../src/sim/waves.ts';
 import { Lobbies, type Lobby } from './lobbies.ts';
 import { createFaleStore, type TeamResult } from './fale.ts';
@@ -45,6 +45,8 @@ interface Client {
   greeted: boolean;
   /** Her Postać (§2), as she last chose it. */
   look: Look;
+  /** Her Klasa (§17), as she last chose it. */
+  classId: ClassId;
   /** Round trip, smoothed, in ms; 0 before the first pong. */
   rtt: number;
   /** What the Poczekalnia was last told of it, so a small change does not redraw everyone's screen. */
@@ -149,7 +151,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
   const begin = (lobby: Lobby<Client>): void => {
     const district = districtOf(lobby.district)!;
     const nicks = lobby.members.map(({ nick }) => nick);
-    const match = createMatch({ district, waves, seed: randomInt(2 ** 31), nicks, ...(junk ? { junk } : {}) });
+    const match = createMatch({ district, waves, seed: randomInt(2 ** 31), nicks, classes: lobby.members.map(({ classId }) => classId), ...(junk ? { junk } : {}) });
     const seats = lobby.members.map(({ connection, look }): Seat => ({ client: connection, account: connection.account, look, inputs: new InputQueue(), commands: [], rtt: 0 }));
     const looks = seats.map(({ look }) => look);
     const game: Running = { lobby, match, seats, events: [], startedAt: now() };
@@ -275,6 +277,9 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     }
   };
 
+  /** The Podstawowa is everyone's, the others must be earned (§17.4). */
+  const mayPlay = (account: number, classId: ClassId): boolean => classId === DEFAULT_CLASS || (fale.classesOf(account) as ClassId[]).includes(classId);
+
   const leaveLobby = (lobby: Lobby<Client>, account: number): void => {
     if (lobbies.of(account) !== lobby) return;
     lobbies.leave(account);
@@ -345,7 +350,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
 
   const lobbyMessage = (client: Client, message: Exclude<ClientMessage, { type: 'hello' | 'input' | 'pong' | SeatCommand['type'] }>): void => {
     const { account } = client;
-    const member = { id: account.id, nick: account.nick, tag: tagOf(account.id), look: client.look, connection: client };
+    const member = { id: account.id, nick: account.nick, tag: tagOf(account.id), look: client.look, classId: client.classId, connection: client };
     const error = (code: Extract<ServerMessage, { type: 'error' }>['code']): void => send(client.socket, { type: 'error', code });
     switch (message.type) {
       case 'create':
@@ -402,13 +407,20 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
         if (lobby) tell(lobby);
         return;
       }
+      case 'class': {
+        if (!mayPlay(account.id, message.classId)) return error('no-class');
+        client.classId = message.classId;
+        const lobby = lobbies.setClass(account.id, message.classId);
+        if (lobby) tell(lobby);
+        return;
+      }
     }
   };
 
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
 
   const play = (socket: WebSocket, account: Account): void => {
-    const client: Client = { socket, account, greeted: false, look: DEFAULT_LOOK, rtt: 0, toldRtt: 0, heardAt: now() };
+    const client: Client = { socket, account, greeted: false, look: DEFAULT_LOOK, classId: DEFAULT_CLASS, rtt: 0, toldRtt: 0, heardAt: now() };
     socket.on('message', (data) => {
       client.heardAt = now();
       const message = parseClientMessage(String(data));

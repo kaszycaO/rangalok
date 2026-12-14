@@ -20,7 +20,9 @@ describe('Postać gracza (§2)', () => {
     expect(characters.designs).toHaveLength(3);
     expect(characters.chosen).toBe(2);
     expect(characters.shades).toHaveLength(8);
-    expect(parseCharacters('{"chosen": 5}')).toEqual({ designs: [DEFAULT_LOOK], chosen: 0, shades: [] });
+    expect(parseCharacters('{"chosen": 5}')).toEqual({ designs: [DEFAULT_LOOK], chosen: 0, shades: [], classId: 'basic' });
+    expect(parseCharacters('{"classId": "tank"}').classId).toBe('tank');
+    expect(parseCharacters('{"classId": "pirate"}').classId).toBe('basic');
   });
 
   it('mixes paints in OKLab: in steps, without grey mud', () => {

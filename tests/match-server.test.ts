@@ -396,6 +396,31 @@ describe('the match server', () => {
     expect((await host.next('welcome')).looks).toEqual([{ kind: 'ready', id: 'hulia' }]);
   });
 
+  it('lets her play a Klasa she has earned only, and shows it to everyone (§17.5)', async () => {
+    const host = await player('Lomdi');
+    const friend = await player('Hulia');
+    host.say({ type: 'create', district: 'bazar', public: false });
+    const { code, members } = await lobbyOf(host);
+    expect(members[0]!.classId).toBe('basic');
+    friend.say({ type: 'join', code });
+    await lobbyOf(friend);
+    host.say({ type: 'class', classId: 'tank' });
+    expect(await host.next('error')).toEqual({ type: 'error', code: 'no-class' });
+    db.prepare("INSERT INTO fale_stats (account_id, classes) SELECT id, '[\"tank\"]' FROM accounts WHERE nick = 'Lomdi'").run();
+    host.say({ type: 'class', classId: 'tank' });
+    expect((await lobbyOf(friend, (lobby) => lobby.members[0]!.classId === 'tank')).members.map(({ classId }) => classId)).toEqual(['tank', 'basic']);
+    friend.say({ type: 'lobbyReady', ready: true });
+    await lobbyOf(host, (lobby) => lobby.members[1]?.ready === true);
+    host.say({ type: 'start' });
+    await host.next('welcome');
+    const game = [...matches.running.values()][0]!;
+    expect(game.match.players.map(({ classId, hearts }) => [classId, hearts])).toEqual([['tank', 5], ['basic', 3]]);
+    // Not in the middle of a Mecz.
+    host.say({ type: 'class', classId: 'basic' });
+    await settle();
+    expect(game.match.players[0]!.classId).toBe('tank');
+  });
+
   it('ends the match a minute after all its players are gone, and saves it', async () => {
     const host = await player('Lomdi');
     host.say({ type: 'create', district: 'bazar', public: false });

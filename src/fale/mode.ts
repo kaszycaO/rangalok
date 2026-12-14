@@ -4,6 +4,7 @@ import type { Settings } from '../core/settings';
 import type { District, StationNpc } from '../district/types';
 import { BREAK_PAUSE, DISCONNECT, FALE_MUSIC } from '../config/gameplay';
 import type { SoundKey } from '../config/sounds';
+import { DEFAULT_CLASS, type ClassId, type EarnedClass } from '../sim/classes';
 import type { Look } from '../sim/looks';
 import type { MatchEvent } from '../sim/match';
 import type { LobbyView, MatchView, ServerMessage, ShopView } from '../sim/protocol';
@@ -18,6 +19,7 @@ import { actionOf } from '../core/keys';
 import { drawnOf, gameMenuScreen, pauseScreen, REEL, setBreakClock, shopScreen, spinning, type Drawn } from './shopScreens';
 import { rankingView, summaryView } from './rankingScreens';
 import { creatorView } from './creatorScreen';
+import { classView } from './classScreen';
 import type { CharacterStore } from './characters';
 import type { ReadyId } from '../sim/looks';
 import type { Send } from '../account/api';
@@ -95,6 +97,8 @@ export class FaleMode {
   private shop: ShopView | null = null;
   private districtTitle = '';
   private looks: readonly Look[] = [];
+  /** Klasy of her account (§17.4); null until the API has told. */
+  private earned: readonly EarnedClass[] | null = null;
   /** The NPC whose window is open, and what it showed, to redraw it only on a change. */
   private station: StationNpc | null = null;
   private shown = '';
@@ -145,7 +149,7 @@ export class FaleMode {
     this.stopListening ??= this.connection.listen((message) => this.receive(message));
     this.showHome('Łączę z serwerem…');
     if (await this.connection.open()) {
-      this.sendLook();
+      this.introduce();
       this.show();
     }
     else this.showHome(this.connection.closed === 'update' ? 'Jest nowsza wersja gry. Odśwież stronę, żeby zagrać.' : 'Nie udało się połączyć z serwerem meczów.');
@@ -162,8 +166,8 @@ export class FaleMode {
       case 'lobby':
         this.lobby = message.lobby;
         if (DISTRICTS.some(({ id }) => id === message.lobby.district)) this.homeDistrict = message.lobby.district;
-        // The window of invitations stays open over the Poczekalnia: a new ping must not close it under her finger.
-        if (!this.playing && this.parts.screens.current !== 'friends-invite') this.show();
+        // The windows of invitations and of Klasy stay open over the Poczekalnia: a new ping must not close them under her finger.
+        if (!this.playing && !['friends-invite', 'fale-class'].includes(this.parts.screens.current ?? '')) this.show();
         return;
       case 'left':
         this.lobby = null;
@@ -189,6 +193,8 @@ export class FaleMode {
         return;
       case 'error':
         this.message = LOBBY_ERRORS[message.code] ?? message.code;
+        // The server plays her as the one before; the remembered one is not hers.
+        if (message.code === 'no-class') this.rememberClass(DEFAULT_CLASS);
         if (!this.playing) this.show();
         return;
       case 'closed':
@@ -242,6 +248,7 @@ export class FaleMode {
           if (!characters.save({ ...characters.characters, chosen: index })) return;
           this.sendLook();
         },
+        onClass: () => this.showClasses(),
         onLeave: leave,
       }),
     });
@@ -273,7 +280,7 @@ export class FaleMode {
             () => [],
           ),
         },
-        record: this.parts.send<FaleStats>('GET', 'fale/stats').then((stats) => bestWave(stats) || null, () => null),
+        record: this.stats().then((stats) => bestWave(stats) || null, () => null),
         look: characters.chosen,
         lookIndex: characters.characters.chosen,
         online: this.parts.friends.online(),
@@ -307,6 +314,61 @@ export class FaleMode {
 
   private sendLook(): void {
     this.connection.send({ type: 'look', look: this.parts.characters.chosen });
+  }
+
+  /** What the server forgets with the connection: her Postać and her Klasa. */
+  private introduce(): void {
+    this.sendLook();
+    this.connection.send({ type: 'class', classId: this.parts.characters.characters.classId });
+  }
+
+  private rememberClass(classId: ClassId): boolean {
+    const { characters } = this.parts;
+    return characters.save({ ...characters.characters, classId });
+  }
+
+  private async stats(): Promise<FaleStats> {
+    const stats = await this.parts.send<FaleStats>('GET', 'fale/stats');
+    this.earned = stats.classes;
+    return stats;
+  }
+
+  /** The window of Klasy (§17.5), drawn again once the API has told which she has. */
+  private showClasses(): void {
+    const draw = (message: string | null): void => {
+      const { lobby } = this;
+      if (!lobby) return;
+      const close = (): void => this.show();
+      this.parts.screens.show({
+        id: 'fale-class',
+        title: 'Klasa',
+        backdrop: 'menu',
+        buttons: [],
+        onBack: close,
+        view: classView({
+          chosen: lobby.members[lobby.you]?.classId ?? DEFAULT_CLASS,
+          earned: this.earned,
+          message,
+          onChoose: (classId) => {
+            this.rememberClass(classId);
+            this.connection.send({ type: 'class', classId });
+            close();
+          },
+          onClose: close,
+        }),
+      });
+    };
+    const before = JSON.stringify(this.earned);
+    draw(null);
+    const again = (message: string | null): void => {
+      if (this.parts.screens.current === 'fale-class') draw(message);
+    };
+    void this.stats().then(
+      () => {
+        if (JSON.stringify(this.earned) !== before) again(null);
+      },
+      () => again('Nie udało się sprawdzić, które Klasy masz na koncie.'),
+    );
   }
 
   private showCreator(): void {
@@ -522,6 +584,7 @@ export class FaleMode {
     while (this.reconnecting && Date.now() < until && greeted < 3) {
       if (await this.connection.open()) {
         greeted++;
+        this.introduce();
         // Her seat comes back with a welcome.
         await wait(3000);
       } else {

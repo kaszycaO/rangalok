@@ -10,6 +10,7 @@ import { deal, emptyShop, gamblePrice, priceOf } from '../src/sim/shop';
 import { isCurse, UPGRADES, type UpgradeId } from '../src/sim/upgrades';
 import { createVampire } from '../src/sim/vampire';
 import { parseWaves } from '../src/sim/waves';
+import { classTraits } from '../src/fale/classScreen';
 import { drawn } from './drawn';
 
 const DEFINITIONS = parseWaves(JSON.parse(readFileSync('public/waves/waves.json', 'utf8')) as unknown);
@@ -304,5 +305,16 @@ describe('the prices of the Hazardzista (§17.3)', () => {
     run(made, 1, [NO_INPUT], [{ player: 0, type: 'reroll' }]);
     expect(gambler.brushes).toBe(489);
     for (const card of gambler.shop.cards) if (!isCurse(card!.id)) expect(card!.price).toBe(priceOf(gambler.upgrades, card!.id, 'gambler'));
+  });
+});
+
+describe('the window of Klasy (§17.5)', () => {
+  it('tells the gains first, then the costs, from the numbers of the game', () => {
+    const texts = (id: ClassId) => classTraits(id).map(({ good, text }) => `${good ? '+' : '-'} ${text}`);
+    expect(texts('basic')).toEqual([]);
+    expect(texts('medic')).toEqual(['+ Tempo wskrzeszania ×2', '+ +25% prędkości', '- −50% zasięgu oddechu', '- Oddech co 5 s zamiast 3 s']);
+    expect(texts('tank')).toEqual(['+ Serca: 5 zamiast 3', '- −30% prędkości']);
+    expect(texts('gambler')).toEqual(['+ −50% ceny losu u artysty', '- +25% ceny kart u Sovereigna']);
+    expect(texts('garlicFan')).toEqual(['+ Najwięcej Czosnków: 2 zamiast 1', '+ Oddech co 2 s zamiast 3 s', '- −15% wysokości skoku', '- −25% zasięgu oddechu']);
   });
 });
