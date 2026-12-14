@@ -248,9 +248,10 @@ export const WAVE_VAMPIRE_JUMP = { rise: 3, distance: 4 } as const;
 
 /**
  * Fale: the most Ulepszenia give a player, which a Dzielnica must allow for: Żółć III (two jumps in the air),
- * Sprężyna (+1 tile), three times Lekkie stopy (+10% each) and Czerwień II (a longer Zryw, `dashFactor` is balans).
+ * Sprężyna (+1 tile), three times Lekkie stopy (+10% each) on top of the fastest Klasa (the Medyk, +25%) and
+ * Czerwień II (a longer Zryw, `dashFactor` is balans).
  */
-export const PLAYER_LIMITS = { airJumps: 2, springTiles: 1, runFactor: 1.3, dashFactor: 1.5 } as const;
+export const PLAYER_LIMITS = { airJumps: 2, springTiles: 1, runFactor: 1.55, dashFactor: 1.5 } as const;
 
 /** Fale: the rhythm of a Mecz (docs/Fale-multiplayer.md §1, §3). */
 export const WAVES = {

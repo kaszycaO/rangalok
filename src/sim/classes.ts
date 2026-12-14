@@ -22,6 +22,8 @@ export interface ClassStats {
 
 export type ClassId = keyof typeof CLASS_STATS;
 export const DEFAULT_CLASS: ClassId = 'basic';
+export const CLASS_IDS = Object.keys(CLASS_STATS) as ClassId[];
+export const CLASS_NAMES: Record<ClassId, string> = { basic: 'Podstawowa', medic: 'Medyk', tank: 'Tank', gambler: 'Hazardzista', garlicFan: 'Fanatyk czosnku' };
 
 export const statsOf = (id: ClassId): ClassStats => ({ ...CLASS_STATS.basic, ...CLASS_STATS[id] });
 

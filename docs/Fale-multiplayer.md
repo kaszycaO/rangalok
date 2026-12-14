@@ -739,7 +739,7 @@ Klasa daje graczowi zaletę kosztem innych statystyk. Punktem odniesienia jest *
 - Każda Klasa zaczyna Mecz z 1 Czosnkiem. Trafienie zabiera Fanatykowi jeden Czosnek, jak każdemu.
 - **Ząbki czosnku (§7.4) są takie same dla wszystkich.** Klasa zmienia tylko oddech, tak jak Ulepszenia oddechu.
 
-**Zasada dostępności.** Każda Klasa, bez Ulepszeń i bez podbicia od kolegi, musi dojść wszędzie tam, gdzie Podstawowa. Sprężyna i Lekkie stopy wypadają losowo, więc nie można na nie liczyć. Stąd granice: przy −25% skoku (2,94 kafla) gracz nie wejdzie na półki co 3 kafle, a przy −50% prędkości nie przejdzie całego Bazaru. Pilnuje tego walidator Dzielnicy.
+**Zasada dostępności.** Każda Klasa, bez Ulepszeń i bez podbicia od kolegi, musi dojść wszędzie tam, gdzie Podstawowa. Sprężyna i Lekkie stopy wypadają losowo, więc nie można na nie liczyć. Stąd granice: już przy −20% skoku gracz nie wejdzie na półki co 3 kafle, a przy −50% prędkości nie przejdzie całego Bazaru. Pilnuje tego `npm run validate`: każda Klasa musi skakać co najmniej tak jak wampir (3 kafle w górę, 4 kolumny w bok). Walidator Dzielnicy wymaga, żeby wampiry doszły wszędzie i z powrotem (§4.2), więc taka Klasa też dojdzie wszędzie, na każdej mapie.
 
 ### 17.2 Klasa a Ulepszenia
 
@@ -808,7 +808,7 @@ Podstawowa jest dostępna od razu. Pozostałe odblokowuje się raz na konto, spe
 ### 17.7 Kolejność prac
 
 1. Dane Klas i statystyki w symulacji (§17.1–17.3), z testami; nowe opisy dwóch kart. - Done
-2. Walidator Dzielnicy: zasada dostępności dla najsłabszej Klasy i limit prędkości gracza podniesiony z 1,3 do 1,55 (Medyk z Lekkimi stopami III). Bazar i Dybuk przechodzą obecne reguły także przy 1,55.
+2. Walidacja: zasada dostępności dla każdej Klasy i limit prędkości gracza podniesiony z 1,3 do 1,55 (Medyk z Lekkimi stopami III). Bazar i Dybuk przechodzą obecne reguły także przy 1,55. - Done
 3. Odblokowania i zmiana tytułu Osiągnięcia (§17.4).
 4. Wybór w Poczekalni, protokół i ikony (§17.5).
 5. Akcesoria (§17.6).

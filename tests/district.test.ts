@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { NavGraph, playerReach, VAMPIRE_REACH } from '../src/district/navigation';
+import { HEROINE, MATCH, PLAYER_LIMITS, TILE } from '../src/config/gameplay';
+import { classesLeftBehind, classReach, NavGraph, playerReach, VAMPIRE_REACH } from '../src/district/navigation';
 import type { District } from '../src/district/types';
 import { validateDistrict } from '../src/district/validate';
 import { blockGroups, ZoneLayout } from '../src/district/zones';
+import { CLASS_IDS, jumpSpeedOf, runSpeedOf, statsOf, type ClassId } from '../src/sim/classes';
 import { TileGrid } from '../src/sim/grid';
+import { createPlayer, NO_INPUT, stepPlayer } from '../src/sim/player';
 import { drawn } from './drawn';
 
 /** Bazar on the left, Kramy on the right, a wall of Szare bloki between them up to the ceiling. */
@@ -60,6 +63,47 @@ describe('the navigation graph', () => {
     const reach = playerReach();
     expect(reach.rise).toBeGreaterThan(VAMPIRE_REACH.rise * 2);
     expect(reach.distance(0)).toBeGreaterThan(VAMPIRE_REACH.distance(0));
+  });
+});
+
+describe('Klasy and the Dzielnica (§17.1)', () => {
+  /** Whether she lands `columns` further on a ledge `rise` higher, taking off as her middle passes the edge. */
+  function lands(id: ClassId, columns: number, rise: number): boolean {
+    const top = 12;
+    const rows = Array.from({ length: 24 }, (_, row) =>
+      Array.from({ length: 40 }, (_unused, column) => ((row === top && column <= 9) || (row === top - rise && column >= 9 + columns) || row === 23 ? '#' : '.')).join(''),
+    );
+    const grid = new TileGrid(rows, { closedTop: true });
+    const player = createPlayer(3 * TILE, top * TILE);
+    player.runSpeed = runSpeedOf(id, {});
+    player.jump.speed = jumpSpeedOf(id, {});
+    let jump = false;
+    for (let step = 0; step < 400; step++) {
+      jump ||= player.body.x >= 10 * TILE - 3;
+      stepPlayer(player, { ...NO_INPUT, direction: 1, jump }, grid, MATCH.stepMs);
+      if (jump && player.body.blocked.down && player.body.y === (top - rise) * TILE && player.body.x > (9 + columns) * TILE - HEROINE.body.width) return true;
+      if (player.body.y > (top + 4) * TILE) return false;
+    }
+    return false;
+  }
+
+  it('counts on no jump that a Klasa cannot really make', () => {
+    for (const id of CLASS_IDS) {
+      const reach = classReach(id);
+      expect(reach.rise).toBe(3);
+      // From 2 columns: right beside the edge she would hit her head on the ledge above.
+      for (const rise of [1, 2, 3]) for (let columns = 2; columns <= reach.distance(rise); columns++) expect([id, rise, columns, lands(id, columns, rise)]).toEqual([id, rise, columns, true]);
+    }
+  });
+
+  it('lets every Klasa jump wherever a vampire does, so she gets everywhere in a Dzielnica that keeps the rules', () => {
+    expect(classesLeftBehind()).toEqual([]);
+  });
+
+  it('allows in playerReach for the fastest Klasa with every Lekkie stopy, and for no higher jump', () => {
+    const fastest = Math.max(...CLASS_IDS.map((id) => runSpeedOf(id, { lightFeet: 3 })));
+    expect(HEROINE.runSpeed * PLAYER_LIMITS.runFactor).toBeCloseTo(fastest);
+    expect(Math.max(...CLASS_IDS.map((id) => statsOf(id).jump))).toBe(0);
   });
 });
 
