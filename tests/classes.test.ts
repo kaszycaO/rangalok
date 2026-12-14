@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BREATH, HEROINE, MATCH, SHOP, TILE, WAVES } from '../src/config/gameplay';
-import type { ClassId } from '../src/sim/classes';
-import { applyUpgrade, breathArea, createMatch, stepMatch, type Match, type MatchCommand, type MatchEvent, type MatchPlayer } from '../src/sim/match';
+import { BREATH, CLASS_UNLOCKS, HEROINE, MATCH, SHOP, TILE, WAVES } from '../src/config/gameplay';
+import { CLASS_IDS, isClassId, parseEarned, UNLOCK_HINTS, type ClassId } from '../src/sim/classes';
+import { applyUpgrade, breathArea, createMatch, earnedClasses, stepMatch, type Match, type MatchCommand, type MatchEvent, type MatchPlayer } from '../src/sim/match';
 import { NO_INPUT, type PlayerInput } from '../src/sim/player';
 import { shopOf, viewOf } from '../src/sim/protocol';
 import { createDice } from '../src/sim/random';
@@ -196,6 +196,82 @@ describe('what Klasy do in a Mecz', () => {
     made.vampires.push(vampire);
     expect(run(made, 2)).toContainEqual({ type: 'hurt', player: 0, lost: 'garlic' });
     expect(fan).toMatchObject({ garlic: 1, hearts: 3 });
+  });
+});
+
+describe('earning a Klasa in one Mecz (§17.4)', () => {
+  const buy: MatchCommand = { player: 0, type: 'buy', item: 'garlic' };
+
+  it('has a way to every Klasa but the Podstawowa, which everyone has', () => {
+    expect(Object.keys(UNLOCK_HINTS).sort()).toEqual(CLASS_IDS.filter((id) => id !== 'basic').sort());
+    expect(first('basic').earning).toEqual({ hits: 0, duds: 0, garlicBought: 0 });
+    expect(earnedClasses(first('basic'))).toEqual([]);
+  });
+
+  it('gives the Tank for 10 hits, those into Czosnek too', () => {
+    const made = match(['basic']);
+    const player = made.players[0]!;
+    const bite = (): void => {
+      player.invulnerableLeft = 0;
+      player.hearts = 3;
+      const vampire = createVampire(made.nextId++, 'vampling', player.mover.body.x, player.mover.body.y, 1, 0);
+      vampire.emergeLeft = 0;
+      made.vampires = [vampire];
+      run(made, 1);
+    };
+    bite();
+    expect(player).toMatchObject({ garlic: 0, earning: { hits: 1 } });
+    for (let hit = 2; hit < CLASS_UNLOCKS.tank; hit++) bite();
+    expect(earnedClasses(player)).toEqual([]);
+    bite();
+    expect(earnedClasses(player)).toEqual(['tank']);
+  });
+
+  it('gives the Fanatyk for 5 Czosnki bought, not for those refused', () => {
+    const made = match(['basic']);
+    const player = made.players[0]!;
+    player.mover.body.x = at(9);
+    player.brushes = 500;
+    run(made, 1, [NO_INPUT], [buy]);
+    expect(player.earning.garlicBought).toBe(0);
+    for (let count = 0; count < CLASS_UNLOCKS.garlicFan; count++) {
+      expect(earnedClasses(player)).toEqual([]);
+      player.garlic = 0;
+      run(made, 1, [NO_INPUT], [buy]);
+    }
+    expect(earnedClasses(player)).toEqual(['garlicFan']);
+  });
+
+  it('gives the Hazardzista for 3 draws of nothing or something useless, the same one twice too', () => {
+    const made = match(['basic']);
+    made.junk = ['Kapelusz z czosnku'];
+    made.open.add('kramy');
+    const player = made.players[0]!;
+    player.mover.body.x = at(20);
+    player.brushes = 100_000;
+    let duds = 0;
+    for (let draw = 0; draw < 40; draw++) {
+      const drawn = run(made, 1, [NO_INPUT], [{ player: 0, type: 'gamble' }]).find((event) => event.type === 'gambled');
+      if (drawn?.type === 'gambled' && drawn.result !== 'upgrade') duds++;
+      expect(earnedClasses(player).includes('gambler')).toBe(duds >= CLASS_UNLOCKS.gambler);
+    }
+    expect(duds).toBeGreaterThan(CLASS_UNLOCKS.gambler);
+    expect(player.junk).toEqual(['Kapelusz z czosnku']);
+  });
+
+  it('gives the Medyk for 2 Wskrzeszenia', () => {
+    const player = first('basic');
+    player.revives = 1;
+    expect(earnedClasses(player)).toEqual([]);
+    player.revives = 2;
+    expect(earnedClasses(player)).toEqual(['medic']);
+  });
+
+  it('reads only real Klasy from the database', () => {
+    expect(parseEarned('["tank","basic","toString","pirate",3]')).toEqual(['tank']);
+    expect(parseEarned('{}')).toEqual([]);
+    expect(isClassId('basic')).toBe(true);
+    expect(isClassId('constructor')).toBe(false);
   });
 });
 

@@ -1,4 +1,5 @@
 /** The Ranking of Fale and the summary of a Mecz (docs/Fale-multiplayer.md §1.1, §14): shared by the servers and the page. */
+import type { EarnedClass } from './classes.ts';
 import { QUALITIES, cardName, isCurse, levelOf, UPGRADE_IDS, UPGRADES, type Owned, type UpgradeId } from './upgrades.ts';
 
 /** Fala: the highest Fala beaten, the shorter time first; Punkty: the most. */
@@ -50,6 +51,8 @@ export interface PlayerSummary {
   tag: string | null;
   /** Osiągnięcia of Fale she has made in this match, those of the team too (§15.2). */
   feats: FaleFeat[];
+  /** Klasy this match has given her account for the first time (§17.4). */
+  classes: EarnedClass[];
 }
 
 /** What one match proves for the Osiągnięcia of Fale (§15.2); the Fala reached and revives are counted apart. */
@@ -75,6 +78,8 @@ export interface FaleStats {
   favourite: string | null;
   /** Osiągnięcia of Fale proven in any match (§15.2). */
   feats: FaleFeat[];
+  /** Klasy earned in any match (§17.4). */
+  classes: EarnedClass[];
   /** Matches in which Fala SIEGE_WAVE was beaten: each gives one Obraz of Oblężenie (§15.1). */
   sieges: number;
 }

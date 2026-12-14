@@ -2,6 +2,7 @@
 import type { Send } from '../account/api';
 import { achievement } from '../core/achievements';
 import { FEAT_ACHIEVEMENT } from './rewards';
+import { CLASS_NAMES } from '../sim/classes';
 import { formatTime, RANKING_SIZE, SIEGE_WAVE, type FaleStats, type MatchSummary, type PlayerSummary, type RankingEntry, type RankingTable, type RankingView, type Standing } from '../sim/ranking';
 import { create } from '../ui/dom';
 import { button, choice, dialog, icon } from '../ui/menu/kit';
@@ -53,7 +54,7 @@ function awardsOf(players: readonly PlayerSummary[]): (string | null)[] {
   return awards;
 }
 
-/** NOWE NAGRODY: Osiągnięcia proven in this match and the Kamienie milowe it has reached (§15). */
+/** NOWE NAGRODY: Klasy new to her, Osiągnięcia proven in this match and the Kamienie milowe it has reached (§15). */
 function rewardsPlate(wave: number, mine: PlayerSummary | undefined): HTMLElement {
   const items: HTMLElement[] = [];
   for (const id of READY_IDS) {
@@ -62,6 +63,7 @@ function rewardsPlate(wave: number, mine: PlayerSummary | undefined): HTMLElemen
     items.push(rewardItem('milestone', `KAMIEŃ MILOWY · FALA ${unlock.wave}`, `Postać: ${readyOf(id).name}`));
   }
   if (wave >= SIEGE_WAVE) items.push(rewardItem('milestone', `OBLĘŻENIE · FALA ${SIEGE_WAVE}`, 'Obraz Oblężenia do Pokoju'));
+  for (const id of mine?.classes ?? []) items.push(rewardItem('feat', 'NOWA KLASA', CLASS_NAMES[id], 'Wybierzesz ją w Poczekalni.'));
   for (const feat of mine?.feats ?? []) {
     const { title, hint } = achievement(FEAT_ACHIEVEMENT[feat]);
     items.push(rewardItem('feat', 'OSIĄGNIĘCIE', title, hint));
@@ -91,7 +93,7 @@ function rewardItem(kind: 'milestone' | 'feat', caption: string, title: string, 
 /** §1.1: what the team reached and where it stands, then everyone's numbers, as on the canvas. */
 export function summaryView(spec: SummarySpec): HTMLElement {
   const { summary } = spec;
-  const players = summary?.players ?? spec.nicks.map((nick) => ({ nick, kills: 0, revives: 0, downs: 0, earned: 0, best: null, left: null, tag: null, feats: [] }));
+  const players = summary?.players ?? spec.nicks.map((nick) => ({ nick, kills: 0, revives: 0, downs: 0, earned: 0, best: null, left: null, tag: null, feats: [], classes: [] }));
   const count = players.length;
   const title = create(
     'div',

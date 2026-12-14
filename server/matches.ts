@@ -7,9 +7,10 @@ import { DISCONNECT, MATCH } from '../src/config/gameplay.ts';
 import type { District } from '../src/district/types.ts';
 import { validateDistrict } from '../src/district/validate.ts';
 import { InputQueue } from '../src/sim/inputs.ts';
-import { createMatch, MAX_LAG, stepMatch, type Match, type MatchCommand, type MatchEvent, featsOf } from '../src/sim/match.ts';
+import { createMatch, earnedClasses, featsOf, MAX_LAG, stepMatch, type Match, type MatchCommand, type MatchEvent } from '../src/sim/match.ts';
 import { characterData } from '../src/sim/player.ts';
 import { MATCH_PATH, parseClientMessage, PROTOCOL_VERSION, shopOf, viewOf, type ClientMessage, type ServerMessage } from '../src/sim/protocol.ts';
+import type { EarnedClass } from '../src/sim/classes.ts';
 import { parseWaves, type WaveDefinition } from '../src/sim/waves.ts';
 import { Lobbies, type Lobby } from './lobbies.ts';
 import { createFaleStore, type TeamResult } from './fale.ts';
@@ -162,6 +163,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
   /** The Ranking and statistics take the result only from here (§14.1), then everyone sees the summary. */
   const finish = (game: Running, over: Extract<MatchEvent, { type: 'over' }>): void => {
     const { match, seats, lobby } = game;
+    const earned = match.players.map(earnedClasses);
     const result: TeamResult = {
       district: lobby.district,
       players: seats.length,
@@ -171,12 +173,15 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
       at: now(),
       members: seats.map(({ account }, index) => {
         const { kills, revives, downs, upgrades } = match.players[index]!;
-        return { id: account.id, nick: account.nick, kills, revives, downs, upgrades, feats: featsOf(match, index, over.wave) };
+        return { id: account.id, nick: account.nick, kills, revives, downs, upgrades, feats: featsOf(match, index, over.wave), classes: earned[index]! };
       }),
     };
     let standings: MatchSummary['standings'] = null;
+    let fresh: EarnedClass[][] = seats.map(() => []);
     try {
+      const had = seats.map(({ account }) => fale.classesOf(account.id));
       standings = fale.save(result);
+      fresh = earned.map((classes, index) => classes.filter((id) => !had[index]!.includes(id)));
     } catch (error) {
       console.error('Fale: the result was not saved', error);
     }
@@ -185,7 +190,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
       time: over.time,
       points: over.points,
       standings,
-      players: match.players.map(({ nick, kills, revives, downs, earned, upgrades, left }, index) => ({ nick, kills, revives, downs, earned, best: bestUpgrade(upgrades), left, tag: tagOf(seats[index]!.account.id), feats: featsOf(match, index, over.wave) })),
+      players: match.players.map(({ nick, kills, revives, downs, earned, upgrades, left }, index) => ({ nick, kills, revives, downs, earned, best: bestUpgrade(upgrades), left, tag: tagOf(seats[index]!.account.id), feats: featsOf(match, index, over.wave), classes: fresh[index]! })),
     };
     for (const seat of seats) if (seat.client) send(seat.client.socket, { type: 'result', summary });
   };

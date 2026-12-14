@@ -1,5 +1,5 @@
 /** Klasy of Fale (docs/Fale-multiplayer.md §17): what each changes, against the Podstawowa. Shared by the page and the servers. */
-import { CLASS_STATS, HEROINE, UPGRADE_EFFECTS } from '../config/gameplay.ts';
+import { CLASS_STATS, CLASS_UNLOCKS, HEROINE, UPGRADE_EFFECTS } from '../config/gameplay.ts';
 import { levelOf, type Owned } from './upgrades.ts';
 
 export interface ClassStats {
@@ -24,6 +24,25 @@ export type ClassId = keyof typeof CLASS_STATS;
 export const DEFAULT_CLASS: ClassId = 'basic';
 export const CLASS_IDS = Object.keys(CLASS_STATS) as ClassId[];
 export const CLASS_NAMES: Record<ClassId, string> = { basic: 'Podstawowa', medic: 'Medyk', tank: 'Tank', gambler: 'Hazardzista', garlicFan: 'Fanatyk czosnku' };
+
+export const isClassId = (id: unknown): id is ClassId => typeof id === 'string' && Object.hasOwn(CLASS_STATS, id);
+
+/** Klasy to be earned: everyone has the Podstawowa. */
+export type EarnedClass = keyof typeof CLASS_UNLOCKS;
+/** What gives each for good, in one Mecz (§17.4). */
+export const UNLOCK_HINTS: Record<EarnedClass, string> = {
+  medic: `Wskrześ innych graczy ${CLASS_UNLOCKS.medic} razy w jednym Meczu.`,
+  tank: `Przyjmij ${CLASS_UNLOCKS.tank} trafień w jednym Meczu. Te w Czosnek też się liczą.`,
+  gambler: `Wylosuj ${CLASS_UNLOCKS.gambler} razy w jednym Meczu puste płótno albo coś bezużytecznego.`,
+  garlicFan: `Kup u Dadi ${CLASS_UNLOCKS.garlicFan} Czosnków w jednym Meczu.`,
+};
+const isEarnedClass = (id: unknown): id is EarnedClass => typeof id === 'string' && Object.hasOwn(CLASS_UNLOCKS, id);
+
+/** Klasy an account has earned, as the database keeps them; what is not one is left out. */
+export function parseEarned(text: string): EarnedClass[] {
+  const value = JSON.parse(text) as unknown;
+  return Array.isArray(value) ? value.filter(isEarnedClass) : [];
+}
 
 export const statsOf = (id: ClassId): ClassStats => ({ ...CLASS_STATS.basic, ...CLASS_STATS[id] });
 

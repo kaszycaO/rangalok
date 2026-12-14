@@ -8,7 +8,7 @@ import WebSocket from 'ws';
 import { openDatabase } from '../server/db';
 import { createMatchServer, type MatchServer } from '../server/matches';
 import { hashToken } from '../server/secrets';
-import { DISCONNECT, MATCH } from '../src/config/gameplay';
+import { CLASS_UNLOCKS, DISCONNECT, MATCH } from '../src/config/gameplay';
 import { DEFAULT_COLORS } from '../src/sim/looks';
 import { MATCH_PATH, PROTOCOL_VERSION, type LobbyView, type ServerMessage } from '../src/sim/protocol';
 import { QUICK_START } from '../server/lobbies';
@@ -273,6 +273,26 @@ describe('the match server', () => {
     expect(summary).toMatchObject({ wave: 0, standings: { wave: { place: 1 }, points: { place: 1 } }, players: [{ nick: 'Lomdi', kills: 4, best: null }] });
     expect(db.prepare('SELECT district, players, nicks FROM fale_results').all()).toEqual([{ district: 'bazar', players: 1, nicks: '["Lomdi"]' }]);
     expect(db.prepare('SELECT matches, kills FROM fale_stats').all()).toEqual([{ matches: 1, kills: 4 }]);
+  });
+
+  it('tells her of a Klasa the first time a match gives it, and keeps it (§17.4)', async () => {
+    const host = await player('Lomdi');
+    host.say({ type: 'create', district: 'bazar', public: false });
+    await lobbyOf(host);
+    const play = async (): Promise<unknown> => {
+      host.say({ type: 'lobbyReady', ready: true });
+      host.say({ type: 'start' });
+      await host.next('welcome');
+      const [game] = matches.running.values();
+      game!.match.players[0]!.earning.hits = CLASS_UNLOCKS.tank;
+      for (let step = 0; step < 200; step++) matches.step();
+      game!.match.players[0]!.state = 'out';
+      matches.step();
+      return (await host.next('result')).summary.players[0]!.classes;
+    };
+    expect(await play()).toEqual(['tank']);
+    expect(await play()).toEqual([]);
+    expect(db.prepare('SELECT classes FROM fale_stats').all()).toEqual([{ classes: '["tank"]' }]);
   });
 
   it('puts Szybka gra players together and starts them without a host', async () => {

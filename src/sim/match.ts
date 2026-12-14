@@ -1,8 +1,8 @@
 import type { FaleFeat } from './ranking.ts';
-import { BOSS, BREAK_PAUSE, BREATH, CLERK_VAMPIRE, DISCONNECT, ELITE, HEROINE, MATCH, SHOP, STOMP, TILE, UPGRADE_EFFECTS, WAVES, WAVE_BOSS, WAVE_MOTHER, WAVE_REWARDS, WAVE_TRAITS, WAVE_VAMPIRES } from '../config/gameplay.ts';
+import { BOSS, BREAK_PAUSE, BREATH, CLASS_UNLOCKS, CLERK_VAMPIRE, DISCONNECT, ELITE, HEROINE, MATCH, SHOP, STOMP, TILE, UPGRADE_EFFECTS, WAVES, WAVE_BOSS, WAVE_MOTHER, WAVE_REWARDS, WAVE_TRAITS, WAVE_VAMPIRES } from '../config/gameplay.ts';
 import { BOSS_PATTERNS, BossBrain, isWarning, patternOf, type Beat, type BossMove } from '../core/bossBrain.ts';
 import type { StationNpc } from '../district/types.ts';
-import { breathCooldownOf, breathReach, DEFAULT_CLASS, jumpSpeedOf, runSpeedOf, statsOf, type ClassId } from './classes.ts';
+import { breathCooldownOf, breathReach, DEFAULT_CLASS, jumpSpeedOf, runSpeedOf, statsOf, type ClassId, type EarnedClass } from './classes.ts';
 import { deal, emptyShop, gamble, gamblePrice, redPrice, rerollPrice, type PlayerShop } from './shop.ts';
 import { cardName, isCurse, levelOf, UPGRADE_IDS, UPGRADES, type Owned, type UpgradeId } from './upgrades.ts';
 import { BreathController } from '../core/breath.ts';
@@ -52,6 +52,8 @@ export interface MatchPlayer extends Character {
   left: number | null;
   /** What Osiągnięcia of Fale look for (§15.2). */
   feats: { blanks: number; onionUps: number; legendary: boolean; ghostRevive: boolean; cursed15: boolean };
+  /** What earns a Klasa (§17.4), with `revives`. */
+  earning: { hits: number; duds: number; garlicBought: number };
   /** Her Wskrzeszenie, 0 to 1, while she is down. */
   revive: number;
   /** The fallen player she is reviving. */
@@ -318,6 +320,7 @@ export function createMatch({ district, waves, seed, nicks, classes = [], junk =
       awayLeft: 0,
       left: null,
       feats: { blanks: 0, onionUps: 0, legendary: false, ghostRevive: false, cursed15: false },
+      earning: { hits: 0, duds: 0, garlicBought: 0 },
       revive: 0,
       reviving: null,
       reviveBlocked: false,
@@ -743,6 +746,7 @@ function standUp(player: MatchPlayer, hearts: number): void {
 function hurt(match: Match, player: MatchPlayer, index: number, by: WaveVampire | null): void {
   if (player.invulnerableLeft > 0) return;
   player.invulnerableLeft = WAVES.invulnerable;
+  player.earning.hits++;
   // A hit stops her Wskrzeszenie of another (§3.3).
   if (player.reviving !== null) {
     player.reviving = null;
@@ -795,6 +799,13 @@ function fallenNear(match: Match, reviver: MatchPlayer): number | null {
     }
   });
   return best;
+}
+
+/** Klasy a player's match gives her account for good (§17.4), also those she has already. */
+export function earnedClasses(player: MatchPlayer): EarnedClass[] {
+  const { hits, duds, garlicBought } = player.earning;
+  const counts: Record<EarnedClass, number> = { medic: player.revives, tank: hits, gambler: duds, garlicFan: garlicBought };
+  return (Object.keys(counts) as EarnedClass[]).filter((id) => counts[id] >= CLASS_UNLOCKS[id]);
 }
 
 /** Osiągnięcia of Fale proven by a player's match that ended with `wave` beaten (§15.2). */
@@ -1421,6 +1432,7 @@ function shopCommand(match: Match, index: number, command: Extract<MatchCommand,
     if (result.kind === 'upgrade' && UPGRADES[result.id].group === 'helper' && hasHelper(match, index)) result = { kind: 'blank' };
     if (result.kind === 'upgrade') applyUpgrade(match, player, result.id);
     if (result.kind === 'blank') player.feats.blanks++;
+    if (result.kind !== 'upgrade') player.earning.duds++;
     if (result.kind === 'upgrade' && UPGRADES[result.id].quality === 'legendary') player.feats.legendary = true;
     if (result.kind === 'junk' && !player.junk.includes(result.name)) player.junk.push(result.name);
     const name = result.kind === 'upgrade' ? cardName(result.id, levelOf(player.upgrades, result.id)) : result.kind === 'junk' ? result.name : 'Puste płótno';
@@ -1441,6 +1453,7 @@ function shopCommand(match: Match, index: number, command: Extract<MatchCommand,
       if (player.garlic >= player.maxGarlic) return refuse('full');
       if (!pay(SHOP.garlic)) return;
       player.garlic++;
+      player.earning.garlicBought++;
       return bought('garlic', 'Czosnek', SHOP.garlic);
     case 'onion':
       if (!atStation(match, player, 'hulia')) return refuse('far');

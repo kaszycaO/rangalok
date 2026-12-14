@@ -430,6 +430,9 @@ export const CLASS_STATS = {
   garlicFan: { jump: -0.15, reach: -0.25, cooldown: 2000, garlic: 2 },
 } as const;
 
+/** Fale §17.4: how many in one Mecz give each Klasa for good: Wskrzeszenia, hits taken, draws of nothing useful, Czosnki bought. */
+export const CLASS_UNLOCKS = { medic: 2, tank: 10, gambler: 3, garlicFan: 5 } as const;
+
 /** Fale §5.4: Wampirza Mama makes a Wampirek every 2–5 s while fewer than three of hers are about. */
 export const WAVE_MOTHER = { spawnEvery: [2000, 5000], most: 3 } as const;
 
