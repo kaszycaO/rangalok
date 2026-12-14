@@ -2,6 +2,8 @@ import { expect as baseExpect, test, type Page } from './fixtures';
 
 const expect = baseExpect.configure({ timeout: 15_000 });
 const FLOOR = 192;
+/** Half the width of the heroine's body. */
+const HALF_BODY = 6;
 const PROCESSION = { choice: 'procession-start', ahead: 'ahead', scene: 'R2-2-02', time: 3, wreaths: 1 };
 
 /** A flat procession: two stops 12 tiles apart, four residents and a hook; the choice scene waits far behind. */
@@ -103,7 +105,8 @@ test('an arena stays shut until the procession has reached its last stop', async
   await expect(page.locator('#bubble')).toHaveText('Najpierw pochód. Poczekam, aż dojdą.');
   await page.waitForTimeout(400);
   const edge = await page.evaluate(() => (window as any).garlicGirl.gameScene.world.arenas[0].boss.arena.left);
-  expect(await heroineX()).toBeLessThan(edge);
+  // Her whole body stays outside, however long a frame takes.
+  expect(await heroineX()).toBeLessThanOrEqual(edge - HALF_BODY + 0.01);
   await page.keyboard.up('ArrowRight');
   expect(await fighting()).toBe(false);
   // Arrived: the way is open and the fight begins.

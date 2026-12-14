@@ -1223,19 +1223,23 @@ export class GameScene extends Phaser.Scene {
   private keepNearProcession(): void {
     const procession = this.marching;
     if (!procession) return;
+    const { body } = this.heroine;
+    const heroineX = this.heroine.feet.x;
     let { left, right } = procession.limits(this.view.width);
-    const shut = procession.clock.phase === 'done' ? undefined : this.world.arenas.find(({ boss }) => this.heroine.x > boss.arena.left - TILE && this.heroine.x < boss.arena.right + TILE);
+    const shut = procession.clock.phase === 'done' ? undefined : this.world.arenas.find(({ boss }) => heroineX > boss.arena.left - TILE && heroineX < boss.arena.right + TILE);
     if (shut) {
       const { arena } = shut.boss;
       const half = HEROINE.body.width / 2;
-      if (this.heroine.x < (arena.left + arena.right) / 2) right = Math.min(right ?? Infinity, arena.left - half);
+      if (heroineX < (arena.left + arena.right) / 2) right = Math.min(right ?? Infinity, arena.left - half);
       else left = Math.max(left, arena.right + half);
     }
-    const x = Phaser.Math.Clamp(this.heroine.x, left, right ?? Infinity);
-    if (x === this.heroine.x) return;
-    const tooFar = x < this.heroine.x;
-    this.heroine.setX(x);
-    this.heroine.body.setVelocityX(0);
+    const x = Phaser.Math.Clamp(heroineX, left, right ?? Infinity);
+    if (x === heroineX) return;
+    const tooFar = x < heroineX;
+    // The body, not the sprite: after the frame the sprite still moves by what the body has moved.
+    body.position.x += x - heroineX;
+    body.updateCenter();
+    body.setVelocityX(0);
     // Left behind, she is the one who has to hurry.
     if (!shut && !tooFar) return;
     const quiet = this.waitToastLeft > 0;
