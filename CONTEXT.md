@@ -473,6 +473,30 @@ Wspólny szkielet postaci w Falach, kolorowany strefami.
 Manekin z kolorami gracza albo gotowy sprite.
 _Avoid_: Awatar
 
+**Klasa**:
+Zestaw zalet i wad gracza, liczony względem Podstawowej, wybierany w Poczekalni na cały Mecz i niezależny od Postaci gracza. Każda Klasa, nawet bez Ulepszeń, dojdzie wszędzie tam, gdzie Podstawowa.
+_Avoid_: Rola, profesja
+
+**Podstawowa**:
+Klasa bez zalet i wad, punkt odniesienia dla pozostałych.
+
+**Medyk**:
+Klasa, która szybciej wskrzesza i biega, ale ma krótki i rzadki Czosnkowy oddech.
+
+**Tank**:
+Klasa z dodatkowymi sercami, ale powolna. Nie mylić z Wampirzym strażnikiem.
+
+**Hazardzista**:
+Klasa, która taniej losuje w Hazardzie, ale drożej kupuje u Sprzedawcy ulepszeń.
+_Avoid_: Hazardzistka
+
+**Fanatyk czosnku**:
+Klasa, która nosi 2 Czosnki i częściej zionie, ale krócej sięga oddechem i niżej skacze.
+
+**Akcesorium**:
+Przedmiot widoczny na Postaci gracza, po którym drużyna poznaje jej Klasę, np. apteczka Medyka.
+_Avoid_: Dodatek (to strefa Manekina), ozdoba
+
 **Zniknięcie**:
 Moc Błękitu: chwila niewidzialności i nietykalności.
 
