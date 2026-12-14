@@ -27,7 +27,9 @@ export interface BalancePlayer {
   outs: number;
   revives: number;
   kills: number;
+  /** In a Fala, and of them those that did something to a vampire; Ząbki and the Chmura are not breaths. */
   breaths: number;
+  breathHits: number;
   /** Pędzle she got in all. */
   earned: number;
   bought: { garlic: number; onion: number; soup: number };
@@ -61,14 +63,14 @@ export interface BalanceData {
   matches: BalanceRecord[];
 }
 
-type Count = Pick<BalancePlayer, 'hits' | 'drained' | 'outs' | 'breaths' | 'bought'>;
+type Count = Pick<BalancePlayer, 'hits' | 'drained' | 'outs' | 'bought'>;
 
 /** Counts along a Mecz what its state does not keep. */
 export class BalanceTally {
   private readonly counts: Count[];
 
   constructor(players: number) {
-    this.counts = Array.from({ length: players }, () => ({ hits: [], drained: 0, outs: 0, breaths: 0, bought: { garlic: 0, onion: 0, soup: 0 } }));
+    this.counts = Array.from({ length: players }, () => ({ hits: [], drained: 0, outs: 0, bought: { garlic: 0, onion: 0, soup: 0 } }));
   }
 
   /** The events of one step, in their order: a Powalenie comes right after the hit that made it. */
@@ -96,9 +98,6 @@ export class BalanceTally {
         case 'out':
           this.counts[event.player]!.outs++;
           break;
-        case 'breath':
-          this.counts[event.player]!.breaths++;
-          break;
         case 'bought':
           if (event.item === 'garlic' || event.item === 'onion' || event.item === 'soup') this.counts[event.player]!.bought[event.item]++;
           break;
@@ -115,8 +114,8 @@ export class BalanceTally {
       wave,
       reached: match.wave,
       minutes: Math.round(match.time / 60_000),
-      players: match.players.map(({ classId, left, downs, revives, kills, earned, gambles, upgrades }, index) => ({
-        classId, left, downs, revives, kills, earned, gambles, upgrades: { ...upgrades }, ...this.counts[index]!,
+      players: match.players.map(({ classId, left, downs, revives, kills, earned, gambles, upgrades, aim }, index) => ({
+        classId, left, downs, revives, kills, earned, gambles, upgrades: { ...upgrades }, breaths: aim.breaths, breathHits: aim.hits, ...this.counts[index]!,
       })),
     };
   }
@@ -138,6 +137,8 @@ export interface ClassReport {
   kills: number;
   revives: number;
   breaths: number;
+  /** The part of her breaths that hit, 0–1; null when there were none. */
+  accuracy: number | null;
   earned: number;
 }
 
@@ -205,6 +206,7 @@ export function balanceReport(matches: readonly BalanceMatch[]): BalanceReport {
     players: played.length,
     classes: byClass.map(({ classId, players, waves: inAll }) => {
       const stayed = players.filter(({ left }) => left === null);
+      const breaths = sum(players, (player) => player.breaths);
       return {
         classId,
         players: players.length,
@@ -214,7 +216,8 @@ export function balanceReport(matches: readonly BalanceMatch[]): BalanceReport {
         downs: each(sum(players, ({ downs }) => downs), inAll),
         kills: each(sum(players, ({ kills }) => kills), inAll),
         revives: each(sum(players, ({ revives }) => revives), inAll),
-        breaths: each(sum(players, ({ breaths }) => breaths), inAll),
+        breaths: each(breaths, inAll),
+        accuracy: breaths === 0 ? null : sum(players, ({ breathHits }) => breathHits) / breaths,
         earned: each(sum(players, ({ earned }) => earned), inAll),
       };
     }),

@@ -829,8 +829,10 @@ Serwer meczów po każdym Meczu zapisuje anonimowe liczby. Ogląda je admin w pa
 **Co się zapisuje**
 
 - **O Meczu:** Dzielnica, liczba graczy, ostatnia pokonana Fala, Fala, w której Mecz się skończył, czas w minutach.
-- **O graczu:** Klasa, trafienia (w której Fali, kto trafił, czy zabrał Czosnek czy serce, czy skończyło się Powaleniem), Czosnki zabrane światłem Oświetleniowca, Powalenia, Wyłączenia, Wskrzeszenia, zabójstwa, użycia oddechu, zdobyte Pędzle, kupione Czosnki, Cebule i Zupy, losowania u artysty, Ulepszenia na koniec, Fala wyjścia przed końcem.
+- **O graczu:** Klasa, trafienia (w której Fali, kto trafił, czy zabrał Czosnek czy serce, czy skończyło się Powaleniem), Czosnki zabrane światłem Oświetleniowca, Powalenia, Wyłączenia, Wskrzeszenia, zabójstwa, oddechy w trakcie Fali i ile z nich trafiło, zdobyte Pędzle, kupione Czosnki, Cebule i Zupy, losowania u artysty, Ulepszenia na koniec, Fala wyjścia przed końcem.
 - **Kto trafił:** typ wampira, boss z imienia, Teczka Urzędnika albo Terpentyna. Teczka rzucona przez bossa liczy się jako boss.
+
+- **Celność oddechu:** część oddechów, które choć jednemu wampirowi coś zrobiły: pokonały go, zraniły albo zbiły pancerz. Trafienie kilku naraz to dalej jeden celny oddech. Spłoszenie wampira, zdmuchnięcie Teczki i zionięcie na Służby specjalne bez „Przez maskę” to pudło. Oddechy w Przerwie, Ząbki i Chmura się nie liczą.
 
 **Anonimowość**
 

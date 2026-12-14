@@ -546,10 +546,10 @@ function balanceTab(): HTMLElement[] {
     filters,
     heading('Klasy', create('span', { className: 'muted' }, `Mecze: ${report.matches} · trafienia, powalenia i dalsze: średnio na jedną Falę gracza`)),
     card(null, table(
-      ['Klasa', 'Gry', 'Średnia Fala', 'Trafienia', 'Powalenia', 'Zabójstwa', 'Wskrzeszenia', 'Oddechy', 'Pędzle', 'Wyszło wcześniej'],
+      ['Klasa', 'Gry', 'Średnia Fala', 'Trafienia', 'Powalenia', 'Zabójstwa', 'Wskrzeszenia', 'Oddechy', 'Celność oddechu', 'Pędzle'],
       report.classes.map((one) => [
-        create('strong', {}, CLASS_NAMES[one.classId]), String(one.players), one.wave === null ? '–' : decimal(one.wave), decimal(one.hits), decimal(one.downs), decimal(one.kills),
-        decimal(one.revives), decimal(one.breaths), decimal(one.earned), String(one.left),
+        create('strong', {}, CLASS_NAMES[one.classId]), one.left === 0 ? String(one.players) : `${one.players} (wyszło: ${one.left})`, one.wave === null ? '–' : decimal(one.wave), decimal(one.hits), decimal(one.downs), decimal(one.kills),
+        decimal(one.revives), decimal(one.breaths), one.accuracy === null ? '–' : `${Math.round(100 * one.accuracy)}%`, decimal(one.earned),
       ]),
       'Brak Meczów z takimi filtrami.',
     )),

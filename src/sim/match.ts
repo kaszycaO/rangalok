@@ -16,7 +16,7 @@ import { PathField, segmentOf } from './paths.ts';
 import { bounceOffHeads, bouncePlayer, createPlayer, NO_INPUT, reaches, stepCharacter, type Character, type PlayerInput, type PlayerState } from './player.ts';
 import type { Signal } from './signals.ts';
 import { createDice, roll, rollBetween, rollWeighted, shuffle, type Dice } from './random.ts';
-import { createVampire, ELITES, hitVampire, isAwake, isFlier, lightSpot, makeElite, scareVampire, stepVampire, type Chase, type WaveVampire, type WaveVampireType } from './vampire.ts';
+import { createVampire, ELITES, hitVampire, isAwake, isFlier, lightSpot, makeElite, scareVampire, stepVampire, type Chase, type HitResult, type WaveVampire, type WaveVampireType } from './vampire.ts';
 import type { WaveBoss } from './waves.ts';
 import { mergeWaves, waveAt, waveSize, type WaveDefinition, type WaveSize } from './waves.ts';
 
@@ -54,6 +54,11 @@ export interface MatchPlayer extends Character {
   feats: { blanks: number; onionUps: number; legendary: boolean; ghostRevive: boolean; cursed15: boolean };
   /** What earns a Klasa (§17.4), with `revives`. */
   earning: { hits: number; duds: number; garlicBought: number };
+  /**
+   * For balance (§18): her breaths in a Fala, and those that did something to a vampire. `now` is the last one: not
+   * counted (begun in a Przerwa), a miss so far, or a hit.
+   */
+  aim: { breaths: number; hits: number; now: 'off' | 'miss' | 'hit' };
   /** Her Wskrzeszenie, 0 to 1, while she is down. */
   revive: number;
   /** The fallen player she is reviving. */
@@ -324,6 +329,7 @@ export function createMatch({ district, waves, seed, nicks, classes = [], junk =
       left: null,
       feats: { blanks: 0, onionUps: 0, legendary: false, ghostRevive: false, cursed15: false },
       earning: { hits: 0, duds: 0, garlicBought: 0 },
+      aim: { breaths: 0, hits: 0, now: 'off' },
       revive: 0,
       reviving: null,
       reviveBlocked: false,
@@ -628,9 +634,9 @@ function defeat(match: Match, vampire: WaveVampire, by: number | null): void {
   if (by !== null) match.players[by]!.kills++;
 }
 
-function strike(match: Match, vampire: WaveVampire, kind: 'breath' | 'stomp' | 'trail', by: number): void {
+function strike(match: Match, vampire: WaveVampire, kind: 'breath' | 'stomp' | 'trail', by: number): HitResult {
   // A boss behind its shield, up as a bat, or just hit takes nothing.
-  if (vampire.brain && (BOSS_AWAY.has(vampire.brain.move) || vampire.brain.move === 'shield' || vampire.brain.shaken)) return;
+  if (vampire.brain && (BOSS_AWAY.has(vampire.brain.move) || vampire.brain.move === 'shield' || vampire.brain.shaken)) return 'none';
   const result = hitVampire(vampire, kind, levelOf(match.players[by]!.upgrades, 'mask') > 0);
   if (result === 'hurt' && vampire.brain) {
     vampire.brain.hurt();
@@ -641,6 +647,7 @@ function strike(match: Match, vampire: WaveVampire, kind: 'breath' | 'stomp' | '
     match.events.push({ type: 'armour', id: vampire.id });
     scareVampire(vampire, match.players[by]!.mover.body.x);
   }
+  return result;
 }
 
 /** A boss up in the air: nobody touches it, and it touches nobody. */
@@ -978,7 +985,11 @@ function stepPlayers(match: Match, inputs: readonly PlayerInput[]): void {
     }
     const moved = stepCharacter(player, input, match.grid, MATCH.stepMs, false, player.reviving !== null);
     if (player.state === 'downed') return;
-    if (moved.breathed) match.events.push({ type: 'breath', player: index });
+    if (moved.breathed) {
+      match.events.push({ type: 'breath', player: index });
+      player.aim.now = match.phase === 'wave' ? 'miss' : 'off';
+      if (match.phase === 'wave') player.aim.breaths++;
+    }
     if (moved.jumped) match.events.push({ type: 'jump', player: index, air: moved.jumped === 'air' });
     if (moved.dashed) match.events.push({ type: 'dash', player: index });
     if (moved.threw) throwCloves(match, player, index);
@@ -1317,7 +1328,10 @@ function fight(match: Match): void {
       for (const vampire of [...match.vampires]) {
         const seen = seenBox(match, vampire, player.lag);
         if (overlaps(seen, area)) {
-          strike(match, vampire, 'breath', index);
+          if (strike(match, vampire, 'breath', index) !== 'none' && player.aim.now === 'miss') {
+            player.aim.now = 'hit';
+            player.aim.hits++;
+          }
           if (pushed > 0 && match.vampires.includes(vampire)) push(match, vampire, (facing * UPGRADE_EFFECTS.push[pushed - 1]! * MATCH.stepMs) / 1000);
         }
         if (match.vampires.includes(vampire) && overlaps(seen, near)) scareVampire(vampire, player.mover.body.x);
