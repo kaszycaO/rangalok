@@ -8,7 +8,9 @@ export const MATCH_ENV = { DB_PATH: 'test-api.db', PORT: '4181', PUBLIC_DIR: 'pu
 // iPhone/iPad projects run on WebKit, which needs the container: see tools/e2e-webkit.sh.
 export default defineConfig({
   testDir: './e2e',
-  timeout: 30_000,
+  // Two games at once make the machine slow: a level may take over 5 s to start.
+  timeout: 60_000,
+  expect: { timeout: 15_000 },
   workers: 2,
   // page.route does not see what a service worker asks for; offline-start.spec.ts lets it in.
   use: { baseURL: 'http://127.0.0.1:4179', trace: 'retain-on-failure', serviceWorkers: 'block' },

@@ -25,10 +25,16 @@ async function answer(page: Page, text: string): Promise<void> {
 /** Taps through the rest of the conversation, until this text if given. */
 async function listen(page: Page, until?: string): Promise<void> {
   await expect(async () => {
-    if (until === undefined ? await dialogue(page).isHidden() : ((await dialogue(page).textContent()) ?? '').includes(until)) return;
+    if (until === undefined) {
+      if (await dialogue(page).isHidden()) return;
+    } else {
+      // Only a line written to its end: one still being written could end between the look and the tap, which would then skip it.
+      if (!(await dialogue(page).locator('.more').isVisible())) throw new Error('Still writing');
+      if (((await dialogue(page).textContent()) ?? '').includes(until)) return;
+    }
     await tapDialogue(page);
     throw new Error('Still talking');
-  }).toPass({ timeout: 10_000, intervals: [400] });
+  }).toPass({ timeout: until === undefined ? 10_000 : 20_000, intervals: [400] });
 }
 
 /** Brings the heroine to Safed, wherever she has walked, and talks to her. */
