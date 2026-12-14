@@ -1,4 +1,5 @@
 import { SHOP } from '../config/gameplay.ts';
+import { DEFAULT_CLASS, statsOf, type ClassId } from './classes.ts';
 import { roll, rollWeighted, type Dice } from './random.ts';
 import { canGet, isCurse, levelOf, QUALITIES, UPGRADE_IDS, UPGRADES, type Owned, type Quality, type UpgradeId } from './upgrades.ts';
 
@@ -21,16 +22,16 @@ export interface PlayerShop {
 
 export const emptyShop = (): PlayerShop => ({ cards: [], rerolls: 0, legendaryNext: false });
 
-/** What she pays Sovereign; Pośpiech takes 30% off, Klątwy are free. */
-export function priceOf(owned: Owned, id: UpgradeId): number {
+/** What she pays Sovereign; Pośpiech takes 30% off, the Hazardzista pays 25% more (§17.3), Klątwy are free. */
+export function priceOf(owned: Owned, id: UpgradeId, classId: ClassId = DEFAULT_CLASS): number {
   if (isCurse(id)) return 0;
-  const price = SHOP.prices[UPGRADES[id].quality];
-  return levelOf(owned, 'hurry') > 0 ? Math.round(price * SHOP.hurryDiscount) : price;
+  const part = (levelOf(owned, 'hurry') > 0 ? SHOP.hurryDiscount : 1) + statsOf(classId).cardPrice;
+  return Math.round(SHOP.prices[UPGRADES[id].quality] * part);
 }
 
 export const redPrice = (owned: Owned): number => (levelOf(owned, 'hurry') > 0 ? Math.round(SHOP.red * SHOP.hurryDiscount) : SHOP.red);
 export const rerollPrice = (shop: PlayerShop): number => SHOP.reroll * (shop.rerolls + 1);
-export const gamblePrice = (gambles: number): number => SHOP.gamble + SHOP.gambleStep * gambles;
+export const gamblePrice = (gambles: number, classId: ClassId = DEFAULT_CLASS): number => Math.round((SHOP.gamble + SHOP.gambleStep * gambles) * (1 + statsOf(classId).drawPrice));
 
 /** Czerwień I stays out of the three: it is always offered by itself (§4.3). */
 const offerable = (owned: Owned, id: UpgradeId): boolean => canGet(owned, id) && !(id === 'red' && levelOf(owned, 'red') === 0);
@@ -48,7 +49,7 @@ function rollQuality(dice: Dice, wave: number): Quality {
 }
 
 /** A new three for her: each card a Klątwa now and then, else an Ulepszenie of a quality drawn by the odds. */
-export function deal(dice: Dice, owned: Owned, shop: PlayerShop, wave: number): void {
+export function deal(dice: Dice, owned: Owned, shop: PlayerShop, wave: number, classId: ClassId = DEFAULT_CLASS): void {
   const taken = new Set<UpgradeId>();
   const cards: Card[] = [];
   for (let index = 0; index < 3; index++) {
@@ -62,7 +63,7 @@ export function deal(dice: Dice, owned: Owned, shop: PlayerShop, wave: number): 
     id ??= drawUpgrade(dice, owned, rollQuality(dice, wave), taken);
     if (!id) continue;
     taken.add(id);
-    cards.push({ id, level: levelOf(owned, id) + 1, price: priceOf(owned, id) });
+    cards.push({ id, level: levelOf(owned, id) + 1, price: priceOf(owned, id, classId) });
   }
   shop.cards = cards;
   shop.legendaryNext = false;

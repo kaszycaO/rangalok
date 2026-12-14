@@ -24,6 +24,7 @@ import type { MatchView, PlayerView, ServerMessage, VampireView } from '../sim/p
 import type { FaleConnection, FaleMessage } from './connection';
 import { PLAYER_COLORS, playerColor, signalIcon, uiIcon, type UiIcon } from './ui';
 import { REFUSALS } from './shopScreens';
+import { breathReach } from '../sim/classes';
 import { levelOf } from '../sim/upgrades';
 import { hookLabel, playerLabel, stationLabel, type FaleHud, type ToastKind } from './hud';
 import { create } from '../ui/dom';
@@ -906,8 +907,8 @@ export class FaleScene extends Phaser.Scene {
               ? 'run'
               : 'idle';
     sprite.play(animationKey(sheet, animation), true);
-    // Dalej and Szerzej make the breath bigger (§7.4).
-    const far = 1 + UPGRADE_EFFECTS.far * levelOf(player.upgrades, 'far');
+    // Her Klasa, Dalej and Szerzej change the size of the breath (§7.4, §17).
+    const far = breathReach(player.classId, player.upgrades);
     const wide = 1 + UPGRADE_EFFECTS.wide * levelOf(player.upgrades, 'wide');
     cloud
       .setVisible(visible && player.breathing && player.state === 'standing')

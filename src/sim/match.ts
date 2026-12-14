@@ -2,6 +2,7 @@ import type { FaleFeat } from './ranking.ts';
 import { BOSS, BREAK_PAUSE, BREATH, CLERK_VAMPIRE, DISCONNECT, ELITE, HEROINE, MATCH, SHOP, STOMP, TILE, UPGRADE_EFFECTS, WAVES, WAVE_BOSS, WAVE_MOTHER, WAVE_REWARDS, WAVE_TRAITS, WAVE_VAMPIRES } from '../config/gameplay.ts';
 import { BOSS_PATTERNS, BossBrain, isWarning, patternOf, type Beat, type BossMove } from '../core/bossBrain.ts';
 import type { StationNpc } from '../district/types.ts';
+import { breathCooldownOf, breathReach, DEFAULT_CLASS, jumpSpeedOf, runSpeedOf, statsOf, type ClassId } from './classes.ts';
 import { deal, emptyShop, gamble, gamblePrice, redPrice, rerollPrice, type PlayerShop } from './shop.ts';
 import { cardName, isCurse, levelOf, UPGRADE_IDS, UPGRADES, type Owned, type UpgradeId } from './upgrades.ts';
 import { BreathController } from '../core/breath.ts';
@@ -24,6 +25,8 @@ export type { PlayerState };
 
 export interface MatchPlayer extends Character {
   nick: string;
+  /** Her Klasa, for the whole match (§17). */
+  classId: ClassId;
   hearts: number;
   maxHearts: number;
   maxGarlic: number;
@@ -55,7 +58,7 @@ export interface MatchPlayer extends Character {
   reviving: number | null;
   /** Hit while reviving: she must let go of Interakcja first. */
   reviveBlocked: boolean;
-  /** How fast she revives; Szybkie ręce double it. */
+  /** How fast she revives: Szybkie ręce and the Medyk add 1 each. */
   reviveRate: number;
   /** Frames of her last Pingi and emotki. */
   signals: number[];
@@ -276,22 +279,27 @@ export interface MatchOptions {
   waves: readonly WaveDefinition[];
   seed: number;
   nicks: string[];
+  /** Klasy by player; Podstawowa when left out. */
+  classes?: readonly ClassId[];
   junk?: readonly string[];
 }
 
-export function createMatch({ district, waves, seed, nicks, junk = DEFAULT_JUNK }: MatchOptions): Match {
+export function createMatch({ district, waves, seed, nicks, classes = [], junk = DEFAULT_JUNK }: MatchOptions): Match {
   const layout = new ZoneLayout(district);
   const broken = new Set<string>();
   const grid = districtGrid(district, broken);
   const starts = district.objects.filter(({ type }) => type === 'start').sort((a, b) => a.x - b.x);
   const players = nicks.map((nick, index): MatchPlayer => {
     const { x, y } = starts[index % starts.length]!;
-    return {
+    const classId = classes[index] ?? DEFAULT_CLASS;
+    const { hearts } = statsOf(classId);
+    const player: MatchPlayer = {
       nick,
+      classId,
       mover: createPlayer(x, y),
       state: 'standing',
-      hearts: WAVES.hearts,
-      maxHearts: WAVES.hearts,
+      hearts,
+      maxHearts: hearts,
       garlic: WAVES.garlic,
       maxGarlic: 1,
       breath: new BreathController(),
@@ -336,6 +344,8 @@ export function createMatch({ district, waves, seed, nicks, junk = DEFAULT_JUNK 
       startX: x,
       startY: y,
     };
+    refreshStats(player);
+    return player;
   });
   const { width, height } = DISTRICT_OBJECTS.turpentine;
   return {
@@ -448,7 +458,7 @@ function startBreak(match: Match, length: number): void {
     }
     player.pausedBreak = false;
     player.shop.rerolls = 0;
-    deal(match.dice, player.upgrades, player.shop, match.wave);
+    deal(match.dice, player.upgrades, player.shop, match.wave, player.classId);
   });
   // Ciepła zupa: a heart more to everyone near her (§7.5).
   for (const giver of match.players) {
@@ -559,7 +569,7 @@ export function breathArea(match: Match, player: MatchPlayer): Box | null {
   const mouthX = body.x + facing * 6;
   const mouthY = body.y - BREATH.mouth;
   const row = Math.floor(mouthY / TILE);
-  const longest = BREATH.reach * (1 + UPGRADE_EFFECTS.far * levelOf(player.upgrades, 'far'));
+  const longest = BREATH.reach * breathReach(player.classId, player.upgrades);
   const height = BREATH.height * (1 + UPGRADE_EFFECTS.wide * levelOf(player.upgrades, 'wide'));
   let reach = longest;
   for (let distance = 0; distance < longest; distance++) {
@@ -963,21 +973,22 @@ function stepPlayers(match: Match, inputs: readonly PlayerInput[]): void {
   });
 }
 
-/** Numbers that follow from her Ulepszenia: again after each one, and when she comes back in (§7). */
+/** Numbers that follow from her Klasa and Ulepszenia: at the start, again after each one, and when she comes back in (§7). */
 function refreshStats(player: MatchPlayer): void {
   const level = (id: UpgradeId): number => levelOf(player.upgrades, id);
-  const { mover, breath } = player;
+  const { mover, breath, classId, upgrades } = player;
   mover.canDash = level('red') > 0;
   mover.dash.time = level('red') >= 2 ? UPGRADE_EFFECTS.red.dashTime : HEROINE.dash.time;
   mover.dash.cooldown = level('red') >= 2 ? UPGRADE_EFFECTS.red.dashCooldown : HEROINE.dash.cooldown;
   mover.jump.airJumps = level('yellow') >= 3 ? 2 : level('yellow') >= 1 ? 1 : 0;
-  mover.runSpeed = HEROINE.runSpeed * (1 + UPGRADE_EFFECTS.lightFeet * level('lightFeet'));
-  mover.jump.speed = level('spring') > 0 ? Math.sqrt(HEROINE.jumpSpeed ** 2 + 2 * HEROINE.gravity * UPGRADE_EFFECTS.spring) : HEROINE.jumpSpeed;
+  mover.runSpeed = runSpeedOf(classId, upgrades);
+  mover.jump.speed = jumpSpeedOf(classId, upgrades);
   breath.duration = BREATH.duration * (1 + UPGRADE_EFFECTS.long * level('long'));
-  breath.cooldown = BREATH.cooldown * (1 - UPGRADE_EFFECTS.dragon * level('dragon'));
+  breath.cooldown = breathCooldownOf(classId, upgrades);
   player.hasCloves = level('cloves') > 0;
-  player.reviveRate = level('quickHands') > 0 ? 2 : 1;
-  player.maxGarlic = level('stock') > 0 ? 2 : 1;
+  const stats = statsOf(classId);
+  player.reviveRate = stats.reviveRate + level('quickHands');
+  player.maxGarlic = stats.garlic + level('stock');
 }
 
 /** Zniknięcie of Błękit (§7.3): untouchable for its time, unseen until she attacks. */
@@ -1402,7 +1413,7 @@ function shopCommand(match: Match, index: number, command: Extract<MatchCommand,
   const bought = (item: ShopItem, name: string, price: number): void => void match.events.push({ type: 'bought', player: index, item, name, price });
   if (command.type === 'gamble') {
     if (!atStation(match, player, 'artist')) return refuse('far');
-    const price = gamblePrice(player.gambles);
+    const price = gamblePrice(player.gambles, player.classId);
     if (!pay(price)) return;
     player.gambles++;
     let result = gamble(match.dice, player.upgrades, match.junk);
@@ -1420,7 +1431,7 @@ function shopCommand(match: Match, index: number, command: Extract<MatchCommand,
     if (!atStation(match, player, 'sovereign')) return refuse('far');
     if (!pay(rerollPrice(player.shop))) return;
     player.shop.rerolls++;
-    deal(match.dice, player.upgrades, player.shop, match.wave);
+    deal(match.dice, player.upgrades, player.shop, match.wave, player.classId);
     return;
   }
   switch (command.item) {

@@ -420,6 +420,15 @@ export const UPGRADE_EFFECTS = {
   magnet: 0.3,
 } as const;
 
+/** Fale §17: what each Klasa changes against the Podstawowa; what it leaves out is as hers. Parts: 0.25 is +25%. (balans) */
+export const CLASS_STATS = {
+  basic: { run: 0, jump: 0, reach: 0, reviveRate: 1, cooldown: BREATH.cooldown, hearts: WAVES.hearts, garlic: 1, drawPrice: 0, cardPrice: 0 },
+  medic: { run: 0.25, reach: -0.5, reviveRate: 2, cooldown: 5000 },
+  tank: { run: -0.3, hearts: 5 },
+  gambler: { drawPrice: -0.5, cardPrice: 0.25 },
+  garlicFan: { jump: -0.15, reach: -0.25, cooldown: 2000, garlic: 2 },
+} as const;
+
 /** Fale §5.4: Wampirza Mama makes a Wampirek every 2–5 s while fewer than three of hers are about. */
 export const WAVE_MOTHER = { spawnEvery: [2000, 5000], most: 3 } as const;
 

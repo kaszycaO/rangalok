@@ -807,7 +807,7 @@ Podstawowa jest dostępna od razu. Pozostałe odblokowuje się raz na konto, spe
 
 ### 17.7 Kolejność prac
 
-1. Dane Klas i statystyki w symulacji (§17.1–17.3), z testami; nowe opisy dwóch kart.
+1. Dane Klas i statystyki w symulacji (§17.1–17.3), z testami; nowe opisy dwóch kart. - Done
 2. Walidator Dzielnicy: zasada dostępności dla najsłabszej Klasy i limit prędkości gracza podniesiony z 1,3 do 1,55 (Medyk z Lekkimi stopami III). Bazar i Dybuk przechodzą obecne reguły także przy 1,55.
 3. Odblokowania i zmiana tytułu Osiągnięcia (§17.4).
 4. Wybór w Poczekalni, protokół i ikony (§17.5).
