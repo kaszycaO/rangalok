@@ -1602,9 +1602,7 @@
           "id": "npc-1tgs048",
           "x": 224,
           "y": 336,
-          "type": "npc",
-          "characterId": "safed",
-          "sceneId": ""
+          "type": "gallerist"
         },
         {
           "id": "greyBlock-jx57q9",
