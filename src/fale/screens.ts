@@ -376,6 +376,7 @@ export const LOBBY_ERRORS: Record<string, string> = {
   'not-ready': 'Nie wszyscy są gotowi.',
   'no-district': 'Nie ma takiej Dzielnicy.',
   'bad-message': 'Serwer nie zrozumiał gry. Odśwież stronę.',
+  'server-error': 'Coś poszło nie tak na serwerze. Spróbuj jeszcze raz.',
   'no-look': 'Tej postaci nie masz jeszcze na koncie.',
   'no-class': 'Tej Klasy nie masz jeszcze na koncie.',
 };

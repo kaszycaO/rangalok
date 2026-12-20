@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import WebSocket from 'ws';
 import { openDatabase } from '../server/db';
 import { createMatchServer, type MatchServer } from '../server/matches';
@@ -505,5 +505,66 @@ describe('the match server', () => {
     matches.step();
     expect(game.match.players[1]).toMatchObject({ state: 'out', left: 0 });
     expect(matches.running.size).toBe(1);
+  });
+
+  it('stays up when a socket sends a frame it refuses, and the others play on', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const host = await player('Lomdi');
+    host.say({ type: 'create', district: 'bazar', public: false });
+    await lobbyOf(host);
+    host.say({ type: 'start' });
+    await host.next('welcome');
+    const rude = await player('Ruti');
+    const closed = new Promise<void>((resolve) => rude.socket.once('close', () => resolve()));
+    rude.socket.on('error', () => undefined);
+    rude.socket.send('x'.repeat(5000));
+    await closed;
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/Max payload size exceeded/));
+    for (let step = 0; step < 3; step++) matches.step();
+    expect(matches.running.size).toBe(1);
+    expect(await host.next('snapshot')).toMatchObject({ type: 'snapshot' });
+    warn.mockRestore();
+  });
+
+  it('stops only the Mecz that fails, and sends its team back to the Poczekalnia without a result', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const host = await player('Lomdi');
+    host.say({ type: 'create', district: 'bazar', public: false });
+    await lobbyOf(host);
+    host.say({ type: 'start' });
+    await host.next('welcome');
+    const other = await player('Dadi');
+    other.say({ type: 'create', district: 'bazar', public: false });
+    await lobbyOf(other);
+    other.say({ type: 'start' });
+    await other.next('welcome');
+    const [broken, healthy] = [...matches.running.values()];
+    // Any fault of the simulation.
+    broken!.match.players[0]!.mover = undefined as never;
+    matches.step();
+    expect(await host.next('aborted')).toEqual({ type: 'aborted' });
+    expect(await lobbyOf(host, ({ playing }) => !playing)).toMatchObject({ members: [{ nick: 'Lomdi', ready: false }] });
+    expect([...matches.running.values()]).toEqual([healthy]);
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('stopped by an error'), expect.objectContaining({ seed: broken!.seed }), expect.any(Error));
+    expect(db.prepare('SELECT COUNT(*) AS count FROM fale_results').get()).toEqual({ count: 0 });
+    for (let step = 0; step < 3; step++) matches.step();
+    expect(await other.next('snapshot')).toMatchObject({ type: 'snapshot' });
+    error.mockRestore();
+  });
+
+  it('answers a message it failed to handle with an error, and goes on', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const host = await player('Lomdi');
+    const prepare = db.prepare.bind(db);
+    const once = vi.spyOn(db, 'prepare').mockImplementationOnce(() => {
+      throw new Error('database is locked');
+    });
+    host.say({ type: 'create', district: 'bazar', public: false });
+    expect(await host.next('error')).toEqual({ type: 'error', code: 'server-error' });
+    once.mockImplementation(prepare);
+    host.say({ type: 'create', district: 'bazar', public: false });
+    expect(await lobbyOf(host)).toMatchObject({ district: 'bazar' });
+    error.mockRestore();
+    once.mockRestore();
   });
 });
