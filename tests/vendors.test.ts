@@ -1,4 +1,6 @@
+import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { PUBLIC_DIR, readJson } from '../tools/lib';
 import { colorsRestored, vampiresOf } from '../src/core/colors';
 import { newGame, parseSave } from '../src/core/save';
 import { applyGameOver, Session } from '../src/core/session';
@@ -85,5 +87,20 @@ describe('All the colours of a chapter', () => {
     session.defeat('v3');
     session.defeat('boss');
     expect(colorsRestored(save, levels)).toEqual({ have: 4, need: 4 });
+  });
+});
+
+describe('Vendors in the levels', () => {
+  // A plain Postać with their face only talks: trading needs the object of its own (Hulia, Uliczny artysta, Safed).
+  const VENDORS: Record<string, string> = { safed: 'gallerist', hulia: 'cook', artist: 'artist' };
+  const files = readdirSync(`${PUBLIC_DIR}levels`).filter((file) => file.endsWith('.json') && file !== 'chapters.json');
+
+  it.each(files)('%s has no vendor standing as a plain Postać', (file) => {
+    const level = readJson(`${PUBLIC_DIR}levels/${file}`) as Level;
+    const plain = [level.main, ...level.hiddenRooms]
+      .flatMap((room) => room.objects)
+      .filter((object) => object.type === 'npc' && object.characterId in VENDORS)
+      .map((object) => `${object.id}: use ${VENDORS[(object as { characterId: string }).characterId]}`);
+    expect(plain).toEqual([]);
   });
 });
