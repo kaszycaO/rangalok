@@ -158,6 +158,25 @@ describe('cloud storage', () => {
     expect(server.state).toEqual({ save: { lives: 1 } });
     expect(other.state).toEqual({});
   });
+
+  it('does not send again what the server refused, but tries with the next change', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const send = vi.fn(server.send);
+    const cloud = new CloudStorage(local, send as unknown as Send, server.profile());
+    await cloud.open();
+    server.error = 'too-large';
+    cloud.setItem(SAVE, '{"lives":3}');
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(send).toHaveBeenCalledOnce();
+    expect(cloud).toMatchObject({ refused: true, pending: true, outdated: false });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('too-large'));
+    server.error = null;
+    cloud.setItem(SAVE, '{"lives":2}');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(cloud).toMatchObject({ refused: false, pending: false });
+    expect(server.state).toEqual({ save: { lives: 2 } });
+    warn.mockRestore();
+  });
 });
 
 describe('a start without a connection', () => {

@@ -20,6 +20,8 @@ const STASH_KEY = 'garlic-girl:cloud-stash:';
 const PUSH_DELAY = 400;
 const RETRY_DELAY = 15_000;
 const MAX_WRITES = 20;
+/** Answers that sending the same again will not change: it waits for the next change instead of trying every 15 s. */
+const REFUSALS = new Set(['bad-request', 'too-large']);
 
 interface Meta {
   account: number;
@@ -74,6 +76,8 @@ export class CloudStorage {
   private sending = false;
   private stopped = false;
   private offline = false;
+  /** Why the server refused the last write, until one goes through. */
+  private refusal: string | null = null;
   /** Called when a game started without a connection has reached the server; it may have turned out outdated. */
   onConnected: () => void = () => {};
 
@@ -86,6 +90,11 @@ export class CloudStorage {
   /** Saving is no longer possible until the page signs in again: the state or the session has changed elsewhere. */
   get outdated(): boolean {
     return this.stopped;
+  }
+
+  /** The server refused the last write: kept here, it goes again with the next change. */
+  get refused(): boolean {
+    return this.refusal !== null;
   }
 
   /** Started without a connection, and the server has not answered yet. */
@@ -170,10 +179,16 @@ export class CloudStorage {
       const { revision } = await this.send<{ revision: number }>('PUT', 'state', { revision: meta.revision, write, state: this.state() });
       const now = this.meta();
       if (now?.account === this.profile.id) this.setMeta({ ...now, revision, changes: Math.max(0, now.changes - meta.changes), writes: [] });
+      this.refusal = null;
     } catch (error) {
       const code = error instanceof ApiError ? error.code : '';
       if (code === 'conflict') await this.resolveConflict();
       if (code === 'signed-out') this.stopped = true;
+      if (REFUSALS.has(code)) {
+        this.refusal = code;
+        console.warn(`The server refused the save: ${code}`);
+        return;
+      }
       if (!this.stopped) this.schedule(code === 'conflict' ? PUSH_DELAY : RETRY_DELAY);
       return;
     } finally {

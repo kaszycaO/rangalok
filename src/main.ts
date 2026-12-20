@@ -236,7 +236,9 @@ async function onAssetsReady(): Promise<void> {
       status: () =>
         cloud.outdated
           ? { text: 'Gra jest otwarta gdzie indziej. Odśwież stronę.', good: false }
-          : cloud.pending
+          : cloud.refused
+            ? { text: 'Serwer odrzucił zapis. Gra zapisuje się na tym urządzeniu, spróbuje znowu przy następnej zmianie.', good: false }
+            : cloud.pending
             ? { text: 'Zmiany czekają na wysłanie.', good: false }
             : cloud.disconnected
               ? { text: 'Brak połączenia. Gra zapisuje się na tym urządzeniu.', good: false }
