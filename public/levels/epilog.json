@@ -3,7 +3,7 @@
   "id": "epilog",
   "name": "Poranek po Diwali",
   "theme": "bazar",
-  "heroineColor": 4,
+  "heroineColor": 9,
   "tutorials": true,
   "main": {
     "id": "main",

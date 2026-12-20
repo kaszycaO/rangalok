@@ -58,6 +58,8 @@ Kolejność sekcji jest sugerowaną kolejnością prac: od danych i fabuły do n
 
 **Kryteria:** po Poziomie n Lomdi ma n elementów żółtych; po `R2-B` pełna żółć + pomarańcz; czerwień bez zmian.
 
+**Zrobione (2026-12-20):** maska ma cztery nowe kroki między całą czerwienią (4) a całą żółcią (9): 5 złote kolczyki, 6 bransoletki, 7 nagietek we włosach, 8 haft na sari (`YELLOW_PIECES` w `src/core/colorMask.ts`). Elementy są dorysowane w `heroine.png` i portrecie `lomdi.png`, a w maskach mają kolory kroków. Barwy Lomdi na starcie Poziomu: Galeria 4, Przenosiny 5, Wspólnota 6, Lipnica 7, Restauracja 8, Epilog 9; element przeżytego wspomnienia ma więc od następnego Poziomu.
+
 ---
 
 ## 2. Styl `laugh` i blokada emocji Barw

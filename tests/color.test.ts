@@ -32,7 +32,7 @@ describe('heroine colours', () => {
 
   it('are limited in a level', () => {
     expect(validateLevel({ ...createLevel(), heroineColor: 3 }).errors).toEqual([]);
-    expect(validateLevel({ ...createLevel(), heroineColor: 8 }).errors).toHaveLength(1);
+    expect(validateLevel({ ...createLevel(), heroineColor: FULL_COLOR + 1 }).errors).toHaveLength(1);
   });
 });
 

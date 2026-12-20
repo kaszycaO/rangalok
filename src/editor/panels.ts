@@ -389,7 +389,7 @@ function levelSection(editor: Editor): HTMLElement {
       const { taunts: _, ...rest } = editor.level;
       editor.apply(taunts.length === 0 ? rest : { ...rest, taunts });
     }),
-    numberField('Barwy Lomdi (0–7)', level.heroineColor ?? FULL_COLOR, (value) =>
+    numberField(`Barwy Lomdi (0–${FULL_COLOR})`, level.heroineColor ?? FULL_COLOR, (value) =>
       editor.apply({ ...editor.level, heroineColor: Math.min(FULL_COLOR, Math.max(0, value)) }),
     ),
   ], level.id);

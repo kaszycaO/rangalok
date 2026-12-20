@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { HEROINE, DOUBLE_JUMP } from '../src/config/gameplay';
 import { JumpController } from '../src/core/jump';
 import { heroineColorOf } from '../src/core/powers';
-import { RED_STEP, YELLOW_STEP } from '../src/core/colorMask';
+import { FULL_COLOR, MASK_STEPS, RED_STEP, YELLOW_PIECES, YELLOW_STEP } from '../src/core/colorMask';
+import { readFileSync } from 'node:fs';
+import { readPng } from './helpers/png';
 import { mergeStories } from '../src/story/merge';
 import { allAnswered, castOf, chapterScenes, greyCharacters, lookOf, nameOf, relationValue, rememberNote, seenBefore, unmaskedLook } from '../src/story/relations';
 import { bossOf, type StageStep, type Step, type Story } from '../src/story/types';
@@ -39,7 +41,7 @@ describe('Podskok radości', () => {
   it('a finished chapter keeps its colour', () => {
     expect(heroineColorOf(0, true, true)).toBe(YELLOW_STEP);
     expect(heroineColorOf(0, true)).toBe(RED_STEP);
-    expect(heroineColorOf(7, true, true)).toBe(7);
+    expect(heroineColorOf(FULL_COLOR, true, true)).toBe(FULL_COLOR);
   });
 });
 
@@ -271,5 +273,31 @@ describe('Dziura we wspomnieniu', () => {
     for (const hole of holes) expect(benches.some((bench) => Math.abs(bench.x - hole.x) <= 16 && bench.y === hole.y)).toBe(true);
     const steps = readStory().scenes['R2-4-05']!.steps;
     expect(steps.some((step) => 'stage' in step && step.stage === 'recall')).toBe(true);
+  });
+});
+
+describe('the yellow piece by piece', () => {
+  it('a level of the second chapter begins with one piece more than the one before', () => {
+    const { chapters } = readJson(`${PUBLIC_DIR}levels/chapters.json`) as ChapterList;
+    const colors = chapters[1]!.levels.map((id) => (readJson(`${PUBLIC_DIR}levels/${id}.json`) as Level).heroineColor);
+    expect(colors).toEqual([RED_STEP, YELLOW_PIECES.earrings, YELLOW_PIECES.bracelets, YELLOW_PIECES.marigold, YELLOW_PIECES.embroidery]);
+    expect((readJson(`${PUBLIC_DIR}levels/${chapters[1]!.epilogue}.json`) as Level).heroineColor).toBe(YELLOW_STEP);
+  });
+
+  it.each([
+    ['sprites/heroine-mask.png', 32],
+    ['portraits/lomdi-mask.png', 64],
+  ])('every frame of %s has every piece', (file, frame) => {
+    const mask = readPng(readFileSync(`${PUBLIC_DIR}assets/${file}`));
+    for (let left = 0; left < mask.width; left += frame) {
+      const steps = new Set<number>();
+      for (let y = 0; y < mask.height; y++)
+        for (let x = left; x < left + frame; x++) {
+          const [r, g, b, a] = mask.pixel(x, y);
+          const step = MASK_STEPS.findIndex(([sr, sg, sb]) => a > 0 && r === sr && g === sg && b === sb) + 1;
+          if (step > 0) steps.add(step);
+        }
+      for (const piece of Object.values(YELLOW_PIECES)) expect(steps.has(piece), `${file} frame ${left / frame}: step ${piece}`).toBe(true);
+    }
   });
 });

@@ -3,7 +3,7 @@
   "id": "wspolnota",
   "name": "Wspólnota",
   "theme": "ghaty",
-  "heroineColor": 4,
+  "heroineColor": 6,
   "tutorials": true,
   "night": true,
   "main": {

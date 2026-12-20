@@ -3,7 +3,7 @@
   "id": "przenosiny",
   "name": "Przenosiny",
   "theme": "city",
-  "heroineColor": 4,
+  "heroineColor": 5,
   "tutorials": true,
   "procession": {
     "choice": "procession-start",
