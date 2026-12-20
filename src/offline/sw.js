@@ -52,13 +52,32 @@ self.addEventListener('message', (event) => {
   if (event.data === 'keep-music') event.waitUntil(keep(Object.keys(FILES).filter(isMusic)).catch(() => undefined));
 });
 
-/** Pages started from the kept files take the rest from them too, so they never mix two versions. */
-const fromKept = new Set();
+/**
+ * Pages started from the kept files take the rest from them too, so they never mix two versions. The browser stops an
+ * idle worker after about half a minute, so the list is also kept in the cache, read once when the worker starts again.
+ */
+const KEPT_PAGES = `${new URL('kept-pages', SCOPE).href}?worker`;
+let keptPages = null;
+const pagesFromKept = () =>
+  (keptPages ??= caches
+    .open(CACHE)
+    .then((cache) => cache.match(KEPT_PAGES))
+    .then((response) => (response ? response.json() : []))
+    .then((ids) => new Set(ids))
+    .catch(() => new Set()));
+
+/** Writes down the pages started from the kept files; the closed ones are forgotten meanwhile. */
+async function storeKeptPages(id) {
+  const pages = await pagesFromKept();
+  const open = new Set((await self.clients.matchAll({ includeUncontrolled: true })).map((client) => client.id));
+  for (const one of pages) if (one !== id && !open.has(one)) pages.delete(one);
+  await (await caches.open(CACHE)).put(KEPT_PAGES, new Response(JSON.stringify([...pages]), { headers: { 'Content-Type': 'application/json' } }));
+}
 
 async function answer(event, path) {
   const kept = async () => (await caches.open(CACHE)).match(keyOf(path));
   const isPage = event.request.mode === 'navigate';
-  if (!isPage && fromKept.has(event.clientId)) {
+  if (!isPage && (await pagesFromKept()).has(event.clientId)) {
     const copy = await kept();
     if (copy) return copy;
   }
@@ -72,7 +91,11 @@ async function answer(event, path) {
   if (!copy) return network;
   // Its late answer, or failure, is of no use any more.
   network.catch(() => undefined);
-  if (isPage) fromKept.add(event.resultingClientId);
+  if (isPage) {
+    // Known before the page asks for anything else.
+    (await pagesFromKept()).add(event.resultingClientId);
+    event.waitUntil(storeKeptPages(event.resultingClientId).catch(() => undefined));
+  }
   return copy;
 }
 
