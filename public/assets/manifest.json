@@ -275,6 +275,7 @@
       "frameHeight": 32,
       "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true } }
     },
+    "npc-bechehra-face": { "file": "sprites/npc-sovereign.png", "frameWidth": 32, "frameHeight": 32 },
     "npc-izabela": {
       "file": "sprites/npc-izabela.png",
       "frameWidth": 32,
