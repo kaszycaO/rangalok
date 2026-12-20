@@ -7,6 +7,8 @@ export const toGain = (percent: number): number => (percent / 100) ** 2;
 
 /** Seconds. */
 const CROSSFADE = 1;
+/** Kept decoded besides the one playing: the menu comes back after every level. */
+const KEPT_TRACK = 'menu';
 
 type Volumes = Pick<Settings, 'music' | 'effects'>;
 
@@ -119,6 +121,16 @@ export class AudioPlayer {
     source.connect(gain);
     source.start();
     this.playing = { key, source, gain };
+    // Decoded, a minute of music takes about 11 MB: kept all, the tracks of a whole game could get the tab closed on a phone.
+    // The fading one goes once its source stops.
+    for (const name of this.buffers.keys()) {
+      if (name.startsWith('music:') && name !== `music:${key}` && name !== `music:${KEPT_TRACK}`) this.buffers.delete(name);
+    }
+  }
+
+  /** The tracks kept decoded, for tests. */
+  get keptTracks(): string[] {
+    return [...this.buffers.keys()].filter((name) => name.startsWith('music:')).map((name) => name.slice('music:'.length));
   }
 
   play(key: SoundKey): void {
