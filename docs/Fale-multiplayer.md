@@ -578,6 +578,7 @@ Barwy w Falach są **kupowane w meczu**, niezależnie od postępu w fabule.
 - Wszyscy rozłączeni naraz → serwer czeka 60 s, potem kończy mecz i zapisuje wynik.
 - **Martwe łącze** (np. telefon przełączył się z Wi-Fi na dane): serwer uznaje gniazdo za zerwane po 10 s ciszy, a strona po 4 s bez wiadomości sama łączy się ponownie. Nowe połączenie tego samego konta przejmuje miejsce od starego, nawet jeśli serwer nie zauważył jeszcze jego zamknięcia.
 - Gdy powrót się nie uda, ekran „Nie udało się wrócić” ma przycisk **Połącz ponownie** (i „Wróć do Fal”).
+- **Błąd serwera w meczu** zatrzymuje tylko ten mecz: bez wyniku w Rankingu i bez Klas (jego stan może być błędny), a drużyna wraca do Poczekalni z komunikatem „Mecz przerwał błąd serwera”. Inne mecze grają dalej. Serwer zapisuje w logu seed i krok, żeby test mógł odtworzyć mecz. Odrzucona ramka (za duża, zepsuta) zamyka tylko gniazdo tego gracza, a w meczu ma on zwykłą minutę na powrót.
 
 ### 11.5 Wiadomości (szkic protokołu)
 

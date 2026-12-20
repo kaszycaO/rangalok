@@ -83,6 +83,8 @@ interface Running {
   /** Events since the last snapshot. */
   events: MatchEvent[];
   startedAt: number;
+  /** With the inputs it replays the match: logged when it fails. */
+  seed: number;
   /** For balancing the game, without a word of who played (§18). */
   tally: BalanceTally;
 }
@@ -158,10 +160,11 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
   const begin = (lobby: Lobby<Client>): void => {
     const district = districtOf(lobby.district)!;
     const nicks = lobby.members.map(({ nick }) => nick);
-    const match = createMatch({ district, waves, seed: randomInt(2 ** 31), nicks, classes: lobby.members.map(({ classId }) => classId), ...(junk ? { junk } : {}) });
+    const seed = randomInt(2 ** 31);
+    const match = createMatch({ district, waves, seed, nicks, classes: lobby.members.map(({ classId }) => classId), ...(junk ? { junk } : {}) });
     const seats = lobby.members.map(({ connection, look }): Seat => ({ client: connection, account: connection.account, look, inputs: new InputQueue(), commands: [], rtt: 0 }));
     const looks = seats.map(({ look }) => look);
-    const game: Running = { lobby, match, seats, events: [], startedAt: now(), tally: new BalanceTally(seats.length) };
+    const game: Running = { lobby, match, seats, events: [], startedAt: now(), seed, tally: new BalanceTally(seats.length) };
     for (const seat of seats) seat.client!.heardAt = now();
     running.set(lobby, game);
     tell(lobby);
@@ -231,37 +234,73 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     game.events = [];
   };
 
+  /**
+   * A fault in one Mecz must not take the others down: it alone stops, without a result (its state may be wrong),
+   * and its players are back in the Poczekalnia. The seed and the step let a test play it again.
+   */
+  const abort = (lobby: Lobby<Client>, error: unknown): void => {
+    const game = running.get(lobby);
+    console.error(`Fale: the Mecz ${lobby.code} stopped by an error`, game ? { seed: game.seed, frame: game.match.frame, district: lobby.district } : { starting: true }, error);
+    try {
+      const told = new Set([...lobby.members.map(({ connection }) => connection), ...(game?.seats ?? []).map(({ client }) => client)]);
+      for (const client of told) if (client) send(client.socket, { type: 'aborted' });
+      if (game) end(game);
+      else {
+        lobbies.finish(lobby);
+        tell(lobby);
+      }
+    } catch (again) {
+      // Whatever is left of it must not stay to fail at every step.
+      running.delete(lobby);
+      console.error(`Fale: the Mecz ${lobby.code} could not be ended cleanly`, again);
+    }
+  };
+
+  const stepGame = (game: Running): void => {
+    const { match, seats } = game;
+    const commands = seats.flatMap((seat, player) => seat.commands.splice(0).map((command) => ({ ...command, player }) as MatchCommand));
+    stepMatch(match, seats.map(({ inputs }) => inputs.next()), commands);
+    game.events.push(...match.events);
+    game.tally.add(match.wave, match.events);
+    // Not back within the minute: her place in the Poczekalnia goes too.
+    for (const event of match.events) if (event.type === 'gone' && !seats[event.player]!.client) leaveLobby(game.lobby, seats[event.player]!.account.id);
+    if (match.phase === 'over') {
+      snapshot(game);
+      const over = match.events.find((event) => event.type === 'over');
+      if (over) finish(game, over);
+      end(game);
+      return;
+    }
+    if (match.frame % snapshotEvery === 0) snapshot(game);
+    if (match.frame % PING_EVERY === 0) {
+      for (const seat of seats) {
+        if (!seat.client) continue;
+        // Silent too long: a dead line (a phone that changed networks). Closed, she is away and may come back (§11.4).
+        if (now() - seat.client.heardAt > DISCONNECT.silent) seat.client.socket.terminate();
+        else send(seat.client.socket, { type: 'ping', time: now() });
+      }
+    }
+  };
+
   let lobbyFrame = 0;
   const step = (): void => {
-    for (const lobby of lobbies.due()) begin(lobby);
+    for (const lobby of lobbies.due()) {
+      try {
+        begin(lobby);
+      } catch (error) {
+        abort(lobby, error);
+      }
+    }
     // The Poczekalnia shows everyone's ping (canvas: Poczekalnia).
     lobbyFrame++;
     if (lobbyFrame % PING_EVERY === 0) {
       for (const lobby of lobbies.all) if (!lobby.playing) for (const { connection } of lobby.members) send(connection.socket, { type: 'ping', time: now() });
     }
-    for (const game of running.values()) {
-      const { match, seats } = game;
-      const commands = seats.flatMap((seat, player) => seat.commands.splice(0).map((command) => ({ ...command, player }) as MatchCommand));
-      stepMatch(match, seats.map(({ inputs }) => inputs.next()), commands);
-      game.events.push(...match.events);
-      game.tally.add(match.wave, match.events);
-      // Not back within the minute: her place in the Poczekalnia goes too.
-      for (const event of match.events) if (event.type === 'gone' && !seats[event.player]!.client) leaveLobby(game.lobby, seats[event.player]!.account.id);
-      if (match.phase === 'over') {
-        snapshot(game);
-        const over = match.events.find((event) => event.type === 'over');
-        if (over) finish(game, over);
-        end(game);
-        continue;
-      }
-      if (match.frame % snapshotEvery === 0) snapshot(game);
-      if (match.frame % PING_EVERY === 0) {
-        for (const seat of seats) {
-          if (!seat.client) continue;
-          // Silent too long: a dead line (a phone that changed networks). Closed, she is away and may come back (§11.4).
-          if (now() - seat.client.heardAt > DISCONNECT.silent) seat.client.socket.terminate();
-          else send(seat.client.socket, { type: 'ping', time: now() });
-        }
+    for (const game of [...running.values()]) {
+      try {
+        stepGame(game);
+      } catch (error) {
+        abort(game.lobby, error);
       }
     }
   };
@@ -407,7 +446,11 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
       case 'start': {
         const result = lobbies.start(account.id);
         if ('error' in result) return error(result.error);
-        begin(result.lobby);
+        try {
+          begin(result.lobby);
+        } catch (fault) {
+          abort(result.lobby, fault);
+        }
         return;
       }
       case 'leave':
@@ -435,13 +478,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
 
   const play = (socket: WebSocket, account: Account): void => {
     const client: Client = { socket, account, greeted: false, look: DEFAULT_LOOK, classId: DEFAULT_CLASS, rtt: 0, toldRtt: 0, heardAt: now() };
-    socket.on('message', (data) => {
-      client.heardAt = now();
-      const message = parseClientMessage(String(data));
-      if (!message) {
-        send(socket, { type: 'error', code: 'bad-message' });
-        return;
-      }
+    const receive = (message: ClientMessage): void => {
       if (message.type === 'hello') {
         if (message.version !== PROTOCOL_VERSION) {
           send(socket, { type: 'update' });
@@ -477,8 +514,32 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
         return;
       }
       lobbyMessage(client, message as Parameters<typeof lobbyMessage>[1]);
+    };
+    socket.on('message', (data) => {
+      client.heardAt = now();
+      const message = parseClientMessage(String(data));
+      if (!message) {
+        send(socket, { type: 'error', code: 'bad-message' });
+        return;
+      }
+      // A fault here is hers alone: the process and everyone else's Mecz go on.
+      try {
+        receive(message);
+      } catch (error) {
+        console.error(`Fale: the message ${message.type} of account ${account.id} failed`, error);
+        send(socket, { type: 'error', code: 'server-error' });
+      }
     });
-    socket.on('close', () => drop(client));
+    // A frame ws refuses (too large, not UTF-8, a wrong close code) comes as an error; unheard, it would end the process.
+    // The socket closes after it, and a player in a Mecz has her minute to come back.
+    socket.on('error', (error) => console.warn(`Fale: socket of account ${account.id}: ${error.message}`));
+    socket.on('close', () => {
+      try {
+        drop(client);
+      } catch (error) {
+        console.error(`Fale: the leaving of account ${account.id} failed`, error);
+      }
+    });
   };
 
   const server = createServer((request, response) => {
@@ -491,7 +552,14 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
   });
 
   server.on('upgrade', (request, socket, head) => {
-    const account = request.url === MATCH_PATH ? signedIn(db, request.headers.cookie) : null;
+    let account: Account | null = null;
+    try {
+      account = request.url === MATCH_PATH ? signedIn(db, request.headers.cookie) : null;
+    } catch (error) {
+      console.error('Fale: the session was not checked', error);
+      socket.end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n');
+      return;
+    }
     if (!account) {
       socket.end(`HTTP/1.1 ${request.url === MATCH_PATH ? '401 Unauthorized' : '404 Not Found'}\r\nConnection: close\r\n\r\n`);
       return;

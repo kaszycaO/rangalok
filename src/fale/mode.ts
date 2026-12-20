@@ -186,6 +186,12 @@ export class FaleMode {
         this.refresh();
         this.music();
         return;
+      case 'aborted':
+        // The Poczekalnia, as it is now, comes right after it.
+        this.message = 'Mecz przerwał błąd serwera. Wynik nie został zapisany.';
+        if (this.playing) this.stopMatch();
+        this.show();
+        return;
       case 'result':
         this.summary = message.summary;
         this.parts.onResult();

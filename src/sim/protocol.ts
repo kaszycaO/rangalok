@@ -198,7 +198,10 @@ export type ServerMessage =
   | { type: 'update' }
   /** After the match: the team's result, its places in the Ranking, everyone's numbers (§1.1). */
   | { type: 'result'; summary: MatchSummary }
-  | { type: 'error'; code: 'bad-message' | LobbyError };
+  /** The Mecz was stopped by a fault of the server: no result, back to the Poczekalnia. */
+  | { type: 'aborted' }
+  /** `server-error`: a fault of the server while it handled her message. */
+  | { type: 'error'; code: 'bad-message' | 'server-error' | LobbyError };
 
 /** K7Q3MX → K7Q-3MX. */
 export const showCode = (code: string): string => `${code.slice(0, 3)}-${code.slice(3)}`;
