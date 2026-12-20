@@ -94,6 +94,8 @@ export const decorKey = (decorId: string, exists: (key: string) => boolean): str
 export const RANGOLI = 'rangoli';
 /** A torn mask lying where it fell, shown by the `unmask` stage before its scene ends. */
 export const HALF_MASK = 'half-mask';
+/** Dziura we wspomnieniu: a grey figure where somebody forgotten sat; `recall` shows her for a moment. */
+export const MEMORY_HOLE = 'memory-hole';
 export const portraitSprite = (characterId: string): string => `portrait-${characterId}`;
 /** A character who has regained the colours. */
 export const coloredSprite = (sprite: string): string => `${sprite}-color`;

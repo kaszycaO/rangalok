@@ -12,6 +12,7 @@ import { heldBack } from '../src/core/achievements';
 import { PUBLIC_DIR, readJson, readStory } from '../tools/lib';
 import { chapterLevelIds, prologuesOf, type ChapterList, type Level } from '../src/level/types';
 import { validateLevel } from '../src/level/validate';
+import { MEMORY_HOLE } from '../src/level/objects';
 
 const frame = { onGround: false, pressed: false, held: true, velocityY: 0, deltaMs: 16 };
 const empty: Story = { characters: {}, tutorials: {}, scenes: {} };
@@ -257,5 +258,18 @@ describe('the easel in a scene', () => {
     expect(greyCharacters(story, (id) => id === 'R2-1-05').has('pianisty')).toBe(false);
     const paint = story.scenes['R2-1-05']!.steps.find((step) => 'stage' in step && step.stage === 'paint') as StageStep;
     expect(paint.left?.length).toBeGreaterThan(0);
+  });
+});
+
+describe('Dziura we wspomnieniu', () => {
+  it('sits on the Lipnica benches, and „To ty” shows her for a moment', () => {
+    const lipnica = readJson(`${PUBLIC_DIR}levels/lipnica.json`) as Level;
+    const decors = lipnica.main.objects.flatMap((object) => (object.type === 'decor' ? [object] : []));
+    const holes = decors.filter(({ decorId }) => decorId === MEMORY_HOLE);
+    const benches = decors.filter(({ decorId }) => decorId === 'bench');
+    expect(holes.length).toBeGreaterThanOrEqual(2);
+    for (const hole of holes) expect(benches.some((bench) => Math.abs(bench.x - hole.x) <= 16 && bench.y === hole.y)).toBe(true);
+    const steps = readStory().scenes['R2-4-05']!.steps;
+    expect(steps.some((step) => 'stage' in step && step.stage === 'recall')).toBe(true);
   });
 });

@@ -25,7 +25,7 @@ import { Vampling } from '../entities/Vampling';
 import { Gallerist } from '../entities/Gallerist';
 import { drawingForEasel, EASEL_CANVAS, type Drawing } from '../paint/drawing';
 import { hasCommission } from '../paint/gallerist';
-import { coloredSprite, decorKey, DYBUK_LOOK, HALF_MASK, OBJECTS, RANGOLI } from '../level/objects';
+import { coloredSprite, decorKey, DYBUK_LOOK, HALF_MASK, MEMORY_HOLE, OBJECTS, RANGOLI } from '../level/objects';
 import { framedCanvas, mountOf, pictureInColor, pictureKey } from '../level/picture';
 import { signCanvas, signInColor, signKey, takesText } from '../level/sign';
 import { areaSize, isSolid, TERRAIN_FRAMES, terrainFrame } from '../level/terrain';
@@ -343,6 +343,14 @@ export class AreaWorld {
   rangoliNear(x: number): Phaser.GameObjects.Sprite | undefined {
     return this.decors
       .filter(({ object, sprite }) => object.decorId === RANGOLI && sprite.visible)
+      .map(({ sprite }) => sprite)
+      .sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
+  }
+
+  /** The shown Dziura we wspomnieniu nearest to a place. */
+  memoryHoleNear(x: number): Phaser.GameObjects.Sprite | undefined {
+    return this.decors
+      .filter(({ object, sprite }) => object.decorId === MEMORY_HOLE && sprite.visible)
       .map(({ sprite }) => sprite)
       .sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
   }

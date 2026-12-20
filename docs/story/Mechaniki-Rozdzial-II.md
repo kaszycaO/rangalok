@@ -384,7 +384,7 @@ Opcjonalny boss Rozdziału niebieskiego pojawia się, gdy **każda** odpowiedź 
 ## 15. Echa i dziura we wspomnieniu
 
 - **Echo** (Piedmont): postać ze złotą poświatą i 85% krycia. Pole `echo: true` w `characters` daje ten efekt na sprite'cie i portrecie.
-- **Dziura we wspomnieniu** (Lipnica): Ozdoba w kształcie postaci z shaderem szarego szumu, lekko drgająca. Interakcja odpala Scenkę.
+- **Dziura we wspomnieniu** (Lipnica): Ozdoba `memory-hole` (w edytorze „Dziura we wspomnieniu”): szara, szumiąca sylwetka Trytytki siedzącej na ławce, lekko drga (arkusz `decor-memory-hole.png`, 4 klatki szumu i klatka w kolorze). Scenkę odpala zwykły Wyzwalacz obok. Akcja Scenki `recall` (bez `actor`): najbliższa sylwetka drga i na chwilę pokazuje Trytytkę w kolorze (R2-4-05, przed „To ty”). W Lipnicy stoi na ławce z R2-4-03 i na ławce w Arenie, obok Półmaski.
 
 ---
 

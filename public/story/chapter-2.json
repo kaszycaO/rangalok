@@ -731,6 +731,7 @@
         { "speaker": "trytytka", "text": "Starczy! Nie będę się bić przy tej ławce." },
         { "narration": "Wampirzyca zerka na szarą sylwetkę i nuci pod nosem. Fałszywie." },
         { "speaker": "lomdi", "text": "Najbardziej fałszywie na świecie. Tak śpiewała tylko jedna osoba.", "style": "thought" },
+        { "stage": "recall" },
         { "narration": "Szara sylwetka drga. Na sekundę ma blond loki, kok i zieloną trytytkę." },
         { "speaker": "lomdi", "text": "To ty. Tam siedziałaś. Trytytka." },
         { "stage": "unmask", "actor": "trytytka" },

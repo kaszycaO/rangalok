@@ -343,7 +343,7 @@ Ugryzienie NPC przez wampira: NPC szarzeje i siada, dopóki Bohaterka nie pokona
 Postać zrobiona ze wspomnienia, np. Piedmont: złota poświata i lekka przezroczystość.
 
 **Dziura we wspomnieniu**:
-Szara sylwetka w miejscu kogoś, kogo Lomdi nie pamięta.
+Szara sylwetka w miejscu kogoś, kogo Lomdi nie pamięta. Ozdoba, którą stawia się na ławce; w Scence potrafi na chwilę pokazać tę osobę w kolorze.
 
 **Blue Prince**:
 Opcjonalny boss Rozdziału niebieskiego; pojawia się, gdy wszystkie odpowiedzi dla Bechehry były najchłodniejsze.

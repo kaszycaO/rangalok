@@ -438,6 +438,12 @@
     "decor-bench": { "file": "sprites/decor-bench.png", "frameWidth": 32, "frameHeight": 16 },
     "decor-bench-color": { "file": "sprites/decor-bench-color.png", "frameWidth": 32, "frameHeight": 16 },
     "decor-half-mask": { "file": "sprites/decor-half-mask.png", "frameWidth": 32, "frameHeight": 16 },
+    "decor-memory-hole": {
+      "file": "sprites/decor-memory-hole.png",
+      "frameWidth": 32,
+      "frameHeight": 40,
+      "animations": { "loop": { "frames": [0, 1, 0, 2, 3, 1, 2, 0, 3], "frameRate": 8, "repeat": true }, "recall": { "frames": [4], "frameRate": 1, "repeat": false } }
+    },
     "decor-painting": { "file": "sprites/decor-painting.png", "frameWidth": 32, "frameHeight": 32 },
     "decor-painting-color": { "file": "sprites/decor-painting-color.png", "frameWidth": 32, "frameHeight": 32 },
     "decor-desk": { "file": "sprites/decor-desk.png", "frameWidth": 48, "frameHeight": 32 },

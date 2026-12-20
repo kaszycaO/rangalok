@@ -53,6 +53,7 @@ export const DECOR_LABELS: Record<string, string> = {
   lamp: 'Latarnia',
   bench: 'Ławka',
   'half-mask': 'Półmaska Trytytki (pęknięta)',
+  'memory-hole': 'Dziura we wspomnieniu (szara sylwetka)',
   painting: 'Obraz',
   desk: 'Biurko',
   boat: 'Łódka',

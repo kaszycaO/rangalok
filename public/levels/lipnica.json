@@ -619,6 +619,13 @@
         "decorId": "bench"
       },
       {
+        "id": "main-memory-hole-1",
+        "type": "decor",
+        "x": 3312,
+        "y": 336,
+        "decorId": "memory-hole"
+      },
+      {
         "id": "main-decor-27",
         "type": "decor",
         "x": 3608,
@@ -907,6 +914,13 @@
         "x": 5192,
         "y": 336,
         "decorId": "bench"
+      },
+      {
+        "id": "main-memory-hole-2",
+        "type": "decor",
+        "x": 5176,
+        "y": 336,
+        "decorId": "memory-hole"
       },
       {
         "id": "main-decor-57",

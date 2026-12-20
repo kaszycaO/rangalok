@@ -48,7 +48,7 @@ const LEAVE_TIME = 900;
 const LEAVE_DISTANCE = 120;
 const VANISH_TIME = 600;
 /** She stands and watches. */
-const STANDING: readonly StageStep['stage'][] = ['draw', 'bloom', 'flash', 'retreat', 'leave', 'vanish', 'ambush', 'appear', 'flee', 'burst', 'regain', 'holi', 'dance', 'glimpse', 'collapse', 'come', 'laugh', 'recolor', 'shield', 'face', 'crumble', 'scream', 'kneel', 'unmask', 'release', 'diwali', 'lamp', 'redEyes'];
+const STANDING: readonly StageStep['stage'][] = ['draw', 'bloom', 'flash', 'retreat', 'leave', 'vanish', 'ambush', 'appear', 'flee', 'burst', 'regain', 'holi', 'dance', 'glimpse', 'collapse', 'come', 'laugh', 'recolor', 'shield', 'face', 'crumble', 'scream', 'kneel', 'unmask', 'release', 'diwali', 'lamp', 'redEyes', 'recall'];
 /** The colours of a streak, of a rain of colour: dark and light. */
 const PAINT: Record<ColorId, readonly [number, number]> = { red: [0xe0122f, 0xff5a6e], yellow: [0xf2a516, 0xffd23f], blue: [0x2f7fd8, 0x7cc4ff] };
 /** Where the colours come back on the mask of the heroine. */
@@ -806,6 +806,26 @@ export class GameScene extends Phaser.Scene {
       case 'paint':
         // The easel is a screen of the app, see App.paintInScene.
         return;
+      case 'recall': {
+        // The grey figure of a memory remembers, for a moment, who sat there.
+        const hole = this.world.memoryHoleNear(this.heroine.x);
+        const recalled = hole && animationKey(hole.texture.key, 'recall');
+        if (!hole || !recalled || !this.anims.exists(recalled) || skipped) return;
+        const { x } = hole;
+        for (const dx of [1, -1, 1, 0]) {
+          hole.x = x + dx;
+          await wait(60);
+        }
+        hole.play(recalled);
+        this.playSound('bloom');
+        await wait(1300);
+        for (const dx of [-1, 1, 0]) {
+          hole.x = x + dx;
+          await wait(60);
+        }
+        hole.play(animationKey(hole.texture.key, 'loop'));
+        return;
+      }
       case 'redEyes': {
         if (!npc) return;
         const { x, y } = npc.sprite;
