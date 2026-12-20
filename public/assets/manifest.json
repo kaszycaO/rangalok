@@ -375,6 +375,7 @@
     "terrain-city": { "file": "sprites/terrain-city.png", "frameWidth": 16, "frameHeight": 16 },
     "terrain-city-color": { "file": "sprites/terrain-city-color.png", "frameWidth": 16, "frameHeight": 16 },
     "terrain-interior": { "file": "sprites/terrain-interior.png", "frameWidth": 16, "frameHeight": 16 },
+    "terrain-village": { "file": "sprites/terrain-village.png", "frameWidth": 16, "frameHeight": 16 },
     "portal-city": { "file": "sprites/portal-city.png", "frameWidth": 32, "frameHeight": 48 },
     "portal-city-color": { "file": "sprites/portal-city-color.png", "frameWidth": 32, "frameHeight": 48 },
     "portrait-lomdi-modern": { "file": "portraits/lomdi-modern.png", "frameWidth": 64, "frameHeight": 64 },
@@ -675,6 +676,15 @@
       ]
     },
     "interior-room": { "color": "#3a3040", "layers": [{ "file": "backgrounds/interior-room.png", "parallax": 0.5, "anchor": "bottom" }] },
+    "village": {
+      "color": "#e6ecd8",
+      "layers": [
+        { "file": "backgrounds/village-sky.png", "parallax": 0, "anchor": "top" },
+        { "file": "backgrounds/village-hills.png", "parallax": 0.12, "anchor": "bottom" },
+        { "file": "backgrounds/village-houses.png", "parallax": 0.4, "anchor": "bottom" }
+      ]
+    },
+    "village-room": { "color": "#7a5a3e", "layers": [{ "file": "backgrounds/village-room.png", "parallax": 0.5, "anchor": "bottom" }] },
     "bazar": {
       "color": "#ffc45c",
       "layers": [
@@ -761,7 +771,8 @@
     "galeria": { "file": "sounds/galeria.wav" },
     "lipnica": { "file": "sounds/lipnica.wav" },
     "przenosiny": { "file": "sounds/przenosiny.wav" },
-    "restauracja": { "file": "sounds/restauracja.wav" }
+    "restauracja": { "file": "sounds/restauracja.wav" },
+    "wspolnota": { "file": "sounds/music-ghaty.wav" }
   },
   "textures": {
     "wall-brick": { "sheet": "texture-wall-brick", "label": "Cegła", "group": "Ściany" },
@@ -790,6 +801,7 @@
     "ground-bazar": { "sheet": "terrain-bazar", "label": "Grunt: bazar", "group": "Grunty" },
     "ground-city": { "sheet": "terrain-city", "label": "Grunt: Miasto", "group": "Grunty" },
     "ground-interior": { "sheet": "terrain-interior", "label": "Grunt: Wnętrze", "group": "Grunty" },
+    "ground-village": { "sheet": "terrain-village", "label": "Grunt: Wieś", "group": "Grunty" },
     "ground-ghaty": { "sheet": "terrain-ghaty", "label": "Grunt: ghaty", "group": "Grunty" },
     "ground-rangmahal": { "sheet": "terrain-rangmahal", "label": "Grunt: Rang Mahal", "group": "Grunty" },
     "water": { "sheet": "texture-water", "label": "Woda", "group": "Inne" },

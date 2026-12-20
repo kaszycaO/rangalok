@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "id": "restauracja",
   "name": "Restauracja",
-  "theme": "tron",
+  "theme": "interior",
   "heroineColor": 8,
   "main": {
     "id": "main",

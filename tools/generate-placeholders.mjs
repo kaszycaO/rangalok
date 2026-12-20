@@ -374,6 +374,7 @@ terrainSheet('bazar', { base: '#d9a066', joint: '#b07a48', light: '#ecc08a', dar
 terrainSheet('city-color', { base: '#b89a7a', joint: '#8e7058', light: '#cdb294', dark: '#a3866a', edge: '#3a2a26', top: '#c46a4a', topLight: '#de8a64', topDark: '#9a4a34', drop: ['#ffc233', '#4d9a3a', '#e2246f', '#4d9a3a'] });
 terrainSheet('city', { base: '#77737a', joint: '#636067', light: '#868289', dark: '#6c6970', edge: '#2d2a31', top: '#8f8b92', topLight: '#a19da4', topDark: '#757179', drop: ['#858188', '#858188', '#858188', '#858188'] });
 terrainSheet('interior', { base: '#4a3a44', joint: '#3a2c36', light: '#584652', dark: '#42343e', edge: OUTLINE, top: '#8a5a34', topLight: '#a8743f', topDark: '#6a4226', drop: ['#a8743f', '#6a4226', '#a8743f', '#6a4226'] });
+terrainSheet('village', { base: '#8a6a4a', joint: '#6f5238', light: '#9e7c58', dark: '#7a5c40', edge: OUTLINE, top: '#5fa04a', topLight: '#86c25e', topDark: '#3f7a36', drop: ['#a070d0', '#ffd447', '#f0eef4', '#a070d0'] });
 
 for (let mask = 0; mask < 16; mask++) {
   const tile = new Bitmap(16, 16);
@@ -1501,6 +1502,103 @@ for (const x of [0, 128]) {
   storeroom.rect('#5a3a4a', x + 73, 239, 18, 24);
 }
 storeroom.save('assets/backgrounds/interior-room.png');
+
+// ---- Village: the country in spring, e.g. Lipnica by day or a French village by night. ----
+
+const springSky = new Bitmap(64, 270);
+['#8fc4e8', '#a8d2ec', '#c4e0ee', '#e6ecd8'].forEach((color, band, bands) => {
+  const top = band * 60;
+  springSky.rect(color, 0, top, 64, 270 - top);
+  if (band > 0) for (let x = 0; x < 64; x += 2) {
+    springSky.rect(bands[band - 1], x, top, 1, 1);
+    springSky.rect(color, x + 1, top - 1, 1, 1);
+  }
+});
+springSky.save('assets/backgrounds/village-sky.png');
+
+const hills = new Bitmap(512, 170);
+{
+  // Two rows of rolling hills with fields, and on the far one a wooden church with a shingled tower.
+  const ridge = (color, base, height, phase, stripe) => {
+    for (let x = 0; x < 512; x++) {
+      const top = Math.round(base - height * (0.5 + 0.5 * Math.sin(((x + phase) / 512) * Math.PI * 4)));
+      hills.rect(color, x, top, 1, 170 - top);
+      for (let y = top + 6; y < 170; y += 9) if ((x + y) % 64 < 40) hills.rect(stripe, x, y, 1, 2);
+    }
+  };
+  ridge('#a9cc92', 96, 26, 0, '#b9d6a0');
+  const church = 300;
+  hills.rect('#6a4a3a', church, 52, 44, 30);
+  for (let row = 0; row < 14; row++) hills.rect('#4a3a34', church - 4 + row, 52 - row, 52 - row * 2, 1);
+  hills.rect('#6a4a3a', church + 30, 20, 14, 34);
+  for (let row = 0; row < 18; row++) hills.rect('#4a3a34', church + 37 - Math.round(row / 2.4), 2 + row, Math.round(row / 1.2) + 1, 1);
+  hills.rect('#d8c070', church + 36, 0, 2, 4);
+  hills.rect('#3a2a24', church + 34, 30, 6, 8);
+  hills.rect('#3a2a24', church + 8, 62, 8, 14);
+  hills.rect('#3a2a24', church + 22, 62, 6, 8);
+  ridge('#93bf7e', 128, 20, 180, '#a2c98a');
+  for (const [x, y, radius] of [[40, 104, 9], [64, 110, 7], [180, 118, 8], [420, 100, 9], [446, 108, 6]]) {
+    disc(hills, '#6f9e5e', x, y, radius);
+    hills.rect('#5a4434', x - 1, y + radius - 2, 3, 6);
+  }
+}
+raise(hills, 34, '#93bf7e').save('assets/backgrounds/village-hills.png');
+
+const cottages = new Bitmap(512, 150);
+{
+  for (const [x, w, top, wall, roof] of [[12, 76, 70, '#efe6d2', '#a5523a'], [150, 92, 58, '#c9a77a', '#5e4a44'], [300, 70, 74, '#e8dcc2', '#a5523a'], [410, 84, 64, '#efe6d2', '#7a4a38']]) {
+    // A cottage: a steep roof, small windows with shutters, a door.
+    cottages.rect(wall, x, top, w, 150 - top);
+    const roofHeight = 40;
+    for (let row = 0; row < roofHeight; row++) {
+      // A gable with eaves, a darker line under every row of tiles.
+      const half = Math.round((w / 2 + 6) * (1 - row / roofHeight)) + 1;
+      cottages.rect(row % 5 === 0 ? '#5a3a2e' : roof, x + w / 2 - half, top - 1 - row, half * 2, 1);
+    }
+    for (const wx of [x + 10, x + w - 24]) {
+      cottages.rect('#4a6a8a', wx, top + 16, 14, 14);
+      cottages.rect(wall === '#c9a77a' ? '#efe6d2' : '#6a4a3a', wx + 6, top + 16, 2, 14);
+      cottages.rect('#4f7a56', wx - 4, top + 16, 4, 14);
+      cottages.rect('#4f7a56', wx + 14, top + 16, 4, 14);
+    }
+    cottages.rect('#6a4a3a', x + w / 2 - 7, 112, 14, 38);
+  }
+  for (const [x, radius] of [[120, 22], [272, 18], [392, 20]]) {
+    // Lindens between the houses.
+    cottages.rect('#5a4434', x - 2, 70, 5, 80);
+    disc(cottages, '#5f9450', x, 58, radius);
+    disc(cottages, '#73a85e', x - 5, 52, Math.round(radius * 0.6));
+  }
+  // A picket fence and grass with crocuses.
+  cottages.rect('#7fb066', 0, 130, 512, 20);
+  cottages.rect('#c8b48c', 0, 120, 512, 2);
+  for (let x = 0; x < 512; x += 6) cottages.rect('#d8c7a6', x, 112, 3, 18);
+  for (let x = 3; x < 512; x += 11) cottages.rect(['#a070d0', '#f0eef4', '#ffd447'][x % 3], x, 136 + (x % 7), 2, 2);
+}
+raise(cottages, 60, '#7fb066').save('assets/backgrounds/village-houses.png');
+
+const barn = new Bitmap(256, 270);
+barn.rect('#7a5a3e', 0, 0, 256, 270);
+for (let x = 0; x < 256; x += 12) barn.rect('#6a4c34', x, 0, 2, 270);
+for (const y of [40, 150]) {
+  barn.rect('#5a3e2a', 0, y, 256, 10);
+  barn.rect('#86644a', 0, y, 256, 2);
+}
+for (const x of [0, 128]) {
+  // A small window, a lantern on a beam and hay bales.
+  barn.rect('#3a2a20', x + 20, 70, 30, 26);
+  barn.rect('#8fb4cc', x + 23, 73, 24, 20);
+  barn.rect('#3a2a20', x + 34, 73, 2, 20);
+  barn.rect('#3a3a3a', x + 84, 50, 2, 14);
+  barn.rect('#ffc96a', x + 81, 64, 8, 10);
+  barn.rect('#5a3e2a', x + 80, 62, 10, 2);
+  for (const [dx, dy] of [[10, 230], [46, 230], [28, 206]]) {
+    barn.rect('#d8b860', x + dx, dy, 34, 24);
+    barn.rect('#b8983e', x + dx, dy + 8, 34, 2);
+    barn.rect('#b8983e', x + dx, dy + 16, 34, 2);
+  }
+}
+barn.save('assets/backgrounds/village-room.png');
 
 // ---- Textures for painting terrain and backdrops: sixteen tiles each, like the terrain. ----
 
