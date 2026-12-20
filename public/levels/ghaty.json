@@ -2141,9 +2141,7 @@
           "id": "npc-n08teg",
           "x": 160,
           "y": 208,
-          "type": "npc",
-          "characterId": "safed",
-          "sceneId": ""
+          "type": "gallerist"
         }
       ],
       "skin": [
