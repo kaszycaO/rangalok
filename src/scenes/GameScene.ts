@@ -313,7 +313,7 @@ export class GameScene extends Phaser.Scene {
     this.followHeroine(delta);
     if (this.night) {
       const { x, y } = this.heroine;
-      this.night.draw(this.view, { x, y: y - HEROINE.body.height / 2 }, this.world.litCandles);
+      this.night.draw(this.view, { x, y: y - HEROINE.body.height / 2 }, this.world.litCandles, this.world.enemies, time);
     }
 
     for (const { type, brushes } of this.world.collectItems(this.heroine.box)) {

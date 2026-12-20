@@ -282,7 +282,7 @@ Mechanika już istnieje (NPC + `sceneId` + warunki). Potrzebne tylko dane i jedn
 **Cel:** mistyczny Poziom nocny, w którym światło jest zasobem.
 
 - Pole Poziomu `night: true`.
-- **Ciemność:** nakładka przyciemniająca ekran. Widać krąg wokół Lomdi (ok. 3–4 kafle promienia, miękka krawędź). Poza kręgiem Teren widać słabo (sylwetki), a wampiry tylko po **czerwonych oczach** (osobna warstwa rysowana nad ciemnością). Szare strefy w ciemności niewidoczne.
+- **Ciemność:** nakładka przyciemniająca ekran. Widać krąg wokół Lomdi (ok. 3–4 kafle promienia, miękka krawędź). Poza kręgiem Teren widać słabo (sylwetki), a wampiry tylko po **czerwonych oczach** (osobna warstwa rysowana nad ciemnością). Zrobione: oczy rysuje się na samej ciemności, więc w świetle Lomdi i świec znikają razem z nią; co kilka sekund mrugają. Nietoperki i wampir w postaci nietoperza mają żółte oczy, jak na swoich arkuszach. Miejsca oczu na arkuszach są w `src/world/eyes.ts`; `tests/eyes.test.ts` pilnuje, czy przerysowany arkusz ma je w tym samym miejscu. Szare strefy w ciemności niewidoczne.
 - **Świeca** (nowy obiekt): zgaszona albo zapalona. Lomdi zapala ją Interakcją albo przejściem obok (do ustalenia na testach). Zapalona daje stały krąg ciepłego światła (ok. 4 kafle).
   - **Wampiry omijają krąg zapalonej świecy** (nie wchodzą, te w środku wycofują się). Bezpieczne wysepki i ścieżki.
   - Wyjątki: **Nietoperki gaszą świece**, przelatując przez płomień. **Służby specjalne** wchodzą w światło (maska, zimna krew).

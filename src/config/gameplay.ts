@@ -226,8 +226,8 @@ export const HUNTER = {
 /** A candle of the community. */
 export const CANDLE = { radius: 64, lightRange: 18 } as const;
 
-/** A night level: what is seen around the heroine. */
-export const NIGHT = { radius: 56, edge: 26, darkness: 0.88 } as const;
+/** A night level: what is seen around the heroine; eyes in the dark glow a little and blink every few seconds (ms). */
+export const NIGHT = { radius: 56, edge: 26, darkness: 0.88, eyeGlow: 0.35, blinkEvery: 3600, blinkTime: 140 } as const;
 
 /** Podskok radości: a second jump in the air, a little lower. */
 export const DOUBLE_JUMP = { speedFactor: 0.85 } as const;
