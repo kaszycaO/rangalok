@@ -578,4 +578,17 @@ describe('the match server', () => {
     error.mockRestore();
     once.mockRestore();
   });
+
+  it('closes the socket of an account blocked meanwhile, within a minute', async () => {
+    const host = await player('Lomdi');
+    const friend = await player('Ruti');
+    host.say({ type: 'create', district: 'bazar', public: false });
+    await lobbyOf(host);
+    const closed = new Promise<void>((resolve) => host.socket.once('close', () => resolve()));
+    db.prepare("UPDATE accounts SET blocked = 1 WHERE nick = 'Lomdi'").run();
+    for (let step = 0; step < 60 * 60; step++) matches.step();
+    await closed;
+    expect(friend.socket.readyState).toBe(WebSocket.OPEN);
+    await until(() => [...matches.lobbies.all].length === 0);
+  });
 });

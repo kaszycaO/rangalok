@@ -55,6 +55,8 @@ interface Client {
   toldRtt: number;
   /** When it last said anything: in a Mecz it answers a ping every second. */
   heardAt: number;
+  /** As it came with the socket: checked again now and then, for a session that has ended meanwhile. */
+  cookie: string | undefined;
 }
 
 /** A player's place in a running Mecz; the client is gone while she is disconnected. */
@@ -107,6 +109,8 @@ const MAX_STEPS = 5;
 const MATCH_COMMANDS = new Set<string>(['ready', 'signal', 'buy', 'reroll', 'gamble', 'pause', 'resume']);
 /** Steps between two pings, for the ping of every player (§11.1). */
 const PING_EVERY = 60;
+/** Steps between two checks of the sessions of open sockets: a minute. */
+const SESSIONS_EVERY = 60 * 60;
 
 const send = (socket: WebSocket, message: ServerMessage): void => {
   if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(message));
@@ -285,6 +289,18 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     }
   };
 
+  /** Every greeted or not, with its socket open. */
+  const clients = new Set<Client>();
+
+  /** A blocked account, or one signed out meanwhile, plays no longer: its socket closes, and it cannot come back. */
+  const checkSessions = (): void => {
+    try {
+      for (const client of clients) if (!signedIn(db, client.cookie)) client.socket.close();
+    } catch (error) {
+      console.error('Fale: the sessions were not checked', error);
+    }
+  };
+
   let lobbyFrame = 0;
   const step = (): void => {
     for (const lobby of lobbies.due()) {
@@ -299,6 +315,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     if (lobbyFrame % PING_EVERY === 0) {
       for (const lobby of lobbies.all) if (!lobby.playing) for (const { connection } of lobby.members) send(connection.socket, { type: 'ping', time: now() });
     }
+    if (lobbyFrame % SESSIONS_EVERY === 0) checkSessions();
     for (const game of [...running.values()]) {
       try {
         stepGame(game);
@@ -482,8 +499,9 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
   // downloads several times less (about 54 KB/s a player without it). Short messages are not worth it.
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4096, perMessageDeflate: { threshold: 256, zlibDeflateOptions: { level: 3 } } });
 
-  const play = (socket: WebSocket, account: Account): void => {
-    const client: Client = { socket, account, greeted: false, look: DEFAULT_LOOK, classId: DEFAULT_CLASS, rtt: 0, toldRtt: 0, heardAt: now() };
+  const play = (socket: WebSocket, account: Account, cookie: string | undefined): void => {
+    const client: Client = { socket, account, greeted: false, look: DEFAULT_LOOK, classId: DEFAULT_CLASS, rtt: 0, toldRtt: 0, heardAt: now(), cookie };
+    clients.add(client);
     const receive = (message: ClientMessage): void => {
       if (message.type === 'hello') {
         if (message.version !== PROTOCOL_VERSION) {
@@ -540,6 +558,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     // The socket closes after it, and a player in a Mecz has her minute to come back.
     socket.on('error', (error) => console.warn(`Fale: socket of account ${account.id}: ${error.message}`));
     socket.on('close', () => {
+      clients.delete(client);
       try {
         drop(client);
       } catch (error) {
@@ -570,7 +589,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
       socket.end(`HTTP/1.1 ${request.url === MATCH_PATH ? '401 Unauthorized' : '404 Not Found'}\r\nConnection: close\r\n\r\n`);
       return;
     }
-    wss.handleUpgrade(request, socket, head, (ws) => play(ws, account));
+    wss.handleUpgrade(request, socket, head, (ws) => play(ws, account, request.headers.cookie));
   });
 
   const status = (): MatchProcessStatus => ({
