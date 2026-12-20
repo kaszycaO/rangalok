@@ -103,6 +103,14 @@ async function lobbyOf(client: Client, check: (lobby: LobbyView) => boolean = ()
 /** Gives the sockets time to deliver. */
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 30));
 
+/** Waits for the server to see something; compressed snapshots waiting to go out may delay it. */
+async function until(check: () => boolean): Promise<void> {
+  for (let tries = 0; !check(); tries++) {
+    if (tries > 100) throw new Error('never happened');
+    await settle();
+  }
+}
+
 beforeEach(async () => {
   const publicDir = `${mkdtempSync(join(tmpdir(), 'garlic-match-'))}/`;
   mkdirSync(`${publicDir}districts`);
@@ -161,7 +169,10 @@ describe('the match server', () => {
     expect(await host.next('welcome')).toMatchObject({ you: 0, nicks: ['Lomdi', 'Dadi'] });
     expect(await friend.next('welcome')).toMatchObject({ you: 1, district: 'bazar' });
     const snapshot = await friend.next('snapshot');
+    expect(Object.keys(snapshot)).toEqual(['type', 'ack', 'view', 'events', 'me', 'shop']);
     expect(snapshot.view.players.map(({ nick }) => nick)).toEqual(['Lomdi', 'Dadi']);
+    // Compressed on the way: a phone downloads several times less.
+    expect(friend.socket.extensions).toContain('permessage-deflate');
     expect(snapshot.me).toMatchObject({ body: { x: snapshot.view.players[1]!.x } });
     // Nobody gets in while it is on.
     const late = await player('Hulia');
@@ -359,7 +370,7 @@ describe('the match server', () => {
     await host.next('welcome');
     const game = [...matches.running.values()][0]!;
     host.socket.close();
-    await settle();
+    await until(() => game.seats[0]!.client === null);
     matches.step();
     expect(game.match.players[0]).toMatchObject({ awayLeft: DISCONNECT.back - MATCH.stepMs, left: null });
     for (let step = 0; step < 600; step++) matches.step();
@@ -376,7 +387,7 @@ describe('the match server', () => {
     // Gone for a minute: out for good, and out of the Poczekalnia.
     game.match.players[0]!.invulnerableLeft = Infinity;
     friend.socket.close();
-    await settle();
+    await until(() => game.seats[1]!.client === null);
     for (let step = 0; step <= DISCONNECT.back / MATCH.stepMs + 1; step++) matches.step();
     expect(game.match.players[1]).toMatchObject({ state: 'out', left: game.match.wave, brushes: 0, upgrades: {} });
     expect((await lobbyOf(again, ({ members }) => members.length === 1)).members).toMatchObject([{ nick: 'Lomdi', ready: false }]);
@@ -406,7 +417,7 @@ describe('the match server', () => {
     // Silent for too long: taken for dead, she is away and has her minute.
     time += DISCONNECT.silent + 1;
     for (let step = 0; step < 60; step++) matches.step();
-    await settle();
+    await until(() => game.seats[0]!.client === null);
     matches.step();
     expect(game.seats[0]!.client).toBeNull();
     expect(game.match.players[0]!.awayLeft).toBeGreaterThan(0);
