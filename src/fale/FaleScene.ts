@@ -1,5 +1,5 @@
 import { DEFAULT_LOOK } from '../sim/looks';
-import { lookSheet } from './lookSheets';
+import { keepLookSheets, lookSheet } from './lookSheets';
 import Phaser from 'phaser';
 import { HEDGE_VAMPIRE, HEROINE, LIGHT_VAMPIRE, MATCH, SHOP, TILE, UPGRADE_EFFECTS, WAVES, WISP } from '../config/gameplay';
 import { boxAt, type Box } from '../core/box';
@@ -199,6 +199,7 @@ export class FaleScene extends Phaser.Scene {
   }
 
   create(): void {
+    keepLookSheets(this, this.data_.welcome.looks);
     this.cameras.main.setBackgroundColor('#2b2235');
     this.drawDistrict(this.data_.district);
     this.beams = this.add.graphics().setDepth(1);

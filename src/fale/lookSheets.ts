@@ -37,6 +37,21 @@ export function lookSheet(scene: Phaser.Scene, look: Look): string {
   return key;
 }
 
+/**
+ * Lets go of the sheets of earlier Mecze that this one does not use: over an evening the other players' looks would
+ * pile up until the page reloads. Called when a Mecz begins, once the sprites of the last one are gone.
+ */
+export function keepLookSheets(scene: Phaser.Scene, looks: readonly Look[]): void {
+  const wanted = new Set(looks.map(keyOf));
+  const manifest = scene.cache.json.get('asset-manifest') as AssetManifest;
+  const names = Object.keys(manifest.spritesheets[MANEKIN]?.animations ?? {});
+  for (const key of scene.textures.getTextureKeys()) {
+    if (!key.startsWith('look:') || wanted.has(key)) continue;
+    for (const name of names) scene.anims.remove(animationKey(key, name));
+    scene.textures.remove(key);
+  }
+}
+
 let images: Promise<{ source: ImageData; zones: ImageData }> | null = null;
 
 function loadImage(file: string): Promise<HTMLImageElement> {
