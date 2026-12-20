@@ -222,14 +222,17 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
   };
 
   const snapshot = (game: Running): void => {
-    const view = viewOf(game.match);
+    // The same for the whole team: written once, not once a player.
+    const shared = `"view":${JSON.stringify(viewOf(game.match))},"events":${JSON.stringify(game.events)}`;
     game.seats.forEach((seat, index) => {
-      if (!seat.client) return;
+      const socket = seat.client?.socket;
+      if (!socket || socket.readyState !== socket.OPEN) return;
       const player = game.match.players[index]!;
       const me = player.state === 'out' ? null : characterData(player);
       // In a Fala for Dadi's price, who sells then too (§7.1).
       const shop = game.match.phase === 'break' || game.match.phase === 'wave' ? shopOf(game.match, player) : null;
-      send(seat.client.socket, { type: 'snapshot', ack: seat.inputs.ack, view, events: game.events, me, shop });
+      // As send() would write { type: 'snapshot', ack, view, events, me, shop }.
+      socket.send(`{"type":"snapshot","ack":${JSON.stringify(seat.inputs.ack)},${shared},"me":${JSON.stringify(me)},"shop":${JSON.stringify(shop)}}`);
     });
     game.events = [];
   };
@@ -375,7 +378,8 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
       if (old) {
         seat.client = null;
         send(old.socket, { type: 'left', reason: 'elsewhere' });
-        old.socket.terminate();
+        // Not terminate(): the message is still being compressed. A dead line is cut by ws itself after 30 s.
+        old.socket.close();
       }
       client.heardAt = now();
       seat.client = client;
@@ -474,7 +478,9 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     }
   };
 
-  const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
+  // Snapshots are JSON much like the one before: compressed, with the dictionary kept between them, a phone
+  // downloads several times less (about 54 KB/s a player without it). Short messages are not worth it.
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 4096, perMessageDeflate: { threshold: 256, zlibDeflateOptions: { level: 3 } } });
 
   const play = (socket: WebSocket, account: Account): void => {
     const client: Client = { socket, account, greeted: false, look: DEFAULT_LOOK, classId: DEFAULT_CLASS, rtt: 0, toldRtt: 0, heardAt: now() };
