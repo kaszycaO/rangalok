@@ -21,6 +21,8 @@ python3 tools/level-generator/ghaty.py -v     # to samo i mapa w ASCII
 
 - Nowy Poziom, bez `base/`: `Level('id', kolumny, wiersze, new=dict(name='…', theme='village', heroineColor=6))`; nowe Ukryte pomieszczenie `L.room('id-room', k, w, name='…')`, Portale do niego `L.portal_pair(room, c, r, rc, rr)`. Nie nadpisze istniejącego pliku bez `--force`.
 - Zmiana istniejącego Poziomu w miejscu, z poprawkami z edytora: `L = Level.edit('id')` (i `L.open_room('id-room')`), potem te same narzędzia plus `move` obiektu, który już jest, `remove`, `remove_ids`, `find`, `insert_cols`, `delete_cols`. `run()` wypisuje, co się zmieniło. Zapis bez zmian daje plik identyczny co do bajtu.
+- Ozdoby: w nowym Poziomie i w trybie edycji `deco(nazwa, c, r)` stawia Ozdobę od kolumny `c` (Ozdoba 48 px zajmuje `c`..`c+2`); w starych skryptach nad `base/` środek wypada w środku kolumny `c`. `check()` zgłasza Ozdoby wystające za krawędź, wchodzące w Teren i zasłaniające okna albo drzwi Tła; `fits()` sprawdza miejsce, `nudge_decors()` przesuwa źle postawione w bok.
+- `../level-render.mjs`: rysunek fragmentu Poziomu do PNG, do obejrzenia przed oddaniem.
 - `profile.py`: profil trudności Poziomów z `public/levels/` (także poprawionych w edytorze): wrogowie i ich waga na 100 kolumn, najcięższy ekran, najszersza przepaść, Pędzle, Czosnek, Checkpointy, Ozdoby. `profile.py --chapter 2` porównuje Rozdział.
 
 Cały proces nowego Poziomu (Motyw, nowe Ozdoby z podglądem `tools/sprite-preview.mjs`, wywiad, skrypt) opisuje skill `.claude/skills/nowy-poziom/`.

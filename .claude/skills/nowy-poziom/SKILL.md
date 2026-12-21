@@ -13,6 +13,7 @@ Narzędzia:
 
 - `tools/level-generator/kit.py`: budowanie Poziomu (README obok). Nowy Poziom: `Level(id, kolumny, wiersze, new=dict(name=..., theme=..., heroineColor=..., tutorials=True))`, nowe Ukryte pomieszczenie: `L.room(id, k, w, name=...)`, para Portali: `L.portal_pair(room, c, r, rc, rr)`. Skrypt nowego Poziomu nie nadpisze istniejącego pliku bez `--force`.
 - `Level.edit(id)` w `kit.py`: otwiera obecny plik Poziomu, z poprawkami z edytora, i zmienia go w miejscu: `move` przestawia obiekt, który już jest, `remove(c0, c1, types=…)` i `remove_ids` usuwają, `find(type=…, characterId=…)` szuka, `insert_cols(at, n)` i `delete_cols(c0, c1)` poszerzają i zwężają, razem z obiektami i punktami lądowania wampirów; `open_room(id)` otwiera tak samo Ukryte pomieszczenie. `run()` wypisuje, co się zmieniło, i problemy zasięgu, które były w pliku już wcześniej.
+- `tools/level-render.mjs <id> --from c --to c --grid --out <plik>`: rysuje fragment Poziomu tak jak gra (Tło Motywu, Tło z Tekstur, Ozdoby, Teren, obiekty), z kreską co 10 kolumn; `--room <id>` rysuje Ukryte pomieszczenie.
 - `tools/level-generator/profile.py`: profil trudności Poziomów z `public/levels/*.json` (też tych poprawionych w edytorze).
 - `tools/sprite-preview.mjs`: podgląd grafik na Terenie i Tle Motywu, obok Lomdi, z klatkami powiększonymi pod spodem.
 - `tools/generate-placeholders.mjs`: rysowanie grafik prostokątami; zapisuje tylko brakujące pliki. **Nigdy nie uruchamiaj go z `--force`**: przerysowałby grafiki poprawione ręcznie (np. Lomdi z kawałkami żółci).
@@ -105,9 +106,24 @@ python3 tools/level-generator/profile.py <poprzedni> <id> <następny>
 npm run validate && npm test
 ```
 
-Popraw każdy `PROBLEM` (cel poza zasięgiem, miejsca bez wyjścia, platformy, do których nikt nie dojdzie) i wyrównaj profil do planu. Scenki i postacie z fabuły: weź ich `sceneId` i `characterId` z `public/story/chapter-<n>.json`; nie wymyślaj nowych Scenek ani tekstów, tylko zapisz w podsumowaniu, czego brakuje.
+Popraw każdy `PROBLEM` (cel poza zasięgiem, miejsca bez wyjścia, platformy, do których nikt nie dojdzie, `decor:`) i wyrównaj profil do planu. Potem obejrzyj Poziom, zob. „Ozdoby i Tło”. Scenki i postacie z fabuły: weź ich `sceneId` i `characterId` z `public/story/chapter-<n>.json`; nie wymyślaj nowych Scenek ani tekstów, tylko zapisz w podsumowaniu, czego brakuje.
 
 Nowy Poziom wpisz w `chapters.json` (`levels`, `about`) i w `upcoming`, dopóki Oliwier go nie wyda.
+
+### Ozdoby i Tło
+
+Gra stawia Ozdobę środkiem na `x` i dolną krawędzią na `y`. W nowym Poziomie i w trybie edycji `L.deco(nazwa, c, r)` przyjmuje `c` jako **pierwszą kolumnę, którą Ozdoba zakrywa**: Ozdoba szeroka na 48 px na `c` zajmuje kolumny `c`, `c+1` i `c+2`. Stare skrypty (Poziomy z `base/`) liczą jeszcze po staremu, od środka kolumny.
+
+Zasady:
+
+- **Stoi całą szerokością na jednej powierzchni**: nie wystaje za krawędź tarasu, platformy ani dachu. Na wąskiej powierzchni postaw węższą Ozdobę.
+- **Nie wchodzi w Teren**, także w Teren dodany później: nowa platforma nie może przeciąć posągu, który już tam stoi.
+- **Nie zasłania okien ani drzwi** namalowanych w Tle. Ozdoba wisząca na ścianie (wieniec) wisi między oknami, a ławka, studnia i krzyż stoją między drzwiami.
+- **Tło nie wchodzi na Tło**: nowy fragment (okno, komin, słup) nie zachodzi na okna i drzwi budynku, który już jest.
+
+Narzędzia: `L.fits(nazwa, c, r)` mówi, czy Ozdoba pasuje w tym miejscu; `check()` (wywoływane przez `run()`) wypisuje każdą złamaną zasadę jako `decor: … overhangs`, `sinks into terrain` albo `covers a window or door`. `L.nudge_decors()` na końcu skryptu przesuwa takie Ozdoby w bok, na najbliższe pasujące miejsce w tym samym rzędzie (Ozdób fabuły i tych z `after`/`until` nie rusza), i zwraca id tych, których nie umiało poprawić; je popraw ręcznie.
+
+**Obejrzyj Poziom**, zanim go oddasz: `node tools/level-render.mjs <id> --from <c> --to <c+130> --grid --out <scratchpad>/<id>-<c>.png` dla każdego zmienionego fragmentu (przy nowym Poziomie dla całego, po 130 kolumn), i przeczytaj PNG. Szukaj: Ozdób na oknach i drzwiach, Ozdób wystających za krawędź albo wiszących w powietrzu bez powodu, obiektów w Terenie, nowego Tła na starym, platform przecinających budynki tak, że to nie wygląda na balkon ani galerię. Poprawiaj, aż będzie czysto, i pokaż Oliwierowi ścieżki do rysunków.
 
 ## 5. Przekazanie
 
@@ -115,6 +131,7 @@ Commit (`feat: <Poziom>: …`, opis odcinków w treści), bez pusha. Napisz Oliw
 
 - jakie pliki powstały i że od teraz Poziom należy do niego: skryptu nie uruchamiasz ponownie, bo nadpisałby jego poprawki z edytora;
 - profil obok sąsiadów i gdzie są: Zasadzka, Wspinaczka, skrytka, Arena;
+- ścieżki do rysunków z `level-render.mjs`;
 - co jest do sprawdzenia w grze (najtrudniejszy skok, Zasadzka, czy Pędzle prowadzą) i czego brakuje (teksty, muzyka, grafiki do przerysowania).
 
 Zapisz w pamięci projektu notkę o Poziomie: id, decyzje Oliwiera z etapów 2–4, że czeka na jego poprawki.
@@ -151,9 +168,11 @@ L.run(['<cele>'])
 
 - Pracuj od prawej do lewej, gdy wstawiasz albo usuwasz kolumny w kilku miejscach: numery kolumn na lewo od zmiany się nie przesuwają.
 - Nie zmieniaj id obiektów, które już są (Zapis pamięta zebrane Pędzle po id), i nie usuwaj obiektów fabuły (Scenki, postacie z `sceneId`, Książki, Arena), chyba że plan tak mówi.
+- Ozdoby i Tło: zasady z „Ozdoby i Tło” niżej obowiązują też przy zmianie. Gdy budynek ma dostać inne okna (np. witraże), podmień literę Tekstury w jego istniejących oknach, zamiast malować nowe prostokąty na elewacji.
 - Po uruchomieniu przeczytaj raport: czy zmieniło się tylko to, co w planie (dodane, usunięte, przesunięte, kolumny Terenu). Nowe `PROBLEM`y popraw; te z „already in the file” były już wcześniej, więc tylko o nich wspomnij. Zasięg w `kit.py` nie zna Podskoku radości ani Zrywu, więc wysoka półka na Cebulę i skrytki wyglądają na nieosiągalne.
 - `npm run validate`, `npm test`, profil po zmianie obok profilu sprzed.
+- Obejrzyj każdy zmieniony fragment w `level-render.mjs` (jak w „Ozdoby i Tło”) i popraw, co odstaje.
 
 ### 4. Przekazanie
 
-Commit (`feat: <Poziom>: …`, zmiany po odcinkach w treści), bez pusha. Napisz Oliwierowi, co się zmieniło, w których kolumnach i że ma otworzyć Poziom w edytorze z listy Poziomów z gry, nie ze starego szkicu w przeglądarce, bo ten nie ma tych zmian.
+Commit (`feat: <Poziom>: …`, zmiany po odcinkach w treści), bez pusha. Napisz Oliwierowi, co się zmieniło, w których kolumnach, pokaż rysunki zmienionych fragmentów i że ma otworzyć Poziom w edytorze z listy Poziomów z gry, nie ze starego szkicu w przeglądarce, bo ten nie ma tych zmian.

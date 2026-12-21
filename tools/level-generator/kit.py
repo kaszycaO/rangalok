@@ -28,6 +28,31 @@ def reach_of(rise):
     return math.floor(RUN * (JUMP + math.sqrt(JUMP ** 2 - 2 * GRAV * max(rise, 0) * TILE)) / GRAV / TILE)
 
 
+MANIFEST = os.path.join(HERE, '..', '..', 'public', 'assets', 'manifest.json')
+_manifest = None
+
+
+def manifest():
+    global _manifest
+    if _manifest is None:
+        _manifest = json.load(open(MANIFEST))
+    return _manifest
+
+
+def decor_size(decor_id):
+    """Width and height in px of a decor's frame: its decor-<id> sheet or, failing that, the sheet named by the id."""
+    sheets = manifest()['spritesheets']
+    sheet = sheets.get(f'decor-{decor_id}') or sheets.get(decor_id)
+    if not sheet:
+        return TILE, TILE
+    return sheet.get('frameWidth', TILE), sheet.get('frameHeight', TILE)
+
+
+def openings():
+    """Textures that are holes in a wall (windows, doors): a decor must not cover them."""
+    return {k for k, v in manifest()['textures'].items() if v.get('inset')}
+
+
 def xof(kind, c):
     w = SIZES[kind]
     return c * TILE + (0 if w >= 32 else 8)
@@ -44,6 +69,7 @@ class Level:
         """Builds over base/<level_id>.json; for a new level pass new=dict(name=..., theme=..., ...) instead."""
         self.path = os.path.join(LEVELS, f'{level_id}.json')
         self.is_new = new is not None
+        self.aligned = self.is_new  # decors placed by their left edge, see deco
         if self.is_new:
             self.base = fresh(level_id, **new)
         else:
@@ -75,7 +101,7 @@ class Level:
         self = cls.__new__(cls)
         self.path = os.path.join(LEVELS, f'{level_id}.json')
         self.base = json.load(open(self.path))
-        self.is_new, self.editing = False, True
+        self.is_new, self.editing, self.aligned = False, True, True
         load_area(self, self.base['main'])
         self.textures = list(self.base.get('textures', []))
         self.old = {}
@@ -103,7 +129,7 @@ class Level:
         room.level, room.base, room.area_id, room.prefix = self, self.base, room_id, room_id
         load_area(room, area)
         room.textures = self.textures
-        room.old, room.counter, room.rooms, room.targets, room.editing = {}, {}, [], [], True
+        room.old, room.counter, room.rooms, room.targets, room.editing, room.aligned = {}, {}, [], [], True, True
         self.rooms.append(room)
         return room
 
@@ -292,7 +318,7 @@ class Level:
         """Places an object of the old level at column c, standing on row r; in edit mode one already there."""
         if self.editing:
             o = next(o for o in self.objs if o['id'] == oid)
-            o['x'] = xof(o['type'], c) + dx
+            o['x'] = (c * TILE + decor_size(o['decorId'])[0] // 2 if o['type'] == 'decor' else xof(o['type'], c)) + dx
             o['y'] = r * TILE - (2 if o['type'] in ITEMS else 0)
             o.update(extra)
             return o
@@ -315,7 +341,72 @@ class Level:
         return o
 
     def deco(self, name, c, r, dx=0, **extra):
-        return self.add('decor', c, r, dx=dx, decorId=name, **extra)
+        """A decor standing on row r. In a new level and in edit mode, c is the first column it covers: a 48 px wide decor
+        at c covers c, c+1, c+2 whole. (The old scripts over base/ put its middle in the middle of column c.)"""
+        if not getattr(self, 'aligned', False):
+            return self.add('decor', c, r, dx=dx, decorId=name, **extra)
+        w, _ = decor_size(name)
+        o = self.add('decor', c, r, decorId=name, **extra)
+        o['x'] = c * TILE + w // 2 + dx
+        return o
+
+    def fits(self, name, c, r):
+        """Whether a decor at (c, r), as deco puts it, stands whole on terrain and covers no terrain, window or door."""
+        w, h = decor_size(name)
+        o = {'id': '?', 'type': 'decor', 'decorId': name, 'x': c * TILE + w // 2, 'y': r * TILE}
+        return not self.decor_problems([o])
+
+    STORY_DECORS = {'half-mask', 'memory-hole', 'rangoli', 'rangoli-done', 'bechehra-point'}
+
+    def nudge_decors(self, reach=6):
+        """Moves every decor with a problem sideways, on the same row, to the nearest column where it fits.
+        Story decors (half-mask, memory-hole, rangoli, conditional ones) stay. Returns what could not be fixed."""
+        left_over = []
+        for o in self.objs:
+            if o['type'] != 'decor' or o['decorId'] in self.STORY_DECORS or 'after' in o or 'until' in o:
+                continue
+            if not self.decor_problems([o]):
+                continue
+            w, _ = decor_size(o['decorId'])
+            c0 = round((o['x'] - w / 2) / TILE)
+            r = o['y'] / TILE
+            if r != int(r):
+                left_over.append(o['id'])
+                continue
+            for d in sorted(range(-reach, reach + 1), key=abs):
+                if 0 <= c0 + d and self.fits(o['decorId'], c0 + d, int(r)):
+                    o['x'] = (c0 + d) * TILE + w // 2
+                    break
+            else:
+                left_over.append(o['id'])
+        return left_over
+
+    def decor_problems(self, objs=None):
+        """Decors that overhang the edge they stand on, sink into terrain, or cover a window or a door painted behind."""
+        out = []
+        holes = {LETTERS[i] for i, name in enumerate(self.textures) if name in openings()}
+        for o in (self.objs if objs is None else objs):
+            if o['type'] != 'decor' or o.get('image'):
+                continue
+            w, h = decor_size(o['decorId'])
+            left, right, bottom, top = o['x'] - w / 2, o['x'] + w / 2, o['y'], o['y'] - h
+            cols = range(max(int(left // TILE), 0), min(int(-(-right // TILE)), self.W))
+            rows = range(max(int(top // TILE), 0), min(int(-(-bottom // TILE)), self.H))
+            name = f"{o['id']} ({o['decorId']}, columns {cols.start}-{cols.stop - 1})"
+            if bottom % TILE == 0 and bottom // TILE < self.H:
+                under = int(bottom // TILE)
+                solid = [c for c in cols if self.t[under][c] == '#']
+                if solid and len(solid) < len(cols):
+                    out.append(f'{name} overhangs: only columns {solid[0]}-{solid[-1]} under it are solid')
+            if any(self.t[r][c] == '#' for r in rows for c in cols):
+                out.append(f'{name} sinks into terrain')
+            # a cell counts when the decor covers more than a quarter of it both ways
+            covered = [(c, r) for c in cols for r in rows if self.back[r][c] in holes
+                       and min(right, (c + 1) * TILE) - max(left, c * TILE) > TILE / 4
+                       and min(bottom, (r + 1) * TILE) - max(top, r * TILE) > TILE / 4]
+            if covered:
+                out.append(f'{name} covers a window or door at {covered[0]}')
+        return out
 
     def person(self, character, c, r, line=None, **extra):
         """A character standing about, with a line in a bubble when she comes near."""
@@ -449,6 +540,7 @@ class Level:
                 s = (int(o['x'] // TILE), int(o['y'] // TILE))
                 if s in spots and s not in reached:
                     problems.append(f'{o["id"]} stands out of reach at {s}')
+        problems += [f'decor: {p}' for p in self.decor_problems()]
         return problems
 
     def stats(self):
@@ -609,6 +701,7 @@ class Room(Level):
         unreached = [x for x in sorted(self.spots() - reached) if (x[0] - 1, x[1]) not in self.spots()]
         if unreached:
             problems.append(f'{self.area_id}: unreachable surfaces: {unreached[:20]}')
+        problems += [f'{self.area_id}: decor: {p}' for p in self.decor_problems()]
         return problems
 
     def stats(self):
