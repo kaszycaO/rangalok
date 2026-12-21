@@ -28,7 +28,7 @@
       ".....................................................####..........................................................................##....................................................................................................................................................................................................#######...............######.....#######......................................................................................##################...........................",
       ".....................................................####.............................###.....................................................................................................................................................................................................................................######.....#######.....#####.....######.....#######.............................###......................................................##################...........................",
       ".............................................#####...####...#####.................................................................................................................................................##########..................##########......................................................................######.....#######.....#####.....######.....#######..................................................................................##########################.......................",
-      ".............................................#####...############....................................................###.......##..................................................###....................................................................#####....................###.............###............#######.....######.....#######.....#####.....######.....#######.....######....................................................###................##########################.......................",
+      ".............................................#####...############.....................................................###......##..................................................###....................................................................#####....................###.............###............#######.....######.....#######.....#####.....######.....#######.....######....................................................###................##########################.......................",
       "......................................####...####################...####..................................................................................##...........##..........###..........##...............................########.........................................................................#######.....######.....#######.....#####.....######.....#######.....######...................................................................##################################...................",
       "......................................####...####################...####............................................................................##....##...........##....##....###....##....##...............................########.........................................................................#######.....######.....#######.....#####.....######.....#######.....######...................................................................##################################...................",
       "##########################################...###################################################################################################....##....##....###....##....##....###....##....##..#####################################################################################################################.....######.....#######.....#####.....######.....#######.....##############################################################################################################################",
@@ -68,7 +68,7 @@
       {
         "id": "main-decor-1",
         "type": "decor",
-        "x": 40,
+        "x": 64,
         "y": 336,
         "decorId": "wayside-cross"
       },
@@ -82,7 +82,7 @@
       {
         "id": "main-decor-3",
         "type": "decor",
-        "x": 376,
+        "x": 352,
         "y": 336,
         "decorId": "well"
       },
@@ -96,7 +96,7 @@
       {
         "id": "main-decor-5",
         "type": "decor",
-        "x": 104,
+        "x": 120,
         "y": 272,
         "decorId": "wreath"
       },
@@ -354,14 +354,14 @@
       {
         "id": "main-decor-8",
         "type": "decor",
-        "x": 1032,
+        "x": 1024,
         "y": 272,
         "decorId": "marigolds"
       },
       {
         "id": "main-decor-9",
         "type": "decor",
-        "x": 920,
+        "x": 904,
         "y": 192,
         "decorId": "wreath"
       },
@@ -425,7 +425,7 @@
       {
         "id": "main-decor-12",
         "type": "decor",
-        "x": 1800,
+        "x": 1776,
         "y": 336,
         "decorId": "bench"
       },
@@ -878,14 +878,14 @@
       {
         "id": "main-decor-19",
         "type": "decor",
-        "x": 3624,
+        "x": 3648,
         "y": 304,
         "decorId": "well"
       },
       {
         "id": "main-decor-20",
         "type": "decor",
-        "x": 3720,
+        "x": 3712,
         "y": 304,
         "decorId": "votive-rack"
       },
@@ -1187,14 +1187,14 @@
       {
         "id": "main-decor-27",
         "type": "decor",
-        "x": 4936,
+        "x": 4976,
         "y": 288,
         "decorId": "marigolds"
       },
       {
         "id": "main-decor-28",
         "type": "decor",
-        "x": 5496,
+        "x": 5472,
         "y": 256,
         "decorId": "marigolds"
       },
@@ -1508,7 +1508,7 @@
       {
         "id": "main-decor-40",
         "type": "decor",
-        "x": 7912,
+        "x": 7904,
         "y": 336,
         "decorId": "marigolds"
       },
@@ -1612,42 +1612,24 @@
         "y": 336
       },
       {
-        "id": "main-brush-136",
-        "type": "brush",
-        "x": 1880,
-        "y": 282
-      },
-      {
-        "id": "main-brush-137",
-        "type": "brush",
-        "x": 1896,
-        "y": 282
-      },
-      {
-        "id": "main-brush-138",
-        "type": "brush",
-        "x": 1912,
-        "y": 282
-      },
-      {
         "id": "main-decor-43",
         "type": "decor",
-        "x": 616,
+        "x": 632,
         "y": 304,
         "decorId": "garlic-bed"
       },
       {
         "id": "main-decor-44",
         "type": "decor",
-        "x": 728,
-        "y": 272,
+        "x": 872,
+        "y": 240,
         "decorId": "garlic-bed"
       },
       {
         "id": "main-decor-45",
         "type": "decor",
-        "x": 968,
-        "y": 272,
+        "x": 1112,
+        "y": 304,
         "decorId": "garlic-bed"
       },
       {
@@ -1719,7 +1701,7 @@
       {
         "id": "main-decor-51",
         "type": "decor",
-        "x": 6824,
+        "x": 6856,
         "y": 336,
         "decorId": "garlic-bed"
       },
@@ -1738,11 +1720,22 @@
         "decorId": "wreath"
       },
       {
-        "id": "main-decor-54",
-        "type": "decor",
-        "x": 3144,
-        "y": 336,
-        "decorId": "wayside-cross"
+        "id": "main-brush-104",
+        "type": "brush",
+        "x": 1896,
+        "y": 282
+      },
+      {
+        "id": "main-brush-105",
+        "type": "brush",
+        "x": 1912,
+        "y": 282
+      },
+      {
+        "id": "main-brush-106",
+        "type": "brush",
+        "x": 1928,
+        "y": 282
       }
     ],
     "skin": [
@@ -1764,7 +1757,7 @@
       ".....................................................iiii..........................................................................kk....................................................................................................................................................................................................mmmmmmm...............aaaaaa.....bbbbbbb......................................................................................iiiiiiiiiiiiiiiiii...........................",
       ".....................................................gggg.............................kkk.....................................................................................................................................................................................................................................ffffff.....mccmmmm.....bbbbb.....accaaa.....eeeeeee.............................kkk......................................................gggggggggggggggggg...........................",
       ".............................................iiiii...gggg...iiiii.................................................................................................................................................llllllllll..................llllllllll......................................................................eeeeee.....mccmmmm.....ggggg.....accaaa.....ecceeee..................................................................................iiiiggggggggggggggggggiiii.......................",
-      ".............................................ggggg...ggggiiiggggg....................................................kkk.......kk..................................................ggg....................................................................ggggg....................kkk.............kkk............bbbbbbb.....ecceee.....mmmmmmm.....gccgg.....aaaaaa.....ecceeee.....ffffff....................................................ggg................gggggggggggggggggggggggggg.......................",
+      ".............................................ggggg...ggggiiiggggg.....................................................kkk......kk..................................................ggg....................................................................ggggg....................kkk.............kkk............bbbbbbb.....ecceee.....mmmmmmm.....gccgg.....aaaaaa.....ecceeee.....ffffff....................................................ggg................gggggggggggggggggggggggggg.......................",
       "......................................iiii...gggggiiigggggggggggg...iiii..................................................................................gg...........gg..........ggg..........gg...............................gggggggg.........................................................................aaaaaaa.....ecceee.....mmmmmmm.....gccgg.....aaaaaa.....eeeeeee.....mmmmmm...................................................................iiiiggggggggggggggggggggggggggiiii...................",
       "......................................gggg...gggggggggggggggggggg...gggg............................................................................gg....gg...........gg....gg....ggg....gg....gg...............................gggggggg.........................................................................aaaaaaa.....eeeeee.....mmmmmmm.....ggggg.....aaaaaa.....eeeeeee.....mmmmmm...................................................................gggggggggggggggggggggggggggggggggg...................",
       "....................................................................................................................................................gg....gg....ggg....gg....gg....ggg....gg....gg..................................................................................................................................................................................................................................................................................................................",
@@ -1782,19 +1775,19 @@
       ".................................................................................................fffffffffffffffffffffffffffffffggghhhhggg..............................................................................................................................................................................................................................................................................................................................ffffffffffffffff............................",
       "..................................................................................................llllllllllllllllllllllllllllllggghhhhggg...............................................................................................................................................................................................................................................................................................................................llllllllllllll.............................",
       "..................................................................................................llllllllllllllllllllllllllllllgggggggggg.................................................................ffffffffffffffffffffffffffffffffffffffffffffffffffffff........................................................................................................................................................................................................lpplllpplllppl.............................",
-      "...................................ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.lccllccllccllccllccllccllcclllgggggggggg..................................................................llllllllllllllllllllllllllllllllllllllllllllllllllll.ffffffffffff............................................................................................................................................................................................lpplllpplllppl.............................",
-      "....................................gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg..lccllcpplccllccllccllcpplcclllgggggggggg..................................................................llllllllllllllllllllllllllllllllllllllllllllllllllll..gggggggggg.....................................................................................................................bbbbbbbbbbbbbbbbbbbbbbbbbb..............................................lpplllpplllppl.............................",
-      "bbbbbbbbbbbbbbb.....................gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg..llllllppllllllllllllllppllllllgggggggggg...........bbbbbbbbbbbbbbbbbb.....................................lhhllhhllhhllhhllhhllhhllhhllhhllhhllhhllhhllhhllhhl..gccggccggg......................................................................................................................gggggggggggggggggggggggg.....ffffffffffffffffffffff....................lppllllllllppl.............................",
-      "aaaaaaaaaaaaaa...ffffffffffffff.....ghhgghhgghhgghhgghhgghhgghhgghhgghhgghhgghhgghhgghhgghhgghhg..llllllppllllllllllllllppllllllgggggggggg............gggggggggggggggg......................................lhhllhhllhhllhhllhhllhhllhhllhhllhhllhhllhhllhhllhhl..gccggccggg......................................................................................................................gccggccggccggccggccggccg......aaaaaaaaaaaaaaaaaaaa.....................lppllllllllppl.....................bbbbbbbb",
-      "accaaccaaccaaa....eeeeeeeeeeee......ghhgghhgghhgghhgghhgghhgghhgghhgghhgghhgghhgghhgghhgghhgghhg..llllllppllllllllllllllppllllllgggggggggg............gccggccggccggccg......................................llllllllllllllllllllllllllllllllllllllllllllllllllll..gggggggggg................................................................q.....................q...............................gccggccggccggccggccggccg......accaaccaaccaaccaacca.....................llllllddllllll......................aaaaaaa",
-      "accaaccaaccaaa....ecceecceecce......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg..lccllccllccllccllccllccllcclllgggggggggg............gccggccggccggccg......................................llllllllllllllllllllllllllllllllllllllllllllllllllll..gggggggggg................................................................q.....................q..........q....................gggggggggggggggggggggggg......accaaccaaccaaccaacca.....................llllllddllllll......................accaaaa",
-      "aaaaaaaaaaaaaa....ecceecceecce......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg..lccllccllccllccllccllccllcclllgggggggggg............ggkgggggkgggggkg......................................llllllllppppppllllllllllllllllllllllppppppllllllllll..gccggccggg.....................................................q......................q....................q....................gggggggggggggggggggggggg......aaaaaaaaaaaaaaaaaaaa.....................llllllddllllll......................accaaaa",
-      "aaaaaaaaaaaaaa....eeeeeeeeeeee......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg..llllllllllllllllllllllllllllllgggggggggg............ggkgggggkgggggkg......................................lhhllhhlpppppphllhhllhhllhhllhhllhhlpppppphllhhllhhl..gccggccggg.....................................................q......................q.........................................gccggccggccggccggccggccg......aaaaaaaaaaaaaaaaaaaa.........................................................aaaaaaa",
+      "...................................ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.lppllppllppllppllppllppllpplllgggggggggg..................................................................llllllllllllllllllllllllllllllllllllllllllllllllllll.ffffffffffff............................................................................................................................................................................................lpplllpplllppl.............................",
+      "....................................gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg..lppllppllppllppllppllppllpplllgggggggggg..................................................................llllllllllllllllllllllllllllllllllllllllllllllllllll..gggggggggg.....................................................................................................................bbbbbbbbbbbbbbbbbbbbbbbbbb..............................................lpplllpplllppl.............................",
+      "bbbbbbbbbbbbbbb.....................gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg..llllllllllllllllllllllllllllllgggggggggg...........bbbbbbbbbbbbbbbbbb.....................................lhhllppllhhllppllhhllppllhhllppllhhllppllhhllppllhhl..gccggccggg......................................................................................................................gggggggggggggggggggggggg.....ffffffffffffffffffffff....................lppllllllllppl.............................",
+      "aaaaaaaaaaaaaa...ffffffffffffff.....ghhgghhgghhgghhgghhgghhgghhgghhgghhgghhgghhgghhgghhgghhgghhg..llllllllllllllllllllllllllllllgggggggggg............gggggggggggggggg......................................lhhllppllhhllppllhhllppllhhllppllhhllppllhhllppllhhl..gccggccggg......................................................................................................................gccggccggccggccggccggccg......aaaaaaaaaaaaaaaaaaaa.....................lppllllllllppl.....................bbbbbbbb",
+      "accaaccaaccaaa....eeeeeeeeeeee......ghhgghhgghhgghhgghhgghhgghhgghhgghhgghhgghhgghhgghhgghhgghhg..llllllllllllllllllllllllllllllgggggggggg............gccggccggccggccg......................................llllllllllllllllllllllllllllllllllllllllllllllllllll..gggggggggg................................................................q.....................q...............................gccggccggccggccggccggccg......accaaccaaccaaccaacca.....................llllllddllllll......................aaaaaaa",
+      "accaaccaaccaaa....ecceecceecce......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg..lppllppllppllppllppllppllpplllgggggggggg............gccggccggccggccg......................................llllllllllllllllllllllllllllllllllllllllllllllllllll..gggggggggg................................................................q.....................q..........q....................gggggggggggggggggggggggg......accaaccaaccaaccaacca.....................llllllddllllll......................accaaaa",
+      "aaaaaaaaaaaaaa....ecceecceecce......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg..lppllppllppllppllppllppllpplllgggggggggg............ggkgggggkgggggkg......................................llllllllllllllllllllllllllllllllllllllllllllllllllll..gccggccggg.....................................................q......................q....................q....................gggggggggggggggggggggggg......aaaaaaaaaaaaaaaaaaaa.....................llllllddllllll......................accaaaa",
+      "aaaaaaaaaaaaaa....eeeeeeeeeeee......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg..llllllllllllllllllllllllllllllgggggggggg............ggkgggggkgggggkg......................................lhhllhhllhhllhhllhhllhhllhhllhhllhhllhhllhhllhhllhhl..gccggccggg.....................................................q......................q.........................................gccggccggccggccggccggccg......aaaaaaaaaaaaaaaaaaaa.........................................................aaaaaaa",
       "accaaccaaccaaa....eeeeeeeeeeee......ghhgghhgghhgghhgghhgghhgghhgghhgghhgghhgghhgghhgghhgghhgghhg..llllllllllllllllllllllllllllllgggggggggg............gckggccgkccggckg......................................lhhllhhllhhllhhllhhllhhllhhllhhllhhllhhllhhllhhllhhl..gggggggggg........................................q....................................................................q........gccggccggccggccggccggccg......accaaccaaccaaccaacca.........................................................aaaaaaa",
       "accaaccaaccaaa....ecceecceecce......ghhgghhgghhgghhgghhgghhgghhgghhgghhgghhgghhgghhgghhgghhgghhg..llllllllllllllllllllllllllllllgggggggggg............gckggccgkccggckg......................................llllllllllllllllllllllllllllllllllllllllllllllllllll..gggggggggg........................................q....................................................................q........gggggggggggggggggggggggg......accaaccaaccaaccaacca.........................................................accaaaa",
       "aaaaaaddaaaaaa....ecceeddeecce......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg..llllllllllllllddllllllllllllllgggggggggg............ggkgggggkgggggkg......................................llllllllllllllllllllllllllllllllllllllllllllllllllll..ggggddgggg......................................................................................................................gggggggggggddggggggggggg......aaaaaaaaaddaaaaaaaaa.........................................................acddaaa",
-      "aaaaaaddaaaaaa....eeeeeddeeeee......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg..llllllllllllllddllllklllllllllgggggggggg............ggkgggggkgggggkg......................................llllllllllllllllllllllllllllllllllllllllllllllllllll..ggggddgggg.......k.k.............k.k...................ooooo......ooooo.......ooooo.....ooooo......ooooo.......ooooo............gggggggggggddggggggggggg......aaaaaaaaaddaaaaaaaaa.........................................................aaddaaa",
-      "aaaaaaddaaaaaa....eeeeeddeeeee......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg..llllllllllllllddllllklllllllllgggggggggg............ggkgggggkgggggkg......................................llllllllllllllllllllllllllllllllllllllllllllllllllll..ggggddgggg.......k.k.............k.k...................ooooo......ooooo.......ooooo.....ooooo......ooooo.......ooooo............gggggggggggddggggggggggg......aaaaaaaaaddaaaaaaaaa.........................................................aaddaaa",
+      "aaaaaaddaaaaaa....eeeeeddeeeee......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg..llllllllllllllddllllllllllllllgggggggggg............ggkgggggkgggggkg......................................llllllllllllllllllllllllllllllllllllllllllllllllllll..ggggddgggg.......k.k.............k.k...................ooooo......ooooo.......ooooo.....ooooo......ooooo.......ooooo............gggggggggggddggggggggggg......aaaaaaaaaddaaaaaaaaa.........................................................aaddaaa",
+      "aaaaaaddaaaaaa....eeeeeddeeeee......gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg..llllllllllllllddllllllllllllllgggggggggg............ggkgggggkgggggkg......................................llllllllllllllllllllllllllllllllllllllllllllllllllll..ggggddgggg.......k.k.............k.k...................ooooo......ooooo.......ooooo.....ooooo......ooooo.......ooooo............gggggggggggddggggggggggg......aaaaaaaaaddaaaaaaaaa.........................................................aaddaaa",
       "..........................................jjj...................................................................................................jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj.....................................................................................................................ooooo......ooooo.......ooooo.....ooooo......ooooo.......ooooo..............................................................................................................................",
       "..........................................jjj...................................................................................................jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj.....................................................................................................................ooooo......ooooo.......ooooo.....ooooo......ooooo.......ooooo..............................................................................................................................",
       "..........................................jjj...................................................................................................jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj.....................................................................................................................ooooo......ooooo.......ooooo.....ooooo......ooooo.......ooooo..............................................................................................................................",
