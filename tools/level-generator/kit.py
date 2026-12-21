@@ -63,6 +63,27 @@ class Level:
         self.counter = {}
         self.prefix = 'main'
         self.rooms = []
+        self.editing = False
+
+    @classmethod
+    def edit(cls, level_id):
+        """Opens public/levels/<level_id>.json as it is now, with the editor's changes, to change it in place.
+
+        Its terrain, Tło and objects stay; the builders below change only what they touch, `move` moves an object
+        that is there, `remove` and `remove_ids` take objects away, `insert_cols` and `delete_cols` widen and narrow.
+        """
+        self = cls.__new__(cls)
+        self.path = os.path.join(LEVELS, f'{level_id}.json')
+        self.base = json.load(open(self.path))
+        self.is_new, self.editing = False, True
+        load_area(self, self.base['main'])
+        self.textures = list(self.base.get('textures', []))
+        self.old = {}
+        self.counter = {}
+        self.prefix = 'main'
+        self.rooms = []
+        self.problems_before = self.check()
+        return self
 
     def room(self, room_id, cols, rows, ground=3, name=None):
         """A hidden room, built like the main map; saved with the level. A new room needs its name."""
@@ -71,8 +92,108 @@ class Level:
             self.base['hiddenRooms'].append({'id': room_id, 'name': name, 'objects': []})
         room = Room(self, room_id, cols, rows, ground)
         room.targets = []
+
         self.rooms.append(room)
         return room
+
+    def open_room(self, room_id):
+        """In edit mode: an existing hidden room as it is now, to change it in place."""
+        area = next(a for a in self.base['hiddenRooms'] if a['id'] == room_id)
+        room = Room.__new__(Room)
+        room.level, room.base, room.area_id, room.prefix = self, self.base, room_id, room_id
+        load_area(room, area)
+        room.textures = self.textures
+        room.old, room.counter, room.rooms, room.targets, room.editing = {}, {}, [], [], True
+        self.rooms.append(room)
+        return room
+
+    # edit mode: whole columns and objects already there
+    def insert_cols(self, at, n, copy_from=None):
+        """Inserts n columns before column `at`; they copy column `copy_from` (default at-1), so the ground goes on.
+        Everything from `at` on moves right, landing points of vampires too."""
+        src = at - 1 if copy_from is None else copy_from
+        for grid in (self.t, self.skin, self.back):
+            for row in grid:
+                row[at:at] = [row[src]] * n
+        self.W += n
+        self._shift(at * TILE, n * TILE)
+        self.col_map[at:at] = [None] * n
+        self.ops.append(f'inserted {n} columns at {at}')
+
+    def delete_cols(self, c0, c1):
+        """Takes away columns c0..c1-1 with the objects standing in them; what is right of them moves left."""
+        gone = self.remove(c0, c1)
+        for grid in (self.t, self.skin, self.back):
+            for row in grid:
+                del row[c0:c1]
+        self.W -= c1 - c0
+        self._shift(c1 * TILE, -(c1 - c0) * TILE)
+        self.ops.append(f'deleted columns {c0}-{c1 - 1} (as they were then)')
+        del self.col_map[c0:c1]
+        return gone
+
+    def _shift(self, from_x, dx):
+        for o in self.objs:
+            if o['x'] >= from_x:
+                o['x'] += dx
+            for p in o.get('landingPoints', []):
+                if p['x'] >= from_x:
+                    p['x'] += dx
+
+    def remove(self, c0, c1, types=None, r0=0, r1=None):
+        """Takes away the objects in columns c0..c1-1 (and rows r0..r1-1), only of these types if given."""
+        r1 = self.H if r1 is None else r1
+        keep, gone = [], []
+        for o in self.objs:
+            c, r = int(o['x'] // TILE), int((o['y'] - 1) // TILE)
+            hit = c0 <= c < c1 and r0 <= r < r1 and (types is None or o['type'] in types)
+            (gone if hit else keep).append(o)
+        self.objs = keep
+        return [o['id'] for o in gone]
+
+    def remove_ids(self, *ids):
+        missing = [i for i in ids if not any(o['id'] == i for o in self.objs)]
+        assert not missing, f'no such objects: {missing}'
+        self.objs = [o for o in self.objs if o['id'] not in ids]
+
+    def find(self, **match):
+        """Objects with these fields, e.g. find(type='npc', characterId='ruti')."""
+        return [o for o in self.objs if all(o.get(k) == v for k, v in match.items())]
+
+    def changes(self):
+        """What edit mode changed against the file as it was opened: columns, terrain and objects.
+        Objects only carried along by inserted or deleted columns do not count as moved."""
+        before = self.before
+        out = list(self.ops)
+        rows = [''.join(r) for r in self.t]
+        cols = [c for c, o in enumerate(self.col_map) if o is not None
+                and any(rows[r][c] != before['terrain'][r][o] for r in range(self.H))]
+        if cols:
+            spans, a = [], cols[0]
+            for x, y in zip(cols, cols[1:] + [None]):
+                if y != x + 1:
+                    spans.append(f'{a}-{x}' if a != x else str(a))
+                    a = y
+            out.append('terrain changed in columns ' + ', '.join(spans))
+        old = {o['id']: o for o in before['objects']}
+        new = {o['id']: o for o in self.objs}
+        carried = lambda x: x + TILE * self._carry(int(x // TILE))
+        added = [i for i in new if i not in old]
+        gone = [i for i in old if i not in new]
+        moved = [i for i in new if i in old and (new[i]['x'], new[i]['y']) != (carried(old[i]['x']), old[i]['y'])]
+        rest = lambda o: {k: v for k, v in o.items() if k not in ('x', 'y', 'landingPoints')}
+        changed = [i for i in new if i in old and i not in moved and rest(new[i]) != rest(old[i])]
+        for label, ids in (('added', added), ('removed', gone), ('moved', moved), ('changed', changed)):
+            if ids:
+                out.append(f'{label} {len(ids)}: {", ".join(ids[:12])}{" …" if len(ids) > 12 else ""}')
+        return out
+
+    def _carry(self, col):
+        """How many columns an old column `col` was carried to the right (negative: to the left)."""
+        for now, was in enumerate(self.col_map):
+            if was is not None and was >= col:
+                return now - was
+        return self.W - len(self.before['terrain'][0])
 
     def tex(self, name):
         if name is None:
@@ -168,7 +289,13 @@ class Level:
         return cand
 
     def move(self, oid, c, r, dx=0, **extra):
-        """Places an object of the old level at column c, standing on row r."""
+        """Places an object of the old level at column c, standing on row r; in edit mode one already there."""
+        if self.editing:
+            o = next(o for o in self.objs if o['id'] == oid)
+            o['x'] = xof(o['type'], c) + dx
+            o['y'] = r * TILE - (2 if o['type'] in ITEMS else 0)
+            o.update(extra)
+            return o
         o = copy.deepcopy(self.old[oid])
         o['x'] = xof(o['type'], c) + dx
         o['y'] = r * TILE - (2 if o['type'] in ITEMS else 0)
@@ -222,11 +349,9 @@ class Level:
         if check_all_old:
             assert not missing, f'not placed: {missing}'
         lvl = copy.deepcopy(self.base)
-        lvl['main']['terrain'] = [''.join(r) for r in self.t]
-        lvl['main']['skin'] = [''.join(r) for r in self.skin]
-        lvl['main']['backdrop'] = [''.join(r) for r in self.back]
-        lvl['main']['objects'] = self.objs
-        lvl['textures'] = self.textures
+        write_area(self, lvl['main'])
+        if self.textures or not self.editing or 'textures' in lvl:
+            lvl['textures'] = self.textures
         for room in self.rooms:
             room.save_into(lvl, check_all_old)
         with open(self.path, 'w') as f:
@@ -294,10 +419,14 @@ class Level:
     def check(self, targets=()):
         """Problems: the finish or a target out of reach, places where she gets stuck, surfaces nobody reaches."""
         full = self.graph()
-        start = self.spot_of('main-start-1')
-        finish = self.spot_of('main-finish-1')
+        ends = {k: next((o['id'] for o in self.objs if o['type'] == k), None) for k in ('start', 'finish')}
+        if not ends['start']:
+            return ['no start']
+        start = self.spot_of(ends['start'])
         reached = self.reached(full, start)
         problems = []
+        # a boss level has no finish: then everything reached must lead back to the start
+        finish = self.spot_of(ends['finish']) if ends['finish'] else start
         if finish not in reached:
             problems.append(f'finish {finish} out of reach')
         for oid in targets:
@@ -369,6 +498,12 @@ class Level:
             sys.exit(f'{self.path} exists; a new level is not written over it without --force')
         self.save()
         print(self.base['id'], self.stats())
+        if self.editing and self.problems_before:
+            print('  already in the file before the changes:', '; '.join(self.problems_before))
+        for area in [self] + self.rooms:
+            if getattr(area, 'editing', False):
+                for line in area.changes():
+                    print(' ', getattr(area, 'area_id', 'main') + ':', line)
         for p in self.check(targets):
             print('PROBLEM', p)
         for room in self.rooms:
@@ -379,6 +514,40 @@ class Level:
             for area in [self] + self.rooms:
                 for a in range(0, area.W, 180):
                     print(area.ascii(a, min(a + 180, area.W)))
+
+
+def load_area(area, data):
+    """Fills an area (the main map or a room) with what a level file holds, for edit mode."""
+    t = data['terrain']
+    area.H, area.W = len(t), len(t[0])
+    area.t = [list(r) for r in t]
+    area.skin = [list(r) for r in data.get('skin', ['.' * area.W] * area.H)]
+    area.back = [list(r) for r in data.get('backdrop', ['.' * area.W] * area.H)]
+    area.objs = copy.deepcopy(data['objects'])
+    area.used = {o['id'] for o in area.objs}
+    area.before = copy.deepcopy({'terrain': t, 'objects': data['objects']})
+    area.col_map = list(range(area.W))  # for each column now, the column it was when opened; None if inserted
+    area.ops = []
+    # the ground row: where most columns' solid ground, reaching the bottom, begins
+    tops = {}
+    for c in range(area.W):
+        r = area.H
+        while r > 0 and t[r - 1][c] == '#':
+            r -= 1
+        if r < area.H:
+            tops[r] = tops.get(r, 0) + 1
+    area.G = max(tops, key=tops.get) if tops else area.H - 1
+
+
+def write_area(area, data):
+    """Puts an area into its place in the level file. In edit mode an empty layer the file did not have stays out."""
+    data['terrain'] = [''.join(r) for r in area.t]
+    for key, grid in (('skin', area.skin), ('backdrop', area.back)):
+        rows = [''.join(r) for r in grid]
+        if getattr(area, 'editing', False) and key not in data and all(set(r) <= {'.'} for r in rows):
+            continue
+        data[key] = rows
+    data['objects'] = area.objs
 
 
 class Room(Level):
@@ -412,13 +581,12 @@ class Room(Level):
         missing = [i for i in self.old if i not in self.used and self.old[i]['type'] != 'brush']
         if check_all_old:
             assert not missing, f'{self.area_id}: not placed: {missing}'
-        hostile = [o['id'] for o in self.objs if o['type'] in ('vampire', 'vampling', 'vampireMother', 'turpentine')]
+        had = {o['id'] for o in self.before['objects']} if getattr(self, 'editing', False) else set()
+        hostile = [o['id'] for o in self.objs if o['type'] in ('vampire', 'vampling', 'vampireMother', 'turpentine')
+                   and o['id'] not in had]
         assert not hostile, f'{self.area_id}: nothing hostile in a hidden room: {hostile}'
         area = next(a for a in lvl['hiddenRooms'] if a['id'] == self.area_id)
-        area['terrain'] = [''.join(r) for r in self.t]
-        area['skin'] = [''.join(r) for r in self.skin]
-        area['backdrop'] = [''.join(r) for r in self.back]
-        area['objects'] = self.objs
+        write_area(self, area)
 
     def check(self, targets=()):
         """From the portal everything is reachable, and from everywhere the way back to it."""

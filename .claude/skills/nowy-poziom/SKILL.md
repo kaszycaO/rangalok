@@ -1,15 +1,18 @@
 ---
 name: nowy-poziom
-description: Prowadzi tworzenie nowego Poziomu (planszy) Rangaloku od nazwy do pierwszej grywalnej wersji, którą Oliwier poprawia w edytorze. Ustala Motyw, projektuje i rysuje nowe Ozdoby i Tekstury pasujące do niego (z podglądem do zatwierdzenia), dopytuje o Poziom, a potem pisze skrypt generatora z trudnością dobraną do sąsiednich Poziomów. Użyj, gdy Oliwier chce nowy Poziom, nową planszę albo mapę, mówi „zróbmy poziom X”, „wygeneruj planszę”, albo prosi o nowe obiekty lub Motyw do Poziomu.
+description: Prowadzi tworzenie nowego Poziomu (planszy) Rangaloku od nazwy do pierwszej grywalnej wersji, którą Oliwier poprawia w edytorze, a także przebudowę istniejącego Poziomu albo szkicu bez utraty poprawek z edytora. Ustala Motyw, projektuje i rysuje nowe Ozdoby i Tekstury pasujące do niego (z podglądem do zatwierdzenia), dopytuje o Poziom, a potem generuje albo zmienia mapę z trudnością dobraną do sąsiednich Poziomów. Użyj, gdy Oliwier chce nowy Poziom, nową planszę albo mapę, mówi „zróbmy poziom X”, „wygeneruj planszę”, „popraw szkic Y”, „przebuduj/rozbuduj/utrudnij poziom Z”, albo prosi o nowe obiekty lub Motyw do Poziomu.
 ---
 
 # Nowy Poziom
 
-Pięć etapów; po każdym, który coś pokazuje, czekasz na odpowiedź Oliwiera. Ty robisz pierwszą wersję, on poprawia w edytorze i testuje. Słownictwo jest w `CONTEXT.md`: mów „Poziom”, „Ozdoba”, „Teren”, „Tło”, „Motyw”, nie „level”, „decor”, „tile”.
+Dwa tryby: **nowy Poziom** (etapy 1–5) i **przebudowa istniejącego** (szkicu, zalążka albo wydanego Poziomu; sekcja „Przebudowa” na końcu, korzysta z etapów 2–3). Gdy plik `public/levels/<id>.json` już istnieje, to zawsze przebudowa.
+
+Nowy Poziom ma pięć etapów; po każdym, który coś pokazuje, czekasz na odpowiedź Oliwiera. Ty robisz pierwszą wersję, on poprawia w edytorze i testuje. Słownictwo jest w `CONTEXT.md`: mów „Poziom”, „Ozdoba”, „Teren”, „Tło”, „Motyw”, nie „level”, „decor”, „tile”.
 
 Narzędzia:
 
 - `tools/level-generator/kit.py`: budowanie Poziomu (README obok). Nowy Poziom: `Level(id, kolumny, wiersze, new=dict(name=..., theme=..., heroineColor=..., tutorials=True))`, nowe Ukryte pomieszczenie: `L.room(id, k, w, name=...)`, para Portali: `L.portal_pair(room, c, r, rc, rr)`. Skrypt nowego Poziomu nie nadpisze istniejącego pliku bez `--force`.
+- `Level.edit(id)` w `kit.py`: otwiera obecny plik Poziomu, z poprawkami z edytora, i zmienia go w miejscu: `move` przestawia obiekt, który już jest, `remove(c0, c1, types=…)` i `remove_ids` usuwają, `find(type=…, characterId=…)` szuka, `insert_cols(at, n)` i `delete_cols(c0, c1)` poszerzają i zwężają, razem z obiektami i punktami lądowania wampirów; `open_room(id)` otwiera tak samo Ukryte pomieszczenie. `run()` wypisuje, co się zmieniło, i problemy zasięgu, które były w pliku już wcześniej.
 - `tools/level-generator/profile.py`: profil trudności Poziomów z `public/levels/*.json` (też tych poprawionych w edytorze).
 - `tools/sprite-preview.mjs`: podgląd grafik na Terenie i Tle Motywu, obok Lomdi, z klatkami powiększonymi pod spodem.
 - `tools/generate-placeholders.mjs`: rysowanie grafik prostokątami; zapisuje tylko brakujące pliki. **Nigdy nie uruchamiaj go z `--force`**: przerysowałby grafiki poprawione ręcznie (np. Lomdi z kawałkami żółci).
@@ -115,3 +118,42 @@ Commit (`feat: <Poziom>: …`, opis odcinków w treści), bez pusha. Napisz Oliw
 - co jest do sprawdzenia w grze (najtrudniejszy skok, Zasadzka, czy Pędzle prowadzą) i czego brakuje (teksty, muzyka, grafiki do przerysowania).
 
 Zapisz w pamięci projektu notkę o Poziomie: id, decyzje Oliwiera z etapów 2–4, że czeka na jego poprawki.
+
+## Przebudowa istniejącego Poziomu
+
+Plik w `public/levels/` jest prawdą: mogą w nim być poprawki Oliwiera z edytora, których nie ma w żadnym skrypcie. **Nigdy nie uruchamiaj ponownie skryptu generatora Poziomu, który już istnieje** (np. `lipnica.py`): nadpisałby cały plik. Zmieniaj go przez `Level.edit`. Skrypt odpalasz od nowa tylko wtedy, gdy Oliwier wprost każe zbudować Poziom od zera.
+
+### 1. Ten sam plik u obu
+
+Zapytaj, czy w edytorze ma niewyeksportowane zmiany tego Poziomu (szkic edytora żyje w przeglądarce, nie w repo). Jeśli tak, niech zrobi „Eksportuj” i `npm run level:import -- <plik>.json --replace`, a dopiero potem zaczynasz. Sprawdź też `git status` i `git log -3 -- public/levels/<id>.json`: niezacommitowane zmiany w pliku to najpewniej jego praca, więc nie ruszaj ich bez pytania.
+
+### 2. Diagnoza
+
+- Co ma się zmienić? Weź to od Oliwiera, z `ignore/TODO`, z artefaktu rozdziału i z fabuły (brakujące Scenki, postacie, sprzedawcy, skrytki).
+- Profil: `profile.py <poprzedni> <id> <następny>`, czyli gdzie Poziom odstaje od sąsiadów.
+- Mapa: krótki skrypt z `Level.edit('<id>')` i samym `L.run()` z `-v` pokazuje Poziom w ASCII i problemy, które już w nim są. Odczytaj z niego odcinki (kolumny, co tam jest).
+
+Pokaż plan w tabeli: kolumny (obecne), co się zmienia, dlaczego. Rozróżnij drobne zmiany (dołożyć postać, Sztalugi, Ozdoby, przestawić wroga) od przebudowy odcinka (`clear` i budowa od nowa w tych kolumnach) i od nowego odcinka (`insert_cols`). Jeśli potrzebne są nowe Ozdoby albo Motyw, przejdź etapy 2–3 jak przy nowym Poziomie. Czekaj na zgodę.
+
+### 3. Zmiana
+
+Skrypt zmian piszesz w scratchpadzie, nie w repo: jest jednorazowy, a drugie uruchomienie wstawiłoby kolumny drugi raz. Historią jest diff pliku Poziomu i treść commita.
+
+```python
+import sys; sys.dont_write_bytecode = True
+sys.path.insert(0, '/home/ubuntu/Repos/the-garlic-girl/tools/level-generator')
+from kit import Level
+L = Level.edit('<id>')
+G = L.G   # rząd ziemi, odczytany z pliku; sprawdź go na mapie ASCII
+...
+L.run(['<cele>'])
+```
+
+- Pracuj od prawej do lewej, gdy wstawiasz albo usuwasz kolumny w kilku miejscach: numery kolumn na lewo od zmiany się nie przesuwają.
+- Nie zmieniaj id obiektów, które już są (Zapis pamięta zebrane Pędzle po id), i nie usuwaj obiektów fabuły (Scenki, postacie z `sceneId`, Książki, Arena), chyba że plan tak mówi.
+- Po uruchomieniu przeczytaj raport: czy zmieniło się tylko to, co w planie (dodane, usunięte, przesunięte, kolumny Terenu). Nowe `PROBLEM`y popraw; te z „already in the file” były już wcześniej, więc tylko o nich wspomnij. Zasięg w `kit.py` nie zna Podskoku radości ani Zrywu, więc wysoka półka na Cebulę i skrytki wyglądają na nieosiągalne.
+- `npm run validate`, `npm test`, profil po zmianie obok profilu sprzed.
+
+### 4. Przekazanie
+
+Commit (`feat: <Poziom>: …`, zmiany po odcinkach w treści), bez pusha. Napisz Oliwierowi, co się zmieniło, w których kolumnach i że ma otworzyć Poziom w edytorze z listy Poziomów z gry, nie ze starego szkicu w przeglądarce, bo ten nie ma tych zmian.

@@ -20,6 +20,7 @@ python3 tools/level-generator/ghaty.py -v     # to samo i mapa w ASCII
 - `base/`: Poziomy sprzed rozbudowy (commit `a63c6c4`). Obiekty fabuły (Scenki, postacie, Dymki, Ozdoby) są brane stamtąd z zachowaniem id i tylko przestawiane, więc Zapisy dalej działają. Ukryte pomieszczenia są budowane od nowa, ich obiekty fabuły też zachowują id.
 
 - Nowy Poziom, bez `base/`: `Level('id', kolumny, wiersze, new=dict(name='…', theme='village', heroineColor=6))`; nowe Ukryte pomieszczenie `L.room('id-room', k, w, name='…')`, Portale do niego `L.portal_pair(room, c, r, rc, rr)`. Nie nadpisze istniejącego pliku bez `--force`.
+- Zmiana istniejącego Poziomu w miejscu, z poprawkami z edytora: `L = Level.edit('id')` (i `L.open_room('id-room')`), potem te same narzędzia plus `move` obiektu, który już jest, `remove`, `remove_ids`, `find`, `insert_cols`, `delete_cols`. `run()` wypisuje, co się zmieniło. Zapis bez zmian daje plik identyczny co do bajtu.
 - `profile.py`: profil trudności Poziomów z `public/levels/` (także poprawionych w edytorze): wrogowie i ich waga na 100 kolumn, najcięższy ekran, najszersza przepaść, Pędzle, Czosnek, Checkpointy, Ozdoby. `profile.py --chapter 2` porównuje Rozdział.
 
 Cały proces nowego Poziomu (Motyw, nowe Ozdoby z podglądem `tools/sprite-preview.mjs`, wywiad, skrypt) opisuje skill `.claude/skills/nowy-poziom/`.
