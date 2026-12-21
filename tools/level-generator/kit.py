@@ -33,10 +33,21 @@ def xof(kind, c):
     return c * TILE + (0 if w >= 32 else 8)
 
 
+def fresh(level_id, name, **meta):
+    """An empty level to build from scratch: no story objects to move, only what the script adds."""
+    return {'formatVersion': 1, 'id': level_id, 'name': name, **meta,
+            'main': {'id': 'main', 'name': name, 'objects': []}, 'hiddenRooms': [], 'textures': []}
+
+
 class Level:
-    def __init__(self, level_id, cols, rows, ground=5, textures=()):
+    def __init__(self, level_id, cols, rows, ground=5, textures=(), new=None):
+        """Builds over base/<level_id>.json; for a new level pass new=dict(name=..., theme=..., ...) instead."""
         self.path = os.path.join(LEVELS, f'{level_id}.json')
-        self.base = json.load(open(os.path.join(HERE, 'base', f'{level_id}.json')))
+        self.is_new = new is not None
+        if self.is_new:
+            self.base = fresh(level_id, **new)
+        else:
+            self.base = json.load(open(os.path.join(HERE, 'base', f'{level_id}.json')))
         self.W, self.H = cols, rows
         self.G = rows - ground
         self.t = [['.'] * cols for _ in range(rows)]
@@ -53,8 +64,11 @@ class Level:
         self.prefix = 'main'
         self.rooms = []
 
-    def room(self, room_id, cols, rows, ground=3):
-        """A hidden room, built like the main map; saved with the level."""
+    def room(self, room_id, cols, rows, ground=3, name=None):
+        """A hidden room, built like the main map; saved with the level. A new room needs its name."""
+        if not any(a['id'] == room_id for a in self.base['hiddenRooms']):
+            assert name, f'{room_id}: a new hidden room needs a name'
+            self.base['hiddenRooms'].append({'id': room_id, 'name': name, 'objects': []})
         room = Room(self, room_id, cols, rows, ground)
         room.targets = []
         self.rooms.append(room)
@@ -340,9 +354,19 @@ class Level:
             lines.append(''.join(row[c0:c1]) + f' {r}')
         return '\n'.join(lines)
 
+    def portal_pair(self, room, c, r, rc, rr, oid=None):
+        """A portal in this map at (c, r) and its way back in the room at (rc, rr)."""
+        there = oid or f'portal-{self.base["id"]}'
+        back = f'{there}-back'
+        self.add('portal', c, r, oid=there, targetPortalId=back)
+        room.add('portal', rc, rr, oid=back, targetPortalId=there)
+        return there
+
     def run(self, targets=()):
         """Saves, prints the numbers and any problem; with -v also the map."""
         import sys
+        if self.is_new and os.path.exists(self.path) and '--force' not in sys.argv:
+            sys.exit(f'{self.path} exists; a new level is not written over it without --force')
         self.save()
         print(self.base['id'], self.stats())
         for p in self.check(targets):

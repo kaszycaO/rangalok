@@ -1,0 +1,117 @@
+---
+name: nowy-poziom
+description: Prowadzi tworzenie nowego Poziomu (planszy) Rangaloku od nazwy do pierwszej grywalnej wersji, którą Oliwier poprawia w edytorze. Ustala Motyw, projektuje i rysuje nowe Ozdoby i Tekstury pasujące do niego (z podglądem do zatwierdzenia), dopytuje o Poziom, a potem pisze skrypt generatora z trudnością dobraną do sąsiednich Poziomów. Użyj, gdy Oliwier chce nowy Poziom, nową planszę albo mapę, mówi „zróbmy poziom X”, „wygeneruj planszę”, albo prosi o nowe obiekty lub Motyw do Poziomu.
+---
+
+# Nowy Poziom
+
+Pięć etapów; po każdym, który coś pokazuje, czekasz na odpowiedź Oliwiera. Ty robisz pierwszą wersję, on poprawia w edytorze i testuje. Słownictwo jest w `CONTEXT.md`: mów „Poziom”, „Ozdoba”, „Teren”, „Tło”, „Motyw”, nie „level”, „decor”, „tile”.
+
+Narzędzia:
+
+- `tools/level-generator/kit.py`: budowanie Poziomu (README obok). Nowy Poziom: `Level(id, kolumny, wiersze, new=dict(name=..., theme=..., heroineColor=..., tutorials=True))`, nowe Ukryte pomieszczenie: `L.room(id, k, w, name=...)`, para Portali: `L.portal_pair(room, c, r, rc, rr)`. Skrypt nowego Poziomu nie nadpisze istniejącego pliku bez `--force`.
+- `tools/level-generator/profile.py`: profil trudności Poziomów z `public/levels/*.json` (też tych poprawionych w edytorze).
+- `tools/sprite-preview.mjs`: podgląd grafik na Terenie i Tle Motywu, obok Lomdi, z klatkami powiększonymi pod spodem.
+- `tools/generate-placeholders.mjs`: rysowanie grafik prostokątami; zapisuje tylko brakujące pliki. **Nigdy nie uruchamiaj go z `--force`**: przerysowałby grafiki poprawione ręcznie (np. Lomdi z kawałkami żółci).
+
+## 1. Nazwa i miejsce
+
+Oliwier podaje nazwę. Ustal z `public/levels/chapters.json` i `docs/story/Fabula-Rozdzial-*.md`:
+
+- id (małe litery, myślniki), Rozdział i miejsce na jego liście, `heroineColor` (Barwy Lomdi rosną o krok na Poziom, zob. sąsiednie Poziomy),
+- co fabuła mówi o tym miejscu: Scenki, postacie, ich kolejność, Arena, noc, Pochód,
+- czy plik już istnieje (szkic albo zalążek): wtedy to przebudowa, nie nowy Poziom, i trzeba zapytać, czy wolno go nadpisać.
+
+Jeśli fabuła milczy o tym Poziomie, zapytaj, co ma się w nim wydarzyć, zanim pójdziesz dalej.
+
+## 2. Motyw
+
+Motywy są ogólne, nie przypisane do miejsca (decyzja z 11 grudnia 2026). Najpierw sprawdź istniejące (`backgrounds` w `public/assets/manifest.json`, opis w README, sekcja o Motywie): `city`, `interior`, `village` i Motywy Rozdziału I. Zaproponuj jeden istniejący albo nowy, w dwóch–trzech zdaniach: co widać w Tle, jaka paleta, dzień czy noc.
+
+Nowy Motyw to (wzór: commit `8561ad4`, motyw `village`):
+
+- w `generate-placeholders.mjs`: niebo 64×270, dalszy plan ok. 512×170, bliższy 512×150, pomieszczenie 256×270, `terrainSheet('<motyw>', …)`;
+- w manifeście: `backgrounds.<motyw>` i `backgrounds.<motyw>-room` (kolor i warstwy z `parallax`, `anchor`) oraz `spritesheets.terrain-<motyw>`;
+- opcjonalnie kostiumy wampirów `vampire-<motyw>`, `vampling-<motyw>` (te same animacje, co bez Motywu; sprawdza to walidator), jak w `ogrody` i `rangmahal`;
+- muzyka `music.<motyw>`: tę robi Oliwier; do tego czasu zapytaj, który utwór gra.
+
+Zanim pójdziesz dalej, pokaż Tło przez `sprite-preview.mjs --theme <motyw>` (i `--room`, `--night`, jeśli trzeba).
+
+## 3. Nowe obiekty
+
+Zaproponuj **od 4 do 8** nowych rzeczy, które sprawią, że to miejsce będzie rozpoznawalne. Pokaż je w tabeli: id, nazwa po polsku, rozmiar w px, rodzaj, gdzie stoi i po co. Najpierw dopasuj to, co już jest (`DECOR_LABELS` w `src/editor/labels.ts`, Tekstury w manifeście), a dorysuj tylko to, czego brakuje.
+
+Rodzaje, od najtańszego:
+
+1. **Ozdoba** (`decor-<id>`): bez kodu. Stoi dolną krawędzią na Terenie. Rozmiary jak w istniejących: 16, 32, 48 albo 64 px boku. Może mieć animację (`animations.loop` w manifeście), np. migoczący płomień.
+2. **Tekstura** do Terenu albo Tła (`texture-<id>`, 16 klatek 16×16, jedna na układ brzegów: góra 1, prawo 2, dół 4, lewo 8): nowy materiał budynków, płotu, wody. Wpis w `textures` z `label` i `group`.
+3. **Kostium wampira** w Motywie: zob. etap 2.
+4. **Nowa mechanika** (wróg, Przeszkoda, obiekt z zachowaniem): tylko gdy Oliwier wprost o nią prosi. To praca w kodzie (`src/level/objects.ts`, `types.ts`, walidator, `AreaWorld`, testy), osobny commit i osobna rozmowa.
+
+Klocki rysuje Oliwier w edytorze (docs/adr/0005); nie generuj ich.
+
+Rysowanie:
+
+- Ozdoba to linia `decor('<id>', szer, wys, [[kolor, x, y, w, h, …], …])` w sekcji `// ---- Decors` w `generate-placeholders.mjs`; Tekstura to `texture('<id>', …)` obok pozostałych. `save()` sam dodaje cieniowanie (światło z lewej z góry) i obrys `#1b0b1e`. Kilka klatek: `saveSheet`.
+- Styl jak w istniejących Ozdobach: duże płaskie plamy, 3–5 kolorów na przedmiot, jeden jasny akcent, detale po 1–2 px. Weź kolory z Tła Motywu, żeby przedmiot do niego pasował, a akcent z palety gry (`#ffc233`, `#e2246f`, `#19a39a`, `#c2203c`).
+- Szary świat: jeśli Poziom ma wersję w kolorze (`inColor`) albo przedmiot ma odzyskiwać kolor, potrzebny jest też wariant `-color`, jak `decor-bench-color`.
+- Potem: wpis w `spritesheets` manifestu (`file`, `frameWidth`, `frameHeight`, ewentualnie `animations`), etykieta w `DECOR_LABELS`, `npm run assets:placeholders`.
+
+Podgląd do zatwierdzenia:
+
+```
+node tools/sprite-preview.mjs --theme <motyw> [--night] --out <scratchpad>/nowe-obiekty.png decor-<id> … 
+```
+
+Obejrzyj go sam (Read na PNG) i popraw, co odstaje: skala wobec Lomdi (ma 32 px wysokości), czytelność na Tle, kolor zlewający się z Terenem. Dopiero potem pokaż Oliwierowi pełną ścieżkę pliku i tabelę. Poprawiaj, aż zatwierdzi; odrzucone usuń z kodu, manifestu, etykiet i `public/assets`. Zatwierdzone: commit (`feat: …`), zanim zaczniesz mapę.
+
+## 4. Wywiad i mapa
+
+### Wywiad
+
+Najpierw uruchom `python3 tools/level-generator/profile.py --chapter <n>` i przeczytaj skrypty sąsiednich Poziomów. Potem zapytaj (AskUserQuestion, po kilka pytań naraz, z propozycją oznaczoną „(Recommended)”) tylko o to, czego nie wiesz z fabuły:
+
+- **trudność**: domyślnie między poprzednim a następnym Poziomem Rozdziału, a gdy to ostatni przed bossem, o 10–20% nad poprzednim (`wt/100`, `peak`, `gap`, Arena: trafienia i `pace`);
+- **miejsca**: 5–8 odcinków, które Poziom pokazuje po kolei (np. łąka, most, kościół, rynek); zaproponuj je sam z fabuły i Motywu;
+- **szerokość**: Poziomy Rozdziału II mają 480–540 kolumn, Rozdziału I 600–710; boss i Epilog są małe;
+- **sekrety**: Wspinaczka do Portalu i Ukryte pomieszczenie (co w nim), skrytka za Szarymi blokami (z czym: Pędzle, Czosnek, Książka);
+- **postacie poza fabułą**: Hulia, Uliczny artysta, Safed, Ruti, Dadi, Łowcy;
+- czy noc, Pochód, Arena.
+
+### Plan odcinków
+
+Zanim napiszesz skrypt, pokaż plan w tabeli: kolumny od–do, miejsce, wyzwanie (co tu jest trudne), nagroda, nowe Ozdoby, Scenki i postacie. Pod tabelą przewidywany profil (wt/100, peak, gap, br/100) obok profilu sąsiadów. Czekaj na zgodę.
+
+Co robi Poziom ciekawym:
+
+- **Każdy odcinek ma jeden pomysł**: wprowadza go bezpiecznie, potem sprawdza trudniej, potem daje odpocząć. Nowy wróg pojawia się najpierw sam, na płaskim.
+- **Rytm**: po Zasadzce (najcięższy odcinek, `peak`) przychodzi spokojny odcinek z postacią, Ozdobami albo Sztalugami. Nie dwie Zasadzki pod rząd.
+- **Pędzle pokazują drogę** (łuk nad skokiem, rząd na platformie) i nagradzają ryzyko: więcej na trudniejszej, wyższej ścieżce.
+- **Czosnek przed Zasadzką**, Checkpoint przed i po niej. Walidator nie przepuści więcej niż 150 kolumn bez Checkpointu (`CHECKPOINT_GAP`).
+- **Różne wysokości**: Teren w górę i w dół (`hill`, `block`, schody z `plat`), nie płaska podłoga z dziurami.
+- **Miejsce widać w Terenie, nie tylko w Ozdobach**: budynek, po którym się chodzi (`block`), most z desek nad wodą, dach jako droga górą. Tło (`house`, `backdrop`) za każdym odcinkiem, Ozdoby ok. 7–14 na 100 kolumn, nowe Ozdoby w miejscach, które znaczą coś w fabule.
+- **Fabuła ma miejsce**: Scenka na płaskim, bez wroga w zasięgu, postać przed wyzwaniem, o którym mówi.
+
+### Skrypt
+
+Napisz `tools/level-generator/<id>.py` na wzór `lipnica.py`: pomocnicze funkcje Motywu na górze (np. `linden`, `meadow`), potem odcinki z komentarzem `# --- n. miejsce: co tu się dzieje ---`, na końcu `L.run([cele])` z Portalami i ważnymi obiektami jako celami. Uruchom:
+
+```
+python3 tools/level-generator/<id>.py -v      # mapa w ASCII i PROBLEMy zasięgu
+python3 tools/level-generator/profile.py <poprzedni> <id> <następny>
+npm run validate && npm test
+```
+
+Popraw każdy `PROBLEM` (cel poza zasięgiem, miejsca bez wyjścia, platformy, do których nikt nie dojdzie) i wyrównaj profil do planu. Scenki i postacie z fabuły: weź ich `sceneId` i `characterId` z `public/story/chapter-<n>.json`; nie wymyślaj nowych Scenek ani tekstów, tylko zapisz w podsumowaniu, czego brakuje.
+
+Nowy Poziom wpisz w `chapters.json` (`levels`, `about`) i w `upcoming`, dopóki Oliwier go nie wyda.
+
+## 5. Przekazanie
+
+Commit (`feat: <Poziom>: …`, opis odcinków w treści), bez pusha. Napisz Oliwierowi krótko:
+
+- jakie pliki powstały i że od teraz Poziom należy do niego: skryptu nie uruchamiasz ponownie, bo nadpisałby jego poprawki z edytora;
+- profil obok sąsiadów i gdzie są: Zasadzka, Wspinaczka, skrytka, Arena;
+- co jest do sprawdzenia w grze (najtrudniejszy skok, Zasadzka, czy Pędzle prowadzą) i czego brakuje (teksty, muzyka, grafiki do przerysowania).
+
+Zapisz w pamięci projektu notkę o Poziomie: id, decyzje Oliwiera z etapów 2–4, że czeka na jego poprawki.
