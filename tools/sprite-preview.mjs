@@ -139,6 +139,8 @@ function sprite(name) {
   if (!entry) throw new Error(`${name}: not in the manifest (give a key of spritesheets or a .png path)`);
   const img = load(entry.file);
   const w = entry.frameWidth ?? img.width, h = entry.frameHeight ?? img.height;
+  // A texture stands in the scene as a patch of 3x4 tiles, each with its edges, as painted in the editor.
+  if (name.startsWith('texture-')) return { name, img, w: 3 * w, h: 4 * h, frames: 0, texture: true };
   return { name, img, w, h, frames: Math.floor(img.width / w) * Math.floor(img.height / h) };
 }
 
@@ -170,12 +172,17 @@ for (let x = 0; x < sceneWidth; x += TILE) {
 }
 let x = GAP;
 for (const s of items) {
-  draw(scene, s.img, x, floor - s.h, 0, 0, s.w, s.h);
+  if (s.texture) {
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) {
+      const mask = (r === 0 ? 1 : 0) | (c === 2 ? 2 : 0) | (r === 3 ? 4 : 0) | (c === 0 ? 8 : 0);
+      draw(scene, s.img, x + c * TILE, floor - s.h + r * TILE, mask * TILE, 0, TILE, TILE);
+    }
+  } else draw(scene, s.img, x, floor - s.h, 0, 0, s.w, s.h);
   x += s.w + GAP;
 }
 
 // ---- every frame, bigger, on a checkerboard ----
-const stripHeight = Math.max(...items.slice(1).map((s) => s.h), 16) * BIG + 2 * GAP;
+const stripHeight = Math.max(...items.slice(1).filter((s) => !s.texture).map((s) => s.h), 16) * BIG + 2 * GAP;
 const width = sceneWidth;
 const sheet = image(width, HEIGHT + (names.length ? stripHeight : 0));
 fill(sheet, '#2a2030');

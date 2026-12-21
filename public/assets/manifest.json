@@ -449,6 +449,21 @@
     "decor-painting": { "file": "sprites/decor-painting.png", "frameWidth": 32, "frameHeight": 32 },
     "decor-painting-color": { "file": "sprites/decor-painting-color.png", "frameWidth": 32, "frameHeight": 32 },
     "decor-desk": { "file": "sprites/decor-desk.png", "frameWidth": 48, "frameHeight": 32 },
+    "decor-garlic-bed": { "file": "sprites/decor-garlic-bed.png", "frameWidth": 48, "frameHeight": 16 },
+    "decor-wayside-cross": { "file": "sprites/decor-wayside-cross.png", "frameWidth": 32, "frameHeight": 64 },
+    "decor-votive-rack": {
+      "file": "sprites/decor-votive-rack.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "animations": { "loop": { "frames": [0, 1], "frameRate": 4, "repeat": true } }
+    },
+    "decor-mill-wheel": {
+      "file": "sprites/decor-mill-wheel.png",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "animations": { "loop": { "frames": [0, 1, 2, 3], "frameRate": 5, "repeat": true } }
+    },
+    "decor-well": { "file": "sprites/decor-well.png", "frameWidth": 32, "frameHeight": 48 },
     "texture-wall-brick": { "file": "sprites/texture-wall-brick.png", "frameWidth": 16, "frameHeight": 16 },
     "texture-wall-plaster-yellow": { "file": "sprites/texture-wall-plaster-yellow.png", "frameWidth": 16, "frameHeight": 16 },
     "texture-wall-plaster-pink": { "file": "sprites/texture-wall-plaster-pink.png", "frameWidth": 16, "frameHeight": 16 },
@@ -470,6 +485,7 @@
     "texture-cloth-purple": { "file": "sprites/texture-cloth-purple.png", "frameWidth": 16, "frameHeight": 16 },
     "texture-window": { "file": "sprites/texture-window.png", "frameWidth": 16, "frameHeight": 16 },
     "texture-window-lit": { "file": "sprites/texture-window-lit.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-window-stained": { "file": "sprites/texture-window-stained.png", "frameWidth": 16, "frameHeight": 16 },
     "texture-window-grey": { "file": "sprites/texture-window-grey.png", "frameWidth": 16, "frameHeight": 16 },
     "texture-window-grey-color": { "file": "sprites/texture-window-grey-color.png", "frameWidth": 16, "frameHeight": 16 },
     "texture-door": { "file": "sprites/texture-door.png", "frameWidth": 16, "frameHeight": 16 },
@@ -793,6 +809,7 @@
     "cloth-purple": { "sheet": "texture-cloth-purple", "label": "Płótno fioletowe", "group": "Tkaniny" },
     "window": { "sheet": "texture-window", "label": "Okno", "group": "Otwory", "inset": true },
     "window-lit": { "sheet": "texture-window-lit", "label": "Okno zapalone", "group": "Otwory", "inset": true },
+    "window-stained": { "sheet": "texture-window-stained", "label": "Witraż", "group": "Otwory", "inset": true },
     "window-grey": { "sheet": "texture-window-grey", "label": "Okno szare", "group": "Otwory", "inset": true },
     "door": { "sheet": "texture-door", "label": "Drzwi", "group": "Otwory", "inset": true },
     "door-grey": { "sheet": "texture-door-grey", "label": "Drzwi szare", "group": "Otwory", "inset": true },

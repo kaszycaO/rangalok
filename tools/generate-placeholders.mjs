@@ -1729,6 +1729,22 @@ texture('window', pane('#7fb4c8', '#c8e6ee', '#f0e2c8', '#5d4a44'));
 texture('window-lit', pane('#ffd469', '#fff1b0', '#8a5228', '#5a3018'));
 texture('window-grey', pane('#59565e', '#75727a', '#a8a5aa', '#45424a'));
 texture('window-grey-color', pane('#7fb4c8', '#c8e6ee', '#f0e2c8', '#5d4a44'));
+// A stained-glass window of a village chapel, lit from inside: diamonds of yellow and red glass in lead, a stone frame.
+texture('window-stained', (tile, { top, right, bottom, left }) => {
+  for (let y = 0; y < 16; y++) {
+    for (let x = 0; x < 16; x++) {
+      const lead = Math.abs(y - x) < 1 || Math.abs(y + x - 15) < 1;
+      const vertical = (y < x && y < 15 - x) || (y > x && y > 15 - x);
+      tile.rect(lead ? '#2a2030' : vertical ? '#ffc233' : '#c2203c', x, y, 1, 1);
+    }
+  }
+  tile.rect('#fff1a0', 7, 2, 2, 2);
+  tile.rect('#e2246f', 2, 7, 2, 2);
+  if (left) tile.rect('#a8a5b8', 0, 0, 2, 16);
+  if (right) tile.rect('#a8a5b8', 14, 0, 2, 16);
+  if (top) tile.rect('#a8a5b8', 0, 0, 16, 2);
+  if (bottom) tile.rect('#a8a5b8', 0, 14, 16, 2);
+});
 texture('door', gate('#8a5228', '#a86c3c', '#4d2a14'));
 texture('door-grey', gate('#68656b', '#7f7c82', '#45424a'));
 texture('door-grey-color', gate('#8a5228', '#a86c3c', '#4d2a14'));
@@ -1831,6 +1847,48 @@ decor('bench-color', 32, 16, [['#2d3a3a', 3, 6, 3, 9, 26, 6, 3, 9], ['#a86c3c', 
 // Trytytka's Półmaska, cracked in two, lying on the Lipnica bench: same frame as the bench, so it sits on its seat.
 decor('half-mask', 32, 16, [['#a8a5aa', 10, 5, 4, 1, 28, 5, 4, 1], ['#3a3442', 14, 3, 6, 3, 13, 4, 1, 1, 22, 4, 6, 2], ['#5c5666', 15, 3, 3, 1, 23, 4, 3, 1], ['#c9c6d4', 16, 4, 2, 2, 25, 5, 2, 1]]);
 decor('painting-color', 32, 32, [['#b8872c', 1, 1, 30, 26], ['#8fd0f0', 4, 4, 24, 20], ['#4d9a3a', 4, 15, 24, 9], ['#e2246f', 8, 9, 7, 6], ['#ffc233', 18, 7, 5, 5]]);
+
+// ---- Wspólnota, a village in France at night ----
+// Garlic ("ail") the community hides in its beds: shoots, white bulbs and a tag on a stake.
+decor('garlic-bed', 48, 16, [['#5a4030', 1, 10, 46, 5], ['#6e4e38', 2, 9, 44, 2],
+  ['#5f9a48', ...[4, 12, 20, 28, 36].flatMap((x) => [x, 3, 1, 7, x + 2, 4, 1, 6])], ['#86c25e', ...[4, 12, 20, 28, 36].flatMap((x) => [x + 1, 2, 1, 8])],
+  ['#f4ead0', ...[4, 12, 20, 28, 36].flatMap((x) => [x, 9, 3, 2])], ['#8a6a4a', 43, 4, 1, 6], ['#f4ead0', 41, 3, 5, 3]]);
+// A wayside cross under a little roof, flowers and a votive candle at its foot.
+decor('wayside-cross', 32, 64, [['#8a8794', 8, 54, 16, 9], ['#a8a5b8', 10, 51, 12, 4], ['#6a4a3a', 15, 6, 3, 46, 7, 16, 19, 3],
+  ['#4a3a34', 10, 3, 13, 2, 12, 1, 9, 2], ['#a070d0', 9, 49, 2, 2, 21, 49, 2, 2], ['#f0eef4', 12, 50, 2, 1], ['#c2203c', 19, 47, 4, 4], ['#ffc233', 20, 44, 2, 3]]);
+// A stand of votive candles; the flames flicker.
+{
+  const lower = [4, 9, 14, 19, 24], upper = [8, 13, 18, 23];
+  const rack = (flicker) => [['#3a3442', 4, 20, 2, 11, 26, 20, 2, 11, 2, 18, 28, 2, 5, 10, 22, 2, 15, 12, 2, 8],
+    ['#f4ead0', ...lower.flatMap((x) => [x, 14, 2, 4]), ...upper.flatMap((x) => [x, 6, 2, 4])],
+    ['#ffc233', ...lower.flatMap((x, i) => [x, 12 - ((i + flicker) % 2), 2, 2]), ...upper.flatMap((x, i) => [x, 4 - ((i + flicker + 1) % 2), 2, 2])],
+    ['#fff1a0', ...lower.filter((_, i) => (i + flicker) % 3 === 0).flatMap((x) => [x, 12, 1, 1])]];
+  saveSheet('decor-votive-rack', 32, 32, [rack(0), rack(1)]);
+}
+// A water wheel of the mill on its post; four frames of turning.
+{
+  const sheet = new Bitmap(48 * 4, 48);
+  for (let frame = 0; frame < 4; frame++) {
+    const wheel = new Bitmap(48, 48);
+    wheel.rect('#5a3e2a', 21, 24, 6, 24);
+    disc(wheel, '#6a4a3a', 24, 22, 20);
+    disc(wheel, '#2a1e18', 24, 22, 16);
+    for (let k = 0; k < 8; k++) {
+      const angle = (k / 8 + frame / 32) * Math.PI * 2;
+      for (let t = 3; t < 17; t++) wheel.rect('#8a6a4a', Math.round(24 + Math.cos(angle) * t), Math.round(22 + Math.sin(angle) * t), 2, 2);
+      wheel.rect('#a8845a', Math.round(24 + Math.cos(angle) * 19) - 2, Math.round(22 + Math.sin(angle) * 19) - 2, 4, 4);
+    }
+    disc(wheel, '#4a3a34', 24, 22, 3);
+    wheel.rect('#86c8cc', 12 + frame * 2, 40, 3, 2);
+    wheel.rect('#c8e6ee', 30 - frame * 2, 38, 2, 2);
+    sheet.paste(wheel.shade().outline(OUTLINE), frame * 48, 0);
+  }
+  sheet.save('assets/sprites/decor-mill-wheel.png');
+}
+// A stone well with a little roof, a crank and a bucket.
+decor('well', 32, 48, [['#8a8794', 3, 32, 26, 15], ['#6f6b78', 3, 38, 26, 1, 3, 43, 26, 1, 10, 32, 1, 6, 20, 38, 1, 5, 14, 43, 1, 4],
+  ['#6a4a3a', 5, 10, 2, 22, 25, 10, 2, 22], ['#5e4a44', 2, 8, 28, 3, 6, 5, 20, 3, 10, 2, 12, 3], ['#4a3a34', 7, 17, 18, 2],
+  ['#c8b48c', 16, 19, 1, 4], ['#8a6a4a', 14, 23, 5, 5], ['#a8845a', 14, 23, 5, 1]]);
 save('portal-city', 32, 48, (bitmap) => rects(bitmap, [['#57545a', 3, 2, 26, 46], ['#79757c', 6, 5, 20, 43], ['#68656b', 9, 9, 6, 14, 17, 9, 6, 14, 9, 27, 6, 16, 17, 27, 6, 16], ['#c9c6ca', 22, 26, 2, 3]]));
 
 const food = [['#c98432', 2, 6, 20, 5], ['#e8b45c', 2, 6, 20, 2], ['#c2203c', 4, 5, 3, 2, 12, 5, 4, 2], ['#fff8e6', 7, 5, 3, 2, 16, 5, 3, 2, 10, 7, 2, 1], ['#4d9a3a', 9, 4, 2, 2, 17, 4, 2, 1]];
