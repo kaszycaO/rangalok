@@ -1722,6 +1722,21 @@ texture('roof-red', roof('#b8453a', '#d8685a', '#8a2e2c'));
 texture('roof-teal', roof('#2b9a94', '#5fc4b8', '#1a706e'));
 texture('roof-grey', roof('#68656c', '#827f86', '#4d4a51'));
 texture('roof-grey-color', roof('#b8453a', '#d8685a', '#8a2e2c'));
+// Wooden shingles of an old church, dark with weather: small overlapping boards with rounded ends, rows staggered.
+texture('shingles', (tile, mask) => {
+  const base = '#7a5a40', light = '#9a7656', dark = '#4e3624';
+  tile.rect(base, 0, 0, 16, 16);
+  for (let y = 0; y < 16; y += 4) {
+    const shift = (y / 4) % 2 ? 2 : 0;
+    tile.rect(dark, 0, y + 3, 16, 1);
+    for (let x = shift; x < 16 + shift; x += 4) {
+      tile.rect(dark, x % 16, y, 1, 3);
+      tile.rect(light, (x + 1) % 16, y, 2, 1);
+      tile.rect(base, (x + 3) % 16, y + 3, 1, 1);
+    }
+  }
+  edges(tile, mask, light, dark);
+});
 texture('cloth-red', stripes('#e2246f', '#fff1d6', '#9c1650'));
 texture('cloth-teal', stripes('#19a39a', '#ffe08a', '#0f6f6c'));
 texture('cloth-purple', stripes('#6b3aa0', '#ffc233', '#452468'));
@@ -1889,6 +1904,41 @@ decor('wayside-cross', 32, 64, [['#8a8794', 8, 54, 16, 9], ['#a8a5b8', 10, 51, 1
 decor('well', 32, 48, [['#8a8794', 3, 32, 26, 15], ['#6f6b78', 3, 38, 26, 1, 3, 43, 26, 1, 10, 32, 1, 6, 20, 38, 1, 5, 14, 43, 1, 4],
   ['#6a4a3a', 5, 10, 2, 22, 25, 10, 2, 22], ['#5e4a44', 2, 8, 28, 3, 6, 5, 20, 3, 10, 2, 12, 3], ['#4a3a34', 7, 17, 18, 2],
   ['#c8b48c', 16, 19, 1, 4], ['#8a6a4a', 14, 23, 5, 5], ['#a8845a', 14, 23, 5, 1]]);
+
+// ---- Lipnica, a plein-air in a Polish village in spring ----
+// Crocuses in the grass: purple, white and yellow cups on thin stems.
+{
+  const cups = [[3, 5, '#a070d0', '#6b3aa0'], [9, 7, '#f0eef4', '#c8c0d8'], [14, 4, '#a070d0', '#6b3aa0'], [20, 6, '#ffd447', '#e8a020'], [25, 5, '#a070d0', '#6b3aa0']];
+  decor('crocuses', 32, 16, [['#5f9a48', 2, 13, 28, 2, ...cups.flatMap(([x, y]) => [x - 1, y + 6, 1, 9 - y, x + 3, y + 7, 1, 8 - y])],
+    ['#4d9a3a', ...cups.flatMap(([x, y]) => [x + 1, y + 4, 1, 11 - y])],
+    ...cups.map(([x, y, color]) => [color, x, y, 3, 4]), ...cups.map(([x, y, , dark]) => [dark, x, y + 3, 3, 1, x + 1, y, 1, 1]),
+    ['#ff9e12', ...cups.map(([x, y]) => [x + 1, y + 1, 1, 1]).flat()]]);
+}
+// A Lipnica Easter palm: a tall pole wound with paper flowers in bands, a crown of box and ribbons.
+{
+  const bands = ['#ffc233', '#e2246f', '#19a39a', '#a070d0', '#c2203c', '#f0eef4', '#ffc233', '#e2246f', '#19a39a'];
+  decor('easter-palm', 16, 64, [['#8a6a4a', 7, 44, 2, 20], ['#6a4a3a', 5, 62, 6, 2],
+    ...bands.map((color, i) => [color, 5, 8 + i * 4, 6, 4]),
+    ['#f0eef4', ...bands.flatMap((_, i) => [6 + (i % 3), 9 + i * 4, 1, 1])], ['#4d9a3a', 4, 44, 8, 1],
+    ['#5f9a48', 4, 3, 8, 6], ['#86c25e', 5, 3, 3, 2], ['#e2246f', 6, 0, 4, 3], ['#ffc233', 7, 1, 2, 1],
+    ['#ffc233', 3, 8, 1, 12], ['#e2246f', 12, 8, 1, 15], ['#19a39a', 11, 9, 1, 8]]);
+}
+// A wooden folding chair for the audience of the ceremony.
+decor('folding-chair', 16, 32, [['#7a4c26', 3, 11, 2, 20, 11, 11, 2, 20, 5, 25, 6, 1], ['#a8703c', 3, 10, 10, 2, 3, 13, 10, 2],
+  ['#c48c54', 2, 19, 12, 3]]);
+// The mayor's lectern: the commune's red shield with a gold crown, a microphone and many, many sheets of paper.
+decor('lectern', 32, 32, [['#6a3e20', 6, 29, 20, 3], ['#8a5228', 8, 12, 16, 17], ['#a86c3c', 6, 9, 20, 4],
+  ['#f4ead0', 8, 5, 10, 4], ['#c8b48c', 8, 7, 10, 1, 9, 5, 1, 1], ['#c2203c', 13, 16, 6, 7, 14, 23, 4, 1], ['#ffc233', 15, 18, 2, 3],
+  ['#3a3442', 21, 4, 1, 6], ['#57525a', 20, 1, 3, 3]]);
+// A wayside shrine on a whitewashed pillar: Mary in blue in a glazed niche, a tin roof, a gold cross, flowers at its foot.
+decor('shrine', 16, 48, [['#8a8794', 3, 42, 10, 6], ['#e8e0d0', 4, 20, 8, 22, 2, 8, 12, 13], ['#c8c0b0', 4, 26, 8, 1, 2, 20, 12, 1],
+  ['#2a3a5a', 4, 11, 8, 8], ['#7fb4c8', 6, 13, 4, 6], ['#f0d8b8', 7, 12, 2, 2], ['#ffc233', 7, 0, 2, 4, 6, 1, 4, 1, 11, 39, 2, 2],
+  ['#4d4a51', 1, 5, 14, 3, 3, 3, 10, 2], ['#a070d0', 3, 39, 2, 2], ['#4d9a3a', 3, 41, 2, 1, 11, 41, 2, 1]]);
+// An open paint box beside an easel: the lid up, the colours in a row, a jar of brushes.
+decor('paint-box', 32, 16, [['#a86c3c', 3, 1, 18, 8], ['#f4ead0', 5, 2, 14, 6], ['#8fd0f0', 6, 3, 5, 2], ['#86c25e', 11, 5, 6, 2],
+  ['#8a5228', 3, 10, 18, 5], ['#6a3e20', 3, 9, 18, 1],
+  ['#c2203c', 5, 10, 3, 2], ['#ffc233', 9, 10, 3, 2], ['#19a39a', 13, 10, 3, 2], ['#e2246f', 17, 10, 3, 2],
+  ['#c8e6ee', 24, 8, 5, 7], ['#8a6a4a', 25, 2, 1, 6, 27, 3, 1, 5], ['#e2246f', 25, 1, 1, 1], ['#ffc233', 27, 2, 1, 1]]);
 save('portal-city', 32, 48, (bitmap) => rects(bitmap, [['#57545a', 3, 2, 26, 46], ['#79757c', 6, 5, 20, 43], ['#68656b', 9, 9, 6, 14, 17, 9, 6, 14, 9, 27, 6, 16, 17, 27, 6, 16], ['#c9c6ca', 22, 26, 2, 3]]));
 
 const food = [['#c98432', 2, 6, 20, 5], ['#e8b45c', 2, 6, 20, 2], ['#c2203c', 4, 5, 3, 2, 12, 5, 4, 2], ['#fff8e6', 7, 5, 3, 2, 16, 5, 3, 2, 10, 7, 2, 1], ['#4d9a3a', 9, 4, 2, 2, 17, 4, 2, 1]];
