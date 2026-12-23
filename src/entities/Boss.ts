@@ -1,14 +1,18 @@
 import Phaser from 'phaser';
-import { BOSS } from '../config/gameplay';
+import { BOSS, TILE } from '../config/gameplay';
 import { animationKey } from '../core/assets';
 import { boxAt, type Box } from '../core/box';
 import { BossBrain, isWarning, type Beat, type BossId, type BossMove } from '../core/bossBrain';
 import { npcSprite, OBJECTS } from '../level/objects';
+import { clearX, overlapsTerrain } from '../level/terrain';
+import type { Area } from '../level/types';
 import { emitSound, pigmentBurst } from '../world/effects';
 import type { Actor } from './Npc';
 import { Enemy, type EnemyContext, type EnemyPlace, type HitKind } from './Enemy';
 
 const BLINK_TIME = 90;
+/** How high above the floor terrain stands in her way: a platform higher up she passes under. */
+const BLOCK_HEIGHT = 2 * TILE;
 /** Izabela is in the air for these: she rises, calls her helpers and floats above them. */
 const TRAVEL_AS_BAT: readonly string[] = ['trytytka', 'ruti'];
 const ALOFT: readonly BossMove[] = ['summonWarning', 'summon', 'hover', 'land'];
@@ -82,10 +86,12 @@ export class Boss extends Enemy implements Actor {
   private spot = 0;
   private thrown = 0;
   private direction: -1 | 1 = -1;
+  private readonly area: Area;
 
   constructor(scene: Phaser.Scene, place: EnemyPlace, object: { id: string; x: number; y: number }, arena: { left: number; right: number }, checkpointId = '') {
     super(scene, place, 'boss', object.x, object.y, object.id);
     this.object = object;
+    this.area = place.area;
     this.arena = arena;
     this.checkpointId = checkpointId;
     this.mini = checkpointId === '';
@@ -257,14 +263,18 @@ export class Boss extends Enemy implements Actor {
           this.host?.onThrow(this);
         }
         break;
-      case 'dash':
-        this.setX(Phaser.Math.Clamp(this.x + (this.direction * BOSS.dashSpeed * deltaMs) / 1000, this.leftEdge, this.rightEdge));
-        if (this.x === this.leftEdge || this.x === this.rightEdge) {
+      case 'dash': {
+        const to = Phaser.Math.Clamp(this.x + (this.direction * BOSS.dashSpeed * deltaMs) / 1000, this.leftEdge, this.rightEdge);
+        // A block on the floor stops the charge like the edge of the arena.
+        const blocked = this.inBlock(to);
+        if (!blocked) this.setX(to);
+        if (blocked || this.x === this.leftEdge || this.x === this.rightEdge) {
           emitSound(this.scene, 'slam');
           this.brain.next();
           this.begin(heroineX);
         }
         break;
+      }
       case 'summonWarning':
       case 'land': {
         const to = move === 'land' ? { x: this.toX, y } : this.perch;
@@ -302,7 +312,8 @@ export class Boss extends Enemy implements Actor {
         break;
       }
       case 'stunned':
-        this.setY(Math.min(y, this.y + (deltaMs / 1000) * 400));
+        // Knocked down over a block, she falls beside it.
+        this.setPosition(Phaser.Math.Linear(this.fromX, this.toX, Math.min(1, progress * 3)), Math.min(y, this.y + (deltaMs / 1000) * 400));
         break;
       default:
         this.setY(y);
@@ -323,6 +334,16 @@ export class Boss extends Enemy implements Actor {
     return this.arena.right - BOSS.margin;
   }
 
+  /** Whether standing on the floor at x she would be inside a block standing on it; platforms above her head do not count. */
+  private inBlock(x: number): boolean {
+    return overlapsTerrain(this.area, x, this.object.y, OBJECTS.boss.width, BLOCK_HEIGHT);
+  }
+
+  /** The place on the floor nearest to x where no block stands. */
+  private onFloor(x: number): number {
+    return clearX(this.area, x, this.object.y, OBJECTS.boss.width, BLOCK_HEIGHT, this.leftEdge, this.rightEdge);
+  }
+
   /** A move has just begun. */
   private begin(heroineX: number): void {
     const { move } = this.brain;
@@ -340,7 +361,7 @@ export class Boss extends Enemy implements Actor {
     else if (move === 'hair') emitSound(this.scene, 'slam');
     else if (move === 'bat') emitSound(this.scene, 'bat');
     else if (move === 'dive') {
-      this.toX = Phaser.Math.Clamp(heroineX, this.leftEdge, this.rightEdge);
+      this.toX = this.onFloor(heroineX);
       this.setFlipX(this.toX < this.x);
     } else if (move === 'dash') {
       this.direction = heroineX < this.x ? -1 : 1;
@@ -348,11 +369,13 @@ export class Boss extends Enemy implements Actor {
     } else if (move === 'glide' || move === 'land' || (move === 'escape' && this.bossId !== 'vladimir')) {
       const { left, right } = this.arena;
       this.spot = (this.spot + 1) % BOSS.spots.length;
-      this.toX = Phaser.Math.Linear(left, right, BOSS.spots[this.spot]!);
+      this.toX = this.onFloor(Phaser.Math.Linear(left, right, BOSS.spots[this.spot]!));
     } else if (move === 'fly' || move === 'escape') {
       emitSound(this.scene, 'bat');
       const { left, right } = this.arena;
-      this.toX = this.x < (left + right) / 2 ? this.rightEdge : this.leftEdge;
+      this.toX = this.onFloor(this.x < (left + right) / 2 ? this.rightEdge : this.leftEdge);
+    } else if (move === 'stunned') {
+      this.toX = this.onFloor(this.x);
     }
     if (move === 'glide' || move === 'land' || move === 'fly' || move === 'escape') this.setFlipX(this.toX < this.x);
   }

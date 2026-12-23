@@ -47,6 +47,17 @@ export function overlapsTerrain(area: Terrain, x: number, y: number, width: numb
   return false;
 }
 
+/** The x nearest to `x`, between `min` and `max`, where a box standing at y overlaps no terrain; `x` itself when there is none. */
+export function clearX(area: Terrain, x: number, y: number, width: number, height: number, min: number, max: number): number {
+  const start = Math.round(Math.min(max, Math.max(min, x)));
+  for (let distance = 0; distance <= max - min; distance++) {
+    for (const candidate of [start - distance, start + distance]) {
+      if (candidate >= min && candidate <= max && !overlapsTerrain(area, candidate, y, width, height)) return candidate;
+    }
+  }
+  return x;
+}
+
 /** Whether the whole bottom edge of the box rests on solid terrain. */
 export function standsOnTerrain(area: Terrain, x: number, y: number, width: number): boolean {
   return y % TILE === 0 && columns(x, width).every((column) => isSolid(area, column, y / TILE));

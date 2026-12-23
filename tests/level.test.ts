@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { holes, overHole, overlapsTerrain, standsOnTerrain } from '../src/level/terrain';
+import { clearX, holes, overHole, overlapsTerrain, standsOnTerrain } from '../src/level/terrain';
 import type { Area, Level, LevelObject } from '../src/level/types';
 import { checkpointHints, validateLevel } from '../src/level/validate';
 import { validateAssets, validateDistricts, validateLevels, validateWaveFile } from '../tools/lib';
@@ -145,6 +145,16 @@ describe('terrain', () => {
     expect(overlapsTerrain(area, 32, 16, 32, 16)).toBe(false);
     expect(overlapsTerrain(area, 8, 48, 16, 16)).toBe(false);
     expect(overlapsTerrain(area, 9, 48, 16, 16)).toBe(true);
+  });
+  it('finds the nearest place where a box stands clear of a block', () => {
+    // A floor with a block two tiles high on columns 3–5.
+    const room = { terrain: ['........', '...###..', '...###..', '########'] };
+    expect(clearX(room, 20, 48, 16, 32, 8, 120)).toBe(20);
+    expect(clearX(room, 70, 48, 16, 32, 8, 120)).toBe(40);
+    expect(clearX(room, 80, 48, 16, 32, 8, 120)).toBe(104);
+    expect(clearX(room, 64, 48, 16, 32, 8, 120)).toBe(40);
+    expect(clearX(room, 64, 48, 16, 32, 50, 120)).toBe(104);
+    expect(clearX(room, 64, 48, 16, 32, 50, 90)).toBe(64);
   });
   it('sees water only where nothing is below', () => {
     expect(overHole(area, 8, 16, 16)).toBe(true);
