@@ -840,7 +840,7 @@ Serwer meczów po każdym Meczu zapisuje anonimowe liczby. Ogląda je admin w pa
 - Bez konta, nicku, kodu Poczekalni i dokładnej godziny: zostaje tylko tydzień (data poniedziałku). Gracze są w losowej kolejności, a wpis ma losowy klucz, żeby nie dało się go zestawić z Rankingiem po kolejności.
 - Ranking (§14) osobno trzyma nicki, Falę i czas. Gdy w tygodniu zagrano mało Meczów, osoba z dostępem do bazy może się domyślić, który to był.
 
-**Wersja liczb.** Każdy wpis ma skrót wszystkich liczb gry (`config/gameplay.ts`, Ulepszenia, Fale). Zmiana którejkolwiek zaczyna nową wersję, więc panel nie miesza Meczów sprzed zmiany balansu i po niej. Nie zależy to od `BALANCE_VERSION` Rankingu. Zmiana mapy Dzielnicy nie zaczyna nowej wersji.
+**Wersja liczb.** Każdy wpis ma skrót liczb, od których zależy Mecz (stałe z `config/gameplay.ts` używane przez symulację, Ulepszenia, Fale). Liczby samej fabuły i teksty się nie liczą. Zmiana którejkolwiek z tych liczb zaczyna nową wersję, więc panel nie miesza Meczów sprzed zmiany balansu i po niej. Nie zależy to od `BALANCE_VERSION` Rankingu. Zmiana mapy Dzielnicy nie zaczyna nowej wersji.
 
 **Jak czytać.** Trafienia i reszta są w przeliczeniu na jedną rozegraną Falę gracza, bo dłuższy Mecz to więcej trafień. Późniejsze Fale są trudniejsze, więc Klasę, która dochodzi dalej, trafia się też częściej: trzeba patrzeć razem na średnią Falę. Przy kilku Meczach różnice to przypadek.
 

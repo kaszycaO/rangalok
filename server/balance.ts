@@ -7,8 +7,9 @@ import { createHash, randomInt, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import * as gameplay from '../src/config/gameplay.ts';
 import type { BalanceData, BalanceMatch, BalanceRecord } from '../src/sim/balance.ts';
-import { UPGRADES } from '../src/sim/upgrades.ts';
+import { UPGRADES, type UpgradeDefinition } from '../src/sim/upgrades.ts';
 import type { WaveDefinition } from '../src/sim/waves.ts';
+import { transaction } from './db.ts';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS fale_balance (
@@ -23,9 +24,29 @@ CREATE TABLE IF NOT EXISTS fale_balance_versions (
 ) STRICT;
 `;
 
-/** Follows from the numbers of the game themselves, so a change of any of them cannot be forgotten. */
-export const numbersVersion = (waves: readonly WaveDefinition[]): string =>
-  createHash('sha256').update(JSON.stringify([gameplay, UPGRADES, waves])).digest('hex').slice(0, 8);
+/**
+ * What of `config/gameplay.ts` a Mecz is played with: all that src/sim/match.ts and its imports take from there, which
+ * tests/balance.test.ts checks. The story's numbers stay out, as they change nothing in Fale.
+ */
+export const FALE_NUMBERS = [
+  'TILE', 'HEROINE', 'BREATH', 'STOMP', 'VAMPIRE', 'BOSS', 'LIGHT_VAMPIRE', 'HEDGE_VAMPIRE', 'CLERK_VAMPIRE', 'GUARD_VAMPIRE',
+  'DOUBLE_JUMP', 'MATCH', 'WAVE_VAMPIRE_JUMP', 'PLAYER_LIMITS', 'WAVES', 'WAVE_SCALING', 'WAVE_VAMPIRES', 'WAVE_TRAITS',
+  'WAVE_REWARDS', 'SHOP', 'BREAK_PAUSE', 'DISCONNECT', 'UPGRADE_EFFECTS', 'CLASS_STATS', 'CLASS_UNLOCKS', 'WAVE_MOTHER',
+  'ELITE', 'WAVE_BOSS',
+] as const satisfies readonly (keyof typeof gameplay)[];
+
+/** Follows from the numbers of the game themselves, so a change of any of them cannot be forgotten; its words do not count. */
+export function numbersVersion(waves: readonly WaveDefinition[], from: Pick<typeof gameplay, (typeof FALE_NUMBERS)[number]> = gameplay): string {
+  const numbers = FALE_NUMBERS.map((name) => [name, name === 'WAVE_BOSS' ? { ...from.WAVE_BOSS, lines: null } : from[name]]);
+  const upgrades = Object.entries(UPGRADES as Record<string, UpgradeDefinition>).map(([id, { quality, group, levels, requires, repeatable }]) => [id, quality, group, levels.length, requires ?? null, repeatable ?? false]);
+  return createHash('sha256').update(JSON.stringify([numbers, upgrades, waves])).digest('hex').slice(0, 8);
+}
+
+/**
+ * Versions counted the old way, from the story's numbers and the words too, and what the same numbers of Fale are now:
+ * the first release (2026-12-14), and the test server's, where only the look of a night level differed.
+ */
+const RENAMED = { ff135486: '6d72fb10', dac12739: '6d72fb10' } as const;
 
 /** The Monday of a day, as 2026-12-14. */
 export function weekOf(at: number): string {
@@ -41,6 +62,13 @@ function shuffled<T>(items: readonly T[]): T[] {
 
 export function createBalanceStore(db: DatabaseSync) {
   db.exec(SCHEMA);
+  transaction(db, () => {
+    for (const [old, id] of Object.entries(RENAMED)) {
+      db.prepare('UPDATE fale_balance SET version = ? WHERE version = ?').run(id, old);
+      db.prepare('INSERT INTO fale_balance_versions (id, since) SELECT ?, since FROM fale_balance_versions WHERE id = ? ON CONFLICT (id) DO UPDATE SET since = min(since, excluded.since)').run(id, old);
+      db.prepare('DELETE FROM fale_balance_versions WHERE id = ?').run(old);
+    }
+  });
   return {
     /** The match server runs with these numbers from now on. */
     begin(version: string, at: number): void {
