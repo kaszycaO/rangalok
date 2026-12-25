@@ -481,7 +481,7 @@ _Avoid_: Rola, profesja
 Klasa bez zalet i wad, punkt odniesienia dla pozostałych.
 
 **Medyk**:
-Klasa, która szybciej wskrzesza i biega, ale ma krótki i rzadki Czosnkowy oddech, a w Wyprawie słabsze wszystkie Bronie.
+Klasa, która szybciej wskrzesza i biega, ale ma krótki i rzadki Czosnkowy oddech, a w Wyprawie każda Broń jest u niej słabsza.
 
 **Tank**:
 Klasa z dodatkowymi sercami, ale powolna. Nie mylić z Wampirzym strażnikiem.
@@ -491,7 +491,7 @@ Klasa, która taniej losuje w Hazardzie, ale drożej kupuje u Sprzedawcy ulepsze
 _Avoid_: Hazardzistka
 
 **Fanatyk czosnku**:
-Klasa, która nosi 2 Czosnki i częściej zionie, ale krócej sięga oddechem i niżej skacze. W Wyprawie zamiast drugiego Czosnku ma słabe Zaczadzenie od startu, a inne Bronie są u niej słabsze.
+Klasa, która nosi 2 Czosnki i częściej zionie, ale krócej sięga oddechem i niżej skacze. W Wyprawie zamiast drugiego Czosnku ma słabe Zaczadzenie od startu, a każda inna Broń jest u niej słabsza.
 
 **Akcesorium**:
 Przedmiot widoczny na Postaci gracza, po którym drużyna poznaje jej Klasę, np. apteczka Medyka.
@@ -556,18 +556,33 @@ To, co wypada ze Skrzynki albo co sprzedają kupcy Nocnego targu; wzmacnia gracz
 _Avoid_: Ulepszenie (to zakup w Falach), item, przedmiot
 
 **Broń**:
-Sposób ataku trzymany w jednym z dwóch miejsc gracza, np. Czosnkowy oddech albo Kołek osikowy.
-_Avoid_: Atak, skill
+Sposób ataku trzymany w jednym z dwóch miejsc gracza, np. Czosnkowy oddech albo Kołek osikowy. W tekstach zawsze w formie „Broń”.
+_Avoid_: Atak, skill, „Broni”, „Bronie” (przebudować zdanie)
 
 **Kołek osikowy**:
 Broń: rzucany kołek, który przebija kilka wampirów w linii. Nie mylić z Kołkami w butach Bohaterki.
 
 **Zaczadzenie**:
-Efekt Broni czosnkowych: wampir przez chwilę traci życie od czosnku.
-_Avoid_: Trucizna, podpalenie
+Efekt, który zostawia czosnkowa Broń: wampir przez chwilę traci życie od czosnku. Nie mylić z Podpaleniem.
+_Avoid_: Trucizna
 
 **Krwawienie**:
 Efekt Noża do czosnku: wampir przez chwilę traci życie od rany.
+
+**Podpalenie**:
+Efekt ognia: wampir traci życie tym szybciej, im więcej ma Podpaleń; wszystkie gasną 3 s po ostatnim.
+_Avoid_: Płonięcie, burn
+
+**Ogłuszenie**:
+Chwila po skoku na głowę, w której wampir stoi i nie rani.
+_Avoid_: Stun
+
+**Ruchome kołki**:
+Znalezisko, które wystrzeliwuje Kołki z butów w dół; zajmuje na stałe miejsce na Broń, ale nią nie jest.
+
+**Kupon**:
+Zapłata Safeda za oddane Znalezisko albo Broń, tej samej jakości; u Sovereigna kupuje jedną kartę tej samej albo gorszej jakości.
+_Avoid_: Voucher, bon
 
 **Próg trudności**:
 Nazwany stopień trudności rosnącej z czasem gry, widoczny w HUD, np. „Szaro”. Nie mylić z Trybem.

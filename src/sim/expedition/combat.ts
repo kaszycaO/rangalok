@@ -1,4 +1,4 @@
-import { ARMOUR_SAFE, BLEED, DIFFICULTY, DIRECTOR, EXPEDITION, FIND_EFFECTS, FOES, RUN_ELITES } from '../../config/expedition.ts';
+import { ARMOUR_SAFE, BLEED, BURN, DIFFICULTY, DIRECTOR, EXPEDITION, FIND_EFFECTS, FOES, RUN_ELITES, RUN_STOMP } from '../../config/expedition.ts';
 import { HEDGE_VAMPIRE, MATCH, TILE, WAVES, WAVE_VAMPIRES } from '../../config/gameplay.ts';
 import { roll } from '../random.ts';
 import { scareVampire } from '../vampire.ts';
@@ -6,6 +6,7 @@ import { isActive, type Foe, type FoeType } from './foes.ts';
 import { reignFloor } from './throne.ts';
 import { isAway, isGuarded, wardenBeaten } from './wardens.ts';
 import { difficultyOf, heal, isStanding, pay, type Run, type RunHitSource, type Traveller } from './state.ts';
+import { groundUnder } from './weapons.ts';
 
 /** A blow of a player to a vampire. */
 export interface Blow {
@@ -14,6 +15,8 @@ export interface Blow {
   kind: 'garlic' | 'plain' | 'stomp';
   /** Of a Nóż. */
   bleeds?: boolean;
+  /** Fire: one more stack of Podpalenie. */
+  burns?: boolean;
   /** Which way it pushes, and how much as a part of her Odrzut. */
   push?: number;
   /** Leapt here along the Łańcuszek: it leaps no further. */
@@ -34,7 +37,8 @@ export function strike(run: Run, foe: Foe, by: number, blow: Blow): BlowResult {
   const { powers } = run.players[by]!;
   const traits = WAVE_VAMPIRES[foe.type];
   if (kind === 'garlic' && traits.breathProof && !powers.mask) return 'none';
-  if (kind === 'stomp' && traits.stompProof) return 'none';
+  if (kind === 'stomp' && traits.stompProof && powers.plunge === 0) return 'none';
+  if (kind === 'stomp') stun(foe);
   foe.shownLeft = HEDGE_VAMPIRE.shownTime;
   if (foe.armour > 0) {
     foe.armour--;
@@ -52,7 +56,24 @@ export function strike(run: Run, foe: Foe, by: number, blow: Blow): BlowResult {
   return result;
 }
 
-function leaveEffects(run: Run, foe: Foe, by: number, { kind, bleeds, push = 0 }: Blow): void {
+/** By her Kołki: still and harmless, long enough to get off its head. A Strażnik only does not hurt by touch. */
+function stun(foe: Foe): void {
+  if (foe.warden !== null) {
+    foe.stunLeft = RUN_STOMP.wardenStun;
+    return;
+  }
+  foe.stunLeft = RUN_STOMP.stun;
+  foe.restLeft = Math.max(foe.restLeft, RUN_STOMP.stun);
+  foe.warningLeft = 0;
+  foe.gather = null;
+}
+
+/** One more stack of Podpalenie; all of them burn as long as the newest. */
+export function ignite(foe: Foe, by: number): void {
+  foe.burn = { stacks: Math.min(BURN.most, (foe.burn?.stacks ?? 0) + 1), left: BURN.time, by };
+}
+
+function leaveEffects(run: Run, foe: Foe, by: number, { kind, bleeds, burns, push = 0 }: Blow): void {
   const { powers } = run.players[by]!;
   if (kind === 'garlic' && powers.reek > 0) {
     const { time } = FIND_EFFECTS.reek;
@@ -62,16 +83,25 @@ function leaveEffects(run: Run, foe: Foe, by: number, { kind, bleeds, push = 0 }
     const before = foe.bleed && foe.bleed.left > 0 ? foe.bleed.perSecond : 0;
     foe.bleed = { perSecond: Math.min(BLEED.most, before + BLEED.perSecond), left: BLEED.time, by };
   }
+  if (burns) ignite(foe, by);
   if (push !== 0 && powers.push > 0 && foe.warden === null) pushFoe(run, foe, push * powers.push);
 }
 
-/** Moved aside, unless a wall stands there or the ground ends. */
+/** Moved aside bit by bit, as far as no wall stands there and no Dziura opens under one on its feet. */
 function pushFoe(run: Run, foe: Foe, distance: number): void {
   const { body } = foe;
-  const x = body.x + distance;
-  const column = Math.floor((x + (Math.sign(distance) * body.width) / 2) / TILE);
-  for (let row = Math.floor((body.y - body.height) / TILE); row <= Math.floor((body.y - 1) / TILE); row++) if (run.ways.grid.isSolid(column, row)) return;
-  body.x = x;
+  // One on its way up a ledge still keeps the edge it takes, even in the step it leaves the ground.
+  const walks = body.blocked.down && foe.leap === null;
+  const side = Math.sign(distance);
+  for (let left = Math.abs(distance); left > 0; left -= TILE / 2) {
+    const x = body.x + side * Math.min(left, TILE / 2);
+    const column = Math.floor((x + (side * body.width) / 2) / TILE);
+    for (let row = Math.floor((body.y - body.height) / TILE); row <= Math.floor((body.y - 1) / TILE); row++) if (run.ways.grid.isSolid(column, row)) return;
+    if (walks && groundUnder(run, x, body.y, 12) === null) return;
+    body.x = x;
+    // It is no longer where it was going to jump from.
+    if (walks) Object.assign(foe, { gather: null, edge: null });
+  }
 }
 
 /** Łańcuszek lampek: on to the nearest vampires, one after another, one more with every two copies. */
@@ -98,7 +128,7 @@ function leapOn(run: Run, first: Foe, by: number, blow: Blow, from: { x: number;
   if (points.length > 1) run.events.push({ type: 'chain', points: points.map(([x, y]) => [Math.round(x), Math.round(y)]) });
 }
 
-/** Zaczadzenie and Krwawienie, twice a second. */
+/** Zaczadzenie, Krwawienie and Podpalenie, twice a second. */
 export function stepEffects(run: Run): void {
   const every = Math.round(500 / MATCH.stepMs);
   for (const foe of [...run.foes]) {
@@ -106,6 +136,12 @@ export function stepEffects(run: Run): void {
       if (!effect) continue;
       effect.left -= MATCH.stepMs;
       if ((run.frame + foe.id) % every === 0 && isActive(foe)) wound(run, foe, effect.by, effect.perSecond / 2);
+    }
+    const { burn } = foe;
+    if (burn) {
+      burn.left -= MATCH.stepMs;
+      if ((run.frame + foe.id) % every === 0 && isActive(foe)) wound(run, foe, burn.by, (burn.stacks * BURN.perStack * run.players[burn.by]!.powers.damage) / 2);
+      if (burn.left <= 0) foe.burn = null;
     }
     if (foe.reek && foe.reek.left <= 0) foe.reek = null;
     if (foe.bleed && foe.bleed.left <= 0) foe.bleed = null;
@@ -159,7 +195,22 @@ export function defeat(run: Run, foe: Foe, by: number | null): void {
     pay(player, Math.max(1, Math.round(brushes * part * player.powers.pay)));
   });
   run.events.push({ type: 'defeated', id: foe.id, by, brushes });
+  if (by !== null) afterKill(run, foe, run.players[by]!, by);
   if (foe.warden) wardenBeaten(run, foe, by);
+}
+
+/** What her Znaleziska do to those near a vampire she has just beaten. */
+function afterKill(run: Run, { body, size }: Foe, { powers }: Traveller, by: number): void {
+  const [x, y] = [body.x, body.y - (body.height * size) / 2];
+  const near = (reach: number): Foe[] => run.foes.filter((foe) => isActive(foe) && Math.hypot(foe.body.x - x, foe.body.y - foe.body.height / 2 - y) <= reach);
+  if (powers.oil > 0) {
+    for (const foe of near(powers.oil)) if (!isAway(foe) && !isGuarded(foe)) ignite(foe, by);
+    run.events.push({ type: 'fire', x: Math.round(x), y: Math.round(y), radius: Math.round(powers.oil) });
+  }
+  if (powers.shove === 0) return;
+  const { reach } = FIND_EFFECTS.crasher;
+  for (const foe of near(reach)) if (foe.warden === null) pushFoe(run, foe, (Math.sign(foe.body.x - x) || 1) * powers.shove);
+  run.events.push({ type: 'shoved', x: Math.round(x), y: Math.round(y), radius: reach });
 }
 
 function countKill(run: Run, index: number): void {
@@ -173,14 +224,24 @@ function countKill(run: Run, index: number): void {
   heal(run, index, 1);
 }
 
+/** On her way down, whether from a jump or off a ledge. */
+const isFalling = ({ mover: { body } }: Traveller): boolean => body.velocityY > 0 && !body.blocked.down;
+
 /** One heart, always one, whoever hits her; `by` throws her back. */
 export function hurt(run: Run, player: Traveller, index: number, by: Foe | null, source: RunHitSource): boolean {
   if (player.state !== 'standing' || player.invulnerableLeft > 0) return false;
+  if (player.powers.plunge > 0 && isFalling(player)) return false;
   player.invulnerableLeft = WAVES.invulnerable;
   const shields = player.finds.shield ?? 0;
   if (shields > 0 && player.shieldLeft === 0) {
     player.shieldLeft = FIND_EFFECTS.shield.cooldown / (1 + FIND_EFFECTS.shield.less * (shields - 1));
     run.events.push({ type: 'blocked', player: index });
+    if (by) by.restLeft = WAVES.biteRest;
+    return false;
+  }
+  if (plateLeft(player) > 0) {
+    player.plateUsed++;
+    run.events.push({ type: 'plated', player: index });
     if (by) by.restLeft = WAVES.biteRest;
     return false;
   }
@@ -202,6 +263,9 @@ export function hurt(run: Run, player: Traveller, index: number, by: Foe | null,
   takeHeart(run, player, index, source);
   return true;
 }
+
+/** Hits her Czosnkowy pancerz takes yet in this Kraina. */
+export const plateLeft = ({ finds, plateUsed }: Pick<Traveller, 'finds' | 'plateUsed'>): number => Math.max(0, (finds.plate ?? 0) * FIND_EFFECTS.plate - plateUsed);
 
 export function takeHeart(run: Run, player: Traveller, index: number, source: RunHitSource): void {
   player.regenLeft = EXPEDITION.regen;

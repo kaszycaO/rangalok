@@ -1,27 +1,46 @@
-import { CLOUD, FIND_EFFECTS, RUN_BREATH, WEAPONS } from '../../config/expedition.ts';
+import { CLOUD, FIND_EFFECTS, RUN_BREATH, RUN_STOMP, WEAPONS } from '../../config/expedition.ts';
 import { BREATH, MATCH, TILE, WAVES } from '../../config/gameplay.ts';
 import { boxAt, overlaps, touchesCircle, type Box } from '../../core/box.ts';
 import { bodyBox } from '../body.ts';
 import { MAX_LAG } from '../match.ts';
 import type { WeaponId } from '../player.ts';
-import { hurt, scare, strike } from './combat.ts';
+import { hurt, scare, strike, type Blow } from './combat.ts';
 import { WEAPON_FINDS } from './finds.ts';
 import { foeBox, isActive, type Foe } from './foes.ts';
 import { isStanding, type Puddle, type Run, type Shot, type Threat, type Traveller } from './state.ts';
 
 const SHOT_SIZE = 8;
-const kindOf = (weapon: WeaponId): 'garlic' | 'plain' => (WEAPON_FINDS[weapon].garlic ? 'garlic' : 'plain');
+const kindOf = (weapon: WeaponId): Blow['kind'] => (weapon === 'spikes' ? 'stomp' : WEAPON_FINDS[weapon].garlic ? 'garlic' : 'plain');
 const middle = ({ body }: Foe): number => body.y - body.height / 2;
+
+/** Damage of her Kołki now: with a HeadCrasher more for every tile she has fallen. */
+export const stompDamage = ({ powers, fallFrom, mover: { body } }: Traveller): number => RUN_STOMP.damage * (1 + (powers.plunge * Math.max(0, body.y - fallFrom)) / TILE);
+
+/** Shot down with the Ruchome kołki, and not back yet: a jump onto a vampire does nothing. */
+export const areSpikesOut = ({ arms }: Pick<Traveller, 'arms'>): boolean => arms.slots.some((slot, at) => slot === 'spikes' && arms.waits[at]! > 0);
+
+/** Straight down from her feet, through every vampire to the ground. */
+function shootSpikes(run: Run, player: Traveller, index: number): void {
+  const { speed, gravity, life, width } = WEAPONS.spikes;
+  const { x, y } = player.mover.body;
+  run.shots.push({ id: run.nextId++, owner: index, kind: 'spikes', damage: stompDamage(player), x, y, velocityX: 0, velocityY: speed, gravity, left: life, width: width * player.powers.feet, pierce: Infinity, hit: [], back: false });
+}
 
 /** An attack has begun: the Złoty ząbek counts it, then the Broń does its own. */
 export function useWeapon(run: Run, player: Traveller, index: number, weapon: WeaponId): void {
   const { powers, mover } = player;
+  if (weapon === 'spikes') {
+    run.events.push({ type: 'used', player: index, weapon });
+    shootSpikes(run, player, index);
+    return;
+  }
   player.attacks++;
   const golden = powers.tooth > 0 && player.attacks % powers.tooth === 0;
   const times = golden ? FIND_EFFECTS.tooth.times : 1;
   run.events.push({ type: 'used', player: index, weapon });
   switch (weapon) {
     case 'breath':
+    case 'torch':
       player.goldenBreath = golden;
       return;
     case 'censer':
@@ -45,7 +64,7 @@ export function useWeapon(run: Run, player: Traveller, index: number, weapon: We
   }
 }
 
-function throwShot(run: Run, player: Traveller, index: number, kind: Shot['kind'], times: number, angle: number): void {
+function throwShot(run: Run, player: Traveller, index: number, kind: Exclude<Shot['kind'], 'spikes'>, times: number, angle: number): void {
   const { body, facing } = player.mover;
   const { damage, speedX, speedY, gravity, life } = WEAPONS[kind];
   const [sin, cos] = [Math.sin(angle), Math.cos(angle)];
@@ -75,7 +94,10 @@ export function groundUnder(run: Pick<Run, 'ways'>, x: number, y: number, most =
   return null;
 }
 
-const shotBox = ({ x, y }: Shot): Box => boxAt(x, y + SHOT_SIZE / 2, SHOT_SIZE, SHOT_SIZE);
+const shotBox = ({ kind, x, y, width = SHOT_SIZE }: Shot): Box => {
+  const height = kind === 'spikes' ? WEAPONS.spikes.height : SHOT_SIZE;
+  return boxAt(x, y + height / 2, width, height);
+};
 
 export function stepShots(run: Run): void {
   const seconds = MATCH.stepMs / 1000;
@@ -184,14 +206,20 @@ export function stepPuddles(run: Run): void {
   run.puddles = run.puddles.filter(({ left }) => left > 0);
 }
 
+/** She breathes fire, or would: the Broń is not changed while she breathes. */
+export const holdsTorch = ({ arms }: Pick<Traveller, 'arms'>): boolean => arms.slots[arms.active] === 'torch';
+
+/** How many times as far as the plain breath; her Klasa changes the garlic one only. */
+export const exhaleReach = (player: Pick<Traveller, 'powers' | 'arms'>): number => player.powers.reach * (holdsTorch(player) ? 1 : player.powers.breathReach);
+
 /** Where the breath of a player reaches now; walls stop it. */
-export function runBreathArea(run: Pick<Run, 'ways'>, player: Pick<Traveller, 'breath' | 'mover' | 'powers'>): Box | null {
+export function runBreathArea(run: Pick<Run, 'ways'>, player: Pick<Traveller, 'breath' | 'mover' | 'powers' | 'arms'>): Box | null {
   if (!player.breath.active) return null;
   const { body, facing } = player.mover;
   const mouthX = body.x + facing * 6;
   const mouthY = body.y - BREATH.mouth;
   const row = Math.floor(mouthY / TILE);
-  const longest = BREATH.reach * player.powers.reach * player.powers.breathReach;
+  const longest = BREATH.reach * exhaleReach(player);
   let reach = longest;
   for (let distance = 0; distance < longest; distance += 2) {
     if (!run.ways.grid.isSolid(Math.floor((mouthX + facing * distance) / TILE), row)) continue;
@@ -219,10 +247,11 @@ export function breathe(run: Run, player: Traveller, index: number): void {
   if (!area) return;
   run.threats = run.threats.filter((threat) => !SWEPT.has(threat.kind) || !overlaps(threatBox(threat), area));
   const near = { ...area, left: area.left - TILE, right: area.right + TILE };
-  const damage = RUN_BREATH.damage * (player.goldenBreath ? FIND_EFFECTS.tooth.times : 1);
+  const fire = holdsTorch(player);
+  const damage = (fire ? WEAPONS.torch.damage : RUN_BREATH.damage) * (player.goldenBreath ? FIND_EFFECTS.tooth.times : 1);
   for (const foe of [...run.foes]) {
     const seen = seenBox(run, foe, player.lag);
-    if (foe.breathed[index]! <= run.frame && overlaps(seen, area) && strike(run, foe, index, { damage, kind: 'garlic', push: player.mover.facing }) !== 'none') {
+    if (foe.breathed[index]! <= run.frame && overlaps(seen, area) && strike(run, foe, index, { damage, kind: fire ? 'plain' : 'garlic', burns: fire, push: player.mover.facing }) !== 'none') {
       foe.breathed[index] = run.frame + RUN_BREATH.every / MATCH.stepMs;
     }
     if (foe.life > 0 && overlaps(seen, near)) scare(foe, player.mover.body.x);

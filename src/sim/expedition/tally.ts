@@ -36,7 +36,7 @@ export interface TallyFight {
   /** The minute of the Wyprawa it began, and how many minutes after entering its Kraina (the Posąg woken). */
   minute: number;
   after: number;
-  /** Players standing then, and the things (Znaleziska and Bronie) each held, on average. */
+  /** Players standing then, and the things (Znaleziska and every Broń) each held, on average. */
   standing: number;
   held: number;
   /** Seconds until the last of them was beaten; null when the Wyprawa ended first. */
@@ -75,7 +75,7 @@ export interface TallyData {
 const minuteOf = (run: Run): number => Math.round(run.time / 6000) / 10;
 const tenth = (value: number): number => Math.round(value * 10) / 10;
 
-/** Znaleziska, and Bronie besides the breath. */
+/** Znaleziska, and every Broń besides the breath. */
 export const heldBy = (player: Traveller): number =>
   Object.values(player.finds).reduce<number>((sum, count) => sum + (count ?? 0), 0) + player.arms.slots.filter((slot) => slot !== null && slot !== 'breath').length;
 

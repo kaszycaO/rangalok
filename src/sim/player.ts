@@ -137,8 +137,11 @@ export function stepPlayer(player: Player, input: PlayerInput, grid: TileGrid, d
 /** Stoi, Powalona, Wyłączona. */
 export type PlayerState = 'standing' | 'downed' | 'out';
 
-/** Bronie of a Wyprawa (docs/Wyprawa-multiplayer.md, Bronie). */
-export type WeaponId = 'breath' | 'cloves' | 'bomb' | 'boomerang' | 'censer' | 'paste' | 'stake' | 'knife';
+/** What fills a place for a Broń in a Wyprawa (docs/Wyprawa-multiplayer.md, Broń): every Broń, and the Ruchome kołki (`spikes`), which are none. */
+export type WeaponId = 'breath' | 'cloves' | 'bomb' | 'boomerang' | 'censer' | 'paste' | 'stake' | 'knife' | 'torch' | 'spikes';
+
+/** Breathed out for a while, not thrown. */
+export const isBreathed = (weapon: WeaponId | null): boolean => weapon === 'breath' || weapon === 'torch';
 
 /** The two places for a Broń of a Wyprawa; each waits for itself, also while the other is in her hand. */
 export interface Arms {
@@ -149,6 +152,8 @@ export interface Arms {
   cooldowns: [number, number];
   /** In the light of an Oświetleniowiec, and a while after: no Broń works. */
   blockedLeft: number;
+  /** HeadCrasher: no Broń works; the Ruchome kołki still do. */
+  disarmed: boolean;
   /** Pulled by the sack of the Poborca Barw, in px/s. */
   drift: number;
 }
@@ -179,7 +184,7 @@ export interface CharacterEvents extends PlayerEvents {
   used: WeaponId | null;
 }
 
-/** Bronie of a Wyprawa: held down, the attack repeats as soon as it may. */
+/** The two places of a Wyprawa: held down, the attack repeats as soon as it may. */
 function stepArms(character: Character, arms: Arms, input: PlayerInput, swapPressed: boolean, deltaMs: number, events: CharacterEvents): void {
   arms.blockedLeft = Math.max(0, arms.blockedLeft - deltaMs);
   const free = arms.blockedLeft === 0;
@@ -191,13 +196,15 @@ function stepArms(character: Character, arms: Arms, input: PlayerInput, swapPres
     events.swapped = true;
   }
   const weapon = arms.slots[arms.active];
-  if (!input.breath || !free || weapon === null || arms.waits[arms.active] > 0) return;
-  if (weapon === 'breath') {
+  if (!input.breath || weapon === null || arms.waits[arms.active] > 0) return;
+  // The Kołki go down from her feet: nowhere to go on the ground. They are no Broń, so nothing stops them.
+  if (weapon === 'spikes' ? character.mover.body.blocked.down : !free || arms.disarmed) return;
+  if (isBreathed(weapon)) {
     if (!character.breath.start(true)) return;
     events.breathed = true;
   }
   // The breath rests from its end, as in Fale.
-  arms.waits[arms.active] = arms.cooldowns[arms.active] + (weapon === 'breath' ? character.breath.duration : 0);
+  arms.waits[arms.active] = arms.cooldowns[arms.active] + (isBreathed(weapon) ? character.breath.duration : 0);
   events.used = weapon;
 }
 

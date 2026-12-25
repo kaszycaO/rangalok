@@ -4,12 +4,11 @@ import { HEDGE_VAMPIRE, TILE } from '../config/gameplay';
 import type { SoundKey } from '../config/sounds';
 import { animationKey } from '../core/assets';
 import type { InputState } from '../core/input';
-import type { StationNpc } from '../district/types';
 import { TeamScene, type TeamSceneData } from '../fale/TeamScene';
 import type { ToastKind } from '../fale/teamHud';
 import type { UiIcon } from '../fale/ui';
 import { bossAnimations, vampireAnimations, vampireSheet } from '../fale/vampireLooks';
-import type { Land } from '../land/types';
+import type { Land, MarketNpc } from '../land/types';
 import { landGrid } from '../land/validate';
 import { CURSES, lootOf, WEAPON_FINDS } from '../sim/expedition/finds';
 import { RUN_ELITE_NAMES } from '../sim/expedition/foes';
@@ -19,7 +18,7 @@ import { REIGN_NAMES } from '../sim/expedition/throne';
 import { WARDEN_NAMES, type WardenId } from '../sim/expedition/wardens';
 import type { FoeView, Received, RunView, ShotView, ThreatView, TravellerView } from '../sim/expedition/wire';
 import type { ServerClock } from '../sim/interpolation';
-import { reaches } from '../sim/player';
+import { isBreathed, reaches } from '../sim/player';
 import { Predictor } from '../sim/prediction';
 import type { InteractLook, TouchControls } from '../ui/touchControls';
 import { crumbs } from '../world/effects';
@@ -35,7 +34,7 @@ export interface RunSceneData extends TeamSceneData {
   /** What came last, so the scene opens on it. */
   first: Received;
   /** Interakcja at a stall of the Nocny targ. */
-  openStall: (npc: StationNpc) => void;
+  openStall: (npc: MarketNpc) => void;
   onEvent: (event: RunEvent) => void;
 }
 
@@ -50,7 +49,7 @@ const WARDEN_SPRITES: Record<WardenId, string> = {
 const CHEST_FRAMES = { small: 0, large: 2, cursed: 4, deposit: 6 } as const;
 const STATUE_FRAMES = { idle: 0, awake: 1, beaten: 2 } as const;
 /** Frames of run-bits for what the players throw; Ząbki are the garlic itself. */
-const SHOT_FRAMES: Record<Exclude<ShotView['kind'], 'cloves'>, number> = { knife: 6, stake: 7, boomerang: 8, bomb: 9 };
+const SHOT_FRAMES: Record<Exclude<ShotView['kind'], 'cloves'>, number> = { knife: 6, stake: 7, boomerang: 8, bomb: 9, spikes: 11 };
 const QUALITY_TINTS = { common: 0xb9a6b4, rare: 0x4da3ff, epic: 0xff4f8b, legendary: 0xfdb51e } as const;
 const CURSED = 0xa98bff;
 
@@ -63,7 +62,7 @@ type Reach =
   | { kind: 'chest'; id: number; price: number; enough: boolean }
   | { kind: 'gate'; id: number; voted: boolean }
   | { kind: 'statue' }
-  | { kind: 'stall'; npc: StationNpc };
+  | { kind: 'stall'; npc: MarketNpc };
 
 /** Images used again from frame to frame, by what they show. */
 class Pool<T extends Phaser.GameObjects.Image> {
@@ -213,6 +212,9 @@ export class RunScene extends TeamScene<RunView> {
       case 'blocked':
         say('Wianek cię osłonił', 'info');
         return;
+      case 'plated':
+        say('Czosnkowy pancerz przyjął trafienie', 'info');
+        return;
       case 'downed':
         if (mine) say('Powalona! Czekaj na pomoc.', 'bad', 'help');
         else say(`${nick} potrzebuje wskrzeszenia!`, 'bad', 'help');
@@ -242,6 +244,12 @@ export class RunScene extends TeamScene<RunView> {
       case 'burst':
         this.ring(event.x, event.y, event.radius, 0xffa53d);
         return;
+      case 'fire':
+        this.ring(event.x, event.y, event.radius, 0xff5a1f);
+        return;
+      case 'shoved':
+        this.ring(event.x, event.y, event.radius, 0xffe08a);
+        return;
       case 'slammed':
         this.ring(event.x, event.y, 40, 0xc9b8a0);
         if (this.onScreen(event.x, event.y, 40)) this.cameras.main.shake(160, 0.006);
@@ -269,6 +277,7 @@ export class RunScene extends TeamScene<RunView> {
         return;
       case 'thrown':
       case 'burst':
+      case 'shoved':
       case 'slammed':
       case 'stamped':
         play('slam');
@@ -301,7 +310,7 @@ export class RunScene extends TeamScene<RunView> {
         play('dash');
         return;
       case 'used':
-        play(event.weapon === 'breath' || event.weapon === 'censer' ? 'breath' : 'crunch');
+        play(isBreathed(event.weapon) || event.weapon === 'censer' ? 'breath' : 'crunch');
         return;
       case 'opened':
         play(event.brushes > 0 ? 'brush' : 'crack');
@@ -320,6 +329,7 @@ export class RunScene extends TeamScene<RunView> {
         this.cameras.main.shake(120, 0.004);
         return;
       case 'blocked':
+      case 'plated':
         play('checkpoint');
         return;
       case 'healed':
@@ -368,7 +378,7 @@ export class RunScene extends TeamScene<RunView> {
     const reach = this.reach(view);
     if (this.controls.consume('interact') && reach?.kind === 'stall') this.data_.openStall(reach.npc);
     this.stepInputs(delta, view.phase !== 'play', (moved) => {
-      if (moved.used && moved.used !== 'breath') this.playEffect(moved.used === 'censer' ? 'breath' : 'crunch');
+      if (moved.used && !isBreathed(moved.used)) this.playEffect(moved.used === 'censer' ? 'breath' : 'crunch');
       if (moved.swapped) this.playEffect('button');
     });
     this.predictor.settle(delta);
@@ -405,14 +415,14 @@ export class RunScene extends TeamScene<RunView> {
     const arms = own?.arms;
     if (!own || !arms) return;
     const wait = arms.waits[arms.active];
-    const ready = own.state === 'standing' && arms.slots[arms.active] !== null && arms.blockedLeft === 0;
+    const ready = own.state === 'standing' && (arms.slots[arms.active] === 'spikes' || (arms.slots[arms.active] !== null && arms.blockedLeft === 0 && !arms.disarmed));
     this.touch.setBreath(ready, Math.min(1, wait / Math.max(1, arms.cooldowns[arms.active])));
     const weapon = arms.slots[arms.active];
     this.touch.setAttackIcon(weapon, () => lootIcon(weapon ?? 'breath', 2));
     this.touch.setDashVisible(own.mover.canDash);
     const other = arms.slots[arms.active === 0 ? 1 : 0];
     this.touch.setActionVisible('swap', other !== null);
-    if (other) this.touch.setSwapLabel(WEAPON_FINDS[other].name.split(' ')[0]!);
+    if (other) this.touch.setSwapLabel(other === 'spikes' ? 'Kołki' : WEAPON_FINDS[other].name.split(' ')[0]!);
     this.touch.setActionVisible('vanish', (view.mine.finds.vanish ?? 0) > 0);
     this.touch.setVanishWait(view.mine.vanish === 0 && view.mine.vanishWait > 0 ? view.mine.vanishWait : null);
     this.touch.setInteractLook(this.lookOf(reach));
@@ -451,7 +461,7 @@ export class RunScene extends TeamScene<RunView> {
     this.drawPowers(latest);
     this.drawFoes(from.foes, to.foes, mix);
     this.drawThreats(from.threats, to.threats, mix);
-    this.drawShots(from.shots, to.shots, mix);
+    this.drawShots(from.shots, to.shots, latest.players, mix);
     this.drawPuddles(to);
     this.drawGrey(latest);
     this.drawRevives(latest);
@@ -467,13 +477,24 @@ export class RunScene extends TeamScene<RunView> {
     this.hud.render({ view: latest, you: this.you, land: this.data_.land, watching: this.watching, arms: this.predictor.character?.arms ?? null, canDash: Boolean(this.predictor.character?.mover.canDash) }, delta);
   }
 
-  /** Osłona, the smoke of a Kadzidło and Duch Dadi around those who have them. */
+  /** Osłona, the smoke of a Kadzidło, fire for breath, Duże stopy and Duch Dadi, on those who have them. */
   private drawPowers(view: RunView): void {
     const ghosts: { id: number; x: number; y: number; flip: boolean }[] = [];
     view.players.forEach((player, index) => {
       const sprite = this.figures[index]?.sprite;
       if (!sprite || player.state !== 'standing' || player.away > 0) return;
       const { x, y } = sprite;
+      const own = index === this.you ? this.predictor.character?.arms : null;
+      const flaming = own ? own.slots[own.active] === 'torch' : player.flaming;
+      this.figures[index]!.cloud.setTint(flaming ? 0xff7a2a : 0xffffff);
+      if (player.feet > 1) {
+        const width = 5 + 4 * player.feet;
+        for (const side of [-1, 1]) {
+          this.effects.fillStyle(0x1b0b1e, 1).fillRect(x + side * (width / 2) - width / 2 - 1, y - 6, width + 2, 6);
+          this.effects.fillStyle(0xc2203c, 1).fillRect(x + side * (width / 2) - width / 2, y - 5, width - 1, 4);
+          this.effects.fillStyle(0xffc233, 1).fillRect(x + side * (width / 2) - width / 2, y - 2, width - 1, 1);
+        }
+      }
       if (player.smoking) {
         this.effects.fillStyle(0xd8d0e8, 0.16).fillCircle(x, y - 14, player.smoke);
         for (let puff = 0; puff < 7; puff++) {
@@ -548,13 +569,25 @@ export class RunScene extends TeamScene<RunView> {
     this.drawLines((id) => this.vampires.get(id));
   }
 
-  /** Zaczadzenie rises in green, Krwawienie drips. */
+  /** Zaczadzenie rises in green, Krwawienie drips, Podpalenie burns higher with every stack, stars turn over a stunned one. */
   private drawTroubles(foe: FoeView, x: number, y: number, height: number): void {
     const step = (this.time.now / 600 + foe.id * 0.37) % 1;
     if (foe.reeking) {
       for (const [dx, late] of [[-6, 0], [2, 0.4], [7, 0.7]] as const) {
         const rise = (step + late) % 1;
         this.bars.fillStyle(0x9ad04a, 0.8 * (1 - rise)).fillRect(x + dx, y - height * 0.6 - rise * 18, 3, 3);
+      }
+    }
+    for (let flame = 0; flame < Math.min(5, Math.ceil(foe.burning / 2)); flame++) {
+      const rise = (step * 2 + flame * 0.37) % 1;
+      const at = x + (flame - Math.min(5, Math.ceil(foe.burning / 2)) / 2 + 0.5) * 6;
+      this.bars.fillStyle(0xff5a1f, 0.9 * (1 - rise)).fillRect(at - 2, y - 6 - rise * height * 0.7, 4, 5);
+      this.bars.fillStyle(0xffd34d, 0.9 * (1 - rise)).fillRect(at - 1, y - 4 - rise * height * 0.7, 2, 3);
+    }
+    if (foe.stunned) {
+      for (let star = 0; star < 3; star++) {
+        const angle = this.time.now / 160 + (star * Math.PI * 2) / 3;
+        this.bars.fillStyle(0xffe08a, 1).fillRect(x + Math.cos(angle) * 9 - 1, y - height - 11 + Math.sin(angle) * 3 - 1, 3, 3);
       }
     }
     if (foe.bleeding) {
@@ -594,15 +627,17 @@ export class RunScene extends TeamScene<RunView> {
     });
   }
 
-  private drawShots(from: readonly ShotView[], to: readonly ShotView[], mix: Mix): void {
+  private drawShots(from: readonly ShotView[], to: readonly ShotView[], players: readonly TravellerView[], mix: Mix): void {
     const earlier = new Map(from.map((shot) => [shot.id, shot]));
     this.shots.show(to, (image, shot) => {
       const before = earlier.get(shot.id) ?? shot;
       const garlic = shot.kind === 'cloves';
-      if (garlic) image.setTexture('garlic').setScale(0.45);
+      if (garlic) image.setTexture('garlic');
       else image.setTexture('run-bits', SHOT_FRAMES[shot.kind as keyof typeof SHOT_FRAMES]);
       image.setPosition(mix(before.x, shot.x), mix(before.y, shot.y));
-      if (shot.kind === 'knife' || shot.kind === 'stake') {
+      image.setScale(garlic ? 0.45 : shot.kind === 'spikes' ? (players[shot.owner]?.feet ?? 1) : 1, garlic ? 0.45 : 1);
+      if (shot.kind === 'spikes') image.setRotation(0);
+      else if (shot.kind === 'knife' || shot.kind === 'stake') {
         if (shot.x !== before.x) image.setFlipX(shot.x < before.x);
       } else image.setRotation(this.time.now / (shot.kind === 'boomerang' ? 60 : 110));
     });

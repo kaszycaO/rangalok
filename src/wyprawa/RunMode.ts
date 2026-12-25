@@ -1,10 +1,9 @@
 import type Phaser from 'phaser';
-import type { StationNpc } from '../district/types';
 import type { FaleConnection } from '../fale/connection';
 import type { FaleParts } from '../fale/mode';
 import type { TeamActions } from '../fale/teamHud';
 import { LAND_IDS } from '../land/catalog';
-import type { Land } from '../land/types';
+import type { Land, MarketNpc } from '../land/types';
 import type { RunSummary } from '../sim/expedition/result';
 import type { RunEvent } from '../sim/expedition/state';
 import { RunReceiver, type Received, type RunPacket } from '../sim/expedition/wire';
@@ -40,7 +39,7 @@ export class RunMode {
   /** The Kraina the scene shows; null while the next one loads. */
   private land: Land | null = null;
   private loading: string | null = null;
-  private stall: StationNpc | null = null;
+  private stall: MarketNpc | null = null;
   private drawn: Gambled | null = null;
   private shown = '';
   private ended: { won: boolean } | null = null;
@@ -159,7 +158,7 @@ export class RunMode {
     this.refresh();
   }
 
-  private openStall(npc: StationNpc): void {
+  private openStall(npc: MarketNpc): void {
     const { screens, input } = this.parts.fale;
     if (screens.current !== null) return;
     this.stall = npc;

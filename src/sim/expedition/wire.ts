@@ -8,14 +8,15 @@ import type { BossMove } from '../../core/bossBrain.ts';
 import type { ClassId } from '../classes.ts';
 import { characterData, type CharacterData, type PlayerState } from '../player.ts';
 import { isHidden, landingOf, lightSpot } from '../vampire.ts';
-import { smokeReach } from './weapons.ts';
+import { plateLeft } from './combat.ts';
+import { exhaleReach, holdsTorch, smokeReach } from './weapons.ts';
 import type { ChestKind, CurseId, Curses, Finds, LootId } from './finds.ts';
 import { FOE_TYPES, RUN_ELITE_IDS, type Foe, type FoeType, type RunElite } from './foes.ts';
 import { votesOf } from './gates.ts';
 import { costOf, isMarket } from './market.ts';
 import { PatchReader, PatchWriter, RowReader, RowWriter, type Patch, type Row } from './rows.ts';
 import { CURSE_IDS } from './finds.ts';
-import { isStanding, type GateKind, type Offer, type Puddle, type Run, type RunEvent, type RunPhase, type Shot, type Statue, type Threat, type Traveller } from './state.ts';
+import { isStanding, type Coupons, type GateKind, type Offer, type Puddle, type Run, type RunEvent, type RunPhase, type Shot, type Statue, type Threat, type Traveller } from './state.ts';
 import type { WardenId } from './wardens.ts';
 
 /** Half of what is sent around a player, in px: the widest screen sees less, and what comes in is known before it is seen. */
@@ -24,7 +25,7 @@ export const SIGHT = { x: 380, y: 250 } as const;
 const TYPES: readonly (FoeType | 'boss')[] = [...FOE_TYPES, 'boss'];
 const WARDEN_IDS = Object.keys(WARDENS) as WardenId[];
 const THREATS: readonly Threat['kind'][] = ['folder', 'brush', 'coin', 'yarn', 'wave', 'stamp'];
-const SHOTS: readonly Shot['kind'][] = ['cloves', 'knife', 'stake', 'boomerang', 'bomb'];
+const SHOTS: readonly Shot['kind'][] = ['cloves', 'knife', 'stake', 'boomerang', 'bomb', 'spikes'];
 const PUDDLES: readonly Puddle['kind'][] = ['paste', 'cloud', 'stain'];
 const STATES: readonly PlayerState[] = ['standing', 'downed', 'out'];
 const MOVES: readonly BossMove[] = [
@@ -33,7 +34,7 @@ const MOVES: readonly BossMove[] = [
   'rollWarning', 'roll', 'callWarning', 'call', 'shawlWarning', 'shawl', 'leapWarning', 'leap', 'slam', 'sackWarning', 'sack', 'stampWarning', 'stamp', 'coinsWarning', 'coins', 'fanWarning', 'fan', 'gather',
 ];
 
-const FIELDS = { players: 5, foes: 13, threats: 6, shots: 4, puddles: 5 } as const;
+const FIELDS = { players: 5, foes: 14, threats: 6, shots: 4, puddles: 5 } as const;
 type Table = keyof typeof FIELDS;
 const TABLES = Object.keys(FIELDS) as Table[];
 
@@ -70,6 +71,10 @@ export interface TravellerView {
   smoking: boolean;
   ghosts: number;
   shielded: boolean;
+  /** Her breath is fire. */
+  flaming: boolean;
+  /** How many times as large her feet are. */
+  feet: number;
 }
 
 export interface FoeView {
@@ -94,6 +99,9 @@ export interface FoeView {
   slowed: boolean;
   reeking: boolean;
   bleeding: boolean;
+  /** Stacks of Podpalenie. */
+  burning: number;
+  stunned: boolean;
   armoured: boolean;
   /** Where it will come down: gathering itself for a jump, flying as a bat, Vladimir's dive. */
   landing: { x: number; y: number } | null;
@@ -157,6 +165,9 @@ export interface MineView {
   shield: number;
   vanish: number;
   vanishWait: number;
+  /** Hits the Czosnkowy pancerz takes yet. */
+  plate: number;
+  coupons: Coupons;
   /** The Brama she is ready to go through. */
   vote: number | null;
 }
@@ -176,7 +187,7 @@ interface Slow {
   land: { id: string; completed: number };
   phase: { phase: RunPhase; threshold: number; left: number };
   clock: [seconds: number, beaten: number];
-  team: { classId: ClassId; hearts: number; maxHearts: number; away: number; left: number | null; breath: number; smoke: number; ghosts: number }[];
+  team: { classId: ClassId; hearts: number; maxHearts: number; away: number; left: number | null; breath: number; smoke: number; ghosts: number; feet: number }[];
   chests: ChestView[];
   drops: DropView[];
   gates: { all: GateView[]; voters: number; left: number | null };
@@ -225,7 +236,7 @@ const travellerRow = (player: Traveller): Row => {
   return [
     Math.round(body.x),
     Math.round(body.y),
-    flags(facing > 0, body.blocked.down, dash.active, player.breath.active, player.invulnerableLeft > 0, Math.abs(body.velocityX) > 5, body.velocityY < 0, player.reviving !== null, player.hidden, player.onionLeft > 0, player.smokeLeft > 0, (player.finds.shield ?? 0) > 0 && player.shieldLeft === 0) + 4096 * STATES.indexOf(player.state),
+    flags(facing > 0, body.blocked.down, dash.active, player.breath.active, player.invulnerableLeft > 0, Math.abs(body.velocityX) > 5, body.velocityY < 0, player.reviving !== null, player.hidden, player.onionLeft > 0, player.smokeLeft > 0, (player.finds.shield ?? 0) > 0 && player.shieldLeft === 0, holdsTorch(player)) + 8192 * STATES.indexOf(player.state),
     Math.max(0, Math.ceil(player.downedLeft / 250)),
     Math.round(player.revive * 100),
   ];
@@ -241,7 +252,7 @@ function foeRow(foe: Foe): Row {
     warden ? WARDEN_IDS.indexOf(warden.id) + 1 : 0,
     Math.round(body.x),
     Math.round(body.y),
-    flags(foe.facing > 0, foe.emergeLeft > 0, isHidden(foe), foe.warningLeft > 0, foe.flight !== null, foe.shakenLeft > 0, foe.slowLeft > 0, foe.reek !== null, foe.bleed !== null, foe.armour > 0, landing !== null),
+    flags(foe.facing > 0, foe.emergeLeft > 0, isHidden(foe), foe.warningLeft > 0, foe.flight !== null, foe.shakenLeft > 0, foe.slowLeft > 0, foe.reek !== null, foe.bleed !== null, foe.armour > 0, landing !== null, foe.stunLeft > 0),
     // Never 0 while it lives.
     Math.ceil((foe.life / foe.mostLife) * 100),
     warden ? MOVES.indexOf(warden.brain.move) + 1 : 0,
@@ -250,6 +261,7 @@ function foeRow(foe: Foe): Row {
     warden && warden.mostPlate > 0 ? Math.ceil((warden.plate / warden.mostPlate) * 100) : 0,
     landing ? Math.round(landing.x) : 0,
     landing ? Math.round(landing.y) : 0,
+    foe.burn?.stacks ?? 0,
   ];
 }
 
@@ -269,9 +281,10 @@ export function sharedOf(run: Run): Omit<Slow, 'mine' | 'market'> {
       maxHearts: player.maxHearts,
       away: Math.ceil(player.awayLeft / 1000),
       left: player.left,
-      breath: Math.round(player.powers.reach * player.powers.breathReach * 100) / 100,
+      breath: Math.round(exhaleReach(player) * 100) / 100,
       smoke: Math.round(smokeReach(player)),
       ghosts: player.finds.ghost ?? 0,
+      feet: player.powers.feet,
     })),
     chests: run.chests.map((chest) => ({ ...chest })),
     drops: run.drops.map(({ id, loot, curse, x, y }) => ({ id, loot, curse, x: Math.round(x), y: Math.round(y) })),
@@ -295,6 +308,8 @@ function mineOf(player: Traveller): MineView {
     shield: Math.ceil(player.shieldLeft / 1000),
     vanish: Math.ceil(player.vanishLeft / 1000),
     vanishWait: Math.ceil(player.vanishCooldown / 1000),
+    plate: plateLeft(player),
+    coupons: player.coupons,
     vote: player.vote,
   };
 }
@@ -369,6 +384,8 @@ export class RunSender {
       case 'crumbled':
         return event.ids.some(known);
       case 'burst':
+      case 'fire':
+      case 'shoved':
       case 'stamped':
       case 'slammed':
         return near(eyes, event);
@@ -381,6 +398,7 @@ export class RunSender {
       case 'healed':
       case 'fell':
       case 'blocked':
+      case 'plated':
         return mine;
       // Hers her page knows from her own buttons.
       case 'jump':
@@ -402,7 +420,7 @@ function travellerView(row: Row, slow: Slow['team'][number], nick: string, vanis
   return {
     nick,
     classId: slow.classId,
-    state: STATES[Math.floor(on / 4096)]!,
+    state: STATES[Math.floor(on / 8192)]!,
     x,
     y,
     velocityX: bit(on, 5) ? facing * 100 : 0,
@@ -427,11 +445,13 @@ function travellerView(row: Row, slow: Slow['team'][number], nick: string, vanis
     smoking: bit(on, 10),
     ghosts: slow.ghosts,
     shielded: bit(on, 11),
+    flaming: bit(on, 12),
+    feet: slow.feet,
   };
 }
 
 function foeView(id: number, row: Row): FoeView {
-  const [type, elites, warden, x, y, on, life, move, light, phase, plate, landX, landY] = row as [number, number, number, number, number, number, number, number, number, number, number, number, number];
+  const [type, elites, warden, x, y, on, life, move, light, phase, plate, landX, landY, burning] = row as [number, number, number, number, number, number, number, number, number, number, number, number, number, number];
   return {
     id,
     type: TYPES[type]!,
@@ -453,6 +473,8 @@ function foeView(id: number, row: Row): FoeView {
     slowed: bit(on, 6),
     reeking: bit(on, 7),
     bleeding: bit(on, 8),
+    burning,
+    stunned: bit(on, 11),
     armoured: bit(on, 9),
     landing: bit(on, 10) ? { x: landX, y: landY } : null,
   };

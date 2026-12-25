@@ -1,5 +1,5 @@
 import { CLOUD, DIRECTOR, EXPEDITION, RUN_STOMP } from '../../config/expedition.ts';
-import { BOSS, BREATH, CLERK_VAMPIRE, DISCONNECT, MATCH, STOMP, TILE, WAVES, WAVE_MOTHER, WAVE_VAMPIRES } from '../../config/gameplay.ts';
+import { BOSS, BREATH, CLERK_VAMPIRE, DISCONNECT, HEROINE, MATCH, STOMP, TILE, WAVES, WAVE_MOTHER, WAVE_VAMPIRES } from '../../config/gameplay.ts';
 import { isStomp, overlaps, type Box } from '../../core/box.ts';
 import { BreathController } from '../../core/breath.ts';
 import type { Land } from '../../land/types.ts';
@@ -18,7 +18,7 @@ import { interact, placeChests, refresh } from './loot.ts';
 import { isMarket, openMarket, trade } from './market.ts';
 import { beginThrone, stepThrone } from './throne.ts';
 import { difficultyOf, heal, isStanding, nearestPlayer, pay, thresholdAt, waysOf, type Run, type RunCommand, type GateKind, type RunPhase, type Threat, type Traveller } from './state.ts';
-import { appear, breathe, stepAround, stepPuddles, stepShots, stepVanish, threatBox, useWeapon } from './weapons.ts';
+import { appear, areSpikesOut, breathe, stepAround, stepPuddles, stepShots, stepVanish, stompDamage, threatBox, useWeapon } from './weapons.ts';
 import { isAway, rob, stepWarden } from './wardens.ts';
 
 export interface RunOptions {
@@ -92,8 +92,8 @@ function createTraveller(nick: string, classId: ClassId): Traveller {
     hasCloves: false,
     weapon: 'breath',
     cloveLeft: 0,
-    arms: { slots: ['breath', null], active: 0, waits: [0, 0], cooldowns: [0, 0], blockedLeft: 0, drift: 0 },
-    powers: { damage: 1, garlic: 1, plain: 1, stomp: 1, reach: 1, breathReach: 1, reviveRate: 1, regen: 1, pay: 1, chili: 0, garland: 0, push: 0, reek: 0, slayer: 1, mask: false, series: 0, longer: 1, tooth: 0, dear: 1, pull: 1 },
+    arms: { slots: ['breath', null], active: 0, waits: [0, 0], cooldowns: [0, 0], blockedLeft: 0, disarmed: false, drift: 0 },
+    powers: { damage: 1, garlic: 1, plain: 1, stomp: 1, reach: 1, breathReach: 1, reviveRate: 1, regen: 1, pay: 1, chili: 0, garland: 0, push: 0, reek: 0, slayer: 1, mask: false, series: 0, longer: 1, tooth: 0, dear: 1, pull: 1, feet: 1, oil: 0, plunge: 0, shove: 0 },
     hearts,
     maxHearts: hearts,
     invulnerableLeft: 0,
@@ -123,6 +123,9 @@ function createTraveller(nick: string, classId: ClassId): Traveller {
     smokeLeft: 0,
     warmth: 0,
     shieldLeft: 0,
+    plateUsed: 0,
+    fallFrom: 0,
+    coupons: { common: 0, rare: 0, epic: 0, legendary: 0 },
     vanishLeft: 0,
     vanishCooldown: 0,
     ghostLeft: 0,
@@ -166,7 +169,7 @@ function enter(run: Run, land: Land): void {
     player.mover = createPlayer(x, start.y);
     // A button held through the Brama is not pressed again.
     player.mover.held = held;
-    Object.assign(player, { previousBottom: start.y, safeX: x, safeY: start.y, thrownLeft: 0, reviving: null, revive: 0, smokeLeft: 0, vanishLeft: 0, hidden: false, vote: null });
+    Object.assign(player, { previousBottom: start.y, fallFrom: start.y, plateUsed: 0, safeX: x, safeY: start.y, thrownLeft: 0, reviving: null, revive: 0, smokeLeft: 0, vanishLeft: 0, hidden: false, vote: null });
     player.arms.drift = 0;
     player.breath.reset();
     refresh(player);
@@ -267,6 +270,7 @@ function catchFall(run: Run, player: Traveller, index: number): void {
   player.mover = createPlayer(player.safeX, player.safeY);
   player.mover.held = held;
   player.previousBottom = player.safeY;
+  player.fallFrom = player.safeY;
   player.thrownLeft = 0;
   refresh(player);
   run.events.push({ type: 'fell', player: index });
@@ -293,7 +297,10 @@ function stepPlayers(run: Run, inputs: readonly PlayerInput[]): void {
     const pressed = (key: 'vanish' | 'interact'): boolean => Boolean(input[key]) && !player.mover.held[key];
     stepVanish(run, player, index, pressed('vanish'));
     if (pressed('interact') && isStanding(player) && player.reviving === null) interact(run, index);
+    if (player.mover.body.blocked.down) player.fallFrom = player.mover.body.y;
     const moved = stepCharacter(player, input, run.ways.grid, MATCH.stepMs, false, player.reviving !== null);
+    // Rising she falls from nowhere yet.
+    if (player.mover.body.velocityY < 0) player.fallFrom = player.mover.body.y;
     catchFall(run, player, index);
     if (player.state !== 'standing') return;
     if (moved.jumped) run.events.push({ type: 'jump', player: index, air: moved.jumped === 'air' });
@@ -397,6 +404,7 @@ function stepFoes(run: Run): void {
   for (const { arms } of run.players) arms.drift = 0;
   for (const foe of [...run.foes]) {
     if (foe.life <= 0) continue;
+    foe.stunLeft = Math.max(0, foe.stunLeft - MATCH.stepMs);
     if (foe.type === 'mother') stepMother(run, foe);
     if (foe.warden) {
       foe.speed = foe.pace * (foe.slowLeft > 0 ? CLOUD.slow : 1);
@@ -491,14 +499,19 @@ function fight(run: Run): void {
     const heads = run.players.filter((other) => other !== player && isStanding(other)).map((other) => bodyBox(other.mover.body));
     if (bounceOffHeads(player.mover, player.previousBottom, heads) !== null) run.events.push({ type: 'boost', player: index });
     const box = bodyBox(player.mover.body);
-    const stomped = run.foes.filter((foe) => isActive(foe) && !isAway(foe) && !WAVE_VAMPIRES[foe.type].stompProof && isStomp(player.previousBottom, box, foeBox(foe)));
+    const { feet, plunge } = player.powers;
+    const wider = (HEROINE.body.width * (feet - 1)) / 2;
+    const soles = { ...box, left: box.left - wider, right: box.right + wider };
+    const stomped = areSpikesOut(player) ? [] : run.foes.filter((foe) => isActive(foe) && !isAway(foe) && (plunge > 0 || !WAVE_VAMPIRES[foe.type].stompProof) && isStomp(player.previousBottom, soles, foeBox(foe)));
     if (stomped.length > 0) {
+      const damage = stompDamage(player);
       for (const foe of stomped) {
         if (foe.stomped > run.frame) continue;
         foe.stomped = run.frame + RUN_STOMP.every / MATCH.stepMs;
-        strike(run, foe, index, { damage: RUN_STOMP.damage, kind: 'stomp' });
+        strike(run, foe, index, { damage, kind: 'stomp' });
       }
       bouncePlayer(player.mover, player.mover.held.jump ? STOMP.highBounceSpeed : STOMP.bounceSpeed);
+      player.fallFrom = player.mover.body.y;
       appear(run, player, index);
       run.events.push({ type: 'stomp', player: index });
       return;
@@ -506,7 +519,7 @@ function fight(run: Run): void {
     if (run.foes.some((foe) => foe.type === 'lightVampire' && isLit(foe, box))) {
       player.arms.blockedLeft = EXPEDITION.lightBlock;
     }
-    const biter = run.foes.find((foe) => isActive(foe) && !isAway(foe) && overlaps(foeBox(foe), box));
+    const biter = run.foes.find((foe) => isActive(foe) && foe.stunLeft === 0 && !isAway(foe) && overlaps(foeBox(foe), box));
     if (biter?.warden?.brain.move === 'sack') rob(run, biter, player, index);
     else if (biter) hurt(run, player, index, biter, biter.warden?.id ?? (biter.type as FoeType));
     const threat = run.threats.find((one) => one.wait === 0 && overlaps(threatBox(one), box));

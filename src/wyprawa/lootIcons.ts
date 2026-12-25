@@ -1,4 +1,4 @@
-/** Pictures of Znaleziska and Bronie: frames of the sheet run-loot, in the order it is drawn in tools/generate-placeholders.mjs. */
+/** Pictures of Znaleziska and every Broń: frames of the sheet run-loot, in the order it is drawn in tools/generate-placeholders.mjs. */
 import type { LootId } from '../sim/expedition/finds';
 import { create } from '../ui/dom';
 
@@ -6,6 +6,7 @@ export const LOOT_FRAMES = [
   'sharp', 'far', 'lungs', 'feet', 'soles', 'socks', 'huntress', 'chili', 'reek', 'leap', 'spring', 'heart', 'thermos', 'push', 'hands', 'slayer', 'onion',
   'vanish', 'shield', 'series', 'garland', 'mask', 'tooth', 'ghost',
   'breath', 'cloves', 'knife', 'paste', 'stake', 'bomb', 'boomerang', 'censer', 'curse',
+  'oil', 'plate', 'bigfeet', 'crasher', 'torch', 'spikes',
 ] as const satisfies readonly (LootId | 'curse')[];
 
 export const lootFrame = (id: LootId | 'curse'): number => (LOOT_FRAMES as readonly string[]).indexOf(id);

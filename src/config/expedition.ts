@@ -114,8 +114,11 @@ export const ARMOUR_SAFE = 350;
 
 /** The breath hurts a vampire in it again and again. */
 export const RUN_BREATH = { damage: 10, every: 340, cooldown: 2600 } as const;
-/** Kołki. */
-export const RUN_STOMP = { damage: 14, every: 250 } as const;
+/**
+ * Kołki. `stun`: a vampire that lives through them stands still and does not bite for this long; a Strażnik Krainy goes
+ * on with his attacks, only his touch is harmless for `wardenStun`.
+ */
+export const RUN_STOMP = { damage: 14, every: 250, stun: 900, wardenStun: 500 } as const;
 
 /** Skrzynki: how many a Kraina draws, for one player and for each more; prices at difficulty 1. */
 export const CHESTS = {
@@ -140,7 +143,7 @@ export const CHESTS = {
   reach: { x: 22, y: 24 },
 } as const;
 
-/** Bronie. `damage` a blow, before anything she has. */
+/** Every Broń, and the Ruchome kołki. `damage` a blow, before anything she has. */
 export const WEAPONS = {
   breath: { damage: RUN_BREATH.damage, cooldown: RUN_BREATH.cooldown },
   cloves: { damage: 10, cooldown: 650, speedX: 210, speedY: 85, gravity: 480, life: 1500 },
@@ -150,6 +153,10 @@ export const WEAPONS = {
   bomb: { damage: 42, cooldown: 3600, speedX: 150, speedY: 150, gravity: 520, life: 950, radius: 42, cloud: 3000 },
   paste: { damage: 7, cooldown: 3200, width: 40, height: 12, life: 6000, every: 450 },
   censer: { damage: 6, cooldown: 4500, radius: 44, life: 5000, every: 500 },
+  /** Breathed like garlic, but it is fire: every blow adds a stack of Podpalenie. */
+  torch: { damage: 4, cooldown: 2200 },
+  /** Ruchome kołki: her Kołki shot down; until they are back she has none. Nothing changes this wait. */
+  spikes: { damage: RUN_STOMP.damage, cooldown: 3000, speed: 420, gravity: 300, life: 1200, width: 12, height: 14 },
 } as const;
 
 /** The cloud of a bomb: vampires in it are this slow, and it hurts a little. */
@@ -179,10 +186,21 @@ export const FIND_EFFECTS = {
   garland: { most: 1, half: 3, reach: 6 * TILE, damage: 0.5 },
   tooth: { every: 5, times: 3, fewest: 2 },
   ghost: { every: 2400, reach: 11 * TILE, damage: 9 },
+  /** Rozgrzany olej: how far the fire of a beaten vampire gets, and how much farther with every next copy. */
+  oil: { reach: 3 * TILE, more: 0.5 * TILE },
+  /** Hits of a Kraina the Czosnkowy pancerz takes. */
+  plate: 1,
+  /** Duże stopy: Kołki this much wider, as a part of the plain ones. */
+  bigfeet: 1,
+  /** HeadCrasher: damage of the Kołki for every tile fallen; how far a kill pushes those within `reach`. */
+  crasher: { perTile: 0.3, push: 2 * TILE, morePush: TILE, reach: 5 * TILE },
 } as const;
 
 /** Nóż: every blow adds this, up to `most` a second. */
 export const BLEED = { perSecond: 4, most: 20, time: 3500 } as const;
+
+/** Podpalenie: damage a second of one stack, the most stacks, and how long all of them last after the newest. */
+export const BURN = { perStack: 2, most: 10, time: 3000 } as const;
 
 /** The most that decides where a player gets; the Krainy are checked for it. */
 export const CAPS = { airJumps: 2, springs: 1 } as const;

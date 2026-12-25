@@ -1,10 +1,11 @@
 import { CAPS, CHESTS, CURSE_EFFECTS, DIFFICULTY, EXPEDITION, FIND_EFFECTS, RUN_CLASSES, WEAPONS } from '../../config/expedition.ts';
 import { BREATH, HEROINE, PLAYER_LIMITS, TILE } from '../../config/gameplay.ts';
 import { statsOf } from '../classes.ts';
+import { isBreathed, type Arms } from '../player.ts';
 import { rollBetween, rollItem, roll, shuffle } from '../random.ts';
 import type { Quality } from '../upgrades.ts';
 import { spawnFoe } from './director.ts';
-import { CURSE_IDS, drawLoot, drawQuality, fading, isWeapon, WEAPON_FINDS, type LootChestKind, type CurseId, type FindId, type LootId, type Taste } from './finds.ts';
+import { CURSE_IDS, drawLoot, drawQuality, fading, isHeld, isWeapon, WEAPON_FINDS, type LootChestKind, type CurseId, type FindId, type Finds, type LootId, type Taste } from './finds.ts';
 import { besideGates, vote } from './gates.ts';
 import { wakeStatue } from './wardens.ts';
 import { difficultyOf, isStanding, pay, priceNow, team, type Chest, type Drop, type Run, type Traveller } from './state.ts';
@@ -46,6 +47,12 @@ export function refresh(player: Traveller): void {
   powers.longer = 1 + FIND_EFFECTS.series.longer * count('series');
   powers.tooth = count('tooth') > 0 ? Math.max(FIND_EFFECTS.tooth.fewest, FIND_EFFECTS.tooth.every - count('tooth') + 1) : 0;
   powers.dear = (1 + CURSE_EFFECTS.dear * (curses.dear ?? 0)) * (1 + (rules.chests ?? 0));
+  powers.feet = 1 + FIND_EFFECTS.bigfeet * count('bigfeet');
+  powers.oil = count('oil') > 0 ? FIND_EFFECTS.oil.reach + FIND_EFFECTS.oil.more * (count('oil') - 1) : 0;
+  const { perTile, push, morePush } = FIND_EFFECTS.crasher;
+  powers.plunge = perTile * count('crasher');
+  powers.shove = count('crasher') > 0 ? push + morePush * (count('crasher') - 1) : 0;
+  arms.disarmed = count('crasher') > 0;
   powers.pull = 1 / (1 + CURSE_EFFECTS.magnet * (curses.magnet ?? 0));
   breath.duration = BREATH.duration * powers.longer;
   // The wait of the breath is counted by its place, like that of any Broń.
@@ -53,6 +60,7 @@ export function refresh(player: Traveller): void {
   const slower = (1 + CURSE_EFFECTS.gasp * (curses.gasp ?? 0)) / (1 + FIND_EFFECTS.lungs * count('lungs'));
   arms.cooldowns = arms.slots.map((weapon) => {
     if (weapon === null) return 0;
+    if (weapon === 'spikes') return WEAPONS.spikes.cooldown;
     return WEAPONS[weapon].cooldown * slower * (WEAPON_FINDS[weapon].garlic ? (rules.garlicCooldown ?? 1) : 1);
   }) as [number, number];
 }
@@ -146,17 +154,49 @@ export function openChest(run: Run, index: number, chest: Chest): void {
   for (let at = 0; at < (player.curses.debt ?? 0); at++) spawnFoe(run, 'vampire', { x: chest.x, y: chest.y }, [], 0).called = true;
 }
 
+/** Where a new Broń goes: an empty place, else the one in her hand; the Ruchome kołki never leave theirs. */
+export function slotFor({ slots, active }: Pick<Arms, 'slots' | 'active'>): 0 | 1 {
+  const empty = slots.indexOf(null);
+  if (empty >= 0) return empty as 0 | 1;
+  return slots[active] === 'spikes' ? (active === 0 ? 1 : 0) : active;
+}
+
+/** Whether Safed takes it from her: not the Ruchome kołki, which stay for good, nor the last Broń she can use. */
+export function canGive({ finds, slots }: { finds: Finds; slots: Arms['slots'] }, loot: LootId): boolean {
+  if (!isHeld(loot)) return (finds[loot] ?? 0) > 0;
+  return isWeapon(loot) && slots.includes(loot) && (Boolean(finds.crasher) || slots.some((slot) => slot !== null && slot !== loot && isWeapon(slot)));
+}
+
+/** One of it no longer hers; ask canGive first. */
+export function takeLoot(player: Traveller, loot: LootId): void {
+  const { arms, finds } = player;
+  if (isHeld(loot)) {
+    const slot = arms.slots.indexOf(loot) as 0 | 1;
+    if (slot === arms.active) player.breath.reset();
+    arms.slots[slot] = null;
+    arms.waits[slot] = 0;
+    if (arms.slots[arms.active] === null) arms.active = arms.active === 0 ? 1 : 0;
+  } else {
+    finds[loot] = finds[loot]! - 1;
+    if (finds[loot] === 0) delete finds[loot];
+    if (loot === 'heart') {
+      player.maxHearts = Math.max(1, player.maxHearts - 1);
+      player.hearts = Math.min(player.hearts, player.maxHearts);
+    }
+  }
+  refresh(player);
+}
+
 /** Hers now. False when she cannot have it: a second Cebula, a Broń she holds. */
 export function giveLoot(run: Run, index: number, loot: LootId, curse: CurseId | null = null): boolean {
   const player = run.players[index]!;
   const { arms } = player;
-  if (isWeapon(loot)) {
+  if (isHeld(loot)) {
     if (arms.slots.includes(loot)) return false;
-    const empty = arms.slots.indexOf(null);
-    const slot = (empty >= 0 ? empty : arms.active) as 0 | 1;
+    const slot = slotFor(arms);
     const old = arms.slots[slot];
     if (old !== null) dropLoot(run, old, player.mover.body.x, player.mover.body.y);
-    if (old === 'breath') player.breath.reset();
+    if (isBreathed(old)) player.breath.reset();
     arms.slots[slot] = loot;
     arms.waits[slot] = 0;
   } else if (loot === 'onion') {
@@ -168,7 +208,13 @@ export function giveLoot(run: Run, index: number, loot: LootId, curse: CurseId |
       player.maxHearts++;
       player.hearts++;
     }
+    if (loot === 'crasher') {
+      player.breath.reset();
+      player.smokeLeft = 0;
+    }
   }
+  // With a HeadCrasher only the Ruchome kołki are of any use in her hand.
+  if (player.finds.crasher && arms.slots.includes('spikes')) arms.active = arms.slots.indexOf('spikes') as 0 | 1;
   if (curse) addCurse(player, curse);
   refresh(player);
   run.events.push({ type: 'taken', player: index, loot, curse });

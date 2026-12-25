@@ -1,12 +1,11 @@
 /** Checks a Kraina: its file, then the rules of docs/Wyprawa-multiplayer.md. Messages are in Polish: the designer reads them. */
 import { TILE } from '../config/gameplay.ts';
 import { NavGraph, playerReach, VAMPIRE_REACH } from '../district/navigation.ts';
-import { STATION_NPCS } from '../district/types.ts';
 import { areaSize, isSolid } from '../level/terrain.ts';
 import { TEXTURE_LETTERS } from '../level/textures.ts';
 import { checkKeys, checkLayers, checkName, checkTerrain, isNumber, isRecord, LEVEL_ID } from '../level/validate.ts';
 import { TileGrid } from '../sim/grid.ts';
-import { isLandObjectType, LAND_COUNTS, LAND_FORMAT_VERSION, LAND_KIND, LAND_OBJECTS, LAND_STAGES, MOST_HARD, SPECIAL_ENEMIES, type Land, type LandObject } from './types.ts';
+import { MARKET_NPCS, isLandObjectType, LAND_COUNTS, LAND_FORMAT_VERSION, LAND_KIND, LAND_OBJECTS, LAND_STAGES, MOST_HARD, SPECIAL_ENEMIES, type Land, type LandObject } from './types.ts';
 
 const ELEMENT_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_OBJECTS = 2000;
@@ -58,7 +57,7 @@ export function parseLand(input: unknown): { land: Land | null; errors: string[]
     else seen.add(id);
     for (const axis of ['x', 'y']) if (!isNumber(object[axis])) errors.push(`${path}.${axis}: wymagana liczba.`);
     if (object['hard'] !== undefined && typeof object['hard'] !== 'boolean') errors.push(`${path}.hard: wymagane true albo false.`);
-    if (object['type'] === 'stall' && !(STATION_NPCS as readonly unknown[]).includes(object['npc'])) errors.push(`${path}.npc: wymagane jedno z: ${STATION_NPCS.join(', ')}.`);
+    if (object['type'] === 'stall' && !(MARKET_NPCS as readonly unknown[]).includes(object['npc'])) errors.push(`${path}.npc: wymagane jedno z: ${MARKET_NPCS.join(', ')}.`);
     if (object['type'] === 'decor' && (typeof object['decorId'] !== 'string' || !LEVEL_ID.test(object['decorId']))) errors.push(`${path}.decorId: wymagana nazwa Ozdoby.`);
   });
   return done();
@@ -100,7 +99,7 @@ function checkCounts(land: Land, errors: string[]): void {
   if (land.stage === 'market') {
     least('start', 1);
     least('gate', 2);
-    for (const npc of STATION_NPCS) if (land.objects.filter((object) => object.type === 'stall' && object.npc === npc).length !== 1) errors.push(`Nocny targ wymaga jednego stoiska ${npc}.`);
+    for (const npc of MARKET_NPCS) if (land.objects.filter((object) => object.type === 'stall' && object.npc === npc).length !== 1) errors.push(`Nocny targ wymaga jednego stoiska ${npc}.`);
   } else if (land.stage === 'throne') {
     least('start', 1);
     least('throne', 1);

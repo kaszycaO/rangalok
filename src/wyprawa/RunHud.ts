@@ -1,15 +1,14 @@
 /**
  * The HUD of a Wyprawa, on the plates of Fale: time and the Próg trudności up in the middle, under it a Strażnik
- * Krainy and the Bramy; her two Bronie and her Znaleziska at the bottom right, on a phone behind a button.
+ * Krainy and the Bramy; the two places for a Broń and her Znaleziska at the bottom right, on a phone behind a button.
  */
 import { THRESHOLDS } from '../config/expedition';
 import { WAVES } from '../config/gameplay';
 import { keyLabel } from '../core/keys';
-import type { StationNpc } from '../district/types';
 import { divider, drawMateRows, drawState, keyBadge, Part, replay, TeamHud, type MateRow, type TeamActions } from '../fale/teamHud';
 import { classMark, clock, hearts, playerNumber, uiIcon } from '../fale/ui';
 import { CURSE_COLOR, QUALITY_COLORS } from '../fale/hud';
-import type { Land } from '../land/types';
+import type { Land, MarketNpc } from '../land/types';
 import { CURSE_IDS, CURSES, FIND_IDS, FINDS, lootOf, WEAPON_FINDS, type ChestKind, type CurseId, type LootId } from '../sim/expedition/finds';
 import type { GateKind } from '../sim/expedition/state';
 import { REIGN_NAMES } from '../sim/expedition/throne';
@@ -26,16 +25,17 @@ export interface RunFrame {
   land: Land;
   /** The friend she watches while out. */
   watching: number | null;
-  /** Her Bronie as her own page has them, ahead of the server. */
+  /** Every Broń of hers as her own page has them, ahead of the server. */
   arms: Arms | null;
   canDash: boolean;
 }
 
-export const NPC_SELLS: Record<StationNpc, { name: string; what: string }> = {
-  dadi: { name: 'Dadi', what: 'Bronie' },
+export const NPC_SELLS: Record<MarketNpc, { name: string; what: string }> = {
+  dadi: { name: 'Dadi', what: 'Broń' },
   hulia: { name: 'Hulia', what: 'zupa i leczenie Klątw' },
   sovereign: { name: 'Sovereign', what: 'Znaleziska' },
   artist: { name: 'Uliczny artysta', what: 'Hazard' },
+  safed: { name: 'Safed', what: 'Kupony za Znaleziska i Broń' },
 };
 export const REFUSED = { brushes: 'Za mało Pędzli.', full: 'Nie uniesiesz tego więcej.', far: 'Podejdź bliżej straganu.' } as const;
 /** Big words as each Próg trudności begins. */
@@ -240,15 +240,18 @@ export class RunHud extends TeamHud {
     ]);
   }
 
-  /** Both Bronie; the shade over each goes with its cooldown, frame by frame. */
+  /** Both places for a Broń; the shade over each goes with its cooldown, frame by frame. */
   private drawArms({ arms, view, canDash }: RunFrame): void {
     const { mine } = view;
     if (!arms) return this.slots.clear();
-    this.slots.draw(JSON.stringify([arms.slots, arms.active, arms.blockedLeft > 0, keyLabel('swap'), keyLabel('breath')]), () => [
+    const held = arms.slots[arms.active];
+    // Neither the light nor a HeadCrasher stops the Ruchome kołki.
+    const stopped = held === 'spikes' ? null : arms.disarmed ? 'HEADCRASHER™: TYLKO KOŁKI' : arms.blockedLeft > 0 ? 'ŚWIATŁO GASI BROŃ' : null;
+    this.slots.draw(JSON.stringify([arms.slots, arms.active, stopped, keyLabel('swap'), keyLabel('breath')]), () => [
       create(
         'div',
-        { className: `fh-attack fale-plate${arms.blockedLeft > 0 ? ' blocked' : ''}` },
-        create('span', { className: 'fale-caption' }, arms.blockedLeft > 0 ? 'ŚWIATŁO GASI BROŃ' : arms.slots[arms.active] ? WEAPON_FINDS[arms.slots[arms.active]!].name : 'BEZ BRONI'),
+        { className: `fh-attack fale-plate${stopped ? ' blocked' : ''}` },
+        create('span', { className: 'fale-caption' }, stopped ?? (held ? WEAPON_FINDS[held].name : 'PUSTE RĘCE')),
         create('span', { className: 'fh-weapons' }, ...arms.slots.map((weapon, at) => create('span', { className: `fh-weapon run-slot${at === arms.active ? ' on' : ''}` }, ...(weapon ? [lootIcon(weapon, 2)] : []), create('i')))),
         create('span', { className: 'fh-hint' }, `${keyLabel('breath')}: użyj · ${keyLabel('swap')}: zmień`),
       ),
@@ -271,11 +274,11 @@ export class RunHud extends TeamHud {
   }
 
   private drawBag(mine: MineView): void {
-    const key = JSON.stringify([mine.finds, mine.curses]);
+    const key = JSON.stringify([mine.finds, mine.curses, mine.plate]);
     const count = countOf(mine);
     this.bag.draw(key, () => {
       const chip = (id: LootId | 'curse', number: number): HTMLElement => {
-        const node = create('span', { className: 'run-chip' }, lootIcon(id, 1.5), ...(number > 1 ? [create('b', {}, String(number))] : []));
+        const node = create('span', { className: 'run-chip' }, lootIcon(id, 1.5), ...(id === 'plate' ? [create('b', {}, `${mine.plate}/${number}`)] : number > 1 ? [create('b', {}, String(number))] : []));
         node.dataset['loot'] = id;
         node.style.setProperty('--quality', id === 'curse' ? CURSE_COLOR : QUALITY_COLORS[lootOf(id).quality]);
         return node;

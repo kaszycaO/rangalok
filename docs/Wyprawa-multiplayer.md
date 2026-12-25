@@ -6,7 +6,8 @@ Drużyna 1–4 graczy online przechodzi kolejne Krainy w duchu Risk of Rain: tru
 
 | Temat | Decyzja |
 |---|---|
-| Walka | Wampiry mają punkty życia, które rosną z czasem; oddech, Kołki i bronie zadają obrażenia. Tylko w tym trybie: Fale i fabuła bez zmian. Na starcie Wampirek ginie od jednego trafienia. Gracz zostaje przy sercach. |
+| Walka | Wampiry mają punkty życia, które rosną z czasem; każda Broń i Kołki zadają obrażenia. Tylko w tym trybie: Fale i fabuła bez zmian. Na starcie Wampirek ginie od jednego trafienia. Gracz zostaje przy sercach. |
+| Ogłuszenie | Wampir, który przeżył skok na głowę, przez 0,9 s stoi i nie rani. Strażnika Krainy i Izabeli to nie zatrzymuje: tylko przez 0,5 s nie ranią dotykiem *(balans)*. |
 | Skrzynki | Otwarcie kosztuje Pędzle zdobyte na wampirach: mała tanio, duża ok. 2–3 razy drożej *(balans)*; ceny rosną z trudnością. Każdy gracz ma własne Pędzle, te same wydaje w bazarze. Zerują się po grze i nie trafiają do fabuły ani na konto. |
 | Łupy | Skrzynkę otwiera się raz, za Pędzle jednego gracza. Przedmiot wypada na ziemię z widoczną nazwą i leży, dopóki ktoś go nie podniesie Interakcją; może to być każdy, więc drużyna dzieli się łupami. Skrzynek jest więcej przy większej drużynie *(balans)*. |
 | Depozyty | Słój z pędzlami, otwierany za darmo: 5–10 Pędzli na początku, później więcej, tak jak za wampiry *(balans)*. Pozostali stojący gracze dostają połowę. 6 w Krainie i po 2 więcej na każdego kolejnego gracza. |
@@ -15,14 +16,14 @@ Drużyna 1–4 graczy online przechodzi kolejne Krainy w duchu Risk of Rain: tru
 | Pędzle za zabójstwo | Zabójca dostaje pełną stawkę, każdy inny stojący gracz połowę. |
 | Podniesione przedmioty | Nie da się ich wyrzucić ani oddać; niepodniesione przepadają po przejściu do kolejnej Krainy. |
 | Kumulacja | Te same przedmioty kumulują się bez limitu; zasięg i szanse rosną z każdą kopią coraz wolniej. Twardy limit mają tylko prędkość biegu, wysokość skoku, skoki w powietrzu i Zryw, bo od nich zależy, gdzie gracz dojdzie. Przedmiot na limicie nie wypada już ze skrzynek otwieranych przez tego gracza. |
-| Bronie | Gracz ma zawsze dwa miejsca na Broń i przełącza je przyciskiem „Zmień”; każda Broń ma własne odnowienie. Zaczyna z Czosnkowym oddechem i pustym drugim miejscem. Nowa Broń zajmuje puste miejsce, a gdy oba są zajęte, zastępuje trzymaną, która wypada na ziemię. Oddech też można tak wymienić. |
+| Broń | Gracz ma zawsze dwa miejsca na Broń i przełącza je przyciskiem „Zmień”; każda Broń ma własne odnowienie. Zaczyna z Czosnkowym oddechem i pustym drugim miejscem. Nowa Broń zajmuje puste miejsce, a gdy oba są zajęte, zastępuje trzymaną, która wypada na ziemię. Oddech też można tak wymienić. Ruchome kołki zajmują jedno miejsce na stałe, ale nie liczą się jako Broń: przełącza się na nie tak samo, a strzelają tylko w powietrzu, także w świetle Oświetleniowca i z HeadCrasherem. |
 | Przedmioty ogólne | Np. „+obrażenia” i „krótsze odnowienie” działają na każdą Broń. |
-| Efekty | Broń albo przedmiot może nałożyć na wampira efekt. Zaczadzenie: obrażenia w czasie, przedmiot działający z Broniami czosnkowymi. Krwawienie: obrażenia w czasie, nakłada je Nóż do czosnku. |
-| Moce ruchu | Każdy ma Zryw od startu. Podskok radości (Rzadki) i Zniknięcie (Epickie) to przedmioty. Posąg, Bramy i większość skrzynek są osiągalne samym skokiem i Zrywem; najwyżej 1–2 duże skrzynki w Krainie wymagają Podskoku albo podbicia. |
+| Efekty | Broń albo przedmiot może nałożyć na wampira efekt. Zaczadzenie: obrażenia w czasie, przedmiot, który nakłada je, gdy trafia czosnkowa Broń. Krwawienie: obrażenia w czasie, nakłada je Nóż do czosnku. Podpalenie: 2 obrażenia na sekundę za każde, do 10 naraz; wszystkie gasną 3 s po ostatnim. Nakładają je Dezodorant z zapalniczką i Rozgrzany olej *(balans)*. |
+| Moce ruchu | Każdy ma Zryw od startu. Podskok radości i Zniknięcie (oba Epickie) to przedmioty. Posąg, Bramy i większość skrzynek są osiągalne samym skokiem i Zrywem; najwyżej 1–2 duże skrzynki w Krainie wymagają Podskoku albo podbicia. |
 | Porażka | Powalenie jak w Falach: 30 s na Wskrzeszenie. Potem Wyłączenie: gracz ogląda innych i wraca w następnej Krainie z połową serc i wszystkimi przedmiotami. Gra kończy się, gdy nikt nie stoi na nogach. |
 | Cebula | Gracz solo zaczyna z jedną. Kolejne wypadają ze skrzynek, dla wszystkich; najwyżej jedna naraz. |
 | Leczenie | Po 30 s bez trafienia wraca 1 serce i tak dalej, aż do pełna *(balans)*. Pokonanie Strażnika Krainy leczy drużynę do pełna. Przedmioty: szybsza regeneracja, serce co ileś zabójstw, osłona na jedno trafienie, która się odnawia. |
-| Oświetleniowiec | W jego świetle i przez 1 s po wyjściu z niego nie można użyć żadnej Broni. Światło nie rani. |
+| Oświetleniowiec | W jego świetle i przez 1 s po wyjściu z niego żadna Broń nie działa. Światło nie rani. |
 | Długość | Ok. 25–30 minut do Izabeli: 4 Krainy po ok. 5–6 minut i finał *(balans)*. |
 | Trudność | Rośnie stale z czasem gry, każda kolejna Kraina dokłada skok, zależy też od liczby graczy; w kolejnej Pętli rośnie dalej bez cofania. Podnosi życie wampirów, ceny skrzynek i dochód Zarządcy. Trafienie zabiera zawsze 1 serce. HUD pokazuje czas i nazwany próg, np. „Spokojnie” → „Szaro” → „Bardzo szaro” → „Rani patrzy”. |
 | Zarządca | Pierwsze 8 sekund daje na rozejrzenie się, a pełny Wampir przychodzi dopiero przy trudności 1,05. Dostaje punkty stale, szybciej przy wyższej trudności i większej drużynie. Losuje cel zakupu: czasem od razu najsłabsze, czasem odkłada na Mamę, Strażnika albo Elitarnego. Wampiry wychodzą poza ekranem, w pobliżu losowego gracza. Limit żywych naraz; przy pełnym oszczędza. Podczas walki z Strażnikiem Krainy działa z mniejszym dochodem. |
@@ -31,9 +32,9 @@ Drużyna 1–4 graczy online przechodzi kolejne Krainy w duchu Risk of Rain: tru
 | Bez spojlerów | W puli bossów nie ma Ruti ani Trytytki bez maski. Trytytka występuje tylko jako „Zamaskowana Wampirzyca”, także w nazwach i Dymkach. Obok niej i Vladimira: wzmocnione zwykłe wampiry i nowy boss. |
 | Przejście dalej | Gotowość zgłasza się Interakcją przy Bramie, nad nim widać np. „2/4”. Wszyscy stojący gotowi: od razu; co najmniej połowa: odliczanie 30 s. Przy dwóch Bramach wygrywa więcej głosów, przy remisie po odliczaniu dalsza podróż. Powaleni i Wyłączeni nie głosują, przechodzą z drużyną i wstają w następnej Krainie. Pędzle przechodzą dalej. Przedmioty nie leżą na samej Bramie, a Interakcja działa na to, co bliżej, więc żaden przedmiot nie zablokuje wyjścia. Po otwarciu Bramy Zarządca wraca do pełnego dochodu, a czas płynie. |
 | Po 4. Krainie | Dwie Bramy: do Izabeli albo dalej w podróż (kolejne 4 Krainy i ten sam wybór). |
-| Nocny targ | Przystanek bez wampirów, w którym czas gry stoi; wychodzi się z niego od razu do następnej Krainy, a po 4. Krainie stoją w nim obie Bramy. Brama do niego otwiera się obok zwykłego z szansą 35% po każdym Strażniku Krainy, ale co najmniej raz na 4 Krainy. Sovereign: trzy karty przedmiotów, osobne dla każdego, z przelosowaniem. Dadi: dwie losowe Bronie. Hulia: zupa (pełne serca) i Cebula. Uliczny artysta: Hazard. Zakup trafia od razu do kupującego; ceny rosną z trudnością. |
+| Nocny targ | Przystanek bez wampirów, w którym czas gry stoi; wychodzi się z niego od razu do następnej Krainy, a po 4. Krainie stoją w nim obie Bramy. Brama do niego otwiera się obok zwykłego z szansą 35% po każdym Strażniku Krainy, ale co najmniej raz na 4 Krainy. Sovereign: trzy karty przedmiotów, osobne dla każdego, z przelosowaniem. Dadi: dwa razy losowa Broń. Safed: zamienia jedno Znalezisko albo Broń na Kupon tej samej jakości. Kuponem płaci się u Sovereigna zamiast Pędzlami, za jedną kartę tej samej albo gorszej jakości; schodzi najgorszy Kupon, który wystarcza. Ruchome kołki i jedyna Broń gracza nie są na wymianę (ta druga: chyba że ma HeadCrashera). Hulia: zupa (pełne serca) i Cebula. Uliczny artysta: Hazard. Zakup trafia od razu do kupującego; ceny rosną z trudnością. |
 
-## Bronie
+## Broń
 
 | Broń | Działanie | Czosnkowa |
 |---|---|---|
@@ -45,6 +46,7 @@ Drużyna 1–4 graczy online przechodzi kolejne Krainy w duchu Risk of Rain: tru
 | Pasta czosnkowa | plama na ziemi, rani wchodzących | tak |
 | Kołek osikowy | rzut na wprost, przebija do 3 wampirów w linii | nie |
 | Nóż do czosnku | rzut, nakłada Krwawienie | nie |
+| Dezodorant z zapalniczką | zionie ogniem jak oddech, nakłada Podpalenie | nie |
 
 ## Strażnicy Krain
 
@@ -90,11 +92,13 @@ Podstawowe wampiry (Wampirek, Wampir, Wampirza Mama, Nietoperek, Wampirzy straż
 
 \* nowy; reszta jest w Falach, czasem z innym działaniem.
 
-- **Zwykłe:** Ostry czosnek\* (+obrażenia), Dalej (zasięg), Szybkie płuca\* (krótsze odnowienie Broni), Lekkie stopy (bieg), Grube podeszwy\* (mocniejsze Kołki), Ciepłe skarpety\* (szybsza regeneracja), Łowczyni (więcej Pędzli), Szczypta chili\* (szansa na podwójne obrażenia).
-- **Rzadkie:** Zaczadzenie\*, Podskok radości, Sprężyna (skok), Mocne serce (+1 serce), Termofor\* (serce co ileś zabójstw), Odrzut, Szybkie ręce (Wskrzeszanie), Pogromca\* (+obrażenia bossom i Elitarnym), Cebula.
-- **Epickie:** Zniknięcie, Osłona z wianka\* (blokuje trafienie i się odnawia), Seria (dodatkowy pocisk albo drugie zionięcie), Łańcuszek lampek\* (trafienie przeskakuje na kolejne wampiry).
-- **Legendarne:** Przez maskę (Bronie czosnkowe działają na Służby specjalne), Złoty ząbek\* (co piąty atak zadaje potrójne obrażenia), Duch Dadi\* (towarzyszka, która sama rzuca czosnkiem).
-- **Bronie:** Rzadkie: Ząbki czosnku, Nóż do czosnku, Pasta czosnkowa. Epickie: Kołek osikowy, Cebulowa bomba, Wianek-bumerang, Kadzidło.
+- **Zwykłe:** Ostry czosnek\* (+obrażenia), Dalej (zasięg), Szybkie płuca\* (krótsze odnowienie), Lekkie stopy (bieg), Grube podeszwy\* (mocniejsze Kołki), Ciepłe skarpety\* (szybsza regeneracja), Łowczyni (więcej Pędzli), Szczypta chili\* (szansa na podwójne obrażenia), Rozgrzany olej\* (pokonany wampir wybucha i podpala sąsiadów, także łańcuchowo), Czosnkowy pancerz\* (1 trafienie na Krainę, odnawia go Brama).
+- **Rzadkie:** Zaczadzenie\*, Sprężyna (skok), Mocne serce (+1 serce), Termofor\* (serce co ileś zabójstw), Odrzut, Szybkie ręce (Wskrzeszanie), Pogromca\* (+obrażenia bossom i Elitarnym), Cebula, Ruchome kołki\* (w powietrzu wystrzeliwują Kołki w dół; wracają po 3 s, do tego czasu skok na wampira nie działa).
+- **Epickie:** Podskok radości, Duże stopy\* (szersze pole Kołków), Zniknięcie, Osłona z wianka\* (blokuje trafienie i się odnawia), Seria (dodatkowy pocisk albo drugie zionięcie), Łańcuszek lampek\* (trafienie przeskakuje na kolejne wampiry).
+- **Legendarne:** Przez maskę (czosnkowa Broń działa na Służby specjalne), Złoty ząbek\* (co piąty atak zadaje potrójne obrażenia), Duch Dadi\* (towarzyszka, która sama rzuca czosnkiem), HeadCrasher™\* (żadna Broń nie działa, a Skrzynki jej nie dają; spadając, nie dostaje się obrażeń, ale Dziura dalej zabiera serce; Kołki ranią każdego wampira, tym mocniej, im wyższy upadek; pokonany wampir odpycha inne o 2 pola).
+- **Broń:** Rzadka: Ząbki czosnku, Nóż do czosnku, Pasta czosnkowa, Dezodorant z zapalniczką. Epicka: Kołek osikowy, Cebulowa bomba, Wianek-bumerang, Kadzidło.
+
+Opisy w grze podają dokładne liczby i biorą je z `src/config/expedition.ts`, więc zmiana balansu zmienia też opis.
 
 | Skrzynka *(balans)* | Zwykły | Rzadki | Epicki | Legendarny |
 |---|---|---|---|---|
@@ -111,7 +115,7 @@ Klątwa jest przyczepiona do przedmiotu i widoczna przed podniesieniem; dostaje 
 |---|---|
 | Krucha | −1 maks. serce, nigdy poniżej 1 |
 | Wampirzy magnes | wampiry wolą tego gracza jako cel |
-| Zadyszka | odnowienie obu Broni dłuższe o 25% |
+| Zadyszka | odnowienie dłuższe o 25% |
 | Zimne stopy | regeneracja serc dwa razy wolniejsza |
 | Drożyzna | skrzynki kosztują gracza o 40% więcej |
 | Dług u Rani | gdy gracz otwiera skrzynkę, obok wychodzi wampir |
@@ -123,17 +127,17 @@ Te same co w Falach, wybierane w Poczekalni; odblokowuje się je tylko w Falach.
 | Klasa | Zaleta | Wada |
 |---|---|---|
 | Podstawowa | – | – |
-| Medyk | wskrzesza 2× szybciej, bieg +25% | obrażenia Broni −25% |
+| Medyk | wskrzesza 2× szybciej, bieg +25% | każda Broń −25% obrażeń |
 | Tank | 5 serc zamiast 3 | bieg −30% |
 | Hazardzista | każda skrzynka ma 15% szans na jakość o stopień wyższą, los u artysty −50% | skrzynki droższe o 15%, karty Sovereigna o 25% |
-| Fanatyk czosnku | Bronie czosnkowe odnawiają się o 1/3 szybciej i od startu nakładają słabe Zaczadzenie | zasięg oddechu −25%, skok −15%, inne Bronie −25% obrażeń |
+| Fanatyk czosnku | czosnkowa Broń odnawia się o 1/3 szybciej i od startu nakłada słabe Zaczadzenie | zasięg oddechu −25%, skok −15%, każda inna Broń −25% obrażeń |
 
 ## Ranking, nagrody i dane
 
 - **Ranking** osobny od Fal, podzielony według liczby graczy, z dwiema tabelami: „Najszybciej do Izabeli” (czas zwycięstwa w pierwszej Pętli) i „Najdalsza podróż” (liczba ukończonych Krain, remis: krótszy czas; także po porażce). Przy wyniku zapisuje się też liczba pokonanych wampirów.
 - **Osiągnięcia:** Pierwsza podróż (ukończ pierwszą Krainę), Audiencja u Rani (pokonaj Izabelę), Bez paszportu (pokonaj ją solo), Jeszcze jedna rundka (ukończ drugą Pętlę), Zwrot podatku (pokonaj Poborcę Barw, zanim komukolwiek zabierze Pędzle), Z klątwą na ty (pokonaj Izabelę z 3 Klątwami), Ekspresem (pokonaj ją w mniej niż 25 minut), Kolekcjoner (20 przedmiotów naraz).
 - **Postacie gracza:** Poborca Barw za pierwsze pokonanie go; Komendant Straży za pokonanie Izabeli (postać Izabeli odblokowuje już fabuła).
-- **Dane do balansu**, anonimowe jak w Falach: w której Krainie i od czego giną gracze, co biorą ze skrzynek, jak długo grają, ile wampirów pokonali. Od 25.12.2026 także każda walka ze Strażnikiem i z Izabelą: kto przyszedł, po ilu minutach w Krainie obudzono Posąg, ilu graczy stało i ile przedmiotów (Znaleziska i Bronie) mieli średnio, jak długo trwała, ile było w niej Powaleń i czy na niej skończyła się Wyprawa.
+- **Dane do balansu**, anonimowe jak w Falach: w której Krainie i od czego giną gracze, co biorą ze skrzynek, jak długo grają, ile wampirów pokonali. Od 25.12.2026 także każda walka ze Strażnikiem i z Izabelą: kto przyszedł, po ilu minutach w Krainie obudzono Posąg, ilu graczy stało i ile przedmiotów (Znaleziska i Broń) mieli średnio, jak długo trwała, ile było w niej Powaleń i czy na niej skończyła się Wyprawa.
 
 ## Sieć
 
@@ -158,7 +162,7 @@ Wyprawa wysyła więc tyle co Fale, ok. 15 MB na godzinę, a każda paczka mieś
 Gałąź `multiplayer-new`, osobny commit na etap.
 
 1. Silnik: życie i obrażenia, trudność, Zarządca, Elitarne, próbna Kraina.
-2. Skrzynki, Znaleziska, Bronie, efekty i Klątwy.
+2. Skrzynki, Znaleziska, Broń, efekty i Klątwy.
 3. Posąg, Strażnicy Krain i Bramy.
 4. Nocny targ i finał z Izabelą.
 5. Ekrany i sterowanie: Poczekalnia, HUD, telefon, podsumowanie.

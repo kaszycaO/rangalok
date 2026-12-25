@@ -648,7 +648,7 @@ function talliesTab(): HTMLElement[] {
       ]),
       'Nie ma jeszcze zapisanych walk.',
     )),
-    heading('Co biorą', create('span', { className: 'muted' }, 'Znaleziska i Bronie podniesione z ziemi')),
+    heading('Co biorą', create('span', { className: 'muted' }, 'Znaleziska i Broń podniesione z ziemi albo kupione')),
     card(null, table(
       ['Przedmiot', 'Razem', 'Na Wyprawę'],
       report.loot.map(({ loot, taken, perRun }) => [create('strong', {}, lootOf(loot).name), String(taken), decimal(perRun)]),

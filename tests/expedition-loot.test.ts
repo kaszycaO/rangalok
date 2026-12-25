@@ -106,8 +106,8 @@ describe('Znaleziska', () => {
     for (const quality of ['common', 'rare', 'epic', 'legendary'] as const) {
       expect(FIND_IDS.some((id) => FINDS[id].quality === quality && !('most' in FINDS[id]))).toBe(true);
     }
-    expect(FIND_IDS).toHaveLength(24);
-    expect(WEAPON_IDS).toHaveLength(8);
+    expect(FIND_IDS).toHaveLength(28);
+    expect(WEAPON_IDS).toHaveLength(9);
   });
 
   it('add up without a limit, but the speed and the jumps stop where the Krainy allow', () => {
@@ -228,7 +228,7 @@ describe('Depozyty', () => {
   });
 });
 
-describe('Bronie', () => {
+describe('Broń', () => {
   it('each hurts a vampire in front of her', () => {
     for (const weapon of WEAPON_IDS) {
       const run = armed(weapon);

@@ -1,18 +1,23 @@
 /** The windows of a Wyprawa: the stalls of the Nocny targ, the menu over the game, the summary. */
+import { MARKET } from '../config/expedition';
 import type { Tie } from '../sim/friends';
-import type { StationNpc } from '../district/types';
+import type { MarketNpc } from '../land/types';
 import { awardsOf, endCard, rewardItem, shortStanding } from '../fale/rankingScreens';
 import { brushIcon, card, NPC_NAMES, smallWindow, windowOf, type CardSpec } from '../fale/shopScreens';
 import { uiIcon } from '../fale/ui';
+import { QUALITY_COLORS } from '../fale/hud';
 import type { ClassId } from '../sim/classes';
 import { DEFAULT_CLASS } from '../sim/classes';
-import { CURSE_IDS, CURSES, FIND_IDS, isWeapon, lootOf, WEAPON_FINDS, type LootId } from '../sim/expedition/finds';
+import { CURSE_IDS, CURSES, FIND_IDS, isHeld, LOOT_IDS, lootOf, WEAPON_FINDS, type LootId } from '../sim/expedition/finds';
+import { canGive, slotFor } from '../sim/expedition/loot';
+import { couponFor } from '../sim/expedition/market';
 import type { RunSummary, TravellerSummary } from '../sim/expedition/result';
-import type { Offer, RunEvent, Trade } from '../sim/expedition/state';
+import type { Coupons, Offer, RunEvent, Trade } from '../sim/expedition/state';
 import type { MarketView, MineView, TravellerView } from '../sim/expedition/wire';
 import type { Look } from '../sim/looks';
 import type { Arms } from '../sim/player';
 import { formatTime } from '../sim/ranking';
+import { QUALITIES, type Quality } from '../sim/upgrades';
 import { create } from '../ui/dom';
 import { button, icon } from '../ui/menu/kit';
 import type { ScreenSpec } from '../ui/screens';
@@ -23,7 +28,7 @@ import { findRows } from './RunHud';
 export type Gambled = Extract<RunEvent, { type: 'gambled' }>;
 
 export interface MarketSpec {
-  npc: StationNpc;
+  npc: MarketNpc;
   market: MarketView;
   mine: MineView;
   me: TravellerView;
@@ -36,6 +41,43 @@ export interface MarketSpec {
 
 const sold = (): CardSpec => ({ rarity: 'common', icon: 'check', name: 'Kupione', text: 'To już jest twoje.', price: null, label: 'Kupione', onBuy: () => undefined });
 
+export const COUPON_NAMES: Record<Quality, string> = { common: 'Zwykły', rare: 'Rzadki', epic: 'Epicki', legendary: 'Legendarny' };
+
+/** How many Kupony of each quality she has. */
+function couponChips(coupons: Coupons): HTMLElement {
+  const chips = QUALITIES.map((quality) => {
+    const chip = create('span', { className: `run-coupon${coupons[quality] > 0 ? '' : ' none'}`, title: `Kupon: ${COUPON_NAMES[quality]}` }, create('span', {}, COUPON_NAMES[quality]), create('b', {}, String(coupons[quality])));
+    chip.style.setProperty('--quality', QUALITY_COLORS[quality]);
+    return chip;
+  });
+  const node = create('div', { className: 'run-coupons' }, ...chips);
+  node.setAttribute('role', 'group');
+  node.setAttribute('aria-label', 'Twoje Kupony');
+  return node;
+}
+
+/** What Safed would take: each a button that turns one of it into a Kupon of its quality. */
+function swapList(mine: MineView, arms: Arms | null, trade: (trade: Trade) => void): HTMLElement {
+  const rows = LOOT_IDS.flatMap((id, at) => {
+    if (!canGive({ finds: mine.finds, slots: arms?.slots ?? [null, null] }, id)) return [];
+    const { name, quality, text } = lootOf(id);
+    const count = isHeld(id) ? 1 : (mine.finds[id] ?? 1);
+    const row = create(
+      'button',
+      { type: 'button', className: 'run-swap' },
+      lootIcon(id, 2),
+      create('span', {}, create('b', {}, count > 1 ? `${name} ×${count}` : name), create('small', {}, text)),
+      create('span', { className: 'run-swap-for' }, `Kupon: ${COUPON_NAMES[quality]}`),
+    );
+    row.style.setProperty('--quality', QUALITY_COLORS[quality]);
+    row.setAttribute('aria-label', `Oddaj: ${name}. Dostaniesz Kupon: ${COUPON_NAMES[quality]}`);
+    row.addEventListener('click', () => trade({ deal: 'swap', at }));
+    return [row];
+  });
+  rows[0]?.setAttribute('data-focus', '');
+  return create('div', { className: 'run-swaps' }, ...(rows.length > 0 ? rows : [create('p', { className: 'fale-reward-none' }, 'Nie masz nic, co Safed mogłaby wziąć.')]));
+}
+
 /** The window of a stall (docs/Wyprawa-multiplayer.md, Nocny targ). */
 export function marketScreen({ npc, market, mine, me, arms, drawn, trade, close }: MarketSpec): ScreenSpec {
   const cards: CardSpec[] = [];
@@ -44,24 +86,29 @@ export function marketScreen({ npc, market, mine, me, arms, drawn, trade, close 
     const { name, quality, text } = lootOf(id);
     return { rarity: quality, icon: lootIcon(id, 4), name, text, price, label: `${name} · ${price} Pędzli`, ...more };
   };
+  // With both places full the one a new Broń replaces falls to the ground, where a friend may take it.
+  const replaced = arms ? arms.slots[slotFor(arms)] : null;
+  const dropped = replaced ? { cost: `Odłożysz: ${WEAPON_FINDS[replaced].name}.` } : {};
   switch (npc) {
     case 'sovereign': {
       market.cards.forEach((offer, at) => {
-        const have = offer && !isWeapon(offer.loot) ? (mine.finds[offer.loot] ?? 0) : 0;
-        cards.push(offer ? loot(offer, { ...(have > 0 ? { level: `masz ${have}` } : {}), onBuy: () => trade({ deal: 'card', at }) }) : sold());
+        const have = offer && !isHeld(offer.loot) ? (mine.finds[offer.loot] ?? 0) : 0;
+        const coupon = offer && couponFor(mine.coupons, lootOf(offer.loot).quality);
+        const second = offer && coupon ? { second: { label: `${lootOf(offer.loot).name} · za Kupon: ${COUPON_NAMES[coupon]}`, action: `Kupon: ${COUPON_NAMES[coupon]}`, onBuy: () => trade({ deal: 'coupon', at }) } } : {};
+        cards.push(offer ? loot(offer, { ...(have > 0 ? { level: `masz ${have}` } : {}), ...(isHeld(offer.loot) ? dropped : {}), ...second, onBuy: () => trade({ deal: 'card', at }) }) : sold());
       });
       const reroll = create('button', { type: 'button', className: 'ui-dark fs-reroll run-reroll', disabled: mine.brushes < market.reroll }, icon('reroll', 18), 'Przelosuj · ', brushIcon(), String(market.reroll));
       reroll.setAttribute('aria-label', `Przelosuj · ${market.reroll} Pędzli`);
       reroll.addEventListener('click', () => trade({ deal: 'reroll', at: 0 }));
-      extra = reroll;
+      extra = create('div', { className: 'run-extra' }, couponChips(mine.coupons), reroll);
       break;
     }
-    case 'dadi': {
-      // With both hands full the one she holds falls to the ground, where a friend may take it.
-      const dropped = arms && arms.slots.every((slot) => slot !== null) ? WEAPON_FINDS[arms.slots[arms.active]!].name : null;
-      market.weapons.forEach((offer, at) => cards.push(offer ? loot(offer, { kind: 'BROŃ', ...(dropped ? { cost: `Odłożysz: ${dropped}.` } : {}), onBuy: () => trade({ deal: 'weapon', at }) }) : sold()));
+    case 'dadi':
+      market.weapons.forEach((offer, at) => cards.push(offer ? loot(offer, { kind: 'BROŃ', ...(mine.finds.crasher ? { cost: 'Z HeadCrasherem™ nie zadziała.' } : dropped), onBuy: () => trade({ deal: 'weapon', at }) }) : sold()));
       break;
-    }
+    case 'safed':
+      extra = couponChips(mine.coupons);
+      break;
     case 'hulia':
       cards.push(
         {
@@ -69,7 +116,7 @@ export function marketScreen({ npc, market, mine, me, arms, drawn, trade, close 
           kind: `${me.hearts}/${me.maxHearts}`,
           icon: 'heart',
           name: 'Zupa cebulowa',
-          text: 'Wszystkie serca naraz.',
+          text: `Leczy wszystkie serca, teraz ${me.maxHearts - me.hearts}.`,
           price: market.soup,
           label: `Zupa cebulowa · ${market.soup} Pędzli`,
           blocked: me.hearts >= me.maxHearts ? 'Serca pełne' : undefined,
@@ -80,7 +127,7 @@ export function marketScreen({ npc, market, mine, me, arms, drawn, trade, close 
           kind: 'JEDNA NARAZ',
           icon: 'onion',
           name: 'Cebula',
-          text: 'Powalona, wstajesz bez pomocy.',
+          text: lootOf('onion').text,
           price: market.onion,
           label: `Cebula · ${market.onion} Pędzli`,
           blocked: mine.onions > 0 ? 'Masz już Cebulę' : undefined,
@@ -111,7 +158,7 @@ export function marketScreen({ npc, market, mine, me, arms, drawn, trade, close 
         kind: 'HAZARD',
         icon: 'oops',
         name: 'Los z płótna',
-        text: 'Zdejmuje chustę: może nic, może drobiazg, może Znalezisko.',
+        text: gambleText(),
         cost: 'Każdy kolejny Los drożeje.',
         price: market.gamble,
         label: `Los z płótna · ${market.gamble} Pędzli`,
@@ -122,9 +169,17 @@ export function marketScreen({ npc, market, mine, me, arms, drawn, trade, close 
   }
   const nodes = cards.map((spec) => card(spec, mine.brushes));
   if (npc === 'artist' && drawn) nodes.push(drawnCard(drawn));
-  const grid = create('div', { className: `fs-cards count-${Math.min(4, nodes.length)}` }, ...nodes);
-  const footer = create('footer', { className: 'fs-foot' }, create('span', { className: 'fs-note' }, npc === 'sovereign' || npc === 'dadi' ? 'Oferta jest tylko twoja. Czas stoi, wybierz spokojnie.' : 'Czas stoi, a wampiry tu nie wchodzą.'));
+  const grid = npc === 'safed' ? swapList(mine, arms, trade) : create('div', { className: `fs-cards count-${Math.min(4, nodes.length)}` }, ...nodes);
+  const footer = create('footer', { className: 'fs-foot' }, create('span', { className: 'fs-note' }, npc === 'safed' ? 'Oddajesz 1 sztukę, dostajesz 1 Kupon tej samej jakości. Sovereign przyjmie go za kartę tej jakości albo gorszej.' : npc === 'sovereign' || npc === 'dadi' ? 'Oferta jest tylko twoja. Czas stoi, wybierz spokojnie.' : 'Czas stoi, a wampiry tu nie wchodzą.'));
   return { id: 'run-market', title: NPC_NAMES[npc], backdrop: 'dim', buttons: [], onBack: close, view: windowOf(npc, mine.brushes, null, close, grid, footer, extra) };
+}
+
+/** What the canvas may hide, as the odds have it. */
+function gambleText(): string {
+  const { gambleOdds: odds } = MARKET;
+  const all = Object.values(odds).reduce((sum, one) => sum + one, 0);
+  const part = (weight: number): string => `${Math.round((weight / all) * 100)}%`;
+  return `Znalezisko ${part(all - odds.blank - odds.junk)}, drobiazg ${part(odds.junk)}, nic ${part(odds.blank)}.`;
 }
 
 function drawnCard({ loot, name }: Gambled): HTMLElement {
@@ -253,7 +308,7 @@ export function runSummaryView(spec: RunSummarySpec): HTMLElement {
   const cards = players.map((player, index) => {
     const has: LootId[] = [...player.weapons, ...FIND_IDS.filter((id) => player.finds[id])];
     const bag = create('div', { className: 'run-end-bag' }, ...has.map((id) => {
-      const number = isWeapon(id) ? 1 : (player.finds[id] ?? 1);
+      const number = isHeld(id) ? 1 : (player.finds[id] ?? 1);
       const chip = create('span', { className: 'run-chip', title: lootOf(id).name }, lootIcon(id, 1.5), ...(number > 1 ? [create('b', {}, String(number))] : []));
       return chip;
     }));

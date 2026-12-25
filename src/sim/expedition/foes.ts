@@ -40,6 +40,10 @@ export interface Foe extends WaveVampire {
   /** Effects: damage a second and how long yet, and who did it. */
   reek: Effect | null;
   bleed: Effect | null;
+  /** Podpalenie: its stacks go out together, `left` after the newest. */
+  burn: { stacks: number; left: number; by: number } | null;
+  /** Hit by Kołki: it does not bite. */
+  stunLeft: number;
   /** Far from every player for so long. */
   lostFor: number;
   /** A Strażnik Krainy or Rani Izabela. */
@@ -96,6 +100,8 @@ export function createFoe(dice: Dice, { id, type, x, y, life, speed, price, play
     stomped: 0,
     reek: null,
     bleed: null,
+    burn: null,
+    stunLeft: 0,
     lostFor: 0,
     warden: null,
     called: false,

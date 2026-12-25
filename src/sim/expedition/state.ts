@@ -10,6 +10,7 @@ import type { PathField } from '../paths.ts';
 import type { Arms, Character, WeaponId } from '../player.ts';
 import type { Dice } from '../random.ts';
 import type { Signal } from '../signals.ts';
+import type { Quality } from '../upgrades.ts';
 import type { Box } from '../../core/box.ts';
 import type { WaveVampireType } from '../vampire.ts';
 import type { ChestKind, CurseId, Curses, Finds, LootId } from './finds.ts';
@@ -49,7 +50,17 @@ export interface Powers {
   /** Prices of Skrzynki for her, and how much nearer she seems to vampires. */
   dear: number;
   pull: number;
+  /** How many times as wide her Kołki are: Duże stopy. */
+  feet: number;
+  /** px the fire of a vampire she has beaten reaches; 0 without Rozgrzany olej. */
+  oil: number;
+  /** HeadCrasher: damage of the Kołki added for every tile fallen, and px her kills push the others; 0 without. */
+  plunge: number;
+  shove: number;
 }
+
+/** Kupony: how many of each quality. */
+export type Coupons = Record<Quality, number>;
 
 /** A player of a Wyprawa. */
 export interface Traveller extends Character {
@@ -97,6 +108,12 @@ export interface Traveller extends Character {
   warmth: number;
   /** Osłona z wianka: until it is whole again; 0 is ready. */
   shieldLeft: number;
+  /** Czosnkowy pancerz: hits it has taken in this Kraina. */
+  plateUsed: number;
+  /** Where she began to fall, so how far she has fallen by now. */
+  fallFrom: number;
+  /** From Safed, for the cards of Sovereign. */
+  coupons: Coupons;
   vanishLeft: number;
   vanishCooldown: number;
   /** Duch Dadi: until its next throw. */
@@ -139,6 +156,10 @@ export type RunEvent =
   | { type: 'reign'; phase: number }
   /** Osłona z wianka took a hit. */
   | { type: 'blocked' | 'vanished' | 'appeared'; player: number }
+  /** Czosnkowy pancerz took one. */
+  | { type: 'plated'; player: number }
+  /** Rozgrzany olej of a beaten vampire; a kill of a HeadCrasher that pushes the others away. */
+  | { type: 'fire' | 'shoved'; x: number; y: number; radius: number }
   | { type: 'burst'; x: number; y: number; radius: number }
   /** Łańcuszek lampek: from the first to the last, in order. */
   | { type: 'chain'; points: [number, number][] }
@@ -166,12 +187,15 @@ export type RunCommand =
   | ({ player: number; type: 'signal' } & Signal)
   | ({ player: number; type: 'trade' } & Trade);
 
-/** What she asks for at the Nocny targ; `at` is the card, the Broń, or the Klątwa by CURSE_IDS. */
+/**
+ * What she asks for at the Nocny targ; `at` is the card, the Broń, the Klątwa by CURSE_IDS, or what she gives Safed by
+ * LOOT_IDS. `coupon` pays for a card with a Kupon, `swap` makes one.
+ */
 export interface Trade {
   deal: Deal;
   at: number;
 }
-export const DEALS = ['card', 'reroll', 'weapon', 'soup', 'onion', 'cure', 'gamble'] as const;
+export const DEALS = ['card', 'reroll', 'weapon', 'soup', 'onion', 'cure', 'gamble', 'coupon', 'swap'] as const;
 export type Deal = (typeof DEALS)[number];
 
 export interface Offer {
@@ -224,7 +248,7 @@ export interface Statue {
 export interface Shot {
   id: number;
   owner: number;
-  kind: Exclude<WeaponId, 'breath' | 'paste' | 'censer'>;
+  kind: Exclude<WeaponId, 'breath' | 'paste' | 'censer' | 'torch'>;
   damage: number;
   x: number;
   y: number;
@@ -232,6 +256,8 @@ export interface Shot {
   velocityY: number;
   gravity: number;
   left: number;
+  /** Wider than others: the Ruchome kołki, with Duże stopy. */
+  width?: number;
   /** How many it may still go through. */
   pierce: number;
   /** Vampires hit on this way already. */

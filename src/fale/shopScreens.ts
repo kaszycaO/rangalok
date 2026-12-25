@@ -1,4 +1,5 @@
 import type { StationNpc } from '../district/types';
+import type { MarketNpc } from '../land/types';
 import type { ClientMessage, PlayerView, ShopView } from '../sim/protocol';
 import type { MatchEvent } from '../sim/match';
 import { cardName, isCurse, levelOf, QUALITY_NAMES, nextLevelText, UPGRADE_IDS, UPGRADES, type UpgradeDefinition, type UpgradeId } from '../sim/upgrades';
@@ -13,13 +14,14 @@ import { clock, uiIcon, type UiIcon } from './ui';
  * (§10) and the menu over the game, which goes on. The game is still seen, dimmed, behind them.
  */
 
-export const NPC_NAMES: Record<StationNpc, string> = { dadi: 'Dadi', hulia: 'Hulia', sovereign: 'Sovereign', artist: 'Uliczny artysta' };
+export const NPC_NAMES: Record<MarketNpc, string> = { dadi: 'Dadi', hulia: 'Hulia', sovereign: 'Sovereign', artist: 'Uliczny artysta', safed: 'Safed' };
 
-const NPC_LINES: Record<StationNpc, string> = {
+const NPC_LINES: Record<MarketNpc, string> = {
   dadi: '„Weź czosnek, dziecko. Bez niego nie wracaj.”',
   hulia: '„Mysza! Zupa cebulowa stawia na nogi. Cebula — nawet z ziemi.”',
   sovereign: '„Trzy rzeczy, tylko dla ciebie. Reszta to już twoja sprawa.”',
   artist: '„Płótno pod chustą. Co pod nią? Nie wiem i ja.”',
+  safed: '„Nie pasuje do kolekcji? Wezmę. Kupon na coś lepszego oprawisz u Sovereigna.”',
 };
 
 export const REFUSALS: Record<string, string> = {
@@ -69,6 +71,8 @@ export interface CardSpec {
   /** Why she cannot take it, besides Pędzle: "Masz 1 z 1". */
   blocked?: string;
   onBuy: () => void;
+  /** Another way to pay, under the first: a Kupon. */
+  second?: { label: string; action: string; onBuy: () => void };
 }
 
 export const brushIcon = (scale = 2): HTMLElement => uiIcon('brush', { scale, alt: 'Pędzle' });
@@ -95,6 +99,13 @@ export function card(spec: CardSpec, brushes: number): HTMLElement {
   buy.classList.toggle('can', !buy.disabled);
   buy.addEventListener('click', spec.onBuy);
   const node = create('div', { className: `fs-card ${spec.rarity}${bought ? ' bought' : ''}` }, head, art, body, create('div', { className: 'fs-card-foot' }, buy));
+  if (spec.second && !bought) {
+    const { label, action, onBuy } = spec.second;
+    const other = create('button', { type: 'button', className: 'fs-buy can coupon' }, action);
+    other.setAttribute('aria-label', label);
+    other.addEventListener('click', onBuy);
+    buy.after(other);
+  }
   return node;
 }
 
@@ -109,7 +120,7 @@ export function setBreakClock(left: number): void {
 }
 
 /** `left`: until the Przerwa ends; null where the time stands still. */
-export function windowOf(npc: StationNpc, brushes: number, left: number | null, close: () => void, grid: HTMLElement, footer: HTMLElement | null, extra: HTMLElement | null): HTMLElement {
+export function windowOf(npc: MarketNpc, brushes: number, left: number | null, close: () => void, grid: HTMLElement, footer: HTMLElement | null, extra: HTMLElement | null): HTMLElement {
   const portrait = create('img', { className: 'fs-portrait', src: `assets/portraits/${npc}.png`, alt: '' });
   const title = create('div', { className: 'fs-title' }, create('h1', { id: 'screen-title', className: 'ui-title' }, NPC_NAMES[npc]), create('span', {}, NPC_LINES[npc]));
   const money = create('span', { className: 'fs-chip money', title: 'Pędzle' }, brushIcon(3), create('b', {}, String(brushes)));

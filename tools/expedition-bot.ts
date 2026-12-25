@@ -14,7 +14,7 @@ interface Point {
   y: number;
 }
 
-const RANGE: Record<WeaponId, number> = { breath: 46, cloves: 120, knife: 150, stake: 190, boomerang: 120, bomb: 130, paste: 40, censer: 40 };
+const RANGE: Record<WeaponId, number> = { breath: 46, cloves: 120, knife: 150, stake: 190, boomerang: 120, bomb: 130, paste: 40, censer: 40, torch: 46, spikes: 0 };
 
 /** A thing not reached in this time is left. */
 const PATIENCE = 45_000;
@@ -100,8 +100,9 @@ export class Bot {
     return null;
   }
 
-  /** A Broń only into a free slot: it would swap two of them for ever. */
+  /** A Broń only into a free slot: it would swap two of them for ever. It does not know how to fight with the Kołki alone. */
   private takes(slots: readonly (WeaponId | null)[], loot: string): boolean {
+    if (loot === 'spikes' || loot === 'crasher') return false;
     return !Object.hasOwn(RANGE, loot) || (slots.includes(null) && !slots.includes(loot as WeaponId));
   }
 

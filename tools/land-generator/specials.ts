@@ -1,6 +1,6 @@
 import { Canvas } from './kit.ts';
 
-/** Nocny targ: one street of four stalls under lanterns, a roof to sit on, the Bramy at its end. */
+/** Nocny targ: one street of five stalls under lanterns, a roof to sit on, the Bramy at its end. */
 export function targ(): Canvas {
   const map = new Canvas({ id: 'nocny-targ', name: 'Nocny targ', stage: 'market', theme: 'bazar' }, 74, 22);
   map.ground(0, 17, 74).fill(0, 0, 1, 22).fill(73, 0, 1, 22);
@@ -8,7 +8,7 @@ export function targ(): Canvas {
   for (let c = 15; c < 48; c += 6) map.wall(c, 10, 1, 2, 'window-lit');
   map.fill(10, 7, 18, 1, 'roof-teal').fill(34, 7, 18, 1, 'roof-red').steps(4, 14, 3, 2, -3, 3, 'planks').steps(56, 14, 3, -2, -3, 3, 'planks');
   map.place('start', [6, 16]).place('gate', [61, 16], [67, 16]);
-  map.stall('dadi', 17, 16).stall('hulia', 26, 16).stall('sovereign', 35, 16).stall('artist', 44, 16);
+  map.stall('safed', 10, 16).stall('dadi', 17, 16).stall('hulia', 26, 16).stall('sovereign', 35, 16).stall('artist', 44, 16);
   map.decor('stall-red', [15, 16], [33, 16]).decor('stall-teal', [24, 16], [42, 16]);
   map.decor('diyas', [64, 16], [13, 6], [47, 6]).decor('marigolds', [20, 6], [40, 6]).decor('pots', [53, 16]);
   map.dangle('lantern-long', 4, 48).dangle('lantern-pink', 4, 48).dangle('lantern-teal', 3, 48).dangle('bunting', 5, 16, 1).string(52, 9, 5);

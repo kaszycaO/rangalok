@@ -62,7 +62,7 @@ describe('Nocny targ', () => {
     expect(costOf(run, player, { deal: 'reroll', at: 0 })!).toBeGreaterThan(first);
   });
 
-  it('Dadi sells Bronie she does not hold', () => {
+  it('Dadi sells every Broń but those she holds', () => {
     const run = atMarket('dadi');
     const { stock, arms } = run.players[0]!;
     const offers = stock.weapons.map((one) => one!.loot);

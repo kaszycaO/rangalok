@@ -1,8 +1,8 @@
 /** Strokes for drawing a Kraina: tiles in columns and rows, objects standing on the ground. See README.md. */
 import { TILE } from '../../src/config/gameplay.ts';
 import { NavGraph, VAMPIRE_REACH } from '../../src/district/navigation.ts';
-import type { EntryEnemy, StationNpc } from '../../src/district/types.ts';
-import type { Land, LandObject, LandStage } from '../../src/land/types.ts';
+import type { EntryEnemy } from '../../src/district/types.ts';
+import type { Land, LandObject, LandStage, MarketNpc } from '../../src/land/types.ts';
 import { TEXTURE_LETTERS } from '../../src/level/textures.ts';
 import { readFileSync } from 'node:fs';
 import { TileGrid } from '../../src/sim/grid.ts';
@@ -297,7 +297,7 @@ export class Canvas {
     return this;
   }
 
-  stall(npc: StationNpc, c: number, r: number): this {
+  stall(npc: MarketNpc, c: number, r: number): this {
     this.objects.push({ type: 'stall', npc, ...this.put('stall', c, r) });
     return this;
   }
