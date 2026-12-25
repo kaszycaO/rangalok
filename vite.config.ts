@@ -28,7 +28,7 @@ const versionFile = (): Plugin => ({
 });
 
 /** What only the editor, the admin panel and Multiplayer use, or the game never asks for, is not kept for a start without a connection. */
-const NOT_KEPT = /^(editor|admin|icons|districts|waves)\/|^assets\/(editor|admin)-|\.woff$|^(version\.json|sw\.js|manifest\.webmanifest)$/;
+const NOT_KEPT = /^(editor|admin|icons|districts|lands|waves)\/|^assets\/(editor|admin)-|\.woff$|^(version\.json|sw\.js|manifest\.webmanifest)$/;
 
 /** Writes sw.js with the list of the game's files, once they are all in place. */
 const offlineFiles = (): Plugin => ({

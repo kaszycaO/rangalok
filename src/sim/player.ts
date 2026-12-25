@@ -137,6 +137,20 @@ export function stepPlayer(player: Player, input: PlayerInput, grid: TileGrid, d
 /** Stoi, Powalona, Wyłączona. */
 export type PlayerState = 'standing' | 'downed' | 'out';
 
+/** Bronie of a Wyprawa (docs/Wyprawa-multiplayer.md, Bronie). */
+export type WeaponId = 'breath' | 'cloves' | 'bomb' | 'boomerang' | 'censer' | 'paste' | 'stake' | 'knife';
+
+/** The two places for a Broń of a Wyprawa; each waits for itself, also while the other is in her hand. */
+export interface Arms {
+  slots: [WeaponId | null, WeaponId | null];
+  active: 0 | 1;
+  /** Until each may be used again, and how long each waits after a use. */
+  waits: [number, number];
+  cooldowns: [number, number];
+  /** In the light of an Oświetleniowiec, and a while after: no Broń works. */
+  blockedLeft: number;
+}
+
 /** What of a Postać gracza her own buttons move: the same on the server and in her client's prediction (§11.1). */
 export interface Character {
   mover: Player;
@@ -150,6 +164,8 @@ export interface Character {
   weapon: 'breath' | 'cloves';
   /** Before the next Ząbek. */
   cloveLeft: number;
+  /** Only in a Wyprawa: in place of the Czosnek, the breath and the Ząbki of Fale. */
+  arms?: Arms;
 }
 
 export interface CharacterEvents extends PlayerEvents {
@@ -157,6 +173,30 @@ export interface CharacterEvents extends PlayerEvents {
   /** Ząbki thrown, by the server. */
   threw: boolean;
   swapped: boolean;
+  /** Wyprawa: the Broń used in this step. */
+  used: WeaponId | null;
+}
+
+/** Bronie of a Wyprawa: held down, the attack repeats as soon as it may. */
+function stepArms(character: Character, arms: Arms, input: PlayerInput, swapPressed: boolean, deltaMs: number, events: CharacterEvents): void {
+  arms.blockedLeft = Math.max(0, arms.blockedLeft - deltaMs);
+  const free = arms.blockedLeft === 0;
+  character.breath.update(deltaMs, free);
+  arms.waits = [Math.max(0, arms.waits[0] - deltaMs), Math.max(0, arms.waits[1] - deltaMs)];
+  const other = arms.active === 0 ? 1 : 0;
+  if (swapPressed && arms.slots[other] !== null && !character.breath.active) {
+    arms.active = other;
+    events.swapped = true;
+  }
+  const weapon = arms.slots[arms.active];
+  if (!input.breath || !free || weapon === null || arms.waits[arms.active] > 0) return;
+  if (weapon === 'breath') {
+    if (!character.breath.start(true)) return;
+    events.breathed = true;
+  }
+  // The breath rests from its end, as in Fale.
+  arms.waits[arms.active] = arms.cooldowns[arms.active] + (weapon === 'breath' ? character.breath.duration : 0);
+  events.used = weapon;
 }
 
 /**
@@ -164,7 +204,7 @@ export interface CharacterEvents extends PlayerEvents {
  * Interakcja over a fallen player, so she neither moves nor attacks (§3.3).
  */
 export function stepCharacter(character: Character, input: PlayerInput, grid: TileGrid, deltaMs: number, frozen = false, reviving = false): CharacterEvents {
-  const events: CharacterEvents = { jumped: null, dashed: false, breathed: false, threw: false, swapped: false };
+  const events: CharacterEvents = { jumped: null, dashed: false, breathed: false, threw: false, swapped: false, used: null };
   if (character.state === 'out') return events;
   const used = frozen ? NO_INPUT : reviving ? { ...NO_INPUT, interact: true } : input;
   character.thrownLeft = Math.max(0, character.thrownLeft - deltaMs);
@@ -174,7 +214,12 @@ export function stepCharacter(character: Character, input: PlayerInput, grid: Ti
   }
   const { held } = character.mover;
   const breathPressed = used.breath && !held.breath;
-  if (used.swap && !held.swap && character.hasCloves && !character.breath.active) {
+  const swapPressed = Boolean(used.swap) && !held.swap;
+  if (character.arms) {
+    stepArms(character, character.arms, used, swapPressed, deltaMs, events);
+    return { ...events, ...stepPlayer(character.mover, used, grid, deltaMs, { thrown: character.thrownLeft > 0 }) };
+  }
+  if (swapPressed && character.hasCloves && !character.breath.active) {
     character.weapon = character.weapon === 'breath' ? 'cloves' : 'breath';
     events.swapped = true;
   }
@@ -205,9 +250,12 @@ export interface CharacterData {
   dash: Record<string, unknown>;
   breath: Record<string, unknown>;
   thrownLeft: number;
+  arms?: Arms;
 }
 
-export function characterData({ mover, breath, thrownLeft, hasCloves, weapon, cloveLeft }: Character): CharacterData {
+const copyArms = (arms: Arms): Arms => ({ ...arms, slots: [...arms.slots], waits: [...arms.waits], cooldowns: [...arms.cooldowns] });
+
+export function characterData({ mover, breath, thrownLeft, hasCloves, weapon, cloveLeft, arms }: Character): CharacterData {
   return {
     body: { ...mover.body, blocked: { ...mover.body.blocked } },
     facing: mover.facing,
@@ -221,6 +269,7 @@ export function characterData({ mover, breath, thrownLeft, hasCloves, weapon, cl
     dash: { ...mover.dash } as unknown as Record<string, unknown>,
     breath: { ...breath } as unknown as Record<string, unknown>,
     thrownLeft,
+    ...(arms ? { arms: copyArms(arms) } : {}),
   };
 }
 
@@ -243,6 +292,7 @@ export function characterFrom(data: CharacterData, garlic: number, state: Player
     hasCloves: data.hasCloves,
     weapon: data.weapon,
     cloveLeft: data.cloveLeft,
+    ...(data.arms ? { arms: copyArms(data.arms) } : {}),
   };
 }
 
