@@ -186,6 +186,14 @@ export abstract class TeamHud {
     this.announce = { kicker, text, left: 1800 };
   }
 
+  /** A Dymek over the world, looking like that of the story. */
+  bubble(): HTMLElement {
+    const node = create('div', { className: 'speech-bubble' });
+    node.hidden = true;
+    this.world.append(node);
+    return node;
+  }
+
   /** Starts a frame of tags over the world. */
   beginWorld(): void {
     for (const tag of this.tags.values()) tag.seen = false;

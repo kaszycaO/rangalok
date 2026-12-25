@@ -156,7 +156,7 @@ body:has(#screen:not([data-screen='menu'])) #install-hint { display: none; }
   box-shadow: 0 2px 0 rgb(22 10 20 / 0.5); transition: opacity 300ms;
 }
 #lines .line.fading { opacity: 0; }
-#bubble {
+#bubble, .speech-bubble {
   position: fixed; top: 0; left: 0; width: max-content; max-width: min(46vw, 420px); padding: 4px 12px;
   font: 22px/1.15 var(--pixel-font); text-align: center; color: #3a0f35; background: #fff1d6;
   border: 3px solid #1b0b1e; pointer-events: none;

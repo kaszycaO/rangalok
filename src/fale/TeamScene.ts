@@ -18,6 +18,7 @@ import { DEFAULT_LOOK, type Look } from '../sim/looks';
 import { reaches, type CharacterEvents, type PlayerInput, type PlayerState } from '../sim/player';
 import type { Predictor } from '../sim/prediction';
 import { signalText, type Signal } from '../sim/signals';
+import { SpeechBubble } from '../ui/bubble';
 import { create } from '../ui/dom';
 import type { TouchControls } from '../ui/touchControls';
 import { Background } from '../world/Background';
@@ -31,6 +32,8 @@ import { PLAYER_COLORS, playerColor, signalIcon, uiIcon, type UiIcon } from './u
 export const INTERPOLATION = 100;
 const DOWNED_TINT = 0x8a8a8a;
 export const FONT = { fontFamily: '"Jersey 10"', fontSize: '16px', color: '#ffffff', stroke: '#000000', strokeThickness: 3 };
+/** A Dymek of a boss over its head: the "!" before an attack fits under it. */
+const LINE_GAP = 24;
 /** At most this many steps of her own in one drawn frame, after a stall. */
 const MOST_STEPS = 5;
 /** The backdrop is darker than the terrain, as in a Poziom. */
@@ -127,7 +130,7 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
   protected effects!: Phaser.GameObjects.Graphics;
   private marks: Mark[] = [];
   /** Dymki of bosses, by vampire. */
-  private lines: { id: number; label: Phaser.GameObjects.Text; left: number }[] = [];
+  private readonly lines = new Map<number, SpeechBubble>();
   private onionIcons: Phaser.GameObjects.Image[] = [];
   /** Wyłączona: whom she watches (§3.2), and the last direction pressed to change it. */
   protected watching: number | null = null;
@@ -167,7 +170,7 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
     this.figures = [];
     this.marks = [];
     this.onionIcons = [];
-    this.lines = [];
+    this.lines.clear();
     this.watching = null;
     this.heard.clear();
     this.vampires.clear();
@@ -187,6 +190,8 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.stopListening?.();
       this.stopListening = null;
+      for (const bubble of this.lines.values()) bubble.remove();
+      this.lines.clear();
     });
   }
 
@@ -328,16 +333,13 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
 
   /** Dymki over those who say them. */
   protected drawLines(spriteOf: (id: number) => Phaser.GameObjects.Sprite | undefined): void {
-    this.lines = this.lines.filter((line) => {
-      line.left -= this.game.loop.delta;
-      const sprite = spriteOf(line.id);
-      if (line.left <= 0 || !sprite) {
-        line.label.destroy();
-        return false;
-      }
-      line.label.setPosition(sprite.x, sprite.y - sprite.displayHeight - 4);
-      return true;
-    });
+    for (const [id, bubble] of this.lines) {
+      const sprite = spriteOf(id);
+      if (sprite) bubble.update(this.game.loop.delta, this.toScreen(sprite.x, sprite.y - sprite.displayHeight - LINE_GAP));
+      if (sprite && bubble.visible) continue;
+      bubble.remove();
+      this.lines.delete(id);
+    }
   }
 
   /** An uploaded picture, framed, in place of the decor's own sheet once it is ready. */
@@ -388,8 +390,9 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
   }
 
   protected bossLine(id: number, text: string): void {
-    const label = this.add.text(0, 0, text, { ...FONT, fontSize: '12px', color: '#2a1426', strokeThickness: 0, backgroundColor: '#ffebc9', padding: { x: 4, y: 2 } });
-    this.lines.push({ id, label: label.setOrigin(0.5, 1).setDepth(8), left: 2600 });
+    let bubble = this.lines.get(id);
+    if (!bubble) this.lines.set(id, (bubble = new SpeechBubble(this.hud.bubble())));
+    bubble.say(text);
   }
 
   protected mark(event: { player: number; x: number; y: number } & Signal): void {
