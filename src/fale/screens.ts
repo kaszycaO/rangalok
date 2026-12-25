@@ -397,7 +397,7 @@ export const LOBBY_ERRORS: Record<string, string> = {
   started: 'Ta drużyna już gra. Dołączyć można tylko przed startem.',
   'not-host': 'Tylko host może to zrobić.',
   'not-ready': 'Nie wszyscy są gotowi.',
-  'no-district': 'Nie ma takiej Dzielnicy.',
+  'no-district': 'Serwer nie ma tej mapy.',
   'bad-message': 'Serwer nie zrozumiał gry. Odśwież stronę.',
   'server-error': 'Coś poszło nie tak na serwerze. Spróbuj jeszcze raz.',
   'no-look': 'Tej postaci nie masz jeszcze na koncie.',
