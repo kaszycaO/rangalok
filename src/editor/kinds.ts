@@ -49,7 +49,7 @@ const DISTRICT_LABELS: Record<DistrictObjectType, string> = {
 };
 
 const DISTRICT_BEHAVIOUR: Partial<Record<DistrictObjectType, string>> = {
-  start: 'Tu pojawia się gracz na początku Meczu. Dokładnie 4, wszystkie w Strefie startowej.',
+  start: 'Tu pojawia się gracz na początku Meczu. Dokładnie 6, wszystkie w Strefie startowej.',
   entry:
     'Stąd wychodzą wampiry Fali, gdy jego Strefa jest otwarta, a żaden gracz nie stoi bliżej niż 6 kratek. 6–12 na Dzielnicę, co najmniej 3 w Strefie startowej. Może wypuszczać tylko wybrane typy; ten tylko dla Nietoperków może wisieć w powietrzu.',
   greyBlock: 'Stoi jak Teren, aż ktoś rozbije go Zrywem; potem nie wraca do końca Meczu. Ściana z bloków od podłogi do sufitu oddziela Strefy.',

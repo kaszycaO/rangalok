@@ -54,7 +54,7 @@ Poczekalnia ─► Odliczanie 3 s ─► Przerwa 0 (krótka, 10 s, NPC dostępni
    └─(wszyscy powaleni lub wyłączeni)──► Koniec meczu ─► Podsumowanie ─► Ranking
 ```
 
-- **Start:** każdy gracz ma 3 serca i 1 Czosnek, 0 Pędzli i żadnych ulepszeń. Pojawia się na jednym z 4 **Punktów startu** Dzielnicy.
+- **Start:** każdy gracz ma 3 serca i 1 Czosnek, 0 Pędzli i żadnych ulepszeń. Pojawia się na jednym z 6 **Punktów startu** Dzielnicy.
 - **Fala** kończy się, gdy pokonane są wszystkie wampiry wliczane do Fali (§5.4). Licznik w HUD: „Fala 7 · zostało 9”.
 - **Przerwa:** pojawiają się NPC, gracze kupują. Na początku Przerwy:
   - powaleni wstają z 1 sercem,
@@ -160,7 +160,7 @@ Poczekalnia ─► Odliczanie 3 s ─► Przerwa 0 (krótka, 10 s, NPC dostępni
 | Obiekt | Liczba | Uwagi |
 |---|---|---|
 | Teren, Tło, Ozdoby | – | Jak w Poziomach; Motyw (np. Bazar). |
-| **Punkt startu** | 4 | Gdzie pojawiają się gracze. |
+| **Punkt startu** | 6 | Gdzie pojawiają się gracze. |
 | **Punkt wejścia** | 6–12 | Skąd wchodzą wampiry (brama, zaułek, cień). Parametr: `types` (opcjonalnie, np. tylko Nietoperki z dachu). Należy do Strefy (§4.3). |
 | **Szary blok** | dowolnie | Jak w fabule; rozbijany Zrywem. Granica między Strefami (§4.3). |
 | Punkt lądowania | dowolnie | Dla Wampira przenoszącego się jako Nietoperz, jak w fabule. |
@@ -227,7 +227,7 @@ Poczekalnia ─► Odliczanie 3 s ─► Przerwa 0 (krótka, 10 s, NPC dostępni
 - Wystarczy jeden gracz z Czerwienią na drużynę.
 
 **Walidacja (uzupełnia §4.2)**
-1. **Strefa startowa** zawiera: 4 Punkty startu, co najmniej 3 Punkty wejścia, Stanowiska Dadi, Hulii i Sprzedawcy ulepszeń (inaczej drużyna nie kupi Czerwieni i utknie).
+1. **Strefa startowa** zawiera: 6 Punktów startu, co najmniej 3 Punkty wejścia, Stanowiska Dadi, Hulii i Sprzedawcy ulepszeń (inaczej drużyna nie kupi Czerwieni i utknie).
 2. **Szczelność:** gdy bloki są całe, gracz z największym możliwym zasięgiem (Podskok ×2, Zryw, Sprężyna, podbicie od kolegi) nie wyjdzie poza otwarte Strefy. Ściana z bloków musi więc sięgać Terenu albo sufitu; walidator pokazuje na czerwono, którędy da się ją przeskoczyć.
 3. **Każda Strefa osobno** spełnia regułę 2 z §4.2: z każdego jej odcinka wampir wróci do reszty Strefy.
 4. **Przejście przez rozbity blok** jest dwukierunkowe dla chodzącego wampira (krawędzie w obie strony). Blok w podłodze, przez który da się tylko zeskoczyć, to błąd, chyba że obok jest inna droga powrotu.
@@ -647,7 +647,7 @@ Barwy w Falach są **kupowane w meczu**, niezależnie od postępu w fabule.
 - **Dwie tabele:**
   1. **Fala:** najwyższa ukończona Fala; remis rozstrzyga krótszy czas.
   2. **Punkty:** suma Punktów meczu (§8).
-- **Podział:** Dzielnica × liczba graczy (1 / 2 / 3 / 4). Na start: 1 Dzielnica × 4 × 2 tabele = 8 tabel.
+- **Podział:** Dzielnica × liczba graczy (1–6). Na start: 1 Dzielnica × 6 × 2 tabele = 12 tabel.
 - Liczba graczy wpisu = **najwięcej graczy naraz w meczu** (gracz, który odszedł, nie obniża kategorii).
 - Widok: top 100 + własny najlepszy wpis z pozycją. Każdy wynik drużyny to osobny wpis, więc gracz może wystąpić kilka razy z różnymi składami. **Ten sam skład** (te same konta w tej samej Dzielnicy i kategorii) ma w tabeli tylko swój najlepszy wynik.
 - Wynik liczy i zapisuje **wyłącznie serwer meczu**, więc klient nie może go podrobić.

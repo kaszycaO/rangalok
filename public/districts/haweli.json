@@ -502,6 +502,18 @@
    "y": 720
   },
   {
+   "type": "start",
+   "id": "start-5",
+   "x": 1048,
+   "y": 720
+  },
+  {
+   "type": "start",
+   "id": "start-6",
+   "x": 1080,
+   "y": 720
+  },
+  {
    "type": "station",
    "npc": "dadi",
    "id": "station-dadi",

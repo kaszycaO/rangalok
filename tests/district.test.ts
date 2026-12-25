@@ -18,7 +18,7 @@ const BAZAR = [
   '#..............G.............#',
   '#..............G.............#',
   '#..............G.............#',
-  '#..............G.............#',
+  '#...SS.........G.............#',
   '#...####.......G.............#',
   '#..............G.............#',
   '#ZSSSSEEEDHVKMKGZEEEAKKM.....#',
@@ -152,7 +152,7 @@ describe('the Dzielnica validator', () => {
 
   it('counts what a Dzielnica needs', () => {
     const errors = errorsOf(drawn(withRows(BAZAR, { 10: '#ZSSS.EEEDH.KMKGZEEEAKKM.....#' })));
-    expect(errors).toContain('Dzielnica wymaga 4 obiektów typu start, jest 3.');
+    expect(errors).toContain('Dzielnica wymaga 6 obiektów typu start, jest 5.');
     expect(errors).toContain('Dzielnica wymaga jednego Stanowiska NPC sovereign, jest 0.');
   });
 
@@ -193,7 +193,7 @@ describe('the Dzielnica validator', () => {
   it('finds a broken wall vampires pass only one way', () => {
     const rows = withRows(BAZAR, {
       6: '#..............GZEEEAMKK.....#',
-      7: '#..............G##############',
+      7: '#...SS.........G##############',
       8: '#...####.......G##############',
       9: '#..............G##############',
       10: '#ZSSSSEEEDHVKMKG##############',

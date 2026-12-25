@@ -96,7 +96,7 @@ export interface DistrictObjectDefinition {
 
 /** The single source of object rules for the validator, the editor and the match. Sizes in px. */
 export const DISTRICT_OBJECTS: Record<DistrictObjectType, DistrictObjectDefinition> = {
-  start: { width: 16, height: 32, grounded: true, count: [4, 4] },
+  start: { width: 16, height: 32, grounded: true, count: [6, 6] },
   entry: { width: 16, height: 32, grounded: true, count: [6, 12] },
   /** One tile, on the grid; the Zryw breaks it for the rest of the match. */
   greyBlock: { width: 16, height: 16, grounded: false },

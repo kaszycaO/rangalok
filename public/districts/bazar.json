@@ -180,6 +180,18 @@
       "y": 336
     },
     {
+      "id": "start-5",
+      "type": "start",
+      "x": 152,
+      "y": 336
+    },
+    {
+      "id": "start-6",
+      "type": "start",
+      "x": 168,
+      "y": 336
+    },
+    {
       "id": "entry-1",
       "type": "entry",
       "x": 24,
