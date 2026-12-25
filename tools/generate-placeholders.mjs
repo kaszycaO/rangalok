@@ -1887,10 +1887,16 @@ const chest = (wood, dark, metal, open, big) => {
     ...(big && !open ? [[metal, x, top - 6, 2, 6, x + w - 2, top - 6, 2, 6, x + 7, top - 6, 2, 6, x + w - 9, top - 6, 2, 6]] : []),
   ];
 };
+/** Depozyt: a jar of brushes; empty once opened. */
+const jar = (open) => [
+  ...(open ? [] : [['#d9b07a', 11, 12, 2, 10, 15, 9, 2, 12, 19, 13, 2, 9], ['#ff4f8b', 11, 9, 2, 4], ['#ffc233', 15, 6, 2, 4], ['#4dd0c0', 19, 10, 2, 4]]),
+  ['#e8dcc8', 9, 20, 14, 11], ['#b8a890', 9, 20, 14, 2, 21, 22, 2, 9], ['#2a66b8', 9, 25, 14, 2], ...(open ? [['#1b0b1e', 10, 20, 12, 1]] : []),
+];
 saveSheet('run-chest', 32, 32, [
   chest('#a8703c', '#6b4428', '#c9c4c4', false, false), chest('#a8703c', '#6b4428', '#c9c4c4', true, false),
   chest('#c2203c', '#7a1230', '#ffc933', false, true), chest('#c2203c', '#7a1230', '#ffc933', true, true),
   chest('#4a2a6b', '#2a1240', '#a98bff', false, true), chest('#4a2a6b', '#2a1240', '#a98bff', true, true),
+  jar(false), jar(true),
 ]);
 
 /** Posąg: a bat of stone with a crown on a plinth; its eyes light up, then it has colours. */

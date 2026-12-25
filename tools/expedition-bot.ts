@@ -83,7 +83,8 @@ export class Bot {
   private thing(run: Run): Point | null {
     const player = run.players[this.index]!;
     const { body } = player.mover;
-    const near = (points: readonly Point[]): Point | null => [...points].sort((a, b) => Math.hypot(a.x - body.x, a.y - body.y) - Math.hypot(b.x - body.x, b.y - body.y))[0] ?? null;
+    // What it is after already, before anything as near: between two it would turn back for ever.
+    const near = (points: readonly Point[]): Point | null => points.find((point) => placeOf(point) === this.wanted) ?? [...points].sort((a, b) => Math.hypot(a.x - body.x, a.y - body.y) - Math.hypot(b.x - body.x, b.y - body.y))[0] ?? null;
     const drop = near(run.drops.filter(({ loot, curse, x, y }) => curse === null && !this.given.has(placeOf({ x, y })) && this.takes(player.arms.slots, loot) && !(loot === 'onion' && player.onions > 0)));
     if (drop) return drop;
     const late = run.time - this.landTime > this.patience;

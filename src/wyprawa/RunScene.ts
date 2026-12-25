@@ -24,6 +24,7 @@ import { Predictor } from '../sim/prediction';
 import type { InteractLook, TouchControls } from '../ui/touchControls';
 import { crumbs } from '../world/effects';
 import { lootFrame, lootIcon } from './lootIcons';
+import { Trail } from './trail';
 import { chestLabel, dropLabel, gateLabel, eliteLabel, NPC_SELLS, pressLabel, REFUSED, stallLabel, THRESHOLD_NEWS, type RunHud } from './RunHud';
 
 export interface RunSceneData extends TeamSceneData {
@@ -46,7 +47,7 @@ const WARDEN_SPRITES: Record<WardenId, string> = {
   collector: 'boss-collector',
   izabela: 'boss-izabela',
 };
-const CHEST_FRAMES = { small: 0, large: 2, cursed: 4 } as const;
+const CHEST_FRAMES = { small: 0, large: 2, cursed: 4, deposit: 6 } as const;
 const STATUE_FRAMES = { idle: 0, awake: 1, beaten: 2 } as const;
 /** Frames of run-bits for what the players throw; Ząbki are the garlic itself. */
 const SHOT_FRAMES: Record<Exclude<ShotView['kind'], 'cloves'>, number> = { knife: 6, stake: 7, boomerang: 8, bomb: 9 };
@@ -98,6 +99,7 @@ export class RunScene extends TeamScene<RunView> {
   private gates!: Pool<Phaser.GameObjects.Sprite>;
   private ghosts!: Pool<Phaser.GameObjects.Sprite>;
   private statue: Phaser.GameObjects.Image | null = null;
+  private trail: Trail | null = null;
   private grey: Phaser.GameObjects.Rectangle[] = [];
   /** Life of each vampire in the last frame, and until when it blinks white from a blow. */
   private readonly blows = new Map<number, { life: number; until: number }>();
@@ -134,6 +136,8 @@ export class RunScene extends TeamScene<RunView> {
       const npc = this.add.sprite(object.x, object.y, key, 0).setOrigin(0.5, 1).setDepth(0.6);
       if (this.anims.exists(animationKey(key, 'idle'))) npc.play(animationKey(key, 'idle'));
     }
+    const { statue } = first.view;
+    this.trail = statue ? new Trail(land, statue, this.add.graphics().setDepth(0.2)) : null;
     this.cameras.main.fadeIn(350, 43, 34, 53);
     this.receive(first);
   }
@@ -186,6 +190,9 @@ export class RunScene extends TeamScene<RunView> {
         else if (mine) say(`${name}: ${text}`, 'good');
         return;
       }
+      case 'opened':
+        if (mine && event.brushes > 0) say(`Depozyt: +${event.brushes}`, 'good', 'brush');
+        return;
       case 'refused':
         if (mine) say(REFUSED[event.reason], 'bad');
         return;
@@ -301,7 +308,7 @@ export class RunScene extends TeamScene<RunView> {
         play(event.weapon === 'breath' || event.weapon === 'censer' ? 'breath' : 'crunch');
         return;
       case 'opened':
-        play('crack');
+        play(event.brushes > 0 ? 'brush' : 'crack');
         return;
       case 'taken':
         if (mine) play(event.curse ? 'laugh' : 'bloom');
@@ -454,6 +461,9 @@ export class RunScene extends TeamScene<RunView> {
     this.drawRevives(latest);
     this.follow(latest);
     this.drawThings(latest, reach);
+    const own = this.predictor.character;
+    if (own?.state === 'standing' && latest.statue?.state === 'idle') this.trail?.draw(own.mover.body, this.time.now, delta);
+    else this.trail?.hide();
     this.drawMarks();
     this.drawFallen(latest);
     this.drawLabels(latest);

@@ -598,5 +598,9 @@ _Avoid_: Bazar (to Poziom i Dzielnica), sklep
 Mała albo duża; otwarta za Pędzle wyrzuca na ziemię jedno Znalezisko, które może podnieść każdy gracz. Duża daje co najmniej Rzadkie.
 _Avoid_: Kufer, chest, loot box
 
+**Depozyt**:
+Słój w Krainie, który otwiera się za darmo i daje trochę Pędzli zamiast Znaleziska.
+_Avoid_: Skrzynka z Pędzlami, beczka
+
 **Przeklęta skrzynka**:
 Rzadka darmowa Skrzynka: co najmniej Epickie Znalezisko razem z Klątwą.

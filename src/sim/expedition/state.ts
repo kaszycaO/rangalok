@@ -128,7 +128,8 @@ export type RunEvent =
   | { type: 'healed'; player: number }
   | { type: 'thrown'; id: number }
   /** A Skrzynka opened by her, and what fell out. */
-  | { type: 'opened'; player: number; chest: number }
+  /** `brushes`: out of a Depozyt; 0 for a Skrzynka. */
+  | { type: 'opened'; player: number; chest: number; brushes: number }
   | { type: 'taken'; player: number; loot: LootId; curse: CurseId | null }
   | { type: 'refused'; player: number; reason: 'brushes' | 'full' | 'far' }
   | { type: 'bought'; player: number; deal: Exclude<Deal, 'gamble'>; price: number }

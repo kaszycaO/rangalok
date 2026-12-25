@@ -42,7 +42,7 @@ export const REFUSED = { brushes: 'Za mało Pędzli.', full: 'Nie uniesiesz tego
 export const THRESHOLD_NEWS: readonly string[] = THRESHOLDS.map(({ name }) => name);
 const THRESHOLD_COLORS = ['#8FE0B0', '#CDB8C7', '#FF8A3D', '#FF4F6D'] as const;
 export const GATE_NAMES: Record<GateKind, string> = { onward: 'Dalej w drogę', market: 'Nocny targ', throne: 'Sala Tronowa' };
-const CHEST_NAMES: Record<ChestKind, string> = { small: 'Mała Skrzynka', large: 'Duża Skrzynka', cursed: 'Przeklęta Skrzynka' };
+const CHEST_NAMES: Record<ChestKind, string> = { small: 'Mała Skrzynka', large: 'Duża Skrzynka', cursed: 'Przeklęta Skrzynka', deposit: 'Depozyt' };
 
 /** What she has, as rows with what each does; also in the menu over the game. */
 export function findRows(mine: MineView): HTMLElement[] {
@@ -306,7 +306,7 @@ export const stallLabel = (name: string): HTMLElement => create('div', { classNa
 export function chestLabel(kind: ChestKind, price: number, here: boolean, enough: boolean): HTMLElement {
   const cost = price === 0 ? ['za darmo'] : [uiIcon('brush', { alt: 'Pędzle' }), String(price)];
   if (here) return pressLabel(`${CHEST_NAMES[kind]}: `, ...cost, ...(enough ? [] : [create('span', { className: 'run-short' }, 'za mało')]));
-  return create('div', { className: `run-price ${kind}${enough ? '' : ' short'}` }, ...(price === 0 ? ['Klątwa w środku'] : cost));
+  return create('div', { className: `run-price ${kind}${enough ? '' : ' short'}` }, ...(kind === 'cursed' ? ['Klątwa w środku'] : kind === 'deposit' ? [uiIcon('brush', { alt: 'Pędzle' }), 'za darmo'] : cost));
 }
 
 /** Always with its name: whoever wants it takes it. */

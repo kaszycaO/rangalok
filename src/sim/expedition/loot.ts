@@ -1,13 +1,13 @@
-import { CAPS, CHESTS, CURSE_EFFECTS, FIND_EFFECTS, RUN_CLASSES, WEAPONS } from '../../config/expedition.ts';
+import { CAPS, CHESTS, CURSE_EFFECTS, DIFFICULTY, EXPEDITION, FIND_EFFECTS, RUN_CLASSES, WEAPONS } from '../../config/expedition.ts';
 import { BREATH, HEROINE, PLAYER_LIMITS, TILE } from '../../config/gameplay.ts';
 import { statsOf } from '../classes.ts';
-import { rollItem, roll, shuffle } from '../random.ts';
+import { rollBetween, rollItem, roll, shuffle } from '../random.ts';
 import type { Quality } from '../upgrades.ts';
 import { spawnFoe } from './director.ts';
-import { CURSE_IDS, drawLoot, drawQuality, fading, isWeapon, WEAPON_FINDS, type ChestKind, type CurseId, type FindId, type LootId, type Taste } from './finds.ts';
+import { CURSE_IDS, drawLoot, drawQuality, fading, isWeapon, WEAPON_FINDS, type LootChestKind, type CurseId, type FindId, type LootId, type Taste } from './finds.ts';
 import { besideGates, vote } from './gates.ts';
 import { wakeStatue } from './wardens.ts';
-import { difficultyOf, priceNow, team, type Chest, type Drop, type Run, type Traveller } from './state.ts';
+import { difficultyOf, isStanding, pay, priceNow, team, type Chest, type Drop, type Run, type Traveller } from './state.ts';
 import { groundUnder } from './weapons.ts';
 
 type ClassRules = { damage?: number; luck?: number; chests?: number; cards?: number; draw?: number; garlicCooldown?: number; breathReach?: number; plain?: number; reek?: number };
@@ -73,7 +73,7 @@ export function placeChests(run: Run, near: readonly { x: number; y: number }[])
   const free = shuffle(dice, spots.filter((spot) => !spot.hard && !near.some((other) => Math.hypot(other.x - spot.x, other.y - spot.y) < CHESTS.gap)));
   const hard = shuffle(dice, spots.filter((spot) => spot.hard));
   run.chests = [];
-  const put = (kind: ChestKind, spot: { x: number; y: number } | undefined): void => {
+  const put = (kind: LootChestKind, spot: { x: number; y: number } | undefined): void => {
     if (!spot) return;
     const price = kind === 'cursed' ? 0 : priceNow(CHESTS[kind].price, difficulty);
     run.chests.push({ id: run.nextId++, kind, x: spot.x, y: spot.y, price, opened: false });
@@ -84,6 +84,34 @@ export function placeChests(run: Run, near: readonly { x: number; y: number }[])
   for (let at = 0; at < large; at++) put('large', at < high ? hard[at] : free.pop());
   for (let at = 0; at < count(CHESTS.small); at++) put('small', free.pop());
   if (roll(dice) < CHESTS.cursed) put('cursed', free.pop());
+  placeDeposits(run, near);
+}
+
+/** Depozyty stand anywhere on the ground a vampire walks, away from everything else. */
+function placeDeposits(run: Run, near: readonly { x: number; y: number }[]): void {
+  const { deposit } = CHESTS;
+  let left = deposit.count + deposit.perPlayer * (team(run) - 1);
+  const taken = [...near, ...run.chests];
+  for (const { x, y } of shuffle(run.dice, [...run.ways.ground])) {
+    if (left === 0) return;
+    if (taken.some((other) => Math.hypot(other.x - x, other.y - y) < deposit.gap)) continue;
+    const one: Chest = { id: run.nextId++, kind: 'deposit', x, y, price: 0, opened: false };
+    run.chests.push(one);
+    taken.push(one);
+    left--;
+  }
+}
+
+/** What is in a Depozyt goes to whoever opens it, a part to everyone else standing, as for a vampire. */
+function openDeposit(run: Run, index: number, chest: Chest): void {
+  const holds = rollBetween(run.dice, CHESTS.deposit.holds) * difficultyOf(run) ** DIFFICULTY.pay;
+  chest.opened = true;
+  run.players.forEach((player, at) => {
+    if (!isStanding(player)) return;
+    const brushes = Math.round(holds * (at === index ? 1 : EXPEDITION.shared));
+    pay(player, brushes);
+    if (at === index) run.events.push({ type: 'opened', player: at, chest: chest.id, brushes });
+  });
 }
 
 /** On the ground near a point; over a Dziura where nothing would hold it, at the feet of whoever let it go. */
@@ -101,6 +129,7 @@ export function dropLoot(run: Run, loot: LootId, x: number, y: number, curse: Cu
 }
 
 export function openChest(run: Run, index: number, chest: Chest): void {
+  if (chest.kind === 'deposit') return openDeposit(run, index, chest);
   const player = run.players[index]!;
   const price = chestPrice(chest, player.powers.dear);
   if (player.brushes < price) {
@@ -109,7 +138,7 @@ export function openChest(run: Run, index: number, chest: Chest): void {
   }
   player.brushes -= price;
   chest.opened = true;
-  run.events.push({ type: 'opened', player: index, chest: chest.id });
+  run.events.push({ type: 'opened', player: index, chest: chest.id, brushes: 0 });
   const quality: Quality = drawQuality(run.dice, chest.kind, rulesOf(player).luck);
   const curse = chest.kind === 'cursed' ? rollItem(run.dice, CURSE_IDS)! : null;
   const side = chest.x < player.mover.body.x ? -1 : 1;

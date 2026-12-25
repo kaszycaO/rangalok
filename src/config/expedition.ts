@@ -89,7 +89,7 @@ export const DIRECTOR = {
   /** Farther than this from every player for this long, a vampire goes back for its price. */
   lost: { distance: 62 * TILE, after: 8000 },
   /** Pędzle for its killer, a part of its price. */
-  pay: 0.25,
+  pay: 0.32,
 } as const;
 
 /** Elitarne: what each modifier changes. */
@@ -123,6 +123,8 @@ export const CHESTS = {
   large: { count: 2, perPlayer: 1, price: 65 },
   /** Of the large ones, at most this many where only a Podskok gets. */
   hard: 2,
+  /** Depozyty: free, with this many Pędzle at difficulty 1 for who opens it; `gap` from anything else. */
+  deposit: { count: 6, perPlayer: 2, holds: [5, 10] as [number, number], gap: 6 * TILE },
   /** How often a Kraina has a Przeklęta one. */
   cursed: 0.4,
   /** Not this near to where they start, or to the Posąg, in px. */

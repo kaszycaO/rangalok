@@ -101,10 +101,12 @@ export function drawLoot(dice: Dice, quality: Quality, taste: Taste): LootId {
   return rollItem(dice, pool) ?? 'sharp';
 }
 
-export type ChestKind = keyof typeof CHESTS.odds;
+/** Those with a Znalezisko inside. */
+export type LootChestKind = keyof typeof CHESTS.odds;
+export type ChestKind = LootChestKind | 'deposit';
 
 /** The quality of a Skrzynka; `luck` of the Hazardzista lifts it by one now and then. */
-export function drawQuality(dice: Dice, kind: ChestKind, luck = 0): Quality {
+export function drawQuality(dice: Dice, kind: LootChestKind, luck = 0): Quality {
   const quality = rollWeighted<Quality>(dice, CHESTS.odds[kind]) ?? 'rare';
   if (roll(dice) >= luck) return quality;
   return QUALITIES[Math.min(QUALITIES.length - 1, QUALITIES.indexOf(quality) + 1)]!;

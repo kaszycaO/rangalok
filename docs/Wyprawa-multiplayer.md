@@ -9,6 +9,8 @@ Drużyna 1–4 graczy online przechodzi kolejne Krainy w duchu Risk of Rain: tru
 | Walka | Wampiry mają punkty życia, które rosną z czasem; oddech, Kołki i bronie zadają obrażenia. Tylko w tym trybie: Fale i fabuła bez zmian. Na starcie Wampirek ginie od jednego trafienia. Gracz zostaje przy sercach. |
 | Skrzynki | Otwarcie kosztuje Pędzle zdobyte na wampirach: mała tanio, duża ok. 2–3 razy drożej *(balans)*; ceny rosną z trudnością. Każdy gracz ma własne Pędzle, te same wydaje w bazarze. Zerują się po grze i nie trafiają do fabuły ani na konto. |
 | Łupy | Skrzynkę otwiera się raz, za Pędzle jednego gracza. Przedmiot wypada na ziemię z widoczną nazwą i leży, dopóki ktoś go nie podniesie Interakcją; może to być każdy, więc drużyna dzieli się łupami. Skrzynek jest więcej przy większej drużynie *(balans)*. |
+| Depozyty | Słój z pędzlami, otwierany za darmo: 5–10 Pędzli na początku, później więcej, tak jak za wampiry *(balans)*. Pozostali stojący gracze dostają połowę. 6 w Krainie i po 2 więcej na każdego kolejnego gracza. |
+| Droga do Posągu | Dopóki Posąg śpi, od gracza prowadzi do niego delikatna smuga dymu farb, trasą do przejścia skokiem. Liczy ją strona, więc nie obciąża sieci. |
 | Pędzle za zabójstwo | Zabójca dostaje pełną stawkę, każdy inny stojący gracz połowę. |
 | Podniesione przedmioty | Nie da się ich wyrzucić ani oddać; niepodniesione przepadają po przejściu do kolejnej Krainy. |
 | Kumulacja | Te same przedmioty kumulują się bez limitu; zasięg i szanse rosną z każdą kopią coraz wolniej. Twardy limit mają tylko prędkość biegu, wysokość skoku, skoki w powietrzu i Zryw, bo od nich zależy, gdzie gracz dojdzie. Przedmiot na limicie nie wypada już ze skrzynek otwieranych przez tego gracza. |

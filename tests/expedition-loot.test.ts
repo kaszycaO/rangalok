@@ -208,6 +208,26 @@ describe('Znaleziska', () => {
   });
 });
 
+describe('Depozyty', () => {
+  it('stand apart in every Kraina and give Pędzle for nothing', () => {
+    const run = started();
+    const jars = run.chests.filter(({ kind }) => kind === 'deposit');
+    expect(jars).toHaveLength(CHESTS.deposit.count);
+    for (const jar of jars) expect(run.chests.every((other) => other === jar || Math.hypot(other.x - jar.x, other.y - jar.y) >= CHESTS.deposit.gap)).toBe(true);
+    const player = run.players[0]!;
+    const drops = run.drops.length;
+    const [least, most] = CHESTS.deposit.holds;
+    for (const jar of jars) {
+      const before = player.brushes;
+      openChest(run, 0, jar);
+      expect(jar.opened).toBe(true);
+      expect(player.brushes - before).toBeGreaterThanOrEqual(least);
+      expect(player.brushes - before).toBeLessThanOrEqual(most + 1);
+    }
+    expect(run.drops).toHaveLength(drops);
+  });
+});
+
 describe('Bronie', () => {
   it('each hurts a vampire in front of her', () => {
     for (const weapon of WEAPON_IDS) {

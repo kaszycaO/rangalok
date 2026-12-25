@@ -75,7 +75,7 @@ export class RunTally {
         const by = last.get(event.player);
         if (by) this.counts[event.player]!.fell.push({ land: run.land.id, completed: run.completed, by });
       } else if (event.type === 'out') this.counts[event.player]!.outs++;
-      else if (event.type === 'opened') this.counts[event.player]!.opened++;
+      else if (event.type === 'opened' && event.brushes === 0) this.counts[event.player]!.opened++;
       else if (event.type === 'taken') {
         const { taken } = this.counts[event.player]!;
         taken[event.loot] = (taken[event.loot] ?? 0) + 1;
