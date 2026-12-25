@@ -4,7 +4,7 @@ import { readLands } from '../server/lands';
 import { RowReader, RowWriter } from '../src/sim/expedition/rows';
 import { createRun, stepRun } from '../src/sim/expedition/run';
 import type { RunEvent } from '../src/sim/expedition/state';
-import { RunReceiver, RunSender, sharedOf, SIGHT, type RunPacket } from '../src/sim/expedition/wire';
+import { foeLanding, RunReceiver, RunSender, sharedOf, SIGHT, type RunPacket } from '../src/sim/expedition/wire';
 import { characterData } from '../src/sim/player';
 import { createDice, roll } from '../src/sim/random';
 import { Bot } from '../tools/expedition-bot';
@@ -60,7 +60,7 @@ describe('a Wyprawa over the network', () => {
         expect(me!.body.x).toBeCloseTo(own.mover.body.x, 2);
         expect(Object.keys(me!)).toEqual(Object.keys(over(characterData(own))));
         const seen = run.foes.filter(({ body, warden }) => warden || (Math.abs(body.x - own.mover.body.x) <= SIGHT.x && Math.abs(body.y - own.mover.body.y) <= SIGHT.y));
-        expect(view.foes.map(({ id, type, x, y }) => [id, type, x, y]).sort()).toEqual(seen.map(({ id, type, body }) => [id, type, Math.round(body.x), Math.round(body.y)]).sort());
+        expect(view.foes.map(({ id, type, x, y, landing }) => [id, type, x, y, landing]).sort()).toEqual(seen.map((foe) => [foe.id, foe.type, Math.round(foe.body.x), Math.round(foe.body.y), foeLanding(foe)]).sort());
         expect(view).toMatchObject({ land: run.land.id, completed: run.completed, chests: run.chests, mine: { brushes: own.brushes, finds: own.finds } });
         expect(view.players.map(({ state, hearts }) => [state, hearts])).toEqual(run.players.map(({ state, hearts }) => [state, hearts]));
       });

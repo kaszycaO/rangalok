@@ -7,7 +7,7 @@ import { WARDENS } from '../../config/expedition.ts';
 import type { BossMove } from '../../core/bossBrain.ts';
 import type { ClassId } from '../classes.ts';
 import { characterData, type CharacterData, type PlayerState } from '../player.ts';
-import { isHidden, lightSpot } from '../vampire.ts';
+import { isHidden, landingOf, lightSpot } from '../vampire.ts';
 import { smokeReach } from './weapons.ts';
 import type { ChestKind, CurseId, Curses, Finds, LootId } from './finds.ts';
 import { FOE_TYPES, RUN_ELITE_IDS, type Foe, type FoeType, type RunElite } from './foes.ts';
@@ -33,7 +33,7 @@ const MOVES: readonly BossMove[] = [
   'rollWarning', 'roll', 'callWarning', 'call', 'shawlWarning', 'shawl', 'leapWarning', 'leap', 'slam', 'sackWarning', 'sack', 'stampWarning', 'stamp', 'coinsWarning', 'coins', 'fanWarning', 'fan', 'gather',
 ];
 
-const FIELDS = { players: 5, foes: 11, threats: 6, shots: 4, puddles: 5 } as const;
+const FIELDS = { players: 5, foes: 13, threats: 6, shots: 4, puddles: 5 } as const;
 type Table = keyof typeof FIELDS;
 const TABLES = Object.keys(FIELDS) as Table[];
 
@@ -95,7 +95,12 @@ export interface FoeView {
   reeking: boolean;
   bleeding: boolean;
   armoured: boolean;
+  /** Where it will come down: gathering itself for a jump, flying as a bat, Vladimir's dive. */
+  landing: { x: number; y: number } | null;
 }
+
+/** Where a foe will come down, to be shown. */
+export const foeLanding = (foe: Foe): { x: number; y: number } | null => foe.warden?.mark ?? landingOf(foe);
 
 export interface ThreatView {
   id: number;
@@ -232,19 +237,22 @@ const travellerRow = (player: Traveller): Row => {
 function foeRow(foe: Foe): Row {
   const { body, warden } = foe;
   const light = lightSpot(foe);
+  const landing = foeLanding(foe);
   return [
     TYPES.indexOf(foe.type),
     foe.elites.reduce((sum, elite) => sum + 2 ** RUN_ELITE_IDS.indexOf(elite), 0),
     warden ? WARDEN_IDS.indexOf(warden.id) + 1 : 0,
     Math.round(body.x),
     Math.round(body.y),
-    flags(foe.facing > 0, foe.emergeLeft > 0, isHidden(foe), foe.warningLeft > 0, foe.flight !== null, foe.shakenLeft > 0, foe.slowLeft > 0, foe.reek !== null, foe.bleed !== null, foe.armour > 0),
+    flags(foe.facing > 0, foe.emergeLeft > 0, isHidden(foe), foe.warningLeft > 0, foe.flight !== null, foe.shakenLeft > 0, foe.slowLeft > 0, foe.reek !== null, foe.bleed !== null, foe.armour > 0, landing !== null),
     // Never 0 while it lives.
     Math.ceil((foe.life / foe.mostLife) * 100),
     warden ? MOVES.indexOf(warden.brain.move) + 1 : 0,
     light ? Math.round((light.left + light.right) / 2 - body.x) : 0,
     warden?.phase ?? 0,
     warden && warden.mostPlate > 0 ? Math.ceil((warden.plate / warden.mostPlate) * 100) : 0,
+    landing ? Math.round(landing.x) : 0,
+    landing ? Math.round(landing.y) : 0,
   ];
 }
 
@@ -426,7 +434,7 @@ function travellerView(row: Row, slow: Slow['team'][number], nick: string, vanis
 }
 
 function foeView(id: number, row: Row): FoeView {
-  const [type, elites, warden, x, y, on, life, move, light, phase, plate] = row as [number, number, number, number, number, number, number, number, number, number, number];
+  const [type, elites, warden, x, y, on, life, move, light, phase, plate, landX, landY] = row as [number, number, number, number, number, number, number, number, number, number, number, number, number];
   return {
     id,
     type: TYPES[type]!,
@@ -449,6 +457,7 @@ function foeView(id: number, row: Row): FoeView {
     reeking: bit(on, 7),
     bleeding: bit(on, 8),
     armoured: bit(on, 9),
+    landing: bit(on, 10) ? { x: landX, y: landY } : null,
   };
 }
 

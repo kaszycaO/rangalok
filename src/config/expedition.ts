@@ -228,6 +228,10 @@ export const WARDEN_RULES = {
   burst: 2.75 * TILE,
   flash: 8 * TILE,
   dive: 1.5 * TILE,
+  /** Vladimir as a bat: from this part of his flight the ground he dives on is marked (1.2 s of 2 s); how high and fast he flies. */
+  fly: { mark: 0.4, above: 3 * TILE, speed: 260 },
+  /** A Strażnik back from a Dziura: as a bat, landing this far from every player, the flight at least this long. */
+  back: { clear: 4 * TILE, least: 1500 },
   dash: 4,
   /** How far away a player may be to be aimed at. */
   sight: 40 * TILE,

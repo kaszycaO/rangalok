@@ -509,10 +509,12 @@ export class RunScene extends TeamScene<RunView> {
       const y = mix(before.y, foe.y);
       const height = sprite.displayHeight;
       sprite.setPosition(x, y).setFlipX(foe.facing < 0);
+      this.crouch(sprite, foe.elites.includes('giant') ? RUN_ELITES.giant.size : 1, foe.landing !== null && !foe.bat && foe.move !== 'fly');
+      if (foe.landing) this.drawLanding(foe.landing.x, foe.landing.y, foe.warden !== null);
       const blow = this.blows.get(foe.id);
       const until = blow && foe.life < blow.life ? now + 70 : (blow?.until ?? 0);
       this.blows.set(foe.id, { life: foe.life, until });
-      const away = foe.move === 'bat' || foe.move === 'fly';
+      const away = foe.move === 'bat' || foe.move === 'fly' || foe.bat;
       const alpha = foe.emerging ? 0.4 : foe.hidden ? Math.max(HEDGE_VAMPIRE.alpha, 0.12) : away ? 0.5 : 1;
       sprite.setAlpha(foe.shaken && Math.floor(now / 90) % 2 === 0 ? alpha * 0.35 : alpha);
       if (until > now) sprite.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
@@ -529,7 +531,8 @@ export class RunScene extends TeamScene<RunView> {
         const names = bossAnimations(foe.move);
         // The Komendant without his armour.
         const bare = foe.warden === 'commander' && foe.plate === 0 ? names.map((name) => `bare-${name}`) : [];
-        const animation = this.animationOf(key, [...bare, ...names]);
+        // Back from a Dziura as a bat: a Wampir's bat for those whose sheet has none.
+        const animation = foe.bat ? (this.animationOf(key, ['bat']) ?? this.animationOf('vampire', ['bat'])) : this.animationOf(key, [...bare, ...names]);
         if (animation) sprite.play(animation, true);
         this.warn(foe.id, foe.move, x, y - height - 2);
         if (!this.onScreen(x, y - height / 2, 8)) this.edgeArrow(x, y - height / 2, '#ff4f6d');

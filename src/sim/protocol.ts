@@ -1,5 +1,5 @@
 import { parseLook, type Look } from './looks.ts';
-import { isHidden, lightSpot, type Elite, type WaveVampireType } from './vampire.ts';
+import { isHidden, landingOf, lightSpot, type Elite, type WaveVampireType } from './vampire.ts';
 import type { BossMove } from '../core/bossBrain.ts';
 import type { WaveBoss } from './waves.ts';
 import type { Box } from '../core/box.ts';
@@ -17,7 +17,7 @@ import { DEALS, type Trade } from './expedition/state.ts';
 import type { RunPacket } from './expedition/wire.ts';
 
 /** Raised whenever a message changes; a client of another version is told to update (Fale §11.5). */
-export const PROTOCOL_VERSION = 8;
+export const PROTOCOL_VERSION = 9;
 
 /** Players in a Poczekalnia and a Mecz. */
 export const LOBBY_SIZE = 4;
@@ -165,6 +165,8 @@ export interface VampireView {
   elite: Elite | null;
   /** Just hit, its armour fell: nothing hurts it for a moment. */
   shaken: boolean;
+  /** Where it will come down: gathering itself for a jump, or flying as a bat. */
+  landing: { x: number; y: number } | null;
 }
 
 /** What a client sees of a match: enough to draw it. */
@@ -286,6 +288,7 @@ export function viewOf(match: Match): MatchView {
       hits: vampire.hits,
       elite: vampire.elite,
       shaken: vampire.shakenLeft > 0,
+      landing: landingOf(vampire),
     })),
     folders: match.folders.map(({ x, y }) => ({ x: round(x), y: round(y) })),
     stations: match.stations.filter(({ zone }) => zone !== null && match.open.has(zone)).map(({ npc, x, y }) => ({ npc, x, y })),

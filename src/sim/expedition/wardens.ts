@@ -1,6 +1,6 @@
 /** Strażnicy Krain: who comes out of the Posąg and how each fights. Every attack comes after a gesture. */
 import { CHESTS, THRONE, WARDENS, WARDEN_RULES } from '../../config/expedition.ts';
-import { MATCH, TILE, WAVES } from '../../config/gameplay.ts';
+import { MATCH, TILE, WAVES, WAVE_TRAITS } from '../../config/gameplay.ts';
 import { BOSS_PATTERNS, BossBrain, isWarning, patternOf, type Beat, type BossMove } from '../../core/bossBrain.ts';
 import { stepBody } from '../body.ts';
 import { roll, rollItem, rollWeighted, shuffle } from '../random.ts';
@@ -94,6 +94,8 @@ export interface Warden {
   beatLeft: number;
   /** Rani Izabela: her phase, from 0. */
   phase: number;
+  /** Vladimir up as a bat: the ground he will come down on, shown long enough before to get away from it. */
+  mark: { x: number; y: number } | null;
 }
 
 /** Nobody touches it, and it touches nobody. */
@@ -108,7 +110,7 @@ export function createWarden(run: Run, id: WardenId, x: number, y: number, patte
   const plate = id === 'commander' ? Math.ceil(most * WARDENS.commander.plate) : 0;
   foe.size = size;
   foe.emergeLeft = WARDEN_RULES.emerge;
-  foe.warden = { id, brain: new BossBrain(pattern), plate, mostPlate: plate, stolen: run.players.map(() => 0), beatLeft: 0, phase: 0 };
+  foe.warden = { id, brain: new BossBrain(pattern), plate, mostPlate: plate, stolen: run.players.map(() => 0), beatLeft: 0, phase: 0, mark: null };
   run.foes.push(foe);
   run.events.push({ type: 'spawned', id: foe.id, foe: 'boss' });
   return foe;
@@ -282,11 +284,47 @@ function begin(run: Run, foe: Foe, previous: BossMove): void {
       break;
     }
     default:
-      if (previous === 'fly' && aim) {
-        Object.assign(body, { x: aim.x, y: aim.y, velocityY: 0 });
+      if (previous === 'fly') {
+        // Down on the marked ground, not on whoever is there now.
+        const spot = warden.mark;
+        warden.mark = null;
+        body.allowGravity = true;
+        if (!spot) break;
+        Object.assign(body, { x: spot.x, y: spot.y, velocityX: 0, velocityY: 0 });
         hurtWithin(run, foe, WARDEN_RULES.dive);
       }
   }
+}
+
+/** The ground under a point, where a body standing there has its feet; the point itself over a Dziura. */
+function groundUnder(run: Run, { x, y }: { x: number; y: number }): { x: number; y: number } {
+  const { grid } = run.ways;
+  const column = Math.floor(x / TILE);
+  for (let row = Math.max(0, Math.floor((y - 1) / TILE) + 1); row < grid.rows; row++) {
+    if (grid.isSolid(column, row) && !grid.isSolid(column, row - 1)) return { x: Math.round(x), y: row * TILE };
+  }
+  return { x: Math.round(x), y: Math.round(y) };
+}
+
+/** Vladimir up as a bat, harmless: over the nearest player, then, once the ground he dives on is marked, over it. */
+function flyOver(run: Run, foe: Foe): void {
+  const warden = foe.warden!;
+  const { body } = foe;
+  const { mark, above, speed } = WARDEN_RULES.fly;
+  const aim = aimOf(run, foe);
+  if (!warden.mark && aim && warden.brain.progress >= mark) warden.mark = groundUnder(run, aim);
+  const over = warden.mark ?? aim;
+  body.allowGravity = false;
+  Object.assign(body, { velocityX: 0, velocityY: 0 });
+  if (!over) return;
+  const dx = over.x - body.x;
+  const dy = over.y - above - body.y;
+  const length = Math.hypot(dx, dy);
+  const most = (speed * MATCH.stepMs) / 1000;
+  const part = length <= most ? 1 : most / length;
+  body.x += dx * part;
+  body.y += dy * part;
+  if (dx !== 0) foe.facing = dx < 0 ? -1 : 1;
 }
 
 /** What goes on while a move lasts. */
@@ -326,7 +364,8 @@ export function rob(run: Run, foe: Foe, player: Traveller, index: number): void 
 /** One step of a Strażnik Krainy: through its pattern, walking after the players between attacks. */
 export function stepWarden(run: Run, foe: Foe, chase: Chase): void {
   const { brain } = foe.warden!;
-  if (foe.emergeLeft > 0) {
+  // Coming out, or on the way back as a bat: its pattern waits.
+  if (foe.emergeLeft > 0 || foe.flight) {
     stepVampire(foe, chase, MATCH.stepMs);
     return;
   }
@@ -338,6 +377,10 @@ export function stepWarden(run: Run, foe: Foe, chase: Chase): void {
     if (hover(run, foe)) nextMove(run, foe);
     return;
   }
+  if (brain.move === 'fly') {
+    flyOver(run, foe);
+    return;
+  }
   if (brain.move === 'rest' && !(foe.warden!.id === 'commander' && !body.blocked.down)) {
     if (!stepVampire(foe, chase, MATCH.stepMs)) backToStatue(run, foe);
   } else {
@@ -345,6 +388,7 @@ export function stepWarden(run: Run, foe: Foe, chase: Chase): void {
     foe.stuckLeft = WAVES.stuck;
     foe.leap = null;
     foe.edge = null;
+    foe.gather = null;
     body.allowGravity = true;
     if (brain.move !== 'leap') body.velocityX = brain.move === 'dash' ? foe.facing * foe.speed * WARDEN_RULES.dash : 0;
     stepBody(body, run.ways.grid, MATCH.stepMs);
@@ -362,11 +406,26 @@ function nextMove(run: Run, foe: Foe): void {
   begin(run, foe, previous);
 }
 
-/** Into a Dziura or somewhere it cannot get out of: it comes out by its Posąg again. */
+/**
+ * Into a Dziura or somewhere it cannot get out of: back to its Posąg as a harmless bat, seen all the way, onto ground
+ * that is shown and that nobody stands on. Its pattern goes on from a rest, so it does not land in the middle of an attack.
+ */
 function backToStatue(run: Run, foe: Foe): void {
-  const place = run.statue ?? run.ways.landings[0]!;
-  Object.assign(foe.body, { x: place.x, y: place.y, velocityX: 0, velocityY: 0 });
-  Object.assign(foe, { leap: null, edge: null, stuckLeft: WAVES.stuck, anchorX: place.x, anchorY: place.y });
+  const { body } = foe;
+  const { clear, least } = WARDEN_RULES.back;
+  const home = run.statue ?? run.ways.landings[0]!;
+  const free = (point: { x: number; y: number }): boolean =>
+    run.players.every((player) => !isStanding(player) || Math.hypot(player.mover.body.x - point.x, player.mover.body.y - point.y) >= clear);
+  const byHome = (point: { x: number; y: number }): number => Math.hypot(point.x - home.x, point.y - home.y);
+  const place = free(home) ? home : ([...run.ways.landings].sort((a, b) => byHome(a) - byHome(b)).find(free) ?? home);
+  const from = { x: body.x, y: Math.min(body.y, run.ways.grid.height) };
+  const distance = Math.hypot(place.x - from.x, place.y - from.y);
+  foe.flight = { fromX: from.x, fromY: from.y, toX: place.x, toY: place.y, time: 0, length: Math.max(least, (distance / WAVE_TRAITS.batSpeed) * 1000) };
+  Object.assign(body, { x: from.x, y: from.y, velocityX: 0, velocityY: 0, allowGravity: false });
+  Object.assign(foe, { leap: null, edge: null, gather: null, stuckLeft: WAVES.stuck, anchorX: place.x, anchorY: place.y });
+  const warden = foe.warden!;
+  warden.mark = null;
+  for (let beat = 0; beat < warden.brain.pattern.length && warden.brain.move !== 'rest'; beat++) warden.brain.next();
 }
 
 /** Beaten: its helpers go, the sack of the Poborca is emptied, everybody standing is paid. */

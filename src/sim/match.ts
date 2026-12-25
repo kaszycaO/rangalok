@@ -734,6 +734,7 @@ function stepBoss(match: Match, boss: WaveVampire, chase: Chase): boolean {
   if (brain.move === 'rest' || brain.move === 'glide' || brain.move === 'escape') return stepVampire(boss, chase, MATCH.stepMs);
   boss.shakenLeft = Math.max(0, boss.shakenLeft - MATCH.stepMs);
   boss.stuckLeft = WAVES.stuck;
+  boss.gather = null;
   body.velocityX = brain.move === 'dash' ? boss.facing * boss.speed * WAVE_BOSS.dash : 0;
   stepBody(body, match.grid, MATCH.stepMs);
   // A wall ends Vladimir's Zryw.
@@ -945,6 +946,7 @@ function breakBlocks(match: Match, player: MatchPlayer): void {
   for (const vampire of match.vampires) {
     vampire.edge = null;
     vampire.leap = null;
+    vampire.gather = null;
     vampire.body.allowGravity = !isFlier(vampire.type);
   }
 }

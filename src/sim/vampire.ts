@@ -44,6 +44,8 @@ export interface WaveVampire {
   /** How it is going up a jump edge, see stepLeap. */
   leap: 'arc' | 'across' | 'up' | 'over' | null;
   leapLeft: number;
+  /** Gathering itself for a jump: still, and where it will land is shown, so the jump can be read. */
+  gather: Gather | null;
   /** Where it last got somewhere, for telling a stuck one. */
   anchorX: number;
   anchorY: number;
@@ -67,6 +69,14 @@ export interface WaveVampire {
   elite: Elite | null;
   /** A boss: its pattern of attacks (§6). */
   brain: BossBrain | null;
+}
+
+export interface Gather {
+  edge: Edge;
+  left: number;
+  /** Its feet when it lands. */
+  x: number;
+  y: number;
 }
 
 export interface Flight {
@@ -124,6 +134,7 @@ export function createVampire(id: number, type: WaveVampireType, x: number, y: n
     edge: null,
     leap: null,
     leapLeft: 0,
+    gather: null,
     anchorX: x,
     anchorY: y,
     stuckLeft: WAVES.stuck,
@@ -149,6 +160,13 @@ export function makeElite(vampire: WaveVampire, elite: Elite): void {
 
 /** Whether touching it hurts; also whether it can be hit. */
 export const isAwake = (vampire: WaveVampire): boolean => vampire.emergeLeft <= 0 && vampire.flight === null;
+
+/** Where it will come down, to be shown faintly: the end of a jump it gathers itself for, or of its flight as a bat. */
+export function landingOf(vampire: WaveVampire): { x: number; y: number } | null {
+  if (vampire.gather) return { x: vampire.gather.x, y: vampire.gather.y };
+  if (vampire.flight) return { x: Math.round(vampire.flight.toX), y: Math.round(vampire.flight.toY) };
+  return null;
+}
 
 /** Niewidek is almost invisible until the breath shows it. */
 export const isHidden = (vampire: WaveVampire): boolean => vampire.type === 'hedgeVampire' && vampire.shownLeft <= 0;
@@ -189,6 +207,7 @@ export function scareVampire(vampire: WaveVampire, fromX: number): void {
   vampire.shownLeft = HEDGE_VAMPIRE.shownTime;
   if (!WAVE_VAMPIRES[vampire.type].flees || vampire.elite === 'stubborn') return;
   vampire.warningLeft = 0;
+  vampire.gather = null;
   vampire.fleeLeft = WAVES.flee;
   vampire.fleeFrom = fromX;
   vampire.target = null;
@@ -257,8 +276,8 @@ function steer(body: Body, graph: NavGraph, edge: Edge, seconds: number): void {
 /** Longest a jump may take before the vampire gives it up. */
 const LEAP_TIME = 3000;
 
-/** A jump that lands on the edge's ledge, tried on a copy of the body; null when no arc gets there without a bump. */
-function arcSpeed(chase: Chase, body: Body, edge: Edge, deltaMs: number): number | null {
+/** A jump that lands on the edge's ledge, tried on a copy of the body, and where; null when no arc gets there without a bump. */
+function arcOf(chase: Chase, body: Body, edge: Edge, deltaMs: number): { speed: number; x: number; y: number } | null {
   const lowest = launchSpeed(chase.graph, edge, body.x);
   for (let extra = 0; extra <= 3 * TILE; extra += TILE / 2) {
     const speed = Math.sqrt(lowest ** 2 + 2 * HEROINE.gravity * extra);
@@ -267,12 +286,30 @@ function arcSpeed(chase: Chase, body: Body, edge: Edge, deltaMs: number): number
       steer(probe, chase.graph, edge, deltaMs / 1000);
       stepBody(probe, chase.grid, deltaMs);
       if (probe.blocked.down && probe.velocityY >= 0) {
-        if (segmentOf(chase.graph, probe)?.index === edge.to) return speed;
+        if (segmentOf(chase.graph, probe)?.index === edge.to) return { speed, x: probe.x, y: probe.y };
         break;
       }
     }
   }
   return null;
+}
+
+/**
+ * Still at the takeoff for a while before a jump, so a player can see it coming and where it will land; true while it
+ * gathers. `before` is the gather of the last step, kept only for the same edge.
+ */
+function gathering(vampire: WaveVampire, chase: Chase, edge: Edge, before: Gather | null, deltaMs: number): boolean {
+  if (before?.edge === edge) {
+    before.left -= deltaMs;
+    vampire.gather = before;
+    return before.left > 0;
+  }
+  const arc = arcOf(chase, vampire.body, edge, deltaMs);
+  const to = chase.graph.segments[edge.to]!;
+  const landing = arc ?? { x: columnX(edge.landing), y: to.row * TILE };
+  vampire.gather = { edge, left: WAVE_VAMPIRES.jumpGather, x: Math.round(landing.x), y: Math.round(landing.y) };
+  if (landing.x !== vampire.body.x) vampire.facing = landing.x < vampire.body.x ? -1 : 1;
+  return true;
 }
 
 /**
@@ -392,6 +429,9 @@ function stepTrick(vampire: WaveVampire, chase: Chase, goal: { x: number; y: num
 }
 
 function stepWalker(vampire: WaveVampire, chase: Chase, deltaMs: number): void {
+  // Kept only by a step that goes on gathering for the same jump.
+  const gather = vampire.gather;
+  vampire.gather = null;
   if (vampire.flight) {
     stepFlight(vampire, deltaMs);
     return;
@@ -447,11 +487,17 @@ function stepWalker(vampire: WaveVampire, chase: Chase, deltaMs: number): void {
     } else {
       const launch = within(columnX(way.edge.via));
       if (Math.abs(launch - body.x) < 0.5) {
-        const speed = arcSpeed(chase, body, way.edge, deltaMs);
+        if (gathering(vampire, chase, way.edge, gather, deltaMs)) {
+          body.velocityX = 0;
+          stepBody(body, chase.grid, deltaMs);
+          return;
+        }
+        vampire.gather = null;
+        const arc = arcOf(chase, body, way.edge, deltaMs);
         vampire.edge = way.edge;
-        vampire.leap = speed === null ? 'across' : 'arc';
+        vampire.leap = arc === null ? 'across' : 'arc';
         vampire.leapLeft = LEAP_TIME;
-        if (speed !== null) body.velocityY = -speed;
+        if (arc !== null) body.velocityY = -arc.speed;
         stepLeap(vampire, chase, deltaMs);
         return;
       }

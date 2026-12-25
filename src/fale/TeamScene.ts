@@ -319,6 +319,22 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
     warning.setVisible(isWarning(move)).setPosition(x, y);
   }
 
+  /**
+   * Where a vampire will come down: a faint glow on the ground, so the time to get away can be read. Under a boss it is
+   * red and plainer, as its landing hurts.
+   */
+  protected drawLanding(x: number, y: number, boss: boolean): void {
+    const pulse = 0.5 + 0.5 * Math.sin(this.time.now / 180);
+    const [color, alpha, width] = boss ? [0xff4f6d, 0.2 + 0.12 * pulse, 40] : [0xfff1c4, 0.09 + 0.06 * pulse, 24];
+    this.beams.fillStyle(color, alpha).fillEllipse(x, y - 1, width, 6);
+    if (boss) this.beams.lineStyle(1, color, 0.55).strokeEllipse(x, y - 1, width, 6);
+  }
+
+  /** Gathering itself for a jump: a little lower and wider, as before a leap. */
+  protected crouch(sprite: Phaser.GameObjects.Sprite, scale: number, gathering: boolean): void {
+    sprite.setScale(scale * (gathering ? 1.07 : 1), scale * (gathering ? 0.88 : 1));
+  }
+
   /** The sprites of vampires no longer there: beaten ones with their last moment. */
   protected dropVampires(seen: ReadonlySet<number>): void {
     for (const [id, sprite] of this.vampires) {

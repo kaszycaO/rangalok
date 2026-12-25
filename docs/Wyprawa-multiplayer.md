@@ -52,11 +52,13 @@ Każdy atak zapowiada gest.
 
 | Boss | Ataki |
 |---|---|
-| Vladimir | jak w Falach: szarża, błysk aparatu, lot |
+| Vladimir | jak w Falach: szarża, błysk aparatu, lot; w locie leci jako nietoperz nad najbliższym graczem, a 1,2 s przed nurkowaniem zaznacza na czerwono ziemię, na którą spadnie |
 | Zamaskowana Wampirzyca | jak w Falach: krzyk, pędzle, tarcza, wybuch |
 | Wampirza Prababcia (nowa) | w bujanym fotelu; toczy kłębki wełny po ziemi, woła Nietoperki, zasłania się szalem |
 | Komendant Straży (nowy) | ogromny; skok z falą uderzeniową, rzut teczkami; najpierw trzeba rozbić pancerz |
 | Poborca Barw (nowy) | wciąga graczy workiem, stempel spada z góry w zaznaczone miejsce, sypie monetami; wciągnięty gracz traci część Pędzli zamiast serca, a po pokonaniu bossa wracają one do właścicieli |
+
+Strażnik, który wpadnie do Dziury albo utknie, wraca do Posągu jako nietoperz: widać go całą drogę, nikogo nie rani i nie da się go trafić, a miejsce lądowania jest zaznaczone i leży co najmniej 4 kafle od każdego gracza. Po lądowaniu zaczyna od odpoczynku.
 
 ## Finał: Rani Izabela
 
