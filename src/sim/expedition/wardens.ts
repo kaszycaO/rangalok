@@ -1,5 +1,5 @@
 /** Strażnicy Krain: who comes out of the Posąg and how each fights. Every attack comes after a gesture. */
-import { CHESTS, WARDENS, WARDEN_RULES } from '../../config/expedition.ts';
+import { CHESTS, THRONE, WARDENS, WARDEN_RULES } from '../../config/expedition.ts';
 import { MATCH, TILE, WAVES } from '../../config/gameplay.ts';
 import { BOSS_PATTERNS, BossBrain, isWarning, patternOf, type Beat, type BossMove } from '../../core/bossBrain.ts';
 import { stepBody } from '../body.ts';
@@ -11,6 +11,7 @@ import { rollElites, spawnFoe } from './director.ts';
 import { drawLoot } from './finds.ts';
 import { createFoe, type Foe, type FoeType } from './foes.ts';
 import { dropLoot, tasteOf } from './loot.ts';
+import { hover } from './throne.ts';
 import { difficultyOf, isStanding, lapOf, lifeFactor, pay, priceNow, speedFactor, team, type Run, type Threat, type Traveller } from './state.ts';
 
 export type WardenId = keyof typeof WARDENS;
@@ -25,7 +26,8 @@ export const WARDEN_NAMES: Record<WardenId, string> = {
   izabela: 'Rani Izabela',
 };
 
-const LINES: Record<Exclude<WardenId, 'izabela'>, readonly string[]> = {
+const LINES: Record<WardenId, readonly string[]> = {
+  izabela: ['Następny w kolejce!', 'Brakuje pieczątki.', 'Czosnek? Jak prowincjonalnie.', 'Ten bazar będzie szary jak ja.'],
   vladimir: ['Uśmiech do kamery!', 'Raz, dwa, trzy — błysk!', 'Nie odwracajcie wzroku. Albo właśnie tak.'],
   masked: ['Pod maską nie widać, kto się śmieje.', 'Te kolory i tak będą moje!', 'Moje pędzle są szybsze!'],
   granny: ['Kto mi depcze po wełnie?', 'Za moich czasów czosnek był grzeczniejszy.', 'Chodź, zrobię ci na drutach coś szarego.'],
@@ -96,7 +98,7 @@ export interface Warden {
 
 /** Nobody touches it, and it touches nobody. */
 export const isAway = ({ warden }: Foe): boolean => warden !== null && (warden.brain.move === 'fly' || warden.brain.move === 'gather');
-export const isGuarded = ({ warden }: Foe): boolean => warden !== null && (warden.brain.move === 'shield' || warden.brain.move === 'shawl');
+export const isGuarded = ({ warden }: Foe): boolean => warden !== null && (warden.brain.move === 'gather' || warden.brain.move === 'shield' || warden.brain.move === 'shawl');
 
 export function createWarden(run: Run, id: WardenId, x: number, y: number, pattern: readonly Beat[], part = 1): Foe {
   const { life, speed, size } = WARDENS[id];
@@ -206,8 +208,7 @@ export function shockwaves(run: Run, foe: Foe): void {
 }
 
 /** Off the ground towards a player, down where she was. */
-export function leapAt(foe: Foe, to: { x: number; y: number } | null): void {
-  const { time, most } = WARDEN_RULES.leap;
+export function leapAt(foe: Foe, to: { x: number; y: number } | null, { time, most }: { time: number; most: number }): void {
   const { body } = foe;
   const dx = to ? to.x - body.x : foe.facing * TILE * 4;
   const dy = to ? Math.max(-7 * TILE, Math.min(8 * TILE, to.y - body.y)) : 0;
@@ -233,7 +234,7 @@ function begin(run: Run, foe: Foe, previous: BossMove): void {
   const { body } = foe;
   if (aim && (isWarning(move) || move === 'dash')) foe.facing = aim.x < body.x ? -1 : 1;
   if (!isWarning(move) && move !== 'rest') run.events.push({ type: 'attack', id: foe.id, move });
-  if (isWarning(move) && warden.id !== 'izabela') say(run, foe, LINES[warden.id]);
+  if (isWarning(move)) say(run, foe, LINES[warden.id]);
   warden.beatLeft = 0;
   switch (move) {
     case 'scream':
@@ -252,11 +253,19 @@ function begin(run: Run, foe: Foe, previous: BossMove): void {
         else throwAt(run, foe, 'brush', mover.body);
       }
       break;
+    case 'fan':
+      if (aim) for (let at = 0; at < THRONE.fan.count; at++) throwAt(run, foe, 'folder', aim, (at - (THRONE.fan.count - 1) / 2) * THRONE.fan.spread);
+      break;
+    case 'gather':
+      // The helpers are seen before the first stamps.
+      warden.beatLeft = THRONE.hover.stampEvery;
+      call(run, foe, rollItem(run.dice, ['vampire', 'guardVampire', 'clerkVampire'] as const)!, THRONE.hover.helpers + team(run) - 1, true);
+      break;
     case 'call':
       call(run, foe, 'batling', WARDEN_RULES.called);
       break;
     case 'leap':
-      leapAt(foe, aim);
+      leapAt(foe, aim, warden.id === 'izabela' ? THRONE.leap : WARDEN_RULES.leap);
       break;
     case 'slam':
       shockwaves(run, foe);
@@ -325,6 +334,10 @@ export function stepWarden(run: Run, foe: Foe, chase: Chase): void {
   if (brain.update(MATCH.stepMs)) begin(run, foe, previous);
   goOn(run, foe);
   const { body } = foe;
+  if (brain.move === 'gather') {
+    if (hover(run, foe)) nextMove(run, foe);
+    return;
+  }
   if (brain.move === 'rest' && !(foe.warden!.id === 'commander' && !body.blocked.down)) {
     if (!stepVampire(foe, chase, MATCH.stepMs)) backToStatue(run, foe);
   } else {

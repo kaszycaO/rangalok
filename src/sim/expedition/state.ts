@@ -101,6 +101,10 @@ export interface Traveller extends Character {
   vanishCooldown: number;
   /** Duch Dadi: until its next throw. */
   ghostLeft: number;
+  /** Her own offers at the Nocny targ. */
+  stock: Stock;
+  /** In the Szarość of the Sala Tronowa: until it takes a heart. */
+  greyLeft: number;
   /** The Brama she is ready to go through. */
   vote: number | null;
   /** Vampires do not see her. */
@@ -126,7 +130,12 @@ export type RunEvent =
   /** A Skrzynka opened by her, and what fell out. */
   | { type: 'opened'; player: number; chest: number }
   | { type: 'taken'; player: number; loot: LootId; curse: CurseId | null }
-  | { type: 'refused'; player: number; reason: 'brushes' | 'full' }
+  | { type: 'refused'; player: number; reason: 'brushes' | 'full' | 'far' }
+  | { type: 'bought'; player: number; deal: Exclude<Deal, 'gamble'>; price: number }
+  /** `name`: something of no use at all. */
+  | { type: 'gambled'; player: number; price: number; loot: LootId | null; name: string | null }
+  /** Rani Izabela in her next phase, from 0. */
+  | { type: 'reign'; phase: number }
   /** Osłona z wianka took a hit. */
   | { type: 'blocked' | 'vanished' | 'appeared'; player: number }
   | { type: 'burst'; x: number; y: number; radius: number }
@@ -153,7 +162,28 @@ export type RunEvent =
 
 export type RunCommand =
   | { player: number; type: 'away' | 'back' | 'quit' }
-  | ({ player: number; type: 'signal' } & Signal);
+  | ({ player: number; type: 'signal' } & Signal)
+  | ({ player: number; type: 'trade' } & Trade);
+
+/** What she asks for at the Nocny targ; `at` is the card, the Broń, or the Klątwa by CURSE_IDS. */
+export interface Trade {
+  deal: Deal;
+  at: number;
+}
+export const DEALS = ['card', 'reroll', 'weapon', 'soup', 'onion', 'cure', 'gamble'] as const;
+export type Deal = (typeof DEALS)[number];
+
+export interface Offer {
+  loot: LootId;
+  price: number;
+}
+export interface Stock {
+  /** Null where she has bought it. */
+  cards: (Offer | null)[];
+  weapons: (Offer | null)[];
+  rerolls: number;
+  gambles: number;
+}
 
 /** Something thrown by a vampire. */
 export interface Threat {
@@ -301,6 +331,11 @@ export interface Run {
   /** Strażnicy beaten in this Wyprawa, and whether the Poborca has taken anything from anybody. */
   met: WardenId[];
   robbed: boolean;
+  /** Szarość in the Sala Tronowa: how far from each side it reaches, in px; null before she calls it. */
+  grey: { left: number; right: number; turnLeft: number; side: 0 | 1 } | null;
+  /** Words for the Hazard. */
+  junk: readonly string[];
+  won: boolean;
   director: Director;
   nextId: number;
   fields: (PathField | null)[];

@@ -245,3 +245,35 @@ export const GATES = {
   /** From the Posąg, in px. */
   offsets: { onward: 40, market: -40, throne: 74 },
 } as const;
+
+/** Nocny targ: prices at difficulty 1, in Pędzle. */
+export const MARKET = {
+  prices: { common: 30, rare: 75, epic: 160, legendary: 340 },
+  odds: { common: 40, rare: 42, epic: 14, legendary: 4 },
+  cards: 3,
+  weapons: 2,
+  soup: 25,
+  onion: 80,
+  /** Hulia takes a Klątwa off. */
+  cure: 130,
+  reroll: 12,
+  gamble: 22,
+  gambleStep: 9,
+  gambleOdds: { blank: 30, junk: 20, common: 24, rare: 16, epic: 8, legendary: 2 },
+  /** How near a stall she must stand, in px. */
+  reach: 28,
+} as const;
+
+/** Rani Izabela in the Sala Tronowa. */
+export const THRONE = {
+  /** Her life where the 2nd and the 3rd phase begin, as a part. */
+  phases: [2 / 3, 1 / 3],
+  pause: 3200,
+  fan: { count: 5, spread: 46 },
+  leap: { time: 0.72, most: 420 },
+  /** Up over the middle, with helpers below; down when they are beaten, or after `longest`. */
+  hover: { height: 7 * TILE, stampEvery: 2600, helpers: 2, longest: 45_000 },
+  /** Szarość from the sides, as parts of the arena: more on one side, then on the other. */
+  grey: { most: 0.4, least: 0.12, turn: 13_000, speed: 34, bite: 2600 },
+  from: 2600,
+} as const;

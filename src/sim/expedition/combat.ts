@@ -3,6 +3,7 @@ import { HEDGE_VAMPIRE, MATCH, TILE, WAVES, WAVE_VAMPIRES } from '../../config/g
 import { roll } from '../random.ts';
 import { scareVampire } from '../vampire.ts';
 import { isActive, type Foe, type FoeType } from './foes.ts';
+import { reignFloor } from './throne.ts';
 import { isAway, isGuarded, wardenBeaten } from './wardens.ts';
 import { difficultyOf, heal, isStanding, pay, type Run, type RunHitSource, type Traveller } from './state.ts';
 
@@ -121,7 +122,8 @@ export function wound(run: Run, foe: Foe, by: number, damage: number): 'hurt' | 
     left = 0;
     if (warden.plate === 0) run.events.push({ type: 'armour', id: foe.id });
   }
-  foe.life -= left;
+  // Rani Izabela does not skip a phase.
+  foe.life = Math.max(warden?.id === 'izabela' ? reignFloor(foe) : -Infinity, foe.life - left);
   if (foe.life > 1e-6) return 'hurt';
   defeat(run, foe, by);
   return 'defeated';

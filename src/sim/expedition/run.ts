@@ -5,7 +5,7 @@ import { BreathController } from '../../core/breath.ts';
 import type { Land } from '../../land/types.ts';
 import { bodyBox } from '../body.ts';
 import { DEFAULT_CLASS, statsOf, type ClassId } from '../classes.ts';
-import { MAX_LAG } from '../match.ts';
+import { DEFAULT_JUNK, MAX_LAG } from '../match.ts';
 import { PathField, segmentOf } from '../paths.ts';
 import { bounceOffHeads, bouncePlayer, createPlayer, NO_INPUT, reaches, stepCharacter, type PlayerInput } from '../player.ts';
 import { createDice, rollBetween, rollItem } from '../random.ts';
@@ -15,6 +15,8 @@ import { createDirector, spawnFoe, stepDirector } from './director.ts';
 import { foeBox, isActive, type Foe, type FoeType } from './foes.ts';
 import { finishStatue, stepGates } from './gates.ts';
 import { interact, placeChests, refresh } from './loot.ts';
+import { isMarket, openMarket, trade } from './market.ts';
+import { beginThrone, stepThrone } from './throne.ts';
 import { difficultyOf, heal, isStanding, nearestPlayer, pay, thresholdAt, waysOf, type Run, type RunCommand, type GateKind, type RunPhase, type Threat, type Traveller } from './state.ts';
 import { appear, breathe, stepAround, stepPuddles, stepShots, stepVanish, threatBox, useWeapon } from './weapons.ts';
 import { isAway, rob, stepWarden } from './wardens.ts';
@@ -26,9 +28,11 @@ export interface RunOptions {
   classes?: readonly ClassId[];
   /** For tests and trials: this Kraina first. */
   first?: string;
+  /** Words for the Hazard. */
+  junk?: readonly string[];
 }
 
-export function createRun({ lands, seed, nicks, classes = [], first }: RunOptions): Run {
+export function createRun({ lands, seed, nicks, classes = [], first, junk = DEFAULT_JUNK }: RunOptions): Run {
   const dice = createDice(seed);
   const land = lands.find(({ id }) => id === first) ?? drawLand(dice, lands, 0)!;
   const run: Run = {
@@ -56,6 +60,9 @@ export function createRun({ lands, seed, nicks, classes = [], first }: RunOption
     sinceMarket: 0,
     met: [],
     robbed: false,
+    grey: null,
+    junk,
+    won: false,
     director: createDirector(),
     nextId: 1,
     fields: nicks.map(() => null),
@@ -117,6 +124,8 @@ function createTraveller(nick: string, classId: ClassId): Traveller {
     vanishLeft: 0,
     vanishCooldown: 0,
     ghostLeft: 0,
+    stock: { cards: [], weapons: [], rerolls: 0, gambles: 0 },
+    greyLeft: 0,
     vote: null,
     hidden: false,
     signals: [],
@@ -167,14 +176,19 @@ function enter(run: Run, land: Land): void {
   });
   const statue = rollItem(run.dice, land.objects.filter((object) => object.type === 'statue' && Math.hypot(object.x - start.x, object.y - start.y) > EXPEDITION.statueGap)) ?? land.objects.find(({ type }) => type === 'statue');
   run.statue = statue ? { x: statue.x, y: statue.y, state: 'idle' } : null;
-  placeChests(run, [start, ...(statue ? [statue] : [])]);
+  run.chests = [];
+  run.grey = null;
+  if (land.stage === 'market') openMarket(run);
+  else if (land.stage === 'throne') beginThrone(run);
+  else placeChests(run, [start, ...(statue ? [statue] : [])]);
   run.events.push({ type: 'land', id: land.id });
 }
 
-/** Through a Brama. */
-export function travel(run: Run, _kind: GateKind = 'onward'): void {
-  run.completed++;
-  enter(run, drawLand(run.dice, run.lands, run.completed)!);
+/** Through a Brama: to the Nocny targ, to Rani Izabela, or to the next Kraina of the Pętla. */
+export function travel(run: Run, kind: GateKind = 'onward'): void {
+  if (run.land.stage !== 'market') run.completed++;
+  const special = kind === 'onward' ? undefined : run.lands.find(({ stage }) => stage === kind);
+  enter(run, special ?? drawLand(run.dice, run.lands, run.completed)!);
 }
 
 function setPhase(run: Run, phase: RunPhase): void {
@@ -283,6 +297,7 @@ function stepPlayers(run: Run, inputs: readonly PlayerInput[]): void {
     stepAround(run, player, index);
     player.shieldLeft = Math.max(0, player.shieldLeft - MATCH.stepMs);
     keepSafePlace(run, player);
+    if (isMarket(run)) return;
     if (player.hearts >= player.maxHearts) player.regenLeft = EXPEDITION.regen;
     else {
       player.regenLeft -= MATCH.stepMs * player.powers.regen;
@@ -507,6 +522,7 @@ export function stepRun(run: Run, inputs: readonly PlayerInput[], commands: read
   for (const command of commands) {
     if (!run.players[command.player]) continue;
     if (command.type === 'signal') signal(run, command.player, command);
+    else if (command.type === 'trade') trade(run, command.player, command);
     else presence(run, command.player, command.type);
   }
   run.players.forEach((player, index) => {
@@ -519,7 +535,7 @@ export function stepRun(run: Run, inputs: readonly PlayerInput[], commands: read
   if (run.phase === 'countdown') {
     run.phaseLeft -= MATCH.stepMs;
     if (run.phaseLeft <= 0) setPhase(run, 'play');
-  } else {
+  } else if (!isMarket(run)) {
     run.time += MATCH.stepMs;
     const threshold = thresholdAt(difficultyOf(run));
     if (threshold !== run.threshold) {
@@ -536,7 +552,13 @@ export function stepRun(run: Run, inputs: readonly PlayerInput[], commands: read
   stepEffects(run);
   stepRevives(run);
   finishStatue(run);
-  if (run.phase === 'play') stepDirector(run);
+  if (run.phase === 'play' && typeof run.land.stage === 'number') stepDirector(run);
+  if (run.land.stage === 'throne') stepThrone(run);
+  if (run.won) {
+    setPhase(run, 'over');
+    run.events.push({ type: 'over', won: true });
+    return;
+  }
   const gate = stepGates(run);
   if (gate) travel(run, gate.kind);
   // A Cebula will stand her up: not over yet.
