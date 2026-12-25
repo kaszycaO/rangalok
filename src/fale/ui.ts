@@ -70,4 +70,5 @@ export const clock = (ms: number): string => {
 };
 
 /** Names of the bosses of a Fala bossa (§6). */
-export const BOSS_NAMES: Record<WaveBoss, string> = { trytytkaMasked: 'Trytytka w masce', trytytka: 'Trytytka', izabela: 'Izabela', vladimir: 'Vladimir' };
+/** Who hides under the mask is for the story to say. */
+export const BOSS_NAMES: Record<WaveBoss, string> = { trytytkaMasked: 'Zamaskowana Wampirzyca', trytytka: 'Zamaskowana Wampirzyca', izabela: 'Izabela', vladimir: 'Vladimir' };

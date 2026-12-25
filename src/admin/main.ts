@@ -499,6 +499,8 @@ const SOURCE_NAMES: Record<HitSource, string> = {
   specialVampire: LABELS.specialVampire,
   mother: LABELS.vampireMother,
   ...BOSS_NAMES,
+  trytytkaMasked: `${BOSS_NAMES.trytytkaMasked} (Fala 10)`,
+  trytytka: `${BOSS_NAMES.trytytka} (Fala 20)`,
   folder: 'Teczka Urzędnika',
   turpentine: LABELS.turpentine,
 };

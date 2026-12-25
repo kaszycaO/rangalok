@@ -43,7 +43,8 @@ export interface FaleSceneData extends TeamSceneData {
 
 const BOSS_SPRITES: Record<WaveBoss, string> = {
   trytytkaMasked: 'boss-trytytka-mask',
-  trytytka: 'boss-trytytka',
+  // Stronger the second time, in her mask still: her face is for the story to show.
+  trytytka: 'boss-trytytka-mask',
   izabela: 'boss-izabela',
   vladimir: 'boss-vladimir',
 };

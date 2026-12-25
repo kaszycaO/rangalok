@@ -64,7 +64,7 @@ export const READY = {
   priest: { name: 'Ojciec Benoît', colors: colors('#e0bfa0', '#9a9aa8', '#3a4a6a', '#1b0b1e', '#1b0b1e', '#3a2a20', '#ffffff'), unlock: { kind: 'story', speaker: 'priest' } },
   // Kamienie milowe of Fale (§15.1).
   bazaarLomdi: { name: 'Lomdi w stroju bazarowym', colors: colors('#c98f66', '#1e1418', '#3a2418', '#e2246f', '#ffc233', '#7a3b1d', '#19a39a'), unlock: { kind: 'milestone', wave: 10 } },
-  trytytka: { name: 'Trytytka w masce', colors: colors('#c9c3d6', '#2a1420', '#d3122f', '#2a2a3a', '#2a2a3a', '#1b0b1e', '#1b0b1e'), unlock: { kind: 'milestone', wave: 20 } },
+  trytytka: { name: 'Zamaskowana Wampirzyca', colors: colors('#c9c3d6', '#2a1420', '#d3122f', '#2a2a3a', '#2a2a3a', '#1b0b1e', '#1b0b1e'), unlock: { kind: 'milestone', wave: 20 } },
   trytytkaBare: { name: 'Trytytka bez maski', colors: colors('#c9c3d6', '#2a1420', '#d3122f', '#2a2a3a', '#2a2a3a', '#1b0b1e', '#d3122f'), unlock: { kind: 'milestone', wave: 30, after: UNMASK_SCENE }, secret: true },
   izabela: { name: 'Rani Izabela', colors: colors('#e8e0f0', '#1b0b1e', '#d3122f', '#7a1a3a', '#4a0a2a', '#1b0b1e', '#ffc233'), unlock: { kind: 'story', speaker: 'izabela' }, secret: true },
   vladimir: { name: 'Vladimir', colors: colors('#d8d0e0', '#2a1420', '#d3122f', '#1b0b1e', '#1b0b1e', '#1b0b1e', '#d3122f'), unlock: { kind: 'story', speaker: 'vladimir' }, secret: true },

@@ -455,7 +455,7 @@ export const WAVE_BOSS = {
   /** Dymki, at the start and now and then when hit. */
   lines: {
     trytytkaMasked: ['Pod maską nie widać, kto się śmieje.', 'Te kolory i tak będą moje!', 'Moje pędzle są szybsze!'],
-    trytytka: ['Bez maski też was dogonię!', 'Wasze kolory pachną czosnkiem. Fuj.', 'Pędzle w dół, dzieci.'],
+    trytytka: ['Znowu wy? Tym razem was dogonię!', 'Wasze kolory pachną czosnkiem. Fuj.', 'Pędzle w dół, dzieci.'],
     izabela: ['Siostry, do mnie!', 'Ten bazar będzie szary jak ja.', 'Czosnek? Jak prowincjonalnie.'],
     vladimir: ['Uśmiech do kamery!', 'Raz, dwa, trzy — błysk!', 'Nie odwracajcie wzroku. Albo właśnie tak.'],
   },

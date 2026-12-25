@@ -353,7 +353,7 @@ Walidator: suma wag > 0, typy istnieją, `guaranteed` ≤ `count`, Fala bossa ma
 ## 6. Fale bossa
 
 - Co 10. Fala. Boss wchodzi do Areny bossa (jeśli jest) albo z najdalszego Punktu wejścia; ściany się nie zamykają.
-- Pula na start: **Trytytka w masce** (Fala 10, ataki mini-bossa z Rozdziału II §7), **Trytytka bez maski** (Fala 20), potem rotacja: Izabela (Fala 30), Vladimir (Fala 40), od nowa od Trytytki w masce. Ataki i zapowiedzi gestem jak w fabule; Izabela i Vladimir potrzebują wersji ataków z Rozdziału I bez Scenek i bez wyborów.
+- Pula na start: **Zamaskowana Wampirzyca** (Fala 10, ataki mini-bossa z Rozdziału II §7), **Zamaskowana Wampirzyca** drugi raz, silniejsza (Fala 20; nadal w masce i bez imienia, żeby nie zdradzać fabuły), potem rotacja: Izabela (Fala 30), Vladimir (Fala 40), od nowa od pierwszej. Ataki i zapowiedzi gestem jak w fabule; Izabela i Vladimir potrzebują wersji ataków z Rozdziału I bez Scenek i bez wyborów.
 - Trafienia do pokonania = bazowe (fabuła) × mnożnik graczy (§5.6) × (1 + 0,1 × numer cyklu po Fali 20).
 - Boss wybiera cel jak zwykłe wampiry (najbliższy gracz po ścieżce), ale nie ucieka.
 - Bez Scenek i bez wyborów: tylko Dymki bossa (`lines`). Fale nie zmieniają Relacji ani fabuły.
@@ -662,13 +662,13 @@ Za **pierwsze** osiągnięcie Fali (w dowolnym składzie):
 |---|---|
 | 10 | sprite „Lomdi w stroju bazarowym” |
 | 15 | Obraz do Pokoju (osobna pula „Oblężenie”, np. 5 Obrazów) |
-| 20 | sprite Trytytki (w masce) |
+| 20 | sprite „Zamaskowana Wampirzyca” |
 | 25 | Wystrój: „Wieniec czosnku nad drzwiami” |
 | 30 | sprite Trytytki bez maski (tylko gdy gracz obejrzał `unmask` w fabule; inaczej później) |
 
 Nagrody należą do konta (jak Pokój) i zostają po Nowej grze.
 
-*Wykonane:* „osiągnięcie Fali” liczy się jako jej **przetrwanie** (pokonanie). Postacie: „Lomdi w stroju bazarowym” (10), „Trytytka w masce” (20), „Trytytka bez maski” (30, widoczna dopiero po Scence `R2-4-05` z `unmask`). Pula Oblężenie ma 5 Obrazów: pierwszy za pierwsze przetrwanie Fali 15, każdy następny mecz, w którym przetrwano Falę 15, daje kolejny, póki pula się nie wyczerpie. Nagrody wylicza klient ze statystyk konta (`/api/fale/stats`) po meczu i przy starcie, więc dochodzą też na innym urządzeniu.
+*Wykonane:* „osiągnięcie Fali” liczy się jako jej **przetrwanie** (pokonanie). Postacie: „Lomdi w stroju bazarowym” (10), „Zamaskowana Wampirzyca” (20), „Trytytka bez maski” (30, widoczna dopiero po Scence `R2-4-05` z `unmask`). Pula Oblężenie ma 5 Obrazów: pierwszy za pierwsze przetrwanie Fali 15, każdy następny mecz, w którym przetrwano Falę 15, daje kolejny, póki pula się nie wyczerpie. Nagrody wylicza klient ze statystyk konta (`/api/fale/stats`) po meczu i przy starcie, więc dochodzą też na innym urządzeniu.
 
 ### 15.2 Osiągnięcia Fal *(propozycje nazw)*
 
