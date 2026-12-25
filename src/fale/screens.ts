@@ -8,9 +8,10 @@ import { lookPreview } from './lookSheets';
 import { classIcon, PLAYER_COLORS, playerNumber, uiIcon } from './ui';
 
 /** Dzielnice to choose from; Fale start with one (§0). */
-export const DISTRICTS: readonly { id: string; name: string }[] = [
+export const DISTRICTS: readonly { id: string; name: string; picture?: string }[] = [
   { id: 'bazar', name: 'Bazar' },
   { id: 'dybuk', name: 'Dybuk' },
+  { id: 'haweli', name: 'Haweli', picture: 'bazar-roofs' },
 ];
 /** Everything a Poczekalnia may play: the Dzielnice of Fale, and a Wyprawa. */
 const PLACES: readonly { id: string; label: string }[] = [...DISTRICTS.map(({ id, name }) => ({ id, label: name })), { id: EXPEDITION_PLACE, label: 'Wyprawa' }];
@@ -117,7 +118,7 @@ export function homeView(spec: HomeSpec): HTMLElement {
   const district = spec.run ? runCard() : create(
     'div',
     { className: 'fale-card fale-district' },
-    districtArt('DZIELNICA', 'bazar-stalls'),
+    districtArt('DZIELNICA', DISTRICTS.find(({ id }) => id === spec.district.id)?.picture ?? 'bazar-stalls'),
     create(
       'div',
       { className: 'fale-card-row' },

@@ -38,7 +38,7 @@ Wszystkie decyzje są rozstrzygnięte (v0.5). Liczby oznaczone *(balans)* to pro
 | Znajomi | Nick z numerem (`Lomdi#4821`) albo „Dodaj” po meczu; status: offline / w menu / w grze; zaproszenia do Poczekalni. |
 | Gracze między sobą | Bez friendly fire. Skok koledze na głowę = podbicie. Emotki i pingi, bez czatu tekstowego. |
 | Dostęp | Od razu, dla każdego zalogowanego. |
-| Na start | 1 Dzielnica. |
+| Na start | 1 Dzielnica (potem doszły Dybuk i Haweli). |
 | Nagrody poza meczem | Osiągnięcia Fal, sprite'y za kamienie milowe, Obrazy / Wystrój do Pokoju. |
 
 ---
@@ -170,6 +170,7 @@ Poczekalnia ─► Odliczanie 3 s ─► Przerwa 0 (krótka, 10 s, NPC dostępni
 | **Arena bossa** | 0–1 | Opcjonalny prostokąt, do którego wchodzi boss; bez zamykania ścian. |
 
 - **Bez Dziur** (walidator: błąd). Upadek w Dziurę w trybie z powalaniem byłby niejasny.
+- **Haweli** (`haweli`): rezydencja w przekroju, 9 Stref, każda w innym pomieszczeniu: Sień (start), Kuchnia, Biblioteka, Sala balowa, Oranżeria, Piwnica, Łaźnia, Pracownia (Uliczny artysta) i Taras. Przejścia między nimi tworzą pętle. Rysuje ją `tools/district-generator/`; po poprawkach w edytorze nie generować jej od nowa.
 - Rozmiar Dzielnicy na start *(propozycja)*: ok. 3–4 szerokości ekranu × 2 wysokości ekranu, kilka pięter platform, pętla bez ślepych zaułków. Podział *(propozycja)*: Strefa startowa ok. 1,5 ekranu + 2–3 Strefy za Szarymi blokami.
 
 ### 4.2 Graf nawigacji i walidacja dostępności

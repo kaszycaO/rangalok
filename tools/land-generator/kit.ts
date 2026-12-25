@@ -30,7 +30,9 @@ export interface House {
 
 const { spritesheets } = JSON.parse(readFileSync(new URL('../../public/assets/manifest.json', import.meta.url), 'utf8')) as { spritesheets: Record<string, { frameWidth: number; frameHeight: number }> };
 /** Width and height of the picture of an object, in px. */
-const pictureOf = (object: Pick<LandObject, 'type'> & { decorId?: string }): [number, number] => {
+const pictureOf = (object: { type: string; decorId?: string }): [number, number] => {
+  // Those of a Dzielnica (district-generator): people, doors of Szare bloki, Haczyki.
+  if (!['decor', 'statue', 'chest', 'gate', 'throne', 'stall'].includes(object.type)) return object.type === 'greyBlock' ? [TILE, TILE] : [2 * TILE, 2 * TILE];
   const sheet = spritesheets[object.type === 'decor' ? `decor-${object.decorId}` : object.type === 'statue' ? 'run-statue' : 'run-chest'];
   if (!sheet) throw new Error(`Nie ma grafiki: ${object.decorId}`);
   return [sheet.frameWidth, sheet.frameHeight];
@@ -42,11 +44,13 @@ const ROW_WEIGHT = 2;
 export class Canvas {
   readonly columns: number;
   readonly rows: number;
-  private readonly solid: string[][];
-  private readonly skin: string[][];
-  private readonly back: string[][];
-  private readonly textures: string[] = [];
-  private readonly objects: LandObject[] = [];
+  protected readonly solid: string[][];
+  protected readonly skin: string[][];
+  protected readonly back: string[][];
+  protected readonly textures: string[] = [];
+  protected readonly objects: LandObject[] = [];
+  /** Columns the Ozdoby are now spread over: from, to. */
+  private columnsNow: [number, number] | null = null;
   private readonly counts: Record<string, number> = {};
   private readonly head: LandHead;
 
@@ -58,6 +62,16 @@ export class Canvas {
     this.solid = empty();
     this.skin = empty();
     this.back = empty();
+  }
+
+  /** What is strewn, hung and dangled next stays between these columns; without them, anywhere. */
+  within(from?: number, to?: number): this {
+    this.columnsNow = from === undefined || to === undefined ? null : [from, to];
+    return this;
+  }
+
+  private inColumns(c: number): boolean {
+    return !this.columnsNow || (c >= this.columnsNow[0] && c <= this.columnsNow[1]);
   }
 
   private letter(texture: string): string {
@@ -153,7 +167,7 @@ export class Canvas {
       const { row, first, last } = graph.segments[index]!;
       if (!back.has(index) || row < rows[0] || row > rows[1]) continue;
       for (let c = first + room; c <= last - room; c++) {
-        let clear = c > 1 && c < this.columns - 2;
+        let clear = c > 1 && c < this.columns - 2 && this.inColumns(c);
         for (let at = c - room; clear && at <= c + room; at++) for (let up = 1; up <= height; up++) if (this.isSolid(at, row - up)) clear = false;
         if (clear && (!decorId || this.uncovered(decorId, c * TILE + TILE / 2, row * TILE))) free.push([c, row]);
       }
@@ -195,7 +209,7 @@ export class Canvas {
   }
 
   /** An Ozdoba in the air: its bottom at `y`, in px. */
-  private float(decorId: string, c: number, y: number): void {
+  protected float(decorId: string, c: number, y: number): void {
     this.counts['decor'] = (this.counts['decor'] ?? 0) + 1;
     this.objects.push({ type: 'decor', decorId, id: `decor-${this.counts['decor']}`, x: c * TILE + TILE / 2, y });
   }
@@ -211,7 +225,7 @@ export class Canvas {
 
   private everywhere(rows: [number, number], fits: (c: number, r: number) => boolean): [number, number][] {
     const free: [number, number][] = [];
-    for (let r = Math.max(0, rows[0]); r <= Math.min(this.rows - 1, rows[1]); r++) for (let c = 2; c < this.columns - 2; c++) if (fits(c, r)) free.push([c, r]);
+    for (let r = Math.max(0, rows[0]); r <= Math.min(this.rows - 1, rows[1]); r++) for (let c = 2; c < this.columns - 2; c++) if (this.inColumns(c) && fits(c, r)) free.push([c, r]);
     return free;
   }
 
@@ -262,7 +276,7 @@ export class Canvas {
     throw new Error(`${this.head.id}: nic pod kolumną ${c} od wiersza ${r}`);
   }
 
-  private put(type: string, c: number, r: number): { id: string; x: number; y: number } {
+  protected put(type: string, c: number, r: number): { id: string; x: number; y: number } {
     this.counts[type] = (this.counts[type] ?? 0) + 1;
     return { id: `${type}-${this.counts[type]}`, x: c * TILE + TILE / 2, y: this.floor(c, r) * TILE };
   }
