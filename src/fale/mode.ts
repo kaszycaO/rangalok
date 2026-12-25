@@ -1,3 +1,4 @@
+import type { Tie } from '../sim/friends';
 import type Phaser from 'phaser';
 import type { InputState } from '../core/input';
 import type { Settings } from '../core/settings';
@@ -46,6 +47,8 @@ export interface FaleParts {
   friends: {
     showInvites: (code: string, back: () => void) => void;
     add: (tag: string) => Promise<string>;
+    /** What each player is to her, null when it cannot be known. */
+    ties: () => Promise<((tag: string) => Tie) | null>;
     show: (back: () => void) => void;
     /** Friends online now, null when it cannot be known. */
     online: () => Promise<number | null>;
@@ -755,7 +758,7 @@ export class FaleMode {
       backdrop: 'dim',
       buttons: [],
       onBack: again,
-      view: summaryView({ ...result, nicks: this.nicks, looks: this.looks, classes: this.view?.players.map(({ classId }) => classId) ?? [], district: this.districtTitle, summary: this.summary, you: this.you, onAgain: again, onMenu: () => this.quit(), onFriend: (tag) => this.parts.friends.add(tag) }),
+      view: summaryView({ ...result, nicks: this.nicks, looks: this.looks, classes: this.view?.players.map(({ classId }) => classId) ?? [], district: this.districtTitle, summary: this.summary, you: this.you, onAgain: again, onMenu: () => this.quit(), onFriend: (tag) => this.parts.friends.add(tag), ties: this.parts.friends.ties() }),
     });
   }
 

@@ -6,6 +6,7 @@ import { CLASS_NAMES, DEFAULT_CLASS, type ClassId } from '../sim/classes';
 import { formatTime, RANKING_SIZE, SIEGE_WAVE, type FaleStats, type MatchSummary, type PlayerSummary, type RankingEntry, type RankingTable, type RankingView, type Standing } from '../sim/ranking';
 import type { RunEntry, RunRankingView, RunStats } from '../sim/expedition/records';
 import { RUN_TABLES, type RunTable } from '../sim/expedition/result';
+import type { Tie } from '../sim/friends';
 import { create } from '../ui/dom';
 import { button, choice, dialog, icon } from '../ui/menu/kit';
 import { DISTRICTS } from './screens';
@@ -31,6 +32,8 @@ export interface SummarySpec {
   you: number;
   /** Dodaj do znajomych (§1.1): resolves with what to say. */
   onFriend: (tag: string) => Promise<string>;
+  /** Who is a friend already, or asked; null when it cannot be known. */
+  ties: Promise<((tag: string) => Tie) | null>;
   onAgain: () => void;
   onMenu: () => void;
 }
@@ -109,6 +112,8 @@ export interface EndCard {
   left: boolean;
   you: boolean;
   onFriend: (tag: string) => Promise<string>;
+  /** Who is a friend already, or asked; null when it cannot be known. */
+  ties: Promise<((tag: string) => Tie) | null>;
   /** Under her numbers. */
   extra?: Node[];
 }
@@ -130,14 +135,22 @@ export function endCard(spec: EndCard): HTMLElement {
   let foot: HTMLElement;
   if (spec.you) foot = create('span', { className: 'fale-end-you' }, 'To ty');
   else if (spec.saved && tag) {
-    const add = button('+ Dodaj do znajomych', {
-      className: 'fale-friend',
-      onClick: () => {
-        add.disabled = true;
-        void spec.onFriend(tag).then((text) => add.replaceWith(create('span', { className: 'fale-end-you' }, text)));
-      },
+    const slot = create('div', { className: 'fale-end-tie' });
+    const say = (text: string): void => slot.replaceChildren(create('span', { className: 'fale-end-you' }, text));
+    void spec.ties.then((tieOf) => {
+      const tie = tieOf?.(tag) ?? 'none';
+      if (tie === 'friend') return say('Jesteście znajomymi');
+      if (tie === 'sent') return say('Zaproszenie wysłane');
+      const add = button(tie === 'asking' ? 'Przyjmij zaproszenie' : '+ Dodaj do znajomych', {
+        className: 'fale-friend',
+        onClick: () => {
+          add.disabled = true;
+          void spec.onFriend(tag).then(say);
+        },
+      });
+      slot.replaceChildren(add);
     });
-    foot = add;
+    foot = slot;
   } else foot = create('span', { className: 'fale-end-you' }, spec.left ? 'Poza meczem' : '');
   const card = create('div', { className: `fale-end-card fale-plate${spec.you ? ' you' : ''}` }, head, stage, list, ...(spec.extra ?? []), create('div', { className: 'fale-end-foot' }, foot));
   card.style.setProperty('--player', PLAYER_COLORS[index] ?? PLAYER_COLORS[0]);
@@ -198,6 +211,7 @@ export function summaryView(spec: SummarySpec): HTMLElement {
       left: player.left !== null,
       you: index === spec.you,
       onFriend: spec.onFriend,
+      ties: spec.ties,
     }),
   );
   const again = button(count === 1 ? 'Zagraj ponownie' : 'Zagraj ponownie · ten sam skład', { kind: 'main', icon: 'next', iconAfter: true, onClick: spec.onAgain, label: 'Zagraj ponownie' });
