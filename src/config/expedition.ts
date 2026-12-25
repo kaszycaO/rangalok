@@ -110,3 +110,87 @@ export const ARMOUR_SAFE = 350;
 export const RUN_BREATH = { damage: 10, every: 340, cooldown: 2600 } as const;
 /** Kołki. */
 export const RUN_STOMP = { damage: 14, every: 250 } as const;
+
+/** Skrzynki: how many a Kraina draws, for one player and for each more; prices at difficulty 1. */
+export const CHESTS = {
+  small: { count: 7, perPlayer: 2, price: 25 },
+  large: { count: 2, perPlayer: 1, price: 65 },
+  /** Of the large ones, at most this many where only a Podskok gets. */
+  hard: 2,
+  /** How often a Kraina has a Przeklęta one. */
+  cursed: 0.4,
+  /** Not this near to where they start, or to the Posąg, in px. */
+  gap: 4 * TILE,
+  odds: {
+    small: { common: 78, rare: 18, epic: 3.5, legendary: 0.5 },
+    large: { common: 0, rare: 75, epic: 21, legendary: 4 },
+    cursed: { common: 0, rare: 0, epic: 84, legendary: 16 },
+  },
+  /** A Broń is drawn this much as often as a Znalezisko of its quality. */
+  weapons: 0.55,
+  /** Interakcja reaches this far, in px. */
+  reach: { x: 22, y: 24 },
+} as const;
+
+/** Bronie. `damage` a blow, before anything she has. */
+export const WEAPONS = {
+  breath: { damage: RUN_BREATH.damage, cooldown: RUN_BREATH.cooldown },
+  cloves: { damage: 10, cooldown: 650, speedX: 210, speedY: 85, gravity: 480, life: 1500 },
+  knife: { damage: 6, cooldown: 520, speedX: 330, speedY: 10, gravity: 60, life: 520 },
+  stake: { damage: 24, cooldown: 1050, speedX: 380, speedY: 0, gravity: 0, life: 560, pierce: 3 },
+  boomerang: { damage: 13, cooldown: 1300, speedX: 260, speedY: 0, gravity: 0, life: 480 },
+  bomb: { damage: 42, cooldown: 3600, speedX: 150, speedY: 150, gravity: 520, life: 950, radius: 42, cloud: 3000 },
+  paste: { damage: 7, cooldown: 3200, width: 40, height: 12, life: 6000, every: 450 },
+  censer: { damage: 6, cooldown: 4500, radius: 44, life: 5000, every: 500 },
+} as const;
+
+/** The cloud of a bomb: vampires in it are this slow, and it hurts a little. */
+export const CLOUD = { slow: 0.45, damage: 3, every: 500 } as const;
+
+/** Znaleziska: what each copy does. `part`/`half`: grows ever slower towards `most`; see fading(). */
+export const FIND_EFFECTS = {
+  sharp: 0.12,
+  far: { most: 1.6, half: 8 },
+  lungs: 0.12,
+  feet: 0.08,
+  soles: 0.6,
+  socks: 0.4,
+  huntress: 0.15,
+  chili: { most: 1, half: 9 },
+  /** Damage a second and how long. */
+  reek: { perSecond: 4, time: 3000 },
+  /** Kills for a heart, fewer with every copy. */
+  thermos: { kills: 24, less: 0.5 },
+  /** px a blow pushes. */
+  push: { most: 40, half: 3 },
+  hands: 0.8,
+  slayer: 0.25,
+  vanish: { time: 2000, cooldown: 10_000, less: 0.3 },
+  shield: { cooldown: 25_000, less: 0.35 },
+  series: { extra: 0.6, spread: 0.16, longer: 0.55 },
+  garland: { most: 1, half: 3, reach: 6 * TILE, damage: 0.5 },
+  tooth: { every: 5, times: 3, fewest: 2 },
+  ghost: { every: 2400, reach: 11 * TILE, damage: 9 },
+} as const;
+
+/** Nóż: every blow adds this, up to `most` a second. */
+export const BLEED = { perSecond: 4, most: 20, time: 3500 } as const;
+
+/** The most that decides where a player gets; the Krainy are checked for it. */
+export const CAPS = { airJumps: 2, springs: 1 } as const;
+
+export const CURSE_EFFECTS = {
+  magnet: 0.6,
+  gasp: 0.25,
+  cold: 0.5,
+  dear: 0.4,
+} as const;
+
+/** Klasy in a Wyprawa, on top of the run, jump, hearts and Wskrzeszanie they have in Fale. */
+export const RUN_CLASSES = {
+  basic: {},
+  medic: { damage: 0.75 },
+  tank: {},
+  gambler: { luck: 0.15, chests: 0.15, cards: 0.25, draw: -0.5 },
+  garlicFan: { garlicCooldown: 2 / 3, breathReach: -0.25, plain: 0.75, reek: 1.5 },
+} as const satisfies Record<string, { damage?: number; luck?: number; chests?: number; cards?: number; draw?: number; garlicCooldown?: number; breathReach?: number; plain?: number; reek?: number }>;

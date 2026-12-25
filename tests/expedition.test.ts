@@ -1,42 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { DIFFICULTY, DIRECTOR, EXPEDITION, FOES, RUN_ELITES, THRESHOLDS } from '../src/config/expedition';
-import { MATCH, WAVES } from '../src/config/gameplay';
+import { WAVES } from '../src/config/gameplay';
 import { strike } from '../src/sim/expedition/combat';
-import { eliteChance, mostAlive, spawnFoe, typesHere } from '../src/sim/expedition/director';
-import { foeBox, type FoeType, type RunElite } from '../src/sim/expedition/foes';
+import { eliteChance, mostAlive, typesHere } from '../src/sim/expedition/director';
+import { foeBox } from '../src/sim/expedition/foes';
 import { createRun, stepRun, travel } from '../src/sim/expedition/run';
-import { difficultyOf, lifeOf, thresholdAt, type Run, type RunCommand } from '../src/sim/expedition/state';
-import { NO_INPUT, type PlayerInput } from '../src/sim/player';
-import { drawnLand, FLAT } from './drawnLand';
-
-const LAND = drawnLand(FLAT);
-const seconds = (count: number): number => Math.round((count * 1000) / MATCH.stepMs);
-
-/** A run past its countdown, with a Zarządca who buys nothing unless `director`. */
-function started(players = 1, { director = false, seed = 7 } = {}): Run {
-  const run = createRun({ lands: [LAND], seed, nicks: ['A', 'B', 'C', 'D'].slice(0, players) });
-  if (!director) mute(run);
-  while (run.phase === 'countdown') stepRun(run, []);
-  for (const player of run.players) player.invulnerableLeft = 0;
-  return run;
-}
-const mute = (run: Run): void => void (run.director.thinkLeft = Infinity);
-function play(run: Run, steps: number, input: Partial<PlayerInput> = {}, commands: RunCommand[] = []): Run['events'] {
-  const events: Run['events'] = [];
-  for (let at = 0; at < steps; at++) {
-    stepRun(run, run.players.map((_, index) => (index === 0 ? { ...NO_INPUT, ...input } : NO_INPUT)), at === 0 ? commands : []);
-    events.push(...run.events);
-  }
-  return events;
-}
-/** Awake, next to the first player, held still unless told otherwise. */
-function foeAt(run: Run, type: FoeType, dx: number, elites: RunElite[] = [], pace = 0) {
-  const { x, y } = run.players[0]!.mover.body;
-  const foe = spawnFoe(run, type, { x: x + dx, y }, elites, FOES[type].price);
-  foe.emergeLeft = 0;
-  foe.pace = pace;
-  return foe;
-}
+import { difficultyOf, lifeOf, thresholdAt } from '../src/sim/expedition/state';
+import { NO_INPUT } from '../src/sim/player';
+import { foeAt, LAND, play, seconds, started } from './expedition-kit';
 
 describe('trudność', () => {
   it('grows with time, players and Krainy, and names its thresholds', () => {

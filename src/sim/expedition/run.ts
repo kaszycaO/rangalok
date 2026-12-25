@@ -1,19 +1,21 @@
-import { DIRECTOR, EXPEDITION, RUN_BREATH, RUN_STOMP } from '../../config/expedition.ts';
+import { CLOUD, DIRECTOR, EXPEDITION, RUN_STOMP } from '../../config/expedition.ts';
 import { BOSS, BREATH, CLERK_VAMPIRE, DISCONNECT, MATCH, STOMP, TILE, WAVES, WAVE_MOTHER, WAVE_VAMPIRES } from '../../config/gameplay.ts';
-import { boxAt, isStomp, overlaps, type Box } from '../../core/box.ts';
+import { isStomp, overlaps, type Box } from '../../core/box.ts';
 import { BreathController } from '../../core/breath.ts';
 import type { Land } from '../../land/types.ts';
 import { bodyBox } from '../body.ts';
-import { breathReach, DEFAULT_CLASS, jumpSpeedOf, runSpeedOf, statsOf, type ClassId } from '../classes.ts';
+import { DEFAULT_CLASS, statsOf, type ClassId } from '../classes.ts';
 import { MAX_LAG } from '../match.ts';
 import { PathField, segmentOf } from '../paths.ts';
 import { bounceOffHeads, bouncePlayer, createPlayer, NO_INPUT, reaches, stepCharacter, type PlayerInput } from '../player.ts';
 import { createDice, rollBetween, rollItem } from '../random.ts';
 import { lightSpot, stepVampire, type Chase } from '../vampire.ts';
-import { hurt, removeFoe, scare, standUp, strike, takeHeart } from './combat.ts';
+import { hurt, removeFoe, standUp, stepEffects, strike, takeHeart } from './combat.ts';
 import { createDirector, spawnFoe, stepDirector } from './director.ts';
 import { foeBox, isActive, type Foe } from './foes.ts';
-import { difficultyOf, heal, isStanding, nearestPlayer, pay, thresholdAt, waysOf, type Run, type RunCommand, type RunPhase, type Threat, type Traveller } from './state.ts';
+import { interact, placeChests, refresh } from './loot.ts';
+import { difficultyOf, heal, isStanding, nearestPlayer, pay, thresholdAt, waysOf, type Run, type RunCommand, type RunPhase, type Traveller } from './state.ts';
+import { appear, breathe, stepAround, stepPuddles, stepShots, stepVanish, threatBox, useWeapon } from './weapons.ts';
 
 export interface RunOptions {
   lands: readonly Land[];
@@ -41,6 +43,10 @@ export function createRun({ lands, seed, nicks, classes = [], first }: RunOption
     players: nicks.map((nick, index) => createTraveller(nick, classes[index] ?? DEFAULT_CLASS)),
     foes: [],
     threats: [],
+    shots: [],
+    puddles: [],
+    chests: [],
+    drops: [],
     director: createDirector(),
     nextId: 1,
     fields: nicks.map(() => null),
@@ -69,7 +75,7 @@ function createTraveller(nick: string, classId: ClassId): Traveller {
     weapon: 'breath',
     cloveLeft: 0,
     arms: { slots: ['breath', null], active: 0, waits: [0, 0], cooldowns: [0, 0], blockedLeft: 0 },
-    powers: { damage: 1, garlic: 1, plain: 1, stomp: 1, reach: 1, reviveRate: 1, regen: 1, pay: 1 },
+    powers: { damage: 1, garlic: 1, plain: 1, stomp: 1, reach: 1, breathReach: 1, reviveRate: 1, regen: 1, pay: 1, chili: 0, garland: 0, push: 0, reek: 0, slayer: 1, mask: false, series: 0, longer: 1, tooth: 0, dear: 1, pull: 1 },
     hearts,
     maxHearts: hearts,
     invulnerableLeft: 0,
@@ -91,25 +97,22 @@ function createTraveller(nick: string, classId: ClassId): Traveller {
     previousBottom: 0,
     safeX: 0,
     safeY: 0,
+    finds: {},
+    curses: {},
+    attacks: 0,
+    goldenBreath: false,
+    goldenSmoke: false,
+    smokeLeft: 0,
+    warmth: 0,
+    shieldLeft: 0,
+    vanishLeft: 0,
+    vanishCooldown: 0,
+    ghostLeft: 0,
     hidden: false,
     signals: [],
   };
   refresh(player);
   return player;
-}
-
-/** Numbers that follow from her Klasa and what she has: at the start and after each change. */
-export function refresh(player: Traveller): void {
-  const { mover, breath, classId, arms, powers } = player;
-  const stats = statsOf(classId);
-  mover.canDash = true;
-  mover.runSpeed = runSpeedOf(classId, {});
-  mover.jump.speed = jumpSpeedOf(classId, {});
-  // The wait of the breath is counted by its place, like that of any Broń.
-  breath.cooldown = 0;
-  powers.reach = breathReach(classId, {});
-  powers.reviveRate = stats.reviveRate;
-  arms.cooldowns = [RUN_BREATH.cooldown, RUN_BREATH.cooldown];
 }
 
 /** One of the Krainy of the next Etap. */
@@ -125,6 +128,9 @@ function enter(run: Run, land: Land): void {
   run.ways = waysOf(land);
   run.foes = [];
   run.threats = [];
+  run.shots = [];
+  run.puddles = [];
+  run.drops = [];
   run.history = [];
   run.fields = run.players.map(() => null);
   run.fieldsLeft = 0;
@@ -136,7 +142,7 @@ function enter(run: Run, land: Land): void {
     player.mover = createPlayer(x, start.y);
     // A button held through the Brama is not pressed again.
     player.mover.held = held;
-    Object.assign(player, { previousBottom: start.y, safeX: x, safeY: start.y, thrownLeft: 0, reviving: null, revive: 0 });
+    Object.assign(player, { previousBottom: start.y, safeX: x, safeY: start.y, thrownLeft: 0, reviving: null, revive: 0, smokeLeft: 0, vanishLeft: 0, hidden: false });
     player.breath.reset();
     refresh(player);
     if (player.left !== null) return;
@@ -146,6 +152,7 @@ function enter(run: Run, land: Land): void {
     }
     player.invulnerableLeft = WAVES.upInvulnerable;
   });
+  placeChests(run, [start]);
   run.events.push({ type: 'land', id: land.id });
 }
 
@@ -207,24 +214,6 @@ function fallenNear(run: Run, reviver: Traveller): number | null {
   return best;
 }
 
-/** Where the breath of a player reaches now; walls stop it. */
-export function runBreathArea(run: Pick<Run, 'ways'>, player: Traveller): Box | null {
-  if (!player.breath.active) return null;
-  const { body, facing } = player.mover;
-  const mouthX = body.x + facing * 6;
-  const mouthY = body.y - BREATH.mouth;
-  const row = Math.floor(mouthY / TILE);
-  const longest = BREATH.reach * player.powers.reach;
-  let reach = longest;
-  for (let distance = 0; distance < longest; distance += 2) {
-    if (!run.ways.grid.isSolid(Math.floor((mouthX + facing * distance) / TILE), row)) continue;
-    reach = Math.max(1, distance);
-    break;
-  }
-  const { height } = BREATH;
-  return { left: facing > 0 ? mouthX : mouthX - reach, right: facing > 0 ? mouthX + reach : mouthX, top: mouthY - height / 2, bottom: mouthY + height / 2 };
-}
-
 /** Ground under her and a tile to both sides: a fall puts her back here. */
 function keepSafePlace(run: Run, player: Traveller): void {
   const { body } = player.mover;
@@ -265,12 +254,19 @@ function stepPlayers(run: Run, inputs: readonly PlayerInput[]): void {
     player.invulnerableLeft = Math.max(0, player.invulnerableLeft - MATCH.stepMs);
     player.previousBottom = player.mover.body.y;
     if (player.state === 'downed' && !stepDowned(run, player, index)) return;
-    const moved = stepCharacter(player, inputOf(index), run.ways.grid, MATCH.stepMs, false, player.reviving !== null);
+    const input = inputOf(index);
+    const pressed = (key: 'vanish' | 'interact'): boolean => Boolean(input[key]) && !player.mover.held[key];
+    stepVanish(run, player, index, pressed('vanish'));
+    if (pressed('interact') && isStanding(player) && player.reviving === null) interact(run, index);
+    const moved = stepCharacter(player, input, run.ways.grid, MATCH.stepMs, false, player.reviving !== null);
     catchFall(run, player, index);
     if (player.state !== 'standing') return;
     if (moved.jumped) run.events.push({ type: 'jump', player: index, air: moved.jumped === 'air' });
     if (moved.dashed) run.events.push({ type: 'dash', player: index });
-    if (moved.used) run.events.push({ type: 'used', player: index, weapon: moved.used });
+    if (moved.used) useWeapon(run, player, index, moved.used);
+    if (moved.used || moved.dashed) appear(run, player, index);
+    stepAround(run, player, index);
+    player.shieldLeft = Math.max(0, player.shieldLeft - MATCH.stepMs);
     keepSafePlace(run, player);
     if (player.hearts >= player.maxHearts) player.regenLeft = EXPEDITION.regen;
     else {
@@ -339,6 +335,7 @@ function chaseOf(run: Run): Chase {
     fields: run.fields,
     landings: run.ways.landings,
     dice: run.dice,
+    pull: run.players.map(({ powers }) => powers.pull),
   };
 }
 
@@ -363,7 +360,7 @@ function stepFoes(run: Run): void {
     if (foe.life <= 0) continue;
     if (foe.type === 'mother') stepMother(run, foe);
     foe.slowLeft = Math.max(0, foe.slowLeft - MATCH.stepMs);
-    foe.speed = foe.pace;
+    foe.speed = foe.pace * (foe.slowLeft > 0 ? CLOUD.slow : 1);
     const going = stepVampire(foe, chase, MATCH.stepMs);
     if (foe.throwAt) {
       throwFolder(run, foe, foe.throwAt);
@@ -404,8 +401,6 @@ function throwFolder(run: Run, foe: Foe, to: { x: number; y: number }): void {
   run.events.push({ type: 'thrown', id: foe.id });
 }
 
-const threatBox = ({ x, y, width, height }: Threat): Box => boxAt(x, y + height / 2, width, height);
-
 function stepThreats(run: Run): void {
   const seconds = MATCH.stepMs / 1000;
   run.threats = run.threats.filter((threat) => {
@@ -416,27 +411,6 @@ function stepThreats(run: Run): void {
     const { grid } = run.ways;
     return threat.left > 0 && !grid.isSolid(Math.floor(threat.x / TILE), Math.floor((threat.y + threat.height / 2) / TILE)) && threat.y < grid.height + TILE;
   });
-}
-
-/** Where a player `lag` steps behind saw this vampire. */
-function seenBox(run: Run, foe: Foe, lag: number): Box {
-  if (lag <= 0) return foeBox(foe);
-  const past = run.history[run.history.length - 1 - Math.min(lag, MAX_LAG)];
-  return past?.find(({ id }) => id === foe.id)?.box ?? foeBox(foe);
-}
-
-function breathe(run: Run, player: Traveller, index: number): void {
-  const area = runBreathArea(run, player);
-  if (!area) return;
-  run.threats = run.threats.filter((threat) => threat.kind !== 'folder' || !overlaps(threatBox(threat), area));
-  const near = { ...area, left: area.left - TILE, right: area.right + TILE };
-  for (const foe of [...run.foes]) {
-    const seen = seenBox(run, foe, player.lag);
-    if (overlaps(seen, area) && foe.breathed[index]! <= run.frame) {
-      if (strike(run, foe, index, { damage: RUN_BREATH.damage, kind: 'garlic' }) !== 'none') foe.breathed[index] = run.frame + RUN_BREATH.every / MATCH.stepMs;
-    }
-    if (foe.life > 0 && overlaps(seen, near)) scare(foe, player.mover.body.x);
-  }
 }
 
 function fight(run: Run): void {
@@ -454,6 +428,7 @@ function fight(run: Run): void {
         strike(run, foe, index, { damage: RUN_STOMP.damage, kind: 'stomp' });
       }
       bouncePlayer(player.mover, player.mover.held.jump ? STOMP.highBounceSpeed : STOMP.bounceSpeed);
+      appear(run, player, index);
       run.events.push({ type: 'stomp', player: index });
       return;
     }
@@ -504,6 +479,9 @@ export function stepRun(run: Run, inputs: readonly PlayerInput[], commands: read
   stepFoes(run);
   stepThreats(run);
   fight(run);
+  stepShots(run);
+  stepPuddles(run);
+  stepEffects(run);
   stepRevives(run);
   if (run.phase === 'play') stepDirector(run);
   // A Cebula will stand her up: not over yet.

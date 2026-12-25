@@ -12,6 +12,7 @@ import type { Dice } from '../random.ts';
 import type { Signal } from '../signals.ts';
 import type { Box } from '../../core/box.ts';
 import type { WaveVampireType } from '../vampire.ts';
+import type { ChestKind, CurseId, Curses, Finds, LootId } from './finds.ts';
 import type { Foe, FoeType, RunElite } from './foes.ts';
 
 export type RunPhase = 'countdown' | 'play' | 'over';
@@ -23,10 +24,29 @@ export interface Powers {
   garlic: number;
   plain: number;
   stomp: number;
+  /** Of what she throws and lays; the breath has a part of its own from her Klasa. */
   reach: number;
+  breathReach: number;
   reviveRate: number;
   regen: number;
   pay: number;
+  /** Chances: a blow twice as hard, one that leaps on. */
+  chili: number;
+  garland: number;
+  /** px a blow pushes. */
+  push: number;
+  /** Damage a second of the Zaczadzenie her garlic leaves; 0 without. */
+  reek: number;
+  slayer: number;
+  mask: boolean;
+  /** Extra shots, and how many times longer the breath and the smoke last. */
+  series: number;
+  longer: number;
+  /** Every n-th attack is three times as hard; 0 never. */
+  tooth: number;
+  /** Prices of Skrzynki for her, and how much nearer she seems to vampires. */
+  dear: number;
+  pull: number;
 }
 
 /** A player of a Wyprawa. */
@@ -63,13 +83,29 @@ export interface Traveller extends Character {
   /** Where a fall into a Dziura puts her back. */
   safeX: number;
   safeY: number;
+  finds: Finds;
+  curses: Curses;
+  /** Attacks she has made, for the Złoty ząbek, and whether the breath and the smoke going on are of a golden one. */
+  attacks: number;
+  goldenBreath: boolean;
+  goldenSmoke: boolean;
+  /** Kadzidło: how long it smokes yet, also when she holds another Broń. */
+  smokeLeft: number;
+  /** Kills since the last heart of the Termofor. */
+  warmth: number;
+  /** Osłona z wianka: until it is whole again; 0 is ready. */
+  shieldLeft: number;
+  vanishLeft: number;
+  vanishCooldown: number;
+  /** Duch Dadi: until its next throw. */
+  ghostLeft: number;
   /** Vampires do not see her. */
   hidden: boolean;
   /** Frames of her last Pingi and emotki. */
   signals: number[];
 }
 
-export type RunHitSource = Exclude<WaveVampireType, 'boss'> | 'folder' | 'fall';
+export type RunHitSource = Exclude<WaveVampireType, 'boss'> | 'folder' | 'fall' | 'stain';
 
 export type RunEvent =
   | { type: 'phase'; phase: RunPhase }
@@ -83,6 +119,15 @@ export type RunEvent =
   | { type: 'fell'; player: number }
   | { type: 'healed'; player: number }
   | { type: 'thrown'; id: number }
+  /** A Skrzynka opened by her, and what fell out. */
+  | { type: 'opened'; player: number; chest: number }
+  | { type: 'taken'; player: number; loot: LootId; curse: CurseId | null }
+  | { type: 'refused'; player: number; reason: 'brushes' | 'full' }
+  /** Osłona z wianka took a hit. */
+  | { type: 'blocked' | 'vanished' | 'appeared'; player: number }
+  | { type: 'burst'; x: number; y: number; radius: number }
+  /** Łańcuszek lampek: from the first to the last, in order. */
+  | { type: 'chain'; points: [number, number][] }
   | { type: 'crumbled'; ids: number[] }
   | { type: 'downed' | 'out' | 'up' | 'onion' | 'away' | 'back' | 'gone' | 'boost' | 'stomp' | 'dash'; player: number }
   | { type: 'revived'; player: number; by: number[] }
@@ -110,6 +155,60 @@ export interface Threat {
   width: number;
   height: number;
   left: number;
+}
+
+/** Something a player threw. */
+export interface Shot {
+  id: number;
+  owner: number;
+  kind: Exclude<WeaponId, 'breath' | 'paste' | 'censer'>;
+  damage: number;
+  x: number;
+  y: number;
+  velocityX: number;
+  velocityY: number;
+  gravity: number;
+  left: number;
+  /** How many it may still go through. */
+  pierce: number;
+  /** Vampires hit on this way already. */
+  hit: number[];
+  /** A Wianek on its way back. */
+  back: boolean;
+}
+
+/** On the ground or in the air for a while: Pasta, the cloud of a bomb, the stain of a Wybuchowy. */
+export interface Puddle {
+  id: number;
+  kind: 'paste' | 'cloud' | 'stain';
+  /** Null for a stain, which hurts players. */
+  owner: number | null;
+  damage: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  left: number;
+  tickLeft: number;
+}
+
+export interface Chest {
+  id: number;
+  kind: ChestKind;
+  x: number;
+  y: number;
+  /** For everyone alike; her own price follows from it, see chestPrice. */
+  price: number;
+  opened: boolean;
+}
+
+/** Lying on the ground for anyone to pick up. */
+export interface Drop {
+  id: number;
+  loot: LootId;
+  curse: CurseId | null;
+  x: number;
+  y: number;
 }
 
 /** Ground to stand on, for vampires to come out at and Wampiry to land on. */
@@ -154,6 +253,10 @@ export interface Run {
   players: Traveller[];
   foes: Foe[];
   threats: Threat[];
+  shots: Shot[];
+  puddles: Puddle[];
+  chests: Chest[];
+  drops: Drop[];
   director: Director;
   nextId: number;
   fields: (PathField | null)[];

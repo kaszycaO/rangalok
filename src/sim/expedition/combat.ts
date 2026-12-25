@@ -1,14 +1,21 @@
-import { ARMOUR_SAFE, DIFFICULTY, DIRECTOR, EXPEDITION, FOES, RUN_ELITES } from '../../config/expedition.ts';
-import { HEDGE_VAMPIRE, WAVES, WAVE_VAMPIRES } from '../../config/gameplay.ts';
+import { ARMOUR_SAFE, BLEED, DIFFICULTY, DIRECTOR, EXPEDITION, FIND_EFFECTS, FOES, RUN_ELITES } from '../../config/expedition.ts';
+import { HEDGE_VAMPIRE, MATCH, TILE, WAVES, WAVE_VAMPIRES } from '../../config/gameplay.ts';
+import { roll } from '../random.ts';
 import { scareVampire } from '../vampire.ts';
 import { isActive, type Foe, type FoeType } from './foes.ts';
-import { difficultyOf, isStanding, pay, type Run, type RunHitSource, type Traveller } from './state.ts';
+import { difficultyOf, heal, isStanding, pay, type Run, type RunHitSource, type Traveller } from './state.ts';
 
 /** A blow of a player to a vampire. */
 export interface Blow {
   /** Before her powers. */
   damage: number;
   kind: 'garlic' | 'plain' | 'stomp';
+  /** Of a Nóż. */
+  bleeds?: boolean;
+  /** Which way it pushes, and how much as a part of her Odrzut. */
+  push?: number;
+  /** Leapt here along the Łańcuszek: it leaps no further. */
+  leapt?: boolean;
 }
 
 export type BlowResult = 'none' | 'armour' | 'hurt' | 'defeated';
@@ -19,11 +26,12 @@ function greyed(run: Run, foe: Foe): boolean {
   return run.foes.some((other) => other !== foe && other.elites.includes('grey') && isActive(other) && Math.hypot(other.body.x - foe.body.x, other.body.y - foe.body.y) <= reach);
 }
 
-export function strike(run: Run, foe: Foe, by: number, { damage, kind }: Blow): BlowResult {
+export function strike(run: Run, foe: Foe, by: number, blow: Blow): BlowResult {
   if (!isActive(foe) || foe.shakenLeft > 0) return 'none';
+  const { kind } = blow;
   const { powers } = run.players[by]!;
   const traits = WAVE_VAMPIRES[foe.type];
-  if (kind === 'garlic' && traits.breathProof) return 'none';
+  if (kind === 'garlic' && traits.breathProof && !powers.mask) return 'none';
   if (kind === 'stomp' && traits.stompProof) return 'none';
   foe.shownLeft = HEDGE_VAMPIRE.shownTime;
   if (foe.armour > 0) {
@@ -32,8 +40,74 @@ export function strike(run: Run, foe: Foe, by: number, { damage, kind }: Blow): 
     run.events.push({ type: 'armour', id: foe.id });
     return 'armour';
   }
-  const dealt = damage * (kind === 'stomp' ? powers.stomp : powers.damage * (kind === 'garlic' ? powers.garlic : powers.plain));
-  return wound(run, foe, by, dealt);
+  let damage = blow.damage * (kind === 'stomp' ? powers.stomp : powers.damage * (kind === 'garlic' ? powers.garlic : powers.plain));
+  if (powers.chili > 0 && roll(run.dice) < powers.chili) damage *= 2;
+  if (foe.warden !== null || foe.elites.length > 0) damage *= powers.slayer;
+  const at = { x: foe.body.x, y: foe.body.y - foe.body.height / 2 };
+  const result = wound(run, foe, by, damage);
+  if (result === 'hurt') leaveEffects(run, foe, by, blow);
+  if (kind !== 'stomp' && !blow.leapt && powers.garland > 0 && roll(run.dice) < powers.garland) leapOn(run, foe, by, { ...blow, damage: blow.damage * FIND_EFFECTS.garland.damage }, at);
+  return result;
+}
+
+function leaveEffects(run: Run, foe: Foe, by: number, { kind, bleeds, push = 0 }: Blow): void {
+  const { powers } = run.players[by]!;
+  if (kind === 'garlic' && powers.reek > 0) {
+    const { time } = FIND_EFFECTS.reek;
+    foe.reek = { perSecond: Math.max(powers.reek * powers.damage, foe.reek?.perSecond ?? 0), left: time, by };
+  }
+  if (bleeds) {
+    const before = foe.bleed && foe.bleed.left > 0 ? foe.bleed.perSecond : 0;
+    foe.bleed = { perSecond: Math.min(BLEED.most, before + BLEED.perSecond), left: BLEED.time, by };
+  }
+  if (push !== 0 && powers.push > 0 && foe.warden === null) pushFoe(run, foe, push * powers.push);
+}
+
+/** Moved aside, unless a wall stands there or the ground ends. */
+function pushFoe(run: Run, foe: Foe, distance: number): void {
+  const { body } = foe;
+  const x = body.x + distance;
+  const column = Math.floor((x + (Math.sign(distance) * body.width) / 2) / TILE);
+  for (let row = Math.floor((body.y - body.height) / TILE); row <= Math.floor((body.y - 1) / TILE); row++) if (run.ways.grid.isSolid(column, row)) return;
+  body.x = x;
+}
+
+/** Łańcuszek lampek: on to the nearest vampires, one after another, one more with every two copies. */
+function leapOn(run: Run, first: Foe, by: number, blow: Blow, from: { x: number; y: number }): void {
+  const count = 1 + Math.ceil((run.players[by]!.finds.garland ?? 0) / 2);
+  const points: [number, number][] = [[from.x, from.y]];
+  const hit = new Set([first.id]);
+  for (let at = 0; at < count; at++) {
+    const [x, y] = points.at(-1)!;
+    let next: Foe | null = null;
+    let nearest: number = FIND_EFFECTS.garland.reach;
+    for (const foe of run.foes) {
+      if (hit.has(foe.id) || !isActive(foe)) continue;
+      const distance = Math.hypot(foe.body.x - x, foe.body.y - foe.body.height / 2 - y);
+      if (distance >= nearest) continue;
+      next = foe;
+      nearest = distance;
+    }
+    if (!next) break;
+    hit.add(next.id);
+    points.push([next.body.x, next.body.y - next.body.height / 2]);
+    strike(run, next, by, { ...blow, leapt: true, push: 0 });
+  }
+  if (points.length > 1) run.events.push({ type: 'chain', points: points.map(([x, y]) => [Math.round(x), Math.round(y)]) });
+}
+
+/** Zaczadzenie and Krwawienie, twice a second. */
+export function stepEffects(run: Run): void {
+  const every = Math.round(500 / MATCH.stepMs);
+  for (const foe of [...run.foes]) {
+    for (const effect of [foe.reek, foe.bleed]) {
+      if (!effect) continue;
+      effect.left -= MATCH.stepMs;
+      if ((run.frame + foe.id) % every === 0 && isActive(foe)) wound(run, foe, effect.by, effect.perSecond / 2);
+    }
+    if (foe.reek && foe.reek.left <= 0) foe.reek = null;
+    if (foe.bleed && foe.bleed.left <= 0) foe.bleed = null;
+  }
 }
 
 /** Damage as it is, after everything that changes it but a Szary near. */
@@ -63,7 +137,11 @@ export function defeat(run: Run, foe: Foe, by: number | null): void {
   const brushes = worth(run, foe);
   removeFoe(run, foe);
   run.beaten++;
-  if (by !== null) run.players[by]!.kills++;
+  if (by !== null) countKill(run, by);
+  if (foe.elites.includes('explosive')) {
+    const { wait, radius } = RUN_ELITES.explosive;
+    run.puddles.push({ id: run.nextId++, kind: 'stain', owner: null, damage: 0, x: foe.body.x, y: foe.body.y, width: radius * 2, height: radius, left: wait, tickLeft: 0 });
+  }
   run.players.forEach((player, index) => {
     if (brushes === 0 || !isStanding(player)) return;
     const part = index === by ? 1 : EXPEDITION.shared;
@@ -72,10 +150,28 @@ export function defeat(run: Run, foe: Foe, by: number | null): void {
   run.events.push({ type: 'defeated', id: foe.id, by, brushes });
 }
 
+function countKill(run: Run, index: number): void {
+  const player = run.players[index]!;
+  player.kills++;
+  const copies = player.finds.thermos ?? 0;
+  if (copies === 0 || !isStanding(player) || player.hearts >= player.maxHearts) return;
+  const { kills, less } = FIND_EFFECTS.thermos;
+  if (++player.warmth < Math.ceil(kills / (1 + less * (copies - 1)))) return;
+  player.warmth = 0;
+  heal(run, index, 1);
+}
+
 /** One heart, always one, whoever hits her; `by` throws her back. */
 export function hurt(run: Run, player: Traveller, index: number, by: Foe | null, source: RunHitSource): boolean {
   if (player.state !== 'standing' || player.invulnerableLeft > 0) return false;
   player.invulnerableLeft = WAVES.invulnerable;
+  const shields = player.finds.shield ?? 0;
+  if (shields > 0 && player.shieldLeft === 0) {
+    player.shieldLeft = FIND_EFFECTS.shield.cooldown / (1 + FIND_EFFECTS.shield.less * (shields - 1));
+    run.events.push({ type: 'blocked', player: index });
+    if (by) by.restLeft = WAVES.biteRest;
+    return false;
+  }
   if (player.reviving !== null) {
     player.reviving = null;
     player.reviveBlocked = true;

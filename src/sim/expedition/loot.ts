@@ -1,0 +1,184 @@
+import { CAPS, CHESTS, CURSE_EFFECTS, FIND_EFFECTS, RUN_CLASSES, WEAPONS } from '../../config/expedition.ts';
+import { BREATH, HEROINE, PLAYER_LIMITS, TILE } from '../../config/gameplay.ts';
+import { statsOf } from '../classes.ts';
+import { rollItem, roll, shuffle } from '../random.ts';
+import type { Quality } from '../upgrades.ts';
+import { spawnFoe } from './director.ts';
+import { CURSE_IDS, drawLoot, drawQuality, fading, isWeapon, WEAPON_FINDS, type ChestKind, type CurseId, type FindId, type LootId, type Taste } from './finds.ts';
+import { difficultyOf, priceNow, team, type Chest, type Drop, type Run, type Traveller } from './state.ts';
+import { groundUnder } from './weapons.ts';
+
+type ClassRules = { damage?: number; luck?: number; chests?: number; cards?: number; draw?: number; garlicCooldown?: number; breathReach?: number; plain?: number; reek?: number };
+export const rulesOf = (player: Pick<Traveller, 'classId'>): ClassRules => RUN_CLASSES[player.classId];
+
+/** Her speed with these Lekkie stopy, never over what the Krainy are checked for. */
+const speedWith = (player: Pick<Traveller, 'classId'>, feet: number): number =>
+  HEROINE.runSpeed * Math.min(PLAYER_LIMITS.runFactor, 1 + statsOf(player.classId).run + FIND_EFFECTS.feet * feet);
+
+/** Numbers that follow from her Klasa and what she has: at the start and after each change. */
+export function refresh(player: Traveller): void {
+  const { mover, breath, arms, powers, finds, curses } = player;
+  const count = (id: FindId): number => finds[id] ?? 0;
+  const stats = statsOf(player.classId);
+  const rules = rulesOf(player);
+  mover.canDash = true;
+  mover.runSpeed = speedWith(player, count('feet'));
+  mover.jump.speed = Math.sqrt(HEROINE.jumpSpeed ** 2 * (1 + stats.jump) + 2 * HEROINE.gravity * TILE * Math.min(CAPS.springs, count('spring')));
+  mover.jump.airJumps = Math.min(CAPS.airJumps, count('leap'));
+  powers.damage = (1 + FIND_EFFECTS.sharp * count('sharp')) * (rules.damage ?? 1);
+  powers.garlic = 1;
+  powers.plain = rules.plain ?? 1;
+  powers.stomp = 1 + FIND_EFFECTS.soles * count('soles');
+  powers.reach = 1 + fading(count('far'), FIND_EFFECTS.far);
+  powers.breathReach = 1 + (rules.breathReach ?? 0);
+  powers.reviveRate = stats.reviveRate + FIND_EFFECTS.hands * count('hands');
+  powers.regen = (1 + FIND_EFFECTS.socks * count('socks')) * CURSE_EFFECTS.cold ** (curses.cold ?? 0);
+  powers.pay = 1 + FIND_EFFECTS.huntress * count('huntress');
+  powers.chili = fading(count('chili'), FIND_EFFECTS.chili);
+  powers.garland = fading(count('garland'), FIND_EFFECTS.garland);
+  powers.push = fading(count('push'), FIND_EFFECTS.push);
+  powers.reek = FIND_EFFECTS.reek.perSecond * count('reek') + (rules.reek ?? 0);
+  powers.slayer = 1 + FIND_EFFECTS.slayer * count('slayer');
+  powers.mask = count('mask') > 0;
+  powers.series = count('series');
+  powers.longer = 1 + FIND_EFFECTS.series.longer * count('series');
+  powers.tooth = count('tooth') > 0 ? Math.max(FIND_EFFECTS.tooth.fewest, FIND_EFFECTS.tooth.every - count('tooth') + 1) : 0;
+  powers.dear = (1 + CURSE_EFFECTS.dear * (curses.dear ?? 0)) * (1 + (rules.chests ?? 0));
+  powers.pull = 1 / (1 + CURSE_EFFECTS.magnet * (curses.magnet ?? 0));
+  breath.duration = BREATH.duration * powers.longer;
+  // The wait of the breath is counted by its place, like that of any Broń.
+  breath.cooldown = 0;
+  const slower = (1 + CURSE_EFFECTS.gasp * (curses.gasp ?? 0)) / (1 + FIND_EFFECTS.lungs * count('lungs'));
+  arms.cooldowns = arms.slots.map((weapon) => {
+    if (weapon === null) return 0;
+    return WEAPONS[weapon].cooldown * slower * (WEAPON_FINDS[weapon].garlic ? (rules.garlicCooldown ?? 1) : 1);
+  }) as [number, number];
+}
+
+export function tasteOf(player: Traveller): Taste {
+  const limit = HEROINE.runSpeed * PLAYER_LIMITS.runFactor;
+  return { finds: player.finds, weapons: player.arms.slots, onions: player.onions, fastest: player.mover.runSpeed >= limit - 1e-6 };
+}
+
+export const chestPrice = ({ price }: Pick<Chest, 'price'>, dear: number): number => Math.round(price * dear);
+
+/** Skrzynki of a Kraina just entered, in some of its places; the hard ones only for a few big ones. */
+export function placeChests(run: Run, near: readonly { x: number; y: number }[]): void {
+  const { dice, land } = run;
+  const players = team(run);
+  const difficulty = difficultyOf(run);
+  const spots = land.objects.flatMap((object) => (object.type === 'chest' ? [object] : []));
+  const free = shuffle(dice, spots.filter((spot) => !spot.hard && !near.some((other) => Math.hypot(other.x - spot.x, other.y - spot.y) < CHESTS.gap)));
+  const hard = shuffle(dice, spots.filter((spot) => spot.hard));
+  run.chests = [];
+  const put = (kind: ChestKind, spot: { x: number; y: number } | undefined): void => {
+    if (!spot) return;
+    const price = kind === 'cursed' ? 0 : priceNow(CHESTS[kind].price, difficulty);
+    run.chests.push({ id: run.nextId++, kind, x: spot.x, y: spot.y, price, opened: false });
+  };
+  const count = ({ count: base, perPlayer }: { count: number; perPlayer: number }): number => base + perPlayer * (players - 1);
+  const large = count(CHESTS.large);
+  const high = Math.min(CHESTS.hard, hard.length, large - 1);
+  for (let at = 0; at < large; at++) put('large', at < high ? hard[at] : free.pop());
+  for (let at = 0; at < count(CHESTS.small); at++) put('small', free.pop());
+  if (roll(dice) < CHESTS.cursed) put('cursed', free.pop());
+}
+
+/** On the ground near a point; over a Dziura where nothing would hold it, at the feet of whoever let it go. */
+export function dropLoot(run: Run, loot: LootId, x: number, y: number, curse: CurseId | null = null): Drop {
+  let place = { x, y };
+  for (const dx of [0, -TILE, TILE]) {
+    const ground = groundUnder(run, x + dx, y, 12);
+    if (ground === null) continue;
+    place = { x: x + dx, y: ground };
+    break;
+  }
+  const drop = { id: run.nextId++, loot, curse, ...place };
+  run.drops.push(drop);
+  return drop;
+}
+
+export function openChest(run: Run, index: number, chest: Chest): void {
+  const player = run.players[index]!;
+  const price = chestPrice(chest, player.powers.dear);
+  if (player.brushes < price) {
+    run.events.push({ type: 'refused', player: index, reason: 'brushes' });
+    return;
+  }
+  player.brushes -= price;
+  chest.opened = true;
+  run.events.push({ type: 'opened', player: index, chest: chest.id });
+  const quality: Quality = drawQuality(run.dice, chest.kind, rulesOf(player).luck);
+  const curse = chest.kind === 'cursed' ? rollItem(run.dice, CURSE_IDS)! : null;
+  const side = chest.x < player.mover.body.x ? -1 : 1;
+  dropLoot(run, drawLoot(run.dice, quality, tasteOf(player)), chest.x + side * TILE * 1.25, chest.y, curse);
+  for (let at = 0; at < (player.curses.debt ?? 0); at++) spawnFoe(run, 'vampire', { x: chest.x, y: chest.y }, [], 0).called = true;
+}
+
+/** Hers now. False when she cannot have it: a second Cebula, a Broń she holds. */
+export function giveLoot(run: Run, index: number, loot: LootId, curse: CurseId | null = null): boolean {
+  const player = run.players[index]!;
+  const { arms } = player;
+  if (isWeapon(loot)) {
+    if (arms.slots.includes(loot)) return false;
+    const empty = arms.slots.indexOf(null);
+    const slot = (empty >= 0 ? empty : arms.active) as 0 | 1;
+    const old = arms.slots[slot];
+    if (old !== null) dropLoot(run, old, player.mover.body.x, player.mover.body.y);
+    if (old === 'breath') player.breath.reset();
+    arms.slots[slot] = loot;
+    arms.waits[slot] = 0;
+  } else if (loot === 'onion') {
+    if (player.onions > 0) return false;
+    player.onions++;
+  } else {
+    player.finds[loot] = (player.finds[loot] ?? 0) + 1;
+    if (loot === 'heart') {
+      player.maxHearts++;
+      player.hearts++;
+    }
+  }
+  if (curse) addCurse(player, curse);
+  refresh(player);
+  run.events.push({ type: 'taken', player: index, loot, curse });
+  return true;
+}
+
+function addCurse(player: Traveller, curse: CurseId): void {
+  player.curses[curse] = (player.curses[curse] ?? 0) + 1;
+  if (curse !== 'fragile') return;
+  player.maxHearts = Math.max(1, player.maxHearts - 1);
+  player.hearts = Math.min(player.hearts, player.maxHearts);
+}
+
+const within = (from: { x: number; y: number }, to: { x: number; y: number }): boolean =>
+  Math.abs(from.x - to.x) <= CHESTS.reach.x && Math.abs(from.y - to.y) <= CHESTS.reach.y;
+
+/** What Interakcja would do here: the nearest of what she can reach. Shared with the page, which shows it. */
+export function nearest<T extends { x: number; y: number }>(feet: { x: number; y: number }, things: readonly T[]): T | null {
+  let best: T | null = null;
+  for (const thing of things) {
+    if (within(feet, thing) && (!best || Math.abs(thing.x - feet.x) < Math.abs(best.x - feet.x))) best = thing;
+  }
+  return best;
+}
+
+/** Interakcja pressed, with nobody to revive: a thing on the ground first, then a Skrzynka. True when it did something. */
+export function interact(run: Run, index: number): boolean {
+  const player = run.players[index]!;
+  const { body } = player.mover;
+  const drop = nearest(body, run.drops);
+  if (drop) {
+    // Off the ground first: a Broń it replaces lands in the same place.
+    run.drops = run.drops.filter((one) => one !== drop);
+    if (!giveLoot(run, index, drop.loot, drop.curse)) {
+      run.drops.push(drop);
+      run.events.push({ type: 'refused', player: index, reason: 'full' });
+    }
+    return true;
+  }
+  const chest = nearest(body, run.chests.filter(({ opened }) => !opened));
+  if (!chest) return false;
+  openChest(run, index, chest);
+  return true;
+}
