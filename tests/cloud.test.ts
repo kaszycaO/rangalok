@@ -35,7 +35,7 @@ class FakeServer {
   }) as unknown as Send;
 
   profile(id = 1): Profile {
-    return { id, nick: 'n', tag: 'n#1000', admin: false, revision: this.revision, lastWrite: this.lastWrite, state: this.state };
+    return { id, nick: 'n', tag: 'n#1000', admin: false, storyLocked: false, revision: this.revision, lastWrite: this.lastWrite, state: this.state };
   }
 }
 
@@ -177,7 +177,7 @@ describe('a start without a connection', () => {
 
   it('needs an account that played here and did not sign out', async () => {
     expect(localProfile(local, lastAccount(local))).toMatchObject({ id: 1, nick: 'n', tag: 'n#1000', revision: 3 });
-    expect(localProfile(local, { id: 2, nick: 'x', tag: 'x#1', admin: false })).toBeNull();
+    expect(localProfile(local, { id: 2, nick: 'x', tag: 'x#1', admin: false, storyLocked: false })).toBeNull();
     forgetAccount(local);
     expect(localProfile(local, lastAccount(local))).toBeNull();
     local.setItem('garlic-girl:account', '{broken');

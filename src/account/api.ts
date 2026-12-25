@@ -6,6 +6,8 @@ export interface Profile {
   /** `Nick#1234`, for friends (§13 of Fale). */
   tag: string;
   admin: boolean;
+  /** Only Multiplayer; an admin decides (POST admin/accounts/:id/story). */
+  storyLocked: boolean;
   revision: number;
   /** The write that made this revision; null when the admin did. */
   lastWrite: string | null;

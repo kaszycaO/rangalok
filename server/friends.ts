@@ -151,7 +151,7 @@ export function createFriendStore(db: DatabaseSync, now: () => number = Date.now
     },
 
     /** The page says where she is; it hears of invitations and requests. */
-    presence(me: number, status: Presence): PresenceAnswer {
+    presence(me: number, status: Presence): Omit<PresenceAnswer, 'storyLocked'> {
       const time = now();
       run('UPDATE accounts SET presence = ?, presence_at = ? WHERE id = ?', status, time, me);
       run('DELETE FROM game_invites WHERE created_at < ?', time - GAME_INVITE_TIME);

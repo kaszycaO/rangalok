@@ -130,13 +130,14 @@ const portrait = matchMedia('(orientation: portrait)');
 
 async function onAssetsReady(): Promise<void> {
   const story = await storyLoading;
-  const testLevelId = new URLSearchParams(location.search).get('level');
   const screens = new Screens(element('screen'));
   // Empty until it is known whose room it is.
   const roomView = new RoomView(element<HTMLCanvasElement>('room'), new RoomStore(null).room);
   roomView.show(new RoomStore(null).room);
   const { profile, offline } = await signIn(screens, send, localProfile(storage, lastAccount(storage)));
   rememberAccount(storage, profile);
+  // A Poziom by its address is the Fabuła too.
+  const testLevelId = profile.storyLocked ? null : new URLSearchParams(location.search).get('level');
   const cloud = new CloudStorage(storage, send, profile);
   // A test neither changes the save nor asks about it.
   if (testLevelId === null) {
@@ -181,6 +182,12 @@ async function onAssetsReady(): Promise<void> {
     screens,
     inMenu: () => !menuOnly.hidden && screens.current !== null && !fale.inMatch,
     joinFale: (code) => joinFale(code),
+    onStoryLock: (locked) => {
+      if (locked === Boolean(profile.storyLocked)) return;
+      profile.storyLocked = locked;
+      rememberAccount(storage, profile);
+      app.onStoryLock();
+    },
   });
   const fale = new FaleMode({
     game,
@@ -240,6 +247,7 @@ async function onAssetsReady(): Promise<void> {
       isOutdated: () => cloud.outdated,
       nick: profile.tag ?? profile.nick,
       admin: Boolean(profile.admin),
+      storyLocked: () => Boolean(profile.storyLocked),
       status: () =>
         cloud.outdated
           ? { text: 'Gra jest otwarta gdzie indziej. Odśwież stronę.', good: false }

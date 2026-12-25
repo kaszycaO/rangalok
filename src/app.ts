@@ -87,6 +87,8 @@ export interface AppParts {
     isOutdated: () => boolean;
     nick: string;
     admin: boolean;
+    /** An admin has left her only Multiplayer; may change while the page is open. */
+    storyLocked: () => boolean;
     /** Whether the game is safe on the server. */
     status: () => { text: string; good: boolean };
     /** Resolves with what went wrong; the page reloads otherwise. */
@@ -194,7 +196,7 @@ export class App {
       this.allChapters = await loadAllChapters();
       const resume = takeResume();
       const save = resume && this.loadSave();
-      if (resume && save) await this.play(save, resume.fromWhite);
+      if (resume && save && !this.parts.account.storyLocked()) await this.play(save, resume.fromWhite);
       else this.showMenu();
     });
   }
@@ -783,7 +785,9 @@ export class App {
     game.scene.stop('game');
     menuOnly.hidden = false;
     this.earn();
-    const save = this.loadSave();
+    // Without the Fabuła she has no game to go on with; it waits on the account.
+    const storyLocked = account.storyLocked();
+    const save = storyLocked ? null : this.loadSave();
     void this.installUpdate(null);
     void this.levelData();
     const back = (): void => this.showMenu();
@@ -795,6 +799,7 @@ export class App {
       buttons: [],
       view: mainMenu({
         view: roomView,
+        storyLocked,
         brushes: save?.brushes ?? null,
         whereNext: save ? this.whereNext(save) : null,
         onContinue: () => (save ? (this.nowhereToGo(save) ? this.showLevels(save, this.chapterIndexOf(save.levelId)) : this.playSafely(save)) : this.showNewGame(null)),
@@ -810,6 +815,11 @@ export class App {
         onSettings: () => this.showSettings(back),
       }),
     });
+  }
+
+  /** An admin has locked or unlocked the Fabuła: the menu shows it at once, a game being played ends with its Poziom. */
+  onStoryLock(): void {
+    if (this.parts.screens.current === 'menu') this.showMenu();
   }
 
   /** From an invitation of a friend: into Fale and her Poczekalnia (§13). */
@@ -1251,8 +1261,12 @@ export class App {
           avatar: heroineImage,
           status,
           stats: [
-            ['Tryb tej gry', save ? MODE_LABELS[save.mode] : '—'],
-            ['Rozdziały', `${chaptersDone} z ${this.allChapters.length}`],
+            ...(account.storyLocked()
+              ? []
+              : ([
+                  ['Tryb tej gry', save ? MODE_LABELS[save.mode] : '—'],
+                  ['Rozdziały', `${chaptersDone} z ${this.allChapters.length}`],
+                ] satisfies [string, string][])),
             ['Rzeczy w Pokoju', `${room.room.owned.filter((id) => DECOR.some((item) => item.id === id)).length} z ${things}`],
             ['Obrazy', String(room.room.owned.filter((id) => id.startsWith('painting-')).length)],
             ['Malunki', String(this.parts.drawings.all.length)],
@@ -1333,6 +1347,10 @@ export class App {
 
   /** `data` is saved already, so after a reload into a newer version the level starts from the save. */
   private playSafely(data: SaveData, fromWhite = false): void {
+    if (this.parts.account.storyLocked()) {
+      this.showMenu();
+      return;
+    }
     void this.guard(async () => {
       if (this.parts.update.ready() && !this.testing) {
         this.parts.screens.show({ id: 'loading', title: fromWhite ? '' : 'Wczytywanie', buttons: [], backdrop: fromWhite ? 'white' : 'menu' });

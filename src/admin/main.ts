@@ -19,8 +19,8 @@ import type { HitSource } from '../sim/match';
 import { STATUS_STALE, type MatchStatus, type SeatStatus, type ServerView } from '../sim/serverStatus';
 
 interface Overview {
-  accounts: { id: number; nick: string; admin: number; blocked: number; createdAt: number; seenAt: number | null; revision: number; presence: Presence | null }[];
-  invites: { code: string; note: string; admin: number; createdAt: number; usedAt: number | null; nick: string | null }[];
+  accounts: { id: number; nick: string; admin: number; blocked: number; storyLocked: number; createdAt: number; seenAt: number | null; revision: number; presence: Presence | null }[];
+  invites: { code: string; note: string; admin: number; storyLocked: number; createdAt: number; usedAt: number | null; nick: string | null }[];
   logins: { nick: string; at: number }[];
   scenarios: { id: number; name: string; updatedAt: number }[];
 }
@@ -351,7 +351,7 @@ function accountsTab({ accounts, scenarios }: Overview): HTMLElement[] {
     filter = search.value;
     fill();
   });
-  const accountRow = ({ id, nick, admin, blocked, seenAt, createdAt, presence }: Overview['accounts'][number]): Cell[] => {
+  const accountRow = ({ id, nick, admin, blocked, storyLocked, seenAt, createdAt, presence }: Overview['accounts'][number]): Cell[] => {
     const scenario = picker([['', 'Wczytaj scenariusz…'], ...scenarios.map((item): [string, string] => [String(item.id), item.name])]);
     scenario.setAttribute('aria-label', `Scenariusz dla ${nick}`);
     scenario.addEventListener('change', () => {
@@ -369,7 +369,7 @@ function accountsTab({ accounts, scenarios }: Overview): HTMLElement[] {
       })();
     });
     return [
-      create('span', { className: 'nick' }, create('strong', {}, nick), ...(admin ? [pill('admin', 'plum')] : []), ...(blocked ? [pill('zablokowane', 'pink')] : [])),
+      create('span', { className: 'nick' }, create('strong', {}, nick), ...(admin ? [pill('admin', 'plum')] : []), ...(blocked ? [pill('zablokowane', 'pink')] : []), ...(storyLocked ? [pill('tylko multi', 'yellow')] : [])),
       presencePill(presence),
       when(createdAt),
       when(seenAt),
@@ -396,7 +396,12 @@ function accountsTab({ accounts, scenarios }: Overview): HTMLElement[] {
           const { password } = await send<{ password: string }>('POST', `admin/accounts/${id}/password`, {});
           say(`Nowe hasło „${nick}”: ${password}`);
         }, 'ghost'),
-        button(blocked ? 'Odblokuj' : 'Zablokuj', async () => {
+        button(storyLocked ? 'Odblokuj fabułę' : 'Zablokuj fabułę', async () => {
+          await send('POST', `admin/accounts/${id}/story`, { locked: !storyLocked });
+          await refresh();
+          say(storyLocked ? `„${nick}” ma znowu fabułę.` : `„${nick}” ma teraz tylko Multiplayer. Zapis fabuły zostaje na koncie.`);
+        }, 'ghost'),
+        button(blocked ? 'Odblokuj konto' : 'Zablokuj konto', async () => {
           await send('POST', `admin/accounts/${id}/blocked`, { blocked: !blocked });
           await refresh();
         }, blocked ? 'ghost' : 'danger'),
@@ -413,9 +418,10 @@ function accountsTab({ accounts, scenarios }: Overview): HTMLElement[] {
 function invitesTab({ invites }: Overview): HTMLElement[] {
   const note = create('input', { placeholder: 'Dla kogo', maxLength: 100 });
   const admin = create('input', { type: 'checkbox' });
-  const rows = invites.map(({ code, note: text, admin: forAdmin, usedAt, nick, createdAt }): Cell[] => [
+  const multiOnly = create('input', { type: 'checkbox' });
+  const rows = invites.map(({ code, note: text, admin: forAdmin, storyLocked, usedAt, nick, createdAt }): Cell[] => [
     create('code', {}, code),
-    create('span', { className: 'nick' }, text || '–', ...(forAdmin ? [pill('admin', 'plum')] : [])),
+    create('span', { className: 'nick' }, text || '–', ...(forAdmin ? [pill('admin', 'plum')] : []), ...(storyLocked ? [pill('tylko multi', 'yellow')] : [])),
     when(createdAt),
     usedAt === null ? pill('czeka', 'yellow') : create('span', {}, pill('użyty', 'green'), ` ${nick ?? 'usunięte konto'}, ${when(usedAt)}`),
     usedAt !== null ? '' : button('Cofnij', async () => {
@@ -428,8 +434,8 @@ function invitesTab({ invites }: Overview): HTMLElement[] {
     heading('Zaproszenia', create('span', { className: 'muted' }, `${open} czeka na użycie`)),
     card(
       'Nowe zaproszenie',
-      row(note, create('label', { className: 'check' }, admin, ' konto admina'), button('Utwórz kod', async () => {
-        const { code } = await send<{ code: string }>('POST', 'admin/invites', { note: note.value, admin: admin.checked });
+      row(note, create('label', { className: 'check' }, admin, ' konto admina'), create('label', { className: 'check' }, multiOnly, ' tylko multiplayer'), button('Utwórz kod', async () => {
+        const { code } = await send<{ code: string }>('POST', 'admin/invites', { note: note.value, admin: admin.checked, storyLocked: multiOnly.checked });
         say(`Kod: ${code}`);
         await refresh();
       })),

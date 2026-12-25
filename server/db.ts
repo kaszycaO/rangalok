@@ -53,7 +53,18 @@ export function openDatabase(path: string): DatabaseSync {
   const db = new DatabaseSync(path);
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
   db.exec(SCHEMA);
+  addColumns(db);
   return db;
+}
+
+/** Columns newer than the tables. The API and the match server may start together: only one of them adds. */
+function addColumns(db: DatabaseSync): void {
+  transaction(db, () => {
+    for (const table of ['accounts', 'invites']) {
+      const have = (db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).some(({ name }) => name === 'story_locked');
+      if (!have) db.exec(`ALTER TABLE ${table} ADD COLUMN story_locked INTEGER NOT NULL DEFAULT 0`);
+    }
+  });
 }
 
 /** All or nothing. */

@@ -26,6 +26,8 @@ export interface FriendsParts {
   inMenu: () => boolean;
   /** Into Fale and the Poczekalnia of the code. */
   joinFale: (code: string) => void;
+  /** Whether her account has only Multiplayer, as the server says now. */
+  onStoryLock: (locked: boolean) => void;
 }
 
 export class Friends {
@@ -71,6 +73,7 @@ export class Friends {
     const answer = await this.parts.send<PresenceAnswer>('POST', 'presence', { status });
     const now = Date.now();
     this.requests = answer.requests;
+    this.parts.onStoryLock(answer.storyLocked === true);
     this.invites = answer.invites.map((invite) => ({ ...invite, left: now + invite.left }));
     this.showInvite();
   }
