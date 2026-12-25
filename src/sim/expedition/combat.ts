@@ -3,6 +3,7 @@ import { HEDGE_VAMPIRE, MATCH, TILE, WAVES, WAVE_VAMPIRES } from '../../config/g
 import { roll } from '../random.ts';
 import { scareVampire } from '../vampire.ts';
 import { isActive, type Foe, type FoeType } from './foes.ts';
+import { isAway, isGuarded, wardenBeaten } from './wardens.ts';
 import { difficultyOf, heal, isStanding, pay, type Run, type RunHitSource, type Traveller } from './state.ts';
 
 /** A blow of a player to a vampire. */
@@ -27,7 +28,7 @@ function greyed(run: Run, foe: Foe): boolean {
 }
 
 export function strike(run: Run, foe: Foe, by: number, blow: Blow): BlowResult {
-  if (!isActive(foe) || foe.shakenLeft > 0) return 'none';
+  if (!isActive(foe) || foe.shakenLeft > 0 || isAway(foe) || isGuarded(foe)) return 'none';
   const { kind } = blow;
   const { powers } = run.players[by]!;
   const traits = WAVE_VAMPIRES[foe.type];
@@ -112,7 +113,15 @@ export function stepEffects(run: Run): void {
 
 /** Damage as it is, after everything that changes it but a Szary near. */
 export function wound(run: Run, foe: Foe, by: number, damage: number): 'hurt' | 'defeated' {
-  foe.life -= damage * (greyed(run, foe) ? RUN_ELITES.grey.taken : 1);
+  let left = damage * (greyed(run, foe) ? RUN_ELITES.grey.taken : 1);
+  const { warden } = foe;
+  if (warden && warden.plate > 0) {
+    // The armour of the Komendant first; what goes through it is lost.
+    warden.plate = Math.max(0, warden.plate - left);
+    left = 0;
+    if (warden.plate === 0) run.events.push({ type: 'armour', id: foe.id });
+  }
+  foe.life -= left;
   if (foe.life > 1e-6) return 'hurt';
   defeat(run, foe, by);
   return 'defeated';
@@ -129,12 +138,12 @@ export function removeFoe(run: Run, foe: Foe): void {
 
 /** What its killer gets: a part of its price, more as everything gets dearer. */
 export function worth(run: Run, foe: Foe): number {
-  if (foe.parent !== null || foe.called) return 0;
+  if (foe.parent !== null || foe.called || foe.price === 0) return 0;
   return Math.max(1, Math.round(foe.price * DIRECTOR.pay * difficultyOf(run) ** DIFFICULTY.pay));
 }
 
 export function defeat(run: Run, foe: Foe, by: number | null): void {
-  const brushes = worth(run, foe);
+  const brushes = foe.warden ? 0 : worth(run, foe);
   removeFoe(run, foe);
   run.beaten++;
   if (by !== null) countKill(run, by);
@@ -148,6 +157,7 @@ export function defeat(run: Run, foe: Foe, by: number | null): void {
     pay(player, Math.max(1, Math.round(brushes * part * player.powers.pay)));
   });
   run.events.push({ type: 'defeated', id: foe.id, by, brushes });
+  if (foe.warden) wardenBeaten(run, foe, by);
 }
 
 function countKill(run: Run, index: number): void {

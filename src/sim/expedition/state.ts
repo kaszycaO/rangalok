@@ -14,6 +14,8 @@ import type { Box } from '../../core/box.ts';
 import type { WaveVampireType } from '../vampire.ts';
 import type { ChestKind, CurseId, Curses, Finds, LootId } from './finds.ts';
 import type { Foe, FoeType, RunElite } from './foes.ts';
+import type { WardenId } from './wardens.ts';
+import type { BossMove } from '../../core/bossBrain.ts';
 
 export type RunPhase = 'countdown' | 'play' | 'over';
 
@@ -99,13 +101,15 @@ export interface Traveller extends Character {
   vanishCooldown: number;
   /** Duch Dadi: until its next throw. */
   ghostLeft: number;
+  /** The Brama she is ready to go through. */
+  vote: number | null;
   /** Vampires do not see her. */
   hidden: boolean;
   /** Frames of her last Pingi and emotki. */
   signals: number[];
 }
 
-export type RunHitSource = Exclude<WaveVampireType, 'boss'> | 'folder' | 'fall' | 'stain';
+export type RunHitSource = Exclude<WaveVampireType, 'boss'> | WardenId | 'folder' | 'fall' | 'stain';
 
 export type RunEvent =
   | { type: 'phase'; phase: RunPhase }
@@ -129,6 +133,17 @@ export type RunEvent =
   /** Łańcuszek lampek: from the first to the last, in order. */
   | { type: 'chain'; points: [number, number][] }
   | { type: 'crumbled'; ids: number[] }
+  /** Somebody touched the Posąg: its Strażnicy come out. */
+  | { type: 'woken'; player: number; wardens: WardenId[] }
+  | { type: 'attack'; id: number; move: BossMove }
+  | { type: 'line'; id: number; text: string }
+  | { type: 'stamped' | 'slammed'; x: number; y: number }
+  /** The Poborca Barw took some of her Pędzle, or she got them back. */
+  | { type: 'robbed' | 'repaid'; player: number; brushes: number }
+  | { type: 'beaten'; warden: WardenId; by: number | null }
+  /** The Bramy of this Kraina are open. */
+  | { type: 'gates'; kinds: GateKind[] }
+  | { type: 'vote'; player: number; gate: GateKind | null }
   | { type: 'downed' | 'out' | 'up' | 'onion' | 'away' | 'back' | 'gone' | 'boost' | 'stomp' | 'dash'; player: number }
   | { type: 'revived'; player: number; by: number[] }
   | { type: 'jump'; player: number; air: boolean }
@@ -143,7 +158,7 @@ export type RunCommand =
 /** Something thrown by a vampire. */
 export interface Threat {
   id: number;
-  kind: 'folder';
+  kind: 'folder' | 'brush' | 'coin' | 'yarn' | 'wave' | 'stamp';
   /** The vampire it goes with. */
   owner: number;
   source: RunHitSource;
@@ -155,6 +170,23 @@ export interface Threat {
   width: number;
   height: number;
   left: number;
+  /** A stamp: until it falls on its mark. */
+  wait: number;
+}
+
+/** On to the next Kraina, to the Nocny targ, or to Rani Izabela. */
+export type GateKind = 'onward' | 'market' | 'throne';
+export interface Gate {
+  id: number;
+  kind: GateKind;
+  x: number;
+  y: number;
+}
+
+export interface Statue {
+  x: number;
+  y: number;
+  state: 'idle' | 'awake' | 'beaten';
 }
 
 /** Something a player threw. */
@@ -257,6 +289,18 @@ export interface Run {
   puddles: Puddle[];
   chests: Chest[];
   drops: Drop[];
+  /** None at the Nocny targ and in the Sala Tronowa. */
+  statue: Statue | null;
+  gates: Gate[];
+  /** Counting down to going through, once half of them are ready; null while it does not. */
+  gateLeft: number | null;
+  /** Strażnicy Krain not met yet; when none is left, all of them again. */
+  wardensLeft: WardenId[];
+  /** Krainy completed since the Brama to the Nocny targ last opened. */
+  sinceMarket: number;
+  /** Strażnicy beaten in this Wyprawa, and whether the Poborca has taken anything from anybody. */
+  met: WardenId[];
+  robbed: boolean;
   director: Director;
   nextId: number;
   fields: (PathField | null)[];

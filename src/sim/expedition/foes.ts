@@ -3,6 +3,7 @@ import { WAVES } from '../../config/gameplay.ts';
 import type { Box } from '../../core/box.ts';
 import type { Dice } from '../random.ts';
 import { roll } from '../random.ts';
+import type { Warden } from './wardens.ts';
 import { createVampire, isAwake, type WaveVampire, type WaveVampireType } from '../vampire.ts';
 
 export type FoeType = keyof typeof FOES;
@@ -41,8 +42,8 @@ export interface Foe extends WaveVampire {
   bleed: Effect | null;
   /** Far from every player for so long. */
   lostFor: number;
-  /** A Strażnik Krainy or Rani Izabela: index into the run's wardens. */
-  warden: number | null;
+  /** A Strażnik Krainy or Rani Izabela. */
+  warden: Warden | null;
   /** Called by a boss: pays nothing and goes with it. */
   called: boolean;
 }

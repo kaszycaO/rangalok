@@ -211,10 +211,13 @@ function seenBox(run: Run, foe: Foe, lag: number): Box {
 
 export const threatBox = ({ x, y, width, height }: Pick<Threat, 'x' | 'y' | 'width' | 'height'>): Box => boxAt(x, y + height / 2, width, height);
 
+/** What a breath sweeps away. */
+const SWEPT = new Set<Threat['kind']>(['folder', 'brush', 'coin']);
+
 export function breathe(run: Run, player: Traveller, index: number): void {
   const area = runBreathArea(run, player);
   if (!area) return;
-  run.threats = run.threats.filter((threat) => threat.kind !== 'folder' || !overlaps(threatBox(threat), area));
+  run.threats = run.threats.filter((threat) => !SWEPT.has(threat.kind) || !overlaps(threatBox(threat), area));
   const near = { ...area, left: area.left - TILE, right: area.right + TILE };
   const damage = RUN_BREATH.damage * (player.goldenBreath ? FIND_EFFECTS.tooth.times : 1);
   for (const foe of [...run.foes]) {

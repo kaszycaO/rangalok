@@ -105,6 +105,13 @@ function moveX(body: Body, grid: TileGrid, distance: number): void {
   }
 }
 
+/** Moved aside by something else, e.g. pulled: walls stop it, its own velocity stays. */
+export function shiftBody(body: Body, grid: TileGrid, distance: number): void {
+  const { velocityX } = body;
+  moveX(body, grid, distance);
+  body.velocityX = velocityX;
+}
+
 function moveY(body: Body, grid: TileGrid, distance: number): void {
   if (distance === 0) return;
   body.y += distance;

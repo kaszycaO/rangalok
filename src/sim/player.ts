@@ -3,7 +3,7 @@ import { isStomp, type Box } from '../core/box.ts';
 import { BreathController } from '../core/breath.ts';
 import { DashController } from '../core/dash.ts';
 import { JumpController } from '../core/jump.ts';
-import { bodyBox, createBody, stepBody, type Body } from './body.ts';
+import { bodyBox, createBody, shiftBody, stepBody, type Body } from './body.ts';
 import type { TileGrid } from './grid.ts';
 
 /** Buttons held in one step, as the client sends them. Presses are told from the previous step. */
@@ -149,6 +149,8 @@ export interface Arms {
   cooldowns: [number, number];
   /** In the light of an Oświetleniowiec, and a while after: no Broń works. */
   blockedLeft: number;
+  /** Pulled by the sack of the Poborca Barw, in px/s. */
+  drift: number;
 }
 
 /** What of a Postać gracza her own buttons move: the same on the server and in her client's prediction (§11.1). */
@@ -217,7 +219,9 @@ export function stepCharacter(character: Character, input: PlayerInput, grid: Ti
   const swapPressed = Boolean(used.swap) && !held.swap;
   if (character.arms) {
     stepArms(character, character.arms, used, swapPressed, deltaMs, events);
-    return { ...events, ...stepPlayer(character.mover, used, grid, deltaMs, { thrown: character.thrownLeft > 0 }) };
+    const moved = stepPlayer(character.mover, used, grid, deltaMs, { thrown: character.thrownLeft > 0 });
+    if (character.arms.drift !== 0) shiftBody(character.mover.body, grid, (character.arms.drift * deltaMs) / 1000);
+    return { ...events, ...moved };
   }
   if (swapPressed && character.hasCloves && !character.breath.active) {
     character.weapon = character.weapon === 'breath' ? 'cloves' : 'breath';

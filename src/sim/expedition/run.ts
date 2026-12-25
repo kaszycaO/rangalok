@@ -12,10 +12,12 @@ import { createDice, rollBetween, rollItem } from '../random.ts';
 import { lightSpot, stepVampire, type Chase } from '../vampire.ts';
 import { hurt, removeFoe, standUp, stepEffects, strike, takeHeart } from './combat.ts';
 import { createDirector, spawnFoe, stepDirector } from './director.ts';
-import { foeBox, isActive, type Foe } from './foes.ts';
+import { foeBox, isActive, type Foe, type FoeType } from './foes.ts';
+import { finishStatue, stepGates } from './gates.ts';
 import { interact, placeChests, refresh } from './loot.ts';
-import { difficultyOf, heal, isStanding, nearestPlayer, pay, thresholdAt, waysOf, type Run, type RunCommand, type RunPhase, type Traveller } from './state.ts';
+import { difficultyOf, heal, isStanding, nearestPlayer, pay, thresholdAt, waysOf, type Run, type RunCommand, type GateKind, type RunPhase, type Threat, type Traveller } from './state.ts';
 import { appear, breathe, stepAround, stepPuddles, stepShots, stepVanish, threatBox, useWeapon } from './weapons.ts';
+import { isAway, rob, stepWarden } from './wardens.ts';
 
 export interface RunOptions {
   lands: readonly Land[];
@@ -47,6 +49,13 @@ export function createRun({ lands, seed, nicks, classes = [], first }: RunOption
     puddles: [],
     chests: [],
     drops: [],
+    statue: null,
+    gates: [],
+    gateLeft: null,
+    wardensLeft: [],
+    sinceMarket: 0,
+    met: [],
+    robbed: false,
     director: createDirector(),
     nextId: 1,
     fields: nicks.map(() => null),
@@ -74,7 +83,7 @@ function createTraveller(nick: string, classId: ClassId): Traveller {
     hasCloves: false,
     weapon: 'breath',
     cloveLeft: 0,
-    arms: { slots: ['breath', null], active: 0, waits: [0, 0], cooldowns: [0, 0], blockedLeft: 0 },
+    arms: { slots: ['breath', null], active: 0, waits: [0, 0], cooldowns: [0, 0], blockedLeft: 0, drift: 0 },
     powers: { damage: 1, garlic: 1, plain: 1, stomp: 1, reach: 1, breathReach: 1, reviveRate: 1, regen: 1, pay: 1, chili: 0, garland: 0, push: 0, reek: 0, slayer: 1, mask: false, series: 0, longer: 1, tooth: 0, dear: 1, pull: 1 },
     hearts,
     maxHearts: hearts,
@@ -108,6 +117,7 @@ function createTraveller(nick: string, classId: ClassId): Traveller {
     vanishLeft: 0,
     vanishCooldown: 0,
     ghostLeft: 0,
+    vote: null,
     hidden: false,
     signals: [],
   };
@@ -131,6 +141,8 @@ function enter(run: Run, land: Land): void {
   run.shots = [];
   run.puddles = [];
   run.drops = [];
+  run.gates = [];
+  run.gateLeft = null;
   run.history = [];
   run.fields = run.players.map(() => null);
   run.fieldsLeft = 0;
@@ -142,7 +154,8 @@ function enter(run: Run, land: Land): void {
     player.mover = createPlayer(x, start.y);
     // A button held through the Brama is not pressed again.
     player.mover.held = held;
-    Object.assign(player, { previousBottom: start.y, safeX: x, safeY: start.y, thrownLeft: 0, reviving: null, revive: 0, smokeLeft: 0, vanishLeft: 0, hidden: false });
+    Object.assign(player, { previousBottom: start.y, safeX: x, safeY: start.y, thrownLeft: 0, reviving: null, revive: 0, smokeLeft: 0, vanishLeft: 0, hidden: false, vote: null });
+    player.arms.drift = 0;
     player.breath.reset();
     refresh(player);
     if (player.left !== null) return;
@@ -152,12 +165,14 @@ function enter(run: Run, land: Land): void {
     }
     player.invulnerableLeft = WAVES.upInvulnerable;
   });
-  placeChests(run, [start]);
+  const statue = rollItem(run.dice, land.objects.filter((object) => object.type === 'statue' && Math.hypot(object.x - start.x, object.y - start.y) > EXPEDITION.statueGap)) ?? land.objects.find(({ type }) => type === 'statue');
+  run.statue = statue ? { x: statue.x, y: statue.y, state: 'idle' } : null;
+  placeChests(run, [start, ...(statue ? [statue] : [])]);
   run.events.push({ type: 'land', id: land.id });
 }
 
-/** On to the next Kraina of the Pętla. */
-export function travel(run: Run): void {
+/** Through a Brama. */
+export function travel(run: Run, _kind: GateKind = 'onward'): void {
   run.completed++;
   enter(run, drawLand(run.dice, run.lands, run.completed)!);
 }
@@ -356,9 +371,16 @@ function giveBack(run: Run, foe: Foe): void {
 
 function stepFoes(run: Run): void {
   const chase = chaseOf(run);
+  for (const { arms } of run.players) arms.drift = 0;
   for (const foe of [...run.foes]) {
     if (foe.life <= 0) continue;
     if (foe.type === 'mother') stepMother(run, foe);
+    if (foe.warden) {
+      foe.speed = foe.pace * (foe.slowLeft > 0 ? CLOUD.slow : 1);
+      foe.slowLeft = Math.max(0, foe.slowLeft - MATCH.stepMs);
+      stepWarden(run, foe, chase);
+      continue;
+    }
     foe.slowLeft = Math.max(0, foe.slowLeft - MATCH.stepMs);
     foe.speed = foe.pace * (foe.slowLeft > 0 ? CLOUD.slow : 1);
     const going = stepVampire(foe, chase, MATCH.stepMs);
@@ -397,19 +419,45 @@ function throwFolder(run: Run, foe: Foe, to: { x: number; y: number }): void {
     width: 10,
     height: 10,
     left: 6000,
+    wait: 0,
   });
   run.events.push({ type: 'thrown', id: foe.id });
 }
 
+/** Balls of yarn roll and turn at walls, a shockwave runs along its ground, a stamp waits over its mark; the rest flies. */
 function stepThreats(run: Run): void {
   const seconds = MATCH.stepMs / 1000;
+  const { grid } = run.ways;
+  const solid = (x: number, y: number): boolean => grid.isSolid(Math.floor(x / TILE), Math.floor(y / TILE));
   run.threats = run.threats.filter((threat) => {
     threat.left -= MATCH.stepMs;
+    if (threat.left <= 0) return false;
+    if (threat.kind === 'stamp') {
+      const before = threat.wait;
+      threat.wait = Math.max(0, threat.wait - MATCH.stepMs);
+      if (before > 0 && threat.wait === 0) run.events.push({ type: 'stamped', x: Math.round(threat.x), y: Math.round(threat.y + threat.height / 2) });
+      return true;
+    }
     threat.velocityY += threat.gravity * seconds;
-    threat.x += threat.velocityX * seconds;
-    threat.y += threat.velocityY * seconds;
-    const { grid } = run.ways;
-    return threat.left > 0 && !grid.isSolid(Math.floor(threat.x / TILE), Math.floor((threat.y + threat.height / 2) / TILE)) && threat.y < grid.height + TILE;
+    const x = threat.x + threat.velocityX * seconds;
+    const y = threat.y + threat.velocityY * seconds;
+    const half = threat.height / 2;
+    if (threat.kind === 'wave') {
+      threat.x = x;
+      return !solid(x, y) && solid(x, y + half + 4);
+    }
+    if (threat.kind === 'yarn') {
+      if (solid(x + (Math.sign(threat.velocityX) * threat.width) / 2, threat.y)) threat.velocityX *= -1;
+      else threat.x = x;
+      if (solid(threat.x, y + half)) {
+        threat.y = Math.floor((y + half) / TILE) * TILE - half;
+        threat.velocityY = 0;
+      } else threat.y = y;
+      return threat.y < grid.height + TILE;
+    }
+    threat.x = x;
+    threat.y = y;
+    return !solid(x, y + half) && y < grid.height + TILE;
   });
 }
 
@@ -420,7 +468,7 @@ function fight(run: Run): void {
     const heads = run.players.filter((other) => other !== player && isStanding(other)).map((other) => bodyBox(other.mover.body));
     if (bounceOffHeads(player.mover, player.previousBottom, heads) !== null) run.events.push({ type: 'boost', player: index });
     const box = bodyBox(player.mover.body);
-    const stomped = run.foes.filter((foe) => isActive(foe) && !WAVE_VAMPIRES[foe.type].stompProof && isStomp(player.previousBottom, box, foeBox(foe)));
+    const stomped = run.foes.filter((foe) => isActive(foe) && !isAway(foe) && !WAVE_VAMPIRES[foe.type].stompProof && isStomp(player.previousBottom, box, foeBox(foe)));
     if (stomped.length > 0) {
       for (const foe of stomped) {
         if (foe.stomped > run.frame) continue;
@@ -435,12 +483,16 @@ function fight(run: Run): void {
     if (run.foes.some((foe) => foe.type === 'lightVampire' && isLit(foe, box))) {
       player.arms.blockedLeft = EXPEDITION.lightBlock;
     }
-    const biter = run.foes.find((foe) => isActive(foe) && overlaps(foeBox(foe), box));
-    if (biter) hurt(run, player, index, biter, biter.type === 'boss' ? 'mother' : biter.type);
-    const threat = run.threats.find((one) => overlaps(threatBox(one), box));
-    if (threat && hurt(run, player, index, null, threat.source)) run.threats.splice(run.threats.indexOf(threat), 1);
+    const biter = run.foes.find((foe) => isActive(foe) && !isAway(foe) && overlaps(foeBox(foe), box));
+    if (biter?.warden?.brain.move === 'sack') rob(run, biter, player, index);
+    else if (biter) hurt(run, player, index, biter, biter.warden?.id ?? (biter.type as FoeType));
+    const threat = run.threats.find((one) => one.wait === 0 && overlaps(threatBox(one), box));
+    if (threat && hurt(run, player, index, null, threat.source) && !LASTING.has(threat.kind)) run.threats.splice(run.threats.indexOf(threat), 1);
   });
 }
+
+/** These go on after they have hit somebody. */
+const LASTING = new Set<Threat['kind']>(['wave', 'stamp', 'yarn']);
 
 function isLit(foe: Foe, box: Box): boolean {
   const spot = lightSpot(foe);
@@ -483,7 +535,10 @@ export function stepRun(run: Run, inputs: readonly PlayerInput[], commands: read
   stepPuddles(run);
   stepEffects(run);
   stepRevives(run);
+  finishStatue(run);
   if (run.phase === 'play') stepDirector(run);
+  const gate = stepGates(run);
+  if (gate) travel(run, gate.kind);
   // A Cebula will stand her up: not over yet.
   if (!run.players.some((player) => isStanding(player) || (player.onionLeft > 0 && player.awayLeft === 0))) {
     setPhase(run, 'over');

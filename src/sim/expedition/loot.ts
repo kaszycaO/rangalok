@@ -5,6 +5,8 @@ import { rollItem, roll, shuffle } from '../random.ts';
 import type { Quality } from '../upgrades.ts';
 import { spawnFoe } from './director.ts';
 import { CURSE_IDS, drawLoot, drawQuality, fading, isWeapon, WEAPON_FINDS, type ChestKind, type CurseId, type FindId, type LootId, type Taste } from './finds.ts';
+import { vote } from './gates.ts';
+import { wakeStatue } from './wardens.ts';
 import { difficultyOf, priceNow, team, type Chest, type Drop, type Run, type Traveller } from './state.ts';
 import { groundUnder } from './weapons.ts';
 
@@ -178,7 +180,16 @@ export function interact(run: Run, index: number): boolean {
     return true;
   }
   const chest = nearest(body, run.chests.filter(({ opened }) => !opened));
-  if (!chest) return false;
-  openChest(run, index, chest);
+  if (chest) {
+    openChest(run, index, chest);
+    return true;
+  }
+  const gate = nearest(body, run.gates);
+  if (gate) {
+    vote(run, index, gate);
+    return true;
+  }
+  if (run.statue?.state !== 'idle' || !nearest(body, [run.statue])) return false;
+  wakeStatue(run, index);
   return true;
 }

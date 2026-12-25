@@ -14,6 +14,8 @@ export const EXPEDITION = {
   /** What every other standing player gets of the Pędzle for a vampire. */
   shared: 0.5,
   revivePay: 10,
+  /** The Posąg is farther than this from where they start, when the Kraina has such a place. */
+  statueGap: 45 * TILE,
   /** In the light of an Oświetleniowiec and this long after it no Broń works. */
   lightBlock: 1000,
 } as const;
@@ -194,3 +196,52 @@ export const RUN_CLASSES = {
   gambler: { luck: 0.15, chests: 0.15, cards: 0.25, draw: -0.5 },
   garlicFan: { garlicCooldown: 2 / 3, breathReach: -0.25, plain: 0.75, reek: 1.5 },
 } as const satisfies Record<string, { damage?: number; luck?: number; chests?: number; cards?: number; draw?: number; garlicCooldown?: number; breathReach?: number; plain?: number; reek?: number }>;
+
+/** Strażnicy Krain: life at difficulty 1 for one player, `size` as many times a Wampir. */
+export const WARDENS = {
+  vladimir: { life: 420, speed: 40, size: 1.15 },
+  masked: { life: 420, speed: 38, size: 1.1 },
+  granny: { life: 460, speed: 18, size: 1.4 },
+  commander: { life: 380, speed: 34, size: 1.7, plate: 0.35 },
+  collector: { life: 460, speed: 36, size: 1.4 },
+  izabela: { life: 1100, speed: 60, size: 1.1 },
+} as const;
+
+export const WARDEN_RULES = {
+  /** More life for every player after the first. */
+  perPlayer: 0.7,
+  /** Two at once, from the second Pętla: how often, and how much life each has then. */
+  pair: 0.35,
+  pairLife: 0.7,
+  emerge: 1300,
+  /** Pędzle for everybody standing, at difficulty 1. */
+  pay: 40,
+  /** Dymki: now and then at an attack. */
+  lineChance: 0.22,
+  scream: 5 * TILE,
+  burst: 2.75 * TILE,
+  flash: 8 * TILE,
+  dive: 1.5 * TILE,
+  dash: 4,
+  /** How far away a player may be to be aimed at. */
+  sight: 40 * TILE,
+  throwTime: 0.9,
+  gravity: 520,
+  yarn: { speed: 120, life: 5000, size: 14, every: 380 },
+  wave: { speed: 185, life: 1000, width: 12, height: 14 },
+  leap: { time: 0.95, most: 260 },
+  sack: { reach: 10 * TILE, pull: 62, part: 0.2, least: 5 },
+  stamp: { wait: 950, width: 34, height: 44 },
+  coins: { count: 7, spread: 210, up: 230 },
+  called: 3,
+} as const;
+
+/** Bramy. */
+export const GATES = {
+  market: 0.35,
+  /** At least once in this many Krainy. */
+  marketEvery: 4,
+  countdown: 30_000,
+  /** From the Posąg, in px. */
+  offsets: { onward: 40, market: -40, throne: 74 },
+} as const;
