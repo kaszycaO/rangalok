@@ -8,3 +8,9 @@ Each file here draws one Kraina (docs/Wyprawa-multiplayer.md) with the strokes o
 - `--check` only checks.
 
 A jump takes 3 rows up and 4 columns across (`WAVE_VAMPIRE_JUMP`), for players and vampires alike: every start, Posąg and Skrzynka must be reached so, and left again. `hard` Skrzynki are the opposite: out of reach without a Podskok.
+
+Learned from bots walking them (`tests/lands-walk.test.ts`, `tools/expedition-sim.ts`):
+
+- A jump of 3 rows needs 5 free rows over where it begins. Nothing goes over the edge of a gap or a stair lower than that, and stairs of two floors never stand one right over the other.
+- `shaft` is 4 wide: over 5 a jump lands by a hair.
+- `spread` and `strew` come last, after all the Teren: they look for ground that is reached and left again.

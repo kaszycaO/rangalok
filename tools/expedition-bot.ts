@@ -16,6 +16,11 @@ interface Point {
 
 const RANGE: Record<WeaponId, number> = { breath: 46, cloves: 120, knife: 150, stake: 190, boomerang: 120, bomb: 130, paste: 40, censer: 40 };
 
+/** A thing not reached in this time is left. */
+const PATIENCE = 45_000;
+
+const placeOf = ({ x, y }: Point): string => `${Math.round(x)},${Math.round(y)}`;
+
 export class Bot {
   private field: PathField | null = null;
   private fieldFor = '';
@@ -33,6 +38,11 @@ export class Bot {
     this.patience = patience;
   }
 
+  /** Things it could not get to in time, and since when it has been after the one it wants. */
+  private readonly given = new Set<string>();
+  private wanted = '';
+  private wantedSince = 0;
+
   private landId = '';
   private landTime = 0;
 
@@ -44,11 +54,17 @@ export class Bot {
       this.landTime = run.time;
       this.field = null;
       this.edge = null;
+      this.given.clear();
     }
     const { body } = player.mover;
     const input: PlayerInput = { ...NO_INPUT };
     const fallen = run.players.find((other, at) => at !== this.index && other.state === 'downed' && Math.hypot(other.mover.body.x - body.x, other.mover.body.y - body.y) < 30 * TILE);
     const thing = this.thing(run);
+    const wanted = thing ? placeOf(thing) : '';
+    if (wanted !== this.wanted) {
+      this.wanted = wanted;
+      this.wantedSince = run.time;
+    } else if (thing && thing !== run.statue && run.gates.length === 0 && run.time - this.wantedSince > PATIENCE) this.given.add(wanted);
     const goal: Point | null = fallen ? fallen.mover.body : (thing ?? this.quarry(run));
     if (goal) this.walk(run, goal, input);
     if (fallen && Math.abs(fallen.mover.body.x - body.x) < 18 && Math.abs(fallen.mover.body.y - body.y) < 14) return { ...NO_INPUT, interact: true };
@@ -68,11 +84,11 @@ export class Bot {
     const player = run.players[this.index]!;
     const { body } = player.mover;
     const near = (points: readonly Point[]): Point | null => [...points].sort((a, b) => Math.hypot(a.x - body.x, a.y - body.y) - Math.hypot(b.x - body.x, b.y - body.y))[0] ?? null;
-    const drop = near(run.drops.filter(({ loot, curse }) => curse === null && !player.arms.slots.includes(loot as WeaponId) && !(loot === 'onion' && player.onions > 0) && loot !== 'breath'));
+    const drop = near(run.drops.filter(({ loot, curse, x, y }) => curse === null && !this.given.has(placeOf({ x, y })) && this.takes(player.arms.slots, loot) && !(loot === 'onion' && player.onions > 0)));
     if (drop) return drop;
     const late = run.time - this.landTime > this.patience;
     const plain = run.land.objects.filter((object) => object.type === 'chest' && object.hard);
-    const closed = run.chests.filter((chest) => !chest.opened && !plain.some((hard) => hard.x === chest.x && hard.y === chest.y));
+    const closed = run.chests.filter((chest) => !chest.opened && !this.given.has(placeOf(chest)) && !plain.some((hard) => hard.x === chest.x && hard.y === chest.y));
     const chest = near(closed.filter((one) => chestPrice(one, player.powers.dear) <= player.brushes));
     if (chest) return chest;
     if (run.gates.length > 0) {
@@ -81,6 +97,11 @@ export class Bot {
     }
     if (run.statue?.state === 'idle' && (late || closed.length === 0)) return run.statue;
     return null;
+  }
+
+  /** A Broń only into a free slot: it would swap two of them for ever. */
+  private takes(slots: readonly (WeaponId | null)[], loot: string): boolean {
+    return !Object.hasOwn(RANGE, loot) || (slots.includes(null) && !slots.includes(loot as WeaponId));
   }
 
   /** The vampire it goes for: the nearest it can hurt. */
@@ -155,6 +176,14 @@ export class Bot {
     if (distance(near) < reach) {
       if (player.mover.facing !== side || player.breath.active) input.direction = distance(near) > 26 ? side : player.mover.facing !== side ? side : 0;
       input.breath = player.mover.facing === side || input.direction === side;
+    }
+    // Nothing ready: it waits a step back.
+    const ready = arms.slots.some((slot, at) => slot !== null && arms.waits[at]! <= 0);
+    if (!ready && !near.warden && !player.breath.active && distance(near) >= 26 && distance(near) < 60 && body.blocked.down) {
+      input.direction = side === 1 ? -1 : 1;
+      input.jump = false;
+      this.jumping = 0;
+      this.edge = null;
     }
     // Too near with nothing ready: over it or away.
     if (distance(near) < 26 && !player.breath.active && arms.waits[arms.active] > 0 && body.blocked.down && !near.warden) {

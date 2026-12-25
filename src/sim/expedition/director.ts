@@ -48,7 +48,7 @@ function choose(run: Run): NonNullable<Director['goal']> {
   }
   // Nothing he could not pay for within his patience.
   const reach = director.points + (incomeOf(run) * DIRECTOR.patience) / 1000;
-  const strong = types.filter((type) => FOES[type].price > 12 && FOES[type].price <= reach);
+  const strong = types.filter((type) => FOES[type].price > 12 && FOES[type].price <= reach && difficultyOf(run) >= (DIRECTOR.from[type] ?? 0));
   const type = rollItem(dice, strong) ?? weakest[0]!;
   const elite = roll(dice) < eliteChance(difficultyOf(run)) && type !== 'mother';
   const price = FOES[type].price * RUN_ELITES.price;
@@ -88,8 +88,9 @@ export function spawnFoe(run: Run, type: FoeType, { x, y }: GroundPoint, elites:
   return foe;
 }
 
-/** Those that count for his limit: Wampirki of a Mama and those a boss called are not his. */
-const alive = (run: Run): number => run.foes.filter(({ parent, called, warden }) => parent === null && !called && warden === null).length;
+/** Those that count for his limit, Wampirki of a Mama too; those a boss called do not. */
+const alive = (run: Run): number => run.foes.filter(({ called, warden }) => !called && warden === null).length;
+export const isFull = (run: Run): boolean => alive(run) >= mostAlive(run);
 
 export function stepDirector(run: Run): void {
   const { director, dice } = run;
@@ -110,7 +111,7 @@ export function stepDirector(run: Run): void {
     return;
   }
   // Full: he saves.
-  if (alive(run) >= mostAlive(run)) return;
+  if (isFull(run)) return;
   director.gapLeft = DIRECTOR.gap;
   const place = choosePlace(run);
   if (!place) return;

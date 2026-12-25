@@ -60,8 +60,8 @@ export const FOES = {
 /** Zarządca: buys vampires with points he gets all the time. */
 export const DIRECTOR = {
   /** Points a second at difficulty 1 for one player, then more with both. */
-  income: 1.7,
-  perDifficulty: 0.55,
+  income: 1.35,
+  perDifficulty: 0.75,
   perPlayer: 0.6,
   /** On entering a Kraina. */
   opening: 30,
@@ -70,6 +70,8 @@ export const DIRECTOR = {
   /** Between two of one purchase, and between purchases. */
   gap: 350,
   think: [1500, 5000] as [number, number],
+  /** The strong ones wait till she has found something: difficulty they come from. */
+  from: { guardVampire: 1.1, mother: 1.4 } as Record<string, number>,
   /** How often he buys the weakest at once instead of saving for something. */
   impulse: 0.45,
   group: [2, 5] as [number, number],
@@ -204,7 +206,7 @@ export const WARDENS = {
   granny: { life: 460, speed: 18, size: 1.4 },
   commander: { life: 380, speed: 34, size: 1.7, plate: 0.35 },
   collector: { life: 460, speed: 36, size: 1.4 },
-  izabela: { life: 1100, speed: 60, size: 1.1 },
+  izabela: { life: 1350, speed: 60, size: 1.1 },
 } as const;
 
 export const WARDEN_RULES = {

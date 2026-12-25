@@ -11,7 +11,7 @@ import { bounceOffHeads, bouncePlayer, createPlayer, NO_INPUT, reaches, stepChar
 import { createDice, rollBetween, rollItem } from '../random.ts';
 import { lightSpot, stepVampire, type Chase } from '../vampire.ts';
 import { hurt, removeFoe, standUp, stepEffects, strike, takeHeart } from './combat.ts';
-import { createDirector, spawnFoe, stepDirector } from './director.ts';
+import { createDirector, spawnFoe, stepDirector, isFull } from './director.ts';
 import { foeBox, isActive, type Foe, type FoeType } from './foes.ts';
 import { finishStatue, stepGates } from './gates.ts';
 import { interact, placeChests, refresh } from './loot.ts';
@@ -374,7 +374,7 @@ function stepMother(run: Run, mother: Foe): void {
   mother.spawnLeft -= MATCH.stepMs;
   if (mother.spawnLeft > 0) return;
   mother.spawnLeft = rollBetween(run.dice, WAVE_MOTHER.spawnEvery);
-  if (run.foes.filter(({ parent }) => parent === mother.id).length >= WAVE_MOTHER.most) return;
+  if (isFull(run) || run.foes.filter(({ parent }) => parent === mother.id).length >= WAVE_MOTHER.most) return;
   spawnFoe(run, 'vampling', { x: mother.body.x, y: mother.body.y }, [], 0).parent = mother.id;
 }
 

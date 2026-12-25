@@ -120,13 +120,21 @@ function checkWays(land: Land, errors: string[]): void {
   const plain = new NavGraph(grid, VAMPIRE_REACH);
   const strong = new NavGraph(grid, playerReach());
   const start = land.objects.find(({ type }) => type === 'start')!;
-  const home = plain.segmentBelow(start.x, start.y - 1)!.index;
+  const home = plain.segmentBelow(start.x, start.y - 1)?.index;
+  if (home === undefined) {
+    errors.push(`${label(start)}: nie da się tu stanąć.`);
+    return;
+  }
   const there = plain.reachable([home]);
   const back = plain.reachable([home], undefined, true);
   const mostly = strong.reachable([home]);
   for (const object of land.objects) {
     if (object.type === 'decor') continue;
-    const segment = plain.segmentBelow(object.x, object.y - 1)!;
+    const segment = plain.segmentBelow(object.x, object.y - 1);
+    if (!segment) {
+      errors.push(`${label(object)}: nie da się tu stanąć.`);
+      continue;
+    }
     if (object.type === 'chest' && object.hard) {
       if (there.has(segment.index)) errors.push(`${label(object)}: jest osiągalna zwykłym skokiem, więc nie może być trudna.`);
       else if (!mostly.has(segment.index)) errors.push(`${label(object)}: nie da się do niej dojść nawet z Podskokiem.`);

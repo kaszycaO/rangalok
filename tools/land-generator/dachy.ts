@@ -7,22 +7,7 @@ export function dachy(): Canvas {
   map.ground(0, street, 200);
   for (const [c, w] of [[46, 4], [98, 5], [151, 4]] as const) map.carve(c, street, w, 7);
 
-  /** A house: painted walls, floors with a way up through each at alternate ends, and a roof. */
-  const house = (c: number, w: number, tops: number[], wall: string, roof: string): void => {
-    const highest = tops.at(-1)!;
-    map.wall(c + 1, highest + 1, w - 2, street - highest - 1, wall);
-    tops.forEach((row, index) => {
-      const last = index === tops.length - 1;
-      map.fill(c, row, w, 1, last ? roof : 'planks');
-      const below = index === 0 ? street : tops[index - 1]!;
-      // The way up: a gap at one end with ledges below it.
-      const left = index % 2 === 0;
-      const gap = left ? c + 2 : c + w - 7;
-      map.carve(gap, row, 5, 1);
-      map.climb(gap, below, row, 5, 'planks', 2);
-    });
-    for (let row = highest + 3; row < street - 2; row += 6) for (let at = c + 8; at < c + w - 8; at += 7) map.wall(at, row, 1, 2, 'window-lit');
-  };
+  const house = (c: number, w: number, floors: number[], wall: string, roof: string): Canvas => map.house({ c, w, base: street, floors, wall, roof });
   house(6, 34, [41, 34, 27], 'wall-plaster-yellow', 'roof-red');
   house(56, 36, [40, 32, 24, 17], 'wall-plaster-pink', 'roof-teal');
   house(110, 34, [41, 34, 26], 'wall-sandstone', 'roof-red');
