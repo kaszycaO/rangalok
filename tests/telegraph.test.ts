@@ -23,7 +23,7 @@ const LEDGE = drawnLand([
 const still = (run: ReturnType<typeof started>): void => stepRun(run, run.players.map(() => NO_INPUT));
 
 describe('a jump onto another ledge', () => {
-  it('is gathered for 1.5 s on the spot, and comes down where it was shown', () => {
+  it('is gathered for 1 s on the spot, and comes down where it was shown', () => {
     const run = started(1, { lands: [LEDGE] });
     const player = run.players[0]!;
     Object.assign(player.mover.body, { x: 50 * TILE, y: 12 * TILE });

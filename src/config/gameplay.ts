@@ -309,7 +309,7 @@ export const WAVE_VAMPIRES = {
   /** Sideways in a jump between ledges. */
   airSpeed: 110,
   /** Still before a jump onto another ledge, its landing shown, so a player knows how long she has. (balans) */
-  jumpGather: 1500,
+  jumpGather: 1000,
   vampling: { speed: 40, hits: 1, armour: 0, flees: true, breathProof: false, stompProof: false },
   batling: { speed: 50, hits: 1, armour: 0, flees: true, breathProof: false, stompProof: false },
   vampire: { speed: 46, hits: 1, armour: 0, flees: true, breathProof: false, stompProof: false },

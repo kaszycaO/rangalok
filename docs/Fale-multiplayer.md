@@ -178,7 +178,7 @@ Poczekalnia ─► Odliczanie 3 s ─► Przerwa 0 (krótka, 10 s, NPC dostępni
 - Edytor przy zapisie buduje **graf nawigacji**: węzły = odcinki stałego gruntu (ciągi kafli, na których da się stać); krawędzie:
   - `walk` – sąsiednie odcinki na tej samej wysokości,
   - `jump` – skok do odcinka w zasięgu parametrów skoku wampira (wysokość ≤ H, odległość ≤ D kafli),
-    przed którym wampir przez 1,5 s zbiera się w miejscu, a miejsce, gdzie wyląduje, delikatnie się podświetla (także w Wyprawie; tak samo widać, gdzie wyląduje Wampir lecący jako nietoperz),
+    przed którym wampir przez 1 s zbiera się w miejscu, a miejsce, gdzie wyląduje, delikatnie się podświetla (także w Wyprawie; tak samo widać, gdzie wyląduje Wampir lecący jako nietoperz),
   - `drop` – zeskok z krawędzi,
   - `bat` – tylko dla Wampira: między dowolnym odcinkiem a Punktem lądowania.
 - Graf jest zapisany w pliku Dzielnicy (serwer go nie liczy), a walidator i serwer używają tego samego kodu.
