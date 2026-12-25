@@ -104,7 +104,8 @@ export const isGuarded = ({ warden }: Foe): boolean => warden !== null && (warde
 export function createWarden(run: Run, id: WardenId, x: number, y: number, pattern: readonly Beat[], part = 1): Foe {
   const { life, speed, size } = WARDENS[id];
   const difficulty = difficultyOf(run);
-  const most = life * lifeFactor(difficulty) * (1 + WARDEN_RULES.perPlayer * (team(run) - 1)) * part;
+  const ease = id === 'izabela' ? 1 : (WARDEN_RULES.ease[run.completed] ?? 1);
+  const most = life * ease * lifeFactor(difficulty) * (1 + WARDEN_RULES.perPlayer * (team(run) - 1)) * part;
   const foe = createFoe(run.dice, { id: run.nextId++, type: 'boss', x, y, life: most, speed: (speed / 34) * speedFactor(difficulty), price: 0, players: run.players.length });
   const plate = id === 'commander' ? Math.ceil(most * WARDENS.commander.plate) : 0;
   foe.size = size;

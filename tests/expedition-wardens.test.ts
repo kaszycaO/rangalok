@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { EXPEDITION, GATES, WARDENS } from '../src/config/expedition';
+import { EXPEDITION, GATES, WARDEN_RULES, WARDENS } from '../src/config/expedition';
 import type { BossMove } from '../src/core/bossBrain';
 import { strike } from '../src/sim/expedition/combat';
 import { lootOf } from '../src/sim/expedition/finds';
 import type { Foe } from '../src/sim/expedition/foes';
 import { stepRun } from '../src/sim/expedition/run';
-import type { Run } from '../src/sim/expedition/state';
+import { difficultyOf, lifeFactor, type Run } from '../src/sim/expedition/state';
 import { STATUE_WARDENS, wakeStatue, type WardenId } from '../src/sim/expedition/wardens';
 import { NO_INPUT } from '../src/sim/player';
 import { mute, play, seconds, started } from './expedition-kit';
@@ -112,6 +112,19 @@ describe('Posąg', () => {
 describe('Strażnicy Krain', () => {
   it('live longer against more players', () => {
     expect(woken('granny', 4).boss.mostLife).toBeGreaterThan(woken('granny').boss.mostLife * 2);
+  });
+
+  it('have less life in the first Krainy, and all of it from the third', () => {
+    const lifeAfter = (completed: number): number => {
+      const run = started();
+      run.completed = completed;
+      run.wardensLeft = ['vladimir'];
+      wakeStatue(run, 0);
+      return run.foes[0]!.mostLife / lifeFactor(difficultyOf(run));
+    };
+    const { life } = WARDENS.vladimir;
+    // Life is a whole number: within 1 of it.
+    [WARDEN_RULES.ease[0]!, WARDEN_RULES.ease[1]!, 1].forEach((ease, completed) => expect(Math.abs(lifeAfter(completed) - life * ease)).toBeLessThanOrEqual(1));
   });
 
   it('each goes through its whole pattern without a fault', () => {

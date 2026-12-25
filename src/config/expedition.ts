@@ -10,7 +10,7 @@ export const EXPEDITION = {
   /** Bottomless holes: a fall takes a heart, and she is safe for a while where she last stood well. */
   fallSafe: 1500,
   /** A heart comes back after this long without a hit. */
-  regen: 30_000,
+  regen: 20_000,
   /** What every other standing player gets of the Pędzle for a vampire. */
   shared: 0.5,
   revivePay: 10,
@@ -60,20 +60,20 @@ export const FOES = {
 /** Zarządca: buys vampires with points he gets all the time. */
 export const DIRECTOR = {
   /** Points a second at difficulty 1 for one player, then more with both. */
-  income: 1.35,
+  income: 1.05,
   perDifficulty: 0.75,
-  perPlayer: 0.6,
+  perPlayer: 0.45,
   /** On entering a Kraina. */
   opening: 10,
   /** A look around before he buys the first one. */
   quiet: 8000,
   /** While a Strażnik Krainy is about. */
-  bossIncome: 0.45,
+  bossIncome: 0.25,
   /** Between two of one purchase, and between purchases. */
   gap: 350,
   think: [1500, 5000] as [number, number],
   /** The strong ones wait till she has found something: difficulty they come from. */
-  from: { vampire: 1.05, guardVampire: 1.1, mother: 1.4 } as Record<string, number>,
+  from: { vampire: 1.12, guardVampire: 1.1, mother: 1.4 } as Record<string, number>,
   /** How often he buys the weakest at once instead of saving for something. */
   impulse: 0.45,
   group: [2, 5] as [number, number],
@@ -232,8 +232,10 @@ export const WARDENS = {
 } as const;
 
 export const WARDEN_RULES = {
+  /** Less life in the first Krainy, by how many are completed, as a part: she has found little yet. Not for Rani Izabela. */
+  ease: [0.55, 0.8] as readonly number[],
   /** More life for every player after the first. */
-  perPlayer: 0.7,
+  perPlayer: 0.55,
   /** Two at once, from the second Pętla: how often, and how much life each has then. */
   pair: 0.35,
   pairLife: 0.7,
