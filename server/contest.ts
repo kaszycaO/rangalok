@@ -1,0 +1,36 @@
+/** A Mecz of either mode, as the match process runs it: Fale (faleContest.ts) or a Wyprawa (expeditionContest.ts). */
+import type { PlayerInput } from '../src/sim/player.ts';
+import type { MatchStatus, SeatStatus } from '../src/sim/serverStatus.ts';
+import type { Signal } from '../src/sim/signals.ts';
+import type { ClientMessage, ServerMessage } from '../src/sim/protocol.ts';
+
+export type SeatCommand =
+  /** From the server itself, never from a client (Fale §11.4). */
+  | { type: 'away' | 'back' | 'quit' }
+  | ({ type: 'signal' } & Signal)
+  | Extract<ClientMessage, { type: 'ready' | 'reroll' | 'gamble' | 'pause' | 'resume' | 'buy' | 'trade' }>;
+
+/** Who sits where, for the result. */
+export interface SeatAccount {
+  id: number;
+  nick: string;
+}
+
+export interface Contest {
+  /** Steps so far. */
+  readonly frame: number;
+  readonly over: boolean;
+  readonly nicks: readonly string[];
+  /** Gone for good. */
+  hasLeft(seat: number): boolean;
+  setLag(seat: number, steps: number): void;
+  /** One step; the seats that have gone for good in it. A command of the other mode does nothing. */
+  step(inputs: readonly PlayerInput[], commands: readonly (SeatCommand & { player: number })[]): number[];
+  /** What a page needs to begin, besides who plays; also for one that comes back, which then knows nothing. */
+  welcome(seat: number): Pick<Extract<ServerMessage, { type: 'welcome' }>, 'district' | 'land'>;
+  /** Snapshots made one after another in the same step share what is the same for the team. */
+  snapshot(seat: number, ack: number): string;
+  /** Saves the result, once it is over, and says what to tell the team. */
+  finish(accounts: readonly SeatAccount[], tagOf: (account: number) => string | null): ServerMessage | null;
+  status(): Pick<MatchStatus, 'phase' | 'wave' | 'points' | 'time' | 'land'> & { players: Omit<SeatStatus, 'connected' | 'ping'>[] };
+}

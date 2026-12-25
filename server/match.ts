@@ -2,11 +2,14 @@ import { openDatabase } from './db.ts';
 import { createMatchServer } from './matches.ts';
 import { clearMatchStatus, prepareStatus, writeMatchStatus } from './status.ts';
 import { STATUS_EVERY } from '../src/sim/serverStatus.ts';
+import { startWatchdog } from './watchdog.ts';
 
 const { DB_PATH = 'garlic.db', PORT = '8092', HOST = '127.0.0.1', PUBLIC_DIR = 'public/' } = process.env;
 
 // The same database as the API: sessions to check, and later the Ranking to write.
 const db = openDatabase(DB_PATH);
+// A stuck process is ended, so that Docker starts it again.
+startWatchdog('Matches');
 const matches = createMatchServer(db, { publicDir: PUBLIC_DIR });
 matches.server.listen(Number(PORT), HOST, () => console.log(`Matches on ${HOST}:${PORT}`));
 

@@ -33,7 +33,7 @@ const playing = (page: Page): Promise<boolean> =>
 
 test('two friends meet by a code and play a Mecz of Fale', async ({ browser }) => {
   // A whole match, two players, the Ranking and the Konto: longer than one screen.
-  test.setTimeout(60_000);
+  test.setTimeout(120_000);
   const host = await newPlayer(browser, 'host');
   const friend = await newPlayer(browser, 'friend');
   await openFale(host);
@@ -122,6 +122,6 @@ test('two friends meet by a code and play a Mecz of Fale', async ({ browser }) =
   await friend.locator('#screen').getByRole('button', { name: 'Zamknij' }).click();
   await expect(screen(friend, 'menu')).toBeVisible();
   await friend.locator('#screen').getByRole('button', { name: 'Konto', exact: true }).click();
-  await friend.getByRole('tab', { name: 'Fale' }).click();
+  await friend.getByRole('tab', { name: 'Multiplayer' }).click();
   await expect(friend.locator('.fale-stats')).toContainText('Rozegrane mecze');
 });

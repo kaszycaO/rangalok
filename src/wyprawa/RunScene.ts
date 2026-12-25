@@ -1,0 +1,681 @@
+import Phaser from 'phaser';
+import { MARKET, RUN_ELITES } from '../config/expedition';
+import { HEDGE_VAMPIRE, TILE } from '../config/gameplay';
+import type { SoundKey } from '../config/sounds';
+import { animationKey } from '../core/assets';
+import type { InputState } from '../core/input';
+import type { StationNpc } from '../district/types';
+import { TeamScene, type TeamSceneData } from '../fale/TeamScene';
+import type { ToastKind } from '../fale/teamHud';
+import type { UiIcon } from '../fale/ui';
+import { bossAnimations, vampireAnimations, vampireSheet } from '../fale/vampireLooks';
+import type { Land } from '../land/types';
+import { landGrid } from '../land/validate';
+import { CURSES, lootOf, WEAPON_FINDS } from '../sim/expedition/finds';
+import { RUN_ELITE_NAMES } from '../sim/expedition/foes';
+import { chestPrice, dropAt, nearest } from '../sim/expedition/loot';
+import type { RunEvent } from '../sim/expedition/state';
+import { REIGN_NAMES } from '../sim/expedition/throne';
+import { WARDEN_NAMES, type WardenId } from '../sim/expedition/wardens';
+import type { FoeView, Received, RunView, ShotView, ThreatView, TravellerView } from '../sim/expedition/wire';
+import type { ServerClock } from '../sim/interpolation';
+import { reaches } from '../sim/player';
+import { Predictor } from '../sim/prediction';
+import type { InteractLook, TouchControls } from '../ui/touchControls';
+import { crumbs } from '../world/effects';
+import { lootFrame, lootIcon } from './lootIcons';
+import { Trail } from './trail';
+import { chestLabel, dropLabel, gateLabel, eliteLabel, NPC_SELLS, pressLabel, REFUSED, stallLabel, THRESHOLD_NEWS, type RunHud } from './RunHud';
+
+export interface RunSceneData extends TeamSceneData {
+  land: Land;
+  hud: RunHud;
+  /** One for the whole Wyprawa: the line does not change with the Kraina. */
+  clock: ServerClock;
+  /** What came last, so the scene opens on it. */
+  first: Received;
+  /** Interakcja at a stall of the Nocny targ. */
+  openStall: (npc: StationNpc) => void;
+  onEvent: (event: RunEvent) => void;
+}
+
+const WARDEN_SPRITES: Record<WardenId, string> = {
+  vladimir: 'boss-vladimir',
+  masked: 'boss-trytytka-mask',
+  granny: 'boss-granny',
+  commander: 'boss-commander',
+  collector: 'boss-collector',
+  izabela: 'boss-izabela',
+};
+const CHEST_FRAMES = { small: 0, large: 2, cursed: 4, deposit: 6 } as const;
+const STATUE_FRAMES = { idle: 0, awake: 1, beaten: 2 } as const;
+/** Frames of run-bits for what the players throw; Ząbki are the garlic itself. */
+const SHOT_FRAMES: Record<Exclude<ShotView['kind'], 'cloves'>, number> = { knife: 6, stake: 7, boomerang: 8, bomb: 9 };
+const QUALITY_TINTS = { common: 0xb9a6b4, rare: 0x4da3ff, epic: 0xff4f8b, legendary: 0xfdb51e } as const;
+const CURSED = 0xa98bff;
+
+type Mix = (a: number, b: number) => number;
+
+/** What Interakcja does where she stands: the server's own order, see interact() in loot.ts. */
+type Reach =
+  | { kind: 'revive'; hold: number }
+  | { kind: 'drop'; id: number }
+  | { kind: 'chest'; id: number; price: number; enough: boolean }
+  | { kind: 'gate'; id: number; voted: boolean }
+  | { kind: 'statue' }
+  | { kind: 'stall'; npc: StationNpc };
+
+/** Images used again from frame to frame, by what they show. */
+class Pool<T extends Phaser.GameObjects.Image> {
+  private readonly items = new Map<number, T>();
+  private readonly make: (id: number) => T;
+  constructor(make: (id: number) => T) {
+    this.make = make;
+  }
+  show<V extends { id: number }>(things: readonly V[], draw: (image: T, thing: V) => void): void {
+    const seen = new Set<number>();
+    for (const thing of things) {
+      seen.add(thing.id);
+      let image = this.items.get(thing.id);
+      if (!image) this.items.set(thing.id, (image = this.make(thing.id)));
+      draw(image, thing);
+    }
+    for (const [id, image] of this.items) {
+      if (seen.has(id)) continue;
+      image.destroy();
+      this.items.delete(id);
+    }
+  }
+}
+
+/** A Kraina of a Wyprawa as the server tells it; every Kraina starts the scene anew (docs/Wyprawa-multiplayer.md). */
+export class RunScene extends TeamScene<RunView> {
+  private data_!: RunSceneData;
+  private welcome: unknown = null;
+  private threats!: Pool<Phaser.GameObjects.Sprite>;
+  private shots!: Pool<Phaser.GameObjects.Image>;
+  private chests!: Pool<Phaser.GameObjects.Image>;
+  private drops!: Pool<Phaser.GameObjects.Image>;
+  private gates!: Pool<Phaser.GameObjects.Sprite>;
+  private ghosts!: Pool<Phaser.GameObjects.Sprite>;
+  private statue: Phaser.GameObjects.Image | null = null;
+  private trail: Trail | null = null;
+  private grey: Phaser.GameObjects.Rectangle[] = [];
+  /** Life of each vampire in the last frame, and until when it blinks white from a blow. */
+  private readonly blows = new Map<number, { life: number; until: number }>();
+  protected declare hud: RunHud;
+
+  constructor(input: InputState, touch: TouchControls) {
+    super('wyprawa', input, touch);
+  }
+
+  init(data: RunSceneData): void {
+    const { frame } = this;
+    this.data_ = data;
+    this.begin(data, data.hud, new Predictor(landGrid(data.land)), data.clock);
+    // The server counts her inputs from the welcome, not from the Kraina.
+    if (this.welcome === data.welcome) this.frame = frame;
+    this.welcome = data.welcome;
+    this.statue = null;
+    this.grey = [];
+    this.blows.clear();
+  }
+
+  create(): void {
+    const { land, first } = this.data_;
+    this.prepare(land);
+    this.threats = new Pool(() => this.add.sprite(0, 0, 'run-bits').setDepth(3));
+    this.shots = new Pool(() => this.add.image(0, 0, 'run-bits').setDepth(3));
+    this.chests = new Pool(() => this.add.image(0, 0, 'run-chest').setOrigin(0.5, 1).setDepth(0.5));
+    this.drops = new Pool(() => this.add.image(0, 0, 'run-loot').setOrigin(0.5, 1).setDepth(2.5));
+    this.gates = new Pool(() => this.add.sprite(0, 0, 'run-gate').setOrigin(0.5, 1).setDepth(0.4));
+    this.ghosts = new Pool(() => this.add.sprite(0, 0, 'run-ghost').setDepth(3).setAlpha(0.8).play(animationKey('run-ghost', 'idle')));
+    for (const object of land.objects) {
+      if (object.type !== 'stall') continue;
+      const key = `npc-${object.npc}`;
+      const npc = this.add.sprite(object.x, object.y, key, 0).setOrigin(0.5, 1).setDepth(0.6);
+      if (this.anims.exists(animationKey(key, 'idle'))) npc.play(animationKey(key, 'idle'));
+    }
+    const { statue } = first.view;
+    this.trail = statue ? new Trail(land, statue, this.add.graphics().setDepth(0.2)) : null;
+    this.cameras.main.fadeIn(350, 43, 34, 53);
+    this.receive(first);
+  }
+
+  protected breathScale(player: TravellerView): { far: number; wide: number } {
+    return { far: player.breathReach, wide: 1 };
+  }
+
+  /** From RunMode, which reads every packet; those of another Kraina never come here. */
+  receive(received: Received): void {
+    const { view, me, events, ack } = received;
+    this.snapshots.push(this.clock.arrived(performance.now(), view.frame), view);
+    const mine = view.players[this.you];
+    if (me && mine) this.predictor.reconcile(ack, me, 0, mine.state, []);
+    for (const event of events) {
+      this.announce(event);
+      this.data_.onEvent(event);
+    }
+  }
+
+  private announce(event: RunEvent): void {
+    const say = (text: string, kind: ToastKind = 'plain', image?: UiIcon): void => this.hud.toast(text, kind, image);
+    const mine = 'player' in event && event.player === this.you;
+    const nick = 'player' in event ? this.nickOf(event.player) : '';
+    this.hear(event, mine);
+    switch (event.type) {
+      case 'threshold':
+        this.hud.shout('RANI WYSYŁA WIĘCEJ', THRESHOLD_NEWS[event.index] ?? '');
+        return;
+      case 'defeated':
+        this.dying.set(event.id, 'defeated');
+        return;
+      case 'crumbled':
+        for (const id of event.ids) this.dying.set(id, 'crumbled');
+        return;
+      case 'armour': {
+        const sprite = this.vampires.get(event.id);
+        if (sprite) crumbs(this, sprite.x, sprite.y - sprite.displayHeight / 2);
+        return;
+      }
+      case 'taken': {
+        const { name, text } = lootOf(event.loot);
+        if (mine) this.hud.found(event.loot, event.curse);
+        else say(`${nick}: ${name}`, 'plain', 'bag');
+        if (mine && event.curse) say(`Klątwa: ${CURSES[event.curse].name}`, 'bad');
+        else if (mine) say(`${name}: ${text}`, 'good');
+        return;
+      }
+      case 'opened':
+        if (mine && event.brushes > 0) say(`Depozyt: +${event.brushes}`, 'good', 'brush');
+        return;
+      case 'refused':
+        if (mine) say(REFUSED[event.reason], 'bad');
+        return;
+      case 'woken':
+        this.hud.shout('POSĄG SIĘ BUDZI', event.wardens.map((id) => WARDEN_NAMES[id]).join(' i '));
+        return;
+      case 'beaten':
+        say(`${WARDEN_NAMES[event.warden]}: po walce!`, 'good', 'crown');
+        return;
+      case 'reign':
+        this.hud.shout('RANI IZABELA', REIGN_NAMES[event.phase] ?? '');
+        return;
+      case 'gates':
+        say(event.kinds.length > 1 ? 'Bramy otwarte. Wybierzcie, dokąd idziecie.' : 'Brama otwarta.', 'info', 'pin');
+        return;
+      case 'robbed':
+        say(mine ? `Poborca zabrał ci ${event.brushes} Pędzli!` : `Poborca okradł: ${nick}`, 'bad', 'brush');
+        return;
+      case 'repaid':
+        if (mine) say(`Pędzle wracają: +${event.brushes}`, 'good', 'brush');
+        return;
+      case 'blocked':
+        say('Wianek cię osłonił', 'info');
+        return;
+      case 'downed':
+        if (mine) say('Powalona! Czekaj na pomoc.', 'bad', 'help');
+        else say(`${nick} potrzebuje wskrzeszenia!`, 'bad', 'help');
+        return;
+      case 'revived':
+        if (mine) say('Wskrzeszona!', 'good', 'heart');
+        else say(`${nick} wraca do gry${event.by.includes(this.you) ? ' · dzięki tobie!' : ''}`, 'good', 'heart');
+        return;
+      case 'onion':
+        if (mine) say('Cebula! Zaraz wstaniesz.', 'good', 'onion');
+        return;
+      case 'signal':
+        this.mark(event);
+        return;
+      case 'line':
+        this.bossLine(event.id, event.text);
+        return;
+      case 'away':
+        if (!mine) say(`${nick}: rozłączenie, czekamy do 60 s`, 'info');
+        return;
+      case 'back':
+        if (!mine) say(`${nick} wraca!`, 'good');
+        return;
+      case 'gone':
+        if (!mine) say(`${nick} opuszcza Wyprawę`, 'plain');
+        return;
+      case 'burst':
+        this.ring(event.x, event.y, event.radius, 0xffa53d);
+        return;
+      case 'slammed':
+        this.ring(event.x, event.y, 40, 0xc9b8a0);
+        if (this.onScreen(event.x, event.y, 40)) this.cameras.main.shake(160, 0.006);
+        return;
+      case 'chain':
+        this.chain(event.points);
+        return;
+      default:
+    }
+  }
+
+  private hear(event: RunEvent, mine: boolean): void {
+    const play = (key: SoundKey): void => this.playEffect(key);
+    switch (event.type) {
+      case 'over':
+        play(event.won ? 'finish' : 'gameOver');
+        return;
+      case 'threshold':
+      case 'woken':
+      case 'reign':
+        play('laugh');
+        return;
+      case 'armour':
+        play('crack');
+        return;
+      case 'thrown':
+      case 'burst':
+      case 'slammed':
+      case 'stamped':
+        play('slam');
+        return;
+      case 'beaten':
+        play('finish');
+        return;
+      case 'gates':
+        play('bloom');
+        return;
+      case 'chain':
+        play('light');
+        return;
+      case 'signal':
+        if (mine || !this.data_.settings.mutePings) play('page');
+        return;
+      default:
+    }
+    if (!('player' in event)) return;
+    // Her own moves sound at once, from her buttons; the server sends the others' only when they are near.
+    switch (event.type) {
+      case 'jump':
+      case 'boost':
+        play('jump');
+        return;
+      case 'stomp':
+        play('stomp');
+        return;
+      case 'dash':
+        play('dash');
+        return;
+      case 'used':
+        play(event.weapon === 'breath' || event.weapon === 'censer' ? 'breath' : 'crunch');
+        return;
+      case 'opened':
+        play(event.brushes > 0 ? 'brush' : 'crack');
+        return;
+      case 'taken':
+        if (mine) play(event.curse ? 'laugh' : 'bloom');
+        return;
+      case 'bought':
+        play('brush');
+        return;
+      case 'refused':
+        play('slam');
+        return;
+      case 'hurt':
+        play('bite');
+        this.cameras.main.shake(120, 0.004);
+        return;
+      case 'blocked':
+        play('checkpoint');
+        return;
+      case 'healed':
+        play('light');
+        return;
+      case 'downed':
+      case 'fell':
+        play('fall');
+        return;
+      case 'revived':
+      case 'up':
+        play('checkpoint');
+        return;
+      case 'onion':
+        if (mine) play('onion');
+        return;
+      case 'vote':
+        play('button');
+        return;
+      case 'vanished':
+      case 'appeared':
+        play('portal');
+        return;
+      default:
+    }
+  }
+
+  private ring(x: number, y: number, radius: number, color: number): void {
+    if (!this.onScreen(x, y, radius)) return;
+    const ring = this.add.circle(x, y, radius, color, 0.35).setStrokeStyle(2, color).setDepth(4).setScale(0.3);
+    this.tweens.add({ targets: ring, scale: 1, alpha: 0, duration: 320, ease: 'Quad.easeOut', onComplete: () => ring.destroy() });
+  }
+
+  private chain(points: readonly [number, number][]): void {
+    const line = this.add.graphics().setDepth(4);
+    line.lineStyle(2, 0xffe08a, 1).beginPath();
+    points.forEach(([x, y], at) => (at === 0 ? line.moveTo(x, y) : line.lineTo(x, y)));
+    line.strokePath();
+    for (const [x, y] of points) line.fillStyle(0xfff6c0, 1).fillCircle(x, y, 3);
+    this.tweens.add({ targets: line, alpha: 0, duration: 260, onComplete: () => line.destroy() });
+  }
+
+  update(_time: number, delta: number): void {
+    const view = this.snapshots.latest;
+    if (!view) return;
+    const reach = this.reach(view);
+    if (this.controls.consume('interact') && reach?.kind === 'stall') this.data_.openStall(reach.npc);
+    this.stepInputs(delta, view.phase !== 'play', (moved) => {
+      if (moved.used && moved.used !== 'breath') this.playEffect(moved.used === 'censer' ? 'breath' : 'crunch');
+      if (moved.swapped) this.playEffect('button');
+    });
+    this.predictor.settle(delta);
+    this.showButtons(view, reach);
+    this.draw(view, reach, delta);
+    this.moveBackground();
+  }
+
+  /** What Interakcja does here and now. */
+  private reach(view: RunView): Reach | null {
+    const own = this.predictor.character;
+    if (!own || own.state !== 'standing' || view.phase !== 'play') return null;
+    const feet = own.mover.body;
+    const fallen = view.players.find((player, index) => index !== this.you && player.state === 'downed' && player.away === 0 && reaches(feet, player));
+    if (fallen) return { kind: 'revive', hold: fallen.revive };
+    const drop = dropAt(feet, view.drops, view.gates);
+    if (drop) return { kind: 'drop', id: drop.id };
+    const chest = nearest(feet, view.chests.filter(({ opened }) => !opened));
+    if (chest) {
+      const price = chestPrice(chest, view.mine.dear);
+      return { kind: 'chest', id: chest.id, price, enough: view.mine.brushes >= price };
+    }
+    const gate = nearest(feet, view.gates);
+    if (gate) return { kind: 'gate', id: gate.id, voted: view.mine.vote === gate.id };
+    if (view.statue?.state === 'idle' && nearest(feet, [view.statue])) return { kind: 'statue' };
+    for (const object of this.data_.land.objects) {
+      if (object.type === 'stall' && Math.abs(object.x - feet.x) <= MARKET.reach && Math.abs(object.y - feet.y) <= TILE) return { kind: 'stall', npc: object.npc };
+    }
+    return null;
+  }
+
+  private showButtons(view: RunView, reach: Reach | null): void {
+    const own = this.predictor.character;
+    const arms = own?.arms;
+    if (!own || !arms) return;
+    const wait = arms.waits[arms.active];
+    const ready = own.state === 'standing' && arms.slots[arms.active] !== null && arms.blockedLeft === 0;
+    this.touch.setBreath(ready, Math.min(1, wait / Math.max(1, arms.cooldowns[arms.active])));
+    const weapon = arms.slots[arms.active];
+    this.touch.setAttackIcon(weapon, () => lootIcon(weapon ?? 'breath', 2));
+    this.touch.setDashVisible(own.mover.canDash);
+    const other = arms.slots[arms.active === 0 ? 1 : 0];
+    this.touch.setActionVisible('swap', other !== null);
+    if (other) this.touch.setSwapLabel(WEAPON_FINDS[other].name.split(' ')[0]!);
+    this.touch.setActionVisible('vanish', (view.mine.finds.vanish ?? 0) > 0);
+    this.touch.setVanishWait(view.mine.vanish === 0 && view.mine.vanishWait > 0 ? view.mine.vanishWait : null);
+    this.touch.setInteractLook(this.lookOf(reach));
+  }
+
+  private lookOf(reach: Reach | null): InteractLook | null {
+    switch (reach?.kind) {
+      case 'revive':
+        return { label: 'Wskrześ', icon: 'help', hold: reach.hold, revive: true };
+      case 'drop':
+        return { label: 'Weź', icon: 'bag' };
+      case 'chest':
+        return { label: reach.price === 0 ? 'Otwórz' : `Otwórz ${reach.price}`, icon: 'brush' };
+      case 'gate':
+        return { label: reach.voted ? 'Cofnij' : 'Gotowe', icon: 'check' };
+      case 'statue':
+        return { label: 'Obudź', icon: 'vampire' };
+      case 'stall':
+        return { label: 'Kup', icon: 'bag' };
+      default:
+        return null;
+    }
+  }
+
+  private draw(latest: RunView, reach: Reach | null, delta: number): void {
+    const moment = this.snapshots.around(this.renderTime());
+    if (!moment) return;
+    this.hud.beginWorld();
+    const { from, to, part } = moment;
+    const mix: Mix = (a, b) => a + (b - a) * part;
+    this.beams.clear();
+    this.bars.clear();
+    this.arrows.clear();
+    this.effects.clear();
+    this.drawPlayers(latest, from, to, mix);
+    this.drawPowers(latest);
+    this.drawFoes(from.foes, to.foes, mix);
+    this.drawThreats(from.threats, to.threats, mix);
+    this.drawShots(from.shots, to.shots, mix);
+    this.drawPuddles(to);
+    this.drawGrey(latest);
+    this.drawRevives(latest);
+    this.follow(latest);
+    this.drawThings(latest, reach);
+    const own = this.predictor.character;
+    if (own?.state === 'standing' && latest.statue?.state === 'idle') this.trail?.draw(own.mover.body, this.time.now, delta);
+    else this.trail?.hide();
+    this.drawMarks();
+    this.drawFallen(latest);
+    this.drawLabels(latest);
+    this.hud.endWorld();
+    this.hud.render({ view: latest, you: this.you, land: this.data_.land, watching: this.watching, arms: this.predictor.character?.arms ?? null, canDash: Boolean(this.predictor.character?.mover.canDash) }, delta);
+  }
+
+  /** Osłona, the smoke of a Kadzidło and Duch Dadi around those who have them. */
+  private drawPowers(view: RunView): void {
+    const ghosts: { id: number; x: number; y: number; flip: boolean }[] = [];
+    view.players.forEach((player, index) => {
+      const sprite = this.figures[index]?.sprite;
+      if (!sprite || player.state !== 'standing' || player.away > 0) return;
+      const { x, y } = sprite;
+      if (player.smoking) {
+        this.effects.fillStyle(0xd8d0e8, 0.16).fillCircle(x, y - 14, player.smoke);
+        for (let puff = 0; puff < 7; puff++) {
+          const angle = this.time.now / 700 + (puff * Math.PI * 2) / 7;
+          this.effects.fillStyle(0xf0e8ff, 0.28).fillCircle(x + Math.cos(angle) * player.smoke * 0.75, y - 14 + Math.sin(angle) * player.smoke * 0.75, 7);
+        }
+      }
+      if (player.shielded) this.effects.lineStyle(1, 0x8fe0b0, 0.5 + 0.2 * Math.sin(this.time.now / 250)).strokeCircle(x, y - 15, 20);
+      for (let ghost = 0; ghost < Math.min(3, player.ghosts); ghost++) {
+        const side = sprite.flipX ? 1 : -1;
+        ghosts.push({ id: index * 10 + ghost, x: x + side * (18 + ghost * 14), y: y - 38 + Math.sin(this.time.now / 300 + ghost) * 3, flip: sprite.flipX });
+      }
+    });
+    this.ghosts.show(ghosts, (image, { x, y, flip }) => image.setPosition(x, y).setFlipX(flip));
+  }
+
+  private drawFoes(from: readonly FoeView[], to: readonly FoeView[], mix: Mix): void {
+    const seen = new Set<number>();
+    const earlier = new Map(from.map((foe) => [foe.id, foe]));
+    const now = this.time.now;
+    for (const foe of to) {
+      seen.add(foe.id);
+      const before = earlier.get(foe.id) ?? foe;
+      const key = foe.warden ? WARDEN_SPRITES[foe.warden] : foe.type === 'boss' ? 'vampire' : vampireSheet(foe.type);
+      let sprite = this.vampires.get(foe.id);
+      if (!sprite) {
+        sprite = this.add.sprite(0, 0, key).setOrigin(0.5, 1).setDepth(foe.warden ? 1.2 : 1);
+        if (foe.elites.includes('giant')) sprite.setScale(RUN_ELITES.giant.size);
+        this.vampires.set(foe.id, sprite);
+        if (foe.emerging && this.onScreen(foe.x, foe.y, 32)) this.playEffect('spawn');
+      }
+      const x = mix(before.x, foe.x);
+      const y = mix(before.y, foe.y);
+      const height = sprite.displayHeight;
+      sprite.setPosition(x, y).setFlipX(foe.facing < 0);
+      const blow = this.blows.get(foe.id);
+      const until = blow && foe.life < blow.life ? now + 70 : (blow?.until ?? 0);
+      this.blows.set(foe.id, { life: foe.life, until });
+      const away = foe.move === 'bat' || foe.move === 'fly';
+      const alpha = foe.emerging ? 0.4 : foe.hidden ? Math.max(HEDGE_VAMPIRE.alpha, 0.12) : away ? 0.5 : 1;
+      sprite.setAlpha(foe.shaken && Math.floor(now / 90) % 2 === 0 ? alpha * 0.35 : alpha);
+      if (until > now) sprite.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+      else sprite.setTintMode(Phaser.TintModes.MULTIPLY).setTint(foe.slowed ? 0x9ac4ff : foe.type === 'waterVampire' ? 0x6fa8c8 : foe.elites.includes('grey') ? 0x9a9a9a : 0xffffff);
+      this.drawTroubles(foe, x, y, height);
+      if (foe.elites.length > 0 && this.onScreen(x, y, 24)) {
+        const at = this.toScreen(x, y - height - 8);
+        this.hud.tag(`elite-${foe.id}`, at.x, at.y, foe.elites.join(), () => eliteLabel(foe.elites.map((id) => RUN_ELITE_NAMES[id]).join(' · ')));
+        if (foe.elites.includes('grey')) this.effects.lineStyle(1, 0xc8c8c8, 0.5).strokeCircle(x, y - height / 2, RUN_ELITES.grey.reach);
+      }
+      // A Strażnik carries his armour in his own picture.
+      if (foe.armoured && foe.type !== 'guardVampire') this.beams.lineStyle(2, 0xc9d3e6, 0.9).strokeRect(x - sprite.displayWidth * 0.3, y - height, sprite.displayWidth * 0.6, height);
+      if (foe.warden && foe.move) {
+        const names = bossAnimations(foe.move);
+        // The Komendant without his armour.
+        const bare = foe.warden === 'commander' && foe.plate === 0 ? names.map((name) => `bare-${name}`) : [];
+        const animation = this.animationOf(key, [...bare, ...names]);
+        if (animation) sprite.play(animation, true);
+        this.warn(foe.id, foe.move, x, y - height - 2);
+        if (!this.onScreen(x, y - height / 2, 8)) this.edgeArrow(x, y - height / 2, '#ff4f6d');
+        continue;
+      }
+      if (foe.life < 100) this.drawLife(x, y - height - 5, foe.life / 100);
+      const animation = foe.type === 'boss' ? undefined : this.animationOf(key, vampireAnimations({ type: foe.type, bat: foe.bat, warning: foe.warning, bare: !foe.armoured }));
+      if (animation) sprite.play(animation, true);
+      if (foe.light !== null) this.drawLight(x, y, foe.facing, mix(before.light ?? foe.light, foe.light));
+    }
+    for (const id of this.blows.keys()) if (!seen.has(id)) this.blows.delete(id);
+    this.dropVampires(seen);
+    this.drawLines((id) => this.vampires.get(id));
+  }
+
+  /** Zaczadzenie rises in green, Krwawienie drips. */
+  private drawTroubles(foe: FoeView, x: number, y: number, height: number): void {
+    const step = (this.time.now / 600 + foe.id * 0.37) % 1;
+    if (foe.reeking) {
+      for (const [dx, late] of [[-6, 0], [2, 0.4], [7, 0.7]] as const) {
+        const rise = (step + late) % 1;
+        this.bars.fillStyle(0x9ad04a, 0.8 * (1 - rise)).fillRect(x + dx, y - height * 0.6 - rise * 18, 3, 3);
+      }
+    }
+    if (foe.bleeding) {
+      for (const [dx, late] of [[-4, 0.2], [4, 0.6]] as const) {
+        const fall = (step + late) % 1;
+        this.bars.fillStyle(0xe0122f, 0.9 * (1 - fall)).fillRect(x + dx, y - height * 0.5 + fall * height * 0.45, 2, 3);
+      }
+    }
+  }
+
+  private drawLife(x: number, y: number, part: number): void {
+    const width = 20;
+    this.bars.fillStyle(0x160a14, 0.85).fillRect(x - width / 2 - 1, y - 1, width + 2, 4);
+    this.bars.fillStyle(0xff4f6d, 1).fillRect(x - width / 2, y, Math.max(1, width * part), 2);
+  }
+
+  private drawThreats(from: readonly ThreatView[], to: readonly ThreatView[], mix: Mix): void {
+    const earlier = new Map(from.map((threat) => [threat.id, threat]));
+    this.threats.show(to, (sprite, threat) => {
+      const before = earlier.get(threat.id) ?? threat;
+      const x = mix(before.x, threat.x);
+      const y = mix(before.y, threat.y);
+      sprite.setPosition(x, y);
+      const key = threat.kind === 'folder' ? 'folder' : threat.kind === 'brush' ? 'trytytka-brush' : threat.kind === 'stamp' ? 'run-stamp' : 'run-bits';
+      if (sprite.texture.key !== key) sprite.setTexture(key, 0);
+      if (threat.kind === 'folder') sprite.setRotation(this.time.now / 140);
+      else if (threat.kind === 'brush') sprite.play(animationKey(key, 'spin'), true);
+      else if (threat.kind === 'stamp') {
+        // Its mark on the ground, and the stamp over it until it falls.
+        const bottom = y + threat.height / 2;
+        this.effects.fillStyle(0xc2173f, threat.waiting ? 0.3 + 0.2 * Math.sin(this.time.now / 70) : 0.6).fillRect(x - threat.width / 2, bottom - 4, threat.width, 4);
+        sprite.setPosition(x, threat.waiting ? y - 46 : y).setAlpha(threat.waiting ? 0.75 : 1);
+      } else {
+        sprite.play(animationKey(key, threat.kind), true).setFlipX(threat.x < before.x);
+        if (threat.kind === 'yarn') sprite.setRotation(x / 8);
+      }
+    });
+  }
+
+  private drawShots(from: readonly ShotView[], to: readonly ShotView[], mix: Mix): void {
+    const earlier = new Map(from.map((shot) => [shot.id, shot]));
+    this.shots.show(to, (image, shot) => {
+      const before = earlier.get(shot.id) ?? shot;
+      const garlic = shot.kind === 'cloves';
+      if (garlic) image.setTexture('garlic').setScale(0.45);
+      else image.setTexture('run-bits', SHOT_FRAMES[shot.kind as keyof typeof SHOT_FRAMES]);
+      image.setPosition(mix(before.x, shot.x), mix(before.y, shot.y));
+      if (shot.kind === 'knife' || shot.kind === 'stake') {
+        if (shot.x !== before.x) image.setFlipX(shot.x < before.x);
+      } else image.setRotation(this.time.now / (shot.kind === 'boomerang' ? 60 : 110));
+    });
+  }
+
+  private drawPuddles(view: RunView): void {
+    for (const { kind, x, y, width, height } of view.puddles) {
+      if (!this.onScreen(x, y, width)) continue;
+      if (kind === 'paste') {
+        this.effects.fillStyle(0x8fc24a, 0.75).fillRect(x - width / 2, y - 4, width, 4);
+        this.effects.fillStyle(0xd8f0a0, 0.9).fillRect(x - width / 2 + 3, y - 5, width - 10, 2);
+      } else if (kind === 'cloud') {
+        for (const [dx, dy, size] of [[-0.25, 0.4, 0.55], [0.25, 0.4, 0.55], [0, 0.65, 0.6]] as const) {
+          this.effects.fillStyle(0xe8d0a0, 0.28).fillEllipse(x + dx * width, y - dy * height, width * size, height * size);
+        }
+      } else {
+        // The stain of a Wybuchowy: it blinks before it goes off.
+        this.effects.fillStyle(0xff5a2a, 0.3 + 0.25 * Math.sin(this.time.now / 50)).fillEllipse(x, y - height / 2, width, height);
+      }
+    }
+  }
+
+  /** Szarość of the Sala Tronowa, from both sides. */
+  private drawGrey({ grey }: RunView): void {
+    if (!grey) return;
+    const width = this.data_.land.terrain[0]!.length * TILE;
+    const height = this.data_.land.terrain.length * TILE;
+    if (this.grey.length === 0) this.grey = [0, 1].map((side) => this.add.rectangle(side * width, 0, 1, height, 0x8a8a92, 0.55).setOrigin(side, 0).setDepth(4));
+    this.grey[0]!.setSize(Math.max(1, grey.left), height).setVisible(grey.left > 0);
+    this.grey[1]!.setPosition(width - grey.right, 0).setOrigin(0, 0).setSize(Math.max(1, grey.right), height).setVisible(grey.right > 0);
+  }
+
+  /** Skrzynki, finds on the ground, the Posąg and the Bramy, with their words over them. */
+  private drawThings(view: RunView, reach: Reach | null): void {
+    const { mine } = view;
+    const tag = (id: string, x: number, y: number, key: string, build: () => HTMLElement): void => {
+      if (!this.onScreen(x, y, 24)) return;
+      const at = this.toScreen(x, y);
+      this.hud.tag(id, at.x, at.y, key, build);
+    };
+    this.chests.show(view.chests, (image, { kind, x, y, opened }) => image.setPosition(x, y).setFrame(CHEST_FRAMES[kind] + (opened ? 1 : 0)).setAlpha(opened ? 0.6 : 1));
+    for (const chest of view.chests) {
+      if (chest.opened) continue;
+      const price = chestPrice(chest, mine.dear);
+      const here = reach?.kind === 'chest' && reach.id === chest.id;
+      const enough = mine.brushes >= price;
+      tag(`chest-${chest.id}`, chest.x, chest.y - (here ? 40 : chest.kind === 'small' ? 20 : 26), `${price}-${here}-${enough}`, () => chestLabel(chest.kind, price, here, enough));
+    }
+    this.drops.show(view.drops, (image, { id, loot, x, y }) => image.setPosition(x, y - 3 + Math.sin(this.time.now / 300 + id) * 2).setFrame(lootFrame(loot)));
+    for (const drop of view.drops) {
+      const color = drop.curse ? CURSED : QUALITY_TINTS[lootOf(drop.loot).quality];
+      this.effects.fillStyle(color, 0.35 + 0.15 * Math.sin(this.time.now / 250)).fillEllipse(drop.x, drop.y - 1, 26, 7);
+      const here = reach?.kind === 'drop' && reach.id === drop.id;
+      tag(`drop-${drop.id}`, drop.x, drop.y - (here ? 40 : 24), `${here}`, () => dropLabel(drop.loot, drop.curse, here));
+    }
+    this.gates.show(view.gates, (sprite, { kind, x, y }) => sprite.setPosition(x, y).play(animationKey('run-gate', kind), true));
+    for (const gate of view.gates) {
+      const here = reach?.kind === 'gate' && reach.id === gate.id;
+      const voted = mine.vote === gate.id;
+      tag(`gate-${gate.id}`, gate.x, gate.y - 68, `${gate.votes}/${view.voters}-${here}-${voted}`, () => gateLabel(gate.kind, gate.votes, view.voters, here, voted));
+    }
+    // The way to the Bramy, once they are open and out of sight.
+    const gate = view.gates[0];
+    if (gate && view.gates.every(({ x, y }) => !this.onScreen(x, y - 32))) this.edgeArrow(gate.x, gate.y - 32, '#fdb51e');
+    if (view.statue) {
+      const { x, y, state } = view.statue;
+      this.statue ??= this.add.image(x, y, 'run-statue').setOrigin(0.5, 1).setDepth(0.3);
+      this.statue.setFrame(STATUE_FRAMES[state]);
+      if (state === 'idle') tag('statue', x, y - 68, String(reach?.kind === 'statue'), () => (reach?.kind === 'statue' ? pressLabel('Obudź Strażnika Krainy') : stallLabel('Posąg')));
+    }
+    for (const object of this.data_.land.objects) {
+      if (object.type !== 'stall') continue;
+      const here = reach?.kind === 'stall' && reach.npc === object.npc;
+      const { name, what } = NPC_SELLS[object.npc];
+      tag(`stall-${object.id}`, object.x, object.y - 38, String(here), () => (here ? pressLabel(`${name}: ${what}`) : stallLabel(name)));
+    }
+  }
+}
+

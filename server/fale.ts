@@ -65,7 +65,7 @@ export interface TeamResult {
 }
 
 /** The same team: the same accounts, in any order. */
-const teamKey = (ids: readonly number[]): string => `,${[...new Set(ids)].sort((a, b) => a - b).join(',')},`;
+export const teamKey = (ids: readonly number[]): string => `,${[...new Set(ids)].sort((a, b) => a - b).join(',')},`;
 
 const ORDER: Record<RankingTable, string> = {
   wave: 'wave DESC, time ASC, created_at ASC',

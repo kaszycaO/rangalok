@@ -1,5 +1,9 @@
 import { createBalanceStore } from './balance.ts';
+import { createExpeditionStore } from './expedition.ts';
 import { createFaleStore } from './fale.ts';
+import { createTallyStore } from './tally.ts';
+import { RUN_TABLES } from '../src/sim/expedition/result.ts';
+import type { RunRankingView } from '../src/sim/expedition/records.ts';
 import { createFriendStore, FriendError } from './friends.ts';
 import type { RankingView } from '../src/sim/ranking.ts';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
@@ -130,6 +134,8 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
 
   const fale = createFaleStore(db);
   const balance = createBalanceStore(db);
+  const expedition = createExpeditionStore(db);
+  const tallies = createTallyStore(db);
   const friends = createFriendStore(db);
   prepareStatus(db);
 
@@ -162,6 +168,15 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
       throw new HttpError(400, 'bad-request');
     }
     return fale.ranking(district, players, table, me.id);
+  };
+
+  const runRanking = (request: IncomingMessage): RunRankingView => {
+    const me = accountOf(request);
+    const query = new URL(request.url ?? '/', 'http://localhost').searchParams;
+    const players = Number(query.get('players'));
+    const table = RUN_TABLES.find((id) => id === query.get('table'));
+    if (!Number.isInteger(players) || players < 1 || players > 4 || !table) throw new HttpError(400, 'bad-request');
+    return expedition.ranking(players, table, me.id);
   };
 
   const profile = ({ id, nick, admin, revision, last_write, state }: Account): Body => ({ id, nick, tag: friends.tag(id), admin: admin === 1, revision, lastWrite: last_write, state: JSON.parse(state) });
@@ -287,6 +302,8 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
       }
       case 'GET balance':
         return balance.read();
+      case 'GET wyprawy':
+        return tallies.read();
       case 'POST invites':
         return { code: createInvite(db, text(body, 'note', 100), body['admin'] === true) };
       case 'DELETE invites/:id':
@@ -397,6 +414,10 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
         return ranking(request);
       case 'GET /api/fale/stats':
         return fale.stats(accountOf(request).id);
+      case 'GET /api/wyprawa/ranking':
+        return runRanking(request);
+      case 'GET /api/wyprawa/stats':
+        return expedition.stats(accountOf(request).id);
       case 'GET /api/friends':
         return friendship(request, (me) => friends.list(me));
       case 'POST /api/friends':

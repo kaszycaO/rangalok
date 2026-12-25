@@ -1,7 +1,7 @@
 import { MATCH, TILE } from '../config/gameplay.ts';
 import type { District } from '../district/types.ts';
 import { blockTile, districtGrid, greyBlocks } from '../district/zones.ts';
-import type { TileGrid } from './grid.ts';
+import { TileGrid } from './grid.ts';
 import type { Box } from '../core/box.ts';
 import { bounceOffHeads, characterFrom, stepCharacter, type Character, type CharacterData, type CharacterEvents, type PlayerInput, type PlayerState } from './player.ts';
 
@@ -28,7 +28,8 @@ export class Predictor {
   /** Inputs the server has not used yet. */
   private pending: { frame: number; input: PlayerInput; frozen: boolean; reviving: boolean; bounce: number | null }[] = [];
   private readonly broken = new Set<string>();
-  private readonly district: District;
+  /** Null in a Kraina: nothing in it breaks. */
+  private readonly district: District | null;
   /** Where the drawn character still is, from the predicted one, after a correction; it fades away. */
   offsetX = 0;
   offsetY = 0;
@@ -38,9 +39,9 @@ export class Predictor {
   private previousX = 0;
   private previousY = 0;
 
-  constructor(district: District) {
-    this.district = district;
-    this.grid = districtGrid(district, this.broken);
+  constructor(place: District | TileGrid) {
+    this.district = place instanceof TileGrid ? null : place;
+    this.grid = place instanceof TileGrid ? place : districtGrid(place, this.broken);
   }
 
   /** One step of her own at the client's frame. */
@@ -118,6 +119,7 @@ export class Predictor {
   }
 
   private breakBlocks(broken: readonly string[]): void {
+    if (!this.district) return;
     for (const id of broken) {
       if (this.broken.has(id)) continue;
       this.broken.add(id);

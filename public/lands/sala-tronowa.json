@@ -1,0 +1,401 @@
+{
+ "formatVersion": 1,
+ "kind": "land",
+ "id": "sala-tronowa",
+ "name": "Sala Tronowa",
+ "stage": "throne",
+ "theme": "tron",
+ "textures": [
+  "wall-marble",
+  "window-grey",
+  "cloth-purple",
+  "cloth-red"
+ ],
+ "terrain": [
+  "##############################################################",
+  "#............................................................#",
+  "#............................................................#",
+  "#............................................................#",
+  "#............................................................#",
+  "#............................................................#",
+  "#............................................................#",
+  "#............................................................#",
+  "#............................................................#",
+  "#............................................................#",
+  "#............................................................#",
+  "#.........................##########.........................#",
+  "#............................................................#",
+  "#............................................................#",
+  "#..............#######..................#######..............#",
+  "#............................................................#",
+  "#............................................................#",
+  "#......#######..................................#######......#",
+  "#............................................................#",
+  "#............................................................#",
+  "##############################################################",
+  "##############################################################",
+  "##############################################################",
+  "##############################################################"
+ ],
+ "skin": [
+  "..............................................................",
+  "..............................................................",
+  "..............................................................",
+  "..............................................................",
+  "..............................................................",
+  "..............................................................",
+  "..............................................................",
+  "..............................................................",
+  "..............................................................",
+  "..............................................................",
+  "..............................................................",
+  "..........................dddddddddd..........................",
+  "..............................................................",
+  "..............................................................",
+  "...............ccccccc..................ccccccc...............",
+  "..............................................................",
+  "..............................................................",
+  ".......ccccccc..................................ccccccc.......",
+  "..............................................................",
+  "..............................................................",
+  "..............................................................",
+  "..............................................................",
+  "..............................................................",
+  ".............................................................."
+ ],
+ "backdrop": [
+  "..............................................................",
+  "..............................................................",
+  "..............................................................",
+  "..............................................................",
+  ".aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.",
+  ".aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.",
+  ".aaaaabbaaaaaabbaaaaaabbaaaaaabbaaaaaabbaaaaaabbaaaaaabbaaaaa.",
+  ".aaaaabbaaaaaabbaaaaaabbaaaaaabbaaaaaabbaaaaaabbaaaaaabbaaaaa.",
+  ".aaaaabbaaaaaabbaaaaaabbaaaaaabbaaaaaabbaaaaaabbaaaaaabbaaaaa.",
+  ".aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.",
+  ".aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.",
+  ".aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.",
+  ".aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.",
+  ".aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.",
+  ".aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.",
+  ".aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.",
+  ".aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.",
+  ".aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.",
+  ".aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.",
+  ".aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.",
+  "..............................................................",
+  "..............................................................",
+  "..............................................................",
+  ".............................................................."
+ ],
+ "natives": [],
+ "objects": [
+  {
+   "type": "start",
+   "id": "start-1",
+   "x": 152,
+   "y": 320
+  },
+  {
+   "type": "throne",
+   "id": "throne-1",
+   "x": 744,
+   "y": 320
+  },
+  {
+   "type": "decor",
+   "decorId": "throne",
+   "id": "decor-1",
+   "x": 840,
+   "y": 320
+  },
+  {
+   "type": "decor",
+   "decorId": "paper-tower",
+   "id": "decor-2",
+   "x": 56,
+   "y": 320
+  },
+  {
+   "type": "decor",
+   "decorId": "paper-tower",
+   "id": "decor-3",
+   "x": 936,
+   "y": 320
+  },
+  {
+   "type": "decor",
+   "decorId": "papers",
+   "id": "decor-4",
+   "x": 488,
+   "y": 320
+  },
+  {
+   "type": "decor",
+   "decorId": "drape",
+   "id": "decor-5",
+   "x": 312,
+   "y": 48
+  },
+  {
+   "type": "decor",
+   "decorId": "drape",
+   "id": "decor-6",
+   "x": 952,
+   "y": 48
+  },
+  {
+   "type": "decor",
+   "decorId": "drape",
+   "id": "decor-7",
+   "x": 632,
+   "y": 48
+  },
+  {
+   "type": "decor",
+   "decorId": "drape",
+   "id": "decor-8",
+   "x": 40,
+   "y": 48
+  },
+  {
+   "type": "decor",
+   "decorId": "drape",
+   "id": "decor-9",
+   "x": 472,
+   "y": 48
+  },
+  {
+   "type": "decor",
+   "decorId": "drape",
+   "id": "decor-10",
+   "x": 792,
+   "y": 48
+  },
+  {
+   "type": "decor",
+   "decorId": "drape",
+   "id": "decor-11",
+   "x": 168,
+   "y": 48
+  },
+  {
+   "type": "decor",
+   "decorId": "drape",
+   "id": "decor-12",
+   "x": 392,
+   "y": 48
+  },
+  {
+   "type": "decor",
+   "decorId": "drape",
+   "id": "decor-13",
+   "x": 552,
+   "y": 48
+  },
+  {
+   "type": "decor",
+   "decorId": "drape",
+   "id": "decor-14",
+   "x": 712,
+   "y": 48
+  },
+  {
+   "type": "decor",
+   "decorId": "drape",
+   "id": "decor-15",
+   "x": 872,
+   "y": 48
+  },
+  {
+   "type": "decor",
+   "decorId": "drape",
+   "id": "decor-16",
+   "x": 104,
+   "y": 48
+  },
+  {
+   "type": "decor",
+   "decorId": "chandelier",
+   "id": "decor-17",
+   "x": 232,
+   "y": 64
+  },
+  {
+   "type": "decor",
+   "decorId": "toran",
+   "id": "decor-18",
+   "x": 440,
+   "y": 208
+  },
+  {
+   "type": "decor",
+   "decorId": "toran",
+   "id": "decor-19",
+   "x": 728,
+   "y": 256
+  },
+  {
+   "type": "decor",
+   "decorId": "toran",
+   "id": "decor-20",
+   "x": 200,
+   "y": 304
+  },
+  {
+   "type": "decor",
+   "decorId": "toran",
+   "id": "decor-21",
+   "x": 312,
+   "y": 256
+  },
+  {
+   "type": "decor",
+   "decorId": "toran",
+   "id": "decor-22",
+   "x": 552,
+   "y": 208
+  },
+  {
+   "type": "decor",
+   "decorId": "tapestry",
+   "id": "decor-23",
+   "x": 120,
+   "y": 208
+  },
+  {
+   "type": "decor",
+   "decorId": "tapestry",
+   "id": "decor-24",
+   "x": 952,
+   "y": 224
+  },
+  {
+   "type": "decor",
+   "decorId": "tapestry",
+   "id": "decor-25",
+   "x": 664,
+   "y": 144
+  },
+  {
+   "type": "decor",
+   "decorId": "tapestry",
+   "id": "decor-26",
+   "x": 328,
+   "y": 128
+  },
+  {
+   "type": "decor",
+   "decorId": "tapestry",
+   "id": "decor-27",
+   "x": 616,
+   "y": 256
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-28",
+   "x": 824,
+   "y": 192
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-29",
+   "x": 520,
+   "y": 128
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-30",
+   "x": 216,
+   "y": 192
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-31",
+   "x": 488,
+   "y": 272
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-32",
+   "x": 40,
+   "y": 256
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-33",
+   "x": 888,
+   "y": 272
+  },
+  {
+   "type": "decor",
+   "decorId": "candles",
+   "id": "decor-34",
+   "x": 344,
+   "y": 320
+  },
+  {
+   "type": "decor",
+   "decorId": "candles",
+   "id": "decor-35",
+   "x": 616,
+   "y": 320
+  },
+  {
+   "type": "decor",
+   "decorId": "candles",
+   "id": "decor-36",
+   "x": 136,
+   "y": 272
+  },
+  {
+   "type": "decor",
+   "decorId": "candles",
+   "id": "decor-37",
+   "x": 664,
+   "y": 224
+  },
+  {
+   "type": "decor",
+   "decorId": "candles",
+   "id": "decor-38",
+   "x": 264,
+   "y": 224
+  },
+  {
+   "type": "decor",
+   "decorId": "vase",
+   "id": "decor-39",
+   "x": 264,
+   "y": 320
+  },
+  {
+   "type": "decor",
+   "decorId": "vase",
+   "id": "decor-40",
+   "x": 792,
+   "y": 272
+  },
+  {
+   "type": "decor",
+   "decorId": "vase",
+   "id": "decor-41",
+   "x": 408,
+   "y": 320
+  },
+  {
+   "type": "decor",
+   "decorId": "vase",
+   "id": "decor-42",
+   "x": 552,
+   "y": 320
+  }
+ ]
+}

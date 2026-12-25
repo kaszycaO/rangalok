@@ -116,11 +116,13 @@ test('a game resumed between the phases begins with the second, and the boss sce
   await expect(page.locator('#boss')).toContainText('Vladimir');
   await fight(page);
   // Scenes of a boss come back every time; the first phase's is not played, she began with the second.
-  const said: string[] = [];
-  await watch(page, async () => {
-    said.push((await dialogue(page).textContent()) ?? '');
-    return page.locator('#screen[data-screen="finish"]').isVisible();
+  // Written down in the page: a short line can end between a look from here and the tap.
+  await page.evaluate(() => {
+    const said: string[] = ((window as any).said = []);
+    new MutationObserver(() => said.push(document.querySelector('#dialogue')?.textContent ?? '')).observe(document.body, { childList: true, characterData: true, subtree: true });
   });
+  await watch(page, () => page.locator('#screen[data-screen="finish"]').isVisible());
+  const said = await page.evaluate(() => (window as any).said as string[]);
   expect(said.some((text) => text.includes('To moje.'))).toBe(true);
   expect(said.some((text) => text.includes('Małe Holi.'))).toBe(true);
   expect(said.some((text) => text.includes('Dość!'))).toBe(false);

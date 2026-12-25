@@ -4,6 +4,7 @@ import '@fontsource/jersey-10/latin-ext.css';
 import './style.css';
 import './ui/menu/menu.css';
 import './fale/fale.css';
+import './wyprawa/wyprawa.css';
 import { chooseState, logout, showPassword, signIn } from './account/accountScreens';
 import { createApi } from './account/api';
 import { CloudStorage, localProfile } from './account/cloudStorage';
@@ -25,11 +26,14 @@ import { RoomView } from './room/view';
 import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
 import { FaleScene } from './fale/FaleScene';
+import { RunScene } from './wyprawa/RunScene';
 import { FaleMode } from './fale/mode';
 import { CharacterStore, unlockedCharacters } from './fale/characters';
 import { Friends } from './friends/friends';
 import { faleAchievements, faleRewards } from './fale/rewards';
-import { faleStatsRows } from './fale/rankingScreens';
+import { faleStatsRows, runStatsRows } from './fale/rankingScreens';
+import { runAchievements, runRewards } from './wyprawa/rewards';
+import type { RunStats } from './sim/expedition/records';
 import type { FaleStats } from './sim/ranking';
 import { portraitSprite } from './level/objects';
 import { loadStory } from './story/load';
@@ -100,6 +104,7 @@ const viewport = () => computeViewport(window.innerWidth, window.innerHeight, wi
 const initial = viewport();
 const gameScene = new GameScene(input, touch);
 const faleScene = new FaleScene(input, touch);
+const runScene = new RunScene(input, touch);
 const bootScene = new BootScene(() => void onAssetsReady());
 const storyLoading = loadStory();
 const send = createApi('api/');
@@ -118,7 +123,7 @@ const game = new Phaser.Game({
   audio: { noAudio: true },
   physics: { default: 'arcade', arcade: { debug: false, fixedStep: false, customUpdate: true } },
   input: { keyboard: false, mouse: false, touch: false },
-  scene: [bootScene, gameScene, faleScene],
+  scene: [bootScene, gameScene, faleScene, runScene],
 });
 
 const portrait = matchMedia('(orientation: portrait)');
@@ -157,11 +162,13 @@ async function onAssetsReady(): Promise<void> {
   /** Osiągnięcia and Kamienie milowe of Fale her account has earned, also on another device (§15). */
   const claimFale = async (): Promise<void> => {
     try {
-      const stats = await send<FaleStats>('GET', 'fale/stats');
-      awards.announce(achievements.earn(faleAchievements(stats)).map((id) => achievement(id).title));
+      const [stats, runs] = await Promise.all([send<FaleStats>('GET', 'fale/stats'), send<RunStats>('GET', 'wyprawa/stats')]);
+      awards.announce(achievements.earn([...faleAchievements(stats), ...runAchievements(runs.feats)]).map((id) => achievement(id).title));
       const rewards = faleRewards(stats, (id) => room.owns(id), (id) => chronicle.hasScene(id)).filter(({ item }) => room.add(item));
-      if (rewards.length === 0) return;
-      awards.announce(rewards.map(({ title }) => title), 'Nagroda za Fale');
+      const found = runRewards(runs, (id) => room.owns(id)).filter(({ item }) => room.add(item));
+      if (rewards.length + found.length === 0) return;
+      if (rewards.length > 0) awards.announce(rewards.map(({ title }) => title), 'Nagroda za Fale');
+      if (found.length > 0) awards.announce(found.map(({ title }) => title), 'Nagroda za Wyprawę');
       roomView.show(room.room);
     } catch {
       // Offline: next time.
@@ -243,7 +250,10 @@ async function onAssetsReady(): Promise<void> {
               : { text: 'Zapis na serwerze jest aktualny.', good: true },
       logout: () => logout({ screens, send, profile, flush: () => cloud.flush() }, () => forgetAccount(storage)),
       password: (on, back) => showPassword({ screens: on, send, profile, flush: () => cloud.flush() }, () => back()),
-      faleStats: async () => faleStatsRows(await send<FaleStats>('GET', 'fale/stats')),
+      faleStats: async () => {
+        const [stats, runs] = await Promise.all([send<FaleStats>('GET', 'fale/stats'), send<RunStats>('GET', 'wyprawa/stats')]);
+        return [...faleStatsRows(stats), ...runStatsRows(runs)];
+      },
     },
     update: {
       ready: () => watch.ready,

@@ -54,4 +54,8 @@ export class SpeechBubble {
     this.left = 0;
     this.root.hidden = true;
   }
+
+  remove(): void {
+    this.root.remove();
+  }
 }

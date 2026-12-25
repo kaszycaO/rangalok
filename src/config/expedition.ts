@@ -1,0 +1,287 @@
+/** Numbers of the Wyprawa (docs/Wyprawa-multiplayer.md). All of them are (balans). Speeds in px/s, times in ms. */
+import { TILE } from './gameplay.ts';
+
+/** The run itself. */
+export const EXPEDITION = {
+  countdown: 3000,
+  hearts: 3,
+  /** Krainy of one Pętla. */
+  stages: 4,
+  /** Bottomless holes: a fall takes a heart, and she is safe for a while where she last stood well. */
+  fallSafe: 1500,
+  /** A heart comes back after this long without a hit. */
+  regen: 30_000,
+  /** What every other standing player gets of the Pędzle for a vampire. */
+  shared: 0.5,
+  revivePay: 10,
+  /** The Posąg is farther than this from where they start, when the Kraina has such a place. */
+  statueGap: 45 * TILE,
+  /** In the light of an Oświetleniowiec and this long after it no Broń works. */
+  lightBlock: 1000,
+} as const;
+
+/** Trudność: 1 at the start, up with time, with every Kraina, faster with more players. */
+export const DIFFICULTY = {
+  perMinute: 0.1,
+  /** Added to `perMinute` for every player after the first, as a part of it. */
+  perPlayer: 0.12,
+  perLand: 1.12,
+  /** Life of vampires, prices of Skrzynki: how much of the difficulty over 1 they take. */
+  life: 0.8,
+  price: 1.15,
+  pay: 0.95,
+  /** Vampires get this much faster for each 1 of difficulty, at most `mostSpeed`. */
+  speed: 0.025,
+  mostSpeed: 1.35,
+} as const;
+
+/** Progi trudności and the difficulty each begins at. */
+export const THRESHOLDS = [
+  { name: 'Spokojnie', from: 1 },
+  { name: 'Szaro', from: 2 },
+  { name: 'Bardzo szaro', from: 3.2 },
+  { name: 'Rani patrzy', from: 5.2 },
+] as const;
+
+/** Life at the start and what the Zarządca pays for each. A Wampirek falls at one hit then. */
+export const FOES = {
+  vampling: { life: 10, price: 8 },
+  batling: { life: 8, price: 10 },
+  vampire: { life: 24, price: 18 },
+  guardVampire: { life: 22, price: 24 },
+  clerkVampire: { life: 24, price: 22 },
+  waterVampire: { life: 26, price: 22 },
+  hedgeVampire: { life: 22, price: 24 },
+  lightVampire: { life: 32, price: 30 },
+  specialVampire: { life: 60, price: 45 },
+  mother: { life: 95, price: 60 },
+} as const;
+
+/** Zarządca: buys vampires with points he gets all the time. */
+export const DIRECTOR = {
+  /** Points a second at difficulty 1 for one player, then more with both. */
+  income: 1.35,
+  perDifficulty: 0.75,
+  perPlayer: 0.6,
+  /** On entering a Kraina. */
+  opening: 10,
+  /** A look around before he buys the first one. */
+  quiet: 8000,
+  /** While a Strażnik Krainy is about. */
+  bossIncome: 0.45,
+  /** Between two of one purchase, and between purchases. */
+  gap: 350,
+  think: [1500, 5000] as [number, number],
+  /** The strong ones wait till she has found something: difficulty they come from. */
+  from: { vampire: 1.05, guardVampire: 1.1, mother: 1.4 } as Record<string, number>,
+  /** How often he buys the weakest at once instead of saving for something. */
+  impulse: 0.45,
+  group: [2, 5] as [number, number],
+  /** He never saves longer than this for one vampire. */
+  patience: 40_000,
+  alive: 13,
+  alivePerPlayer: 5,
+  alivePerDifficulty: 1.5,
+  mostAlive: 40,
+  /** Out of everyone's sight, but not a long way off. */
+  sight: { x: 250, y: 150 },
+  farthest: 34 * TILE,
+  /** Farther than this from every player for this long, a vampire goes back for its price. */
+  lost: { distance: 62 * TILE, after: 8000 },
+  /** Pędzle for its killer, a part of its price. */
+  pay: 0.32,
+} as const;
+
+/** Elitarne: what each modifier changes. */
+export const RUN_ELITES = {
+  /** Bought from this difficulty (Szaro), more often as it grows; dearer this many times; two modifiers from the second Pętla. */
+  from: 2,
+  chance: 0.12,
+  perDifficulty: 0.07,
+  mostChance: 0.6,
+  price: 3,
+  double: 0.35,
+  life: 1.8,
+  armoured: { armour: 2 },
+  fast: { speed: 1.4 },
+  giant: { life: 2.2, speed: 0.75, size: 1.5 },
+  explosive: { wait: 900, radius: 44 },
+  grey: { reach: 5 * TILE, taken: 0.5 },
+} as const;
+
+/** A blow to an armour takes the armour only; then it is safe for a moment. */
+export const ARMOUR_SAFE = 350;
+
+/** The breath hurts a vampire in it again and again. */
+export const RUN_BREATH = { damage: 10, every: 340, cooldown: 2600 } as const;
+/** Kołki. */
+export const RUN_STOMP = { damage: 14, every: 250 } as const;
+
+/** Skrzynki: how many a Kraina draws, for one player and for each more; prices at difficulty 1. */
+export const CHESTS = {
+  small: { count: 7, perPlayer: 2, price: 25 },
+  large: { count: 2, perPlayer: 1, price: 65 },
+  /** Of the large ones, at most this many where only a Podskok gets. */
+  hard: 2,
+  /** Depozyty: free, with this many Pędzle at difficulty 1 for who opens it; `gap` from anything else. */
+  deposit: { count: 6, perPlayer: 2, holds: [5, 10] as [number, number], gap: 6 * TILE },
+  /** How often a Kraina has a Przeklęta one. */
+  cursed: 0.4,
+  /** Not this near to where they start, or to the Posąg, in px. */
+  gap: 4 * TILE,
+  odds: {
+    small: { common: 78, rare: 18, epic: 3.5, legendary: 0.5 },
+    large: { common: 0, rare: 75, epic: 21, legendary: 4 },
+    cursed: { common: 0, rare: 0, epic: 84, legendary: 16 },
+  },
+  /** A Broń is drawn this much as often as a Znalezisko of its quality. */
+  weapons: 0.55,
+  /** Interakcja reaches this far, in px. */
+  reach: { x: 22, y: 24 },
+} as const;
+
+/** Bronie. `damage` a blow, before anything she has. */
+export const WEAPONS = {
+  breath: { damage: RUN_BREATH.damage, cooldown: RUN_BREATH.cooldown },
+  cloves: { damage: 10, cooldown: 650, speedX: 210, speedY: 85, gravity: 480, life: 1500 },
+  knife: { damage: 6, cooldown: 520, speedX: 330, speedY: 10, gravity: 60, life: 520 },
+  stake: { damage: 24, cooldown: 1050, speedX: 380, speedY: 0, gravity: 0, life: 560, pierce: 3 },
+  boomerang: { damage: 13, cooldown: 1300, speedX: 260, speedY: 0, gravity: 0, life: 480 },
+  bomb: { damage: 42, cooldown: 3600, speedX: 150, speedY: 150, gravity: 520, life: 950, radius: 42, cloud: 3000 },
+  paste: { damage: 7, cooldown: 3200, width: 40, height: 12, life: 6000, every: 450 },
+  censer: { damage: 6, cooldown: 4500, radius: 44, life: 5000, every: 500 },
+} as const;
+
+/** The cloud of a bomb: vampires in it are this slow, and it hurts a little. */
+export const CLOUD = { slow: 0.45, damage: 3, every: 500 } as const;
+
+/** Znaleziska: what each copy does. `part`/`half`: grows ever slower towards `most`; see fading(). */
+export const FIND_EFFECTS = {
+  sharp: 0.12,
+  far: { most: 1.6, half: 8 },
+  lungs: 0.12,
+  feet: 0.08,
+  soles: 0.6,
+  socks: 0.4,
+  huntress: 0.15,
+  chili: { most: 1, half: 9 },
+  /** Damage a second and how long. */
+  reek: { perSecond: 4, time: 3000 },
+  /** Kills for a heart, fewer with every copy. */
+  thermos: { kills: 24, less: 0.5 },
+  /** px a blow pushes. */
+  push: { most: 40, half: 3 },
+  hands: 0.8,
+  slayer: 0.25,
+  vanish: { time: 2000, cooldown: 10_000, less: 0.3 },
+  shield: { cooldown: 25_000, less: 0.35 },
+  series: { extra: 0.6, spread: 0.16, longer: 0.55 },
+  garland: { most: 1, half: 3, reach: 6 * TILE, damage: 0.5 },
+  tooth: { every: 5, times: 3, fewest: 2 },
+  ghost: { every: 2400, reach: 11 * TILE, damage: 9 },
+} as const;
+
+/** Nóż: every blow adds this, up to `most` a second. */
+export const BLEED = { perSecond: 4, most: 20, time: 3500 } as const;
+
+/** The most that decides where a player gets; the Krainy are checked for it. */
+export const CAPS = { airJumps: 2, springs: 1 } as const;
+
+export const CURSE_EFFECTS = {
+  magnet: 0.6,
+  gasp: 0.25,
+  cold: 0.5,
+  dear: 0.4,
+} as const;
+
+/** Klasy in a Wyprawa, on top of the run, jump, hearts and Wskrzeszanie they have in Fale. */
+export const RUN_CLASSES = {
+  basic: {},
+  medic: { damage: 0.75 },
+  tank: {},
+  gambler: { luck: 0.15, chests: 0.15, cards: 0.25, draw: -0.5 },
+  garlicFan: { garlicCooldown: 2 / 3, breathReach: -0.25, plain: 0.75, reek: 1.5 },
+} as const satisfies Record<string, { damage?: number; luck?: number; chests?: number; cards?: number; draw?: number; garlicCooldown?: number; breathReach?: number; plain?: number; reek?: number }>;
+
+/** Strażnicy Krain: life at difficulty 1 for one player, `size` as many times a Wampir. */
+export const WARDENS = {
+  vladimir: { life: 420, speed: 40, size: 1.15 },
+  masked: { life: 420, speed: 38, size: 1.1 },
+  granny: { life: 460, speed: 18, size: 1.4 },
+  commander: { life: 380, speed: 34, size: 1.7, plate: 0.35 },
+  collector: { life: 460, speed: 36, size: 1.4 },
+  izabela: { life: 1350, speed: 60, size: 1.1 },
+} as const;
+
+export const WARDEN_RULES = {
+  /** More life for every player after the first. */
+  perPlayer: 0.7,
+  /** Two at once, from the second Pętla: how often, and how much life each has then. */
+  pair: 0.35,
+  pairLife: 0.7,
+  emerge: 1300,
+  /** Pędzle for everybody standing, at difficulty 1. */
+  pay: 40,
+  /** Dymki: now and then at an attack. */
+  lineChance: 0.22,
+  scream: 5 * TILE,
+  burst: 2.75 * TILE,
+  flash: 8 * TILE,
+  dive: 1.5 * TILE,
+  dash: 4,
+  /** How far away a player may be to be aimed at. */
+  sight: 40 * TILE,
+  throwTime: 0.9,
+  gravity: 520,
+  yarn: { speed: 120, life: 5000, size: 14, every: 380 },
+  wave: { speed: 185, life: 1000, width: 12, height: 14 },
+  leap: { time: 0.95, most: 260 },
+  sack: { reach: 10 * TILE, pull: 62, part: 0.2, least: 5 },
+  stamp: { wait: 950, width: 34, height: 44 },
+  coins: { count: 7, spread: 210, up: 230 },
+  called: 3,
+} as const;
+
+/** Bramy. */
+export const GATES = {
+  market: 0.35,
+  /** At least once in this many Krainy. */
+  marketEvery: 4,
+  countdown: 30_000,
+  /** From the Posąg, in px. */
+  offsets: { onward: 40, market: -40, throne: 74 },
+  /** No thing lies nearer to a Brama than this, or it would take the Interakcja from it. */
+  clear: 16,
+} as const;
+
+/** Nocny targ: prices at difficulty 1, in Pędzle. */
+export const MARKET = {
+  prices: { common: 30, rare: 75, epic: 160, legendary: 340 },
+  odds: { common: 40, rare: 42, epic: 14, legendary: 4 },
+  cards: 3,
+  weapons: 2,
+  soup: 25,
+  onion: 80,
+  /** Hulia takes a Klątwa off. */
+  cure: 130,
+  reroll: 12,
+  gamble: 22,
+  gambleStep: 9,
+  gambleOdds: { blank: 30, junk: 20, common: 24, rare: 16, epic: 8, legendary: 2 },
+  /** How near a stall she must stand, in px. */
+  reach: 28,
+} as const;
+
+/** Rani Izabela in the Sala Tronowa. */
+export const THRONE = {
+  /** Her life where the 2nd and the 3rd phase begin, as a part. */
+  phases: [2 / 3, 1 / 3],
+  pause: 3200,
+  fan: { count: 5, spread: 46 },
+  leap: { time: 0.72, most: 420 },
+  /** Up over the middle, with helpers below; down when they are beaten, or after `longest`. */
+  hover: { height: 7 * TILE, stampEvery: 2600, helpers: 2, longest: 45_000 },
+  /** Szarość from the sides, as parts of the arena: more on one side, then on the other. */
+  grey: { most: 0.4, least: 0.12, turn: 13_000, speed: 34, bite: 2600 },
+  from: 2600,
+} as const;

@@ -38,7 +38,7 @@ Wszystkie decyzje są rozstrzygnięte (v0.5). Liczby oznaczone *(balans)* to pro
 | Znajomi | Nick z numerem (`Lomdi#4821`) albo „Dodaj” po meczu; status: offline / w menu / w grze; zaproszenia do Poczekalni. |
 | Gracze między sobą | Bez friendly fire. Skok koledze na głowę = podbicie. Emotki i pingi, bez czatu tekstowego. |
 | Dostęp | Od razu, dla każdego zalogowanego. |
-| Na start | 1 Dzielnica. |
+| Na start | 1 Dzielnica (potem doszły Dybuk i Haweli). |
 | Nagrody poza meczem | Osiągnięcia Fal, sprite'y za kamienie milowe, Obrazy / Wystrój do Pokoju. |
 
 ---
@@ -170,6 +170,7 @@ Poczekalnia ─► Odliczanie 3 s ─► Przerwa 0 (krótka, 10 s, NPC dostępni
 | **Arena bossa** | 0–1 | Opcjonalny prostokąt, do którego wchodzi boss; bez zamykania ścian. |
 
 - **Bez Dziur** (walidator: błąd). Upadek w Dziurę w trybie z powalaniem byłby niejasny.
+- **Haweli** (`haweli`): rezydencja w przekroju, 9 Stref, każda w innym pomieszczeniu: Sień (start), Kuchnia, Biblioteka, Sala balowa, Oranżeria, Piwnica, Łaźnia, Pracownia (Uliczny artysta) i Taras. Przejścia między nimi tworzą pętle. Rysuje ją `tools/district-generator/`; po poprawkach w edytorze nie generować jej od nowa.
 - Rozmiar Dzielnicy na start *(propozycja)*: ok. 3–4 szerokości ekranu × 2 wysokości ekranu, kilka pięter platform, pętla bez ślepych zaułków. Podział *(propozycja)*: Strefa startowa ok. 1,5 ekranu + 2–3 Strefy za Szarymi blokami.
 
 ### 4.2 Graf nawigacji i walidacja dostępności
@@ -353,7 +354,7 @@ Walidator: suma wag > 0, typy istnieją, `guaranteed` ≤ `count`, Fala bossa ma
 ## 6. Fale bossa
 
 - Co 10. Fala. Boss wchodzi do Areny bossa (jeśli jest) albo z najdalszego Punktu wejścia; ściany się nie zamykają.
-- Pula na start: **Trytytka w masce** (Fala 10, ataki mini-bossa z Rozdziału II §7), **Trytytka bez maski** (Fala 20), potem rotacja: Izabela (Fala 30), Vladimir (Fala 40), od nowa od Trytytki w masce. Ataki i zapowiedzi gestem jak w fabule; Izabela i Vladimir potrzebują wersji ataków z Rozdziału I bez Scenek i bez wyborów.
+- Pula na start: **Zamaskowana Wampirzyca** (Fala 10, ataki mini-bossa z Rozdziału II §7), **Zamaskowana Wampirzyca** drugi raz, silniejsza (Fala 20; nadal w masce i bez imienia, żeby nie zdradzać fabuły), potem rotacja: Izabela (Fala 30), Vladimir (Fala 40), od nowa od pierwszej. Ataki i zapowiedzi gestem jak w fabule; Izabela i Vladimir potrzebują wersji ataków z Rozdziału I bez Scenek i bez wyborów.
 - Trafienia do pokonania = bazowe (fabuła) × mnożnik graczy (§5.6) × (1 + 0,1 × numer cyklu po Fali 20).
 - Boss wybiera cel jak zwykłe wampiry (najbliższy gracz po ścieżce), ale nie ucieka.
 - Bez Scenek i bez wyborów: tylko Dymki bossa (`lines`). Fale nie zmieniają Relacji ani fabuły.
@@ -524,7 +525,7 @@ Barwy w Falach są **kupowane w meczu**, niezależnie od postępu w fabule.
 
 - **HUD gracza:** serca, Czosnek (i drugi przy „Zapasie”), Cebula, Pędzle, aktywne ulepszenia (ikony z poziomem), przełącznik oddech/ząbki.
 - **HUD meczu:** „Fala n”, „zostało X”, w Przerwie licznik czasu i „Gotowe 2/4”.
-- **Współgracze:** lewy górny róg: nick, kolor obwódki, serca, stan (powalony z licznikiem / wyłączony / rozłączony). Strzałki na krawędzi ekranu wskazują powalonych.
+- **Współgracze:** lewy górny róg: nick, kolor obwódki, serca, stan (powalony z licznikiem / wyłączony / rozłączony). Mały czerwony plus na krawędzi ekranu wskazuje kierunek do powalonych.
 - **Wygląd HUD-u** (makieta „Rangalok – Fale (UI multiplayer)”): wszystko na tabliczkach, ikony zamiast słów; ja i drużyna w lewym górnym rogu, Fala / Przerwa na środku u góry, Punkty, pingi i menu w prawym górnym, atak i Barwy w prawym dolnym. Każdy gracz ma numer i kolor: 1 żółty, 2 róż, 3 mięta, 4 pomarańcz.
 - **Sterowanie dotykowe** (też w fabule): lewy kciuk – ◀ ▶; prawy – łuk akcji: Skok (największy, w rogu), Oddech obok, Interakcja nad Skokiem, Zryw i Błękit wyżej na łuku, „Zmień” przy ząbkach. Interakcja mówi, co zrobi: Kup, Losuj, Wskrześ (przytrzymaj, pasek postępu w przycisku), Postaw, Gotowe. Ping na prawej krawędzi na wysokości kciuka: przytrzymaj, przesuń kciuk, puść = wyślij. Na telefonie HUD w jednej linii u góry, „Gotowe” i „Pauza” w Przerwie w prawym górnym rogu.
 - **Pauza:** tylko w **Przerwie**, w solo i w multi. W trakcie Fali menu otwiera się nad grą, a mecz toczy się dalej.
@@ -546,7 +547,7 @@ Barwy w Falach są **kupowane w meczu**, niezależnie od postępu w fabule.
 - **Stały krok symulacji:** 60 Hz na serwerze; wysyłka stanu do klientów 20–30 Hz *(do testów)*.
 - **Klient:**
   - **przewiduje własny ruch** (te same reguły fizyki), a po każdym stanie z serwera koryguje się (rekoncyliacja: cofa do potwierdzonego stanu i odtwarza niepotwierdzone wejścia),
-  - innych graczy i wampiry pokazuje z **interpolacją** ok. 100 ms w przeszłości,
+  - innych graczy i wampiry pokazuje z **interpolacją** 70–240 ms w przeszłości, zależnie od łącza; snapshoty układa według numeru klatki serwera, a nie chwili dotarcia, więc nierówna sieć nie szarpie ruchem,
   - efekty natychmiastowe (animacja zionięcia, dźwięk) odpala od razu, ale trafienia i śmierci wampirów potwierdza serwer.
 - **Kompensacja opóźnienia dla ataków:** serwer sprawdza trafienie zionięciem względem pozycji wampirów sprzed RTT/2 gracza (najwyżej 150 ms). Bez tego gracz z większym pingiem „spudłuje” w widoczne wampiry.
 - **Kołki i podbicie** rozstrzyga serwer. Klient przewiduje odbicie własnej postaci; jeśli serwer nie potwierdzi, korekta.
@@ -578,6 +579,7 @@ Barwy w Falach są **kupowane w meczu**, niezależnie od postępu w fabule.
 - Wszyscy rozłączeni naraz → serwer czeka 60 s, potem kończy mecz i zapisuje wynik.
 - **Martwe łącze** (np. telefon przełączył się z Wi-Fi na dane): serwer uznaje gniazdo za zerwane po 10 s ciszy, a strona po 4 s bez wiadomości sama łączy się ponownie. Nowe połączenie tego samego konta przejmuje miejsce od starego, nawet jeśli serwer nie zauważył jeszcze jego zamknięcia.
 - Gdy powrót się nie uda, ekran „Nie udało się wrócić” ma przycisk **Połącz ponownie** (i „Wróć do Fal”).
+- **Błąd serwera w meczu** zatrzymuje tylko ten mecz: bez wyniku w Rankingu i bez Klas (jego stan może być błędny), a drużyna wraca do Poczekalni z komunikatem „Mecz przerwał błąd serwera”. Inne mecze grają dalej. Serwer zapisuje w logu seed i krok, żeby test mógł odtworzyć mecz. Odrzucona ramka (za duża, zepsuta) zamyka tylko gniazdo tego gracza, a w meczu ma on zwykłą minutę na powrót.
 
 ### 11.5 Wiadomości (szkic protokołu)
 
@@ -619,11 +621,14 @@ Barwy w Falach są **kupowane w meczu**, niezależnie od postępu w fabule.
 - **Identyfikator:** nick + 4 cyfry, np. `Lomdi#4821`. Numer nadaje serwer przy tworzeniu nicku; para nick+numer jest unikalna. Ten format widać w Koncie i na liście znajomych.
 - **Dodawanie:**
   - wpisanie `nick#numer` → zaproszenie, które druga strona przyjmuje albo odrzuca,
-  - przycisk „Dodaj do znajomych” przy współgraczach w Podsumowaniu meczu.
+  - przycisk „Dodaj do znajomych” przy współgraczach w Podsumowaniu meczu; przy znajomym jest „Jesteście znajomymi”, przy zaproszonym „Zaproszenie wysłane”, a gdy sam zaprosił – „Przyjmij zaproszenie”,
+  - ponowne zaproszenie znajomego albo kogoś, kto jeszcze nie odpowiedział, serwer odrzuca i strona mówi, dlaczego.
 - **Lista znajomych:** nowa ikona w prawym górnym rogu (obok Konta). Panel z boku nad Pokojem:
   - sekcje: Zaproszenia (przychodzące / wysłane), Znajomi,
   - przy znajomym **status**: *offline*, *w menu*, *w grze* (bez szczegółów, czy to fabuła czy Fale),
-  - akcje: „Zaproś” (gdy ja mam Poczekalnię, a znajomy jest online), „Usuń”, „Zablokuj”.
+  - akcje: „Zaproś” (gdy ja mam Poczekalnię, a znajomy jest online), „Usuń”, „Zablokuj”,
+  - okno „Zaproś” w Poczekalni odświeża się samo co 5 s (w oknie „Znajomi” statusy też); znajomych offline pokazuje bez przycisku,
+  - strona mówi serwerowi, gdzie jest gracz, co 30 s (w menu co 5 s), a po nieudanej próbie, wybudzeniu telefonu lub powrocie sieci od razu albo do 5 s; po 75 s ciszy gracz jest offline.
 - **Zaproszenie do gry:** znajomy dostaje powiadomienie (toast) „Lomdi#4821 zaprasza do Fal” z „Dołącz” / „Odrzuć”. Ważne 2 min. Gdy znajomy jest w meczu lub w Scence, powiadomienie czeka do powrotu do menu. „Dołącz” = wejście do Poczekalni z kodem.
 - Zapraszać może każdy członek Poczekalni.
 - Limit 100 znajomych. Zablokowany gracz nie może zaprosić ani wysłać zaproszenia do znajomych.
@@ -661,13 +666,13 @@ Za **pierwsze** osiągnięcie Fali (w dowolnym składzie):
 |---|---|
 | 10 | sprite „Lomdi w stroju bazarowym” |
 | 15 | Obraz do Pokoju (osobna pula „Oblężenie”, np. 5 Obrazów) |
-| 20 | sprite Trytytki (w masce) |
+| 20 | sprite „Zamaskowana Wampirzyca” |
 | 25 | Wystrój: „Wieniec czosnku nad drzwiami” |
 | 30 | sprite Trytytki bez maski (tylko gdy gracz obejrzał `unmask` w fabule; inaczej później) |
 
 Nagrody należą do konta (jak Pokój) i zostają po Nowej grze.
 
-*Wykonane:* „osiągnięcie Fali” liczy się jako jej **przetrwanie** (pokonanie). Postacie: „Lomdi w stroju bazarowym” (10), „Trytytka w masce” (20), „Trytytka bez maski” (30, widoczna dopiero po Scence `R2-4-05` z `unmask`). Pula Oblężenie ma 5 Obrazów: pierwszy za pierwsze przetrwanie Fali 15, każdy następny mecz, w którym przetrwano Falę 15, daje kolejny, póki pula się nie wyczerpie. Nagrody wylicza klient ze statystyk konta (`/api/fale/stats`) po meczu i przy starcie, więc dochodzą też na innym urządzeniu.
+*Wykonane:* „osiągnięcie Fali” liczy się jako jej **przetrwanie** (pokonanie). Postacie: „Lomdi w stroju bazarowym” (10), „Zamaskowana Wampirzyca” (20), „Trytytka bez maski” (30, widoczna dopiero po Scence `R2-4-05` z `unmask`). Pula Oblężenie ma 5 Obrazów: pierwszy za pierwsze przetrwanie Fali 15, każdy następny mecz, w którym przetrwano Falę 15, daje kolejny, póki pula się nie wyczerpie. Nagrody wylicza klient ze statystyk konta (`/api/fale/stats`) po meczu i przy starcie, więc dochodzą też na innym urządzeniu.
 
 ### 15.2 Osiągnięcia Fal *(propozycje nazw)*
 
@@ -839,7 +844,7 @@ Serwer meczów po każdym Meczu zapisuje anonimowe liczby. Ogląda je admin w pa
 - Bez konta, nicku, kodu Poczekalni i dokładnej godziny: zostaje tylko tydzień (data poniedziałku). Gracze są w losowej kolejności, a wpis ma losowy klucz, żeby nie dało się go zestawić z Rankingiem po kolejności.
 - Ranking (§14) osobno trzyma nicki, Falę i czas. Gdy w tygodniu zagrano mało Meczów, osoba z dostępem do bazy może się domyślić, który to był.
 
-**Wersja liczb.** Każdy wpis ma skrót wszystkich liczb gry (`config/gameplay.ts`, Ulepszenia, Fale). Zmiana którejkolwiek zaczyna nową wersję, więc panel nie miesza Meczów sprzed zmiany balansu i po niej. Nie zależy to od `BALANCE_VERSION` Rankingu. Zmiana mapy Dzielnicy nie zaczyna nowej wersji.
+**Wersja liczb.** Każdy wpis ma skrót liczb, od których zależy Mecz (stałe z `config/gameplay.ts` używane przez symulację, Ulepszenia, Fale). Liczby samej fabuły i teksty się nie liczą. Zmiana którejkolwiek z tych liczb zaczyna nową wersję, więc panel nie miesza Meczów sprzed zmiany balansu i po niej. Nie zależy to od `BALANCE_VERSION` Rankingu. Zmiana mapy Dzielnicy nie zaczyna nowej wersji.
 
 **Jak czytać.** Trafienia i reszta są w przeliczeniu na jedną rozegraną Falę gracza, bo dłuższy Mecz to więcej trafień. Późniejsze Fale są trudniejsze, więc Klasę, która dochodzi dalej, trafia się też częściej: trzeba patrzeć razem na średnią Falę. Przy kilku Meczach różnice to przypadek.
 

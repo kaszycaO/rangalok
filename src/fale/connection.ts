@@ -1,8 +1,11 @@
-import { MATCH_PATH, PROTOCOL_VERSION, type ClientMessage, type ServerMessage } from '../sim/protocol';
+import { MATCH_PATH, packInput, PROTOCOL_VERSION, type ClientMessage, type ServerMessage } from '../sim/protocol';
 
 /** What the server says, and `closed` when the line is gone. */
 export type FaleMessage = ServerMessage | { type: 'closed' };
 type Handler = (message: FaleMessage) => void;
+
+/** Until the server greets, in ms: on a poor network a socket may otherwise stay connecting for a long time. */
+export const OPEN_TIMEOUT = 8000;
 
 /** The socket to the match process (ADR 0006): greets it, answers its pings, and hands on everything else. */
 export class FaleConnection {
@@ -23,6 +26,8 @@ export class FaleConnection {
     const socket = new WebSocket(url);
     this.socket = socket;
     this.ready = new Promise<boolean>((resolve) => {
+      // Closed, it ends as any lost line does: below.
+      const late = setTimeout(() => socket.close(), OPEN_TIMEOUT);
       socket.addEventListener('open', () => this.send({ type: 'hello', version: PROTOCOL_VERSION }));
       socket.addEventListener('message', ({ data }) => {
         this.heardAt = performance.now();
@@ -32,6 +37,7 @@ export class FaleConnection {
         } catch {
           return;
         }
+        if (message.type === 'hi' || message.type === 'update') clearTimeout(late);
         if (message.type === 'hi') resolve(true);
         else if (message.type === 'update') {
           this.closed = 'update';
@@ -40,6 +46,7 @@ export class FaleConnection {
         for (const handler of [...this.handlers]) handler(message);
       });
       socket.addEventListener('close', () => {
+        clearTimeout(late);
         if (this.socket !== socket) return;
         this.closed ??= 'lost';
         this.socket = null;
@@ -51,7 +58,7 @@ export class FaleConnection {
   }
 
   send(message: ClientMessage): void {
-    if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(message));
+    if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(message.type === 'input' ? packInput(message.frame, message) : message));
   }
 
   /** Returns the way to stop listening. */

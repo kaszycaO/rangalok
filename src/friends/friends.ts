@@ -1,9 +1,10 @@
 /** Znajomi on the page (docs/Fale-multiplayer.md §13): the panel, requests, presence and invitations to Fale. */
 import { ApiError, type Send } from '../account/api';
-import { INVITES_EVERY, PRESENCE_EVERY, type FriendList, type FriendStatus, type GameInvite, type Person, type Presence, type PresenceAnswer } from '../sim/friends';
+import { INVITES_EVERY, tieWith, type FriendList, type FriendStatus, type GameInvite, type Person, type Presence, type PresenceAnswer, type Tie } from '../sim/friends';
 import { create } from '../ui/dom';
 import { button, dialog } from '../ui/menu/kit';
 import type { Screens } from '../ui/screens';
+import { Heartbeat } from './heartbeat';
 
 const STATUS_NAMES: Record<FriendStatus, string> = { offline: 'offline', menu: 'w menu', game: 'w grze' };
 
@@ -11,7 +12,8 @@ const REFUSALS: Record<string, string> = {
   'no-player': 'Nie ma gracza o takim nicku i numerze.',
   self: 'To twój własny numer.',
   'friend-blocked': 'Nie można dodać tego gracza.',
-  already: 'Już jesteście znajomymi albo zaproszenie czeka.',
+  'already-friends': 'Już jesteście znajomymi.',
+  'already-sent': 'Zaproszenie już wysłane, czeka na odpowiedź.',
   'friends-full': 'Lista znajomych jest pełna (100).',
   'not-friends': 'Zapraszać można tylko znajomych.',
 };
@@ -32,53 +34,45 @@ export class Friends {
   /** Invitations heard of and not answered yet; they wait for the menu. */
   private invites: GameInvite[] = [];
   private shown: number | null = null;
-  private timer: ReturnType<typeof setInterval> | null = null;
-  /** When the server was last asked. */
-  private beatAt = 0;
-  /** What the server heard last, to tell it again at once when it changes. */
-  private reported: Presence | null = null;
+  private readonly heart: Heartbeat;
+  private started = false;
   /** Requests for friendship waiting, for the badge. */
   requests = 0;
 
   constructor(parts: FriendsParts) {
     this.parts = parts;
+    this.heart = new Heartbeat({
+      status: () => (parts.inMenu() ? 'menu' : 'game'),
+      hidden: () => document.hidden,
+      tell: (status) => this.tell(status),
+    });
     this.toast = create('div', { className: 'game-invite', hidden: true });
     this.toast.setAttribute('role', 'alert');
     document.body.append(this.toast);
   }
 
-  /** Says where she is now and every 30 s, and hears of invitations. */
+  /** Says where she is from now on, and hears of invitations. */
   start(): void {
-    if (this.timer) return;
-    const beat = (): void => void this.beat();
-    beat();
-    this.timer = setInterval(beat, PRESENCE_EVERY);
-    setInterval(() => {
-      // In the menus, invitations are asked for more often than she says where she is.
-      const due = this.parts.inMenu() && !document.hidden && Date.now() - this.beatAt >= INVITES_EVERY;
-      if (this.status() !== this.reported || due) beat();
-      // An invitation waiting for the menu shows as soon as she is back there.
-      this.showInvite();
-    }, 1000);
+    if (this.started) return;
+    this.started = true;
+    this.heart.start();
+    // A phone that slept, or a network that is back: friends see her online again at once.
+    const wake = (): void => {
+      if (!document.hidden) this.heart.wake();
+    };
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('pageshow', wake);
+    window.addEventListener('online', wake);
+    // An invitation waiting for the menu shows as soon as she is back there.
+    setInterval(() => this.showInvite(), 1000);
   }
 
-  private status(): Presence {
-    return this.parts.inMenu() ? 'menu' : 'game';
-  }
-
-  private async beat(): Promise<void> {
-    this.beatAt = Date.now();
-    const status = this.status();
-    this.reported = status;
-    try {
-      const answer = await this.parts.send<PresenceAnswer>('POST', 'presence', { status });
-      const now = Date.now();
-      this.requests = answer.requests;
-      this.invites = answer.invites.map((invite) => ({ ...invite, left: now + invite.left }));
-      this.showInvite();
-    } catch {
-      // Offline: friends see her so.
-    }
+  private async tell(status: Presence): Promise<void> {
+    const answer = await this.parts.send<PresenceAnswer>('POST', 'presence', { status });
+    const now = Date.now();
+    this.requests = answer.requests;
+    this.invites = answer.invites.map((invite) => ({ ...invite, left: now + invite.left }));
+    this.showInvite();
   }
 
   private showInvite(): void {
@@ -119,12 +113,32 @@ export class Friends {
         const input = create('input', { type: 'text', className: 'friend-tag-input', placeholder: 'nick#1234', maxLength: 30, autocomplete: 'off', spellcheck: false });
         input.setAttribute('aria-label', 'Nick i numer znajomego');
         const add = (): void => {
-          if (input.value.trim()) act('friends', { tag: input.value }, 'Zaproszenie wysłane.');
+          if (input.value.trim()) void this.add(input.value).then(again);
         };
         input.addEventListener('keydown', (event) => {
           event.stopPropagation();
           if (event.key === 'Enter') add();
         });
+        // Only the statuses keep up: the rest would go from under her fingers.
+        const statuses = new Map<number, HTMLElement>();
+        const statusOf = ({ id, status }: { id: number; status: FriendStatus }): HTMLElement => {
+          const node = create('span', { className: `friend-status ${status}` }, STATUS_NAMES[status]);
+          statuses.set(id, node);
+          return node;
+        };
+        this.whileOpen(body, () =>
+          void send<FriendList>('GET', 'friends').then(
+            ({ friends }) => {
+              for (const { id, status } of friends) {
+                const node = statuses.get(id);
+                if (!node || node.textContent === STATUS_NAMES[status]) continue;
+                node.className = `friend-status ${status}`;
+                node.textContent = STATUS_NAMES[status];
+              }
+            },
+            () => undefined,
+          ),
+        );
         const row = (person: Person, ...actions: HTMLElement[]): HTMLElement => create('li', {}, create('b', {}, person.tag), create('span', { className: 'friend-actions' }, ...actions));
         const section = (title: string, rows: HTMLElement[], empty: string): HTMLElement[] => [
           create('h2', {}, title),
@@ -149,7 +163,7 @@ export class Friends {
             list.friends.map((friend) =>
               row(
                 friend,
-                create('span', { className: `friend-status ${friend.status}` }, STATUS_NAMES[friend.status]),
+                statusOf(friend),
                 button('Usuń', { onClick: () => act('friends/remove', { id: friend.id }) }),
                 button('Zablokuj', { onClick: () => act('friends/block', { id: friend.id }, `Zablokowano: ${friend.tag}.`) }),
               ),
@@ -162,6 +176,14 @@ export class Friends {
     );
   }
 
+  /** Again and again while the window is in the page and looked at. */
+  private whileOpen(body: HTMLElement, load: () => void): void {
+    const timer = setInterval(() => {
+      if (!body.isConnected) clearInterval(timer);
+      else if (!document.hidden) load();
+    }, INVITES_EVERY);
+  }
+
   /** How many friends are online now; null offline. */
   async online(): Promise<number | null> {
     try {
@@ -172,47 +194,80 @@ export class Friends {
     }
   }
 
-  /** From a Poczekalnia: her friends online, each with Zaproś (§13). */
-  showInvites(code: string, back: () => void, message: string | null = null): void {
+  /** From a Poczekalnia: her friends, those online each with Zaproś; it keeps up with them while it is open (§13). */
+  showInvites(code: string, back: () => void): void {
     const { screens, send } = this.parts;
-    const body = create('div', { className: 'friends' }, create('p', { className: 'faint' }, 'Wczytuję…'));
+    const message = create('p', { className: 'fale-message', role: 'status', hidden: true });
+    const people = create('div', {}, create('p', { className: 'faint' }, 'Wczytuję…'));
+    const body = create('div', { className: 'friends' }, message, people);
+    const say = (text: string): void => {
+      message.textContent = text;
+      message.hidden = false;
+    };
     screens.show({ id: 'friends-invite', title: 'Zaproś', backdrop: 'menu', buttons: [], onBack: back, view: dialog('Zaproś znajomych', back, 'friends-window', body) });
-    void send<FriendList>('GET', 'friends').then(
-      (list) => {
-        if (screens.current !== 'friends-invite') return;
-        const online = list.friends.filter(({ status }) => status !== 'offline');
-        body.replaceChildren(
-          ...(message ? [create('p', { className: 'fale-message', role: 'status' }, message)] : []),
-          online.length === 0
-            ? create('p', { className: 'faint' }, 'Nikt ze znajomych nie jest teraz online.')
-            : create(
-                'ul',
-                { className: 'friend-list' },
-                ...online.map((friend) =>
-                  create(
-                    'li',
-                    {},
-                    create('b', {}, friend.tag),
-                    create('span', { className: 'friend-actions' }, create('span', { className: `friend-status ${friend.status}` }, STATUS_NAMES[friend.status]),
-                      button('Zaproś', {
-                        kind: 'main',
-                        onClick: () =>
-                          void send('POST', 'friends/invite', { id: friend.id, code }).then(
-                            () => this.showInvites(code, back, `Zaproszono: ${friend.tag}.`),
-                            (error: unknown) => this.showInvites(code, back, said(error)),
-                          ),
-                      }),
-                    ),
-                  ),
-                ),
-              ),
-        );
-      },
-      (error: unknown) => body.replaceChildren(create('p', { className: 'fale-message' }, said(error))),
-    );
+
+    const invite = (friend: Person): HTMLElement => {
+      const ask = button('Zaproś', {
+        kind: 'main',
+        onClick: () =>
+          void send('POST', 'friends/invite', { id: friend.id, code }).then(
+            () => say(`Zaproszono: ${friend.tag}.`),
+            (error: unknown) => say(said(error)),
+          ),
+      });
+      ask.dataset['friend'] = String(friend.id);
+      return ask;
+    };
+    let drawn = '';
+    const draw = ({ friends }: FriendList): void => {
+      // Drawn again only when something changed: a finger may be on a button.
+      const key = JSON.stringify(friends);
+      if (key === drawn) return;
+      drawn = key;
+      const held = document.activeElement instanceof HTMLElement && people.contains(document.activeElement) ? document.activeElement.dataset['friend'] : undefined;
+      const online = friends.filter(({ status }) => status !== 'offline');
+      const away = friends.filter(({ status }) => status === 'offline');
+      people.replaceChildren(
+        ...(friends.length === 0
+          ? [create('p', { className: 'faint' }, 'Nie masz jeszcze znajomych. Dodasz ich w oknie Znajomi albo po meczu.')]
+          : online.length === 0
+            ? [create('p', { className: 'faint' }, 'Nikt ze znajomych nie jest teraz online. Lista odświeża się sama.')]
+            : []),
+        create(
+          'ul',
+          { className: 'friend-list' },
+          ...[...online, ...away].map((friend) =>
+            create(
+              'li',
+              {},
+              create('b', {}, friend.tag),
+              create('span', { className: 'friend-actions' }, create('span', { className: `friend-status ${friend.status}` }, STATUS_NAMES[friend.status]), ...(friend.status === 'offline' ? [] : [invite(friend)])),
+            ),
+          ),
+        ),
+      );
+      if (held !== undefined) people.querySelector<HTMLElement>(`[data-friend="${held}"]`)?.focus({ preventScroll: true });
+    };
+    const load = (): void =>
+      void send<FriendList>('GET', 'friends').then(draw, (error: unknown) => {
+        // One answer lost later changes nothing: the next comes soon.
+        if (drawn === '') people.replaceChildren(create('p', { className: 'fale-message' }, said(error)));
+      });
+    load();
+    this.whileOpen(body, load);
   }
 
-  /** From the summary of a Mecz (§1.1). */
+  /** What each player is to her, for the summary of a Mecz (§1.1); null when it cannot be known. */
+  async ties(): Promise<((tag: string) => Tie) | null> {
+    try {
+      const list = await this.parts.send<FriendList>('GET', 'friends');
+      return (tag) => tieWith(list, tag);
+    } catch {
+      return null;
+    }
+  }
+
+  /** By her tag, typed or from the summary of a Mecz (§1.1); resolves with what to say. */
   add(tag: string): Promise<string> {
     return this.parts.send<{ result: 'sent' | 'friends' }>('POST', 'friends', { tag }).then(
       ({ result }) => (result === 'friends' ? 'Jesteście znajomymi!' : 'Zaproszenie wysłane.'),

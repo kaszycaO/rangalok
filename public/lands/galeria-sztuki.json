@@ -1,0 +1,1732 @@
+{
+ "formatVersion": 1,
+ "kind": "land",
+ "id": "galeria-sztuki",
+ "name": "Galeria",
+ "stage": 3,
+ "theme": "interior",
+ "textures": [
+  "ground-interior",
+  "wall-marble",
+  "wall-plaster-yellow",
+  "roof-grey",
+  "window-grey",
+  "roof-teal",
+  "planks",
+  "wall-sandstone",
+  "roof-red",
+  "cloth-purple",
+  "cloth-teal"
+ ],
+ "terrain": [
+  "........................................................................................................................................................................................................",
+  "........................................................................................................................................................................................................",
+  "........................................................................................................................................................................................................",
+  "........................................................................................................................................................................................................",
+  "........................................................................................................................................................................................................",
+  "......................######............................................................................................................................................................................",
+  "..............................................................................................########..................................................................................................",
+  "........................................................................................................................................................................................................",
+  "........................................................................................................................................................................................................",
+  "........................................................................................................................................................................................................",
+  "........................................................................................................................................................................................................",
+  "........................................................................................................................................................................................................",
+  "........................................................................................................................................................................................................",
+  ".............................................................................................................###..###..###..###..###..###...............................................................",
+  "....###########################################.....##.###..###..###..###..###..###..#######################............................................................................................",
+  "..............................................................................................................................................#############################################.....##......",
+  ".....................................................................................##.................................................................................................................",
+  "..................................................##..........................................................####......................................................................................",
+  "..................................................................................####........................................................................................................##........",
+  "........................................................................................................................................................................................................",
+  "...............................................##.......................................................................................................................................................",
+  "............................................................................##.....#####################################...................................................................##...........",
+  ".......................................................###.###.###.###.###...............................................###.###.###.###.###............................................................",
+  "....##.....#########################.....#############..................................................................................................................................................",
+  ".................................................................................##...........................................................##.....###########################.....#############......",
+  "........................................................................................................................................................................................................",
+  ".........##............................##...............................................................................................................................................................",
+  "..............................................................................##...................................................................##..............................##...................",
+  "........................................................................................................................................................................................................",
+  "......##............................##..................................................................................................................................................................",
+  "............................................................................##############.....##################.....##........................##..............................##......................",
+  "........................................................###.###.###.###.###...............##.....................##.......###.###.###.###.###...........................................................",
+  "....##############.....########################.....##..................................................................................................................................................",
+  "..............................................................................................................................................##############.....##########################.....##......",
+  "..................................................................###........................##.....................##........###.......................................................................",
+  ".....................##...........................##...........................................................................................................##.............................##........",
+  "........................................................................................................................................................................................................",
+  "..........................................................###.............................##.....................##...................###...............................................................",
+  "..................##...........................##...........................................................................................................##.............................##...........",
+  "........................................................................................................................................................................................................",
+  "............................................................................##.....###################.....#############.###.###.###.###.###............................................................",
+  "....##.....#########################.....#############.###.###.###.###.###....................................................................##.....###########################.....#############......",
+  "........................................................................................................................................................................................................",
+  ".........##............................##........................................##......................##........................................##..............................##...................",
+  "........................................................................................................................................................................................................",
+  "........................................................................................................................................................................................................",
+  "......##............................##..................####........####......##......................##....................####........####....##..............................##......................",
+  "........................................................................................................................................................................................................",
+  "........................................................................................................................................................................................................",
+  "##############################################################....################################################################....##################################################################",
+  "##############################################################....################################################################....##################################################################",
+  "##############################################################....################################################################....##################################################################",
+  "##############################################################....################################################################....##################################################################",
+  "##############################################################....################################################################....##################################################################",
+  "##############################################################....################################################################....##################################################################"
+ ],
+ "skin": [
+  "........................................................................................................................................................................................................",
+  "........................................................................................................................................................................................................",
+  "........................................................................................................................................................................................................",
+  "........................................................................................................................................................................................................",
+  "........................................................................................................................................................................................................",
+  "......................iiiiii............................................................................................................................................................................",
+  "..............................................................................................iiiiiiii..................................................................................................",
+  "........................................................................................................................................................................................................",
+  "........................................................................................................................................................................................................",
+  "........................................................................................................................................................................................................",
+  "........................................................................................................................................................................................................",
+  "........................................................................................................................................................................................................",
+  "........................................................................................................................................................................................................",
+  ".............................................................................................................kkk..kkk..kkk..kkk..kkk..kkk...............................................................",
+  "....ddddddddddddddddddddddddddddddddddddddddddd.....dd.jjj..jjj..jjj..jjj..jjj..jjj..jjjiiiiiiiiiiiiiiiiiiii............................................................................................",
+  "..............................................................................................................................................ddddddddddddddddddddddddddddddddddddddddddddd.....dd......",
+  ".....................................................................................gg.................................................................................................................",
+  "..................................................bb..........................................................gggg......................................................................................",
+  "..................................................................................gggg........................................................................................................bb........",
+  "........................................................................................................................................................................................................",
+  "...............................................bb.......................................................................................................................................................",
+  "............................................................................ff.....fffffffffffffffffffffffffffffffffffff...................................................................bb...........",
+  ".......................................................hhh.hhh.hhh.hhh.hhh...............................................hhh.hhh.hhh.hhh.hhh............................................................",
+  "....bb.....bbbbbbbbbbbbbbbbbbbbbbbbb.....bbbbbbbbbbbbb..................................................................................................................................................",
+  ".................................................................................bb...........................................................bb.....bbbbbbbbbbbbbbbbbbbbbbbbbbb.....bbbbbbbbbbbbb......",
+  "........................................................................................................................................................................................................",
+  ".........bb............................gg...............................................................................................................................................................",
+  "..............................................................................bb...................................................................bb..............................gg...................",
+  "........................................................................................................................................................................................................",
+  "......bb............................gg..................................................................................................................................................................",
+  "............................................................................bbbbbbbbbbbbbb.....bbbbbbbbbbbbbbbbbb.....bb........................bb..............................gg......................",
+  "........................................................ggg.ggg.ggg.ggg.ggg...............gg.....................bb.......ggg.ggg.ggg.ggg.ggg...........................................................",
+  "....bbbbbbbbbbbbbb.....bbbbbbbbbbbbbbbbbbbbbbbb.....bb..................................................................................................................................................",
+  "..............................................................................................................................................bbbbbbbbbbbbbb.....bbbbbbbbbbbbbbbbbbbbbbbbbb.....bb......",
+  "..................................................................ggg........................gg.....................bb........ggg.......................................................................",
+  ".....................gg...........................bb...........................................................................................................gg.............................bb........",
+  "........................................................................................................................................................................................................",
+  "..........................................................ggg.............................gg.....................bb...................ggg...............................................................",
+  "..................gg...........................bb...........................................................................................................gg.............................bb...........",
+  "........................................................................................................................................................................................................",
+  "............................................................................bb.....bbbbbbbbbbbbbbbbbbb.....bbbbbbbbbbbbb.hhh.hhh.hhh.hhh.hhh............................................................",
+  "....bb.....bbbbbbbbbbbbbbbbbbbbbbbbb.....bbbbbbbbbbbbb.hhh.hhh.hhh.hhh.hhh....................................................................bb.....bbbbbbbbbbbbbbbbbbbbbbbbbbb.....bbbbbbbbbbbbb......",
+  "........................................................................................................................................................................................................",
+  ".........bb............................gg........................................bb......................gg........................................bb..............................gg...................",
+  "........................................................................................................................................................................................................",
+  "........................................................................................................................................................................................................",
+  "......bb............................gg..................gggg........gggg......bb......................gg....................gggg........gggg....bb..............................gg......................",
+  "........................................................................................................................................................................................................",
+  "........................................................................................................................................................................................................",
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa....aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa....aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa....aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa....aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa....aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa....aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa....aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa....aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa....aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa....aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa....aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa....aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ ],
+ "backdrop": [
+  "........................................................................................................................................................................................................",
+  "....bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb....",
+  "....bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb....",
+  "....bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb....",
+  "....bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb....",
+  "....bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb....",
+  "....bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb....",
+  "....bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb....",
+  "....bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb....",
+  "....bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb....",
+  "....bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb....",
+  "....bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb....",
+  "....bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb....",
+  "....bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb....",
+  "....bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb....",
+  "....bccccccccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb....",
+  "....bccccccccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccccccccccbbb....",
+  "....bccccccceccccccecccccceccccccecccccceccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccccccccccbbb....",
+  "....bccccccceccccccecccccceccccccecccccceccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbccccccceccccccecccccceccccccecccccceccccccecccccccbbb....",
+  "....bccccccccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbccccccceccccccecccccceccccccecccccceccccccecccccccbbb....",
+  "....bccccccccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccccccccccbbb....",
+  "....bccccccccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccccccccccbbb....",
+  "....bccccccccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccccccccccbbb....",
+  "....bccccccceccccccecccccceccccccecccccceccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccccccccccbbb....",
+  "....bccccccceccccccecccccceccccccecccccceccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccceccccccecccccceccccccecccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccceccccccecccccceccccccecccccceccccccecccccccbbb....",
+  "....bccccccccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccceccccccecccccceccccccecccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccceccccccecccccceccccccecccccceccccccecccccccbbb....",
+  "....bccccccccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccccccccccbbb....",
+  "....bccccccccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccccccccccbbb....",
+  "....bccccccccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccccccccccbbb....",
+  "....bccccccceccccccecccccceccccccecccccceccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccccccccccbbb....",
+  "....bccccccceccccccecccccceccccccecccccceccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccceccccccecccccceccccccecccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccceccccccecccccceccccccecccccceccccccecccccccbbb....",
+  "....bccccccccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccceccccccecccccceccccccecccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccceccccccecccccceccccccecccccceccccccecccccccbbb....",
+  "....bccccccccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccccccccccbbb....",
+  "....bccccccccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccccccccccbbb....",
+  "....bccccccccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccccccccccbbb....",
+  "....bccccccceccccccecccccceccccccecccccceccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccccccccccbbb....",
+  "....bccccccceccccccecccccceccccccecccccceccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccceccccccecccccceccccccecccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccceccccccecccccceccccccecccccceccccccecccccccbbb....",
+  "....bccccccccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccceccccccecccccceccccccecccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccceccccccecccccceccccccecccccceccccccecccccccbbb....",
+  "....bccccccccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccccccccccbbb....",
+  "....bccccccccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccccccccccbbb....",
+  "....bccccccccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccccccccccbbb....",
+  "....bccccccceccccccecccccceccccccecccccceccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccccccccccbbb....",
+  "....bccccccceccccccecccccceccccccecccccceccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccceccccccecccccceccccccecccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccceccccccecccccceccccccecccccceccccccecccccccbbb....",
+  "....bccccccccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccceccccccecccccceccccccecccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccceccccccecccccceccccccecccccceccccccecccccccbbb....",
+  "....bccccccccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccccccccccbbb....",
+  "....bccccccccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccccccccccbbb....",
+  "....bccccccccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccccccccccbbb....",
+  "....bccccccccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccccccccccbbb....",
+  "....bccccccccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccccccccccccccccccccccccccbbb....",
+  "........................................................................................................................................................................................................",
+  "........................................................................................................................................................................................................",
+  "........................................................................................................................................................................................................",
+  "........................................................................................................................................................................................................",
+  "........................................................................................................................................................................................................",
+  "........................................................................................................................................................................................................"
+ ],
+ "natives": [
+  "clerkVampire"
+ ],
+ "objects": [
+  {
+   "type": "chest",
+   "hard": true,
+   "id": "hard-1",
+   "x": 1576,
+   "y": 96
+  },
+  {
+   "type": "chest",
+   "hard": true,
+   "id": "hard-2",
+   "x": 408,
+   "y": 80
+  },
+  {
+   "type": "start",
+   "id": "start-1",
+   "x": 1128,
+   "y": 784
+  },
+  {
+   "type": "start",
+   "id": "start-2",
+   "x": 3160,
+   "y": 784
+  },
+  {
+   "type": "start",
+   "id": "start-3",
+   "x": 40,
+   "y": 784
+  },
+  {
+   "type": "start",
+   "id": "start-4",
+   "x": 1720,
+   "y": 480
+  },
+  {
+   "type": "start",
+   "id": "start-5",
+   "x": 2776,
+   "y": 240
+  },
+  {
+   "type": "statue",
+   "id": "statue-1",
+   "x": 2440,
+   "y": 784
+  },
+  {
+   "type": "statue",
+   "id": "statue-2",
+   "x": 472,
+   "y": 512
+  },
+  {
+   "type": "statue",
+   "id": "statue-3",
+   "x": 2488,
+   "y": 384
+  },
+  {
+   "type": "statue",
+   "id": "statue-4",
+   "x": 1528,
+   "y": 784
+  },
+  {
+   "type": "statue",
+   "id": "statue-5",
+   "x": 1496,
+   "y": 336
+  },
+  {
+   "type": "statue",
+   "id": "statue-6",
+   "x": 168,
+   "y": 224
+  },
+  {
+   "type": "statue",
+   "id": "statue-7",
+   "x": 792,
+   "y": 784
+  },
+  {
+   "type": "statue",
+   "id": "statue-8",
+   "x": 296,
+   "y": 784
+  },
+  {
+   "type": "statue",
+   "id": "statue-9",
+   "x": 648,
+   "y": 224
+  },
+  {
+   "type": "chest",
+   "id": "chest-1",
+   "x": 1048,
+   "y": 496
+  },
+  {
+   "type": "chest",
+   "id": "chest-2",
+   "x": 2968,
+   "y": 528
+  },
+  {
+   "type": "chest",
+   "id": "chest-3",
+   "x": 2088,
+   "y": 208
+  },
+  {
+   "type": "chest",
+   "id": "chest-4",
+   "x": 2008,
+   "y": 736
+  },
+  {
+   "type": "chest",
+   "id": "chest-5",
+   "x": 312,
+   "y": 368
+  },
+  {
+   "type": "chest",
+   "id": "chest-6",
+   "x": 552,
+   "y": 656
+  },
+  {
+   "type": "chest",
+   "id": "chest-7",
+   "x": 1304,
+   "y": 224
+  },
+  {
+   "type": "chest",
+   "id": "chest-8",
+   "x": 2392,
+   "y": 528
+  },
+  {
+   "type": "chest",
+   "id": "chest-9",
+   "x": 2728,
+   "y": 784
+  },
+  {
+   "type": "chest",
+   "id": "chest-10",
+   "x": 1496,
+   "y": 640
+  },
+  {
+   "type": "chest",
+   "id": "chest-11",
+   "x": 2536,
+   "y": 240
+  },
+  {
+   "type": "chest",
+   "id": "chest-12",
+   "x": 1720,
+   "y": 336
+  },
+  {
+   "type": "chest",
+   "id": "chest-13",
+   "x": 1976,
+   "y": 496
+  },
+  {
+   "type": "chest",
+   "id": "chest-14",
+   "x": 728,
+   "y": 368
+  },
+  {
+   "type": "chest",
+   "id": "chest-15",
+   "x": 2968,
+   "y": 240
+  },
+  {
+   "type": "chest",
+   "id": "chest-16",
+   "x": 2744,
+   "y": 384
+  },
+  {
+   "type": "chest",
+   "id": "chest-17",
+   "x": 200,
+   "y": 656
+  },
+  {
+   "type": "chest",
+   "id": "chest-18",
+   "x": 904,
+   "y": 656
+  },
+  {
+   "type": "chest",
+   "id": "chest-19",
+   "x": 1304,
+   "y": 784
+  },
+  {
+   "type": "chest",
+   "id": "chest-20",
+   "x": 904,
+   "y": 224
+  },
+  {
+   "type": "chest",
+   "id": "chest-21",
+   "x": 1384,
+   "y": 480
+  },
+  {
+   "type": "chest",
+   "id": "chest-22",
+   "x": 472,
+   "y": 224
+  },
+  {
+   "type": "chest",
+   "id": "chest-23",
+   "x": 1688,
+   "y": 784
+  },
+  {
+   "type": "chest",
+   "id": "chest-24",
+   "x": 2216,
+   "y": 352
+  },
+  {
+   "type": "chest",
+   "id": "chest-25",
+   "x": 3080,
+   "y": 384
+  },
+  {
+   "type": "chest",
+   "id": "chest-26",
+   "x": 2552,
+   "y": 656
+  },
+  {
+   "type": "chest",
+   "id": "chest-27",
+   "x": 632,
+   "y": 512
+  },
+  {
+   "type": "chest",
+   "id": "chest-28",
+   "x": 1160,
+   "y": 352
+  },
+  {
+   "type": "chest",
+   "id": "chest-29",
+   "x": 152,
+   "y": 512
+  },
+  {
+   "type": "chest",
+   "id": "chest-30",
+   "x": 2280,
+   "y": 784
+  },
+  {
+   "type": "chest",
+   "id": "chest-31",
+   "x": 1784,
+   "y": 640
+  },
+  {
+   "type": "chest",
+   "id": "chest-32",
+   "x": 3016,
+   "y": 784
+  },
+  {
+   "type": "chest",
+   "id": "chest-33",
+   "x": 2680,
+   "y": 528
+  },
+  {
+   "type": "chest",
+   "id": "chest-34",
+   "x": 2216,
+   "y": 640
+  },
+  {
+   "type": "chest",
+   "id": "chest-35",
+   "x": 440,
+   "y": 784
+  },
+  {
+   "type": "chest",
+   "id": "chest-36",
+   "x": 1576,
+   "y": 224
+  },
+  {
+   "type": "chest",
+   "id": "chest-37",
+   "x": 3080,
+   "y": 656
+  },
+  {
+   "type": "chest",
+   "id": "chest-38",
+   "x": 1160,
+   "y": 656
+  },
+  {
+   "type": "chest",
+   "id": "chest-39",
+   "x": 168,
+   "y": 784
+  },
+  {
+   "type": "chest",
+   "id": "chest-40",
+   "x": 1960,
+   "y": 352
+  },
+  {
+   "type": "decor",
+   "decorId": "statue",
+   "id": "decor-1",
+   "x": 2792,
+   "y": 656
+  },
+  {
+   "type": "decor",
+   "decorId": "statue",
+   "id": "decor-2",
+   "x": 1848,
+   "y": 208
+  },
+  {
+   "type": "decor",
+   "decorId": "statue",
+   "id": "decor-3",
+   "x": 2312,
+   "y": 240
+  },
+  {
+   "type": "decor",
+   "decorId": "statue",
+   "id": "decor-4",
+   "x": 520,
+   "y": 368
+  },
+  {
+   "type": "decor",
+   "decorId": "statue",
+   "id": "decor-5",
+   "x": 2024,
+   "y": 640
+  },
+  {
+   "type": "decor",
+   "decorId": "statue",
+   "id": "decor-6",
+   "x": 968,
+   "y": 352
+  },
+  {
+   "type": "decor",
+   "decorId": "statue",
+   "id": "decor-7",
+   "x": 376,
+   "y": 656
+  },
+  {
+   "type": "decor",
+   "decorId": "frame-grey",
+   "id": "decor-8",
+   "x": 1080,
+   "y": 160
+  },
+  {
+   "type": "decor",
+   "decorId": "frame-grey",
+   "id": "decor-9",
+   "x": 3096,
+   "y": 176
+  },
+  {
+   "type": "decor",
+   "decorId": "frame-grey",
+   "id": "decor-10",
+   "x": 120,
+   "y": 416
+  },
+  {
+   "type": "decor",
+   "decorId": "frame-grey",
+   "id": "decor-11",
+   "x": 2152,
+   "y": 464
+  },
+  {
+   "type": "decor",
+   "decorId": "frame-grey",
+   "id": "decor-12",
+   "x": 728,
+   "y": 624
+  },
+  {
+   "type": "decor",
+   "decorId": "frame-grey",
+   "id": "decor-13",
+   "x": 2424,
+   "y": 176
+  },
+  {
+   "type": "decor",
+   "decorId": "frame-grey",
+   "id": "decor-14",
+   "x": 1608,
+   "y": 576
+  },
+  {
+   "type": "decor",
+   "decorId": "frame-grey",
+   "id": "decor-15",
+   "x": 1752,
+   "y": 144
+  },
+  {
+   "type": "decor",
+   "decorId": "frame-grey",
+   "id": "decor-16",
+   "x": 264,
+   "y": 160
+  },
+  {
+   "type": "decor",
+   "decorId": "frame-grey",
+   "id": "decor-17",
+   "x": 2904,
+   "y": 352
+  },
+  {
+   "type": "decor",
+   "decorId": "frame-grey",
+   "id": "decor-18",
+   "x": 728,
+   "y": 160
+  },
+  {
+   "type": "decor",
+   "decorId": "frame-grey",
+   "id": "decor-19",
+   "x": 904,
+   "y": 464
+  },
+  {
+   "type": "decor",
+   "decorId": "frame",
+   "id": "decor-20",
+   "x": 2648,
+   "y": 176
+  },
+  {
+   "type": "decor",
+   "decorId": "frame",
+   "id": "decor-21",
+   "x": 1944,
+   "y": 144
+  },
+  {
+   "type": "decor",
+   "decorId": "frame",
+   "id": "decor-22",
+   "x": 1400,
+   "y": 160
+  },
+  {
+   "type": "decor",
+   "decorId": "frame",
+   "id": "decor-23",
+   "x": 1544,
+   "y": 448
+  },
+  {
+   "type": "decor",
+   "decorId": "frame",
+   "id": "decor-24",
+   "x": 2328,
+   "y": 448
+  },
+  {
+   "type": "decor",
+   "decorId": "frame",
+   "id": "decor-25",
+   "x": 1032,
+   "y": 608
+  },
+  {
+   "type": "decor",
+   "decorId": "frame",
+   "id": "decor-26",
+   "x": 1080,
+   "y": 288
+  },
+  {
+   "type": "decor",
+   "decorId": "frame",
+   "id": "decor-27",
+   "x": 632,
+   "y": 752
+  },
+  {
+   "type": "decor",
+   "decorId": "frame",
+   "id": "decor-28",
+   "x": 88,
+   "y": 160
+  },
+  {
+   "type": "decor",
+   "decorId": "painting",
+   "id": "decor-29",
+   "x": 2184,
+   "y": 144
+  },
+  {
+   "type": "decor",
+   "decorId": "painting",
+   "id": "decor-30",
+   "x": 2872,
+   "y": 176
+  },
+  {
+   "type": "decor",
+   "decorId": "painting",
+   "id": "decor-31",
+   "x": 2104,
+   "y": 576
+  },
+  {
+   "type": "decor",
+   "decorId": "painting",
+   "id": "decor-32",
+   "x": 552,
+   "y": 160
+  },
+  {
+   "type": "decor",
+   "decorId": "painting",
+   "id": "decor-33",
+   "x": 1192,
+   "y": 464
+  },
+  {
+   "type": "decor",
+   "decorId": "painting",
+   "id": "decor-34",
+   "x": 1640,
+   "y": 704
+  },
+  {
+   "type": "decor",
+   "decorId": "painting",
+   "id": "decor-35",
+   "x": 2936,
+   "y": 720
+  },
+  {
+   "type": "decor",
+   "decorId": "painting",
+   "id": "decor-36",
+   "x": 984,
+   "y": 752
+  },
+  {
+   "type": "decor",
+   "decorId": "painting",
+   "id": "decor-37",
+   "x": 2616,
+   "y": 464
+  },
+  {
+   "type": "decor",
+   "decorId": "painting",
+   "id": "decor-38",
+   "x": 312,
+   "y": 560
+  },
+  {
+   "type": "decor",
+   "decorId": "painting",
+   "id": "decor-39",
+   "x": 1832,
+   "y": 432
+  },
+  {
+   "type": "decor",
+   "decorId": "painting",
+   "id": "decor-40",
+   "x": 1304,
+   "y": 624
+  },
+  {
+   "type": "decor",
+   "decorId": "bench",
+   "id": "decor-41",
+   "x": 1864,
+   "y": 784
+  },
+  {
+   "type": "decor",
+   "decorId": "bench",
+   "id": "decor-42",
+   "x": 2584,
+   "y": 784
+  },
+  {
+   "type": "decor",
+   "decorId": "bench",
+   "id": "decor-43",
+   "x": 2408,
+   "y": 656
+  },
+  {
+   "type": "decor",
+   "decorId": "bench",
+   "id": "decor-44",
+   "x": 2824,
+   "y": 528
+  },
+  {
+   "type": "decor",
+   "decorId": "bench",
+   "id": "decor-45",
+   "x": 1352,
+   "y": 336
+  },
+  {
+   "type": "decor",
+   "decorId": "bench",
+   "id": "decor-46",
+   "x": 2872,
+   "y": 784
+  },
+  {
+   "type": "decor",
+   "decorId": "bench",
+   "id": "decor-47",
+   "x": 328,
+   "y": 224
+  },
+  {
+   "type": "decor",
+   "decorId": "urn",
+   "id": "decor-48",
+   "x": 1144,
+   "y": 224
+  },
+  {
+   "type": "decor",
+   "decorId": "urn",
+   "id": "decor-49",
+   "x": 1784,
+   "y": 272
+  },
+  {
+   "type": "decor",
+   "decorId": "urn",
+   "id": "decor-50",
+   "x": 2920,
+   "y": 656
+  },
+  {
+   "type": "decor",
+   "decorId": "urn",
+   "id": "decor-51",
+   "x": 2088,
+   "y": 352
+  },
+  {
+   "type": "decor",
+   "decorId": "urn",
+   "id": "decor-52",
+   "x": 2616,
+   "y": 384
+  },
+  {
+   "type": "decor",
+   "decorId": "urn",
+   "id": "decor-53",
+   "x": 1432,
+   "y": 224
+  },
+  {
+   "type": "decor",
+   "decorId": "desk",
+   "id": "decor-54",
+   "x": 1848,
+   "y": 336
+  },
+  {
+   "type": "decor",
+   "decorId": "desk",
+   "id": "decor-55",
+   "x": 1416,
+   "y": 784
+  },
+  {
+   "type": "decor",
+   "decorId": "desk",
+   "id": "decor-56",
+   "x": 2664,
+   "y": 656
+  },
+  {
+   "type": "decor",
+   "decorId": "chandelier",
+   "id": "decor-57",
+   "x": 1704,
+   "y": 288
+  },
+  {
+   "type": "decor",
+   "decorId": "chandelier",
+   "id": "decor-58",
+   "x": 2424,
+   "y": 304
+  },
+  {
+   "type": "decor",
+   "decorId": "chandelier",
+   "id": "decor-59",
+   "x": 2648,
+   "y": 304
+  },
+  {
+   "type": "decor",
+   "decorId": "chandelier",
+   "id": "decor-60",
+   "x": 1608,
+   "y": 400
+  },
+  {
+   "type": "decor",
+   "decorId": "chandelier",
+   "id": "decor-61",
+   "x": 200,
+   "y": 432
+  },
+  {
+   "type": "decor",
+   "decorId": "chandelier",
+   "id": "decor-62",
+   "x": 840,
+   "y": 432
+  },
+  {
+   "type": "decor",
+   "decorId": "chandelier",
+   "id": "decor-63",
+   "x": 1896,
+   "y": 704
+  },
+  {
+   "type": "decor",
+   "decorId": "chandelier",
+   "id": "decor-64",
+   "x": 264,
+   "y": 576
+  },
+  {
+   "type": "decor",
+   "decorId": "chandelier",
+   "id": "decor-65",
+   "x": 2232,
+   "y": 560
+  },
+  {
+   "type": "decor",
+   "decorId": "chandelier",
+   "id": "decor-66",
+   "x": 1080,
+   "y": 608
+  },
+  {
+   "type": "decor",
+   "decorId": "chandelier",
+   "id": "decor-67",
+   "x": 2872,
+   "y": 304
+  },
+  {
+   "type": "decor",
+   "decorId": "chandelier",
+   "id": "decor-68",
+   "x": 408,
+   "y": 432
+  },
+  {
+   "type": "decor",
+   "decorId": "chandelier",
+   "id": "decor-69",
+   "x": 2984,
+   "y": 448
+  },
+  {
+   "type": "decor",
+   "decorId": "chandelier",
+   "id": "decor-70",
+   "x": 1288,
+   "y": 544
+  },
+  {
+   "type": "decor",
+   "decorId": "lamp-hung",
+   "id": "decor-71",
+   "x": 1608,
+   "y": 704
+  },
+  {
+   "type": "decor",
+   "decorId": "lamp-hung",
+   "id": "decor-72",
+   "x": 1624,
+   "y": 544
+  },
+  {
+   "type": "decor",
+   "decorId": "lamp-hung",
+   "id": "decor-73",
+   "x": 728,
+   "y": 576
+  },
+  {
+   "type": "decor",
+   "decorId": "lamp-hung",
+   "id": "decor-74",
+   "x": 1400,
+   "y": 704
+  },
+  {
+   "type": "decor",
+   "decorId": "lamp-hung",
+   "id": "decor-75",
+   "x": 808,
+   "y": 720
+  },
+  {
+   "type": "decor",
+   "decorId": "lamp-hung",
+   "id": "decor-76",
+   "x": 1032,
+   "y": 720
+  },
+  {
+   "type": "decor",
+   "decorId": "lamp-hung",
+   "id": "decor-77",
+   "x": 2296,
+   "y": 592
+  },
+  {
+   "type": "decor",
+   "decorId": "lamp-hung",
+   "id": "decor-78",
+   "x": 1928,
+   "y": 272
+  },
+  {
+   "type": "decor",
+   "decorId": "lamp-hung",
+   "id": "decor-79",
+   "x": 2168,
+   "y": 272
+  },
+  {
+   "type": "decor",
+   "decorId": "lamp-hung",
+   "id": "decor-80",
+   "x": 88,
+   "y": 288
+  },
+  {
+   "type": "decor",
+   "decorId": "lamp-hung",
+   "id": "decor-81",
+   "x": 248,
+   "y": 288
+  },
+  {
+   "type": "decor",
+   "decorId": "lamp-hung",
+   "id": "decor-82",
+   "x": 552,
+   "y": 288
+  },
+  {
+   "type": "decor",
+   "decorId": "drape",
+   "id": "decor-83",
+   "x": 952,
+   "y": 640
+  },
+  {
+   "type": "decor",
+   "decorId": "drape",
+   "id": "decor-84",
+   "x": 2008,
+   "y": 256
+  },
+  {
+   "type": "decor",
+   "decorId": "drape",
+   "id": "decor-85",
+   "x": 728,
+   "y": 272
+  },
+  {
+   "type": "decor",
+   "decorId": "drape",
+   "id": "decor-86",
+   "x": 984,
+   "y": 272
+  },
+  {
+   "type": "decor",
+   "decorId": "drape",
+   "id": "decor-87",
+   "x": 1224,
+   "y": 272
+  },
+  {
+   "type": "decor",
+   "decorId": "drape",
+   "id": "decor-88",
+   "x": 1656,
+   "y": 272
+  },
+  {
+   "type": "decor",
+   "decorId": "drape",
+   "id": "decor-89",
+   "x": 2696,
+   "y": 288
+  },
+  {
+   "type": "decor",
+   "decorId": "drape",
+   "id": "decor-90",
+   "x": 2408,
+   "y": 432
+  },
+  {
+   "type": "decor",
+   "decorId": "drape",
+   "id": "decor-91",
+   "x": 2104,
+   "y": 544
+  },
+  {
+   "type": "decor",
+   "decorId": "drape",
+   "id": "decor-92",
+   "x": 392,
+   "y": 560
+  },
+  {
+   "type": "decor",
+   "decorId": "drape",
+   "id": "decor-93",
+   "x": 552,
+   "y": 560
+  },
+  {
+   "type": "decor",
+   "decorId": "drape",
+   "id": "decor-94",
+   "x": 2472,
+   "y": 576
+  },
+  {
+   "type": "decor",
+   "decorId": "bulb",
+   "id": "decor-95",
+   "x": 1864,
+   "y": 592
+  },
+  {
+   "type": "decor",
+   "decorId": "bulb",
+   "id": "decor-96",
+   "x": 3064,
+   "y": 336
+  },
+  {
+   "type": "decor",
+   "decorId": "bulb",
+   "id": "decor-97",
+   "x": 632,
+   "y": 464
+  },
+  {
+   "type": "decor",
+   "decorId": "bulb",
+   "id": "decor-98",
+   "x": 3096,
+   "y": 576
+  },
+  {
+   "type": "decor",
+   "decorId": "bulb",
+   "id": "decor-99",
+   "x": 1496,
+   "y": 592
+  },
+  {
+   "type": "decor",
+   "decorId": "bulb",
+   "id": "decor-100",
+   "x": 72,
+   "y": 704
+  },
+  {
+   "type": "decor",
+   "decorId": "bulb",
+   "id": "decor-101",
+   "x": 2872,
+   "y": 480
+  },
+  {
+   "type": "decor",
+   "decorId": "bulb",
+   "id": "decor-102",
+   "x": 840,
+   "y": 560
+  },
+  {
+   "type": "decor",
+   "decorId": "bulb",
+   "id": "decor-103",
+   "x": 72,
+   "y": 416
+  },
+  {
+   "type": "decor",
+   "decorId": "bulb",
+   "id": "decor-104",
+   "x": 1304,
+   "y": 432
+  },
+  {
+   "type": "decor",
+   "decorId": "tapestry",
+   "id": "decor-105",
+   "x": 1240,
+   "y": 160
+  },
+  {
+   "type": "decor",
+   "decorId": "tapestry",
+   "id": "decor-106",
+   "x": 888,
+   "y": 160
+  },
+  {
+   "type": "decor",
+   "decorId": "tapestry",
+   "id": "decor-107",
+   "x": 1064,
+   "y": 432
+  },
+  {
+   "type": "decor",
+   "decorId": "tapestry",
+   "id": "decor-108",
+   "x": 392,
+   "y": 320
+  },
+  {
+   "type": "decor",
+   "decorId": "tapestry",
+   "id": "decor-109",
+   "x": 2152,
+   "y": 736
+  },
+  {
+   "type": "decor",
+   "decorId": "tapestry",
+   "id": "decor-110",
+   "x": 408,
+   "y": 176
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-111",
+   "x": 72,
+   "y": 608
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-112",
+   "x": 2296,
+   "y": 720
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-113",
+   "x": 856,
+   "y": 320
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-114",
+   "x": 1432,
+   "y": 416
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-115",
+   "x": 2024,
+   "y": 432
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-116",
+   "x": 1224,
+   "y": 736
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-117",
+   "x": 168,
+   "y": 368
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-118",
+   "x": 2616,
+   "y": 608
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-119",
+   "x": 248,
+   "y": 736
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-120",
+   "x": 1544,
+   "y": 176
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-121",
+   "x": 2360,
+   "y": 384
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-122",
+   "x": 344,
+   "y": 512
+  },
+  {
+   "type": "decor",
+   "decorId": "clock",
+   "id": "decor-123",
+   "x": 488,
+   "y": 736
+  },
+  {
+   "type": "decor",
+   "decorId": "clock",
+   "id": "decor-124",
+   "x": 2488,
+   "y": 736
+  },
+  {
+   "type": "decor",
+   "decorId": "clock",
+   "id": "decor-125",
+   "x": 1768,
+   "y": 736
+  },
+  {
+   "type": "decor",
+   "decorId": "vase",
+   "id": "decor-126",
+   "x": 1608,
+   "y": 640
+  },
+  {
+   "type": "decor",
+   "decorId": "vase",
+   "id": "decor-127",
+   "x": 1608,
+   "y": 336
+  },
+  {
+   "type": "decor",
+   "decorId": "vase",
+   "id": "decor-128",
+   "x": 2424,
+   "y": 240
+  },
+  {
+   "type": "decor",
+   "decorId": "vase",
+   "id": "decor-129",
+   "x": 2056,
+   "y": 784
+  },
+  {
+   "type": "decor",
+   "decorId": "vase",
+   "id": "decor-130",
+   "x": 2648,
+   "y": 240
+  },
+  {
+   "type": "decor",
+   "decorId": "vase",
+   "id": "decor-131",
+   "x": 1704,
+   "y": 224
+  },
+  {
+   "type": "decor",
+   "decorId": "vase",
+   "id": "decor-132",
+   "x": 2232,
+   "y": 496
+  },
+  {
+   "type": "decor",
+   "decorId": "vase",
+   "id": "decor-133",
+   "x": 552,
+   "y": 784
+  },
+  {
+   "type": "decor",
+   "decorId": "vase",
+   "id": "decor-134",
+   "x": 904,
+   "y": 784
+  },
+  {
+   "type": "decor",
+   "decorId": "vase",
+   "id": "decor-135",
+   "x": 1896,
+   "y": 640
+  },
+  {
+   "type": "decor",
+   "decorId": "vase",
+   "id": "decor-136",
+   "x": 1080,
+   "y": 544
+  },
+  {
+   "type": "decor",
+   "decorId": "vase",
+   "id": "decor-137",
+   "x": 840,
+   "y": 368
+  },
+  {
+   "type": "decor",
+   "decorId": "fern",
+   "id": "decor-138",
+   "x": 2168,
+   "y": 784
+  },
+  {
+   "type": "decor",
+   "decorId": "fern",
+   "id": "decor-139",
+   "x": 1336,
+   "y": 288
+  },
+  {
+   "type": "decor",
+   "decorId": "fern",
+   "id": "decor-140",
+   "x": 1960,
+   "y": 784
+  },
+  {
+   "type": "decor",
+   "decorId": "fern",
+   "id": "decor-141",
+   "x": 1128,
+   "y": 736
+  },
+  {
+   "type": "decor",
+   "decorId": "fern",
+   "id": "decor-142",
+   "x": 1400,
+   "y": 640
+  },
+  {
+   "type": "decor",
+   "decorId": "fern",
+   "id": "decor-143",
+   "x": 1624,
+   "y": 480
+  },
+  {
+   "type": "decor",
+   "decorId": "fern",
+   "id": "decor-144",
+   "x": 1288,
+   "y": 480
+  },
+  {
+   "type": "decor",
+   "decorId": "fern",
+   "id": "decor-145",
+   "x": 808,
+   "y": 656
+  },
+  {
+   "type": "decor",
+   "decorId": "fern",
+   "id": "decor-146",
+   "x": 728,
+   "y": 512
+  },
+  {
+   "type": "decor",
+   "decorId": "fern",
+   "id": "decor-147",
+   "x": 248,
+   "y": 512
+  },
+  {
+   "type": "decor",
+   "decorId": "fern",
+   "id": "decor-148",
+   "x": 408,
+   "y": 368
+  },
+  {
+   "type": "decor",
+   "decorId": "fern",
+   "id": "decor-149",
+   "x": 2984,
+   "y": 384
+  },
+  {
+   "type": "decor",
+   "decorId": "flowerpot",
+   "id": "decor-150",
+   "x": 3096,
+   "y": 240
+  },
+  {
+   "type": "decor",
+   "decorId": "flowerpot",
+   "id": "decor-151",
+   "x": 1832,
+   "y": 496
+  },
+  {
+   "type": "decor",
+   "decorId": "flowerpot",
+   "id": "decor-152",
+   "x": 3000,
+   "y": 608
+  },
+  {
+   "type": "decor",
+   "decorId": "flowerpot",
+   "id": "decor-153",
+   "x": 648,
+   "y": 688
+  },
+  {
+   "type": "decor",
+   "decorId": "flowerpot",
+   "id": "decor-154",
+   "x": 2824,
+   "y": 736
+  },
+  {
+   "type": "decor",
+   "decorId": "flowerpot",
+   "id": "decor-155",
+   "x": 2568,
+   "y": 560
+  },
+  {
+   "type": "decor",
+   "decorId": "flowerpot",
+   "id": "decor-156",
+   "x": 1304,
+   "y": 688
+  },
+  {
+   "type": "decor",
+   "decorId": "flowerpot",
+   "id": "decor-157",
+   "x": 1512,
+   "y": 544
+  },
+  {
+   "type": "decor",
+   "decorId": "books",
+   "id": "decor-158",
+   "x": 2872,
+   "y": 240
+  },
+  {
+   "type": "decor",
+   "decorId": "books",
+   "id": "decor-159",
+   "x": 2296,
+   "y": 528
+  },
+  {
+   "type": "decor",
+   "decorId": "books",
+   "id": "decor-160",
+   "x": 696,
+   "y": 784
+  },
+  {
+   "type": "decor",
+   "decorId": "books",
+   "id": "decor-161",
+   "x": 1032,
+   "y": 656
+  },
+  {
+   "type": "decor",
+   "decorId": "books",
+   "id": "decor-162",
+   "x": 1208,
+   "y": 784
+  },
+  {
+   "type": "decor",
+   "decorId": "cat",
+   "id": "decor-163",
+   "x": 952,
+   "y": 592
+  },
+  {
+   "type": "decor",
+   "decorId": "cat",
+   "id": "decor-164",
+   "x": 1608,
+   "y": 784
+  },
+  {
+   "type": "decor",
+   "decorId": "cat",
+   "id": "decor-165",
+   "x": 1768,
+   "y": 784
+  },
+  {
+   "type": "decor",
+   "decorId": "candles",
+   "id": "decor-166",
+   "x": 2360,
+   "y": 784
+  },
+  {
+   "type": "decor",
+   "decorId": "candles",
+   "id": "decor-167",
+   "x": 3000,
+   "y": 656
+  },
+  {
+   "type": "decor",
+   "decorId": "candles",
+   "id": "decor-168",
+   "x": 2472,
+   "y": 528
+  },
+  {
+   "type": "decor",
+   "decorId": "candles",
+   "id": "decor-169",
+   "x": 2104,
+   "y": 496
+  },
+  {
+   "type": "decor",
+   "decorId": "candles",
+   "id": "decor-170",
+   "x": 280,
+   "y": 656
+  },
+  {
+   "type": "decor",
+   "decorId": "candles",
+   "id": "decor-171",
+   "x": 456,
+   "y": 656
+  }
+ ]
+}

@@ -113,7 +113,7 @@ export function accountView(spec: AccountSpec): HTMLElement {
       choice(
         [
           { id: 'awards', label: `Osiągnięcia · ${earned} z ${spec.achievements.length}` },
-          { id: 'fale', label: 'Fale' },
+          { id: 'fale', label: 'Multiplayer' },
         ],
         tab,
         (id) => {

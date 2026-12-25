@@ -1,0 +1,114 @@
+import type { Land } from '../src/land/types.ts';
+import type { ClassId } from '../src/sim/classes.ts';
+import { EXPEDITION_PLACE, resultOf } from '../src/sim/expedition/result.ts';
+import { createRun, stepRun } from '../src/sim/expedition/run.ts';
+import type { Run, RunCommand, RunEvent } from '../src/sim/expedition/state.ts';
+import { RunTally } from '../src/sim/expedition/tally.ts';
+import { RunSender, sharedOf } from '../src/sim/expedition/wire.ts';
+import type { PlayerInput } from '../src/sim/player.ts';
+import type { ServerMessage } from '../src/sim/protocol.ts';
+import type { Contest, SeatAccount, SeatCommand } from './contest.ts';
+import type { ExpeditionStore } from './expedition.ts';
+import type { TallyStore } from './tally.ts';
+
+export interface ExpeditionOptions {
+  lands: readonly Land[];
+  seed: number;
+  nicks: readonly string[];
+  classes: readonly ClassId[];
+  junk?: readonly string[];
+  store: ExpeditionStore;
+  tallies: TallyStore;
+  /** The version of the numbers it is played with. */
+  numbers: string;
+  now: () => number;
+}
+
+const COMMANDS = new Set<string>(['away', 'back', 'quit', 'signal', 'trade'] satisfies RunCommand['type'][]);
+
+/** A Wyprawa. */
+export class ExpeditionContest implements Contest {
+  readonly run: Run;
+  private readonly options: ExpeditionOptions;
+  /** For balancing the game, without a word of who played. */
+  private readonly tally: RunTally;
+  private readonly seats: { sender: RunSender; events: RunEvent[] }[];
+  private shared: { frame: number; parts: ReturnType<typeof sharedOf> } | null = null;
+
+  constructor(options: ExpeditionOptions) {
+    this.options = options;
+    this.run = createRun(options);
+    this.tally = new RunTally(this.run);
+    this.seats = options.nicks.map((_, seat) => ({ sender: new RunSender(seat), events: [] }));
+  }
+
+  get frame(): number {
+    return this.run.frame;
+  }
+  get over(): boolean {
+    return this.run.phase === 'over';
+  }
+  get nicks(): readonly string[] {
+    return this.run.players.map(({ nick }) => nick);
+  }
+  hasLeft(seat: number): boolean {
+    return this.run.players[seat]!.left !== null;
+  }
+  setLag(seat: number, steps: number): void {
+    this.run.players[seat]!.lag = steps;
+  }
+
+  step(inputs: readonly PlayerInput[], commands: readonly (SeatCommand & { player: number })[]): number[] {
+    const { run } = this;
+    stepRun(run, inputs, commands.filter(({ type }) => COMMANDS.has(type)) as RunCommand[]);
+    for (const { events } of this.seats) events.push(...run.events);
+    this.tally.add(run);
+    return run.events.flatMap((event) => (event.type === 'gone' ? [event.player] : []));
+  }
+
+  welcome(seat: number): { district: string; land: string } {
+    this.seats[seat] = { sender: new RunSender(seat), events: [] };
+    return { district: EXPEDITION_PLACE, land: this.run.land.id };
+  }
+
+  snapshot(seat: number, ack: number): string {
+    const { run } = this;
+    if (this.shared?.frame !== run.frame) this.shared = { frame: run.frame, parts: sharedOf(run) };
+    const { sender, events } = this.seats[seat]!;
+    this.seats[seat]!.events = [];
+    return JSON.stringify(sender.packet(run, this.shared.parts, ack, events));
+  }
+
+  /** The Ranking and statistics take the result only from here, then everyone sees the summary. */
+  finish(accounts: readonly SeatAccount[], tagOf: (account: number) => string | null): ServerMessage | null {
+    const { run } = this;
+    const { store, tallies, numbers, now } = this.options;
+    const summary = resultOf(run);
+    try {
+      const { completed, reached, won, time, beaten } = run;
+      const members = summary.players.map(({ kills, revives, downs, left, feats }, seat) => ({ ...accounts[seat]!, kills, revives, downs, left, feats }));
+      summary.standings = store.save({ completed, reached, won, time, beaten, members, at: now() });
+    } catch (error) {
+      console.error('Wyprawa: the result was not saved', error);
+    }
+    try {
+      // Someone who only looked in teaches nothing.
+      if (run.time >= 20_000) tallies.save(numbers, this.tally.result(run), now());
+    } catch (error) {
+      console.error('Wyprawa: the numbers for balance were not saved', error);
+    }
+    return { type: 'runResult', summary: { ...summary, players: summary.players.map((player, seat) => ({ ...player, tag: tagOf(accounts[seat]!.id) })) } };
+  }
+
+  status(): ReturnType<Contest['status']> {
+    const { phase, completed, land, beaten, time, players } = this.run;
+    return {
+      phase,
+      wave: completed + 1,
+      points: beaten,
+      time,
+      land: land.name,
+      players: players.map(({ nick, state, hearts, maxHearts, brushes, kills, downs, left }) => ({ nick, state, hearts, maxHearts, brushes, kills, downs, left })),
+    };
+  }
+}

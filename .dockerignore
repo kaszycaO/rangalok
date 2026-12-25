@@ -5,4 +5,5 @@
 !server/
 !public/waves/
 !public/districts/
+!public/lands/
 server/Dockerfile

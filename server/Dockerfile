@@ -6,9 +6,10 @@ COPY package.json /tmp/root.json
 RUN node -e "const { ws } = require('/tmp/root.json').dependencies; require('fs').writeFileSync('package.json', JSON.stringify({ type: 'module', dependencies: { ws } }))" \
  && npm install --omit=dev --no-audit --no-fund && rm /tmp/root.json
 COPY src src/
-# The match server reads the waves and the Dzielnice of the game.
+# The match server reads the waves, the Dzielnice and the Krainy of the game.
 COPY public/waves public/waves/
 COPY public/districts public/districts/
+COPY public/lands public/lands/
 COPY server server/
 RUN mkdir /data && chown node:node /data
 USER node

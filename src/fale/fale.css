@@ -28,7 +28,7 @@
 @keyframes fale-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
 @keyframes fale-pop { 0% { transform: scale(1.4); opacity: 0; } 40% { transform: scale(0.94); opacity: 1; } 70% { transform: scale(1.04); } 100% { transform: scale(1); } }
 @keyframes fale-slide { from { transform: translateY(-12px); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes fale-nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-5px); } }
+@keyframes fale-throb { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }
 @keyframes fale-alarm { 0%, 100% { border-color: var(--f-ink-dark); } 50% { border-color: var(--f-red); } }
 @media (prefers-reduced-motion: reduce) {
   .fale-hearts .beat, .fale-hud *, #screen .fale-stage canvas { animation: none !important; }
@@ -338,6 +338,10 @@
 .fh-mate.bad .fh-drain { margin-left: 30px; }
 .fh-mate.good .fh-mate-text { color: var(--f-mint); }
 .fh-mate.gone { opacity: 0.6; }
+.fh-mate-signal {
+  display: flex; align-items: center; gap: 6px; align-self: flex-start; padding: 2px 8px; background: var(--player); color: var(--f-ink-dark);
+  font-size: 14px; font-weight: 700; white-space: nowrap; animation: fale-pop 0.35s steps(4);
+}
 .fh-mate .fh-ready { margin-left: 4px; }
 .fh-mate .fale-hearts .fale-icon { --scale: 1.5 !important; }
 .fh-mate .fale-hearts:has(> :nth-child(5)) .fale-icon { --scale: 1 !important; }
@@ -453,19 +457,11 @@ body:has(.fale-hud:not([hidden])) #fullscreen { right: max(10px, env(safe-area-i
 .fh-prompt .fale-key { background: var(--f-ink); color: var(--f-light); padding: 0 6px; font-size: 14px; }
 .fh-ping { display: flex; flex-direction: column; align-items: center; gap: 4px; animation: fale-bob 1s steps(2) infinite; }
 .fh-ping-text { padding: 4px 10px; background: var(--player); color: var(--f-ink-dark); border: 3px solid var(--f-ink-dark); font-size: 15px; font-weight: 700; white-space: nowrap; }
+.fh-ping-far { display: flex; align-items: center; gap: 6px; width: max-content; padding: 3px 8px; background: var(--player); color: var(--f-ink-dark); border: 3px solid var(--f-ink-dark); font-size: 14px; font-weight: 700; white-space: nowrap; }
 .fh-ping-stem { width: 3px; height: 24px; background: var(--player); }
 .fh-emote { padding: 6px; background: var(--f-light); border: 3px solid var(--player); box-shadow: 0 3px 0 var(--f-ink-dark); animation: fale-pop 0.35s steps(4); }
 .fh-ping.fading, .fh-emote.fading { opacity: 0.4; }
-.fh-edges { position: absolute; inset: 0; }
-.fh-edge {
-  position: absolute; display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 12px; background: var(--player); color: var(--f-ink);
-  border: 3px solid var(--f-ink-dark); box-shadow: 0 4px 0 var(--f-ink-dark); animation: fale-nudge 0.8s steps(2) infinite; translate: 0 -50%;
-}
-.fh-edge.right { right: 0; border-right: 0; }
-.fh-edge.left { left: 0; border-left: 0; flex-direction: row-reverse; padding: 8px 12px 8px 10px; }
-.fh-edge-text { display: flex; flex-direction: column; line-height: 1.05; }
-.fh-edge-text b { font-size: 16px; }
-.fh-edge-text small { font-size: 12px; font-weight: 600; }
+.fh-tag > .fh-fallen { translate: -50% -50%; animation: fale-throb 0.8s steps(2) infinite; }
 /* Touch: the buttons show the attack and the Barwy; no keys. */
 @media (any-pointer: coarse) {
   .fale-hud .fh-key, .fale-hud .fale-key.fh-key { display: none; }
@@ -740,6 +736,7 @@ body:has(.fale-hud:not([hidden])) #fullscreen { right: max(10px, env(safe-area-i
 #screen.laid-out .fale-end-foot .fale-friend { width: 100%; height: 42px; justify-content: center; font-size: 15px; }
 #screen.laid-out .fale-end-you { height: 42px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 3px dashed var(--f-dark); color: var(--f-faint); font-size: 14px; text-align: center; }
 #screen.laid-out .fale-end-you:empty { visibility: hidden; }
+#screen.laid-out .fale-end-tie { min-height: 42px; }
 #screen.laid-out .fale-rewards { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; min-width: 0; }
 #screen.laid-out .fale-reward { display: flex; gap: 10px; align-items: center; padding: 10px; background: var(--f-ink); border: 3px solid var(--f-dark); }
 #screen.laid-out .fale-reward.milestone { border-color: var(--f-yellow); animation: fale-shine 1.2s steps(2) infinite; }
