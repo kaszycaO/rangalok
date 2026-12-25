@@ -1,3 +1,4 @@
+import { EXPEDITION_PLACE } from '../sim/expedition/result';
 import '@fontsource/jersey-10/latin.css';
 import '@fontsource/jersey-10/latin-ext.css';
 import './admin.css';
@@ -33,7 +34,7 @@ type Tab = (typeof TABS)[number][0];
 /** The Serwer tab asks again this often while it is open. */
 const LIVE_EVERY = 3000;
 const MODES: Record<string, string> = { easy: 'Łatwy', classic: 'Klasyczny', real: 'Rzeczywisty' };
-const PHASES: Record<MatchStatus['phase'], string> = { countdown: 'Odliczanie', break: 'Przerwa', wave: 'Fala', over: 'Koniec' };
+const PHASES: Record<MatchStatus['phase'], string> = { countdown: 'Odliczanie', break: 'Przerwa', wave: 'Fala', over: 'Koniec', play: 'Wyprawa' };
 
 const send = createApi('../api/');
 const panel = document.getElementById('panel')!;
@@ -54,7 +55,7 @@ let balanceError: string | null = null;
 const balanceFilter: { version: string | null; players: string; district: string } = { version: null, players: '', district: '' };
 let levels: string[] = [];
 const chapterOf = new Map<string, string>();
-const districtNames = new Map<string, string>();
+const districtNames = new Map<string, string>([[EXPEDITION_PLACE, 'Wyprawa']]);
 let live = true;
 /** A state open in the editor: nothing refreshes under it. */
 let editing = false;
@@ -191,8 +192,8 @@ const stat = (label: string, value: number | string, note: string, tone = ''): H
 
 const facts = (items: [string, Cell][]): HTMLElement => create('dl', { className: 'facts' }, ...items.flatMap(([term, value]) => [create('dt', {}, term), create('dd', {}, value)]));
 
-function seatState({ state, connected, left }: SeatStatus): HTMLElement {
-  if (left !== null) return pill(`opuściła w Fali ${left}`);
+function seatState({ state, connected, left }: SeatStatus, expedition: boolean): HTMLElement {
+  if (left !== null) return pill(expedition ? `opuściła po ${left} Krainach` : `opuściła w Fali ${left}`);
   if (!connected) return pill('rozłączona', 'pink');
   if (state === 'downed') return pill('powalona', 'yellow');
   if (state === 'out') return pill('wyłączona', 'pink');
@@ -200,7 +201,7 @@ function seatState({ state, connected, left }: SeatStatus): HTMLElement {
 }
 
 function matchCard(match: MatchStatus, now: number): HTMLElement {
-  const phaseTone = match.phase === 'wave' ? 'pink' : match.phase === 'break' ? 'green' : 'yellow';
+  const phaseTone = match.phase === 'wave' || match.phase === 'play' ? 'pink' : match.phase === 'break' ? 'green' : 'yellow';
   return create(
     'article',
     { className: 'card match' },
@@ -208,13 +209,13 @@ function matchCard(match: MatchStatus, now: number): HTMLElement {
       'header',
       {},
       create('div', {}, create('h3', {}, districtName(match.district)), create('span', { className: 'muted' }, `Kod `, create('code', {}, match.code), ` · ${match.public ? 'publiczna' : 'prywatna'} · od ${span(now - match.startedAt)}`)),
-      create('div', { className: 'badges' }, pill(match.phase === 'wave' ? `Fala ${match.wave}` : PHASES[match.phase], phaseTone), pill(`${match.points} pkt`, 'plum'), pill(span(match.time))),
+      create('div', { className: 'badges' }, pill(match.phase === 'wave' ? `Fala ${match.wave}` : match.land && match.phase === 'play' ? `Kraina ${match.wave}: ${match.land}` : PHASES[match.phase], phaseTone), pill(match.land ? `${match.points} wampirów` : `${match.points} pkt`, 'plum'), pill(span(match.time))),
     ),
     table(
       ['Gracz', 'Stan', 'Serca', 'Pędzle', 'Zabójstwa', 'Powalenia', 'Ping'],
       match.players.map((seat): Cell[] => [
         seat.nick,
-        seatState(seat),
+        seatState(seat, match.land !== undefined),
         create('span', { className: 'hearts' }, '♥'.repeat(Math.max(0, seat.hearts)), create('span', { className: 'lost' }, '♥'.repeat(Math.max(0, seat.maxHearts - seat.hearts)))),
         String(seat.brushes),
         String(seat.kills),
@@ -266,7 +267,7 @@ function serverTab(): HTMLElement[] {
     create(
       'div',
       { className: 'stats' },
-      stat('Mecze Fal', matches.length, playing === 1 ? '1 gracz' : `${playing} graczy`, matches.length > 0 ? 'hot' : ''),
+      stat('Mecze', matches.length, playing === 1 ? '1 gracz' : `${playing} graczy`, matches.length > 0 ? 'hot' : ''),
       stat('Poczekalnie', lobbies.length, `${waiting} czeka`),
       stat('W fabule', story.length, 'gra w Rozdziały'),
       stat('Online', online.length, `${online.filter(({ presence }) => presence === 'menu').length} w menu`),

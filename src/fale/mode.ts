@@ -15,6 +15,9 @@ import type { FaleSceneData } from './FaleScene';
 import { DISTRICTS, districtName, homeView, LOBBY_ERRORS, lobbyView } from './screens';
 import { FaleHud } from './hud';
 import { SignalWheel } from './wheel';
+import type { TeamHud } from './teamHud';
+import { EXPEDITION_PLACE } from '../sim/expedition/result';
+import { RunMode } from '../wyprawa/RunMode';
 import { actionOf } from '../core/keys';
 import { drawnOf, gameMenuScreen, pauseScreen, REEL, setBreakClock, shopScreen, spinning, type Drawn } from './shopScreens';
 import { rankingView, summaryView } from './rankingScreens';
@@ -64,7 +67,7 @@ const LEFT: Record<Extract<ServerMessage, { type: 'left' }>['reason'], string | 
   left: null,
 };
 
-/** Fale from the menu (§12): the home screen, the Poczekalnia, the Mecz and back. */
+/** Fale and Wyprawa from the menu (§12): the home screen, the Poczekalnia, the Mecz and back. */
 export class FaleMode {
   private readonly parts: FaleParts;
   private readonly connection = new FaleConnection();
@@ -87,10 +90,14 @@ export class FaleMode {
   /** Hidden, the page hears late: back in view it gets the time to catch up before the line counts as dead. */
   private shownAt = 0;
   private readonly districts = new Map<string, District>();
-  /** The Dzielnica of the start screen: what Utwórz and a quick match ask for. */
+  /** The Dzielnica of the start screen, and whether it is a Wyprawa: what Utwórz and a quick match ask for. */
   private homeDistrict = DISTRICTS[0]!.id;
+  private homeRun = false;
   private readonly wheel: SignalWheel;
   private readonly hud: FaleHud;
+  /** The other mode: once a Wyprawa has started, everything in the game is its own. */
+  private readonly run: RunMode;
+  private inRun = false;
   /** Her seat in the match, and what the server last showed. */
   private you = 0;
   private view: MatchView | null = null;
@@ -120,9 +127,19 @@ export class FaleMode {
       onReady: () => this.connection.send({ type: 'ready' }),
       onPause: () => this.connection.send({ type: 'pause' }),
     });
+    this.run = new RunMode({
+      fale: parts,
+      connection: this.connection,
+      hud: { onWheel: (thumb) => (thumb ? this.wheel.open('pointer', thumb) : this.wheel.toggle()), onMenu: () => this.showGameMenu() },
+      again: () => {
+        this.stopMatch();
+        this.show();
+      },
+      leave: () => this.quit(),
+    });
     this.wheel = new SignalWheel(
       (signal) => this.connection.send({ type: 'signal', ...signal } as Parameters<FaleConnection['send']>[0]),
-      (text) => this.hud.toast(text, 'bad'),
+      (text) => this.shownHud.toast(text, 'bad'),
     );
     window.addEventListener('keydown', ({ code, repeat }) => {
       if (!this.playing || this.parts.screens.current !== null || repeat) return;
@@ -155,6 +172,23 @@ export class FaleMode {
     else this.showHome(this.connection.closed === 'update' ? 'Jest nowsza wersja gry. Odśwież stronę, żeby zagrać.' : 'Nie udało się połączyć z serwerem meczów.');
   }
 
+  private get shownHud(): TeamHud {
+    return this.inRun ? this.run.hud : this.hud;
+  }
+
+  /** The Mecz or the Wyprawa is over: its summary is up, or about to be. */
+  private get finished(): boolean {
+    return this.inRun ? this.run.over : this.over !== null;
+  }
+
+  /** Out of the match for good, to the main menu. */
+  private quit(): void {
+    this.connection.send({ type: 'leave' });
+    this.lobby = null;
+    this.stopMatch();
+    this.exit();
+  }
+
   private exit(): void {
     this.active = false;
     this.toMenu();
@@ -165,6 +199,7 @@ export class FaleMode {
     switch (message.type) {
       case 'lobby':
         this.lobby = message.lobby;
+        this.homeRun = message.lobby.district === EXPEDITION_PLACE;
         if (DISTRICTS.some(({ id }) => id === message.lobby.district)) this.homeDistrict = message.lobby.district;
         // The windows of invitations and of Klasy stay open over the Poczekalnia: a new ping must not close them under her finger.
         if (!this.playing && !['friends-invite', 'fale-class'].includes(this.parts.screens.current ?? '')) this.show();
@@ -177,7 +212,8 @@ export class FaleMode {
         return;
       case 'welcome':
         this.reconnecting = false;
-        void this.startMatch(message);
+        if (message.district === EXPEDITION_PLACE) this.startRun(message);
+        else void this.startMatch(message);
         this.watch();
         return;
       case 'snapshot':
@@ -185,6 +221,13 @@ export class FaleMode {
         this.shop = message.shop;
         this.refresh();
         this.music();
+        return;
+      case 'run':
+        if (this.inRun) this.run.receive(message);
+        return;
+      case 'runResult':
+        this.parts.onResult();
+        if (this.inRun) this.run.result(message.summary);
         return;
       case 'aborted':
         // The Poczekalnia, as it is now, comes right after it.
@@ -205,7 +248,7 @@ export class FaleMode {
         return;
       case 'closed':
         if (this.reconnecting) return;
-        if (this.playing && !this.over) {
+        if (this.playing && !this.finished) {
           void this.reconnect();
           return;
         }
@@ -272,7 +315,7 @@ export class FaleMode {
     };
     this.parts.screens.show({
       id: 'fale',
-      title: 'Fale',
+      title: this.homeRun ? 'Wyprawa' : 'Fale',
       backdrop: 'menu',
       buttons: [],
       onBack: close,
@@ -290,9 +333,14 @@ export class FaleMode {
         look: characters.chosen,
         lookIndex: characters.characters.chosen,
         online: this.parts.friends.online(),
-        onCreate: () => send({ type: 'create', district: district.id, public: false }),
+        run: this.homeRun,
+        onMode: (run) => {
+          this.homeRun = run;
+          this.showHome(message);
+        },
+        onCreate: () => send({ type: 'create', district: this.homeRun ? EXPEDITION_PLACE : district.id, public: false }),
         onJoin: (code) => send({ type: 'join', code }),
-        onQuick: () => send({ type: 'quick', district: district.id }),
+        onQuick: () => send({ type: 'quick', district: this.homeRun ? EXPEDITION_PLACE : district.id }),
         onDistrict: (id) => {
           this.homeDistrict = id;
           this.showHome(message);
@@ -522,7 +570,8 @@ export class FaleMode {
   }
 
   private async startMatch(welcome: Extract<ServerMessage, { type: 'welcome' }>): Promise<void> {
-    const { game, screens, touch, menuOnly, pauseButton, input } = this.parts;
+    const { game } = this.parts;
+    this.leaveRun();
     this.playing = true;
     this.over = null;
     this.summary = null;
@@ -552,8 +601,15 @@ export class FaleMode {
       garlicPrice: () => (this.shop && !this.shop.noGarlic ? this.shop.garlic : null),
       districtName: districtName(district.id),
     };
-    input.clear();
     game.scene.start('fale', data);
+    this.showGame();
+    this.hud.setVisible(true);
+  }
+
+  /** The page of a match: no menus, the buttons of a phone. */
+  private showGame(): void {
+    const { screens, touch, menuOnly, pauseButton, input } = this.parts;
+    input.clear();
     screens.hide();
     menuOnly.hidden = true;
     touch.setVisible(true);
@@ -561,7 +617,19 @@ export class FaleMode {
     touch.setInteractVisible(true);
     // The HUD has its own buttons for the menu and the Pingi.
     pauseButton.hidden = true;
-    this.hud.setVisible(true);
+  }
+
+  private startRun(welcome: Extract<ServerMessage, { type: 'welcome' }>): void {
+    this.playing = true;
+    this.inRun = true;
+    this.over = null;
+    this.run.start(welcome);
+    this.showGame();
+  }
+
+  private leaveRun(): void {
+    if (this.inRun) this.run.stop();
+    this.inRun = false;
   }
 
   /** The server keeps her place for a minute; it sends the match again once she is back (§11.4). */
@@ -609,7 +677,7 @@ export class FaleMode {
       onBack: () => this.showHome(null),
       buttons: [
         { label: 'Połącz ponownie', onSelect: () => void this.reconnect() },
-        { label: 'Wróć do Fal', onSelect: () => this.showHome(null) },
+        { label: 'Wróć', onSelect: () => this.showHome(null) },
       ],
     });
   }
@@ -623,7 +691,7 @@ export class FaleMode {
         clearInterval(this.watchdog);
         return;
       }
-      if (this.over || this.reconnecting || document.hidden || performance.now() - Math.max(this.connection.heardAt, this.shownAt) < DISCONNECT.quiet) return;
+      if (this.finished || this.reconnecting || document.hidden || performance.now() - Math.max(this.connection.heardAt, this.shownAt) < DISCONNECT.quiet) return;
       this.connection.close();
       void this.reconnect();
     }, 1000);
@@ -633,6 +701,7 @@ export class FaleMode {
     const { game, touch, pauseButton, menuOnly } = this.parts;
     this.playing = false;
     game.scene.stop('fale');
+    this.leaveRun();
     // Back in the menus of Fale: an invitation of a friend may show again (§13).
     menuOnly.hidden = false;
     this.parts.audio.music('menu');
@@ -641,6 +710,7 @@ export class FaleMode {
     touch.setActionVisible('swap', false);
     touch.setActionVisible('vanish', false);
     touch.setInteractLook(null);
+    touch.setAttackIcon(null);
     touch.setSwapLabel('Zmień');
     touch.setVanishWait(null);
     pauseButton.hidden = true;
@@ -679,33 +749,25 @@ export class FaleMode {
       this.stopMatch();
       this.show();
     };
-    const menu = (): void => {
-      this.connection.send({ type: 'leave' });
-      this.lobby = null;
-      this.stopMatch();
-      this.exit();
-    };
     this.parts.screens.show({
       id: 'fale-summary',
       title: 'Koniec meczu',
       backdrop: 'dim',
       buttons: [],
       onBack: again,
-      view: summaryView({ ...result, nicks: this.nicks, looks: this.looks, classes: this.view?.players.map(({ classId }) => classId) ?? [], district: this.districtTitle, summary: this.summary, you: this.you, onAgain: again, onMenu: menu, onFriend: (tag) => this.parts.friends.add(tag) }),
+      view: summaryView({ ...result, nicks: this.nicks, looks: this.looks, classes: this.view?.players.map(({ classId }) => classId) ?? [], district: this.districtTitle, summary: this.summary, you: this.you, onAgain: again, onMenu: () => this.quit(), onFriend: (tag) => this.parts.friends.add(tag) }),
     });
   }
 
   /** Over the game, which goes on (§10): back to it, or out of the match. */
   private showGameMenu(): void {
     if (!this.playing) return;
+    if (this.inRun) {
+      if (!this.run.over) this.run.showMenu(() => this.quit());
+      return;
+    }
     const { screens } = this.parts;
     const back = (): void => screens.hide();
-    const quit = (): void => {
-      this.connection.send({ type: 'leave' });
-      this.lobby = null;
-      this.stopMatch();
-      this.exit();
-    };
     const inBreak = this.view?.phase === 'break';
     const pause = (): void => {
       screens.hide();
@@ -719,7 +781,7 @@ export class FaleMode {
         pauseUsed: this.hud.pauseUsed,
         onBack: back,
         onPause: pause,
-        onQuit: quit,
+        onQuit: () => this.quit(),
       }),
     );
   }

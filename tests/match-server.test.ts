@@ -11,7 +11,12 @@ import { hashToken } from '../server/secrets';
 import { CLASS_UNLOCKS, DISCONNECT, MATCH } from '../src/config/gameplay';
 import { createBalanceStore } from '../server/balance';
 import { DEFAULT_COLORS } from '../src/sim/looks';
-import { MATCH_PATH, PROTOCOL_VERSION, type LobbyView, type ServerMessage } from '../src/sim/protocol';
+import { FaleContest } from '../server/faleContest';
+import type { ExpeditionContest } from '../server/expeditionContest';
+import { EXPEDITION_PLACE } from '../src/sim/expedition/result';
+import { RunReceiver } from '../src/sim/expedition/wire';
+import { NO_INPUT } from '../src/sim/player';
+import { MATCH_PATH, packInput, PROTOCOL_VERSION, type LobbyView, type ServerMessage } from '../src/sim/protocol';
 import { QUICK_START } from '../server/lobbies';
 import { drawn } from './drawn';
 
@@ -116,6 +121,7 @@ beforeEach(async () => {
   mkdirSync(`${publicDir}districts`);
   writeFileSync(`${publicDir}districts/bazar.json`, JSON.stringify({ ...drawn(BAZAR), id: 'bazar' }));
   cpSync('public/waves', `${publicDir}waves`, { recursive: true });
+  cpSync('public/lands', `${publicDir}lands`, { recursive: true });
   db = openDatabase(':memory:');
   time = 0;
   matches = createMatchServer(db, { publicDir, clock: false, now: () => time });
@@ -128,6 +134,9 @@ afterEach(() => {
 });
 
 let time = 0;
+
+/** The Mecz of Fale of a running game. */
+const matchOf = (game: { contest: unknown } | undefined): FaleContest['match'] => (game!.contest as FaleContest).match;
 
 describe('the match server', () => {
   it('lets in only the signed in', async () => {
@@ -264,7 +273,7 @@ describe('the match server', () => {
     time += 100;
     host.say({ type: 'pong', time: ping.time });
     await settle();
-    expect([...matches.running.values()][0]!.match.players[0]!.lag).toBe(3);
+    expect(matchOf([...matches.running.values()][0]).players[0]!.lag).toBe(3);
   });
 
   it('goes back to the Poczekalnia when the match is over', async () => {
@@ -275,8 +284,8 @@ describe('the match server', () => {
     await host.next('welcome');
     const game = [...matches.running.values()][0]!;
     for (let step = 0; step < 200; step++) matches.step();
-    game.match.players[0]!.state = 'out';
-    game.match.players[0]!.kills = 4;
+    matchOf(game).players[0]!.state = 'out';
+    matchOf(game).players[0]!.kills = 4;
     matches.step();
     expect(await lobbyOf(host, ({ playing }) => !playing)).toMatchObject({ members: [{ nick: 'Lomdi', ready: false }] });
     expect(matches.running.size).toBe(0);
@@ -296,9 +305,9 @@ describe('the match server', () => {
       host.say({ type: 'start' });
       await host.next('welcome');
       const [game] = matches.running.values();
-      game!.match.players[0]!.earning.hits = CLASS_UNLOCKS.tank;
+      matchOf(game).players[0]!.earning.hits = CLASS_UNLOCKS.tank;
       for (let step = 0; step < 200; step++) matches.step();
-      game!.match.players[0]!.state = 'out';
+      matchOf(game).players[0]!.state = 'out';
       matches.step();
       return (await host.next('result')).summary.players[0]!.classes;
     };
@@ -319,9 +328,9 @@ describe('the match server', () => {
       await host.next('welcome');
       const [game] = matches.running.values();
       for (let step = 0; step < 200; step++) matches.step();
-      game!.match.wave = wave;
-      game!.match.players[0]!.kills = 4;
-      game!.match.players[0]!.state = 'out';
+      matchOf(game).wave = wave;
+      matchOf(game).players[0]!.kills = 4;
+      matchOf(game).players[0]!.state = 'out';
       matches.step();
       await host.next('result');
     };
@@ -372,7 +381,7 @@ describe('the match server', () => {
     host.socket.close();
     await until(() => game.seats[0]!.client === null);
     matches.step();
-    expect(game.match.players[0]).toMatchObject({ awayLeft: DISCONNECT.back - MATCH.stepMs, left: null });
+    expect(matchOf(game).players[0]).toMatchObject({ awayLeft: DISCONNECT.back - MATCH.stepMs, left: null });
     for (let step = 0; step < 600; step++) matches.step();
 
     const again = await connect(cookie);
@@ -380,16 +389,16 @@ describe('the match server', () => {
     expect(await again.next('welcome')).toMatchObject({ you: 0, nicks: ['Lomdi', 'Ruti'] });
     expect((await again.next('snapshot')).view.players[0]!.nick).toBe('Lomdi');
     matches.step();
-    expect(game.match.players[0]).toMatchObject({ awayLeft: 0, left: null, invulnerableLeft: DISCONNECT.safe - MATCH.stepMs });
+    expect(matchOf(game).players[0]).toMatchObject({ awayLeft: 0, left: null, invulnerableLeft: DISCONNECT.safe - MATCH.stepMs });
     // She leads the Poczekalnia again after the match.
     expect(matches.lobbies.of(game.seats[0]!.account.id)!.members[0]!.connection.socket.readyState).toBe(WebSocket.OPEN);
 
     // Gone for a minute: out for good, and out of the Poczekalnia.
-    game.match.players[0]!.invulnerableLeft = Infinity;
+    matchOf(game).players[0]!.invulnerableLeft = Infinity;
     friend.socket.close();
     await until(() => game.seats[1]!.client === null);
     for (let step = 0; step <= DISCONNECT.back / MATCH.stepMs + 1; step++) matches.step();
-    expect(game.match.players[1]).toMatchObject({ state: 'out', left: game.match.wave, brushes: 0, upgrades: {} });
+    expect(matchOf(game).players[1]).toMatchObject({ state: 'out', left: matchOf(game).wave, brushes: 0, upgrades: {} });
     expect((await lobbyOf(again, ({ members }) => members.length === 1)).members).toMatchObject([{ nick: 'Lomdi', ready: false }]);
   });
 
@@ -412,7 +421,7 @@ describe('the match server', () => {
     await settle();
     expect(game.seats[0]!.client?.socket.readyState).toBe(WebSocket.OPEN);
     matches.step();
-    expect(game.match.players[0]).toMatchObject({ awayLeft: 0, left: null });
+    expect(matchOf(game).players[0]).toMatchObject({ awayLeft: 0, left: null });
 
     // Silent for too long: taken for dead, she is away and has her minute.
     time += DISCONNECT.silent + 1;
@@ -420,7 +429,7 @@ describe('the match server', () => {
     await until(() => game.seats[0]!.client === null);
     matches.step();
     expect(game.seats[0]!.client).toBeNull();
-    expect(game.match.players[0]!.awayLeft).toBeGreaterThan(0);
+    expect(matchOf(game).players[0]!.awayLeft).toBeGreaterThan(0);
   });
 
   it('shows everyone her Postać, and lets her wear a bought one only (§2)', async () => {
@@ -456,11 +465,11 @@ describe('the match server', () => {
     host.say({ type: 'start' });
     await host.next('welcome');
     const game = [...matches.running.values()][0]!;
-    expect(game.match.players.map(({ classId, hearts }) => [classId, hearts])).toEqual([['tank', 5], ['basic', 3]]);
+    expect(matchOf(game).players.map(({ classId, hearts }) => [classId, hearts])).toEqual([['tank', 5], ['basic', 3]]);
     // Not in the middle of a Mecz.
     host.say({ type: 'class', classId: 'basic' });
     await settle();
-    expect(game.match.players[0]!.classId).toBe('tank');
+    expect(matchOf(game).players[0]!.classId).toBe('tank');
   });
 
   it('ends the match a minute after all its players are gone, and saves it', async () => {
@@ -494,7 +503,7 @@ describe('the match server', () => {
     friend.socket.close();
     await settle();
     for (let step = 0; step < 200; step++) matches.step();
-    game.match.players[0]!.state = 'out';
+    matchOf(game).players[0]!.state = 'out';
     matches.step();
     expect(await lobbyOf(host, ({ playing }) => !playing)).toMatchObject({ members: [{ nick: 'Lomdi', ready: false }] });
   });
@@ -514,7 +523,7 @@ describe('the match server', () => {
     friend.say({ type: 'leave' });
     await friend.next('left');
     matches.step();
-    expect(game.match.players[1]).toMatchObject({ state: 'out', left: 0 });
+    expect(matchOf(game).players[1]).toMatchObject({ state: 'out', left: 0 });
     expect(matches.running.size).toBe(1);
   });
 
@@ -551,7 +560,7 @@ describe('the match server', () => {
     await other.next('welcome');
     const [broken, healthy] = [...matches.running.values()];
     // Any fault of the simulation.
-    broken!.match.players[0]!.mover = undefined as never;
+    matchOf(broken).players[0]!.mover = undefined as never;
     matches.step();
     expect(await host.next('aborted')).toEqual({ type: 'aborted' });
     expect(await lobbyOf(host, ({ playing }) => !playing)).toMatchObject({ members: [{ nick: 'Lomdi', ready: false }] });
@@ -590,5 +599,56 @@ describe('the match server', () => {
     await closed;
     expect(friend.socket.readyState).toBe(WebSocket.OPEN);
     await until(() => [...matches.lobbies.all].length === 0);
+  });
+
+  it('plays a Wyprawa: moves her, tells only what changed, and gives the whole back to one who returns', async () => {
+    const cookie = signIn('Lomdi');
+    const host = await connect(cookie);
+    host.say({ type: 'hello', version: PROTOCOL_VERSION });
+    await host.next('hi');
+    const friend = await player('Dadi');
+    host.say({ type: 'create', district: EXPEDITION_PLACE, public: false });
+    const { code } = await lobbyOf(host);
+    friend.say({ type: 'join', code });
+    friend.say({ type: 'lobbyReady', ready: true });
+    await lobbyOf(host, ({ members }) => members[1]?.ready === true);
+    host.say({ type: 'start' });
+    const { land, nicks } = await host.next('welcome');
+    expect(nicks).toEqual(['Lomdi', 'Dadi']);
+    const game = [...matches.running.values()][0]!;
+    const { run } = game.contest as ExpeditionContest;
+    expect(land).toBe(run.land.id);
+
+    const page = new RunReceiver(0, nicks);
+    const read = () => host.messages.splice(0).flatMap((message) => (message.type === 'run' ? [page.read(message)] : [])).at(-1)!;
+    const before = run.players[0]!.mover.body.x;
+    for (let step = 0; step < 200; step++) matches.step();
+    for (let frame = 1; frame <= 30; frame += 5) {
+      for (let at = frame; at < frame + 5; at++) host.socket.send(JSON.stringify(packInput(at, { ...NO_INPUT, direction: 1 })));
+      await settle();
+      for (let step = 0; step < 5; step++) matches.step();
+    }
+    while (run.frame % 3 !== 0) matches.step();
+    await settle();
+    const { view, me } = read();
+    expect(run.players[0]!.mover.body.x).toBeGreaterThan(before + 10);
+    expect(me!.body.x).toBeCloseTo(run.players[0]!.mover.body.x, 2);
+    expect(view).toMatchObject({ phase: 'play', land: run.land.id });
+
+    host.socket.close();
+    await until(() => game.seats[0]!.client === null);
+    matches.step();
+    expect(run.players[0]!.awayLeft).toBeGreaterThan(0);
+    const again = await connect(cookie);
+    again.say({ type: 'hello', version: PROTOCOL_VERSION });
+    expect(await again.next('welcome')).toMatchObject({ you: 0, land: run.land.id });
+    const whole = new RunReceiver(0, nicks).read(await again.next('run'));
+    expect(whole.view.chests).toHaveLength(run.chests.length);
+
+    expect(matches.status().matches).toMatchObject([{ district: EXPEDITION_PLACE, land: run.land.name, wave: 1 }]);
+    for (const one of run.players) Object.assign(one, { state: 'out', onions: 0 });
+    matches.step();
+    expect((await friend.next('runResult')).summary).toMatchObject({ won: false, completed: 0, players: [{ nick: 'Lomdi' }, { nick: 'Dadi' }] });
+    expect(matches.running.size).toBe(0);
   });
 });

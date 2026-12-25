@@ -52,7 +52,8 @@ export class Bot {
     const goal: Point | null = fallen ? fallen.mover.body : (thing ?? this.quarry(run));
     if (goal) this.walk(run, goal, input);
     if (fallen && Math.abs(fallen.mover.body.x - body.x) < 18 && Math.abs(fallen.mover.body.y - body.y) < 14) return { ...NO_INPUT, interact: true };
-    if (!fallen && thing && nearest(body, [thing])) {
+    // A Brama has another beside it: only right at the one it wants.
+    if (!fallen && thing && nearest(body, [thing]) && (run.gates.length === 0 || Math.abs(thing.x - body.x) < 8)) {
       // Pressed, let go, pressed again.
       input.interact = !this.pressed;
       input.direction = 0;

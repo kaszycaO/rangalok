@@ -88,3 +88,5 @@ export function createBalanceStore(db: DatabaseSync) {
     },
   };
 }
+
+export type BalanceStore = ReturnType<typeof createBalanceStore>;

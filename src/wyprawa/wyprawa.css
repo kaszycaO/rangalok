@@ -1,0 +1,79 @@
+/* Wyprawa: what its HUD and windows add to those of Fale (src/fale/fale.css). */
+.run-loot {
+  --size: calc(16px * var(--scale, 2)); display: inline-block; flex: none; width: var(--size); height: var(--size); image-rendering: pixelated;
+  background-repeat: no-repeat; background-size: auto 100%; background-position: calc(var(--size) * var(--frame, 0) * -1) 0;
+}
+
+/* ---- HUD ---- */
+.run-clock { font-size: 28px; line-height: 1; min-width: 74px; }
+.run-threshold { margin-left: auto; font-size: 20px; line-height: 1; white-space: nowrap; }
+.run-task { margin-left: auto; color: var(--f-yellow); white-space: nowrap; }
+.run-bosses, .run-gates { display: flex; flex-direction: column; gap: 6px; }
+.run-bosses:empty, .run-gates:empty { display: none; }
+.run-boss { display: flex; flex-direction: column; gap: 6px; width: 380px; box-sizing: border-box; padding: 6px 12px 9px; font-size: 18px; }
+.run-boss .fh-boss-bar { position: relative; display: block; flex: none; width: 100%; height: 12px; background: var(--f-dark); }
+.run-boss .fh-boss-bar > span { display: block; height: 100%; background: var(--f-red); transition: width 0.12s linear; }
+.run-plate { position: absolute; left: 0; top: 0; height: 6px; background: #c9d3e6; }
+.run-ready { display: flex; align-items: center; gap: 10px; padding: 6px 12px; font-size: 16px; }
+.run-ready span { color: var(--f-yellow); }
+.run-hud .fh-gear { flex-wrap: nowrap; }
+.run-slot { position: relative; overflow: hidden; width: 50px; height: 50px; }
+.run-slot.on { background: #5a3b55; border-color: var(--f-yellow); }
+.run-slot > i { position: absolute; left: 0; right: 0; bottom: 0; background: rgb(22 10 20 / 0.72); }
+.fh-attack.blocked { border-color: var(--f-yellow); }
+.fh-attack.blocked .run-loot { filter: grayscale(1); opacity: 0.5; }
+.run-vanish { display: flex; gap: 10px; }
+.run-bag { display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; gap: 4px; max-width: 300px; }
+.run-chip { position: relative; display: inline-flex; padding: 2px; background: rgb(22 10 20 / 0.85); border: 2px solid var(--quality, var(--f-muted, #b9a6b4)); }
+.run-chip b { position: absolute; right: -3px; bottom: -4px; padding: 0 2px; background: #160a14; color: #ffebc9; font-size: 12px; line-height: 1.1; }
+.run-chip.pop { animation: fale-pop 0.4s steps(5); }
+.run-find { display: flex; align-items: center; gap: 8px; text-align: left; }
+.run-find > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.run-find b { font-size: 15px; color: var(--quality); }
+.run-find small { font-size: 12px; color: var(--f-muted-2); }
+.run-panel { width: 300px; }
+
+/* ---- Over the world ---- */
+.run-price { display: flex; align-items: center; gap: 5px; padding: 2px 7px; background: var(--f-ink-dark); border: 2px solid var(--f-muted); font-size: 14px; font-weight: 700; white-space: nowrap; }
+.run-price.large { border-color: var(--f-yellow); }
+.run-price.cursed { border-color: var(--f-curse); color: var(--f-curse); }
+.run-price.short { opacity: 0.65; }
+.run-short { color: #b3123a; }
+.run-drop { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 2px 7px; background: rgb(22 10 20 / 0.9); font-size: 14px; white-space: nowrap; }
+.run-drop.here { padding: 6px 10px; border: 3px solid var(--f-light); font-size: 16px; }
+.run-drop-name { display: flex; align-items: center; gap: 7px; }
+.run-drop small { max-width: 240px; font-size: 13px; color: var(--f-muted-2); white-space: normal; text-align: center; }
+.run-drop .run-cursed { color: var(--f-curse); font-weight: 700; }
+.run-gate { display: flex; align-items: center; gap: 8px; padding: 3px 9px; background: var(--f-ink-dark); border: 2px solid #8fe8f0; font-size: 15px; white-space: nowrap; }
+.run-gate.market { border-color: #ffb0d8; }
+.run-gate.throne { border-color: var(--f-red); }
+.run-votes { padding: 0 6px; background: var(--f-yellow); color: var(--f-ink); font-weight: 700; }
+.run-elite { padding: 0 5px; background: rgb(22 10 20 / 0.8); color: #ffd34d; font-size: 12px; font-weight: 700; white-space: nowrap; }
+
+/* ---- Windows ---- */
+#screen.laid-out .fale-modes { margin-left: auto; flex: none; }
+#screen.laid-out .fale-modes + .ui-close { margin-left: 0; }
+#screen.laid-out .run-menu { width: min(100%, 520px); }
+#screen.laid-out .run-finds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
+#screen.laid-out .run-end { font-size: clamp(34px, 6vw, 64px); }
+#screen.laid-out .run-end.won { color: var(--f-yellow); }
+#screen.laid-out .run-end-bag { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; padding: 4px 10px 8px; }
+
+@media (max-height: 500px) {
+  .run-clock { font-size: 20px; min-width: 52px; }
+  .run-threshold { font-size: 14px; }
+  .run-boss { width: 260px; padding: 4px 8px 6px; font-size: 14px; gap: 3px; }
+  .run-boss .fh-boss-bar { height: 8px; }
+  .run-plate { height: 4px; }
+  .run-ready { padding: 3px 8px; font-size: 13px; }
+  .run-drop, .run-gate { font-size: 13px; }
+  .run-drop.here { font-size: 14px; padding: 4px 8px; }
+  #screen.laid-out .run-finds { grid-template-columns: minmax(0, 1fr); }
+  #screen.laid-out .fale-modes button { min-height: 40px; }
+}
+@media (any-pointer: coarse) {
+  .run-hud .run-bag, .run-hud .fh-prompt .fale-key, .run-hud .run-drop .fale-key { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .run-chip.pop { animation: none; }
+}

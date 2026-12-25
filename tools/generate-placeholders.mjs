@@ -1833,3 +1833,160 @@ for (const size of [180, 192, 512]) {
   icon.paste(frames[0], margin, margin, scale);
   icon.save(`icons/icon-${size}.png`);
 }
+
+// ---- Wyprawa (docs/Wyprawa-multiplayer.md). ----
+
+/** Pictures of Znaleziska and Bronie, 16x16 side by side, in the order of LOOT_FRAMES (src/fale/lootIcons.ts). */
+const LOOT = {
+  sharp: [['#fff8e6', 6, 3, 2, 3, 5, 6, 5, 7], ['#c79bc4', 7, 7, 1, 5], ['#c9d3e0', 11, 2, 2, 7], ['#7a4420', 11, 9, 2, 4], ['#e0122f', 3, 4, 1, 3]],
+  far: [['#4da3ff', 1, 7, 10, 2, 9, 4, 2, 8, 11, 5, 2, 6, 13, 7, 1, 2], ['#bfe0ff', 2, 7, 6, 1]],
+  lungs: [['#ff8fa8', 2, 6, 5, 7, 9, 6, 5, 7, 3, 4, 3, 2, 10, 4, 3, 2], ['#e2246f', 7, 2, 2, 7], ['#ffd0da', 3, 6, 2, 3, 10, 6, 2, 3]],
+  feet: [['#c2203c', 4, 3, 5, 7, 4, 9, 9, 4], ['#ffc233', 4, 3, 5, 1, 4, 12, 9, 1], ['#ffffff', 1, 4, 2, 1, 1, 7, 2, 1, 1, 10, 2, 1]],
+  soles: [['#6b4428', 3, 4, 6, 6, 3, 9, 11, 3], ['#1d1216', 2, 12, 13, 3], ['#d9b07a', 4, 5, 4, 1]],
+  socks: [['#e2246f', 5, 2, 5, 8, 5, 9, 8, 4], ['#fff1d6', 5, 4, 5, 1, 5, 7, 5, 1, 11, 9, 2, 4]],
+  huntress: [['#ff3d7a', 9, 2, 3, 4], ['#e9e2d2', 8, 6, 4, 2], ['#b0622a', 7, 8, 3, 5], ['#ffc233', 2, 3, 4, 4, 3, 9, 3, 3], ['#fff1a0', 3, 4, 1, 1]],
+  chili: [['#d3122f', 4, 5, 4, 3, 5, 7, 5, 3, 7, 9, 5, 2, 10, 11, 3, 2], ['#ff7a8a', 5, 6, 2, 1], ['#4d9a3a', 3, 2, 3, 3]],
+  reek: [['#8fc24a', 3, 7, 10, 5, 5, 4, 6, 4, 2, 9, 12, 2], ['#d8f0a0', 6, 5, 2, 2, 4, 8, 2, 2], ['#4d7a2a', 9, 9, 2, 1, 6, 11, 2, 1]],
+  leap: [['#38c6d9', 6, 9, 4, 4], ['#8fe8f0', 7, 2, 2, 8, 5, 4, 6, 2, 3, 6, 3, 2, 10, 6, 3, 2], ['#ffffff', 7, 2, 1, 4]],
+  spring: [['#c9d3e0', 4, 3, 8, 2, 4, 7, 8, 2, 4, 11, 8, 2], ['#7f8aa0', 10, 5, 2, 2, 4, 9, 2, 2], ['#e2246f', 3, 13, 10, 2, 3, 1, 10, 2]],
+  heart: [['#e0122f', 2, 4, 5, 5, 9, 4, 5, 5, 3, 8, 10, 2, 5, 10, 6, 2, 7, 12, 2, 2, 6, 5, 4, 4], ['#ff8a9a', 3, 5, 2, 2]],
+  thermos: [['#e2246f', 4, 5, 8, 9], ['#ff8fb8', 5, 6, 2, 6], ['#6b3a1a', 6, 2, 4, 3], ['#fff1d6', 8, 8, 2, 3]],
+  push: [['#ffb31a', 2, 6, 6, 5, 7, 5, 3, 7], ['#d9ab83', 10, 5, 3, 7], ['#ffffff', 14, 4, 1, 2, 14, 8, 1, 1, 14, 11, 1, 2]],
+  hands: [['#d9ab83', 3, 5, 4, 8, 9, 5, 4, 8, 3, 2, 1, 4, 5, 2, 1, 4, 10, 2, 1, 4, 12, 2, 1, 4], ['#8fe0b0', 7, 6, 2, 6, 6, 8, 4, 2]],
+  slayer: [['#c9d3e0', 7, 1, 2, 9], ['#ffffff', 7, 1, 1, 8], ['#ffc233', 4, 9, 8, 2], ['#7a1a3a', 7, 11, 2, 4]],
+  onion: placeholders.onion[2],
+  vanish: [['#4da3ff', 3, 3, 10, 9, 5, 2, 6, 1], ['#bfe0ff', 4, 4, 3, 3], ['#1b2a5a', 5, 7, 2, 2, 9, 7, 2, 2], ['#4da3ff', 3, 12, 2, 2, 7, 12, 2, 2, 11, 12, 2, 2]],
+  shield: [['#4d9a3a', 3, 2, 10, 3, 2, 4, 3, 7, 11, 4, 3, 7, 4, 11, 8, 3], ['#fff8e6', 3, 3, 2, 2, 11, 3, 2, 2, 7, 2, 2, 2, 2, 7, 2, 2, 12, 7, 2, 2, 7, 12, 2, 2]],
+  series: [['#fff8e6', 2, 9, 4, 4, 6, 5, 4, 4, 10, 1, 4, 4], ['#c79bc4', 4, 9, 1, 3, 8, 5, 1, 3, 12, 1, 1, 3]],
+  garland: [['#4d7a2a', 1, 4, 4, 1, 4, 6, 4, 1, 8, 6, 4, 1, 11, 4, 4, 1], ['#ffe08a', 3, 6, 2, 3, 11, 6, 2, 3], ['#ff7a3d', 7, 8, 2, 3], ['#ff4f8b', 1, 6, 1, 2, 14, 6, 1, 2]],
+  mask: [['#2a2a3a', 2, 4, 12, 6, 4, 10, 8, 2], ['#ff3a4a', 4, 6, 3, 2, 9, 6, 3, 2], ['#fff8e6', 7, 2, 2, 4], ['#57525a', 3, 5, 3, 1]],
+  tooth: [['#ffc933', 4, 3, 8, 6, 4, 9, 3, 5, 9, 9, 3, 5], ['#fff1a0', 5, 4, 2, 3], ['#ffffff', 13, 2, 1, 3, 12, 3, 3, 1]],
+  ghost: [['#dfe8ff', 4, 3, 8, 10, 5, 2, 6, 1, 4, 13, 2, 2, 7, 13, 2, 2, 10, 13, 2, 2], ['#2a2a4a', 6, 6, 1, 2, 9, 6, 1, 2], ['#e2246f', 4, 2, 8, 2]],
+  breath: [['#d8f0a0', 1, 5, 6, 6, 6, 4, 5, 8, 11, 6, 3, 4], ['#fff8e6', 3, 6, 3, 3, 8, 6, 2, 3], ['#8fc24a', 5, 10, 4, 1]],
+  cloves: [['#fff8e6', 2, 8, 5, 5, 3, 6, 3, 2, 9, 4, 5, 5, 10, 2, 3, 2], ['#c79bc4', 4, 9, 1, 3, 11, 5, 1, 3]],
+  knife: [['#c9d3e0', 2, 5, 9, 4, 1, 6, 2, 2], ['#ffffff', 2, 5, 8, 1], ['#7a1a3a', 11, 5, 4, 3], ['#e0122f', 3, 11, 1, 2, 6, 12, 1, 2]],
+  paste: [['#8fc24a', 2, 11, 12, 3], ['#d8f0a0', 4, 9, 7, 3, 6, 7, 3, 2], ['#c9c4c4', 9, 1, 5, 6], ['#e2246f', 9, 3, 5, 2]],
+  stake: [['#d9b07a', 2, 10, 3, 3, 4, 8, 3, 3, 6, 6, 3, 3, 8, 4, 3, 3], ['#fff1d6', 10, 2, 3, 3, 13, 1, 1, 2], ['#7a4420', 1, 12, 3, 2]],
+  bomb: [['#c8702a', 3, 6, 9, 7, 5, 5, 5, 9], ['#f0a050', 5, 7, 2, 3], ['#4d9a3a', 7, 2, 2, 4], ['#ffe14a', 10, 1, 2, 2], ['#ff7a1a', 12, 2, 1, 2]],
+  boomerang: [['#4d9a3a', 2, 3, 4, 9, 4, 2, 7, 3, 5, 10, 6, 3], ['#fff8e6', 2, 5, 2, 2, 6, 2, 2, 2, 3, 9, 2, 2, 8, 11, 2, 2], ['#bfe0ff', 11, 6, 3, 1, 12, 8, 2, 1]],
+  censer: [['#ffc933', 4, 9, 8, 4, 6, 13, 4, 1, 5, 8, 6, 1], ['#c98432', 5, 11, 6, 1], ['#c9c3d9', 6, 4, 3, 3, 8, 1, 3, 3], ['#ff7a1a', 7, 8, 2, 1]],
+  curse: [['#a98bff', 4, 2, 8, 7, 5, 9, 6, 4], ['#2a1240', 5, 5, 2, 3, 9, 5, 2, 3, 7, 10, 1, 2, 9, 10, 1, 2], ['#d8c8ff', 5, 3, 3, 1]],
+};
+saveSheet('run-loot', 16, 16, Object.values(LOOT));
+
+/** Skrzynki: closed and open of each kind. */
+const chest = (wood, dark, metal, open, big) => {
+  const [x, w, h] = big ? [2, 28, 13] : [6, 20, 10];
+  const top = 31 - h;
+  return [
+    ...(open ? [[dark, x, top - 9, w, 6], [wood, x + 1, top - 10, w - 2, 3], ['#1b0b1e', x + 1, top - 2, w - 2, 3]] : [[wood, x, top - 6, w, 7, x + 1, top - 7, w - 2, 1], [dark, x, top, w, 1]]),
+    [wood, x, top + 1, w, h],
+    [dark, x, top + Math.floor(h / 2) + 1, w, 1],
+    [metal, x, top + 1, 2, h, x + w - 2, top + 1, 2, h, 14, top + (open ? 2 : -1), 4, 5],
+    ...(open ? [] : [['#1b0b1e', 15, top + 1, 2, 2]]),
+    ...(big && !open ? [[metal, x, top - 6, 2, 6, x + w - 2, top - 6, 2, 6, x + 7, top - 6, 2, 6, x + w - 9, top - 6, 2, 6]] : []),
+  ];
+};
+saveSheet('run-chest', 32, 32, [
+  chest('#a8703c', '#6b4428', '#c9c4c4', false, false), chest('#a8703c', '#6b4428', '#c9c4c4', true, false),
+  chest('#c2203c', '#7a1230', '#ffc933', false, true), chest('#c2203c', '#7a1230', '#ffc933', true, true),
+  chest('#4a2a6b', '#2a1240', '#a98bff', false, true), chest('#4a2a6b', '#2a1240', '#a98bff', true, true),
+]);
+
+/** Posąg: a bat of stone with a crown on a plinth; its eyes light up, then it has colours. */
+const statueOf = (stone, light, dark, eyes, crown) => [
+  [dark, 6, 54, 36, 9, 10, 50, 28, 4], [stone, 8, 55, 32, 3], [stone, 18, 22, 12, 28, 14, 30, 20, 16], [light, 19, 23, 4, 20],
+  [stone, 4, 20, 8, 20, 36, 20, 8, 20, 11, 26, 5, 14, 32, 26, 5, 14], [dark, 7, 26, 2, 14, 39, 26, 2, 14, 13, 32, 2, 8, 33, 32, 2, 8],
+  [stone, 16, 10, 16, 13, 15, 5, 4, 6, 29, 5, 4, 6], [light, 17, 11, 5, 4], [eyes, 19, 15, 3, 3, 26, 15, 3, 3], ['#fff8e6', 21, 21, 1, 3, 26, 21, 1, 3],
+  [crown, 18, 6, 12, 3, 18, 3, 2, 3, 23, 2, 2, 4, 28, 3, 2, 3], [dark, 21, 59, 6, 2],
+];
+saveSheet('run-statue', 48, 64, [statueOf('#8f8a96', '#aaa6b4', '#5f5a68', '#4a4650', '#a39e9e'), statueOf('#8f8a96', '#aaa6b4', '#5f5a68', '#ff1a2e', '#ffc933'), statueOf('#b06a4a', '#e0a070', '#6b3a2a', '#ffe08a', '#ffc933')]);
+
+/** Bramy: an arch with a light turning in it. */
+const gateOf = (stone, trim, glow, core, sign, turn) => [
+  [stone, 4, 14, 8, 49, 36, 14, 8, 49, 8, 8, 32, 8, 14, 4, 20, 5], [trim, 4, 20, 8, 2, 36, 20, 8, 2, 4, 40, 8, 2, 36, 40, 8, 2, 10, 14, 28, 2, 2, 60, 12, 3, 34, 60, 12, 3],
+  [glow, 12, 16, 24, 47], [core, 18 - turn, 24 + turn * 2, 12, 26, 15 + turn, 32, 18, 12], ['#ffffff', 22 + turn, 34 - turn * 2, 4, 5, 17, 28 + turn * 4, 2, 2, 30, 46 - turn * 4, 2, 2], ...sign,
+];
+const gateSign = {
+  onward: [['#fff8e6', 20, 6, 6, 2, 24, 4, 2, 6, 26, 5, 2, 4]],
+  market: [['#ff7a3d', 21, 4, 6, 7], ['#ffe08a', 23, 6, 2, 3]],
+  throne: [['#ffc933', 18, 7, 12, 3, 18, 3, 2, 4, 23, 2, 2, 5, 28, 3, 2, 4]],
+};
+saveSheet('run-gate', 48, 64, [
+  ...[0, 3].map((turn) => gateOf('#b06a4a', '#ffc233', '#19838a', '#8fe8f0', gateSign.onward, turn)),
+  ...[0, 3].map((turn) => gateOf('#7a3b6b', '#ffc233', '#8a2a6b', '#ffb0d8', gateSign.market, turn)),
+  ...[0, 3].map((turn) => gateOf('#5f5a68', '#c2173f', '#3a0f35', '#e0122f', gateSign.throne, turn)),
+]);
+
+/** Small things that fly: coin, yarn, wave, then what the players throw. */
+saveSheet('run-bits', 16, 16, [
+  [['#ffc933', 5, 3, 6, 10, 4, 5, 8, 6], ['#fff1a0', 6, 4, 2, 6]], [['#ffc933', 7, 3, 2, 10], ['#fff1a0', 7, 4, 1, 6]],
+  [['#9a94a8', 3, 3, 10, 10, 5, 2, 6, 12, 2, 5, 12, 6], ['#d0c8dc', 4, 5, 8, 1, 3, 8, 9, 1, 5, 11, 6, 1], ['#e2246f', 6, 3, 1, 10]], [['#9a94a8', 3, 3, 10, 10, 5, 2, 6, 12, 2, 5, 12, 6], ['#d0c8dc', 5, 4, 1, 8, 8, 3, 1, 9, 11, 5, 1, 6], ['#e2246f', 3, 9, 10, 1]],
+  [['#c9b8a0', 1, 11, 14, 4, 4, 7, 8, 4, 7, 3, 4, 4], ['#fff1d6', 8, 4, 2, 3, 5, 8, 3, 2]], [['#c9b8a0', 1, 12, 14, 3, 3, 9, 9, 3, 6, 6, 5, 3], ['#fff1d6', 7, 7, 2, 2, 11, 12, 3, 1]],
+  [['#c9d3e0', 6, 6, 9, 3], ['#ffffff', 6, 6, 8, 1], ['#7a1a3a', 1, 6, 5, 3]],
+  [['#d9b07a', 1, 6, 11, 3], ['#fff1d6', 12, 6, 3, 2]],
+  LOOT.boomerang.slice(0, 2), LOOT.bomb, placeholders.garlic[2],
+]);
+save('run-stamp', 32, 48, (bitmap) => rects(bitmap, [['#7a4420', 13, 2, 6, 16, 10, 4, 12, 7], ['#a8703c', 14, 3, 2, 14], ['#57525a', 4, 18, 24, 8, 8, 16, 16, 2], ['#c2173f', 2, 26, 28, 6], ['#ff7a8a', 4, 27, 10, 1]]));
+const dadiGhost = (dy) => [['#dfe8ff', 7, 4 + dy, 10, 14, 8, 3 + dy, 8, 1, 7, 18 + dy, 2, 2, 11, 18 + dy, 2, 2, 15, 18 + dy, 2, 2], ['#ffffff', 8, 5 + dy, 3, 5], ['#e2246f', 7, 3 + dy, 10, 3, 5, 5 + dy, 3, 8], ['#2a2a4a', 10, 9 + dy, 1, 2, 14, 9 + dy, 1, 2], ['#fff8e6', 17, 10 + dy, 4, 4]];
+saveSheet('run-ghost', 24, 24, [dadiGhost(0), dadiGhost(1)]);
+
+// Wampirza Prababcia: in a rocking chair, with her knitting.
+const granny = ({ rock = 0, arms = 'knit', shawl = false }) => {
+  const tilt = rock;
+  const list = [
+    // The chair: rockers, legs, a high back.
+    ['#7a4420', 10 + tilt, 60, 44, 2, 7 + tilt, 57, 5, 3, 52 + tilt, 57, 5, 3, 16, 46, 3, 14, 44, 46, 3, 14, 12, 18 - tilt, 4, 32, 14, 46, 34, 4],
+    ['#a8703c', 12, 16 - tilt, 4, 4, 40, 36, 12, 3],
+    // Skirt, shoes, blouse.
+    ['#4a3a5a', 20, 38, 28, 16, 38, 48, 14, 8], ['#1d1216', 44, 56, 9, 4], ['#6b5a7a', 20, 25 + tilt, 20, 16], ['#8a78a0', 20, 38, 28, 2],
+    // Head: a grey bun, glasses, fangs.
+    ['#d0cccd', 19, 3 + tilt, 9, 8, 20, 9 + tilt, 18, 9], ['#c9bcd4', 22, 11 + tilt, 17, 14], ['#e8e2e4', 22, 9 + tilt, 14, 4], ['#1b0b1e', 26, 15 + tilt, 6, 5, 34, 15 + tilt, 5, 5, 22, 16 + tilt, 4, 1], ['#ff4a5a', 28, 17 + tilt, 2, 2, 35, 17 + tilt, 2, 2], ['#ffffff', 30, 23 + tilt, 1, 3, 35, 23 + tilt, 1, 3], ['#8a3a5a', 29, 22 + tilt, 8, 1],
+  ];
+  if (arms === 'knit') list.push(['#6b5a7a', 34, 28 + tilt, 10, 5], ['#c9bcd4', 43, 29 + tilt, 4, 4], ['#e2246f', 42, 33 + tilt, 9, 9], ['#d9d4e0', 40, 26 + tilt, 14, 1, 46, 23 + tilt, 1, 12]);
+  if (arms === 'throw') list.push(['#6b5a7a', 34, 25 + tilt, 14, 5], ['#c9bcd4', 47, 24 + tilt, 4, 5], ['#e2246f', 50, 20 + tilt, 9, 9, 52, 18 + tilt, 5, 13], ['#ff8fb8', 52, 21 + tilt, 5, 1, 51, 25 + tilt, 7, 1]);
+  if (arms === 'up') list.push(['#6b5a7a', 14, 14 + tilt, 5, 14, 40, 14 + tilt, 5, 14], ['#c9bcd4', 14, 9 + tilt, 5, 5, 40, 9 + tilt, 5, 5], ['#1d1216', 28, 22 + tilt, 8, 4], ['#ffffff', 29, 22 + tilt, 1, 2, 34, 22 + tilt, 1, 2]);
+  if (shawl) list.push(['#c2203c', 16, 20, 34, 30, 20, 16, 26, 4], ['#ffc233', 16, 26, 34, 2, 16, 36, 34, 2, 16, 46, 34, 2], ['#8f1433', 18, 50, 3, 4, 26, 50, 3, 4, 34, 50, 3, 4, 42, 50, 3, 4]);
+  return list;
+};
+saveSheet('boss-granny', 64, 64, [granny({}), granny({ rock: 1 }), granny({ rock: 2, arms: 'throw' }), granny({ arms: 'throw' }), granny({ arms: 'up' }), granny({ rock: 1, arms: 'up' }), granny({ shawl: true }), granny({ rock: 1, shawl: true })]);
+
+// Komendant Straży: a wall of a man in plate, with an official's sash.
+const commander = ({ dy = 0, step = 0, arms = 'down', bare = false, low = 0 }) => {
+  const y = dy + low;
+  const plate = bare ? '#7a3a4a' : '#8f98ac';
+  const light = bare ? '#9a5060' : '#c9d3e6';
+  const list = [
+    ['#2a2436', 18 - step, 50 + dy, 10, 11, 36 + step, 50 + dy, 10, 11], ['#1b0b1e', 16 - step, 59 + dy, 13, 4, 35 + step, 59 + dy, 13, 4],
+    [plate, 14, 22 + y, 36, 28 - low, 10, 22 + y, 44, 9], [light, 16, 24 + y, 8, 18], ['#c2173f', 14, 44 + y, 36, 5], ['#ffc933', 29, 43 + y, 7, 7],
+    ['#c9bcd4', 23, 7 + y, 19, 15], ['#150d22', 21, 3 + y, 23, 6, 19, 8 + y, 27, 3], ['#ffc933', 30, 4 + y, 5, 4], ['#ff1a2e', 28, 13 + y, 3, 2, 36, 13 + y, 3, 2], ['#4a2b20', 27, 17 + y, 14, 2], ['#ffffff', 29, 19 + y, 1, 3, 38, 19 + y, 1, 3],
+  ];
+  if (!bare) list.push(['#5f6a80', 14, 34 + y, 36, 1, 31, 24 + y, 2, 19], ['#ffc933', 17, 27 + y, 4, 4]);
+  else list.push(['#fff8e6', 28, 26 + y, 8, 12], ['#2a2436', 31, 26 + y, 2, 14]);
+  for (let i = 0; i < 6; i++) list.push(['#c2173f', 40 - i * 4, 23 + i * 3 + y, 5, 3]);
+  if (arms === 'down') list.push([plate, 6, 26 + y, 8, 16, 50, 26 + y, 8, 16], ['#c9bcd4', 6, 42 + y, 8, 6, 50, 42 + y, 8, 6]);
+  if (arms === 'up') list.push([plate, 6, 10 + y, 8, 18, 50, 10 + y, 8, 18], ['#c9bcd4', 6, 4 + y, 8, 7, 50, 4 + y, 8, 7]);
+  if (arms === 'throw') list.push([plate, 6, 26 + y, 8, 14, 48, 18 + y, 8, 10], ['#c9bcd4', 6, 40 + y, 8, 6, 52, 12 + y, 7, 7], ['#e0a83a', 47, 4 + y, 14, 10], ['#fff8e6', 49, 6 + y, 10, 2]);
+  return list;
+};
+saveSheet('boss-commander', 64, 64, [
+  commander({}), commander({ step: 3, dy: 1 }), commander({ low: 7 }), commander({ arms: 'up', step: 2 }), commander({ arms: 'throw' }),
+  commander({ bare: true }), commander({ bare: true, step: 3, dy: 1 }), commander({ bare: true, low: 7 }), commander({ bare: true, arms: 'up', step: 2 }), commander({ bare: true, arms: 'throw' }),
+]);
+
+// Poborca Barw: thin, in a tall hat, with a sack full of other people's colours.
+const collector = ({ dy = 0, step = 0, sack = 'back', stamp = false, coins = false }) => {
+  const list = [];
+  if (sack === 'back') list.push(['#8a6a4a', 5, 24 + dy, 20, 28, 9, 20 + dy, 12, 5], ['#e2246f', 9, 30 + dy, 5, 5], ['#19a39a', 15, 38 + dy, 5, 5], ['#ffc233', 8, 43 + dy, 5, 4], ['#5d4430', 11, 19 + dy, 8, 3]);
+  list.push(
+    ['#1d1730', 24 - step, 46 + dy, 6, 15, 35 + step, 46 + dy, 6, 15], ['#1b0b1e', 22 - step, 59 + dy, 10, 4, 34 + step, 59 + dy, 10, 4],
+    ['#3f5a4a', 21, 26 + dy, 23, 26], ['#57785f', 23, 28 + dy, 5, 20], ['#ffc933', 32, 30 + dy, 2, 2, 32, 36 + dy, 2, 2, 32, 42 + dy, 2, 2], ['#fff8e6', 30, 26 + dy, 7, 3],
+    ['#c9bcd4', 24, 13 + dy, 18, 13], ['#b3a6c0', 40, 18 + dy, 5, 3], ['#1b1b26', 25, 0 + dy, 17, 11, 20, 10 + dy, 27, 4], ['#c2173f', 25, 8 + dy, 17, 2], ['#ff1a2e', 30, 17 + dy, 2, 2, 37, 17 + dy, 2, 2], ['#1b0b1e', 28, 15 + dy, 5, 1, 36, 15 + dy, 5, 1], ['#ffffff', 32, 23 + dy, 1, 3, 38, 23 + dy, 1, 3], ['#8a3a5a', 31, 22 + dy, 9, 1],
+  );
+  if (sack === 'open') list.push(['#3f5a4a', 42, 28 + dy, 8, 5], ['#c9bcd4', 48, 27 + dy, 4, 6], ['#8a6a4a', 46, 16 + dy, 17, 30], ['#1b0b1e', 58, 20 + dy, 5, 22], ['#b08a60', 47, 18 + dy, 3, 24], ['#e2246f', 50, 36 + dy, 4, 4], ['#19a39a', 51, 26 + dy, 4, 4]);
+  else if (stamp) list.push(['#3f5a4a', 42, 16 + dy, 5, 14], ['#c9bcd4', 42, 11 + dy, 5, 6], ['#7a4420', 43, 3 + dy, 3, 8], ['#c2173f', 39, 0 + dy, 11, 5]);
+  else if (coins) list.push(['#3f5a4a', 42, 28 + dy, 12, 5], ['#c9bcd4', 53, 26 + dy, 5, 6], ['#ffc933', 54, 19 + dy, 4, 4, 59, 22 + dy, 3, 3, 50, 15 + dy, 3, 3, 58, 13 + dy, 3, 3]);
+  else list.push(['#3f5a4a', 42, 29 + dy, 6, 12], ['#c9bcd4', 42, 41 + dy, 6, 5], ['#fff8e6', 45, 36 + dy, 9, 11], ['#8a8a96', 46, 38 + dy, 7, 1, 46, 41 + dy, 7, 1, 46, 44 + dy, 4, 1]);
+  return list;
+};
+saveSheet('boss-collector', 64, 64, [collector({}), collector({ dy: 1, step: 3 }), collector({ sack: 'open', dy: 1 }), collector({ sack: 'open' }), collector({ stamp: true }), collector({ coins: true })]);

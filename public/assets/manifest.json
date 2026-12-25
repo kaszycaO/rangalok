@@ -580,6 +580,16 @@
         "hurt": { "frames": [8], "frameRate": 4, "repeat": true }
       }
     },
+    "boss-granny": { "file": "sprites/boss-granny.png", "frameWidth": 64, "frameHeight": 64, "animations": { "idle": { "frames": [0, 1], "frameRate": 2, "repeat": true }, "roll": { "frames": [2, 3], "frameRate": 4, "repeat": true }, "call": { "frames": [4, 5], "frameRate": 6, "repeat": true }, "shawl": { "frames": [6, 7], "frameRate": 4, "repeat": true } } },
+    "boss-commander": { "file": "sprites/boss-commander.png", "frameWidth": 64, "frameHeight": 64, "animations": { "idle": { "frames": [0], "frameRate": 1, "repeat": true }, "run": { "frames": [0, 1], "frameRate": 5, "repeat": true }, "crouch": { "frames": [2], "frameRate": 1, "repeat": true }, "jump": { "frames": [3], "frameRate": 1, "repeat": true }, "throw": { "frames": [4], "frameRate": 1, "repeat": true }, "bare-idle": { "frames": [5], "frameRate": 1, "repeat": true }, "bare-run": { "frames": [5, 6], "frameRate": 6, "repeat": true }, "bare-crouch": { "frames": [7], "frameRate": 1, "repeat": true }, "bare-jump": { "frames": [8], "frameRate": 1, "repeat": true }, "bare-throw": { "frames": [9], "frameRate": 1, "repeat": true } } },
+    "boss-collector": { "file": "sprites/boss-collector.png", "frameWidth": 64, "frameHeight": 64, "animations": { "idle": { "frames": [0], "frameRate": 1, "repeat": true }, "run": { "frames": [0, 1], "frameRate": 6, "repeat": true }, "sack": { "frames": [2, 3], "frameRate": 8, "repeat": true }, "stamp": { "frames": [4], "frameRate": 1, "repeat": true }, "coins": { "frames": [5], "frameRate": 1, "repeat": true } } },
+    "run-loot": { "file": "sprites/run-loot.png", "frameWidth": 16, "frameHeight": 16 },
+    "run-chest": { "file": "sprites/run-chest.png", "frameWidth": 32, "frameHeight": 32 },
+    "run-statue": { "file": "sprites/run-statue.png", "frameWidth": 48, "frameHeight": 64 },
+    "run-gate": { "file": "sprites/run-gate.png", "frameWidth": 48, "frameHeight": 64, "animations": { "onward": { "frames": [0, 1], "frameRate": 4, "repeat": true }, "market": { "frames": [2, 3], "frameRate": 4, "repeat": true }, "throne": { "frames": [4, 5], "frameRate": 4, "repeat": true } } },
+    "run-bits": { "file": "sprites/run-bits.png", "frameWidth": 16, "frameHeight": 16, "animations": { "coin": { "frames": [0, 1], "frameRate": 10, "repeat": true }, "yarn": { "frames": [2, 3], "frameRate": 8, "repeat": true }, "wave": { "frames": [4, 5], "frameRate": 10, "repeat": true } } },
+    "run-stamp": { "file": "sprites/run-stamp.png", "frameWidth": 32, "frameHeight": 48 },
+    "run-ghost": { "file": "sprites/run-ghost.png", "frameWidth": 24, "frameHeight": 24, "animations": { "idle": { "frames": [0, 1], "frameRate": 3, "repeat": true } } },
     "folder": { "file": "sprites/folder.png", "frameWidth": 16, "frameHeight": 16 },
     "npc-director-color": {
       "file": "sprites/npc-director-color.png",

@@ -12,9 +12,12 @@ import { levelOf, type Owned } from './upgrades.ts';
 import { SHOP } from '../config/gameplay.ts';
 import type { MatchSummary } from './ranking.ts';
 import { isSignal, type Signal } from './signals.ts';
+import type { RunSummary } from './expedition/result.ts';
+import { DEALS, type Trade } from './expedition/state.ts';
+import type { RunPacket } from './expedition/wire.ts';
 
 /** Raised whenever a message changes; a client of another version is told to update (Fale §11.5). */
-export const PROTOCOL_VERSION = 6;
+export const PROTOCOL_VERSION = 7;
 
 /** Players in a Poczekalnia and a Mecz. */
 export const LOBBY_SIZE = 4;
@@ -24,7 +27,7 @@ export const MATCH_PATH = '/api/match';
 
 export type ClientMessage =
   | { type: 'hello'; version: number }
-  /** Poczekalnia (§12): a new one, one by its code, Szybka gra. */
+  /** Poczekalnia (§12): a new one, one by its code, Szybka gra. `district` is EXPEDITION_PLACE for a Wyprawa. */
   | { type: 'create'; district: string; public: boolean }
   | { type: 'join'; code: string }
   | { type: 'quick'; district: string }
@@ -47,6 +50,8 @@ export type ClientMessage =
   | { type: 'buy'; item: 'card'; card: number }
   | { type: 'reroll' }
   | { type: 'gamble' }
+  /** At the Nocny targ of a Wyprawa. */
+  | ({ type: 'trade' } & Trade)
   | { type: 'pause' }
   | { type: 'resume' }
   | { type: 'pong'; time: number };
@@ -191,13 +196,17 @@ export type ServerMessage =
   | { type: 'lobby'; lobby: LobbyView }
   /** Out of the Poczekalnia: kicked by the host, or it was opened in another tab. */
   | { type: 'left'; reason: 'kicked' | 'elsewhere' | 'left' }
-  | { type: 'welcome'; you: number; district: string; stepMs: number; nicks: string[]; looks: Look[] }
+  /** `land`: of a Wyprawa, the Kraina they are in. */
+  | { type: 'welcome'; you: number; district: string; land?: string; stepMs: number; nicks: string[]; looks: Look[] }
   /** `ack`: the last input frame of this player the server has used; `me`: her own character, to predict from. */
   | { type: 'snapshot'; ack: number; view: MatchView; events: MatchEvent[]; me: CharacterData | null; shop: ShopView | null }
+  /** The same of a Wyprawa. */
+  | RunPacket
   | { type: 'ping'; time: number }
   | { type: 'update' }
   /** After the match: the team's result, its places in the Ranking, everyone's numbers (§1.1). */
   | { type: 'result'; summary: MatchSummary }
+  | { type: 'runResult'; summary: RunSummary }
   /** The Mecz was stopped by a fault of the server: no result, back to the Poczekalnia. */
   | { type: 'aborted' }
   /** `server-error`: a fault of the server while it handled her message. */
@@ -301,6 +310,24 @@ export function shopOf(match: Match, player: MatchPlayer): ShopView {
   };
 }
 
+/**
+ * An input as it goes: its frame and one number for the buttons. 60 a second go up from a phone, whose line up is
+ * the narrow one.
+ */
+const BUTTONS = ['jump', 'dash', 'breath', 'interact', 'vanish', 'swap'] as const satisfies readonly (keyof PlayerInput)[];
+export type PackedInput = [frame: number, buttons: number];
+
+export const packInput = (frame: number, input: PlayerInput): PackedInput => [frame, input.direction + 1 + BUTTONS.reduce((sum, button, at) => sum + (input[button] ? 4 << at : 0), 0)];
+
+function unpackInput(given: readonly unknown[]): ClientMessage | null {
+  const [frame, buttons] = given;
+  if (given.length !== 2 || !Number.isSafeInteger(frame) || !Number.isInteger(buttons)) return null;
+  const pressed = buttons as number;
+  if (pressed < 0 || pressed >= 4 << BUTTONS.length || (pressed & 3) === 3) return null;
+  const held = Object.fromEntries(BUTTONS.map((button, at) => [button, (pressed & (4 << at)) !== 0])) as Record<(typeof BUTTONS)[number], boolean>;
+  return { type: 'input', frame: frame as number, direction: ((pressed & 3) - 1) as -1 | 0 | 1, ...held };
+}
+
 const isDirection = (value: unknown): value is -1 | 0 | 1 => value === -1 || value === 0 || value === 1;
 
 /** A message from a client, or null when it is not one. */
@@ -311,6 +338,7 @@ export function parseClientMessage(text: string): ClientMessage | null {
   } catch {
     return null;
   }
+  if (Array.isArray(value)) return unpackInput(value);
   if (typeof value !== 'object' || value === null) return null;
   const message = value as Record<string, unknown>;
   const string = (key: string, longest = 40): string | null => {
@@ -355,6 +383,11 @@ export function parseClientMessage(text: string): ClientMessage | null {
       const item = message['item'];
       if (item === 'card') return Number.isInteger(message['card']) ? { type: 'buy', item, card: message['card'] as number } : null;
       return item === 'garlic' || item === 'onion' || item === 'soup' || item === 'red' ? { type: 'buy', item } : null;
+    }
+    case 'trade': {
+      const { deal, at } = message;
+      if (!DEALS.includes(deal as Trade['deal']) || !Number.isInteger(at) || (at as number) < 0) return null;
+      return { type: 'trade', deal: deal as Trade['deal'], at: at as number };
     }
     case 'reroll':
     case 'gamble':

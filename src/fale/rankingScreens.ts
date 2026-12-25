@@ -33,13 +33,13 @@ export interface SummarySpec {
 }
 
 /** "#38" in the top 100, else how many teams it beats. */
-const shortStanding = (standing: Standing): string => (standing.place !== null ? `#${standing.place}` : `lepiej niż ${standing.betterThan}%`);
+export const shortStanding = (standing: Standing): string => (standing.place !== null ? `#${standing.place}` : `lepiej niż ${standing.betterThan}%`);
 
 /** "Ania#2210" → "#2210". */
 const tagNumber = (tag: string | null): string => (tag && tag.includes('#') ? tag.slice(tag.indexOf('#')) : '');
 
 /** One title for each player, from what she did most in the team; none alone. */
-function awardsOf(players: readonly PlayerSummary[]): (string | null)[] {
+export function awardsOf(players: readonly Pick<PlayerSummary, 'revives' | 'kills' | 'earned'>[]): (string | null)[] {
   const awards: (string | null)[] = players.map(() => null);
   if (players.length < 2) return awards;
   const titles: [keyof Pick<PlayerSummary, 'revives' | 'kills' | 'earned'>, string][] = [
@@ -83,13 +83,62 @@ function rewardsPlate(wave: number, mine: PlayerSummary | undefined): HTMLElemen
   );
 }
 
-function rewardItem(kind: 'milestone' | 'feat', caption: string, title: string, hint?: string): HTMLElement {
+export function rewardItem(kind: 'milestone' | 'feat', caption: string, title: string, hint?: string): HTMLElement {
   return create(
     'div',
     { className: `fale-reward ${kind}` },
     uiIcon(kind === 'milestone' ? 'gem' : 'check', { scale: 3 }),
     create('span', {}, create('small', {}, caption), create('b', {}, title), ...(hint ? [create('span', {}, hint)] : [])),
   );
+}
+
+export interface EndCard {
+  index: number;
+  nick: string;
+  classId: ClassId;
+  look: Look | null;
+  award: string | null;
+  stats: readonly (readonly [name: string, value: string])[];
+  /** The server's numbers have come. */
+  saved: boolean;
+  tag: string | null;
+  /** She left before the end. */
+  left: boolean;
+  you: boolean;
+  onFriend: (tag: string) => Promise<string>;
+  /** Under her numbers. */
+  extra?: Node[];
+}
+
+/** One player in the summary of a Mecz or of a Wyprawa. */
+export function endCard(spec: EndCard): HTMLElement {
+  const { index, classId, tag } = spec;
+  const head = create(
+    'div',
+    { className: 'fale-end-head' },
+    playerNumber(index),
+    ...classMark(classId),
+    create('b', {}, spec.nick),
+    create('span', { className: 'fale-place-tag' }, tagNumber(tag)),
+    ...(spec.award ? [create('span', { className: 'fale-award' }, spec.award)] : []),
+  );
+  const stage = create('div', { className: 'fale-end-stage' }, create('span', { className: 'fale-floor' }), ...(spec.look ? [lookPreview(spec.look, { scale: 3, classId })] : []));
+  const list = create('dl', { className: 'fale-end-stats' }, ...spec.stats.flatMap(([name, value]) => [create('dt', {}, name), create('dd', {}, spec.saved ? value : '…')]));
+  let foot: HTMLElement;
+  if (spec.you) foot = create('span', { className: 'fale-end-you' }, 'To ty');
+  else if (spec.saved && tag) {
+    const add = button('+ Dodaj do znajomych', {
+      className: 'fale-friend',
+      onClick: () => {
+        add.disabled = true;
+        void spec.onFriend(tag).then((text) => add.replaceWith(create('span', { className: 'fale-end-you' }, text)));
+      },
+    });
+    foot = add;
+  } else foot = create('span', { className: 'fale-end-you' }, spec.left ? 'Poza meczem' : '');
+  const card = create('div', { className: `fale-end-card fale-plate${spec.you ? ' you' : ''}` }, head, stage, list, ...(spec.extra ?? []), create('div', { className: 'fale-end-foot' }, foot));
+  card.style.setProperty('--player', PLAYER_COLORS[index] ?? PLAYER_COLORS[0]);
+  return card;
 }
 
 /** §1.1: what the team reached and where it stands, then everyone's numbers, as on the canvas. */
@@ -127,44 +176,27 @@ export function summaryView(spec: SummarySpec): HTMLElement {
     ),
   );
   const awards = awardsOf(players);
-  const cards = players.map((player, index) => {
-    const classId = spec.classes[index] ?? DEFAULT_CLASS;
-    const head = create(
-      'div',
-      { className: 'fale-end-head' },
-      playerNumber(index),
-      ...classMark(classId),
-      create('b', {}, player.nick),
-      create('span', { className: 'fale-place-tag' }, tagNumber(player.tag)),
-      ...(awards[index] ? [create('span', { className: 'fale-award' }, awards[index])] : []),
-    );
-    const look = spec.looks[index];
-    const stage = create('div', { className: 'fale-end-stage' }, create('span', { className: 'fale-floor' }), ...(look ? [lookPreview(look, { scale: 3, classId })] : []));
-    const stats: [string, string][] = [
-      ['Zabójstwa', String(player.kills)],
-      ['Wskrzeszenia', String(player.revives)],
-      ['Powalenia', String(player.downs)],
-      ['Pędzle zdobyte', String(player.earned)],
-      player.left !== null ? ['Wyjście', `w Fali ${player.left}`] : ['Najlepsze', player.best ?? 'bez Ulepszeń'],
-    ];
-    const list = create('dl', { className: 'fale-end-stats' }, ...stats.flatMap(([name, value]) => [create('dt', {}, name), create('dd', {}, summary ? value : '…')]));
-    let foot: HTMLElement;
-    if (index === spec.you) foot = create('span', { className: 'fale-end-you' }, 'To ty');
-    else if (summary && player.tag) {
-      const tag = player.tag;
-      const add = button('+ Dodaj do znajomych', {
-        className: 'fale-friend',
-        onClick: () => {
-          add.disabled = true;
-          void spec.onFriend(tag).then((text) => add.replaceWith(create('span', { className: 'fale-end-you' }, text)));
-        },
-      });
-      foot = add;
-    } else foot = create('span', { className: 'fale-end-you' }, player.left !== null ? 'Poza meczem' : '');
-    const card = create('div', { className: `fale-end-card fale-plate${index === spec.you ? ' you' : ''}` }, head, stage, list, create('div', { className: 'fale-end-foot' }, foot));
-    card.style.setProperty('--player', PLAYER_COLORS[index] ?? PLAYER_COLORS[0]);
-    return card;
-  });
+  const cards = players.map((player, index) =>
+    endCard({
+      index,
+      nick: player.nick,
+      classId: spec.classes[index] ?? DEFAULT_CLASS,
+      look: spec.looks[index] ?? null,
+      award: awards[index] ?? null,
+      stats: [
+        ['Zabójstwa', String(player.kills)],
+        ['Wskrzeszenia', String(player.revives)],
+        ['Powalenia', String(player.downs)],
+        ['Pędzle zdobyte', String(player.earned)],
+        player.left !== null ? ['Wyjście', `w Fali ${player.left}`] : ['Najlepsze', player.best ?? 'bez Ulepszeń'],
+      ],
+      saved: summary !== null,
+      tag: player.tag,
+      left: player.left !== null,
+      you: index === spec.you,
+      onFriend: spec.onFriend,
+    }),
+  );
   const again = button(count === 1 ? 'Zagraj ponownie' : 'Zagraj ponownie · ten sam skład', { kind: 'main', icon: 'next', iconAfter: true, onClick: spec.onAgain, label: 'Zagraj ponownie' });
   again.dataset['focus'] = '';
   const view = create(

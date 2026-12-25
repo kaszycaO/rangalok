@@ -4,6 +4,7 @@ import '@fontsource/jersey-10/latin-ext.css';
 import './style.css';
 import './ui/menu/menu.css';
 import './fale/fale.css';
+import './wyprawa/wyprawa.css';
 import { chooseState, logout, showPassword, signIn } from './account/accountScreens';
 import { createApi } from './account/api';
 import { CloudStorage, localProfile } from './account/cloudStorage';
@@ -25,6 +26,7 @@ import { RoomView } from './room/view';
 import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
 import { FaleScene } from './fale/FaleScene';
+import { RunScene } from './wyprawa/RunScene';
 import { FaleMode } from './fale/mode';
 import { CharacterStore, unlockedCharacters } from './fale/characters';
 import { Friends } from './friends/friends';
@@ -100,6 +102,7 @@ const viewport = () => computeViewport(window.innerWidth, window.innerHeight, wi
 const initial = viewport();
 const gameScene = new GameScene(input, touch);
 const faleScene = new FaleScene(input, touch);
+const runScene = new RunScene(input, touch);
 const bootScene = new BootScene(() => void onAssetsReady());
 const storyLoading = loadStory();
 const send = createApi('api/');
@@ -118,7 +121,7 @@ const game = new Phaser.Game({
   audio: { noAudio: true },
   physics: { default: 'arcade', arcade: { debug: false, fixedStep: false, customUpdate: true } },
   input: { keyboard: false, mouse: false, touch: false },
-  scene: [bootScene, gameScene, faleScene],
+  scene: [bootScene, gameScene, faleScene, runScene],
 });
 
 const portrait = matchMedia('(orientation: portrait)');
