@@ -16,7 +16,10 @@ import { Lobbies, type Lobby } from './lobbies.ts';
 import { createBalanceStore, numbersVersion } from './balance.ts';
 import type { Contest, SeatCommand } from './contest.ts';
 import { ExpeditionContest } from './expeditionContest.ts';
+import { createExpeditionStore } from './expedition.ts';
 import { createFaleStore } from './fale.ts';
+import { waysOf } from '../src/sim/expedition/state.ts';
+import { createTallyStore, runNumbersVersion } from './tally.ts';
 import { FaleContest } from './faleContest.ts';
 import { prepareFriends } from './friends.ts';
 import { readLands } from './lands.ts';
@@ -118,12 +121,18 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
   const districts = new Map<string, District>();
   const { lands, errors } = readLands(publicDir);
   if (errors.length > 0) console.error('Wyprawa: Krainy with errors', errors);
+  // Worked out now, not while somebody plays.
+  for (const land of lands.values()) waysOf(land);
   const running = new Map<Lobby<Client>, Running>();
   const lobbies = new Lobbies<Client>({ random: (below) => randomInt(below), now });
   const fale = createFaleStore(db);
   const balance = createBalanceStore(db);
   const numbers = numbersVersion(waves);
   balance.begin(numbers, now());
+  const store = createExpeditionStore(db);
+  const tallies = createTallyStore(db);
+  const runNumbers = runNumbersVersion();
+  tallies.begin(runNumbers, now());
   prepareFriends(db);
   const tagOf = (account: number): string | null => {
     const row = db.prepare('SELECT nick, tag FROM accounts WHERE id = ?').get(account) as { nick: string; tag: number | null } | undefined;
@@ -169,7 +178,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     const options = { seed, nicks: lobby.members.map(({ nick }) => nick), classes: lobby.members.map(({ classId }) => classId), ...(junk ? { junk } : {}) };
     const contest =
       lobby.district === EXPEDITION_PLACE
-        ? new ExpeditionContest({ ...options, lands: [...lands.values()] })
+        ? new ExpeditionContest({ ...options, lands: [...lands.values()], store, tallies, numbers: runNumbers, now })
         : new FaleContest({ ...options, district: districtOf(lobby.district)!, waves, fale, balance, numbers, now });
     const seats = lobby.members.map(({ connection, look }): Seat => ({ client: connection, account: connection.account, look, inputs: new InputQueue(), commands: [], rtt: 0 }));
     const game: Running = { lobby, contest, seats, startedAt: now(), seed };
@@ -291,13 +300,14 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     return null;
   };
 
-  /** A ready character bought or given for a Fala must be in her account (§2.2); the story's are not checked. */
+  /** A ready character bought or given for a Fala or a Wyprawa must be in her account (§2.2); the story's are not checked. */
   const mayWear = (account: number, look: Look): boolean => {
     if (look.kind !== 'ready') return true;
     const { unlock } = readyOf(look.id);
     if (unlock.kind === 'story') return true;
     // A Kamień milowy is proven by her own statistics too (§15.1).
     if (unlock.kind === 'milestone' && Math.max(0, ...Object.values(fale.stats(account).best)) >= unlock.wave) return true;
+    if (unlock.kind === 'wyprawa' && store.featsOf(account).includes(unlock.feat)) return true;
     const row = db.prepare('SELECT state FROM accounts WHERE id = ?').get(account) as { state: string } | undefined;
     try {
       const owned = (JSON.parse(row?.state ?? '{}') as { room?: { owned?: unknown } }).room?.owned;

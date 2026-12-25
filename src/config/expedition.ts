@@ -64,14 +64,16 @@ export const DIRECTOR = {
   perDifficulty: 0.75,
   perPlayer: 0.6,
   /** On entering a Kraina. */
-  opening: 30,
+  opening: 10,
+  /** A look around before he buys the first one. */
+  quiet: 8000,
   /** While a Strażnik Krainy is about. */
   bossIncome: 0.45,
   /** Between two of one purchase, and between purchases. */
   gap: 350,
   think: [1500, 5000] as [number, number],
   /** The strong ones wait till she has found something: difficulty they come from. */
-  from: { guardVampire: 1.1, mother: 1.4 } as Record<string, number>,
+  from: { vampire: 1.05, guardVampire: 1.1, mother: 1.4 } as Record<string, number>,
   /** How often he buys the weakest at once instead of saving for something. */
   impulse: 0.45,
   group: [2, 5] as [number, number],
@@ -246,6 +248,8 @@ export const GATES = {
   countdown: 30_000,
   /** From the Posąg, in px. */
   offsets: { onward: 40, market: -40, throne: 74 },
+  /** No thing lies nearer to a Brama than this, or it would take the Interakcja from it. */
+  clear: 16,
 } as const;
 
 /** Nocny targ: prices at difficulty 1, in Pędzle. */

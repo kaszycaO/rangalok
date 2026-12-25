@@ -10,6 +10,8 @@ import { createMatchServer, type MatchServer } from '../server/matches';
 import { hashToken } from '../server/secrets';
 import { CLASS_UNLOCKS, DISCONNECT, MATCH } from '../src/config/gameplay';
 import { createBalanceStore } from '../server/balance';
+import { createExpeditionStore } from '../server/expedition';
+import { createTallyStore } from '../server/tally';
 import { DEFAULT_COLORS } from '../src/sim/looks';
 import { FaleContest } from '../server/faleContest';
 import type { ExpeditionContest } from '../server/expeditionContest';
@@ -646,9 +648,17 @@ describe('the match server', () => {
     expect(whole.view.chests).toHaveLength(run.chests.length);
 
     expect(matches.status().matches).toMatchObject([{ district: EXPEDITION_PLACE, land: run.land.name, wave: 1 }]);
+    Object.assign(run, { completed: 1, reached: 300_000, time: 360_000 });
     for (const one of run.players) Object.assign(one, { state: 'out', onions: 0 });
     matches.step();
-    expect((await friend.next('runResult')).summary).toMatchObject({ won: false, completed: 0, players: [{ nick: 'Lomdi' }, { nick: 'Dadi' }] });
+    expect((await friend.next('runResult')).summary).toMatchObject({
+      won: false,
+      completed: 1,
+      standings: { fastest: null, farthest: { place: 1 } },
+      players: [{ nick: 'Lomdi', feats: ['firstLand'] }, { nick: 'Dadi' }],
+    });
+    expect(createExpeditionStore(db).ranking(2, 'farthest', null).top).toMatchObject([{ nicks: ['Lomdi', 'Dadi'], completed: 1, time: 300_000 }]);
+    expect(createTallyStore(db).read().runs).toMatchObject([{ completed: 1, players: [{}, {}] }]);
     expect(matches.running.size).toBe(0);
   });
 });

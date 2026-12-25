@@ -5,7 +5,7 @@ import { rollItem, roll, shuffle } from '../random.ts';
 import type { Quality } from '../upgrades.ts';
 import { spawnFoe } from './director.ts';
 import { CURSE_IDS, drawLoot, drawQuality, fading, isWeapon, WEAPON_FINDS, type ChestKind, type CurseId, type FindId, type LootId, type Taste } from './finds.ts';
-import { vote } from './gates.ts';
+import { besideGates, vote } from './gates.ts';
 import { wakeStatue } from './wardens.ts';
 import { difficultyOf, priceNow, team, type Chest, type Drop, type Run, type Traveller } from './state.ts';
 import { groundUnder } from './weapons.ts';
@@ -95,7 +95,7 @@ export function dropLoot(run: Run, loot: LootId, x: number, y: number, curse: Cu
     place = { x: x + dx, y: ground };
     break;
   }
-  const drop = { id: run.nextId++, loot, curse, ...place };
+  const drop = { id: run.nextId++, loot, curse, x: besideGates(run, place.x, place.y), y: place.y };
   run.drops.push(drop);
   return drop;
 }
@@ -165,11 +165,18 @@ export function nearest<T extends { x: number; y: number }>(feet: { x: number; y
   return best;
 }
 
+/** The thing on the ground Interakcja would take: none when a Brama is as near, so that nothing can stand in its way. Shared with the page. */
+export function dropAt<T extends { x: number; y: number }>(feet: { x: number; y: number }, drops: readonly T[], gates: readonly { x: number; y: number }[]): T | null {
+  const drop = nearest(feet, drops);
+  const gate = drop && nearest(feet, gates);
+  return gate && Math.abs(gate.x - feet.x) <= Math.abs(drop.x - feet.x) ? null : drop;
+}
+
 /** Interakcja pressed, with nobody to revive: a thing on the ground first, then a Skrzynka. True when it did something. */
 export function interact(run: Run, index: number): boolean {
   const player = run.players[index]!;
   const { body } = player.mover;
-  const drop = nearest(body, run.drops);
+  const drop = dropAt(body, run.drops, run.gates);
   if (drop) {
     // Off the ground first: a Broń it replaces lands in the same place.
     run.drops = run.drops.filter((one) => one !== drop);

@@ -122,6 +122,6 @@ test('two friends meet by a code and play a Mecz of Fale', async ({ browser }) =
   await friend.locator('#screen').getByRole('button', { name: 'Zamknij' }).click();
   await expect(screen(friend, 'menu')).toBeVisible();
   await friend.locator('#screen').getByRole('button', { name: 'Konto', exact: true }).click();
-  await friend.getByRole('tab', { name: 'Fale' }).click();
+  await friend.getByRole('tab', { name: 'Multiplayer' }).click();
   await expect(friend.locator('.fale-stats')).toContainText('Rozegrane mecze');
 });

@@ -1,13 +1,20 @@
 /** The Posąg and the Bramy: how the team goes on. */
 import { EXPEDITION, GATES } from '../../config/expedition.ts';
-import { MATCH } from '../../config/gameplay.ts';
+import { MATCH, TILE } from '../../config/gameplay.ts';
 import { roll } from '../random.ts';
 import { heal, isStanding, type Gate, type GateKind, type Run } from './state.ts';
 import { rewardTeam } from './wardens.ts';
 
+/** Where a thing at this place may lie: beside a Brama, never on it. */
+export function besideGates(run: Pick<Run, 'gates'>, x: number, y: number): number {
+  const gate = run.gates.find((one) => Math.abs(one.x - x) < GATES.clear && Math.abs(one.y - y) < TILE);
+  return gate ? gate.x + (x < gate.x ? -GATES.clear : GATES.clear) : x;
+}
+
 export function openGates(run: Run, kinds: readonly GateKind[], place: (kind: GateKind, at: number) => { x: number; y: number }): void {
   run.gates = kinds.map((kind, at) => ({ id: run.nextId++, kind, ...place(kind, at) }));
   run.gateLeft = null;
+  for (const drop of run.drops) drop.x = besideGates(run, drop.x, drop.y);
   run.events.push({ type: 'gates', kinds: [...kinds] });
 }
 

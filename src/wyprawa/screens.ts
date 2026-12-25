@@ -1,6 +1,6 @@
 /** The windows of a Wyprawa: the stalls of the Nocny targ, the menu over the game, the summary. */
 import type { StationNpc } from '../district/types';
-import { awardsOf, endCard } from '../fale/rankingScreens';
+import { awardsOf, endCard, rewardItem, shortStanding } from '../fale/rankingScreens';
 import { brushIcon, card, NPC_NAMES, smallWindow, windowOf, type CardSpec } from '../fale/shopScreens';
 import { uiIcon } from '../fale/ui';
 import type { ClassId } from '../sim/classes';
@@ -16,6 +16,7 @@ import { create } from '../ui/dom';
 import { button, icon } from '../ui/menu/kit';
 import type { ScreenSpec } from '../ui/screens';
 import { lootIcon } from './lootIcons';
+import { rewardLines } from './rewards';
 import { findRows } from './RunHud';
 
 export type Gambled = Extract<RunEvent, { type: 'gambled' }>;
@@ -194,7 +195,7 @@ const lands = (count: number): string => `${count} ${count === 1 ? 'Kraina' : co
 /** The end of a Wyprawa: what the team reached, then everyone's numbers and finds. */
 export function runSummaryView(spec: RunSummarySpec): HTMLElement {
   const { summary, won } = spec;
-  const players: readonly TravellerSummary[] = summary?.players ?? spec.nicks.map((nick) => ({ nick, classId: DEFAULT_CLASS, kills: 0, revives: 0, downs: 0, earned: 0, weapons: [], finds: {}, curses: {}, left: null, tag: null }));
+  const players: readonly TravellerSummary[] = summary?.players ?? spec.nicks.map((nick) => ({ nick, classId: DEFAULT_CLASS, kills: 0, revives: 0, downs: 0, earned: 0, weapons: [], finds: {}, curses: {}, left: null, tag: null, feats: [] }));
   const count = players.length;
   const title = create(
     'div',
@@ -208,6 +209,42 @@ export function runSummaryView(spec: RunSummarySpec): HTMLElement {
     { className: 'fale-end-plate fale-plate' },
     uiIcon('vampire', { scale: 3 }),
     create('span', {}, create('span', { className: 'fale-caption' }, 'POKONANE WAMPIRY'), create('b', { className: 'big' }, String(spec.beaten))),
+  );
+  const standings = summary?.standings;
+  const places = standings ? [
+    ...(standings.fastest ? [`Najszybciej ${shortStanding(standings.fastest)}`] : []),
+    ...(standings.farthest ? [`Najdalej ${shortStanding(standings.farthest)}`] : []),
+  ] : [];
+  const ranking = create(
+    'div',
+    { className: 'fale-end-plate fale-plate fale-standings' },
+    icon('trophy', 30),
+    create(
+      'span',
+      {},
+      create('span', { className: 'fale-caption' }, `RANKING · ${count === 1 ? 'SOLO' : `${count} GRACZY`}`),
+      !summary
+        ? create('span', { className: 'faint' }, 'Zapisuję wynik…')
+        : !standings
+          ? create('span', { className: 'faint' }, 'Wyniku nie udało się zapisać w Rankingu.')
+          : places.length > 0
+            ? create('b', {}, places.join(' · '))
+            : create('span', { className: 'faint' }, 'Ranking zaczyna się od pierwszej ukończonej Krainy.'),
+    ),
+  );
+  const earned = rewardLines(players[spec.you]?.feats ?? []);
+  const rewards = create(
+    'div',
+    { className: 'fale-rewards fale-plate run-rewards' },
+    create('span', { className: 'fale-caption' }, 'NAGRODY Z WYPRAWY'),
+    create(
+      'div',
+      { className: 'run-reward-list' },
+      ...(earned.length > 0
+        ? earned.map(({ kind, caption, title, hint }) => rewardItem(kind, caption, title, hint))
+        : [create('p', { className: 'fale-reward-none' }, summary ? 'Tym razem bez nagród.' : '…')]),
+    ),
+    create('span', { className: 'fale-reward-note' }, 'Znaleziska i Pędzle przepadają. Nagrody zostają na koncie, a te już zdobyte nie wracają drugi raz.'),
   );
   const awards = awardsOf(players);
   const cards = players.map((player, index) => {
@@ -243,8 +280,8 @@ export function runSummaryView(spec: RunSummarySpec): HTMLElement {
   const view = create(
     'section',
     { className: 'fale-end-screen run-end-screen' },
-    create('header', { className: 'fale-end-top' }, title, beaten),
-    create('div', { className: `fale-end-grid players-${count}` }, ...cards),
+    create('header', { className: 'fale-end-top' }, title, beaten, ranking),
+    create('div', { className: `fale-end-grid players-${count}` }, ...cards, rewards),
     create('div', { className: 'fale-end-actions' }, button('Menu', { onClick: spec.onMenu }), again),
   );
   view.setAttribute('aria-labelledby', 'screen-title');

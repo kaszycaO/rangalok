@@ -1,0 +1,155 @@
+import type { DatabaseSync } from 'node:sqlite';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { openDatabase } from '../server/db';
+import { createExpeditionStore, type ExpeditionStore, type RunTeamResult } from '../server/expedition';
+import { createTallyStore, runNumbersVersion } from '../server/tally';
+import { achievement } from '../src/core/achievements';
+import { runFeats, type RunFeat } from '../src/sim/expedition/records';
+import { RunTally, tallyReport } from '../src/sim/expedition/tally';
+import { takeHeart } from '../src/sim/expedition/combat';
+import { travel } from '../src/sim/expedition/run';
+import type { Run } from '../src/sim/expedition/state';
+import { characterItem } from '../src/sim/looks';
+import { rewardLines, runAchievements, runRewards } from '../src/wyprawa/rewards';
+import { started as createTestRun } from './expedition-kit';
+
+const MINUTE = 60_000;
+let db: DatabaseSync;
+let store: ExpeditionStore;
+const ids: Record<string, number> = {};
+let at = 0;
+
+beforeEach(() => {
+  db = openDatabase(':memory:');
+  for (const nick of ['Lomdi', 'Chotu', 'Dadi']) {
+    ids[nick] = Number(db.prepare("INSERT INTO accounts (nick, nick_key, password, created_at) VALUES (?, ?, 'x', 0)").run(nick, nick.toLowerCase()).lastInsertRowid);
+  }
+  store = createExpeditionStore(db);
+});
+
+const result = (nicks: string[], completed: number, minutes: number, extra: Partial<RunTeamResult> & { feats?: RunFeat[]; left?: number | null } = {}): RunTeamResult => {
+  const { feats = [], left = null, ...rest } = extra;
+  return {
+    completed,
+    reached: minutes * MINUTE,
+    won: false,
+    time: (minutes + 1) * MINUTE,
+    beaten: 100,
+    at: at++,
+    members: nicks.map((nick) => ({ id: ids[nick]!, nick, kills: 10, revives: 1, downs: 2, left, feats })),
+    ...rest,
+  };
+};
+
+describe('the Ranking of the Wyprawa', () => {
+  it('puts the most Krainy first, then the shorter time to the last of them', () => {
+    store.save(result(['Lomdi'], 3, 20));
+    store.save(result(['Chotu'], 3, 15));
+    const standing = store.save(result(['Dadi'], 5, 40));
+    expect(standing).toEqual({ fastest: null, farthest: { place: 1, betterThan: 100 } });
+    const { top, mine } = store.ranking(1, 'farthest', ids['Lomdi']!);
+    expect(top.map(({ nicks, completed }) => [nicks[0], completed])).toEqual([['Dadi', 5], ['Chotu', 3], ['Lomdi', 3]]);
+    expect(mine).toMatchObject({ place: 3, time: 20 * MINUTE, beaten: 100, won: false });
+    expect(store.ranking(2, 'farthest', null).top).toEqual([]);
+  });
+
+  it('counts only a victory in the first Pętla as the fastest', () => {
+    expect(store.save(result(['Lomdi'], 4, 20)).fastest).toBeNull();
+    expect(store.save(result(['Lomdi'], 8, 40, { won: true })).fastest).toBeNull();
+    store.save(result(['Chotu'], 4, 22, { won: true }));
+    expect(store.save(result(['Lomdi'], 4, 25, { won: true })).fastest).toEqual({ place: 2, betterThan: 0 });
+    expect(store.ranking(1, 'fastest', null).top.map(({ nicks, time }) => [nicks[0], time / MINUTE])).toEqual([['Chotu', 23], ['Lomdi', 26]]);
+  });
+
+  it('keeps one entry of a team, its best, and none of a Wyprawa without a Kraina', () => {
+    store.save(result(['Lomdi', 'Chotu'], 2, 12));
+    store.save(result(['Chotu', 'Lomdi'], 4, 20));
+    expect(store.save(result(['Dadi', 'Chotu'], 0, 0))).toEqual({ fastest: null, farthest: null });
+    const { top } = store.ranking(2, 'farthest', null);
+    expect(top).toHaveLength(1);
+    expect(top[0]!.completed).toBe(4);
+  });
+
+  it('saves times counted in steps of 1000/60 ms', () => {
+    expect(() => store.save(result(['Lomdi'], 1, 0, { time: (1000 / 60) * 7, reached: (1000 / 60) * 5 }))).not.toThrow();
+  });
+
+  it('adds up her statistics and keeps what she has proven', () => {
+    expect(store.stats(ids['Lomdi']!)).toEqual({ runs: 0, wins: 0, kills: 0, revives: 0, downs: 0, farthest: 0, fastest: null, feats: [] });
+    store.save(result(['Lomdi'], 4, 24, { won: true, feats: ['firstLand', 'audience'] }));
+    store.save(result(['Lomdi'], 4, 20, { won: true, feats: ['firstLand'] }));
+    store.save(result(['Lomdi'], 6, 40));
+    // Gone before the victory: it is not hers.
+    store.save(result(['Lomdi', 'Chotu'], 4, 10, { won: true, left: 2 }));
+    expect(store.stats(ids['Lomdi']!)).toEqual({ runs: 4, wins: 2, kills: 40, revives: 4, downs: 8, farthest: 6, fastest: 21 * MINUTE, feats: ['firstLand', 'audience'] });
+  });
+});
+
+describe('what a Wyprawa proves', () => {
+  const won = (change: (run: Run) => void = () => {}): RunFeat[] => {
+    const run = createTestRun();
+    Object.assign(run, { completed: 4, won: true, time: 30 * MINUTE });
+    change(run);
+    return runFeats(run, 0);
+  };
+
+  it('proves each Osiągnięcie by its own rule', () => {
+    expect(runFeats(createTestRun(), 0)).toEqual([]);
+    expect(won()).toEqual(['firstLand', 'audience', 'solo']);
+    expect(won((run) => (run.time = 24.9 * MINUTE))).toContain('express');
+    expect(won((run) => (run.completed = 8))).toContain('secondLap');
+    expect(won((run) => (run.players[0]!.curses = { magnet: 2, debt: 1 }))).toContain('cursed');
+    expect(won((run) => (run.players[0]!.finds = { sharp: 12, far: 8 }))).toContain('collection');
+    expect(won((run) => (run.met = ['collector']))).toEqual(expect.arrayContaining(['taxReturn', 'taxman']));
+    expect(won((run) => Object.assign(run, { met: ['collector'], robbed: true }))).not.toContain('taxReturn');
+  });
+
+  it('gives who left only the Krainy she walked through', () => {
+    expect(won((run) => (run.players[0]!.left = 1))).toEqual(['firstLand']);
+    expect(won((run) => (run.players[0]!.left = 0))).toEqual([]);
+  });
+
+  it('brings Osiągnięcia and the two characters to her account once', () => {
+    const feats: RunFeat[] = ['firstLand', 'audience', 'taxman'];
+    expect(runAchievements(feats).map((id) => achievement(id).title)).toEqual(['Pierwsza podróż', 'Audiencja u Rani']);
+    expect(runRewards({ feats }, () => false).map(({ item }) => item)).toEqual([characterItem('collector'), characterItem('commander')]);
+    expect(runRewards({ feats }, (item) => item === characterItem('collector')).map(({ item }) => item)).toEqual([characterItem('commander')]);
+    expect(rewardLines(feats).map(({ title }) => title)).toEqual(['Poborca Barw', 'Komendant Straży', 'Pierwsza podróż', 'Audiencja u Rani']);
+  });
+});
+
+describe('anonymous numbers for the balance', () => {
+  it('counts where and by whom she fell, and what she took', () => {
+    const run = createTestRun();
+    const tally = new RunTally(run);
+    const step = (work: () => void): void => {
+      run.events = [];
+      work();
+      tally.add(run);
+    };
+    const first = run.land.id;
+    step(() => run.events.push({ type: 'taken', player: 0, loot: 'sharp', curse: null }));
+    step(() => takeHeart(run, run.players[0]!, 0, 'vampling'));
+    run.time = 6 * MINUTE;
+    step(() => travel(run));
+    expect(run.reached).toBe(6 * MINUTE);
+    const second = run.land.id;
+    run.players[0]!.hearts = 1;
+    step(() => takeHeart(run, run.players[0]!, 0, 'mother'));
+    const made = tally.result(run);
+    expect(made).toMatchObject({ completed: 1, land: second, minutes: 6, path: [{ land: first, minute: 0 }, { land: second, minute: 6 }] });
+    expect(made.players[0]).toMatchObject({ hits: { vampling: 1, mother: 1 }, fell: [{ land: second, completed: 1, by: 'mother' }], taken: { sharp: 1 } });
+
+    const tallies = createTallyStore(db);
+    tallies.begin(runNumbersVersion(), 1);
+    tallies.save(runNumbersVersion(), made, Date.UTC(2026, 11, 25));
+    const { runs } = tallies.read();
+    expect(runs).toEqual([{ ...made, version: runNumbersVersion(), week: '2026-12-21' }]);
+    expect(JSON.stringify(runs)).not.toContain(run.players[0]!.nick);
+    const report = tallyReport(runs);
+    expect(report).toMatchObject({ runs: 1, wins: 0, completed: 1, loot: [{ loot: 'sharp', taken: 1, perRun: 1 }] });
+    expect(report.sources[0]).toEqual({ by: 'mother', hits: 1, downs: 1 });
+    // A Kraina walked twice counts twice.
+    expect(report.lands.reduce((sum, { entered }) => sum + entered, 0)).toBe(2);
+  });
+});

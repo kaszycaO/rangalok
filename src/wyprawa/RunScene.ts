@@ -13,7 +13,7 @@ import type { Land } from '../land/types';
 import { landGrid } from '../land/validate';
 import { CURSES, lootOf, WEAPON_FINDS } from '../sim/expedition/finds';
 import { RUN_ELITE_NAMES } from '../sim/expedition/foes';
-import { chestPrice, nearest } from '../sim/expedition/loot';
+import { chestPrice, dropAt, nearest } from '../sim/expedition/loot';
 import type { RunEvent } from '../sim/expedition/state';
 import { REIGN_NAMES } from '../sim/expedition/throne';
 import { WARDEN_NAMES, type WardenId } from '../sim/expedition/wardens';
@@ -381,7 +381,7 @@ export class RunScene extends TeamScene<RunView> {
     const feet = own.mover.body;
     const fallen = view.players.find((player, index) => index !== this.you && player.state === 'downed' && player.away === 0 && reaches(feet, player));
     if (fallen) return { kind: 'revive', hold: fallen.revive };
-    const drop = nearest(feet, view.drops);
+    const drop = dropAt(feet, view.drops, view.gates);
     if (drop) return { kind: 'drop', id: drop.id };
     const chest = nearest(feet, view.chests.filter(({ opened }) => !opened));
     if (chest) {

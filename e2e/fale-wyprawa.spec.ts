@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { DatabaseSync } from 'node:sqlite';
 import { API_ENV } from '../playwright.config';
 
 // With the real servers of accounts and matches.
@@ -49,7 +50,7 @@ test('two friends set out on a Wyprawa, one comes back after a reload', async ({
   await expect.poll(() => playing(host)).toBe(true);
   await expect.poll(() => playing(friend)).toBe(true);
   await expect(host.locator('#screen')).toBeHidden();
-  await expect(host.locator('#run-hud')).toContainText('Dachy bazaru');
+  await expect(host.locator('#run-hud')).toContainText(/Dachy bazaru|Stare Miasto/);
   await expect(host.locator('#run-hud .run-threshold')).toHaveText('Spokojnie');
 
   // After the countdown she walks, and the server agrees with where she is.
@@ -66,11 +67,37 @@ test('two friends set out on a Wyprawa, one comes back after a reload', async ({
   await expect(screen(friend, 'menu')).toBeVisible();
   await openMultiplayer(friend);
   await expect.poll(() => playing(friend)).toBe(true);
-  await expect(friend.locator('#run-hud')).toContainText('Dachy bazaru');
+  await expect(friend.locator('#run-hud')).toContainText(/Dachy bazaru|Stare Miasto/);
 
   await friend.keyboard.press('Escape');
   await expect(screen(friend, 'run-menu')).toBeVisible();
   await friend.locator('#screen').getByRole('button', { name: 'Opuść Wyprawę' }).click();
   await expect(screen(friend, 'menu')).toBeVisible();
   expect(await playing(host)).toBe(true);
+});
+
+test('what a Wyprawa proved comes to her account, with the Ranking and the numbers in the Konto', async ({ browser }) => {
+  const page = await newPlayer(browser, 'traveller');
+  const nick = await page.evaluate(async () => ((await (await fetch('/api/me')).json()) as { nick: string }).nick);
+  // As the match server writes them.
+  const db = new DatabaseSync(API_ENV.DB_PATH);
+  const { id } = db.prepare('SELECT id FROM accounts WHERE nick = ?').get(nick) as { id: number };
+  db.prepare('INSERT INTO run_stats (account_id, runs, wins, kills, farthest, fastest, feats) VALUES (?, 2, 1, 321, 4, 1500000, ?)').run(id, JSON.stringify(['firstLand', 'audience', 'taxman']));
+  db.prepare("INSERT INTO run_results (players, completed, reached, won, time, beaten, nicks, team_key, season, created_at) VALUES (1, 4, 1400000, 1, 1500000, 321, ?, ?, 1, 1)").run(JSON.stringify([nick]), `,${id},`);
+  db.close();
+  await page.reload();
+  await expect(screen(page, 'menu')).toBeVisible();
+  await expect(page.locator('#award')).toContainText('Nagroda za Wyprawę', { timeout: 30_000 });
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('garlic-girl:achievements') ?? '[]') as string[])).toEqual(expect.arrayContaining(['runFirst', 'runAudience']));
+
+  await openMultiplayer(page);
+  await page.getByRole('radio', { name: 'Wyprawa' }).click();
+  await page.locator('#screen').getByRole('button', { name: 'Postać' }).click();
+  await expect(page.locator('.creator-character', { hasText: 'Poborca Barw' })).toBeEnabled();
+  await expect(page.locator('.creator-character', { hasText: 'Komendant Straży' })).toBeEnabled();
+  await page.keyboard.press('Escape');
+  await page.locator('#screen').getByRole('button', { name: 'Ranking' }).click();
+  await expect(page.locator('.fale-entry.you')).toContainText('25:00');
+  await page.getByRole('tab', { name: 'Najdalsza podróż' }).click();
+  await expect(page.locator('.fale-entry.you')).toContainText('Krainy 4');
 });

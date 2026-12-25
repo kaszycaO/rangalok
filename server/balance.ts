@@ -55,7 +55,7 @@ export function weekOf(at: number): string {
   return day.toISOString().slice(0, 10);
 }
 
-function shuffled<T>(items: readonly T[]): T[] {
+export function shuffled<T>(items: readonly T[]): T[] {
   const left = [...items];
   return items.map(() => left.splice(randomInt(left.length), 1)[0]!);
 }

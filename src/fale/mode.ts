@@ -453,7 +453,7 @@ export class FaleMode {
       backdrop: 'menu',
       buttons: [],
       onBack: () => this.show(),
-      view: rankingView({ send: this.parts.send, nick: this.parts.nick, onClose: () => this.show() }),
+      view: rankingView({ send: this.parts.send, nick: this.parts.nick, wyprawa: this.homeRun, onClose: () => this.show() }),
     });
   }
 

@@ -5,7 +5,7 @@ import { roll, rollBetween, rollItem, shuffle } from '../random.ts';
 import { createFoe, FOE_TYPES, RUN_ELITE_IDS, type Foe, type FoeType, type RunElite } from './foes.ts';
 import { difficultyOf, isStanding, lapOf, lifeOf, speedFactor, team, type Director, type GroundPoint, type Run } from './state.ts';
 
-export const createDirector = (): Director => ({ points: DIRECTOR.opening, goal: null, patience: 0, thinkLeft: 2500, gapLeft: 0 });
+export const createDirector = (): Director => ({ points: DIRECTOR.opening, goal: null, patience: 0, thinkLeft: DIRECTOR.quiet, gapLeft: 0 });
 
 /** Points he gets a second. */
 export function incomeOf(run: Run): number {

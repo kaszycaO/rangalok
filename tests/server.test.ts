@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../server/app';
 import { backUp } from '../server/backup';
 import { openDatabase } from '../server/db';
+import { createExpeditionStore } from '../server/expedition';
 import { createFaleStore } from '../server/fale';
 import { createInvite } from '../server/invites';
 import { writeMatchStatus } from '../server/status';
@@ -130,6 +131,20 @@ describe('Fale', () => {
     expect((await client.send('GET', 'fale/ranking?district=bazar&players=5&table=wave')).status).toBe(400);
     expect((await client.send('GET', 'fale/ranking?district=bazar&players=1&table=kills')).status).toBe(400);
     expect((await client.send('GET', 'fale/stats')).body).toEqual({ matches: 1, kills: 9, revives: 0, downs: 1, best: { 1: 7 }, favourite: 'Dalej', feats: [], classes: [], sieges: 0 });
+  });
+});
+
+describe('the Wyprawa', () => {
+  it('shows its Ranking and her statistics only to the signed in, and checks the question', async () => {
+    const client = new Client();
+    expect((await client.send('GET', 'wyprawa/ranking?players=1&table=farthest')).status).toBe(401);
+    expect((await client.send('GET', 'wyprawa/stats')).status).toBe(401);
+    const { id } = await client.join('Lomdi');
+    createExpeditionStore(db).save({ completed: 4, reached: 1_400_000, won: true, time: 1_500_000, beaten: 300, at: 1, members: [{ id, nick: 'Lomdi', kills: 300, revives: 0, downs: 1, left: null, feats: ['audience'] }] });
+    expect((await client.send('GET', 'wyprawa/ranking?players=1&table=fastest')).body).toMatchObject({ top: [{ place: 1, nicks: ['Lomdi'], time: 1_500_000, beaten: 300 }], mine: { place: 1 } });
+    expect((await client.send('GET', 'wyprawa/ranking?players=0&table=fastest')).status).toBe(400);
+    expect((await client.send('GET', 'wyprawa/ranking?players=1&table=wave')).status).toBe(400);
+    expect((await client.send('GET', 'wyprawa/stats')).body).toMatchObject({ runs: 1, wins: 1, farthest: 4, fastest: 1_500_000, feats: ['audience'] });
   });
 });
 

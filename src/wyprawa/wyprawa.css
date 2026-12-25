@@ -77,3 +77,4 @@
 @media (prefers-reduced-motion: reduce) {
   .run-chip.pop { animation: none; }
 }
+#screen.laid-out .run-reward-list { display: flex; flex-direction: column; gap: 8px; max-height: max(150px, 42vh); overflow-y: auto; }

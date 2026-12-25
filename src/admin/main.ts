@@ -11,6 +11,10 @@ import { chapterLevelIds, type ChapterList } from '../level/types';
 import { balanceReport, type BalanceData } from '../sim/balance';
 import { CLASS_IDS, CLASS_NAMES } from '../sim/classes';
 import type { Presence } from '../sim/friends';
+import { lootOf } from '../sim/expedition/finds';
+import { tallyReport, type TallyData } from '../sim/expedition/tally';
+import { WARDEN_NAMES } from '../sim/expedition/wardens';
+import type { RunHitSource } from '../sim/expedition/state';
 import type { HitSource } from '../sim/match';
 import { STATUS_STALE, type MatchStatus, type SeatStatus, type ServerView } from '../sim/serverStatus';
 
@@ -23,7 +27,8 @@ interface Overview {
 
 const TABS = [
   ['serwer', 'Serwer'],
-  ['balans', 'Balans'],
+  ['balans', 'Balans Fal'],
+  ['wyprawy', 'Balans Wypraw'],
   ['konta', 'Konta'],
   ['zaproszenia', 'Zaproszenia'],
   ['scenariusze', 'Scenariusze'],
@@ -51,6 +56,9 @@ let server: ServerView | null = null;
 let serverError: string | null = null;
 let balance: BalanceData | null = null;
 let balanceError: string | null = null;
+let tallies: TallyData | null = null;
+let talliesError: string | null = null;
+const tallyFilter: { version: string | null; players: string } = { version: null, players: '' };
 /** What the Balans tab counts; an empty one is all. The version is null until she picks one: then the newest played. */
 const balanceFilter: { version: string | null; players: string; district: string } = { version: null, players: '', district: '' };
 let levels: string[] = [];
@@ -131,14 +139,17 @@ const levelName = (id: string | null): string => (id === null ? '?' : chapterOf.
 const districtName = (id: string): string => districtNames.get(id) ?? id;
 
 /** Names of the Dzielnice, from the game's own files, once each. */
-async function learnDistricts(ids: string[]): Promise<void> {
-  const unknown = [...new Set(ids)].filter((id) => !districtNames.has(id));
+const learnDistricts = (ids: string[]): Promise<void> => learnNames('districts', districtNames, ids);
+
+/** What the files of the game call these. */
+async function learnNames(folder: 'districts' | 'lands', names: Map<string, string>, ids: string[]): Promise<void> {
+  const unknown = [...new Set(ids)].filter((id) => !names.has(id));
   await Promise.all(
     unknown.map(async (id) => {
-      districtNames.set(id, id);
+      names.set(id, id);
       try {
-        const { name } = (await (await fetch(`../districts/${encodeURIComponent(id)}.json`)).json()) as { name?: string };
-        if (name) districtNames.set(id, name);
+        const { name } = (await (await fetch(`../${folder}/${encodeURIComponent(id)}.json`)).json()) as { name?: string };
+        if (name) names.set(id, name);
       } catch {
         // The id will do.
       }
@@ -569,6 +580,84 @@ function balanceTab(): HTMLElement[] {
   ];
 }
 
+const RUN_SOURCE_NAMES: Partial<Record<RunHitSource, string>> = { ...SOURCE_NAMES, ...WARDEN_NAMES, folder: 'Teczka Urzędnika', fall: 'Dziura', stain: 'Wybuchowy: plama' };
+
+/** The same for Wyprawy (docs/Wyprawa-multiplayer.md). */
+function talliesTab(): HTMLElement[] {
+  if (talliesError) return [heading('Balans Wypraw'), card(null, create('p', { className: 'empty' }, talliesError))];
+  if (!tallies) return [heading('Balans Wypraw'), card(null, create('p', { className: 'empty' }, 'Wczytuję…'))];
+  const data = tallies;
+  const title = heading(
+    'Balans Wypraw',
+    create('span', { className: 'muted' }, 'Bez nicków i kont'),
+    button('Pobierz JSON', () => download(`balans-wypraw-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 1)), 'ghost'),
+  );
+  if (data.runs.length === 0) return [title, card(null, create('p', { className: 'empty' }, 'Nie ma jeszcze danych. Pojawią się po pierwszej Wyprawie.'))];
+
+  const played = data.versions.map((version) => ({ ...version, count: data.runs.filter((run) => run.version === version.id).length })).filter(({ count }) => count > 0);
+  const version = tallyFilter.version ?? played[0]?.id ?? '';
+  const filterPicker = (key: 'version' | 'players', options: [string, string][], value: string): HTMLSelectElement => {
+    const node = picker(options);
+    node.value = value;
+    node.addEventListener('change', () => {
+      tallyFilter[key] = node.value;
+      render();
+    });
+    return node;
+  };
+  const report = tallyReport(data.runs.filter((run) => (version === '' || run.version === version) && (tallyFilter.players === '' || run.players.length === Number(tallyFilter.players))));
+  const part = (count: number, of: number): string => (count === 0 || of === 0 ? '–' : `${count} (${Math.round((100 * count) / of)}%)`);
+  return [
+    title,
+    card(null, row(
+      field('Wersja liczb w grze', filterPicker('version', [...played.map(({ id, since, count }): [string, string] => [id, `od ${day(since)} · ${id} (Wyprawy: ${count})`]), ['', 'wszystkie wersje']], version)),
+      field('Gracze', filterPicker('players', [['', 'dowolnie'], ['1', 'solo'], ['2', '2'], ['3', '3'], ['4', '4']], tallyFilter.players)),
+    )),
+    heading('Razem'),
+    card(null, table(
+      ['Wyprawy', 'Pokonana Izabela', 'Średnio minut', 'Średnio Krain', 'Średnio pokonanych wampirów'],
+      [[create('strong', {}, String(report.runs)), part(report.wins, report.runs), decimal(report.minutes), decimal(report.completed), decimal(report.beaten)]],
+      'Brak Wypraw z takimi filtrami.',
+    )),
+    heading('Krainy', create('span', { className: 'muted' }, 'Gdzie giną gracze i gdzie kończą się Wyprawy')),
+    card(null, table(
+      ['Kraina', 'Wejścia', 'Powalenia', 'Tu się skończyło'],
+      report.lands.map(({ land, entered, ended, downs }) => [create('strong', {}, landNames.get(land) ?? land), String(entered), String(downs), part(ended, entered)]),
+      'Brak Wypraw z takimi filtrami.',
+    )),
+    heading('Od czego giną'),
+    card(null, table(
+      ['Przeciwnik', 'Trafienia', 'Powalenia'],
+      report.sources.map(({ by, hits, downs }) => [create('strong', {}, RUN_SOURCE_NAMES[by] ?? by), String(hits), String(downs)]),
+      'Nikt jeszcze nikogo nie trafił.',
+    )),
+    heading('Co biorą', create('span', { className: 'muted' }, 'Znaleziska i Bronie podniesione z ziemi')),
+    card(null, table(
+      ['Przedmiot', 'Razem', 'Na Wyprawę'],
+      report.loot.map(({ loot, taken, perRun }) => [create('strong', {}, lootOf(loot).name), String(taken), decimal(perRun)]),
+      'Nikt jeszcze nic nie podniósł.',
+    )),
+    heading('Klasy', create('span', { className: 'muted' }, 'Średnio na gracza w Wyprawie')),
+    card(null, table(
+      ['Klasa', 'Gry', 'Krainy', 'Zabójstwa', 'Powalenia', 'Wskrzeszenia'],
+      report.classes.map((one) => [create('strong', {}, CLASS_NAMES[one.classId]), String(one.players), decimal(one.completed), decimal(one.kills), decimal(one.downs), decimal(one.revives)]),
+      'Brak Wypraw z takimi filtrami.',
+    )),
+  ];
+}
+
+const landNames = new Map<string, string>();
+
+async function loadTallies(): Promise<void> {
+  try {
+    tallies = await send<TallyData>('GET', 'admin/wyprawy');
+    talliesError = null;
+    await learnNames('lands', landNames, tallies.runs.flatMap(({ path }) => path.map(({ land }) => land)));
+  } catch (error) {
+    talliesError = `Nie udało się pobrać danych: ${failure(error)}`;
+  }
+}
+
 async function loadBalance(): Promise<void> {
   try {
     balance = await send<BalanceData>('GET', 'admin/balance');
@@ -629,6 +718,7 @@ function render(): void {
   const views: Record<Tab, () => HTMLElement[]> = {
     serwer: serverTab,
     balans: balanceTab,
+    wyprawy: talliesTab,
     konta: () => accountsTab(overview!),
     zaproszenia: () => invitesTab(overview!),
     scenariusze: () => scenariosTab(overview!),
@@ -644,6 +734,7 @@ function choose(next: Tab): void {
   render();
   if (tab === 'serwer') void loadServer().then(render);
   if (tab === 'balans') void loadBalance().then(render);
+  if (tab === 'wyprawy') void loadTallies().then(render);
 }
 
 async function loadServer(): Promise<void> {
@@ -658,7 +749,7 @@ async function loadServer(): Promise<void> {
 }
 
 async function refresh(): Promise<void> {
-  const [next] = await Promise.all([send<Overview>('GET', 'admin/overview'), loadServer(), ...(tab === 'balans' ? [loadBalance()] : [])]);
+  const [next] = await Promise.all([send<Overview>('GET', 'admin/overview'), loadServer(), ...(tab === 'balans' ? [loadBalance()] : []), ...(tab === 'wyprawy' ? [loadTallies()] : [])]);
   overview = next;
   if (levels.length === 0) {
     const { chapters } = (await (await fetch('../levels/chapters.json')).json()) as ChapterList;

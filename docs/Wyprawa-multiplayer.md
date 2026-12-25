@@ -22,11 +22,11 @@ Drużyna 1–4 graczy online przechodzi kolejne Krainy w duchu Risk of Rain: tru
 | Oświetleniowiec | W jego świetle i przez 1 s po wyjściu z niego nie można użyć żadnej Broni. Światło nie rani. |
 | Długość | Ok. 25–30 minut do Izabeli: 4 Krainy po ok. 5–6 minut i finał *(balans)*. |
 | Trudność | Rośnie stale z czasem gry, każda kolejna Kraina dokłada skok, zależy też od liczby graczy; w kolejnej Pętli rośnie dalej bez cofania. Podnosi życie wampirów, ceny skrzynek i dochód Zarządcy. Trafienie zabiera zawsze 1 serce. HUD pokazuje czas i nazwany próg, np. „Spokojnie” → „Szaro” → „Bardzo szaro” → „Rani patrzy”. |
-| Zarządca | Dostaje punkty stale, szybciej przy wyższej trudności i większej drużynie. Losuje cel zakupu: czasem od razu najsłabsze, czasem odkłada na Mamę, Strażnika albo Elitarnego. Wampiry wychodzą poza ekranem, w pobliżu losowego gracza. Limit żywych naraz; przy pełnym oszczędza. Podczas walki z Strażnikiem Krainy działa z mniejszym dochodem. |
+| Zarządca | Pierwsze 8 sekund daje na rozejrzenie się, a pełny Wampir przychodzi dopiero przy trudności 1,05. Dostaje punkty stale, szybciej przy wyższej trudności i większej drużynie. Losuje cel zakupu: czasem od razu najsłabsze, czasem odkłada na Mamę, Strażnika albo Elitarnego. Wampiry wychodzą poza ekranem, w pobliżu losowego gracza. Limit żywych naraz; przy pełnym oszczędza. Podczas walki z Strażnikiem Krainy działa z mniejszym dochodem. |
 | Elitarne | Zarządca kupuje je za wyższą cenę od progu „Szaro” (ok. 8. minuty); od drugiej Pętli możliwe dwa modyfikatory naraz. Każdy ma własny kolor obwódki; Elitarny daje więcej Pędzli. Modyfikatory: Pancerny, Szybki, Uparty (jak w Falach), Olbrzymi (większy, dużo życia, wolniejszy), Krwiopijca (po zabraniu serca odzyskuje pełne życie), Wybuchowy (po śmierci plama, która po chwili pęka), Szary (wampiry obok dostają mniej obrażeń). |
 | Posąg | Uruchamia go każdy gracz Interakcją, kiedy chce. Boss wychodzi obok, ma pasek życia na ekranie, ściany się nie zamykają. Po wygranej wypada jeden przedmiot Rzadki lub lepszy na każdego gracza. Bossowie nie powtarzają się, dopóki nie wyczerpie się pula; od drugiej Pętli może wyjść dwóch naraz. |
 | Bez spojlerów | W puli bossów nie ma Ruti ani Trytytki bez maski. Trytytka występuje tylko jako „Zamaskowana Wampirzyca”, także w nazwach i Dymkach. Obok niej i Vladimira: wzmocnione zwykłe wampiry i nowy boss. |
-| Przejście dalej | Gotowość zgłasza się Interakcją przy Bramie, nad nim widać np. „2/4”. Wszyscy stojący gotowi: od razu; co najmniej połowa: odliczanie 30 s. Przy dwóch Bramach wygrywa więcej głosów, przy remisie po odliczaniu dalsza podróż. Powaleni i Wyłączeni nie głosują, przechodzą z drużyną i wstają w następnej Krainie. Pędzle przechodzą dalej. Po otwarciu Bramy Zarządca wraca do pełnego dochodu, a czas płynie. |
+| Przejście dalej | Gotowość zgłasza się Interakcją przy Bramie, nad nim widać np. „2/4”. Wszyscy stojący gotowi: od razu; co najmniej połowa: odliczanie 30 s. Przy dwóch Bramach wygrywa więcej głosów, przy remisie po odliczaniu dalsza podróż. Powaleni i Wyłączeni nie głosują, przechodzą z drużyną i wstają w następnej Krainie. Pędzle przechodzą dalej. Przedmioty nie leżą na samej Bramie, a Interakcja działa na to, co bliżej, więc żaden przedmiot nie zablokuje wyjścia. Po otwarciu Bramy Zarządca wraca do pełnego dochodu, a czas płynie. |
 | Po 4. Krainie | Dwie Bramy: do Izabeli albo dalej w podróż (kolejne 4 Krainy i ten sam wybór). |
 | Nocny targ | Przystanek bez wampirów, w którym czas gry stoi; wychodzi się z niego od razu do następnej Krainy, a po 4. Krainie stoją w nim obie Bramy. Brama do niego otwiera się obok zwykłego z szansą 35% po każdym Strażniku Krainy, ale co najmniej raz na 4 Krainy. Sovereign: trzy karty przedmiotów, osobne dla każdego, z przelosowaniem. Dadi: dwie losowe Bronie. Hulia: zupa (pełne serca) i Cebula. Uliczny artysta: Hazard. Zakup trafia od razu do kupującego; ceny rosną z trudnością. |
 
@@ -132,7 +132,21 @@ Te same co w Falach, wybierane w Poczekalni; odblokowuje się je tylko w Falach.
 
 ## Sieć
 
-Krainy są ok. 7 razy większe od Bazaru, a wampirów i pocisków jest więcej, więc ruch w sieci mierzy się przed wydaniem: bajty na sekundę do gracza (średnio i w szczycie), rozmiar największego snapshotu i czas kroku serwera, dla 1 i 4 graczy, na początku i w późnej Pętli. Ma być tak mały, żeby gra na danych komórkowych nie miała przez niego lagów; wynik porównuje się z Falami.
+Krainy są ok. 7 razy większe od Bazaru, a wampirów i pocisków jest więcej, więc ruch w sieci mierzy się przed wydaniem. Ma być tak mały, żeby gra na danych komórkowych nie miała przez niego lagów.
+
+**Jak to działa.** Serwer liczy grę 60 razy na sekundę i 20 razy na sekundę wysyła każdemu tylko to, co się zmieniło od ostatniej paczki. Całość dostaje się przy wejściu do Krainy i po powrocie do gry. Pliki Krain strona pobiera wszystkie na początku Wyprawy, więc przy Bramie nikt nie czeka. Własną postać strona przewiduje od razu, a innych rysuje z opóźnieniem 70–240 ms, które samo dopasowuje się do łącza. Gdy łącze nie nadąża, serwer pomija paczki zamiast je kolejkować.
+
+**Pomiar 2026-12-25** (`node tools/network-measure.ts`; boty, 5 minut gry, paczki po kompresji z narzutem WebSocketa i TCP):
+
+| | Do gracza średnio | Najgorsza sekunda | Paczka średnio | Największa | Krok serwera średnio | 99% kroków |
+|---|---|---|---|---|---|---|
+| Wyprawa, 1 gracz | 3,3 KB/s | 4,6 KB/s | 115 B | 0,8 KB | 0,04 ms | ≤ 0,52 ms |
+| Wyprawa, 4 graczy | 4,0 KB/s | 5,5 KB/s | 151 B | 0,9 KB | 0,11 ms | ≤ 0,76 ms |
+| Wyprawa, 4 graczy, trzecia Pętla | 4,2 KB/s | 5,5 KB/s | 157 B | 1,1 KB | 0,17 ms | ≤ 0,87 ms |
+| Fale, 1 gracz | 3,1 KB/s | 4,8 KB/s | 100 B | 0,7 KB | 0,03 ms | ≤ 0,16 ms |
+| Fale, 4 graczy | 4,3 KB/s | 6,2 KB/s | 165 B | 0,9 KB | 0,05 ms | ≤ 0,29 ms |
+
+Wyprawa wysyła więc tyle co Fale, ok. 15 MB na godzinę, a każda paczka mieści się w jednym segmencie TCP (ok. 1,4 KB). Najdłuższy pojedynczy krok w tych pomiarach trwał 12–19 ms (budżet kroku to 16,7 ms). W Falach boty tylko chodzą, więc to górna granica liczby wampirów, a nie zwykły mecz.
 
 ## Kolejność prac
 

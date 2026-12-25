@@ -309,8 +309,9 @@ export interface Run {
   phaseLeft: number;
   /** Time that counts: it stands still at the Nocny targ. */
   time: number;
-  /** Krainy completed. */
+  /** Krainy completed, and the time then. */
   completed: number;
+  reached: number;
   threshold: number;
   players: Traveller[];
   foes: Foe[];
@@ -340,6 +341,8 @@ export interface Run {
   nextId: number;
   fields: (PathField | null)[];
   fieldsLeft: number;
+  /** Whose way is worked out next. */
+  fieldNext: number;
   /** Where the vampires were in the last steps, newest last. */
   history: { id: number; box: Box }[][];
   /** Beaten vampires of the whole team. */

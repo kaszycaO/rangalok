@@ -45,6 +45,7 @@ export function createRun({ lands, seed, nicks, classes = [], first, junk = DEFA
     phaseLeft: EXPEDITION.countdown,
     time: 0,
     completed: 0,
+    reached: 0,
     threshold: 0,
     players: nicks.map((nick, index) => createTraveller(nick, classes[index] ?? DEFAULT_CLASS)),
     foes: [],
@@ -67,6 +68,7 @@ export function createRun({ lands, seed, nicks, classes = [], first, junk = DEFA
     nextId: 1,
     fields: nicks.map(() => null),
     fieldsLeft: 0,
+    fieldNext: 0,
     history: [],
     beaten: 0,
     events: [],
@@ -155,6 +157,7 @@ function enter(run: Run, land: Land): void {
   run.history = [];
   run.fields = run.players.map(() => null);
   run.fieldsLeft = 0;
+  run.fieldNext = 0;
   run.director = createDirector();
   const start = rollItem(run.dice, land.objects.filter(({ type }) => type === 'start'))!;
   run.players.forEach((player, index) => {
@@ -186,7 +189,10 @@ function enter(run: Run, land: Land): void {
 
 /** Through a Brama: to the Nocny targ, to Rani Izabela, or to the next Kraina of the Pętla. */
 export function travel(run: Run, kind: GateKind = 'onward'): void {
-  if (run.land.stage !== 'market') run.completed++;
+  if (run.land.stage !== 'market') {
+    run.completed++;
+    run.reached = run.time;
+  }
   const special = kind === 'onward' ? undefined : run.lands.find(({ stage }) => stage === kind);
   enter(run, special ?? drawLand(run.dice, run.lands, run.completed)!);
 }
@@ -351,12 +357,14 @@ function stepRevives(run: Run): void {
 function chaseOf(run: Run): Chase {
   run.fieldsLeft -= MATCH.stepMs;
   if (run.fieldsLeft <= 0) {
-    run.fieldsLeft = WAVES.retarget;
-    run.fields = run.players.map((player) => {
-      if (!isStanding(player)) return null;
-      const segment = segmentOf(run.ways.graph, player.mover.body);
-      return segment ? new PathField(run.ways.graph, segment, player.mover.body.x) : null;
-    });
+    // One player at a time: four ways worked out in one step would be felt by every Mecz on the server.
+    const { players } = run;
+    run.fieldsLeft = WAVES.retarget / players.length;
+    const index = run.fieldNext % players.length;
+    run.fieldNext = index + 1;
+    const player = players[index]!;
+    const segment = isStanding(player) ? segmentOf(run.ways.graph, player.mover.body) : null;
+    run.fields[index] = segment ? new PathField(run.ways.graph, segment, player.mover.body.x) : null;
   }
   return {
     graph: run.ways.graph,

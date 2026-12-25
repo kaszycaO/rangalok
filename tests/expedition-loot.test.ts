@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { readLands } from '../server/lands';
-import { CHESTS, EXPEDITION, FIND_EFFECTS, WEAPONS } from '../src/config/expedition';
+import { CHESTS, EXPEDITION, FIND_EFFECTS, GATES, WEAPONS } from '../src/config/expedition';
 import { HEROINE, PLAYER_LIMITS } from '../src/config/gameplay';
 import { strike } from '../src/sim/expedition/combat';
 import { CURSE_IDS, drawLoot, drawQuality, fading, FIND_IDS, FINDS, isWeapon, lootOf, wants, WEAPON_IDS, type FindId } from '../src/sim/expedition/finds';
-import { chestPrice, dropLoot, giveLoot, openChest, refresh, tasteOf } from '../src/sim/expedition/loot';
+import { chestPrice, dropLoot, giveLoot, interact, openChest, refresh, tasteOf } from '../src/sim/expedition/loot';
+import { openGates } from '../src/sim/expedition/gates';
 import type { Run } from '../src/sim/expedition/state';
 import type { WeaponId } from '../src/sim/player';
 import { createDice } from '../src/sim/random';
@@ -226,6 +227,24 @@ describe('Bronie', () => {
     expect(arms.slots).toEqual(['stake', 'knife']);
     expect(run.drops.map(({ loot }) => loot)).toEqual(['breath']);
     expect(giveLoot(run, 0, 'stake')).toBe(false);
+  });
+
+  it('one let go at a Brama lies beside it, and the Brama can still be used', () => {
+    const run = started();
+    const player = run.players[0]!;
+    const { body } = player.mover;
+    player.arms.slots = ['breath', 'knife'];
+    dropLoot(run, 'stake', body.x, body.y);
+    openGates(run, ['onward'], () => ({ x: body.x, y: body.y }));
+    expect(run.drops[0]!.x).not.toBe(body.x);
+    giveLoot(run, 0, 'bomb');
+    expect(run.drops.every(({ x }) => Math.abs(x - body.x) >= GATES.clear)).toBe(true);
+    interact(run, 0);
+    expect(player.vote).toBe(run.gates[0]!.id);
+    // Beside the Brama the thing is nearer.
+    body.x = run.drops[0]!.x;
+    interact(run, 0);
+    expect(player.arms.slots).toContain('stake');
   });
 
   it('wait each for itself', () => {

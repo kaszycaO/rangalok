@@ -3,6 +3,7 @@ import type { ClassId } from '../classes.ts';
 import type { WeaponId } from '../player.ts';
 import type { Standing } from '../ranking.ts';
 import type { Curses, Finds } from './finds.ts';
+import { runFeats, type RunFeat } from './records.ts';
 import type { Run } from './state.ts';
 import type { WardenId } from './wardens.ts';
 
@@ -27,6 +28,8 @@ export interface TravellerSummary {
   left: number | null;
   /** `Nick#1234`, to add her as a friend. */
   tag: string | null;
+  /** What this Wyprawa proves for her, also what an earlier one has. */
+  feats: RunFeat[];
 }
 
 export interface RunSummary {
@@ -53,7 +56,7 @@ export function resultOf(run: Run): RunSummary {
     land: run.land.id,
     met: [...new Set(run.met)],
     standings: null,
-    players: run.players.map(({ nick, classId, kills, revives, downs, earned, arms, finds, curses, left }) => ({
+    players: run.players.map(({ nick, classId, kills, revives, downs, earned, arms, finds, curses, left }, index) => ({
       nick,
       classId,
       kills,
@@ -65,6 +68,7 @@ export function resultOf(run: Run): RunSummary {
       curses: { ...curses },
       left,
       tag: null,
+      feats: runFeats(run, index),
     })),
   };
 }
