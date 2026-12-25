@@ -1814,76 +1814,307 @@
       "id": "wspolnota-room",
       "name": "Zakrystia",
       "terrain": [
-        "####........................####",
-        "####........................####",
-        "####........................####",
-        "####........................####",
-        "####........................####",
-        "####........................####",
-        "####........................####",
-        "####........................####",
-        "####........................####",
-        "################################",
-        "################################",
-        "################################"
+        "############################################",
+        "############################################",
+        "##........................................##",
+        "##........................................##",
+        "##........................................##",
+        "##........................................##",
+        "##........................................##",
+        "##....................###...###...........##",
+        "##...............##.......................##",
+        "##................................###.....##",
+        "#############.............................##",
+        "##........................................##",
+        "##..............................############",
+        "##........................................##",
+        "##.........................##.............##",
+        "##........................................##",
+        "##...................###..................##",
+        "##........................................##",
+        "##.............###........................##",
+        "##........................................##",
+        "##.......####.............................##",
+        "##.......####.............................##",
+        "############################################",
+        "############################################",
+        "############################################"
       ],
       "objects": [
         {
           "id": "portal-wspolnota-back",
           "type": "portal",
-          "x": 96,
+          "x": 48,
           "targetPortalId": "portal-wspolnota",
-          "y": 144
+          "y": 352
         },
         {
           "id": "wspolnota-room-book-1",
           "type": "book",
-          "x": 392,
+          "x": 72,
           "bookId": "book-rule",
-          "y": 144
+          "y": 160
         },
         {
           "id": "wspolnota-room-brush-1",
           "type": "brush",
-          "x": 200,
-          "y": 112
+          "x": 264,
+          "y": 280
         },
         {
           "id": "wspolnota-room-brush-2",
           "type": "brush",
-          "x": 216,
-          "y": 112
+          "x": 360,
+          "y": 248
         },
         {
           "id": "wspolnota-room-brush-3",
           "type": "brush",
-          "x": 232,
-          "y": 112
+          "x": 448,
+          "y": 216
         },
         {
           "id": "wspolnota-room-brush-4",
           "type": "brush",
-          "x": 248,
-          "y": 112
+          "x": 472,
+          "y": 104
         },
         {
           "id": "wspolnota-room-brush-5",
           "type": "brush",
-          "x": 264,
-          "y": 112
+          "x": 376,
+          "y": 104
         },
         {
           "id": "wspolnota-room-brush-6",
           "type": "brush",
-          "x": 280,
-          "y": 112
+          "x": 288,
+          "y": 120
         },
         {
           "id": "wspolnota-room-garlic-1",
           "type": "garlic",
-          "x": 328,
-          "y": 128
+          "x": 632,
+          "y": 350
+        },
+        {
+          "id": "wspolnota-room-brush-7",
+          "type": "brush",
+          "x": 552,
+          "y": 184
+        },
+        {
+          "id": "wspolnota-room-brush-8",
+          "type": "brush",
+          "x": 568,
+          "y": 184
+        },
+        {
+          "id": "wspolnota-room-brush-9",
+          "type": "brush",
+          "x": 584,
+          "y": 184
+        },
+        {
+          "id": "wspolnota-room-brush-10",
+          "type": "brush",
+          "x": 136,
+          "y": 152
+        },
+        {
+          "id": "wspolnota-room-brush-11",
+          "type": "brush",
+          "x": 152,
+          "y": 152
+        },
+        {
+          "id": "wspolnota-room-brush-12",
+          "type": "brush",
+          "x": 168,
+          "y": 152
+        },
+        {
+          "id": "wspolnota-room-brush-13",
+          "type": "brush",
+          "x": 568,
+          "y": 344
+        },
+        {
+          "id": "wspolnota-room-brush-14",
+          "type": "brush",
+          "x": 584,
+          "y": 344
+        },
+        {
+          "id": "wspolnota-room-brush-15",
+          "type": "brush",
+          "x": 600,
+          "y": 344
+        },
+        {
+          "id": "wspolnota-room-candle-1",
+          "type": "candle",
+          "x": 200,
+          "y": 320
+        },
+        {
+          "id": "wspolnota-room-candle-2",
+          "type": "candle",
+          "x": 280,
+          "y": 288
+        },
+        {
+          "id": "wspolnota-room-candle-3",
+          "type": "candle",
+          "x": 344,
+          "y": 256
+        },
+        {
+          "id": "wspolnota-room-candle-4",
+          "type": "candle",
+          "x": 536,
+          "y": 192
+        },
+        {
+          "id": "wspolnota-room-candle-5",
+          "type": "candle",
+          "x": 568,
+          "y": 144
+        },
+        {
+          "id": "wspolnota-room-candle-6",
+          "type": "candle",
+          "x": 456,
+          "y": 112
+        },
+        {
+          "id": "wspolnota-room-candle-7",
+          "type": "candle",
+          "x": 392,
+          "y": 112
+        },
+        {
+          "id": "wspolnota-room-candle-8",
+          "type": "candle",
+          "x": 184,
+          "y": 160
+        },
+        {
+          "id": "wspolnota-room-candle-9",
+          "type": "candle",
+          "x": 488,
+          "y": 352
+        },
+        {
+          "id": "wspolnota-room-decor-1",
+          "type": "decor",
+          "x": 120,
+          "y": 352,
+          "decorId": "coat-rack"
+        },
+        {
+          "id": "wspolnota-room-decor-2",
+          "type": "decor",
+          "x": 240,
+          "y": 352,
+          "decorId": "votive-rack"
+        },
+        {
+          "id": "wspolnota-room-decor-3",
+          "type": "decor",
+          "x": 320,
+          "y": 352,
+          "decorId": "lectern"
+        },
+        {
+          "id": "wspolnota-room-decor-4",
+          "type": "decor",
+          "x": 432,
+          "y": 352,
+          "decorId": "bench"
+        },
+        {
+          "id": "wspolnota-room-decor-5",
+          "type": "decor",
+          "x": 528,
+          "y": 352,
+          "decorId": "pots"
+        },
+        {
+          "id": "wspolnota-room-decor-6",
+          "type": "decor",
+          "x": 632,
+          "y": 192,
+          "decorId": "piano"
+        },
+        {
+          "id": "wspolnota-room-decor-7",
+          "type": "decor",
+          "x": 48,
+          "y": 160,
+          "decorId": "diyas"
+        },
+        {
+          "id": "wspolnota-room-decor-8",
+          "type": "decor",
+          "x": 112,
+          "y": 160,
+          "decorId": "votive-rack"
         }
+      ],
+      "skin": [
+        "gggggggggggggggggggggggggggggggggggggggggggg",
+        "gggggggggggggggggggggggggggggggggggggggggggg",
+        "gg........................................gg",
+        "gg........................................gg",
+        "gg........................................gg",
+        "gg........................................gg",
+        "gg........................................gg",
+        "gg....................kkk...kkk...........gg",
+        "gg...............kk.......................gg",
+        "gg................................kkk.....gg",
+        "ggkkkkkkkkkkk.............................gg",
+        "gg........................................gg",
+        "gg..............................kkkkkkkkkkgg",
+        "gg........................................gg",
+        "gg.........................kk.............gg",
+        "gg........................................gg",
+        "gg...................kkk..................gg",
+        "gg........................................gg",
+        "gg.............kkk........................gg",
+        "gg........................................gg",
+        "gg.......kkkk.............................gg",
+        "gg.......kkkk.............................gg",
+        "gggggggggggggggggggggggggggggggggggggggggggg",
+        "gggggggggggggggggggggggggggggggggggggggggggg",
+        "gggggggggggggggggggggggggggggggggggggggggggg"
+      ],
+      "backdrop": [
+        "............................................",
+        "............................................",
+        "..llllllllllllllllllllllllllllllllllllllll..",
+        "..lllllllllllllllllllllllpplllllllllllllll..",
+        "..lllppllllllllllllllllllpplllllllllllllll..",
+        "..lllppllllllllllllllllllpplllllllllllllll..",
+        "..lllppllllllllllllllllllllllllllllllllppl..",
+        "..lllllllllllllllllllllllllllllllllllllppl..",
+        "..lllllllllllllllllllllllllllllllllllllppl..",
+        "..llllllllllllllllllllllllllllllllllllllll..",
+        "..llllllllllllllllllllllllllllllllllllllll..",
+        "..llllllllllllllllllllllllllllllllllllllll..",
+        "..llllllllllllllllllllllllllllllllllllllll..",
+        "..llllllllllllllppllllllllllllllllllllllll..",
+        "..llllppllllllllppllllllllllllllllllllllll..",
+        "..llllppllllllllppllllllllllllllllllllllll..",
+        "..llllpplllllllllllllllllllllllllllpplllll..",
+        "..llllllllllllllllllllllllllpplllllpplllll..",
+        "..llllllllllllllllllllllllllpplllllpplllll..",
+        "..llllllllllllllllllllllllllppllllllllllll..",
+        "..oooooooooooooooooooooooooooooooooooooooo..",
+        "..oooooooooooooooooooooooooooooooooooooooo..",
+        "............................................",
+        "............................................",
+        "............................................"
       ]
     }
   ],
