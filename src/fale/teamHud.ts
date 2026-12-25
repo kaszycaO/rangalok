@@ -122,7 +122,6 @@ export abstract class TeamHud {
   readonly root = create('div', { className: 'fale-hud', hidden: true });
   protected readonly toasts = create('div', { className: 'fh-toasts', role: 'status' });
   protected readonly world = create('div', { className: 'fh-world' });
-  protected readonly edges = create('div', { className: 'fh-edges' });
   protected readonly count = new Part(create('div', { className: 'fh-count' }));
   protected readonly wheelButton: HTMLButtonElement;
   protected readonly menuButton: HTMLButtonElement;
@@ -164,7 +163,6 @@ export abstract class TeamHud {
     this.toasts.replaceChildren();
     for (const { node } of this.tags.values()) node.remove();
     this.tags.clear();
-    this.edges.replaceChildren();
     this.announce = null;
     this.count.clear();
   }
@@ -231,27 +229,6 @@ export abstract class TeamHud {
       tag.node.remove();
       this.tags.delete(id);
     }
-  }
-
-  /** Friends down out of sight: a plate at the edge of the screen, toward them (§10). */
-  drawEdges(edges: { index: number; nick: string; left: number; tiles: number; side: 'left' | 'right'; top: number }[]): void {
-    const key = JSON.stringify(edges.map((edge) => ({ ...edge, left: Math.ceil(edge.left / 1000), top: Math.round(edge.top / 8) })));
-    if (this.edges.dataset['key'] === key) return;
-    this.edges.dataset['key'] = key;
-    this.edges.replaceChildren(
-      ...edges.map((edge) => {
-        const plate = create(
-          'div',
-          { className: `fh-edge ${edge.side}` },
-          uiIcon('help'),
-          create('span', { className: 'fh-edge-text' }, create('b', {}, `${edge.nick} · ${Math.ceil(edge.left / 1000)} s`), create('small', {}, `${edge.tiles} ${edge.tiles === 1 ? 'kafel' : edge.tiles % 10 >= 2 && edge.tiles % 10 <= 4 && (edge.tiles % 100 < 12 || edge.tiles % 100 > 14) ? 'kafle' : 'kafli'} stąd`)),
-          icon(edge.side === 'right' ? 'next' : 'back', 22),
-        );
-        plate.style.setProperty('--player', playerColor(edge.index));
-        plate.style.top = `${Math.round(edge.top)}px`;
-        return plate;
-      }),
-    );
   }
 }
 

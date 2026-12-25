@@ -484,13 +484,18 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
     if (watched) this.cameras.main.centerOn(watched.sprite.x, watched.sprite.y - 40);
   }
 
+  /** What the touch buttons take of the right side; without them, `otherwise`. */
+  private buttonsWidth(box: DOMRect, otherwise: number): number {
+    return window.matchMedia('(any-pointer: coarse)').matches ? box.width * 0.22 : otherwise;
+  }
+
   /** The words of a Ping out of sight, beside its arrow and clear of the plates at the top and the buttons at the bottom. */
   private farPing(mark: Mark, arrow: { x: number; y: number }, color: string): void {
     const box = this.game.canvas.getBoundingClientRect();
     const words = `${mark.player === this.you ? 'Ty' : this.nickOf(mark.player)}: ${mark.text}`;
-    // Beside the arrow, not on it; on a touch screen the buttons take the right side.
+    // Beside the arrow, not on it.
     const half = 40 + words.length * 4;
-    const buttons = window.matchMedia('(any-pointer: coarse)').matches ? box.width * 0.22 : 24;
+    const buttons = this.buttonsWidth(box, 24);
     const x = Phaser.Math.Clamp(arrow.x, box.left + half + 24, box.right - half - buttons);
     const y = Phaser.Math.Clamp(arrow.y - 16, box.top + box.height * 0.27, box.bottom - box.height * 0.27);
     this.hud.tag(`mark-${mark.id}`, x, y, `far-${mark.id}`, () => {
@@ -529,23 +534,20 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
     this.hud.signals = new Map(this.marks.map(({ player, icon, text }) => [player, { icon, text }]));
   }
 
-  /** Friends down and out of sight: a plate at the edge, toward them (§10). */
+  /** Friends down and out of sight: a red plus at the edge, toward them; the rest stands on their plates (§10). */
   protected drawFallen(view: TeamView): void {
-    const camera = this.cameras.main;
     const box = this.game.canvas.getBoundingClientRect();
-    const edges: Parameters<TeamHud['drawEdges']>[0] = [];
-    const me = this.figures[this.you];
     view.players.forEach((player, index) => {
       const figure = this.figures[index];
-      if (index === this.you || player.state !== 'downed' || player.rising || player.away > 0 || !figure || !me) return;
+      if (index === this.you || player.state !== 'downed' || player.rising || player.away > 0 || !figure) return;
       const { x, y } = figure.sprite;
       if (this.onScreen(x, y - 16)) return;
-      const center = camera.worldView.centerX;
-      const top = Phaser.Math.Clamp(this.toScreen(x, y - 16).y, box.top + 150, box.bottom - 140);
-      const tiles = Math.round(Math.hypot(x - me.sprite.x, y - me.sprite.y) / TILE);
-      edges.push({ index, nick: player.nick, left: player.downedLeft, tiles, side: x < center ? 'left' : 'right', top });
+      const at = this.toScreen(x, y - 16);
+      // Clear of the plates at the top and the buttons at the bottom.
+      const left = Phaser.Math.Clamp(at.x, box.left + 26, box.right - this.buttonsWidth(box, 26));
+      const top = Phaser.Math.Clamp(at.y, box.top + box.height * 0.27, box.bottom - box.height * 0.27);
+      this.hud.tag(`fallen-${index}`, left, top, 'fallen', () => create('div', { className: 'fh-fallen' }, uiIcon('help', { scale: 2, alt: `${player.nick}: powalona` })));
     });
-    this.hud.drawEdges(edges);
   }
 
   /** A triangle at the edge of the screen pointing to a place outside it; where it is on the page, null when there is none. */

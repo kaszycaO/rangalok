@@ -88,7 +88,6 @@ export class RunHud extends TeamHud {
       create('div', { className: 'fh-center' }, this.phase.node, this.bosses.node, this.gates.node, this.toasts),
       create('div', { className: 'fh-right' }, this.beaten.node, this.wheelButton, this.menuButton),
       this.count.node,
-      this.edges,
       create('div', { className: 'fh-gear' }, this.bag.node, this.vanish.node, this.slots.node),
     );
     this.attach();
