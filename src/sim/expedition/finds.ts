@@ -1,4 +1,4 @@
-/** Znaleziska, Bronie as finds, and Klątwy of a Wyprawa: what they are called and how each is drawn. */
+/** Znaleziska, Broń as finds, and Klątwy of a Wyprawa: what they are called and how each is drawn. */
 import { CHESTS, FIND_EFFECTS } from '../../config/expedition.ts';
 import type { WeaponId } from '../player.ts';
 import { roll, rollItem, rollWeighted, type Dice } from '../random.ts';
@@ -13,20 +13,20 @@ export interface FindDefinition {
 }
 
 export const FINDS = {
-  sharp: { name: 'Ostry czosnek', quality: 'common', text: '+12% obrażeń każdej Broni.' },
-  far: { name: 'Dalej', quality: 'common', text: 'Bronie sięgają dalej.' },
-  lungs: { name: 'Szybkie płuca', quality: 'common', text: 'Bronie szybciej się odnawiają.' },
+  sharp: { name: 'Ostry czosnek', quality: 'common', text: '+12% obrażeń.' },
+  far: { name: 'Dalej', quality: 'common', text: 'Broń sięga dalej.' },
+  lungs: { name: 'Szybkie płuca', quality: 'common', text: 'Broń szybciej się odnawia.' },
   feet: { name: 'Lekkie stopy', quality: 'common', text: 'Bieg +8%.' },
   soles: { name: 'Grube podeszwy', quality: 'common', text: 'Kołki +60% obrażeń.' },
   socks: { name: 'Ciepłe skarpety', quality: 'common', text: 'Serca wracają szybciej.' },
   huntress: { name: 'Łowczyni', quality: 'common', text: '+15% Pędzli za wampiry.' },
   chili: { name: 'Szczypta chili', quality: 'common', text: 'Szansa na podwójne obrażenia.' },
-  reek: { name: 'Zaczadzenie', quality: 'rare', text: 'Bronie czosnkowe trują wampiry przez 3 s.' },
+  reek: { name: 'Zaczadzenie', quality: 'rare', text: 'Broń czosnkowa truje wampiry przez 3 s.' },
   leap: { name: 'Podskok radości', quality: 'rare', text: 'Skok w powietrzu.', most: 2 },
   spring: { name: 'Sprężyna', quality: 'rare', text: 'Skok wyżej o kafel.', most: 1 },
   heart: { name: 'Mocne serce', quality: 'rare', text: '+1 serce.' },
   thermos: { name: 'Termofor', quality: 'rare', text: 'Serce co ileś pokonanych wampirów.' },
-  push: { name: 'Odrzut', quality: 'rare', text: 'Bronie odpychają wampiry.' },
+  push: { name: 'Odrzut', quality: 'rare', text: 'Broń odpycha wampiry.' },
   hands: { name: 'Szybkie ręce', quality: 'rare', text: 'Szybciej wskrzeszasz.' },
   slayer: { name: 'Pogromca', quality: 'rare', text: '+25% obrażeń Elitarnym i Strażnikom Krain.' },
   onion: { name: 'Cebula', quality: 'rare', text: 'Po Powaleniu wstajesz bez pomocy. Najwyżej jedna naraz.' },
@@ -34,7 +34,7 @@ export const FINDS = {
   shield: { name: 'Osłona z wianka', quality: 'epic', text: 'Zatrzymuje jedno trafienie i się odnawia.' },
   series: { name: 'Seria', quality: 'epic', text: 'Dodatkowy pocisk, a oddech i dym trwają dłużej.' },
   garland: { name: 'Łańcuszek lampek', quality: 'epic', text: 'Trafienie może przeskoczyć na kolejne wampiry.' },
-  mask: { name: 'Przez maskę', quality: 'legendary', text: 'Bronie czosnkowe działają na Służby specjalne.', most: 1 },
+  mask: { name: 'Przez maskę', quality: 'legendary', text: 'Broń czosnkowa działają na Służby specjalne.', most: 1 },
   tooth: { name: 'Złoty ząbek', quality: 'legendary', text: 'Co piąty atak zadaje potrójne obrażenia.', most: FIND_EFFECTS.tooth.every - FIND_EFFECTS.tooth.fewest + 1 },
   ghost: { name: 'Duch Dadi', quality: 'legendary', text: 'Towarzyszy ci i sama rzuca czosnkiem.' },
 } as const satisfies Record<string, FindDefinition>;
@@ -61,7 +61,7 @@ export const lootOf = (id: LootId): FindDefinition => (isWeapon(id) ? WEAPON_FIN
 export const CURSES = {
   fragile: { name: 'Krucha', text: '−1 serce, nigdy poniżej jednego.' },
   magnet: { name: 'Wampirzy magnes', text: 'Wampiry wolą gonić ciebie.' },
-  gasp: { name: 'Zadyszka', text: 'Bronie odnawiają się o 25% dłużej.' },
+  gasp: { name: 'Zadyszka', text: 'Broń odnawia się o 25% dłużej.' },
   cold: { name: 'Zimne stopy', text: 'Serca wracają dwa razy wolniej.' },
   dear: { name: 'Drożyzna', text: 'Skrzynki kosztują cię o 40% więcej.' },
   debt: { name: 'Dług u Rani', text: 'Gdy otwierasz Skrzynkę, obok wychodzi wampir.' },
