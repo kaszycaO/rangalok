@@ -527,7 +527,8 @@ export class RunScene extends TeamScene<RunView> {
         this.hud.tag(`elite-${foe.id}`, at.x, at.y, foe.elites.join(), () => eliteLabel(foe.elites.map((id) => RUN_ELITE_NAMES[id]).join(' · ')));
         if (foe.elites.includes('grey')) this.effects.lineStyle(1, 0xc8c8c8, 0.5).strokeCircle(x, y - height / 2, RUN_ELITES.grey.reach);
       }
-      if (foe.armoured) this.beams.lineStyle(2, 0xc9d3e6, 0.9).strokeRect(x - sprite.displayWidth * 0.3, y - height, sprite.displayWidth * 0.6, height);
+      // A Strażnik carries his armour in his own picture.
+      if (foe.armoured && foe.type !== 'guardVampire') this.beams.lineStyle(2, 0xc9d3e6, 0.9).strokeRect(x - sprite.displayWidth * 0.3, y - height, sprite.displayWidth * 0.6, height);
       if (foe.warden && foe.move) {
         const names = bossAnimations(foe.move);
         // The Komendant without his armour.
