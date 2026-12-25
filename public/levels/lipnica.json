@@ -598,13 +598,6 @@
         "decorId": "easel"
       },
       {
-        "id": "main-decor-24",
-        "type": "decor",
-        "x": 3048,
-        "y": 336,
-        "decorId": "easel"
-      },
-      {
         "id": "main-decor-25",
         "type": "decor",
         "x": 3208,
@@ -617,13 +610,6 @@
         "x": 3320,
         "y": 336,
         "decorId": "bench"
-      },
-      {
-        "id": "main-decor-27",
-        "type": "decor",
-        "x": 3608,
-        "y": 336,
-        "decorId": "easel"
       },
       {
         "id": "main-trigger-2",
@@ -965,7 +951,7 @@
         "id": "main-garlic-1",
         "type": "garlic",
         "x": 5592,
-        "y": 334
+        "y": 320
       },
       {
         "id": "main-brush-60",
@@ -1372,6 +1358,105 @@
         "x": 5176,
         "y": 336,
         "decorId": "memory-hole"
+      },
+      {
+        "id": "main-cook-1",
+        "type": "cook",
+        "x": 336,
+        "y": 336
+      },
+      {
+        "id": "main-artist-1",
+        "type": "artist",
+        "x": 2888,
+        "y": 336
+      },
+      {
+        "id": "main-gallerist-1",
+        "type": "gallerist",
+        "x": 8200,
+        "y": 336
+      },
+      {
+        "id": "main-npc-3",
+        "type": "npc",
+        "x": 3880,
+        "y": 336,
+        "characterId": "dadi",
+        "sceneId": "",
+        "topics": [
+          {
+            "sceneId": "dadi-specialVampire"
+          },
+          {
+            "sceneId": "dadi-batling"
+          },
+          {
+            "sceneId": "dadi-hunter"
+          }
+        ]
+      },
+      {
+        "id": "main-npc-4",
+        "type": "npc",
+        "x": 1200,
+        "y": 336,
+        "characterId": "ruti",
+        "sceneId": ""
+      },
+      {
+        "id": "ruti-jokes",
+        "type": "bubble",
+        "x": 1200,
+        "y": 336,
+        "characterId": "ruti",
+        "lines": [
+          "Puk, puk. Kto tam? Wampir. Jaki wampir? Wpuść, to ci powiem.",
+          "Lomcia, czemu wampiry są blade? Bo całe dnie w trumnie, a nie na plaży!",
+          "Najgorszy dzień wampira? Dzień Dawcy Krwi. Wszyscy oddają, nikt nie częstuje.",
+          "Co wampir zamawia w barze? Krwawą Mary. Bez czosnku, proszę!",
+          "Wampir u dentysty: „Tylko nie ruszać kłów, to narzędzie pracy”.",
+          "Czemu wampir nie maluje autoportretów? Bo nie widzi się w lustrze!",
+          "Co robi wampir na diecie? Pije krew odtłuszczoną.",
+          "Jak wampir nazywa kanapkę z czosnkiem? Bronią biologiczną.",
+          "Co ma wampir w portfelu? Same krwawe grosze.",
+          "Jaki taniec lubią wampiry? Krwawe tango. Prowadzi ten, kto ma ostrzejsze kły.",
+          "Wampir, który nie gryzie? Bezzębny. Albo dobrze wychowany.",
+          "Lomcia, słyszałaś ten o nietoperzu? Wisi mi to. Hahaha!"
+        ]
+      },
+      {
+        "id": "main-npc-5",
+        "type": "npc",
+        "x": 1256,
+        "y": 336,
+        "characterId": "hunter",
+        "sceneId": ""
+      },
+      {
+        "id": "main-easel-1",
+        "type": "easel",
+        "x": 3048,
+        "y": 336
+      },
+      {
+        "id": "main-easel-2",
+        "type": "easel",
+        "x": 3608,
+        "y": 336
+      },
+      {
+        "id": "main-book-1",
+        "type": "book",
+        "x": 5592,
+        "y": 336,
+        "bookId": "book-ceremony"
+      },
+      {
+        "id": "main-checkpoint-end",
+        "type": "checkpoint",
+        "x": 7448,
+        "y": 336
       }
     ],
     "skin": [
