@@ -43,6 +43,34 @@ describe('Haweli', () => {
     }
   });
 
+  it('leaves room to jump on a head nearly everywhere one walks', () => {
+    // A jump is 4 rows and a player nearly 2: with 5 rows free her feet get well over a vampire.
+    const { graph } = quiet(OPEN);
+    const solid = (column: number, row: number): boolean => HAWELI.terrain[row]?.[column] === '#';
+    const free = graph.segments.flatMap(({ row, first, last }) =>
+      Array.from({ length: last - first + 1 }, (_, at) => [1, 2, 3, 4, 5].every((up) => !solid(first + at, row - up))),
+    );
+    expect(free.filter((enough) => !enough).length / free.length).toBeLessThan(0.12);
+  });
+
+  it('lets her jump on the head of a vampire under the ledges of every room', () => {
+    // Under the middle of a ledge, or in the open for the Taras.
+    for (const [column, row] of [[53, 45], [24, 45], [22, 31], [65, 31], [93, 45], [32, 59], [87, 59], [20, 18], [65, 18]] as const) {
+      const match = quiet(OPEN);
+      put(match, column * TILE, row * TILE);
+      const guard = createVampire(match.nextId++, 'vampling', (column + 2) * TILE, row * TILE, 1, 0);
+      guard.emergeLeft = 0;
+      match.vampires.push(guard);
+      let stomped = false;
+      for (let step = 0; step < 120 && !stomped; step++) {
+        const direction = guard.body.x > match.players[0]!.mover.body.x + 2 ? 1 : guard.body.x < match.players[0]!.mover.body.x - 2 ? -1 : 0;
+        stepMatch(match, [{ ...NO_INPUT, direction, jump: step < 30 }]);
+        stomped = match.events.some(({ type }) => type === 'defeated');
+      }
+      expect(stomped, `${column},${row}`).toBe(true);
+    }
+  });
+
   it('lets a vampire on foot from the Sień follow her into every Strefa', () => {
     for (const zone of HAWELI.objects.filter(({ type }) => type === 'zone')) {
       const match = quiet(OPEN);
