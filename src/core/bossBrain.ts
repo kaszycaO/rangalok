@@ -109,6 +109,11 @@ export class BossBrain {
     return 1 - Math.max(0, this.left) / this.time;
   }
 
+  /** Of the move now, in ms. */
+  get remaining(): number {
+    return Math.max(0, this.left);
+  }
+
   /** Cannot be hit, and does not hurt by touch: it has just been hit. */
   get shaken(): boolean {
     return this.queue.length > 0 || this.move === 'escape' || this.guarded;

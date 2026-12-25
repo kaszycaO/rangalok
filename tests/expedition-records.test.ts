@@ -152,4 +152,37 @@ describe('anonymous numbers for the balance', () => {
     // A Kraina walked twice counts twice.
     expect(report.lands.reduce((sum, { entered }) => sum + entered, 0)).toBe(2);
   });
+
+  it('writes down every Strażnik fight: when the Posąg was woken, what the team held, how long it took', () => {
+    const run = createTestRun(2);
+    const tally = new RunTally(run);
+    const step = (work: () => void): void => {
+      run.events = [];
+      work();
+      tally.add(run);
+    };
+    run.players[0]!.finds = { sharp: 2 };
+    run.players[0]!.arms.slots = ['breath', 'knife'];
+    run.time = 2.5 * MINUTE;
+    step(() => run.events.push({ type: 'woken', player: 0, wardens: ['vladimir'] }));
+    step(() => run.events.push({ type: 'downed', player: 1 }));
+    run.time += 45_000;
+    step(() => run.events.push({ type: 'beaten', warden: 'vladimir', by: 0 }));
+    step(() => run.events.push({ type: 'downed', player: 1 }));
+    run.time = 6 * MINUTE;
+    step(() => travel(run));
+    run.time = 7 * MINUTE;
+    step(() => run.events.push({ type: 'woken', player: 1, wardens: ['granny', 'commander'] }));
+    step(() => run.events.push({ type: 'beaten', warden: 'granny', by: 0 }));
+    const made = tally.result(run);
+    expect(made.fights).toEqual([
+      { wardens: ['vladimir'], land: made.path[0]!.land, completed: 0, minute: 2.5, after: 2.5, standing: 2, held: 1.5, seconds: 45, downs: 1 },
+      { wardens: ['granny', 'commander'], land: made.path[1]!.land, completed: 1, minute: 7, after: 1, standing: 2, held: 1.5, seconds: null, downs: 0 },
+    ]);
+    const report = tallyReport([made, { ...made, fights: undefined }]);
+    expect(report.fights).toEqual([
+      { wardens: 'vladimir', fights: 1, won: 1, after: 2.5, held: 1.5, seconds: 45, downs: 1, ended: 0 },
+      { wardens: 'granny+commander', fights: 1, won: 0, after: 1, held: 1.5, seconds: 0, downs: 0, ended: 1 },
+    ]);
+  });
 });

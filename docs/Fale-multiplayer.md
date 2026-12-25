@@ -355,7 +355,7 @@ Walidator: suma wag > 0, typy istnieją, `guaranteed` ≤ `count`, Fala bossa ma
 ## 6. Fale bossa
 
 - Co 10. Fala. Boss wchodzi do Areny bossa (jeśli jest) albo z najdalszego Punktu wejścia; ściany się nie zamykają.
-- Pula na start: **Zamaskowana Wampirzyca** (Fala 10, ataki mini-bossa z Rozdziału II §7), **Zamaskowana Wampirzyca** drugi raz, silniejsza (Fala 20; nadal w masce i bez imienia, żeby nie zdradzać fabuły), potem rotacja: Izabela (Fala 30), Vladimir (Fala 40), od nowa od pierwszej. Ataki i zapowiedzi gestem jak w fabule; Izabela i Vladimir potrzebują wersji ataków z Rozdziału I bez Scenek i bez wyborów.
+- Pula na start: **Zamaskowana Wampirzyca** (Fala 10, ataki mini-bossa z Rozdziału II §7), **Zamaskowana Wampirzyca** drugi raz, silniejsza (Fala 20; nadal w masce i bez imienia, żeby nie zdradzać fabuły), potem rotacja: Izabela (Fala 30), Vladimir (Fala 40), od nowa od pierwszej. Ataki i zapowiedzi gestem jak w fabule; Izabela i Vladimir potrzebują wersji ataków z Rozdziału I bez Scenek i bez wyborów. Lot Vladimira i nietoperz Wampirzycy z Fali 20 są widoczne: boss leci jako nietoperz nad najbliższym graczem, a 1,2 s przed nurkowaniem zaznacza na czerwono ziemię, na którą spadnie; rani tylko tego, kto na niej został.
 - Trafienia do pokonania = bazowe (fabuła) × mnożnik graczy (§5.6) × (1 + 0,1 × numer cyklu po Fali 20).
 - Boss wybiera cel jak zwykłe wampiry (najbliższy gracz po ścieżce), ale nie ucieka.
 - Bez Scenek i bez wyborów: tylko Dymki bossa (`lines`). Fale nie zmieniają Relacji ani fabuły.

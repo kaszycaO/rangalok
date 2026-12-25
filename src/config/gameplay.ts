@@ -451,6 +451,8 @@ export const WAVE_BOSS = {
   hair: 3 * TILE,
   flash: 8 * TILE,
   dive: 1.5 * TILE,
+  /** Up as a bat before the dive: the ground is marked this long before, in ms; how high and fast it flies (dive.ts). */
+  fly: { mark: 1200, above: 3 * TILE, speed: 260 },
   /** Zryw of Vladimir, as many times its walk. */
   dash: 4,
   summon: 2,

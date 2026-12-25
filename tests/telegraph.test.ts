@@ -6,7 +6,6 @@ import { spawnFoe } from '../src/sim/expedition/director';
 import { isActive } from '../src/sim/expedition/foes';
 import { stepRun } from '../src/sim/expedition/run';
 import { wakeStatue } from '../src/sim/expedition/wardens';
-import { foeLanding } from '../src/sim/expedition/wire';
 import { NO_INPUT } from '../src/sim/player';
 import { landingOf } from '../src/sim/vampire';
 import { drawnLand, FLAT } from './drawnLand';
@@ -89,13 +88,13 @@ describe('Vladimir up as a bat', () => {
     const player = run.players[0]!;
     player.hearts = player.maxHearts;
     let marked = 0;
-    while (!boss.warden!.mark) {
+    while (!boss.mark) {
       still(run);
       expect(isActive(boss) && boss.body.allowGravity).toBe(false);
     }
-    const mark = { ...boss.warden!.mark };
+    const mark = { ...boss.mark };
     expect(mark.y).toBe(player.mover.body.y);
-    expect(foeLanding(boss)).toEqual(mark);
+    expect(landingOf(boss)).toEqual(mark);
     player.mover.body.x += 3 * WARDEN_RULES.dive;
     player.invulnerableLeft = 0;
     while (boss.warden!.brain.move === 'fly') {
@@ -134,7 +133,7 @@ describe('a Strażnik in a Dziura', () => {
     let landing: { x: number; y: number } | null = null;
     for (; steps < seconds(10) && !boss.flight; steps++) still(run);
     expect(boss.flight).not.toBeNull();
-    landing = foeLanding(boss);
+    landing = landingOf(boss);
     expect(Math.hypot(landing!.x - player.mover.body.x, landing!.y - player.mover.body.y)).toBeGreaterThanOrEqual(WARDEN_RULES.back.clear);
     let flown = 0;
     let highest = 0;

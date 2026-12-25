@@ -99,9 +99,6 @@ export interface FoeView {
   landing: { x: number; y: number } | null;
 }
 
-/** Where a foe will come down, to be shown. */
-export const foeLanding = (foe: Foe): { x: number; y: number } | null => foe.warden?.mark ?? landingOf(foe);
-
 export interface ThreatView {
   id: number;
   kind: Threat['kind'];
@@ -237,7 +234,7 @@ const travellerRow = (player: Traveller): Row => {
 function foeRow(foe: Foe): Row {
   const { body, warden } = foe;
   const light = lightSpot(foe);
-  const landing = foeLanding(foe);
+  const landing = landingOf(foe);
   return [
     TYPES.indexOf(foe.type),
     foe.elites.reduce((sum, elite) => sum + 2 ** RUN_ELITE_IDS.indexOf(elite), 0),

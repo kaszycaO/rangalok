@@ -516,9 +516,10 @@ export class FaleScene extends TeamScene<MatchView> {
       const x = mix(before.x, vampire.x);
       const y = mix(before.y, vampire.y);
       sprite.setPosition(x, y).setFlipX(vampire.facing < 0);
-      this.crouch(sprite, 1, vampire.landing !== null && !vampire.bat);
-      if (vampire.landing) this.drawLanding(vampire.landing.x, vampire.landing.y, vampire.boss !== null);
+      // A boss up as a bat shows its dive, but does not crouch for it.
       const away = vampire.move === 'bat' || vampire.move === 'fly';
+      this.crouch(sprite, 1, vampire.landing !== null && !vampire.bat && !away);
+      if (vampire.landing) this.drawLanding(vampire.landing.x, vampire.landing.y, vampire.boss !== null);
       const alpha = vampire.emerging ? 0.4 : vampire.hidden ? Math.max(HEDGE_VAMPIRE.alpha, 0.12) : away ? 0.5 : 1;
       // Just hit, armour down: it blinks while nothing hurts it, as the Strażnik in the story (GuardVampire).
       const blink = vampire.shaken && Math.floor(this.time.now / SHAKEN_BLINK) % 2 === 0;

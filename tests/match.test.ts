@@ -1270,6 +1270,32 @@ describe('Fale 11 and on (§5.4, §5.7, §6)', () => {
     expect(turned.filter(({ type }) => type === 'hurt')).toEqual([]);
   });
 
+  it("marks the ground of Vladimir's dive and of Trytytka's bat 1.2 s before; who walks off it is not hurt, who stays is", () => {
+    for (const [boss, up, stays] of [['vladimir', 'fly', false], ['trytytka', 'bat', false], ['vladimir', 'fly', true]] as const) {
+      const { match, id } = withBoss(boss, 3 * TILE);
+      const player = match.players[0]!;
+      const one = vampire(match, id)!;
+      const brain = one.brain!;
+      while (brain.move !== up) brain.next();
+      player.invulnerableLeft = 0;
+      let marked = 0;
+      const hurt: MatchEvent[] = [];
+      while (brain.move === up) {
+        const events = run(match, 1);
+        hurt.push(...events.filter((event) => event.type === 'hurt' && event.by === boss));
+        if (!one.mark) continue;
+        if (marked++ === 0) {
+          expect(one.mark.y, boss).toBe(player.mover.body.y);
+          expect(viewOf(match).vampires.find((view) => view.id === id)!.landing).toEqual(one.mark);
+          if (!stays) player.mover.body.x += 3 * WAVE_BOSS.dive;
+        }
+      }
+      expect(marked * MATCH.stepMs, boss).toBeGreaterThanOrEqual(WAVE_BOSS.fly.mark - MATCH.stepMs);
+      hurt.push(...run(match, 1).filter((event) => event.type === 'hurt' && event.by === boss));
+      expect(hurt.length, `${boss} ${stays}`).toBe(stays ? 1 : 0);
+    }
+  });
+
   it('lets Izabela call Wampirki that go with her, and lines and an Ognik duszy come with a boss', () => {
     const { match, id } = withBoss('izabela', 8 * TILE);
     match.players[0]!.invulnerableLeft = Infinity;

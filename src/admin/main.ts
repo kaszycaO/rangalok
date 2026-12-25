@@ -633,6 +633,21 @@ function talliesTab(): HTMLElement[] {
       report.sources.map(({ by, hits, downs }) => [create('strong', {}, RUN_SOURCE_NAMES[by] ?? by), String(hits), String(downs)]),
       'Nikt jeszcze nikogo nie trafił.',
     )),
+    heading('Walki ze Strażnikami', create('span', { className: 'muted' }, 'Kiedy budzą Posąg, z czym idą i jak to się kończy; zapisywane od 25.12.2026')),
+    card(null, table(
+      ['Kto', 'Walki', 'Pokonany', 'Posąg po (min w Krainie)', 'Przedmioty na gracza', 'Walka trwa (s)', 'Powalenia na walkę', 'Tu się skończyło'],
+      report.fights.map((one) => [
+        create('strong', {}, one.wardens.split('+').map((id) => WARDEN_NAMES[id as keyof typeof WARDEN_NAMES] ?? id).join(' + ')),
+        String(one.fights),
+        part(one.won, one.fights),
+        decimal(one.after),
+        decimal(one.held),
+        one.won === 0 ? '–' : decimal(one.seconds),
+        decimal(one.downs),
+        part(one.ended, one.fights),
+      ]),
+      'Nie ma jeszcze zapisanych walk.',
+    )),
     heading('Co biorą', create('span', { className: 'muted' }, 'Znaleziska i Bronie podniesione z ziemi')),
     card(null, table(
       ['Przedmiot', 'Razem', 'Na Wyprawę'],

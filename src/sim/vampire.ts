@@ -46,6 +46,8 @@ export interface WaveVampire {
   leapLeft: number;
   /** Gathering itself for a jump: still, and where it will land is shown, so the jump can be read. */
   gather: Gather | null;
+  /** A boss up as a bat: the ground of its dive, see dive.ts. */
+  mark: { x: number; y: number } | null;
   /** Where it last got somewhere, for telling a stuck one. */
   anchorX: number;
   anchorY: number;
@@ -135,6 +137,7 @@ export function createVampire(id: number, type: WaveVampireType, x: number, y: n
     leap: null,
     leapLeft: 0,
     gather: null,
+    mark: null,
     anchorX: x,
     anchorY: y,
     stuckLeft: WAVES.stuck,
@@ -161,8 +164,9 @@ export function makeElite(vampire: WaveVampire, elite: Elite): void {
 /** Whether touching it hurts; also whether it can be hit. */
 export const isAwake = (vampire: WaveVampire): boolean => vampire.emergeLeft <= 0 && vampire.flight === null;
 
-/** Where it will come down, to be shown faintly: the end of a jump it gathers itself for, or of its flight as a bat. */
+/** Where it will come down, to be shown: a boss's dive, the end of a jump it gathers itself for, or of its flight as a bat. */
 export function landingOf(vampire: WaveVampire): { x: number; y: number } | null {
+  if (vampire.mark) return { ...vampire.mark };
   if (vampire.gather) return { x: vampire.gather.x, y: vampire.gather.y };
   if (vampire.flight) return { x: Math.round(vampire.flight.toX), y: Math.round(vampire.flight.toY) };
   return null;
