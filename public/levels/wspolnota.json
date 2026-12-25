@@ -1302,8 +1302,8 @@
       {
         "id": "main-decor-31",
         "type": "decor",
-        "x": 6440,
-        "y": 208,
+        "x": 6360,
+        "y": 176,
         "decorId": "wreath"
       },
       {
@@ -1736,6 +1736,20 @@
         "type": "brush",
         "x": 1928,
         "y": 282
+      },
+      {
+        "id": "main-decor-7",
+        "type": "decor",
+        "x": 4120,
+        "y": 176,
+        "decorId": "lantern"
+      },
+      {
+        "id": "main-decor-16",
+        "type": "decor",
+        "x": 4296,
+        "y": 176,
+        "decorId": "lantern"
       }
     ],
     "skin": [
