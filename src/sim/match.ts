@@ -831,7 +831,7 @@ export function featsOf(match: Match, index: number, wave: number): FaleFeat[] {
     ['blanks', feats.blanks >= 3],
     ['onions', feats.onionUps >= 5],
     ['cursed', feats.cursed15],
-    ['fullTeam', match.players.length === 4 && wave >= 10 && (match.firstOut === null || match.firstOut > 10)],
+    ['fullTeam', match.players.length >= 4 && wave >= 10 && (match.firstOut === null || match.firstOut > 10)],
     ['allZones', match.allOpened !== null && match.allOpened < 10],
     ['closedZones', wave >= 15 && (match.firstOpened === null || match.firstOpened > 15)],
   ];

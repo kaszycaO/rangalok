@@ -17,10 +17,10 @@ import { DEALS, type Trade } from './expedition/state.ts';
 import type { RunPacket } from './expedition/wire.ts';
 
 /** Raised whenever a message changes; a client of another version is told to update (Fale §11.5). */
-export const PROTOCOL_VERSION = 10;
+export const PROTOCOL_VERSION = 11;
 
 /** Players in a Poczekalnia and a Mecz. */
-export const LOBBY_SIZE = 4;
+export const LOBBY_SIZE = 6;
 
 /** Where the match server listens, under the API, so the session cookie comes along. */
 export const MATCH_PATH = '/api/match';

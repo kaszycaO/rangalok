@@ -302,6 +302,8 @@ export const WAVE_SCALING: Record<number, { count: number; extraAlive: number; b
   2: { count: 1.6, extraAlive: 4, bossHits: 1.75 },
   3: { count: 2.2, extraAlive: 8, bossHits: 2.5 },
   4: { count: 2.8, extraAlive: 12, bossHits: 3.25 },
+  5: { count: 3.4, extraAlive: 16, bossHits: 4 },
+  6: { count: 4, extraAlive: 20, bossHits: 4.75 },
 };
 
 /** Fale: how each vampire moves and what it takes. Speeds in px/s. (balans) */

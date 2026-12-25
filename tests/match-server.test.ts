@@ -214,24 +214,24 @@ describe('the match server', () => {
     expect(running[0]!.players[0]!.hearts).toBeGreaterThan(0);
   });
 
-  it('keeps four at most, and passes the host on', async () => {
+  it('keeps six at most, and passes the host on', async () => {
     const host = await player('Lomdi');
     host.say({ type: 'create', district: 'bazar', public: false });
     const { code } = await lobbyOf(host);
-    const others = await Promise.all(['Dadi', 'Hulia', 'Safed', 'Rani'].map(player));
-    for (const other of others.slice(0, 3)) {
+    const others = await Promise.all(['Dadi', 'Hulia', 'Safed', 'Rani', 'Tara', 'Mira'].map(player));
+    for (const other of others.slice(0, 5)) {
       other.say({ type: 'join', code });
       await lobbyOf(other);
     }
-    others[3]!.say({ type: 'join', code });
-    expect(await others[3]!.next('error')).toEqual({ type: 'error', code: 'full' });
-    others[3]!.say({ type: 'join', code: 'AAAAAA' });
-    expect(await others[3]!.next('error')).toEqual({ type: 'error', code: 'no-lobby' });
+    others[5]!.say({ type: 'join', code });
+    expect(await others[5]!.next('error')).toEqual({ type: 'error', code: 'full' });
+    others[5]!.say({ type: 'join', code: 'AAAAAA' });
+    expect(await others[5]!.next('error')).toEqual({ type: 'error', code: 'no-lobby' });
     host.say({ type: 'kick', player: 2 });
     expect(await others[1]!.next('left')).toEqual({ type: 'left', reason: 'kicked' });
     host.say({ type: 'leave' });
-    const lobby = await lobbyOf(others[0]!, ({ members }) => members.length === 2);
-    expect(lobby).toMatchObject({ host: 0, you: 0, members: [{ nick: 'Dadi' }, { nick: 'Safed' }] });
+    const lobby = await lobbyOf(others[0]!, ({ members }) => members[0]?.nick === 'Dadi');
+    expect(lobby).toMatchObject({ host: 0, you: 0, members: [{ nick: 'Dadi' }, { nick: 'Safed' }, { nick: 'Rani' }, { nick: 'Tara' }] });
   });
 
   it('moves each player by her own inputs', async () => {

@@ -1,6 +1,6 @@
 # Fale – tryb wieloosobowy: specyfikacja (v0.5)
 
-Tryb przetrwania dla 1–4 graczy online (w duchu „Zombies” z Call of Duty): zamknięta Dzielnica, coraz trudniejsze Fale wampirów, sklep w przerwach, wskrzeszanie i ranking.
+Tryb przetrwania dla 1–6 graczy online (w duchu „Zombies” z Call of Duty): zamknięta Dzielnica, coraz trudniejsze Fale wampirów, sklep w przerwach, wskrzeszanie i ranking.
 
 > **v0.2:** Szare bloki dzielą Dzielnicę na Strefy, a Punkty wejścia za blokami działają dopiero po ich rozbiciu (§4.3).
 > **v0.3:** wpisane odpowiedzi na „Do decyzji”. Nowe: mieszanie kolorów w kreatorze (§2.1), szybsze wskrzeszanie we dwoje i we troje (§3.3), Sovereign jako Sprzedawca ulepszeń (§7.1), Błękit zamiast Pomarańczu (§7.3), pauza w Przerwie także w multi (§10).
@@ -18,7 +18,7 @@ Wszystkie decyzje są rozstrzygnięte (v0.5). Liczby oznaczone *(balans)* to pro
 
 | Temat | Decyzja |
 |---|---|
-| Gracze | 1–4, tylko online, każdy ma własną kamerę. Crossplay komputer ↔ telefon/tablet. |
+| Gracze | 1–6, tylko online, każdy ma własną kamerę. Crossplay komputer ↔ telefon/tablet. |
 | Postać | Własna: Manekin kolorowany strefami z palety albo gotowy sprite. Wszystkie korzystają z tego samego zestawu animacji. |
 | Gotowe sprite'y | Odblokowane w fabule, kupowane za Pędzle w Sklepie i zdobywane za Osiągnięcia oraz kamienie milowe Fal. |
 | Zdrowie | 3 serca. Czosnek odblokowuje oddech i przyjmuje 1 trafienie zamiast serca. |
@@ -103,7 +103,7 @@ Poczekalnia ─► Odliczanie 3 s ─► Przerwa 0 (krótka, 10 s, NPC dostępni
 
 ### 2.3 Nad postacią
 
-- Nick (bez numeru) i pasek serc współgraczy nad ich głowami. Każdy gracz ma kolorową obwódkę (1–4), żeby odróżnić podobnie pokolorowane postacie.
+- Nick (bez numeru) i pasek serc współgraczy nad ich głowami. Każdy gracz ma kolorową obwódkę (1–6), żeby odróżnić podobnie pokolorowane postacie.
 - Kupione Barwy (§7.3) dają postaci delikatną poświatę w danym kolorze. Zniknięcie (Błękit) to efekt shadera na całym sprite'cie, bez nowych klatek animacji.
 
 ---
@@ -335,6 +335,8 @@ Walidator: suma wag > 0, typy istnieją, `guaranteed` ≤ `count`, Fala bossa ma
 | 2 | ×1,6 | 12 | ×1,75 |
 | 3 | ×2,2 | 16 | ×2,5 |
 | 4 | ×2,8 | 20 | ×3,25 |
+| 5 | ×3,4 | 24 | ×4,0 |
+| 6 | ×4,0 | 28 | ×4,75 |
 
 - Liczba graczy = gracze w meczu na początku Fali (wyłączeni się liczą, ci, którzy odeszli, już nie).
 - Zaokrąglenie w górę. *(balans)*
@@ -604,7 +606,7 @@ Barwy w Falach są **kupowane w meczu**, niezależnie od postępu w fabule.
 - **„Fale”** w menu (nowa pozycja paska: Rozdziały, **Fale**, Kronika | Urządź, Sklep | Nowa gra) otwiera ekran z przyciskami: **Utwórz**, **Dołącz kodem**, **Szybka gra** (publiczne), **Ranking**, **Postać** (kreator).
 - **Utwórz:** gracz zostaje hostem; Poczekalnia dostaje **kod 6 znaków** bez mylących znaków (bez 0/O, 1/I/L), np. `K7Q-3MX`. Kod ważny, dopóki Poczekalnia istnieje.
 - Ustawienia hosta: Dzielnica (na start 1), **Publiczna / Prywatna**.
-- Widok: 4 miejsca z postaciami graczy na tle Dzielnicy, nicki, wybór projektu postaci i Klasy (§17), „Gotowe”. Host ma „Start”, aktywny, gdy wszyscy gotowi (albo gdy jest sam).
+- Widok: 6 miejsc z postaciami graczy na tle Dzielnicy, nicki, wybór projektu postaci i Klasy (§17), „Gotowe”. Host ma „Start”, aktywny, gdy wszyscy gotowi (albo gdy jest sam).
 - Host wychodzi → hostem zostaje najdłużej obecny gracz.
 - Host może wyrzucić gracza (przed startem).
 - **Bez dołączania w trakcie meczu.** W trakcie meczu Poczekalnia jest zamknięta. Po meczu „Zagraj ponownie” wraca do tej samej Poczekalni.
@@ -688,7 +690,7 @@ Nagrody należą do konta (jak Pokój) i zostają po Nowej grze.
 | Puste płótno | Wylosuj „nic” 3 razy w jednym meczu |
 | Na krawędzi | Wstań z Cebuli 5 razy w jednym meczu |
 | Przeklęta | Ukończ Falę 15 z 3 Klątwami |
-| Cała czwórka | Przetrwaj Falę 10 w 4 osoby bez wyłączenia nikogo |
+| Cała czwórka | Przetrwaj Falę 10 w co najmniej 4 osoby bez wyłączenia nikogo |
 | Dzielnica bez tajemnic | Otwórz wszystkie Strefy przed Falą 10 |
 | Za zamkniętymi drzwiami | Przetrwaj Falę 15, nie otwierając żadnej Strefy |
 
@@ -698,7 +700,7 @@ Nagrody należą do konta (jak Pokój) i zostają po Nowej grze.
 
 Nowa sekcja **„### Fale”**:
 
-- **Fale**: tryb wieloosobowy (1–4 graczy online), w którym drużyna broni się w Dzielnicy przed coraz trudniejszymi Falami wampirów. _Avoid_: Tryb Fal, survival, zombies (bo **Tryb** = trudność).
+- **Fale**: tryb wieloosobowy (1–6 graczy online), w którym drużyna broni się w Dzielnicy przed coraz trudniejszymi Falami wampirów. _Avoid_: Tryb Fal, survival, zombies (bo **Tryb** = trudność).
 - **Fala**: jedna runda Fal; kończy się, gdy wszystkie jej wampiry są pokonane. (To samo słowo co w Pochodzie z Rozdziału II: zestaw wampirów z punktami wejścia.)
 - **Dzielnica**: zamknięty obszar gry w Falach, np. Bazar. _Avoid_: Mapa, plansza, Poziom.
 - **Punkt wejścia**: miejsce w Dzielnicy, z którego wychodzą wampiry; działa tylko w otwartej Strefie. _Avoid_: Spawn.

@@ -110,7 +110,7 @@ export interface AppParts {
   pauseButton: HTMLElement;
   /** Elements that make sense only in the main menu. */
   menuOnly: HTMLElement;
-  /** Fale, the game for 1–4 online (docs/Fale-multiplayer.md). */
+  /** Fale, the game for 1–6 online (docs/Fale-multiplayer.md). */
   fale: { open: (exit: () => void) => Promise<void>; join: (code: string, exit: () => void) => Promise<void> };
   /** Znajomi (§13 of Fale). */
   friends: {

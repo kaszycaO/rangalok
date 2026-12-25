@@ -180,7 +180,7 @@ export function homeView(spec: HomeSpec): HTMLElement {
     create(
       'div',
       { className: 'fale-head-text' },
-      create('div', { className: 'fale-head-title' }, create('h1', { id: 'screen-title', className: 'ui-title' }, spec.run ? 'Wyprawa' : 'Fale'), create('span', { className: 'fale-badge' }, '1–4 GRACZY · ONLINE')),
+      create('div', { className: 'fale-head-title' }, create('h1', { id: 'screen-title', className: 'ui-title' }, spec.run ? 'Wyprawa' : 'Fale'), create('span', { className: 'fale-badge' }, '1–6 GRACZY · ONLINE')),
       create('p', { className: 'lead' }, spec.run ? 'Idźcie przez Krainy, zbierajcie Znaleziska i pokonajcie Rani Izabelę.' : 'Przetrwajcie razem coraz trudniejsze Fale wampirów. Ile dacie radę?'),
     ),
     choice(
@@ -244,7 +244,7 @@ function signal(ms: number | null): HTMLElement {
   return node;
 }
 
-/** Four places with the players, the code to share, and the host's settings (§12.1). */
+/** Six places with the players, the code to share, and the host's settings (§12.1). */
 export function lobbyView(spec: LobbySpec): HTMLElement {
   const { lobby } = spec;
   const host = lobby.you === lobby.host;
@@ -297,7 +297,7 @@ export function lobbyView(spec: LobbySpec): HTMLElement {
       foot.append(create('div', { className: 'fale-place-class', title: className }, classIcon(member.classId), create('span', {}, className)));
     }
     if (index === lobby.host) {
-      foot.append(create('div', { className: 'fale-status host' }, uiIcon('crown'), 'HOST'));
+      foot.append(create('div', { className: 'fale-status host', title: 'Host' }, uiIcon('crown'), create('span', {}, 'HOST')));
     } else if (you) {
       const ready = button(member.ready ? 'Gotowe' : 'Gotowe', { kind: member.ready ? 'dark' : 'main', className: `fale-ready-button${member.ready ? ' on' : ''}`, onClick: () => spec.onReady(!member.ready) });
       if (member.ready) ready.prepend(uiIcon('check'));
@@ -305,7 +305,8 @@ export function lobbyView(spec: LobbySpec): HTMLElement {
       ready.dataset['focus'] = '';
       foot.append(ready);
     } else {
-      foot.append(create('div', { className: `fale-status${member.ready ? ' on' : ''}` }, ...(member.ready ? [uiIcon('check'), 'GOTOWE'] : ['Wybiera postać…'])));
+      const status = member.ready ? 'Gotowe' : 'Wybiera postać…';
+      foot.append(create('div', { className: `fale-status${member.ready ? ' on' : ''}`, title: status }, uiIcon(member.ready ? 'check' : 'hourglass'), create('span', {}, member.ready ? 'GOTOWE' : status)));
     }
     place.append(head, stage, foot);
     return place;

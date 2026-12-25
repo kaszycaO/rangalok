@@ -66,7 +66,7 @@ export const ACHIEVEMENTS = {
   faleCanvas: { title: 'Puste płótno', hint: 'Wylosuj „nic” 3 razy w jednym meczu Fal.', fale: true },
   faleEdge: { title: 'Na krawędzi', hint: 'Wstań z Cebuli 5 razy w jednym meczu Fal.', fale: true },
   faleCursed: { title: 'Przeklęta', hint: 'Ukończ Falę 15 z 3 Klątwami.', fale: true },
-  faleFour: { title: 'Cała czwórka', hint: 'Przetrwaj Falę 10 w 4 osoby, zanim ktoś zostanie Wyłączony.', fale: true },
+  faleFour: { title: 'Cała czwórka', hint: 'Przetrwaj Falę 10 w co najmniej 4 osoby, zanim ktoś zostanie Wyłączony.', fale: true },
   faleZones: { title: 'Dzielnica bez tajemnic', hint: 'Otwórz wszystkie Strefy przed Falą 10.', fale: true },
   faleClosed: { title: 'Za zamkniętymi drzwiami', hint: 'Przetrwaj Falę 15, nie otwierając żadnej Strefy.', fale: true },
   // The Wyprawa (docs/Wyprawa-multiplayer.md).

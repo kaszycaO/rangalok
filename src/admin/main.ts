@@ -551,7 +551,7 @@ function balanceTab(): HTMLElement[] {
     null,
     row(
       field('Wersja liczb w grze', filterPicker('version', [...played.map(({ id, since, count }): [string, string] => [id, `od ${day(since)} · ${id} (mecze: ${count})`]), ['', 'wszystkie wersje']], version)),
-      field('Gracze', filterPicker('players', [['', 'dowolnie'], ['1', 'solo'], ['2', '2'], ['3', '3'], ['4', '4']], balanceFilter.players)),
+      field('Gracze', filterPicker('players', [['', 'dowolnie'], ['1', 'solo'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6']], balanceFilter.players)),
       field('Dzielnica', filterPicker('district', [['', 'wszystkie'], ...[...new Set(data.matches.map(({ district }) => district))].map((id): [string, string] => [id, districtName(id)])], balanceFilter.district)),
     ),
   );
@@ -619,7 +619,7 @@ function talliesTab(): HTMLElement[] {
     title,
     card(null, row(
       field('Wersja liczb w grze', filterPicker('version', [...played.map(({ id, since, count }): [string, string] => [id, `od ${day(since)} · ${id} (Wyprawy: ${count})`]), ['', 'wszystkie wersje']], version)),
-      field('Gracze', filterPicker('players', [['', 'dowolnie'], ['1', 'solo'], ['2', '2'], ['3', '3'], ['4', '4']], tallyFilter.players)),
+      field('Gracze', filterPicker('players', [['', 'dowolnie'], ['1', 'solo'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6']], tallyFilter.players)),
     )),
     heading('Razem'),
     card(null, table(

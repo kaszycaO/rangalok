@@ -12,7 +12,7 @@ export interface MainMenuSpec {
   whereNext: string | null;
   onContinue: () => void;
   onChapters: () => void;
-  /** Multiplayer: for now only Fale, the waves for 1–4 players online. */
+  /** Multiplayer: for now only Fale, the waves for 1–6 players online. */
   onMultiplayer: () => void;
   onChronicle: () => void;
   onFurnish: () => void;

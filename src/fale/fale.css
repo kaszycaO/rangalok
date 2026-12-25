@@ -152,7 +152,7 @@
 #screen.laid-out .fale-code-text small { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; color: var(--muted); }
 #screen.laid-out .fale-code { font-size: 30px; font-weight: 700; letter-spacing: 0.08em; color: var(--yellow); white-space: nowrap; }
 #screen.laid-out .fale-places {
-  flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 250px)); justify-content: center; align-content: center; gap: 20px;
+  flex: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 220px)); justify-content: center; align-content: center; gap: 14px;
   margin: 0; padding: 0; list-style: none;
 }
 #screen.laid-out .fale-place {
@@ -177,14 +177,30 @@
   border: 2px solid var(--dark); color: var(--f-faint); background: none; box-shadow: none;
 }
 #screen.laid-out .fale-kick svg { width: 16px; height: 16px; }
-#screen.laid-out .fale-place-stage { position: relative; height: 176px; display: flex; align-items: flex-end; justify-content: center; background: var(--ink-dark); }
-#screen.laid-out .fale-floor { position: absolute; left: 50px; right: 50px; bottom: 16px; height: 8px; background: var(--player); box-shadow: 0 4px 0 rgb(0 0 0 / 0.35); }
-#screen.laid-out .fale-place-stage .look-preview { position: relative; width: 144px; height: 144px; margin-bottom: 14px; image-rendering: pixelated; animation: fale-bob 1.4s steps(2) infinite; }
+#screen.laid-out .fale-place-stage { position: relative; height: 140px; display: flex; align-items: flex-end; justify-content: center; background: var(--ink-dark); }
+#screen.laid-out .fale-floor { position: absolute; left: 22%; right: 22%; bottom: 12px; height: 8px; background: var(--player); box-shadow: 0 4px 0 rgb(0 0 0 / 0.35); }
+#screen.laid-out .fale-place-stage .look-preview { position: relative; width: 96px; height: 96px; margin-bottom: 12px; image-rendering: pixelated; animation: fale-bob 1.4s steps(2) infinite; }
 #screen.laid-out .fale-place-note { position: absolute; top: 10px; left: 0; right: 0; text-align: center; font-size: 13px; color: var(--muted); }
 #screen.laid-out .fale-place-note.left { left: 12px; right: auto; color: var(--f-faint); }
-#screen.laid-out .fale-turn { position: absolute; top: 64px; width: 44px; height: 44px; min-height: 44px; padding: 0; }
-#screen.laid-out .fale-turn.prev { left: 10px; }
-#screen.laid-out .fale-turn.next { right: 10px; }
+#screen.laid-out .fale-turn { position: absolute; top: 52px; width: 40px; height: 44px; min-height: 44px; padding: 0; }
+#screen.laid-out .fale-turn.prev { left: 6px; }
+#screen.laid-out .fale-turn.next { right: 6px; }
+/* Narrow places (a tablet): the nick before its number, the status on one line. */
+@media (max-width: 1300px) {
+  #screen.laid-out .fale-place-tag { display: none; }
+  #screen.laid-out .fale-status { gap: 8px; padding: 0 6px; font-size: 15px; }
+  #screen.laid-out .fale-status > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+/* Six places in a row: the Postać at three times its pixels only where they are wide and tall enough. */
+@media (min-width: 1700px) and (min-height: 860px) {
+  #screen.laid-out .fale-places { grid-template-columns: repeat(6, minmax(0, 260px)); gap: 20px; }
+  #screen.laid-out .fale-place-stage { height: 176px; }
+  #screen.laid-out .fale-floor { bottom: 16px; }
+  #screen.laid-out .fale-place-stage .look-preview { width: 144px; height: 144px; margin-bottom: 14px; }
+  #screen.laid-out .fale-turn { top: 64px; width: 44px; }
+  #screen.laid-out .fale-turn.prev { left: 10px; }
+  #screen.laid-out .fale-turn.next { right: 10px; }
+}
 #screen.laid-out .fale-signal-bars { position: absolute; top: 10px; right: 12px; display: flex; align-items: flex-end; gap: 2px; }
 #screen.laid-out .fale-signal-bars span { width: 4px; background: var(--dark); }
 #screen.laid-out .fale-signal-bars span:nth-child(1) { height: 6px; }
@@ -231,28 +247,38 @@
   #screen.laid-out .fale-code { font-size: 20px; }
   #screen.laid-out .fale-code-panel > button { height: 44px; min-height: 44px; font-size: 14px; padding: 0 10px; }
   #screen.laid-out .fale-code-panel > button:not(.ui-main) span { display: none; }
-  #screen.laid-out .fale-places { gap: 10px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  #screen.laid-out .fale-place-head { padding: 5px 8px; min-height: 36px; gap: 6px; }
+  /* Six places in two rows of three, each on its side: the Postać left, the nick and the buttons right. */
+  #screen.laid-out .fale-places { gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #screen.laid-out .fale-place:not(.empty) { display: grid; grid-template-columns: 96px minmax(0, 1fr); grid-template-rows: auto 1fr; grid-template-areas: 'stage head' 'stage foot'; }
+  #screen.laid-out .fale-place-head { grid-area: head; padding: 4px 6px; min-height: 34px; gap: 6px; }
+  #screen.laid-out .fale-place-head .fale-number.l { width: 22px; height: 22px; font-size: 14px; }
   #screen.laid-out .fale-place-head .fale-nick { font-size: 15px; }
   #screen.laid-out .fale-place-tag { display: none; }
-  #screen.laid-out .fale-place-stage { height: 112px; }
-  #screen.laid-out .fale-place-stage .look-preview { width: 96px; height: 96px; margin-bottom: 6px; }
-  #screen.laid-out .fale-floor { left: 30px; right: 30px; bottom: 8px; height: 6px; }
-  #screen.laid-out .fale-turn { top: 34px; }
-  #screen.laid-out .fale-turn.prev { left: 4px; }
-  #screen.laid-out .fale-turn.next { right: 4px; }
-  #screen.laid-out .fale-place-note { top: 4px; font-size: 11px; }
-  #screen.laid-out .fale-place-foot { flex-direction: row; gap: 6px; padding: 6px; }
-  #screen.laid-out .fale-place-foot > * { flex: 1; min-width: 0; height: 44px; min-height: 44px; padding: 0 6px; font-size: 16px; }
+  #screen.laid-out .fale-kick { width: 28px; height: 28px; min-height: 28px; flex: none; }
+  #screen.laid-out .fale-place-stage { grid-area: stage; height: auto; min-height: 90px; }
+  #screen.laid-out .fale-place-stage .look-preview { width: 72px; height: 72px; margin-bottom: 6px; }
+  #screen.laid-out .fale-floor { left: 14px; right: 14px; bottom: 8px; height: 6px; }
+  #screen.laid-out .fale-turn { top: auto; bottom: 14px; width: 24px; height: 44px; min-height: 44px; }
+  #screen.laid-out .fale-turn svg { width: 14px; height: 14px; }
+  #screen.laid-out .fale-turn.prev { left: 0; }
+  #screen.laid-out .fale-turn.next { right: 0; }
+  #screen.laid-out .fale-place-note { display: none; }
+  #screen.laid-out .fale-signal-bars { top: 6px; right: 6px; }
+  #screen.laid-out .fale-place-foot { grid-area: foot; flex-direction: row; gap: 6px; padding: 6px; }
+  #screen.laid-out .fale-place-foot > * { flex: 1; min-width: 0; height: 44px; min-height: 44px; padding: 0 6px; font-size: 14px; }
+  /* The status by its icon only; the words stay for a screen reader. */
+  #screen.laid-out .fale-status { gap: 0; }
+  #screen.laid-out .fale-status > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* Only the icon: the name is in the window of Klasy. */
-  #screen.laid-out .fale-place-foot > .fale-place-class { flex: 0 0 48px; width: 48px; flex-direction: column; justify-content: center; gap: 2px; padding: 0; }
+  #screen.laid-out .fale-place-foot > .fale-place-class { flex: 0 0 44px; width: 44px; flex-direction: column; justify-content: center; gap: 2px; padding: 0; }
   #screen.laid-out button.fale-place-class .fale-icon { --scale: 1.5 !important; }
   #screen.laid-out .fale-place-class small { display: block; font-size: 12px; line-height: 1; }
   #screen.laid-out .fale-place-class :is(span, svg) { display: none; }
-  #screen.laid-out .fale-place.empty { padding: 8px; gap: 8px; }
+  #screen.laid-out .fale-place.empty { flex-direction: row; flex-wrap: wrap; align-content: center; min-height: 90px; padding: 6px 8px; gap: 6px 8px; }
+  #screen.laid-out .fale-place.empty .fale-number.free { width: 22px; height: 22px; font-size: 14px; }
   #screen.laid-out .fale-place.empty .fale-hint { display: none; }
   #screen.laid-out .fale-place.empty b { font-size: 15px; }
-  #screen.laid-out .fale-place.empty button { min-height: 44px; font-size: 14px; padding: 0 8px; white-space: normal; }
+  #screen.laid-out .fale-place.empty button { flex: 1 0 100%; min-height: 44px; font-size: 14px; padding: 0 8px; white-space: normal; }
   #screen.laid-out .fale-lobby-foot { gap: 8px; }
   #screen.laid-out .fale-host-settings { padding: 4px 8px; gap: 8px; }
   #screen.laid-out .fale-host-settings .fale-caption { display: none; }

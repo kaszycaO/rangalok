@@ -415,7 +415,7 @@ Tryb odblokowany po ukończeniu pierwszego Rozdziału: jedno życie, a śmierć 
 ### Fale
 
 **Fale**:
-Tryb wieloosobowy (1–4 graczy online), w którym drużyna broni się w Dzielnicy przed coraz trudniejszymi Falami wampirów.
+Tryb wieloosobowy (1–6 graczy online), w którym drużyna broni się w Dzielnicy przed coraz trudniejszymi Falami wampirów.
 _Avoid_: Tryb Fal, survival, zombies
 
 **Mecz**:
@@ -532,7 +532,7 @@ _Avoid_: Matchmaking
 ### Wyprawa
 
 **Wyprawa**:
-Tryb wieloosobowy (1–4 graczy online), w którym drużyna przechodzi kolejne Krainy, a trudność rośnie z czasem, aż do walki z Izabelą.
+Tryb wieloosobowy (1–6 graczy online), w którym drużyna przechodzi kolejne Krainy, a trudność rośnie z czasem, aż do walki z Izabelą.
 _Avoid_: Adventure, podróż
 
 **Kraina**:

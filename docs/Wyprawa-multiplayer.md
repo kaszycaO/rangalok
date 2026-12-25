@@ -1,6 +1,6 @@
 # Wyprawa – drugi tryb wieloosobowy: specyfikacja (v0.1)
 
-Drużyna 1–4 graczy online przechodzi kolejne Krainy w duchu Risk of Rain: trudność rośnie z czasem, a siła graczy z przedmiotów ze skrzynek. Słownictwo jak w `CONTEXT.md`.
+Drużyna 1–6 graczy online przechodzi kolejne Krainy w duchu Risk of Rain: trudność rośnie z czasem, a siła graczy z przedmiotów ze skrzynek. Słownictwo jak w `CONTEXT.md`.
 
 ## Ustalenia (z rozmowy)
 
