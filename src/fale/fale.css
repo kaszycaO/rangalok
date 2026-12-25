@@ -338,6 +338,10 @@
 .fh-mate.bad .fh-drain { margin-left: 30px; }
 .fh-mate.good .fh-mate-text { color: var(--f-mint); }
 .fh-mate.gone { opacity: 0.6; }
+.fh-mate-signal {
+  display: flex; align-items: center; gap: 6px; align-self: flex-start; padding: 2px 8px; background: var(--player); color: var(--f-ink-dark);
+  font-size: 14px; font-weight: 700; white-space: nowrap; animation: fale-pop 0.35s steps(4);
+}
 .fh-mate .fh-ready { margin-left: 4px; }
 .fh-mate .fale-hearts .fale-icon { --scale: 1.5 !important; }
 .fh-mate .fale-hearts:has(> :nth-child(5)) .fale-icon { --scale: 1 !important; }
@@ -453,6 +457,7 @@ body:has(.fale-hud:not([hidden])) #fullscreen { right: max(10px, env(safe-area-i
 .fh-prompt .fale-key { background: var(--f-ink); color: var(--f-light); padding: 0 6px; font-size: 14px; }
 .fh-ping { display: flex; flex-direction: column; align-items: center; gap: 4px; animation: fale-bob 1s steps(2) infinite; }
 .fh-ping-text { padding: 4px 10px; background: var(--player); color: var(--f-ink-dark); border: 3px solid var(--f-ink-dark); font-size: 15px; font-weight: 700; white-space: nowrap; }
+.fh-ping-far { display: flex; align-items: center; gap: 6px; width: max-content; padding: 3px 8px; background: var(--player); color: var(--f-ink-dark); border: 3px solid var(--f-ink-dark); font-size: 14px; font-weight: 700; white-space: nowrap; }
 .fh-ping-stem { width: 3px; height: 24px; background: var(--player); }
 .fh-emote { padding: 6px; background: var(--f-light); border: 3px solid var(--player); box-shadow: 0 3px 0 var(--f-ink-dark); animation: fale-pop 0.35s steps(4); }
 .fh-ping.fading, .fh-emote.fading { opacity: 0.4; }

@@ -91,8 +91,14 @@ export interface MateRow {
   ready?: boolean;
 }
 
-export function drawMateRows(part: Part, rows: readonly MateRow[]): void {
-  part.draw(JSON.stringify(rows), () =>
+/** What a player has just signalled, as long as its Ping or emotka lasts. */
+export interface Signalled {
+  icon: UiIcon;
+  text: string;
+}
+
+export function drawMateRows(part: Part, rows: readonly MateRow[], signals: ReadonlyMap<number, Signalled>): void {
+  part.draw(JSON.stringify([rows, [...signals]]), () =>
     rows.map((row) => {
       const plate = create('div', { className: `fh-mate fale-plate ${row.kind}` });
       plate.style.setProperty('--player', playerColor(row.index));
@@ -105,6 +111,8 @@ export function drawMateRows(part: Part, rows: readonly MateRow[]): void {
       }
       plate.append(top);
       if (row.bar !== undefined) plate.append(drain(row.bar));
+      const signal = signals.get(row.index);
+      if (signal) plate.append(create('div', { className: 'fh-mate-signal' }, uiIcon(signal.icon), signal.text));
       return plate;
     }),
   );
@@ -120,6 +128,8 @@ export abstract class TeamHud {
   protected readonly menuButton: HTMLButtonElement;
   /** Tags over the world by key, placed every frame; those not placed go. */
   private readonly tags = new Map<string, { node: HTMLElement; key: string; seen: boolean }>();
+  /** By player, set by the scene in every frame. */
+  signals: ReadonlyMap<number, Signalled> = new Map();
   private announce: { kicker: string; text: string; left: number } | null = null;
 
   constructor(actions: TeamActions) {

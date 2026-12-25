@@ -95,7 +95,7 @@ interface Mark {
   left: number;
 }
 
-const MARK_TIME = { ping: 3500, emote: 2200 } as const;
+const MARK_TIME = { ping: 5000, emote: 2200 } as const;
 
 interface Figure {
   /** Her Postać's sheet (§2). */
@@ -484,6 +484,22 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
     if (watched) this.cameras.main.centerOn(watched.sprite.x, watched.sprite.y - 40);
   }
 
+  /** The words of a Ping out of sight, beside its arrow and clear of the plates at the top and the buttons at the bottom. */
+  private farPing(mark: Mark, arrow: { x: number; y: number }, color: string): void {
+    const box = this.game.canvas.getBoundingClientRect();
+    const words = `${mark.player === this.you ? 'Ty' : this.nickOf(mark.player)}: ${mark.text}`;
+    // Beside the arrow, not on it; on a touch screen the buttons take the right side.
+    const half = 40 + words.length * 4;
+    const buttons = window.matchMedia('(any-pointer: coarse)').matches ? box.width * 0.22 : 24;
+    const x = Phaser.Math.Clamp(arrow.x, box.left + half + 24, box.right - half - buttons);
+    const y = Phaser.Math.Clamp(arrow.y - 16, box.top + box.height * 0.27, box.bottom - box.height * 0.27);
+    this.hud.tag(`mark-${mark.id}`, x, y, `far-${mark.id}`, () => {
+      const node = create('div', { className: 'fh-ping-far' }, uiIcon(mark.icon), words);
+      node.style.setProperty('--player', color);
+      return node;
+    });
+  }
+
   protected drawMarks(): void {
     const delta = this.game.loop.delta;
     this.marks = this.marks.filter((mark) => {
@@ -494,7 +510,8 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
       const y = mark.follows && figure ? figure.sprite.y - 44 : mark.y;
       const color = playerColor(mark.player);
       if (!this.onScreen(x, y, 8)) {
-        if (!mark.follows) this.edgeArrow(x, y - 16, color);
+        const arrow = mark.follows ? null : this.edgeArrow(x, y - 16, color);
+        if (arrow) this.farPing(mark, arrow, color);
         return true;
       }
       const at = this.toScreen(x, y);
@@ -509,6 +526,7 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
       });
       return true;
     });
+    this.hud.signals = new Map(this.marks.map(({ player, icon, text }) => [player, { icon, text }]));
   }
 
   /** Friends down and out of sight: a plate at the edge, toward them (§10). */
@@ -530,11 +548,11 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
     this.hud.drawEdges(edges);
   }
 
-  /** A triangle at the edge of the screen pointing to a place outside it. */
-  protected edgeArrow(x: number, y: number, color: string): void {
+  /** A triangle at the edge of the screen pointing to a place outside it; where it is on the page, null when there is none. */
+  protected edgeArrow(x: number, y: number, color: string): { x: number; y: number } | null {
     const camera = this.cameras.main;
     const view = camera.worldView;
-    if (view.contains(x, y)) return;
+    if (view.contains(x, y)) return null;
     const margin = 14;
     const width = camera.width;
     const height = camera.height;
@@ -548,6 +566,7 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
     const [bx, by] = point(2.5, 8);
     const [cx, cy] = point(-2.5, 8);
     this.arrows.fillTriangle(ax, ay, bx, by, cx, cy).strokeTriangle(ax, ay, bx, by, cx, cy);
+    return this.toScreen(view.x + screenX, view.y + screenY);
   }
 
   protected drawPlayer(index: number, player: TeamPlayer): void {

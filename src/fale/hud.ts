@@ -241,7 +241,7 @@ export class FaleHud extends TeamHud {
                     : { text: '', kind: 'plain' };
       return { index, nick: player.nick, classId: player.classId, hearts: player.hearts, maxHearts: player.maxHearts, standing: player.state === 'standing' && player.away === 0, ...status };
     });
-    drawMateRows(this.mates, rows);
+    drawMateRows(this.mates, rows, this.signals);
   }
 
   private drawPhase(frame: HudFrame): void {

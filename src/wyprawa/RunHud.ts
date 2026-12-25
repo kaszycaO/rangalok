@@ -190,7 +190,7 @@ export class RunHud extends TeamHud {
                 : { text: '', kind: 'plain' };
       return [{ index, nick: player.nick, classId: player.classId, hearts: player.hearts, maxHearts: player.maxHearts, standing: player.state === 'standing' && player.away === 0, ...status }];
     });
-    drawMateRows(this.mates, rows);
+    drawMateRows(this.mates, rows, this.signals);
   }
 
   /** The time that counts, the Próg trudności and where they are. */
