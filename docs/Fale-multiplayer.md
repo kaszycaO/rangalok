@@ -620,11 +620,14 @@ Barwy w Falach są **kupowane w meczu**, niezależnie od postępu w fabule.
 - **Identyfikator:** nick + 4 cyfry, np. `Lomdi#4821`. Numer nadaje serwer przy tworzeniu nicku; para nick+numer jest unikalna. Ten format widać w Koncie i na liście znajomych.
 - **Dodawanie:**
   - wpisanie `nick#numer` → zaproszenie, które druga strona przyjmuje albo odrzuca,
-  - przycisk „Dodaj do znajomych” przy współgraczach w Podsumowaniu meczu.
+  - przycisk „Dodaj do znajomych” przy współgraczach w Podsumowaniu meczu; przy znajomym jest „Jesteście znajomymi”, przy zaproszonym „Zaproszenie wysłane”, a gdy sam zaprosił – „Przyjmij zaproszenie”,
+  - ponowne zaproszenie znajomego albo kogoś, kto jeszcze nie odpowiedział, serwer odrzuca i strona mówi, dlaczego.
 - **Lista znajomych:** nowa ikona w prawym górnym rogu (obok Konta). Panel z boku nad Pokojem:
   - sekcje: Zaproszenia (przychodzące / wysłane), Znajomi,
   - przy znajomym **status**: *offline*, *w menu*, *w grze* (bez szczegółów, czy to fabuła czy Fale),
-  - akcje: „Zaproś” (gdy ja mam Poczekalnię, a znajomy jest online), „Usuń”, „Zablokuj”.
+  - akcje: „Zaproś” (gdy ja mam Poczekalnię, a znajomy jest online), „Usuń”, „Zablokuj”,
+  - okno „Zaproś” w Poczekalni odświeża się samo co 5 s (w oknie „Znajomi” statusy też); znajomych offline pokazuje bez przycisku,
+  - strona mówi serwerowi, gdzie jest gracz, co 30 s (w menu co 5 s), a po nieudanej próbie, wybudzeniu telefonu lub powrocie sieci od razu albo do 5 s; po 75 s ciszy gracz jest offline.
 - **Zaproszenie do gry:** znajomy dostaje powiadomienie (toast) „Lomdi#4821 zaprasza do Fal” z „Dołącz” / „Odrzuć”. Ważne 2 min. Gdy znajomy jest w meczu lub w Scence, powiadomienie czeka do powrotu do menu. „Dołącz” = wejście do Poczekalni z kodem.
 - Zapraszać może każdy członek Poczekalni.
 - Limit 100 znajomych. Zablokowany gracz nie może zaprosić ani wysłać zaproszenia do znajomych.

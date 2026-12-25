@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { openDatabase } from '../server/db';
 import { createFriendStore, FriendError, prepareFriends, type FriendStore } from '../server/friends';
-import { FRIEND_LIMIT, GAME_INVITE_TIME, ONLINE_TIME, parseTag } from '../src/sim/friends';
+import { FRIEND_LIMIT, GAME_INVITE_TIME, ONLINE_TIME, parseTag, tieWith } from '../src/sim/friends';
 
 let db: DatabaseSync;
 let friends: FriendStore;
@@ -47,16 +47,29 @@ describe('Znajomi (§13)', () => {
     expect(refused(() => friends.request(ids['Lomdi']!, 'Ruti#0000'))).toBe('no-player');
     expect(refused(() => friends.request(ids['Lomdi']!, tags['Lomdi']!))).toBe('self');
     expect(friends.request(ids['Lomdi']!, tags['Ruti']!.toLowerCase())).toBe('sent');
-    expect(refused(() => friends.request(ids['Lomdi']!, tags['Ruti']!))).toBe('already');
+    expect(refused(() => friends.request(ids['Lomdi']!, tags['Ruti']!))).toBe('already-sent');
     expect(friends.list(ids['Lomdi']!)).toMatchObject({ outgoing: [{ tag: tags['Ruti'] }], incoming: [], friends: [] });
     expect(friends.list(ids['Ruti']!).incoming).toEqual([{ id: ids['Lomdi'], tag: tags['Lomdi'] }]);
     friends.answer(ids['Ruti']!, ids['Lomdi']!, true);
     expect(friends.list(ids['Lomdi']!).friends.map(({ tag }) => tag)).toEqual([tags['Ruti']]);
+    // Friends already: neither may ask again, and nothing waits anywhere.
+    expect(refused(() => friends.request(ids['Lomdi']!, tags['Ruti']!))).toBe('already-friends');
+    expect(refused(() => friends.request(ids['Ruti']!, tags['Lomdi']!))).toBe('already-friends');
+    expect(friends.list(ids['Ruti']!)).toMatchObject({ incoming: [], outgoing: [], friends: [{ tag: tags['Lomdi'] }] });
 
     friends.request(ids['Chotu']!, tags['Lomdi']!);
     expect(friends.request(ids['Lomdi']!, tags['Chotu']!)).toBe('friends');
     friends.remove(ids['Lomdi']!, ids['Chotu']!);
     expect(friends.list(ids['Chotu']!).friends).toEqual([]);
+  });
+
+  it('knows whom she may still ask', () => {
+    const tie = (me: string, other: string) => tieWith(friends.list(ids[me]!), tags[other]!);
+    expect(tie('Lomdi', 'Ruti')).toBe('none');
+    friends.request(ids['Lomdi']!, tags['Ruti']!);
+    expect([tie('Lomdi', 'Ruti'), tie('Ruti', 'Lomdi')]).toEqual(['sent', 'asking']);
+    friends.answer(ids['Ruti']!, ids['Lomdi']!, true);
+    expect([tie('Lomdi', 'Ruti'), tie('Ruti', 'Lomdi')]).toEqual(['friend', 'friend']);
   });
 
   it('turns down, blocks, and keeps the blocked out', () => {

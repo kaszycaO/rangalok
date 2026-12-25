@@ -1,4 +1,5 @@
 /** The windows of a Wyprawa: the stalls of the Nocny targ, the menu over the game, the summary. */
+import type { Tie } from '../sim/friends';
 import type { StationNpc } from '../district/types';
 import { awardsOf, endCard, rewardItem, shortStanding } from '../fale/rankingScreens';
 import { brushIcon, card, NPC_NAMES, smallWindow, windowOf, type CardSpec } from '../fale/shopScreens';
@@ -186,6 +187,8 @@ export interface RunSummarySpec {
   summary: RunSummary | null;
   you: number;
   onFriend: (tag: string) => Promise<string>;
+  /** Who is a friend already, or asked; null when it cannot be known. */
+  ties: Promise<((tag: string) => Tie) | null>;
   onAgain: () => void;
   onMenu: () => void;
 }
@@ -272,6 +275,7 @@ export function runSummaryView(spec: RunSummarySpec): HTMLElement {
       left: player.left !== null,
       you: index === spec.you,
       onFriend: spec.onFriend,
+      ties: spec.ties,
       extra: has.length > 0 ? [bag] : [],
     });
   });

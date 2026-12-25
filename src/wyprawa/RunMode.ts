@@ -253,6 +253,7 @@ export class RunMode {
         summary: this.summary,
         you: welcome.you,
         onFriend: (tag) => friends.add(tag),
+        ties: friends.ties(),
         onAgain: this.parts.again,
         onMenu: this.parts.leave,
       }),
