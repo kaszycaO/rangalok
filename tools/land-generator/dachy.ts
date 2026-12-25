@@ -40,6 +40,11 @@ export function dachy(): Canvas {
   );
   map.decor('stall-red', [10, 47], [70, 47], [142, 47]).decor('stall-teal', [38, 47], [104, 47], [164, 47]);
   map.decor('marigolds', [16, 40], [70, 31], [124, 33], [180, 31]).decor('diyas', [26, 26], [78, 16], [130, 25], [182, 15]);
-  map.decor('pots', [32, 47], [90, 47], [138, 47], [192, 47]).decor('spices', [22, 47], [80, 47], [132, 47]).decor('lantern', [52, 47], [114, 47], [158, 47]);
+  map.decor('pots', [32, 47], [90, 47], [138, 47], [192, 47]).decor('spices', [22, 47], [80, 47], [132, 47]);
+  // Strings of lanterns over the streets, lanterns under every floor and awning.
+  map.string(40, 43, 4).string(91, 42, 5).string(144, 43, 4).string(40, 33, 4).string(144, 31, 4).string(91, 27, 5);
+  map.dangle('lantern-long', 14, 48).dangle('lantern-pink', 12, 48).dangle('lantern-teal', 12, 48).dangle('bunting', 14, 16, 1).dangle('toran', 10, 16, 1).dangle('hanging-pot', 8, 32, 1);
+  map.hang('tapestry', 8, 1, 3).hang('shelf', 8, 1, 2).hang('sconce', 8, 0, 2);
+  map.strew('sacks', 8).strew('barrel', 8).strew('basket', 10).strew('flowerpot', 12, 0).strew('cat', 4).strew('charpai', 4, 1).strew('marigolds', 6).strew('diyas', 8).strew('pigeons', 6, 1, 2, [0, 28]);
   return map;
 }

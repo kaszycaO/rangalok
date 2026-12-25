@@ -40,6 +40,9 @@ export function archiwum(): Canvas {
 
   map.hard([97, 7]);
   map.place('start', [100, 41]).spread('start', 4).spread('statue', 9).spread('chest', 42);
-  map.strew('paper-tower', 12, 1, 4).strew('papers', 14).strew('desk', 8, 2).strew('lamp', 6, 1, 4).hang('frame-grey', 6, 2);
+  map.strew('paper-tower', 12, 1, 4).strew('papers', 14).strew('desk', 8, 2);
+  map.strew('bookcase', 16, 1, 4).dangle('lamp-hung', 20, 48, 1).dangle('bulb', 24, 32).dangle('cobweb', 16, 16, 1).dangle('cables', 10, 24, 1);
+  map.hang('frame-grey', 10, 1).hang('shelf', 16, 1, 2).hang('clock', 6).hang('sconce', 8, 0, 2);
+  map.strew('books', 20).strew('barrel', 6).strew('candles', 10).strew('fern', 6).strew('cat', 3);
   return map;
 }

@@ -33,6 +33,10 @@ export function palac(): Canvas {
 
   map.place('start', [52, 43]).spread('start', 4).spread('statue', 9).spread('chest', 42);
   map.decor('rangoli-done', [62, 43], [147, 43]);
-  map.strew('diyas', 10).strew('urn', 8).strew('curtain', 8, 1, 4).strew('banner', 6, 1, 4).strew('marigolds', 7).strew('fountain', 3, 2, 3, [38, 45]).strew('statue', 4, 1, 4);
+  map.strew('diyas', 10).strew('urn', 8).strew('marigolds', 7).strew('fountain', 3, 2, 3, [38, 45]).strew('statue', 4, 1, 4);
+  map.string(48, 32, 2).string(66, 32, 2).string(126, 32, 2).string(145, 32, 2);
+  map.dangle('curtain', 10, 64, 1).dangle('banner', 10, 64, 1).dangle('chandelier', 12, 48, 1).dangle('drape', 12, 32, 1).dangle('toran', 14, 16, 1).dangle('lantern-long', 12, 48).dangle('lantern-pink', 10, 48).dangle('birdcage', 4, 48);
+  map.hang('tapestry', 10, 1, 3).hang('sconce', 14, 0, 2).hang('shelf', 6, 1, 2, 2, [44, 52]);
+  map.strew('vase', 12).strew('candles', 12).strew('basket', 6, 1, 2, [44, 52]).strew('barrel', 6, 1, 2, [44, 52]).strew('fern', 6).strew('flowerpot', 8, 0).strew('cat', 3);
   return map;
 }

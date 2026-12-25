@@ -44,6 +44,9 @@ export function ghaty(): Canvas {
   map.hard([100, 23], [50, 17]);
   map.place('start', [75, 44]).spread('start', 4).spread('statue', 9).spread('chest', 38);
   map.decor('boat', [93, 47], [102, 46]).decor('chhatri', [24, 11], [174, 10]);
+  map.dangle('lantern-long', 14, 48).dangle('lantern-pink', 10, 48).dangle('toran', 18, 16, 1).dangle('bunting', 8, 16, 1).dangle('hanging-pot', 8, 32, 1).dangle('ivy', 6, 48, 1).dangle('birdcage', 5, 48);
+  map.hang('tapestry', 8, 1, 3).hang('sconce', 14, 0, 2).hang('shelf', 5, 1, 2);
+  map.strew('basket', 8).strew('candles', 10).strew('flowerpot', 8, 0).strew('pigeons', 8, 1, 2, [0, 46]).strew('sacks', 6).strew('vase', 6).strew('cat', 3);
   map.strew('diyas', 10).strew('parasol', 5, 1, 4, [0, 48]).strew('marigolds', 8).strew('urn', 6).strew('pots', 5);
   return map;
 }

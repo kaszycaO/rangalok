@@ -162,86 +162,226 @@
   },
   {
    "type": "decor",
-   "decorId": "lantern",
-   "id": "decor-5",
-   "x": 184,
-   "y": 272
-  },
-  {
-   "type": "decor",
-   "decorId": "lantern",
-   "id": "decor-6",
-   "x": 344,
-   "y": 272
-  },
-  {
-   "type": "decor",
-   "decorId": "lantern",
-   "id": "decor-7",
-   "x": 488,
-   "y": 272
-  },
-  {
-   "type": "decor",
-   "decorId": "lantern",
-   "id": "decor-8",
-   "x": 632,
-   "y": 272
-  },
-  {
-   "type": "decor",
-   "decorId": "lantern",
-   "id": "decor-9",
-   "x": 792,
-   "y": 272
-  },
-  {
-   "type": "decor",
-   "decorId": "lantern",
-   "id": "decor-10",
-   "x": 920,
-   "y": 272
-  },
-  {
-   "type": "decor",
    "decorId": "diyas",
-   "id": "decor-11",
+   "id": "decor-5",
    "x": 1032,
    "y": 272
   },
   {
    "type": "decor",
    "decorId": "diyas",
-   "id": "decor-12",
+   "id": "decor-6",
    "x": 216,
    "y": 112
   },
   {
    "type": "decor",
    "decorId": "diyas",
-   "id": "decor-13",
+   "id": "decor-7",
    "x": 760,
    "y": 112
   },
   {
    "type": "decor",
    "decorId": "marigolds",
-   "id": "decor-14",
+   "id": "decor-8",
    "x": 328,
    "y": 112
   },
   {
    "type": "decor",
    "decorId": "marigolds",
-   "id": "decor-15",
+   "id": "decor-9",
    "x": 648,
    "y": 112
   },
   {
    "type": "decor",
    "decorId": "pots",
-   "id": "decor-16",
+   "id": "decor-10",
    "x": 856,
+   "y": 272
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-long",
+   "id": "decor-11",
+   "x": 888,
+   "y": 240
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-long",
+   "id": "decor-12",
+   "x": 120,
+   "y": 240
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-long",
+   "id": "decor-13",
+   "x": 440,
+   "y": 176
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-long",
+   "id": "decor-14",
+   "x": 568,
+   "y": 176
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-pink",
+   "id": "decor-15",
+   "x": 136,
+   "y": 240
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-pink",
+   "id": "decor-16",
+   "x": 872,
+   "y": 240
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-pink",
+   "id": "decor-17",
+   "x": 424,
+   "y": 176
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-pink",
+   "id": "decor-18",
+   "x": 552,
+   "y": 176
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-teal",
+   "id": "decor-19",
+   "x": 856,
+   "y": 192
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-teal",
+   "id": "decor-20",
+   "x": 408,
+   "y": 176
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-teal",
+   "id": "decor-21",
+   "x": 152,
+   "y": 192
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-row",
+   "id": "decor-22",
+   "x": 864,
+   "y": 176
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-row",
+   "id": "decor-23",
+   "x": 928,
+   "y": 176
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-row",
+   "id": "decor-24",
+   "x": 992,
+   "y": 176
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-row",
+   "id": "decor-25",
+   "x": 1056,
+   "y": 176
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-row",
+   "id": "decor-26",
+   "x": 1120,
+   "y": 176
+  },
+  {
+   "type": "decor",
+   "decorId": "basket",
+   "id": "decor-27",
+   "x": 856,
+   "y": 128
+  },
+  {
+   "type": "decor",
+   "decorId": "basket",
+   "id": "decor-28",
+   "x": 424,
+   "y": 112
+  },
+  {
+   "type": "decor",
+   "decorId": "basket",
+   "id": "decor-29",
+   "x": 568,
+   "y": 112
+  },
+  {
+   "type": "decor",
+   "decorId": "sacks",
+   "id": "decor-30",
+   "x": 40,
+   "y": 272
+  },
+  {
+   "type": "decor",
+   "decorId": "sacks",
+   "id": "decor-31",
+   "x": 168,
+   "y": 272
+  },
+  {
+   "type": "decor",
+   "decorId": "flowerpot",
+   "id": "decor-32",
+   "x": 136,
+   "y": 128
+  },
+  {
+   "type": "decor",
+   "decorId": "flowerpot",
+   "id": "decor-33",
+   "x": 776,
+   "y": 272
+  },
+  {
+   "type": "decor",
+   "decorId": "flowerpot",
+   "id": "decor-34",
+   "x": 920,
+   "y": 272
+  },
+  {
+   "type": "decor",
+   "decorId": "flowerpot",
+   "id": "decor-35",
+   "x": 1144,
+   "y": 272
+  },
+  {
+   "type": "decor",
+   "decorId": "cat",
+   "id": "decor-36",
+   "x": 328,
    "y": 272
   }
  ]

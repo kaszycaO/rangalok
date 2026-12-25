@@ -28,6 +28,10 @@ export function miasto(): Canvas {
   map.hard([77, 17], [142, 7]);
   map.place('start', [64, 38]).spread('start', 4).spread('statue', 9).spread('chest', 38);
   map.decor('kiosk', [54, 38], [126, 34]).decor('lamp', [15, 38], [50, 38], [64, 38], [121, 36], [157, 34], [196, 34]);
-  map.strew('bench', 6, 1, 2, [30, 40]).strew('half-mask', 5).hang('painting', 7).strew('banner', 4, 1, 4);
+  map.strew('bench', 6, 1, 2, [30, 40]).strew('bicycle', 5, 1, 2, [30, 40]);
+  map.string(50, 28, 4).string(150, 27, 2).string(114, 30, 3);
+  map.dangle('lamp-hung', 14, 48, 1).dangle('bulb', 16, 32, 0, [40, 50]).dangle('bulb', 10, 32).dangle('bunting', 10, 16, 1, [0, 38]).dangle('hanging-pot', 8, 32, 1, [0, 38]).dangle('banner', 6, 64, 1).dangle('cobweb', 8, 16, 1, [40, 50]);
+  map.hang('painting', 10).hang('clock', 4).hang('shelf', 8, 1, 2).hang('sconce', 8, 0, 2, 2, [40, 52]);
+  map.strew('half-mask', 5).strew('barrel', 10, 1, 2, [40, 52]).strew('books', 8).strew('flowerpot', 12, 0, 2, [0, 40]).strew('pigeons', 10, 1, 2, [0, 40]).strew('cat', 4).strew('sacks', 5, 1, 2, [40, 52]).strew('fern', 8);
   return map;
 }

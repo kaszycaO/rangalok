@@ -531,241 +531,1256 @@
   },
   {
    "type": "decor",
-   "decorId": "diyas",
+   "decorId": "lantern-long",
    "id": "decor-5",
-   "x": 248,
-   "y": 432
+   "x": 2984,
+   "y": 608
   },
   {
    "type": "decor",
-   "decorId": "diyas",
+   "decorId": "lantern-long",
    "id": "decor-6",
-   "x": 1176,
-   "y": 592
+   "x": 2408,
+   "y": 608
   },
   {
    "type": "decor",
-   "decorId": "diyas",
+   "decorId": "lantern-long",
    "id": "decor-7",
-   "x": 2504,
+   "x": 152,
+   "y": 608
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-long",
+   "id": "decor-8",
+   "x": 232,
+   "y": 368
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-long",
+   "id": "decor-9",
+   "x": 552,
+   "y": 656
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-long",
+   "id": "decor-10",
+   "x": 1176,
+   "y": 656
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-long",
+   "id": "decor-11",
+   "x": 808,
+   "y": 816
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-long",
+   "id": "decor-12",
+   "x": 2328,
+   "y": 832
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-long",
+   "id": "decor-13",
+   "x": 2952,
+   "y": 352
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-long",
+   "id": "decor-14",
+   "x": 2760,
+   "y": 832
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-long",
+   "id": "decor-15",
+   "x": 568,
+   "y": 256
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-long",
+   "id": "decor-16",
+   "x": 360,
+   "y": 800
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-long",
+   "id": "decor-17",
+   "x": 3064,
+   "y": 832
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-long",
+   "id": "decor-18",
+   "x": 2696,
+   "y": 656
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-pink",
+   "id": "decor-19",
+   "x": 3032,
+   "y": 560
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-pink",
+   "id": "decor-20",
+   "x": 376,
+   "y": 656
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-pink",
+   "id": "decor-21",
+   "x": 920,
+   "y": 800
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-pink",
+   "id": "decor-22",
+   "x": 360,
+   "y": 368
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-pink",
+   "id": "decor-23",
+   "x": 2152,
+   "y": 832
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-pink",
+   "id": "decor-24",
+   "x": 2584,
+   "y": 832
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-pink",
+   "id": "decor-25",
+   "x": 2584,
+   "y": 656
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-pink",
+   "id": "decor-26",
+   "x": 2952,
+   "y": 832
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-pink",
+   "id": "decor-27",
+   "x": 2952,
+   "y": 240
+  },
+  {
+   "type": "decor",
+   "decorId": "lantern-pink",
+   "id": "decor-28",
+   "x": 136,
+   "y": 816
+  },
+  {
+   "type": "decor",
+   "decorId": "toran",
+   "id": "decor-29",
+   "x": 2808,
+   "y": 624
+  },
+  {
+   "type": "decor",
+   "decorId": "toran",
+   "id": "decor-30",
+   "x": 2472,
+   "y": 800
+  },
+  {
+   "type": "decor",
+   "decorId": "toran",
+   "id": "decor-31",
+   "x": 1048,
+   "y": 784
+  },
+  {
+   "type": "decor",
+   "decorId": "toran",
+   "id": "decor-32",
+   "x": 2856,
+   "y": 800
+  },
+  {
+   "type": "decor",
+   "decorId": "toran",
+   "id": "decor-33",
+   "x": 456,
+   "y": 624
+  },
+  {
+   "type": "decor",
+   "decorId": "toran",
+   "id": "decor-34",
+   "x": 568,
+   "y": 784
+  },
+  {
+   "type": "decor",
+   "decorId": "toran",
+   "id": "decor-35",
+   "x": 856,
+   "y": 496
+  },
+  {
+   "type": "decor",
+   "decorId": "toran",
+   "id": "decor-36",
+   "x": 1224,
+   "y": 624
+  },
+  {
+   "type": "decor",
+   "decorId": "toran",
+   "id": "decor-37",
+   "x": 2200,
+   "y": 800
+  },
+  {
+   "type": "decor",
+   "decorId": "toran",
+   "id": "decor-38",
+   "x": 264,
+   "y": 784
+  },
+  {
+   "type": "decor",
+   "decorId": "toran",
+   "id": "decor-39",
+   "x": 1912,
+   "y": 800
+  },
+  {
+   "type": "decor",
+   "decorId": "toran",
+   "id": "decor-40",
+   "x": 392,
+   "y": 336
+  },
+  {
+   "type": "decor",
+   "decorId": "toran",
+   "id": "decor-41",
+   "x": 2536,
+   "y": 624
+  },
+  {
+   "type": "decor",
+   "decorId": "toran",
+   "id": "decor-42",
+   "x": 1880,
+   "y": 560
+  },
+  {
+   "type": "decor",
+   "decorId": "toran",
+   "id": "decor-43",
+   "x": 616,
    "y": 480
   },
   {
    "type": "decor",
-   "decorId": "diyas",
-   "id": "decor-8",
+   "decorId": "toran",
+   "id": "decor-44",
+   "x": 2888,
+   "y": 320
+  },
+  {
+   "type": "decor",
+   "decorId": "toran",
+   "id": "decor-45",
+   "x": 2296,
+   "y": 480
+  },
+  {
+   "type": "decor",
+   "decorId": "toran",
+   "id": "decor-46",
+   "x": 1496,
+   "y": 560
+  },
+  {
+   "type": "decor",
+   "decorId": "bunting",
+   "id": "decor-47",
+   "x": 728,
+   "y": 784
+  },
+  {
+   "type": "decor",
+   "decorId": "bunting",
+   "id": "decor-48",
+   "x": 2664,
+   "y": 800
+  },
+  {
+   "type": "decor",
+   "decorId": "bunting",
+   "id": "decor-49",
+   "x": 296,
+   "y": 624
+  },
+  {
+   "type": "decor",
+   "decorId": "bunting",
+   "id": "decor-50",
+   "x": 3000,
+   "y": 800
+  },
+  {
+   "type": "decor",
+   "decorId": "bunting",
+   "id": "decor-51",
+   "x": 1080,
+   "y": 592
+  },
+  {
+   "type": "decor",
+   "decorId": "bunting",
+   "id": "decor-52",
+   "x": 2664,
+   "y": 624
+  },
+  {
+   "type": "decor",
+   "decorId": "bunting",
+   "id": "decor-53",
+   "x": 456,
+   "y": 784
+  },
+  {
+   "type": "decor",
+   "decorId": "bunting",
+   "id": "decor-54",
+   "x": 2360,
+   "y": 800
+  },
+  {
+   "type": "decor",
+   "decorId": "hanging-pot",
+   "id": "decor-55",
+   "x": 840,
+   "y": 800
+  },
+  {
+   "type": "decor",
+   "decorId": "hanging-pot",
+   "id": "decor-56",
+   "x": 2088,
+   "y": 816
+  },
+  {
+   "type": "decor",
+   "decorId": "hanging-pot",
+   "id": "decor-57",
+   "x": 648,
+   "y": 640
+  },
+  {
+   "type": "decor",
+   "decorId": "hanging-pot",
+   "id": "decor-58",
+   "x": 1624,
+   "y": 576
+  },
+  {
+   "type": "decor",
+   "decorId": "hanging-pot",
+   "id": "decor-59",
+   "x": 168,
+   "y": 800
+  },
+  {
+   "type": "decor",
+   "decorId": "hanging-pot",
+   "id": "decor-60",
+   "x": 1704,
+   "y": 720
+  },
+  {
+   "type": "decor",
+   "decorId": "hanging-pot",
+   "id": "decor-61",
+   "x": 1128,
+   "y": 800
+  },
+  {
+   "type": "decor",
+   "decorId": "hanging-pot",
+   "id": "decor-62",
+   "x": 2552,
+   "y": 816
+  },
+  {
+   "type": "decor",
+   "decorId": "ivy",
+   "id": "decor-63",
+   "x": 648,
+   "y": 816
+  },
+  {
+   "type": "decor",
+   "decorId": "ivy",
+   "id": "decor-64",
+   "x": 968,
+   "y": 816
+  },
+  {
+   "type": "decor",
+   "decorId": "ivy",
+   "id": "decor-65",
+   "x": 2280,
+   "y": 832
+  },
+  {
+   "type": "decor",
+   "decorId": "ivy",
+   "id": "decor-66",
+   "x": 2040,
+   "y": 832
+  },
+  {
+   "type": "decor",
+   "decorId": "ivy",
+   "id": "decor-67",
+   "x": 2456,
+   "y": 464
+  },
+  {
+   "type": "decor",
+   "decorId": "ivy",
+   "id": "decor-68",
+   "x": 1560,
+   "y": 592
+  },
+  {
+   "type": "decor",
+   "decorId": "birdcage",
+   "id": "decor-69",
+   "x": 184,
+   "y": 560
+  },
+  {
+   "type": "decor",
+   "decorId": "birdcage",
+   "id": "decor-70",
+   "x": 888,
+   "y": 752
+  },
+  {
+   "type": "decor",
+   "decorId": "birdcage",
+   "id": "decor-71",
+   "x": 3000,
+   "y": 512
+  },
+  {
+   "type": "decor",
+   "decorId": "birdcage",
+   "id": "decor-72",
    "x": 2936,
+   "y": 240
+  },
+  {
+   "type": "decor",
+   "decorId": "birdcage",
+   "id": "decor-73",
+   "x": 552,
+   "y": 256
+  },
+  {
+   "type": "decor",
+   "decorId": "tapestry",
+   "id": "decor-74",
+   "x": 536,
+   "y": 416
+  },
+  {
+   "type": "decor",
+   "decorId": "tapestry",
+   "id": "decor-75",
+   "x": 312,
    "y": 288
   },
   {
    "type": "decor",
-   "decorId": "diyas",
-   "id": "decor-9",
-   "x": 2040,
-   "y": 848
+   "decorId": "tapestry",
+   "id": "decor-76",
+   "x": 2792,
+   "y": 368
   },
   {
    "type": "decor",
-   "decorId": "diyas",
-   "id": "decor-10",
-   "x": 392,
+   "decorId": "tapestry",
+   "id": "decor-77",
+   "x": 2824,
+   "y": 256
+  },
+  {
+   "type": "decor",
+   "decorId": "tapestry",
+   "id": "decor-78",
+   "x": 2680,
    "y": 304
   },
   {
    "type": "decor",
-   "decorId": "diyas",
-   "id": "decor-11",
+   "decorId": "tapestry",
+   "id": "decor-79",
+   "x": 440,
+   "y": 272
+  },
+  {
+   "type": "decor",
+   "decorId": "tapestry",
+   "id": "decor-80",
+   "x": 280,
+   "y": 352
+  },
+  {
+   "type": "decor",
+   "decorId": "tapestry",
+   "id": "decor-81",
+   "x": 360,
+   "y": 704
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-82",
+   "x": 920,
+   "y": 608
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-83",
+   "x": 3016,
+   "y": 448
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-84",
+   "x": 2232,
+   "y": 560
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-85",
+   "x": 136,
+   "y": 512
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-86",
+   "x": 2024,
+   "y": 656
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-87",
+   "x": 2648,
+   "y": 256
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-88",
+   "x": 2648,
+   "y": 384
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-89",
+   "x": 424,
+   "y": 432
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-90",
+   "x": 600,
+   "y": 608
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-91",
+   "x": 2712,
+   "y": 768
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-92",
+   "x": 2904,
+   "y": 656
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-93",
+   "x": 248,
+   "y": 256
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-94",
+   "x": 936,
+   "y": 704
+  },
+  {
+   "type": "decor",
+   "decorId": "sconce",
+   "id": "decor-95",
+   "x": 792,
+   "y": 544
+  },
+  {
+   "type": "decor",
+   "decorId": "shelf",
+   "id": "decor-96",
+   "x": 2728,
+   "y": 240
+  },
+  {
+   "type": "decor",
+   "decorId": "shelf",
+   "id": "decor-97",
+   "x": 3048,
+   "y": 656
+  },
+  {
+   "type": "decor",
+   "decorId": "shelf",
+   "id": "decor-98",
+   "x": 2712,
+   "y": 368
+  },
+  {
+   "type": "decor",
+   "decorId": "shelf",
+   "id": "decor-99",
+   "x": 216,
+   "y": 656
+  },
+  {
+   "type": "decor",
+   "decorId": "shelf",
+   "id": "decor-100",
+   "x": 392,
+   "y": 256
+  },
+  {
+   "type": "decor",
+   "decorId": "basket",
+   "id": "decor-101",
    "x": 1304,
    "y": 832
   },
   {
    "type": "decor",
+   "decorId": "basket",
+   "id": "decor-102",
+   "x": 280,
+   "y": 432
+  },
+  {
+   "type": "decor",
+   "decorId": "basket",
+   "id": "decor-103",
+   "x": 2568,
+   "y": 480
+  },
+  {
+   "type": "decor",
+   "decorId": "basket",
+   "id": "decor-104",
+   "x": 680,
+   "y": 528
+  },
+  {
+   "type": "decor",
+   "decorId": "basket",
+   "id": "decor-105",
+   "x": 2408,
+   "y": 688
+  },
+  {
+   "type": "decor",
+   "decorId": "basket",
+   "id": "decor-106",
+   "x": 488,
+   "y": 832
+  },
+  {
+   "type": "decor",
+   "decorId": "basket",
+   "id": "decor-107",
+   "x": 2120,
+   "y": 672
+  },
+  {
+   "type": "decor",
+   "decorId": "basket",
+   "id": "decor-108",
+   "x": 2328,
+   "y": 576
+  },
+  {
+   "type": "decor",
+   "decorId": "candles",
+   "id": "decor-109",
+   "x": 264,
+   "y": 832
+  },
+  {
+   "type": "decor",
+   "decorId": "candles",
+   "id": "decor-110",
+   "x": 2776,
+   "y": 688
+  },
+  {
+   "type": "decor",
+   "decorId": "candles",
+   "id": "decor-111",
+   "x": 3064,
+   "y": 400
+  },
+  {
+   "type": "decor",
+   "decorId": "candles",
+   "id": "decor-112",
+   "x": 2456,
+   "y": 400
+  },
+  {
+   "type": "decor",
+   "decorId": "candles",
+   "id": "decor-113",
+   "x": 1704,
+   "y": 672
+  },
+  {
+   "type": "decor",
+   "decorId": "candles",
+   "id": "decor-114",
+   "x": 1624,
+   "y": 528
+  },
+  {
+   "type": "decor",
+   "decorId": "candles",
+   "id": "decor-115",
+   "x": 1064,
+   "y": 832
+  },
+  {
+   "type": "decor",
+   "decorId": "candles",
+   "id": "decor-116",
+   "x": 1304,
+   "y": 560
+  },
+  {
+   "type": "decor",
+   "decorId": "candles",
+   "id": "decor-117",
+   "x": 520,
+   "y": 480
+  },
+  {
+   "type": "decor",
+   "decorId": "candles",
+   "id": "decor-118",
+   "x": 1960,
+   "y": 848
+  },
+  {
+   "type": "decor",
+   "decorId": "flowerpot",
+   "id": "decor-119",
+   "x": 2472,
+   "y": 528
+  },
+  {
+   "type": "decor",
+   "decorId": "flowerpot",
+   "id": "decor-120",
+   "x": 2936,
+   "y": 176
+  },
+  {
+   "type": "decor",
+   "decorId": "flowerpot",
+   "id": "decor-121",
+   "x": 552,
+   "y": 192
+  },
+  {
+   "type": "decor",
+   "decorId": "flowerpot",
+   "id": "decor-122",
+   "x": 152,
+   "y": 448
+  },
+  {
+   "type": "decor",
+   "decorId": "flowerpot",
+   "id": "decor-123",
+   "x": 2072,
+   "y": 528
+  },
+  {
+   "type": "decor",
+   "decorId": "flowerpot",
+   "id": "decor-124",
+   "x": 568,
+   "y": 528
+  },
+  {
+   "type": "decor",
+   "decorId": "flowerpot",
+   "id": "decor-125",
+   "x": 2968,
+   "y": 400
+  },
+  {
+   "type": "decor",
+   "decorId": "flowerpot",
+   "id": "decor-126",
+   "x": 2952,
+   "y": 288
+  },
+  {
+   "type": "decor",
+   "decorId": "pigeons",
+   "id": "decor-127",
+   "x": 1160,
+   "y": 592
+  },
+  {
+   "type": "decor",
+   "decorId": "pigeons",
+   "id": "decor-128",
+   "x": 2952,
+   "y": 688
+  },
+  {
+   "type": "decor",
+   "decorId": "pigeons",
+   "id": "decor-129",
+   "x": 2216,
+   "y": 480
+  },
+  {
+   "type": "decor",
+   "decorId": "pigeons",
+   "id": "decor-130",
+   "x": 296,
+   "y": 688
+  },
+  {
+   "type": "decor",
+   "decorId": "pigeons",
+   "id": "decor-131",
+   "x": 888,
+   "y": 384
+  },
+  {
+   "type": "decor",
+   "decorId": "pigeons",
+   "id": "decor-132",
+   "x": 1368,
+   "y": 688
+  },
+  {
+   "type": "decor",
+   "decorId": "pigeons",
+   "id": "decor-133",
+   "x": 2744,
+   "y": 400
+  },
+  {
+   "type": "decor",
+   "decorId": "pigeons",
+   "id": "decor-134",
+   "x": 2856,
+   "y": 288
+  },
+  {
+   "type": "decor",
+   "decorId": "sacks",
+   "id": "decor-135",
+   "x": 2520,
+   "y": 848
+  },
+  {
+   "type": "decor",
+   "decorId": "sacks",
+   "id": "decor-136",
+   "x": 2824,
+   "y": 848
+  },
+  {
+   "type": "decor",
+   "decorId": "sacks",
+   "id": "decor-137",
+   "x": 1880,
+   "y": 656
+  },
+  {
+   "type": "decor",
+   "decorId": "sacks",
+   "id": "decor-138",
+   "x": 568,
+   "y": 688
+  },
+  {
+   "type": "decor",
+   "decorId": "sacks",
+   "id": "decor-139",
+   "x": 376,
+   "y": 304
+  },
+  {
+   "type": "decor",
+   "decorId": "sacks",
+   "id": "decor-140",
+   "x": 872,
+   "y": 832
+  },
+  {
+   "type": "decor",
+   "decorId": "vase",
+   "id": "decor-141",
+   "x": 456,
+   "y": 304
+  },
+  {
+   "type": "decor",
+   "decorId": "vase",
+   "id": "decor-142",
+   "x": 1224,
+   "y": 832
+  },
+  {
+   "type": "decor",
+   "decorId": "vase",
+   "id": "decor-143",
+   "x": 824,
+   "y": 576
+  },
+  {
+   "type": "decor",
+   "decorId": "vase",
+   "id": "decor-144",
+   "x": 424,
+   "y": 688
+  },
+  {
+   "type": "decor",
+   "decorId": "vase",
+   "id": "decor-145",
+   "x": 152,
+   "y": 688
+  },
+  {
+   "type": "decor",
+   "decorId": "vase",
+   "id": "decor-146",
+   "x": 216,
+   "y": 432
+  },
+  {
+   "type": "decor",
+   "decorId": "cat",
+   "id": "decor-147",
+   "x": 344,
+   "y": 432
+  },
+  {
+   "type": "decor",
+   "decorId": "cat",
+   "id": "decor-148",
+   "x": 616,
+   "y": 448
+  },
+  {
+   "type": "decor",
+   "decorId": "cat",
+   "id": "decor-149",
+   "x": 792,
+   "y": 432
+  },
+  {
+   "type": "decor",
    "decorId": "diyas",
-   "id": "decor-12",
+   "id": "decor-150",
    "x": 856,
    "y": 464
   },
   {
    "type": "decor",
    "decorId": "diyas",
-   "id": "decor-13",
-   "x": 2104,
-   "y": 672
-  },
-  {
-   "type": "decor",
-   "decorId": "diyas",
-   "id": "decor-14",
-   "x": 2296,
-   "y": 576
-  },
-  {
-   "type": "decor",
-   "decorId": "parasol",
-   "id": "decor-15",
-   "x": 968,
-   "y": 624
-  },
-  {
-   "type": "decor",
-   "decorId": "parasol",
-   "id": "decor-16",
-   "x": 1880,
-   "y": 528
-  },
-  {
-   "type": "decor",
-   "decorId": "parasol",
-   "id": "decor-17",
-   "x": 680,
-   "y": 528
-  },
-  {
-   "type": "decor",
-   "decorId": "parasol",
-   "id": "decor-18",
-   "x": 376,
-   "y": 432
-  },
-  {
-   "type": "decor",
-   "decorId": "parasol",
-   "id": "decor-19",
-   "x": 2296,
-   "y": 448
-  },
-  {
-   "type": "decor",
-   "decorId": "marigolds",
-   "id": "decor-20",
-   "x": 616,
-   "y": 448
-  },
-  {
-   "type": "decor",
-   "decorId": "marigolds",
-   "id": "decor-21",
+   "id": "decor-151",
    "x": 1080,
    "y": 560
   },
   {
    "type": "decor",
-   "decorId": "marigolds",
-   "id": "decor-22",
-   "x": 1624,
-   "y": 528
+   "decorId": "diyas",
+   "id": "decor-152",
+   "x": 1224,
+   "y": 592
   },
   {
    "type": "decor",
-   "decorId": "marigolds",
-   "id": "decor-23",
-   "x": 808,
-   "y": 832
+   "decorId": "diyas",
+   "id": "decor-153",
+   "x": 1240,
+   "y": 656
   },
   {
    "type": "decor",
-   "decorId": "marigolds",
-   "id": "decor-24",
-   "x": 1048,
-   "y": 832
+   "decorId": "diyas",
+   "id": "decor-154",
+   "x": 1944,
+   "y": 720
   },
   {
    "type": "decor",
-   "decorId": "marigolds",
-   "id": "decor-25",
-   "x": 488,
-   "y": 832
-  },
-  {
-   "type": "decor",
-   "decorId": "marigolds",
-   "id": "decor-26",
-   "x": 2408,
+   "decorId": "diyas",
+   "id": "decor-155",
+   "x": 2584,
    "y": 688
   },
   {
    "type": "decor",
-   "decorId": "marigolds",
-   "id": "decor-27",
-   "x": 2328,
-   "y": 848
+   "decorId": "diyas",
+   "id": "decor-156",
+   "x": 2808,
+   "y": 400
   },
   {
    "type": "decor",
-   "decorId": "urn",
-   "id": "decor-28",
+   "decorId": "diyas",
+   "id": "decor-157",
+   "x": 2296,
+   "y": 448
+  },
+  {
+   "type": "decor",
+   "decorId": "diyas",
+   "id": "decor-158",
+   "x": 1880,
+   "y": 528
+  },
+  {
+   "type": "decor",
+   "decorId": "diyas",
+   "id": "decor-159",
+   "x": 1688,
+   "y": 528
+  },
+  {
+   "type": "decor",
+   "decorId": "parasol",
+   "id": "decor-160",
+   "x": 920,
+   "y": 512
+  },
+  {
+   "type": "decor",
+   "decorId": "parasol",
+   "id": "decor-161",
+   "x": 1816,
+   "y": 528
+  },
+  {
+   "type": "decor",
+   "decorId": "parasol",
+   "id": "decor-162",
+   "x": 1624,
+   "y": 480
+  },
+  {
+   "type": "decor",
+   "decorId": "parasol",
+   "id": "decor-163",
    "x": 1496,
    "y": 528
   },
   {
    "type": "decor",
-   "decorId": "urn",
-   "id": "decor-29",
-   "x": 2552,
-   "y": 848
+   "decorId": "parasol",
+   "id": "decor-164",
+   "x": 968,
+   "y": 624
   },
   {
    "type": "decor",
-   "decorId": "urn",
-   "id": "decor-30",
-   "x": 2776,
-   "y": 848
+   "decorId": "marigolds",
+   "id": "decor-165",
+   "x": 1560,
+   "y": 528
   },
   {
    "type": "decor",
-   "decorId": "urn",
-   "id": "decor-31",
-   "x": 2760,
-   "y": 400
+   "decorId": "marigolds",
+   "id": "decor-166",
+   "x": 1432,
+   "y": 528
   },
   {
    "type": "decor",
-   "decorId": "urn",
-   "id": "decor-32",
-   "x": 1704,
-   "y": 672
-  },
-  {
-   "type": "decor",
-   "decorId": "urn",
-   "id": "decor-33",
+   "decorId": "marigolds",
+   "id": "decor-167",
    "x": 600,
    "y": 832
   },
   {
    "type": "decor",
-   "decorId": "pots",
-   "id": "decor-34",
-   "x": 264,
+   "decorId": "marigolds",
+   "id": "decor-168",
+   "x": 760,
+   "y": 832
+  },
+  {
+   "type": "decor",
+   "decorId": "marigolds",
+   "id": "decor-169",
+   "x": 104,
+   "y": 432
+  },
+  {
+   "type": "decor",
+   "decorId": "marigolds",
+   "id": "decor-170",
+   "x": 2088,
+   "y": 848
+  },
+  {
+   "type": "decor",
+   "decorId": "marigolds",
+   "id": "decor-171",
+   "x": 2376,
+   "y": 848
+  },
+  {
+   "type": "decor",
+   "decorId": "marigolds",
+   "id": "decor-172",
+   "x": 2504,
+   "y": 480
+  },
+  {
+   "type": "decor",
+   "decorId": "urn",
+   "id": "decor-173",
+   "x": 1160,
+   "y": 720
+  },
+  {
+   "type": "decor",
+   "decorId": "urn",
+   "id": "decor-174",
+   "x": 1256,
+   "y": 720
+  },
+  {
+   "type": "decor",
+   "decorId": "urn",
+   "id": "decor-175",
+   "x": 1016,
+   "y": 672
+  },
+  {
+   "type": "decor",
+   "decorId": "urn",
+   "id": "decor-176",
+   "x": 1112,
+   "y": 672
+  },
+  {
+   "type": "decor",
+   "decorId": "urn",
+   "id": "decor-177",
+   "x": 1016,
+   "y": 832
+  },
+  {
+   "type": "decor",
+   "decorId": "urn",
+   "id": "decor-178",
+   "x": 1112,
    "y": 832
   },
   {
    "type": "decor",
    "decorId": "pots",
-   "id": "decor-35",
-   "x": 536,
-   "y": 480
+   "id": "decor-179",
+   "x": 216,
+   "y": 832
   },
   {
    "type": "decor",
    "decorId": "pots",
-   "id": "decor-36",
-   "x": 2776,
-   "y": 688
+   "id": "decor-180",
+   "x": 312,
+   "y": 832
   },
   {
    "type": "decor",
    "decorId": "pots",
-   "id": "decor-37",
-   "x": 3064,
-   "y": 400
+   "id": "decor-181",
+   "x": 424,
+   "y": 832
   },
   {
    "type": "decor",
    "decorId": "pots",
-   "id": "decor-38",
-   "x": 2456,
-   "y": 400
+   "id": "decor-182",
+   "x": 2072,
+   "y": 672
+  },
+  {
+   "type": "decor",
+   "decorId": "pots",
+   "id": "decor-183",
+   "x": 2280,
+   "y": 576
   }
  ]
 }

@@ -4,6 +4,7 @@ import { NavGraph, VAMPIRE_REACH } from '../../src/district/navigation.ts';
 import type { EntryEnemy, StationNpc } from '../../src/district/types.ts';
 import type { Land, LandObject, LandStage } from '../../src/land/types.ts';
 import { TEXTURE_LETTERS } from '../../src/level/textures.ts';
+import { readFileSync } from 'node:fs';
 import { TileGrid } from '../../src/sim/grid.ts';
 
 export interface LandHead {
@@ -26,6 +27,14 @@ export interface House {
   roof: string;
   window?: string;
 }
+
+const { spritesheets } = JSON.parse(readFileSync(new URL('../../public/assets/manifest.json', import.meta.url), 'utf8')) as { spritesheets: Record<string, { frameWidth: number; frameHeight: number }> };
+/** Width and height of the picture of an object, in px. */
+const pictureOf = (object: Pick<LandObject, 'type'> & { decorId?: string }): [number, number] => {
+  const sheet = spritesheets[object.type === 'decor' ? `decor-${object.decorId}` : object.type === 'statue' ? 'run-statue' : 'run-chest'];
+  if (!sheet) throw new Error(`Nie ma grafiki: ${object.decorId}`);
+  return [sheet.frameWidth, sheet.frameHeight];
+};
 
 /** What `spread` keeps apart counts a row as this many columns: floors matter more than walking. */
 const ROW_WEIGHT = 2;
@@ -133,7 +142,7 @@ export class Canvas {
    * Spots a plain jump reaches from the first start and leaves again, with `room` free tiles to both sides: `count` of
    * them, each as far as can be from the earlier ones and at least `apart` from the objects already placed.
    */
-  private spots(count: number, room: number, apart: number, height: number, rows: [number, number]): [number, number][] {
+  private spots(count: number, room: number, apart: number, height: number, rows: [number, number], decorId?: string): [number, number][] {
     const start = this.objects.find(({ type }) => type === 'start');
     if (!start) throw new Error(`${this.head.id}: najpierw start`);
     const graph = new NavGraph(new TileGrid(this.solid.map((row) => row.join('')), { closedTop: true }), VAMPIRE_REACH);
@@ -146,9 +155,14 @@ export class Canvas {
       for (let c = first + room; c <= last - room; c++) {
         let clear = c > 1 && c < this.columns - 2;
         for (let at = c - room; clear && at <= c + room; at++) for (let up = 1; up <= height; up++) if (this.isSolid(at, row - up)) clear = false;
-        if (clear) free.push([c, row]);
+        if (clear && (!decorId || this.uncovered(decorId, c * TILE + TILE / 2, row * TILE))) free.push([c, row]);
       }
     }
+    return this.pick(free, count, apart).map(([c, r]) => [c, r - 1]);
+  }
+
+  /** Of these spots `count`, each as far as can be from the earlier ones and at least `apart` from the objects. */
+  private pick(free: [number, number][], count: number, apart: number): [number, number][] {
     const distance = (a: [number, number], c: number, r: number): number => Math.hypot(a[0] - c, (a[1] - r) * ROW_WEIGHT);
     const nearest = free.map((spot) => Math.min(...this.objects.map(({ x, y }) => distance(spot, Math.floor(x / TILE), y / TILE))));
     const allowed = nearest.map((far) => far >= apart);
@@ -162,7 +176,7 @@ export class Canvas {
       });
       if (best < 0) break;
       const spot = free[best]!;
-      chosen.push([spot[0], spot[1] - 1]);
+      chosen.push(spot);
       free.forEach((other, at) => (own[at] = Math.min(own[at]!, distance(other, spot[0], spot[1]))));
     }
     return chosen;
@@ -177,16 +191,64 @@ export class Canvas {
 
   /** Ozdoby spread the same way, `half` tiles of ground to both sides, only on ground between the rows given. */
   strew(decorId: string, count: number, half = 1, height = 2, rows: [number, number] = [0, this.rows]): this {
-    return this.decor(decorId, ...this.spots(count, half, 3, height, rows));
+    return this.decor(decorId, ...this.spots(count, half, 3, height, rows, decorId));
   }
 
-  /** Pictures hung `up` tiles over the ground, spread the same way. */
-  hang(decorId: string, count: number, half = 1, up = 2, height = 2, rows: [number, number] = [0, this.rows]): this {
-    const hung = this.spots(count, half, 3, up + height, rows);
-    for (const [c, r] of hung) {
-      const spot = this.put('decor', c, r);
-      this.objects.push({ type: 'decor', decorId, ...spot, y: spot.y - up * TILE });
-    }
+  /** An Ozdoba in the air: its bottom at `y`, in px. */
+  private float(decorId: string, c: number, y: number): void {
+    this.counts['decor'] = (this.counts['decor'] ?? 0) + 1;
+    this.objects.push({ type: 'decor', decorId, id: `decor-${this.counts['decor']}`, x: c * TILE + TILE / 2, y });
+  }
+
+  /** Whether an Ozdoba with its bottom middle here would cover nothing placed before; only the edges may touch. */
+  private uncovered(decorId: string, x: number, y: number): boolean {
+    const [w, h] = pictureOf({ type: 'decor', decorId });
+    return this.objects.every((object) => {
+      const [width, height] = pictureOf(object);
+      return Math.abs(object.x - x) >= (w + width) / 2 - 2 || y - h >= object.y || object.y - height >= y;
+    });
+  }
+
+  private everywhere(rows: [number, number], fits: (c: number, r: number) => boolean): [number, number][] {
+    const free: [number, number][] = [];
+    for (let r = Math.max(0, rows[0]); r <= Math.min(this.rows - 1, rows[1]); r++) for (let c = 2; c < this.columns - 2; c++) if (fits(c, r)) free.push([c, r]);
+    return free;
+  }
+
+  /**
+   * Pictures and the like on a painted wall, all of one texture behind them (no window), `up` to `up + 2` tiles over
+   * the floor; `half` tiles to both sides, `height` rows.
+   */
+  hang(decorId: string, count: number, half = 1, height = 2, up = 2, rows: [number, number] = [0, this.rows]): this {
+    const spots = this.everywhere(rows, (c, r) => {
+      const wall = this.back[r]?.[c];
+      if (!wall || wall === '.' || this.textures[TEXTURE_LETTERS.indexOf(wall)]?.startsWith('window')) return false;
+      for (let at = c - half; at <= c + half; at++) for (let row = r - height; row <= r + up; row++) if (row < 0 || this.isSolid(at, row) || (row <= r && this.back[row]?.[at] !== wall)) return false;
+      return [1, 2, 3].some((down) => this.isSolid(c, r + up + down));
+    });
+    const clear = spots.filter(([c, r]) => this.uncovered(decorId, c * TILE + TILE / 2, (r + 1) * TILE));
+    for (const [c, r] of this.pick(clear, count, 4)) this.float(decorId, c, (r + 1) * TILE);
+    return this;
+  }
+
+  /** Lanterns and all that hangs: the top of each right under a block, `height` px long, with a free row under it. */
+  dangle(decorId: string, count: number, height: number, half = 0, rows: [number, number] = [0, this.rows], apart = 4): this {
+    const down = Math.ceil(height / TILE) + 1;
+    const spots = this.everywhere(rows, (c, r) => {
+      for (let at = c - half; at <= c + half; at++) {
+        if (!this.isSolid(at, r)) return false;
+        for (let row = r + 1; row <= r + down; row++) if (row >= this.rows || this.isSolid(at, row)) return false;
+      }
+      return true;
+    });
+    const clear = spots.filter(([c, r]) => this.uncovered(decorId, c * TILE + TILE / 2, (r + 1) * TILE + height));
+    for (const [c, r] of this.pick(clear, count, apart)) this.float(decorId, c, (r + 1) * TILE + height);
+    return this;
+  }
+
+  /** A string of lanterns from wall to wall over a street: `count` pieces of 4 columns, its ends at row `r`. */
+  string(c: number, r: number, count: number, decorId = 'lantern-row'): this {
+    for (let at = 0; at < count; at++) this.float(decorId, c + at * 4 + 1.5, (r + 2) * TILE);
     return this;
   }
 

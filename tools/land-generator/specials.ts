@@ -9,8 +9,10 @@ export function targ(): Canvas {
   map.fill(10, 7, 18, 1, 'roof-teal').fill(34, 7, 18, 1, 'roof-red').steps(4, 14, 3, 2, -3, 3, 'planks').steps(56, 14, 3, -2, -3, 3, 'planks');
   map.place('start', [6, 16]).place('gate', [61, 16], [67, 16]);
   map.stall('dadi', 17, 16).stall('hulia', 26, 16).stall('sovereign', 35, 16).stall('artist', 44, 16);
-  map.decor('stall-red', [15, 16], [33, 16]).decor('stall-teal', [24, 16], [42, 16]).decor('lantern', [11, 16], [21, 16], [30, 16], [39, 16], [49, 16], [57, 16]);
+  map.decor('stall-red', [15, 16], [33, 16]).decor('stall-teal', [24, 16], [42, 16]);
   map.decor('diyas', [64, 16], [13, 6], [47, 6]).decor('marigolds', [20, 6], [40, 6]).decor('pots', [53, 16]);
+  map.dangle('lantern-long', 4, 48).dangle('lantern-pink', 4, 48).dangle('lantern-teal', 3, 48).dangle('bunting', 5, 16, 1).string(52, 9, 5);
+  map.strew('basket', 3).strew('sacks', 2).strew('flowerpot', 4, 0).strew('cat', 1);
   return map;
 }
 
@@ -24,6 +26,8 @@ export function tron(): Canvas {
   for (const c of [15, 40]) map.fill(c, 14, 7, 1, 'cloth-purple');
   map.fill(26, 11, 10, 1, 'cloth-red');
   map.place('start', [9, 19]).place('throne', [46, 19]);
-  map.decor('throne', [52, 19]).decor('paper-tower', [3, 19], [58, 19]).decor('curtain', [20, 19], [38, 19]).decor('papers', [30, 19]);
+  map.decor('throne', [52, 19]).decor('paper-tower', [3, 19], [58, 19]).decor('papers', [30, 19]);
+  map.dangle('drape', 12, 32, 1, [0, 1]).dangle('chandelier', 4, 48, 1, [0, 1]).dangle('toran', 5, 16, 1, [8, 18]);
+  map.hang('tapestry', 5, 1, 3, 4).hang('sconce', 6, 0, 2, 3).strew('candles', 5).strew('vase', 4);
   return map;
 }

@@ -46,6 +46,9 @@ export function studio(): Canvas {
   map.fill(70, 3, 5, 1, 'cloth-red').fill(150, 3, 5, 1, 'cloth-red');
   map.hard([72, 2], [152, 2]);
   map.place('start', [75, 41]).spread('start', 4).spread('statue', 9).spread('chest', 40);
-  map.strew('spotlight', 8, 1, 4, [26, 43]).strew('film-camera', 6, 1, 3).strew('director-chair', 5).strew('scaffold', 4, 2, 4, [40, 52]).strew('clapper', 5).hang('poster', 6, 1, 2, 3, [12, 52]).strew('curtain', 4, 1, 4, [12, 44]);
+  map.strew('spotlight', 8, 1, 4, [26, 43]).strew('film-camera', 6, 1, 3).strew('director-chair', 5).strew('scaffold', 4, 2, 4, [40, 52]).strew('clapper', 5);
+  map.dangle('curtain', 10, 64, 1).dangle('lamp-hung', 18, 48, 1, [0, 41]).dangle('cables', 18, 24, 1).dangle('bulb', 16, 32, 0, [42, 52]).dangle('drape', 8, 32, 1, [28, 41]).dangle('cobweb', 6, 16, 1, [42, 52]);
+  map.hang('poster', 14, 1, 3).hang('clock', 4).hang('shelf', 10, 1, 2);
+  map.strew('reels', 12).strew('books', 6).strew('barrel', 8, 1, 2, [44, 52]).strew('sacks', 5, 1, 2, [44, 52]).strew('vase', 5).strew('fern', 8).strew('cat', 3);
   return map;
 }

@@ -36,6 +36,9 @@ export function galeria(): Canvas {
   map.hard([98, 5], [25, 4]);
 
   map.place('start', [70, 48]).spread('start', 4).spread('statue', 9).spread('chest', 40);
-  map.strew('statue', 7, 1, 4).hang('frame-grey', 10, 2).hang('frame', 7, 2).hang('painting', 9).strew('bench', 7).strew('urn', 6).strew('desk', 3, 2);
+  map.strew('statue', 7, 1, 4).hang('frame-grey', 12, 1).hang('frame', 9, 1).hang('painting', 12).strew('bench', 7).strew('urn', 6).strew('desk', 3, 2);
+  map.dangle('chandelier', 14, 48, 1).dangle('lamp-hung', 12, 48, 1).dangle('drape', 12, 32, 1).dangle('bulb', 10, 32);
+  map.hang('tapestry', 6, 1, 3).hang('sconce', 12, 0, 2).hang('clock', 3);
+  map.strew('vase', 12).strew('fern', 12).strew('flowerpot', 8, 0).strew('books', 5).strew('cat', 3).strew('candles', 6);
   return map;
 }

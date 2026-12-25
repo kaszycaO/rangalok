@@ -48,6 +48,8 @@ export function ogrody(): Canvas {
   map.hard([112, 12]);
   map.place('start', [94, 48]).spread('start', 4).spread('statue', 9).spread('chest', 38);
   map.decor('fountain', [20, 48], [66, 48], [156, 48]);
+  map.dangle('ivy', 24, 48, 1).dangle('hanging-pot', 14, 32, 1).dangle('toran', 12, 16, 1).dangle('lantern-long', 10, 48).dangle('lantern-teal', 8, 48).dangle('birdcage', 6, 48);
+  map.strew('bush', 14).strew('flowerpot', 14, 0).strew('fern', 10).strew('pigeons', 6).strew('basket', 4).strew('cat', 3).strew('candles', 6).strew('vase', 6);
   map.strew('topiary', 9, 1, 3).strew('urn', 8).strew('marigolds', 8).strew('bench-color', 5);
   return map;
 }
