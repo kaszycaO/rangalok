@@ -8,6 +8,7 @@ import { blockTile, greyBlocks, ZoneLayout } from '../district/zones';
 import { freeHook, type MatchEvent } from '../sim/match';
 import { reaches } from '../sim/player';
 import type { WaveBoss } from '../sim/waves';
+import { ServerClock } from '../sim/interpolation';
 import { Predictor } from '../sim/prediction';
 import type { MatchView, PlayerView, ServerMessage, VampireView } from '../sim/protocol';
 import type { FaleMessage } from './connection';
@@ -75,7 +76,7 @@ export class FaleScene extends TeamScene<MatchView> {
 
   init(data: FaleSceneData): void {
     this.data_ = data;
-    this.begin(data, data.hud, new Predictor(data.district));
+    this.begin(data, data.hud, new Predictor(data.district), new ServerClock(data.welcome.stepMs));
     this.stationSprites.clear();
     this.cloveImages = [];
     this.helperImages = [];
@@ -95,7 +96,7 @@ export class FaleScene extends TeamScene<MatchView> {
   private receive(message: FaleMessage): void {
     if (message.type !== 'snapshot') return;
     const { view } = message;
-    this.snapshots.push(performance.now(), view);
+    this.snapshots.push(this.clock.arrived(performance.now(), view.frame), view);
     const me = view.players[this.you];
     if (message.me && me) this.predictor.reconcile(message.ack, message.me, me.garlic, me.state, view.broken);
     for (const event of message.events) {

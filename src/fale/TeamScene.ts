@@ -13,7 +13,7 @@ import { framedCanvas, pictureInColor, pictureKey } from '../level/picture';
 import { isSolid, TERRAIN_FRAMES, terrainFrame } from '../level/terrain';
 import { backdropFrame, textureAt } from '../level/textures';
 import { accessoryOf, type ClassId } from '../sim/classes';
-import { SnapshotBuffer } from '../sim/interpolation';
+import { SnapshotBuffer, type ServerClock } from '../sim/interpolation';
 import { DEFAULT_LOOK, type Look } from '../sim/looks';
 import { reaches, type CharacterEvents, type PlayerInput, type PlayerState } from '../sim/player';
 import type { Predictor } from '../sim/prediction';
@@ -28,8 +28,6 @@ import { keepLookSheets, lookSheet } from './lookSheets';
 import { playerLabel, type TeamHud } from './teamHud';
 import { PLAYER_COLORS, playerColor, signalIcon, uiIcon, type UiIcon } from './ui';
 
-/** How far in the past the others are drawn, so there are always two snapshots to draw between. */
-export const INTERPOLATION = 100;
 const DOWNED_TINT = 0x8a8a8a;
 export const FONT = { fontFamily: '"Jersey 10"', fontSize: '16px', color: '#ffffff', stroke: '#000000', strokeThickness: 3 };
 /** A Dymek of a boss over its head: the "!" before an attack fits under it. */
@@ -154,13 +152,17 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
   /** How many times as far and as wide as the breath of the story hers is. */
   protected abstract breathScale(player: V['players'][number]): { far: number; wide: number };
 
+  /** When each snapshot was made, and how far in the past the others are drawn. */
+  protected clock!: ServerClock;
+
   /** The moment of the past the others are drawn at. */
   protected renderTime(): number {
-    return performance.now() - INTERPOLATION;
+    return performance.now() - this.clock.delay;
   }
 
-  protected begin(team: TeamSceneData, hud: TeamHud, predictor: Predictor): void {
+  protected begin(team: TeamSceneData, hud: TeamHud, predictor: Predictor, clock: ServerClock): void {
     this.team = team;
+    this.clock = clock;
     this.hud = hud;
     this.you = team.welcome.you;
     this.predictor = predictor;

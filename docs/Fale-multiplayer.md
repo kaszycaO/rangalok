@@ -547,7 +547,7 @@ Barwy w Falach są **kupowane w meczu**, niezależnie od postępu w fabule.
 - **Stały krok symulacji:** 60 Hz na serwerze; wysyłka stanu do klientów 20–30 Hz *(do testów)*.
 - **Klient:**
   - **przewiduje własny ruch** (te same reguły fizyki), a po każdym stanie z serwera koryguje się (rekoncyliacja: cofa do potwierdzonego stanu i odtwarza niepotwierdzone wejścia),
-  - innych graczy i wampiry pokazuje z **interpolacją** ok. 100 ms w przeszłości,
+  - innych graczy i wampiry pokazuje z **interpolacją** 70–240 ms w przeszłości, zależnie od łącza; snapshoty układa według numeru klatki serwera, a nie chwili dotarcia, więc nierówna sieć nie szarpie ruchem,
   - efekty natychmiastowe (animacja zionięcia, dźwięk) odpala od razu, ale trafienia i śmierci wampirów potwierdza serwer.
 - **Kompensacja opóźnienia dla ataków:** serwer sprawdza trafienie zionięciem względem pozycji wampirów sprzed RTT/2 gracza (najwyżej 150 ms). Bez tego gracz z większym pingiem „spudłuje” w widoczne wampiry.
 - **Kołki i podbicie** rozstrzyga serwer. Klient przewiduje odbicie własnej postaci; jeśli serwer nie potwierdzi, korekta.

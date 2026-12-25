@@ -112,7 +112,7 @@ export class RunScene extends TeamScene<RunView> {
   init(data: RunSceneData): void {
     const { frame } = this;
     this.data_ = data;
-    this.begin(data, data.hud, new Predictor(landGrid(data.land)));
+    this.begin(data, data.hud, new Predictor(landGrid(data.land)), data.clock);
     // The server counts her inputs from the welcome, not from the Kraina.
     if (this.welcome === data.welcome) this.frame = frame;
     this.welcome = data.welcome;
@@ -142,10 +142,6 @@ export class RunScene extends TeamScene<RunView> {
     this.receive(first);
   }
 
-  protected override renderTime(): number {
-    return performance.now() - this.data_.clock.delay;
-  }
-
   protected breathScale(player: TravellerView): { far: number; wide: number } {
     return { far: player.breathReach, wide: 1 };
   }
@@ -153,7 +149,7 @@ export class RunScene extends TeamScene<RunView> {
   /** From RunMode, which reads every packet; those of another Kraina never come here. */
   receive(received: Received): void {
     const { view, me, events, ack } = received;
-    this.snapshots.push(this.data_.clock.arrived(performance.now(), view.frame), view);
+    this.snapshots.push(this.clock.arrived(performance.now(), view.frame), view);
     const mine = view.players[this.you];
     if (me && mine) this.predictor.reconcile(ack, me, 0, mine.state, []);
     for (const event of events) {
