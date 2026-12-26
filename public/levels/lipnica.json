@@ -1440,6 +1440,35 @@
         "y": 336
       },
       {
+        "id": "stanislaw-asks",
+        "type": "npc",
+        "x": 3552,
+        "y": 336,
+        "characterId": "stanislaw",
+        "sceneId": "R2-4-06",
+        "until": "R2-4-06"
+      },
+      {
+        "id": "stanislaw-lunch",
+        "type": "npc",
+        "x": 3552,
+        "y": 336,
+        "characterId": "stanislaw",
+        "sceneId": "R2-4-07",
+        "after": "R2-4-06"
+      },
+      {
+        "id": "stanislaw-calls",
+        "type": "bubble",
+        "x": 3552,
+        "y": 336,
+        "characterId": "stanislaw",
+        "lines": [
+          "No, o której chce Pani obiad?",
+          "Czy wystawa już gotowa?"
+        ]
+      },
+      {
         "id": "main-easel-2",
         "type": "easel",
         "x": 3608,

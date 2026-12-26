@@ -70,6 +70,12 @@ export class Session {
     this.data.brushes += count;
   }
 
+  /** A hot meal: as many lives as a game begins with, never fewer than she has, and garlic. */
+  refresh(): void {
+    this.data.lives = Math.max(this.data.lives, startingLives(this.data.mode));
+    this.data.hasGarlic = true;
+  }
+
   get brushes(): number {
     return this.data.brushes;
   }

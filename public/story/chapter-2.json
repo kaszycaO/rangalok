@@ -7,7 +7,7 @@
         { "title": "Wystawa „Dybuk”", "scenes": ["R2-1-01", "R2-1-02", "R2-1-03", "dadi-batling", "dadi-hunter", "dadi-dybukBlock", "R2-1-04", "R2-1-05", "R2-1-06", "R2-1-07", "R2-1-09", "R2-1-10"] },
         { "title": "Przenosiny", "scenes": ["R2-2-01", "izabela-guardVampire", "R2-2-02", "R2-2-04", "R2-2-03", "R2-2-05", "R2-2-08", "R2-2-07", "R2-2-09"] },
         { "title": "Wspólnota", "scenes": ["R2-3-01", "priest-candle", "R2-3-02", "dadi-specialVampire", "R2-3-03", "R2-3-04", "R2-3-05"] },
-        { "title": "Plener w Lipnicy", "scenes": ["R2-4-01", "R2-4-02", "R2-4-03", "R2-4-04", "R2-4-05"] },
+        { "title": "Plener w Lipnicy", "scenes": ["R2-4-01", "R2-4-02", "R2-4-03", "R2-4-06", "R2-4-07", "R2-4-04", "R2-4-05"] },
         { "title": "Restauracja", "scenes": ["R2-B-01", "R2-B-03", "R2-B-04", "R2-B-06", "R2-B-07", "R2-B-08"] },
         { "title": "Poranek po Diwali", "scenes": ["dadi-doubleJump", "R2-E-01"] }
       ]
@@ -62,6 +62,12 @@
     },
     "mayor": {
       "name": "Wójt"
+    },
+    "stanislaw": {
+      "name": "Pan Stanisław",
+      "relation": 3,
+      "calls": "„Proszę Pani”",
+      "about": "Nosi obiad na plener w Lipnicy, zawsze rosół. Pilnuje, żeby wystawa była gotowa, a zupa ciepła."
     }
   },
   "tutorials": {
@@ -91,7 +97,7 @@
         "scenes": ["R2-B-06"]
       }
     ],
-    "finale": { "grand": "R2-B-07", "modest": "R2-B-08", "friends": 4, "absent": ["trytytka", "ruti", "izabela"] }
+    "finale": { "grand": "R2-B-07", "modest": "R2-B-08", "friends": 4, "absent": ["trytytka", "ruti", "izabela", "stanislaw"] }
   },
   "books": {
     "book-dybuk": {
@@ -733,6 +739,41 @@
         { "narration": "Na ławce obok miejsca Lomdi siedzi szara sylwetka. Lekko drga, jak obraz w złym telewizorze." },
         { "speaker": "piedmont", "text": "Tu ktoś siedział, prawda? Ja nie pamiętam kto. Bo ty nie pamiętasz." },
         { "speaker": "lomdi", "text": "Ktoś bliski. Wiem, że ktoś bliski. Nie widzę twarzy." }
+      ]
+    },
+    "R2-4-06": {
+      "title": "Obraz na wystawę",
+      "steps": [
+        { "speaker": "stanislaw", "text": "Proszę Pani, czy ma Pani obraz dla mnie na wystawę?" },
+        { "speaker": "lomdi", "text": "A co by pan chciał na nim zobaczyć?" },
+        { "speaker": "stanislaw", "text": "Nasz cmentarz, ten pod lipami. Kościółek malują wszyscy, a na cmentarz nikt nie spojrzy." },
+        {
+          "choice": "stanislaw-painting",
+          "character": "stanislaw",
+          "options": [
+            { "id": "paint", "text": "Namaluję go panu. Z lipami.", "sentiment": 3, "reply": [{ "speaker": "stanislaw", "text": "To ja przypilnuję rosołu, a Pani niech spokojnie maluje." }] },
+            { "id": "later", "text": "Muszę się zastanowić.", "sentiment": 0, "reply": [{ "speaker": "stanislaw", "text": "Proszę się zastanawiać. Byle nie dłużej, niż stygnie rosół." }] },
+            { "id": "gloomy", "text": "Cmentarz? Kto to powiesi na ścianie?", "sentiment": -1, "reply": [{ "speaker": "stanislaw", "text": "Ja. Leżą tam ludzie, którym też nosiłem obiady." }] }
+          ]
+        }
+      ]
+    },
+    "R2-4-07": {
+      "title": "Pyszny obiad",
+      "steps": [
+        { "narration": "Lomdi rozstawia sztalugę: lipy, krzyże i drewniany płot wokół cmentarza." },
+        {
+          "stage": "paint",
+          "subject": "cmentarz w Lipnicy Murowanej",
+          "left": [
+            { "speaker": "stanislaw", "text": "Nic nie szkodzi. Wystawa poczeka, rosół też. Postawię go na małym ogniu." }
+          ]
+        },
+        { "speaker": "stanislaw", "text": "To te lipy. I ta furtka, co się nie domyka. Powieszę go na samym środku." },
+        { "speaker": "stanislaw", "text": "Przywiozłem Pani Pyszny Obiad!" },
+        { "stage": "soup", "actor": "stanislaw" },
+        { "narration": "Rosół. Gorący, z makaronem i lubczykiem. Lomdi zjada wszystko i odzyskuje siły." },
+        { "speaker": "lomdi", "text": "Smakuje jak niedziela.", "style": "thought" }
       ]
     },
     "R2-4-04": {

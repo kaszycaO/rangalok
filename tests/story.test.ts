@@ -146,7 +146,7 @@ it('relations have thresholds', () => {
   const start = Object.fromEntries(relations(readStory(), {}, Object.keys(readStory().scenes)).map(({ characterId, label }) => [characterId, label]));
   expect(start).toEqual({
     dadi: 'Życzliwa', bechehra: 'Bliska', wolodia: 'Życzliwa', chotu: 'Neutralna', director: 'Neutralna', izabela: 'Negatywna',
-    trytytka: 'Neutralna', ruti: 'Życzliwa', pianisty: 'Neutralna', piedmont: 'Życzliwa', priest: 'Neutralna',
+    trytytka: 'Neutralna', ruti: 'Życzliwa', pianisty: 'Neutralna', piedmont: 'Życzliwa', priest: 'Neutralna', stanislaw: 'Życzliwa',
   });
   expect(hasOffended(readStory(), {})).toBe(false);
   expect(hasOffended(readStory(), { 'director-films': 'bored', 'director-promise': 'doubt' })).toBe(true);

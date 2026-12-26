@@ -10,6 +10,8 @@ import { allAnswered, castOf, chapterScenes, greyCharacters, lookOf, nameOf, rel
 import { bossOf, type StageStep, type Step, type Story } from '../src/story/types';
 import { StoryRunner } from '../src/story/runner';
 import { validateStory } from '../src/story/validate';
+import { newGame } from '../src/core/save';
+import { Session } from '../src/core/session';
 import { heldBack } from '../src/core/achievements';
 import { PUBLIC_DIR, readJson, readStory } from '../tools/lib';
 import { chapterLevelIds, prologuesOf, type ChapterList, type Level } from '../src/level/types';
@@ -197,9 +199,9 @@ describe('decisions of chapter II', () => {
     expect(absent(['nobody'])).toHaveLength(1);
   });
 
-  it('Trytytka, Ruti and Izabela are not at Diwali', () => {
+  it('Trytytka, Ruti, Izabela and Pan Stanisław are not at Diwali', () => {
     const story = readStory();
-    expect(story.bosses?.find(({ finale }) => finale.grand === 'R2-B-07')?.finale.absent).toEqual(['trytytka', 'ruti', 'izabela']);
+    expect(story.bosses?.find(({ finale }) => finale.grand === 'R2-B-07')?.finale.absent).toEqual(['trytytka', 'ruti', 'izabela', 'stanislaw']);
   });
 });
 
@@ -260,6 +262,29 @@ describe('the easel in a scene', () => {
     expect(greyCharacters(story, (id) => id === 'R2-1-05').has('pianisty')).toBe(false);
     const paint = story.scenes['R2-1-05']!.steps.find((step) => 'stage' in step && step.stage === 'paint') as StageStep;
     expect(paint.left?.length).toBeGreaterThan(0);
+  });
+});
+
+describe('Pan Stanisław', () => {
+  it('waits in Lipnica with his question, then with the easel and the soup', () => {
+    const lipnica = readJson(`${PUBLIC_DIR}levels/lipnica.json`) as Level;
+    const his = lipnica.main.objects.flatMap((object) => (object.type === 'npc' && object.characterId === 'stanislaw' ? [object] : []));
+    expect(his.map(({ sceneId, after, until }) => [sceneId, after, until])).toEqual([['R2-4-06', undefined, 'R2-4-06'], ['R2-4-07', 'R2-4-06', undefined]]);
+    const stages = readStory().scenes['R2-4-07']!.steps.flatMap((step) => ('stage' in step ? [step.stage] : []));
+    expect(stages).toEqual(['paint', 'soup']);
+    expect(relationValue(readStory(), {}, 'stanislaw')).toBe(3);
+  });
+
+  it('his soup gives back lives and garlic, and takes nothing', () => {
+    const tired = new Session({ ...newGame('classic', 'lipnica'), lives: 1 });
+    tired.refresh();
+    expect([tired.lives, tired.hasGarlic]).toEqual([3, true]);
+    const rich = new Session({ ...newGame('classic', 'lipnica'), lives: 7 });
+    rich.refresh();
+    expect(rich.lives).toBe(7);
+    const real = new Session({ ...newGame('real', 'lipnica') });
+    real.refresh();
+    expect(real.lives).toBe(1);
   });
 });
 

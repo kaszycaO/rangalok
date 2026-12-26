@@ -24,9 +24,9 @@ export interface Narration {
   narration: string;
 }
 
-export const STAGE_ACTIONS = ['vanish', 'approach', 'leave', 'enter', 'slam', 'bite', 'eat', 'draw', 'bloom', 'flash', 'retreat', 'ambush', 'rescue', 'drain', 'white', 'wait', 'appear', 'flee', 'burst', 'regain', 'holi', 'dance', 'glimpse', 'collapse', 'come', 'laugh', 'recolor', 'shield', 'face', 'crumble', 'scream', 'kneel', 'unmask', 'release', 'diwali', 'lamp', 'redEyes', 'paint', 'recall'] as const;
+export const STAGE_ACTIONS = ['vanish', 'approach', 'leave', 'enter', 'slam', 'bite', 'eat', 'draw', 'bloom', 'flash', 'retreat', 'ambush', 'rescue', 'drain', 'white', 'wait', 'appear', 'flee', 'burst', 'regain', 'holi', 'dance', 'glimpse', 'collapse', 'come', 'laugh', 'recolor', 'shield', 'face', 'crumble', 'scream', 'kneel', 'unmask', 'release', 'diwali', 'lamp', 'redEyes', 'paint', 'recall', 'soup'] as const;
 /** Stage actions that need an actor. */
-export const ACTED: readonly (typeof STAGE_ACTIONS)[number][] = ['vanish', 'approach', 'leave', 'eat', 'draw', 'bloom', 'retreat', 'appear', 'flee', 'burst', 'glimpse', 'come', 'laugh', 'shield', 'face', 'crumble', 'scream', 'kneel', 'unmask', 'release', 'redEyes'];
+export const ACTED: readonly (typeof STAGE_ACTIONS)[number][] = ['vanish', 'approach', 'leave', 'eat', 'draw', 'bloom', 'retreat', 'appear', 'flee', 'burst', 'glimpse', 'come', 'laugh', 'shield', 'face', 'crumble', 'scream', 'kneel', 'unmask', 'release', 'redEyes', 'soup'];
 
 /** Something that happens on the screen between lines. */
 export interface StageStep {
@@ -46,7 +46,8 @@ export interface StageStep {
    * home; diwali: lamps, rangoli and, with `grand`, fireworks over the whole city; lamp: the heroine sets down one lamp;
    * redEyes: the actor's eyes burn red while everything else goes grey; paint: the easel opens and Lomdi paints `subject`,
    * as for Safed but without pay; the scene goes on when the painting is given. When she walks away, `left` is said
-   * instead of the rest and the scene is not seen: it plays again next time.
+   * instead of the rest and the scene is not seen: it plays again next time;
+   * soup: the actor hands her a hot rosół, and she has all her strength back: lives and garlic, see Session.refresh.
    */
   stage: (typeof STAGE_ACTIONS)[number];
   /** Character id of an NPC in the same area. */

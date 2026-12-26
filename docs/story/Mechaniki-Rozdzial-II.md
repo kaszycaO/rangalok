@@ -144,7 +144,7 @@ Mechanika już istnieje (NPC + `sceneId` + warunki). Potrzebne tylko dane i jedn
   - Nie da się jej pokonać: gdy zostaje jej 1 trafienie z `hits`, przerywa walkę, mówi coś w `fleeScene`, gracz wybiera Odpowiedź i ona ucieka (akcja `flee`), Mury Areny się rozsypują.
   - Game over w arenie → ostatni Checkpoint. Projektant stawia Checkpoint tuż przed areną.
   - Pokonana raz arena nie wraca po powrocie do Checkpointa (zapis w Zapisie).
-- **Wygląd i Półmaska.** Sprite według projektu autora: rude kręcone włosy w koku z zieloną trytytką, czarna Półmaska z filtrami (jak na portrecie `trytytka-mask.png`), czerwone oczy, błękitna bluza, pomarańczowa torba na skos, czerwone buty. Półmaska jest **kosmetyczna**: nie daje odporności na Czosnkowy oddech (inaczej niż u Służb specjalnych). Potrzebne dwa warianty sprite'a i portretu: w maseczce i bez.
+- **Wygląd i Półmaska.** Sprite według projektu autora: blond kręcone włosy w koku z zieloną trytytką, czarna Półmaska z filtrami (jak na portrecie `trytytka-mask.png`), czerwone oczy, błękitna bluza, pomarańczowa torba na skos, czerwone buty. Półmaska jest **kosmetyczna**: nie daje odporności na Czosnkowy oddech (inaczej niż u Służb specjalnych). Potrzebne dwa warianty sprite'a i portretu: w maseczce i bez.
 - **Imię na pasku zdrowia** bierze się z `alias` (§0a): w Poziomach 1–4 „Zamaskowana Wampirzyca”. Prawdziwe imię pojawia się dopiero, gdy Półmaska pęknie w Lipnicy.
 - **Ataki Trytytki w masce (mini-boss).** Każdy ma zapowiedź gestem, jak u Bossa. Kolejność odblokowania to propozycja:
 
@@ -172,7 +172,7 @@ Mechanika już istnieje (NPC + `sceneId` + warunki). Potrzebne tylko dane i jedn
 - **Ustalenia z 2026-12-07 (zastępują wcześniejsze punkty tej sekcji, gdzie się różnią):**
   - **Spotkanie.** Trytytka stoi w Arenie widoczna od wejścia do Poziomu, w Półmasce, bez wykrzyknika (jak Izabela). Gdy Lomdi podejdzie, sama rusza `introScene`, a po bokach spadają z nieba dwa **Mury Areny**: szare, ale Zryw ich nie rozbija. Tylko dwie pionowe ściany, bez platform w środku. Po ucieczce Mury się rozsypują.
   - **Bez Rozmowy po walce.** Nie ma NPC `trytytka` z `afterScene` ani wykrzyknika. Wybór do Relacji (`trytytka-1…4`) jest w `fleeScene`: walka staje, krótka wymiana zdań, wybór, ucieczka. Gracz nie może go ominąć. Pole `afterScene` znika z Areny.
-  - **Lomdi nie wie, że to Trytytka, aż do Lipnicy.** Alias trwa do pęknięcia Półmaski. Lomdi rozmawia z nią jak z obcą wampirzycą, która ma ją „zatrzymać”, i niczego nie podejrzewa. Wskazówki są tylko dla gracza (zielona trytytka na podłodze, rude loki). Sceny R2-2-03…06, R2-3-04…06 i R2-4-04/05 do przepisania; id wyborów i sentymenty zostają, zmienia się tekst (ADR 0003). „To ty” i `unmask` przechodzą do `fleeScene` Lipnicy.
+  - **Lomdi nie wie, że to Trytytka, aż do Lipnicy.** Alias trwa do pęknięcia Półmaski. Lomdi rozmawia z nią jak z obcą wampirzycą, która ma ją „zatrzymać”, i niczego nie podejrzewa. Wskazówki są tylko dla gracza (zielona trytytka na podłodze, blond loki). Sceny R2-2-03…06, R2-3-04…06 i R2-4-04/05 do przepisania; id wyborów i sentymenty zostają, zmienia się tekst (ADR 0003). „To ty” i `unmask` przechodzą do `fleeScene` Lipnicy.
   - **Ataki:** Poziom 1 Krzyk i Pędzle, Poziom 2 + Tarcza, Poziom 3 + Wybuch, Poziom 4 (Lipnica) te same cztery, bez nowego ataku, szybsze tempo i więcej trafień. Lot i Cios włosami tylko u Bossa.
   - **Sprite.** `boss-trytytka-mask.png` przerysowany na podstawie `boss-trytytka.png` (te same 16 klatek i włosy) z czarną Półmaską z filtrem; w masce bez klatek Ciosu włosami. Arkusz z kucykiem i jasną maseczką odpadł.
   - **Zrobione (2026-12-07).** Arena wcześniej w ogóle nie powstawała (obiekt bez sprite'a kończył `addObject` za wcześnie), więc żadna walka z Trytytką się nie odpalała. Naprawione razem z powyższym; test `e2e/arena.spec.ts`.
@@ -331,6 +331,8 @@ Wszystkie typy z Rozdziału I (z Topielcem, Oświetleniowcem, Niewidkiem i Urzę
 - Wywołanie z Rozmowy z Pianistym: scenka przed minigrą (Pianisty opowiada o pałacach), minigra, scenka po (akcja `bloom` dla Pianistego, `regains`).
 - Różnice wobec zlecenia Safed: brak zapłaty w Pędzlach (nagrodą jest kolor Pianistego) i brak porażki, która blokuje fabułę. Jeśli minigra Safed może się nie udać, tu przy porażce można spróbować od razu jeszcze raz.
 - Grafika: pałac w Stradamiu w formacie, jakiego używa minigra Safed.
+
+**Pan Stanisław (2026-12-26, Lipnica).** Ta sama minigra: prosi o obraz na wystawę (R2-4-06, wybór `stanislaw-painting`: +3 / 0 / −1), potem Lomdi maluje mu cmentarz w Lipnicy Murowanej (R2-4-07). W podziękowaniu przywozi rosół: akcja `soup` oddaje życia do liczby z początku gry (nigdy nie zabiera) i daje Czosnek, raz na grę. Relacja od 3. Nie ma go na Diwali, więc nie liczy się do wielkiego finału (`absent`).
 
 ---
 

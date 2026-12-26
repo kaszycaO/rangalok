@@ -806,6 +806,21 @@ export class GameScene extends Phaser.Scene {
       case 'paint':
         // The easel is a screen of the app, see App.paintInScene.
         return;
+      case 'soup': {
+        this.session.refresh();
+        this.hud.update(this.session);
+        if (skipped) return;
+        // Steam over the bowl between them.
+        const { x, y } = this.heroine.feet;
+        const from = npc?.sprite.x ?? x;
+        this.playSound('onion');
+        for (let i = 0; i < 12; i++) {
+          const puff = this.add.circle((x + from) / 2 + (Math.random() * 2 - 1) * 6, y - 14, 2, i % 3 ? 0xfff8e6 : 0xffd98a, 0.8).setDepth(3);
+          this.tweens.add({ targets: puff, y: puff.y - 22, x: puff.x + (Math.random() * 2 - 1) * 6, scale: 1.8, alpha: 0, delay: i * 90, duration: 800, onComplete: () => puff.destroy() });
+        }
+        await wait(1500);
+        return;
+      }
       case 'recall': {
         // The grey figure of a memory remembers, for a moment, who sat there.
         const hole = this.world.memoryHoleNear(this.heroine.x);
