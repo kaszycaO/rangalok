@@ -131,7 +131,7 @@ Dadi: „Arre, beti, a to co? Wczoraj tu nie było tego budynku”. Lomdi: „Ja
 |---|---|---|---|---|
 | 1 | Wystawa „Dybuk” (galeria) | Nietoperek, Łowcy | Mini-boss (4 trafienia, nie do pokonania) | *O duchach w cudzych ciałach* |
 | 2 | Przenosiny ASP | Pochód, Strażnik, Izabela | Mini-boss (5 trafień) | *Lista rzeczy do przeniesienia* |
-| 3 | Wspólnota we Francji | Służby specjalne, noc i świece | Mini-boss (6 trafień) | *Reguła wspólnoty* |
+| 3 | Opieka nad kotami (mieszkanie przyjaciółki) | Kosma i Roma, Kocimiętka, pokoje za Szarymi blokami | Mini-boss (7 trafień), Kosma we włosach | *Zeszyt opieki nad kotami* |
 | 4 | Plener w Lipnicy Murowanej | Wszystko naraz; dziura we wspomnieniu | Mini-boss (7 trafień) | *Księga gości Lipnicy* |
 | B | Restauracja | Boss dwufazowy z przerwaniem | Faza 1 | – |
 
@@ -167,7 +167,13 @@ Lomdi organizowała przenosiny z jednego budynku do drugiego i tam poznała Sove
 - **Scenka ucieczki:** „Remis. Zapisz sobie: remis”. Wybór: „Nie musisz robić, co ci każą” (+1) / „Następnym razem weź kogoś do pomocy” (0) / „Następnym razem nie będzie remisu” (−1).
 - **Książka:** *Lista rzeczy do przeniesienia*. Obce pismo. Sztalugi, gipsy, prasa graficzna… a na końcu: „Zapytać ją o kawę po przenosinach”. Gracz może się domyślić, kim jest Bechehra.
 
-### Poziom 3 – Wspólnota we Francji
+### Poziom 3 – Opieka nad kotami
+
+Od 2026-12-26 w miejscu Wspólnoty; plan i Scenki: [Opieka-nad-kotami.md](Opieka-nad-kotami.md). Lomdi pilnuje kotów przyjaciółki i coraz mocniej czuje, że robiła to z kimś. Trytytka jest w półmasce, Lomdi jej nie poznaje. Relacje: Bechehra karmi koty (`bechehra-cats`), Trytytka z Kosmą we włosach (`trytytka-cats`). Książka podpowiada, kto trzyma żółć: Ruti śmieje się nie swoim śmiechem.
+
+### Odłożone: Wspólnota we Francji
+
+Wypięta z Rozdziału 2026-12-26; Poziom leży w `other` w `chapters.json`, a Scenki zostają na później (gracze ich nie widzą w Kronice).
 
 Mała miejscowość, wspólnota chrześcijańska. Poziom mistyczny: noc, świece, śpiew w oddali, cisza.
 - **Noc i świece** (Mechaniki §9a): Lomdi widzi tylko wokół siebie, a wampiry w ciemności zdradzają tylko czerwone oczy. Zapalone świece wspólnoty tworzą bezpieczne kręgi ciepłego światła, których wampiry unikają. Nietoperki gaszą świece w przelocie.

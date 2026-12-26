@@ -87,7 +87,7 @@ describe('characters of the second chapter', () => {
 
   it('Trytytka has her mask in every scene up to Lipnica, also played again after the whole chapter', () => {
     const order = (story.chapters ?? []).flatMap(({ sections }) => sections);
-    const masked = order.filter(({ title }) => ['Wystawa „Dybuk”', 'Przenosiny', 'Wspólnota', 'Plener w Lipnicy'].includes(title)).flatMap(({ scenes }) => scenes);
+    const masked = order.filter(({ title }) => ['Wystawa „Dybuk”', 'Przenosiny', 'Wspólnota', 'Opieka nad kotami', 'Plener w Lipnicy'].includes(title)).flatMap(({ scenes }) => scenes);
     const hers = masked.filter((id) => JSON.stringify(story.scenes[id]?.steps ?? []).includes('"trytytka"'));
     expect(hers.length).toBeGreaterThan(6);
     const everything = () => true;

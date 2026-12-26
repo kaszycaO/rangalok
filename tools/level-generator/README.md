@@ -17,6 +17,7 @@ python3 tools/level-generator/ghaty.py -v     # to samo i mapa w ASCII
   - `run(cele)` zapisuje Poziom, wypisuje liczby i problemy: meta lub cel poza zasięgiem, miejsca, z których nie da się wyjść, platformy, do których nikt nie dojdzie, postacie i Checkpointy poza zasięgiem.
 - `ghaty.py`, `rangmahal.py`, `ogrody.py`: po jednym Poziomie.
 - `galeria.py`, `przenosiny.py`, `wspolnota.py`, `lipnica.py`: Poziomy rozdziału II, każdy z Areną Trytytki. Ich `base/` to Poziomy sprzed rozbudowy (szkice z `chapter2.py`); nie uruchamiaj dla nich `chapter2.py --force`.
+- `opieka-nad-kotami.py`: mieszkanie jak przekrojony dom, bez `base/`: pokoje wycięte w ścianach (`room`), otwarte i zamknięte przejścia (`doorway`, `grey_door`), wielkie meble (`furniture`).
 - `base/`: Poziomy sprzed rozbudowy (commit `a63c6c4`). Obiekty fabuły (Scenki, postacie, Dymki, Ozdoby) są brane stamtąd z zachowaniem id i tylko przestawiane, więc Zapisy dalej działają. Ukryte pomieszczenia są budowane od nowa, ich obiekty fabuły też zachowują id.
 
 - Nowy Poziom, bez `base/`: `Level('id', kolumny, wiersze, new=dict(name='…', theme='village', heroineColor=6))`; nowe Ukryte pomieszczenie `L.room('id-room', k, w, name='…')`, Portale do niego `L.portal_pair(room, c, r, rc, rr)`. Nie nadpisze istniejącego pliku bez `--force`.

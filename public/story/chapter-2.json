@@ -6,8 +6,9 @@
         { "title": "W tym samym czasie", "scenes": ["R2-P-01a", "R2-P-01b", "R2-P-02", "R2-P-03", "R2-P-04", "R2-P-05"] },
         { "title": "Wystawa „Dybuk”", "scenes": ["R2-1-01", "R2-1-02", "R2-1-03", "dadi-batling", "dadi-hunter", "dadi-dybukBlock", "R2-1-04", "R2-1-05", "R2-1-06", "R2-1-07", "R2-1-09", "R2-1-10"] },
         { "title": "Przenosiny", "scenes": ["R2-2-01", "izabela-guardVampire", "R2-2-02", "R2-2-04", "R2-2-03", "R2-2-05", "R2-2-08", "R2-2-07", "R2-2-09"] },
-        { "title": "Wspólnota", "scenes": ["R2-3-01", "priest-candle", "R2-3-02", "dadi-specialVampire", "R2-3-03", "R2-3-04", "R2-3-05"] },
-        { "title": "Plener w Lipnicy", "scenes": ["R2-4-01", "R2-4-02", "R2-4-03", "R2-4-06", "R2-4-07", "R2-4-04", "R2-4-05"] },
+        { "title": "Wspólnota", "scenes": ["R2-3-01", "priest-candle", "R2-3-02", "R2-3-03", "R2-3-04", "R2-3-05"] },
+        { "title": "Opieka nad kotami", "scenes": ["R2-K-01", "R2-K-02", "R2-K-03", "R2-K-04", "R2-K-05", "R2-K-06", "R2-K-07"] },
+        { "title": "Plener w Lipnicy", "scenes": ["R2-4-01", "R2-4-02", "dadi-specialVampire", "R2-4-03", "R2-4-06", "R2-4-07", "R2-4-04", "R2-4-05"] },
         { "title": "Restauracja", "scenes": ["R2-B-01", "R2-B-03", "R2-B-04", "R2-B-06", "R2-B-07", "R2-B-08"] },
         { "title": "Poranek po Diwali", "scenes": ["dadi-doubleJump", "R2-E-01"] }
       ]
@@ -149,6 +150,16 @@
         "Wokół takiego człowieka kwitną cudze wspomnienia. On chodzi wśród nich i myśli, że to jego ogród.",
         "Rozdział drugi. O milczeniu. Kto milczy z drugim, rozmawia z nim dłużej niż ten, kto mówi.",
         "Dopisek na marginesie, pismem z „Listy rzeczy”: „Pomodliłem się o nią. Nie wiem, czy wolno o kogoś, kto cię nie pamięta”."
+      ]
+    },
+    "book-cats": {
+      "title": "Zeszyt opieki nad kotami",
+      "pages": [
+        "Kosma: pół puszki rano, pół wieczorem. Będzie kłamał, że nie jadł.\nRoma: nie kłamie. Tylko patrzy.",
+        "Dyżury.\nPoniedziałek: Lomdi.\nWtorek: [imię rozmazane na szaro].\nŚroda: obie, bo Kosma ma furię.",
+        "Innym pismem, krzywym i wesołym:\n„Kosma znowu zasnął mi we włosach. Spóźniłyśmy się na film. Było warto”.",
+        "„Wpadła Ruti. Śmiała się z kota, z miski i z drzwi. Koty schowały się pod wannę. Koty wiedzą, kiedy ktoś śmieje się nie swoim śmiechem”.",
+        "Ostatnia strona, pismem z „Listy rzeczy”:\n„Nakarmiłem. Nikogo nie było. Roma mnie pamięta. Dobre i to”."
       ]
     },
     "book-guests": {
@@ -705,6 +716,93 @@
         },
         { "stage": "flee", "actor": "trytytka" },
         { "narration": "Wampirzyca ucieka w ciemność. Jeszcze długo słychać fałszywe nucenie." }
+      ]
+    },
+    "R2-K-01": {
+      "title": "Klucz pod wycieraczką",
+      "steps": [
+        { "narration": "Mieszkanie przyjaciółki. Ktoś zostawił zapalone światło i dwa koty." },
+        { "speaker": "lomdi", "text": "Miałam ich pilnować tylko przez weekend.", "style": "thought" },
+        { "speaker": "lomdi", "text": "Kosma. Roma. Kto był grzeczny?" },
+        { "narration": "Kosma patrzy na Romę. Roma patrzy na ścianę." },
+        { "speaker": "lomdi", "text": "Czemu to mieszkanie jest takie wielkie? Chyba tak je zapamiętałam.", "style": "thought" }
+      ]
+    },
+    "R2-K-02": {
+      "title": "Dwie pary kapci",
+      "steps": [
+        { "narration": "Pod wieszakiem stoją dwie pary kapci." },
+        { "speaker": "lomdi", "text": "Jedne są moje. A drugie?" }
+      ]
+    },
+    "R2-K-03": {
+      "title": "Pełne miski",
+      "steps": [
+        { "narration": "Miski są pełne. Woda świeża. Obok leży zakładka w kształcie czosnku." },
+        { "speaker": "lomdi", "text": "Ja ich jeszcze nie karmiłam." },
+        { "narration": "W kuchni stoi Bechehra. Roma ociera mu się o nogi." },
+        {
+          "choice": "bechehra-cats",
+          "character": "bechehra",
+          "options": [
+            { "id": "thanks", "text": "Dziękuję. Ona nie do każdego podchodzi.", "sentiment": 1, "reply": [{ "narration": "Bechehra kłania się lekko. Roma mruczy." }] },
+            { "id": "keys", "text": "Skąd masz klucze?", "sentiment": 0, "reply": [{ "narration": "Bechehra pokazuje na wycieraczkę." }] },
+            { "id": "hands", "text": "Nie dotykaj cudzych kotów.", "sentiment": -1, "reply": [{ "narration": "Bechehra odsuwa rękę. Roma miauczy na Lomdi." }] }
+          ]
+        },
+        { "stage": "vanish", "actor": "bechehra" },
+        { "speaker": "lomdi", "text": "Niby bez twarzy, a zwierzęta go lubią." }
+      ]
+    },
+    "R2-K-04": {
+      "title": "Zdjęcie z korytarza",
+      "steps": [
+        { "narration": "Na zdjęciu Lomdi trzyma oba koty. Obok niej jest szara plama." },
+        { "speaker": "lomdi", "text": "Dwa koty i dwie ręce. To kto robił Kosmie rogi z palców?" },
+        { "speaker": "lomdi", "text": "Ktoś się wtedy śmiał. Tak głośno, że zdjęcie wyszło poruszone.", "style": "thought" },
+        { "speaker": "lomdi", "text": "Nie byłam tu sama. Wiem to na pewno. Tylko nie wiem, z kim.", "style": "thought" }
+      ]
+    },
+    "R2-K-05": {
+      "title": "Druga poduszka",
+      "steps": [
+        { "narration": "Łóżko jest pościelone na dwie osoby. Na jednej poduszce leży długi, kręcony włos blond." },
+        { "speaker": "lomdi", "text": "Nie mój." },
+        { "narration": "Kosma wącha poduszkę i zaczyna mruczeć." },
+        { "speaker": "lomdi", "text": "Ty wiesz, prawda? Miauknij raz albo dwa. Cokolwiek." },
+        { "narration": "Kosma ziewa." }
+      ]
+    },
+    "R2-K-06": {
+      "title": "Zapach kotów",
+      "steps": [
+        { "speaker": "trytytka", "text": "Znowu ty. I czemu tu tak pachnie kotem?" },
+        { "speaker": "lomdi", "text": "Bo to mieszkanie kotów. Uważaj, Roma nie lubi obcych." },
+        { "narration": "Roma siada wampirzycy na bucie." },
+        { "speaker": "trytytka", "text": "Ten bez twarzy ciągle je karmi. On naprawdę musi kochać zwierzęta." },
+        { "speaker": "lomdi", "text": "Roma się nigdy nie myli. To czemu siedzi na jej bucie?", "style": "thought" }
+      ]
+    },
+    "R2-K-07": {
+      "title": "Kosma uwielbia włosy",
+      "steps": [
+        { "speaker": "trytytka", "text": "Dosyć! Zabierz te swoje…" },
+        { "narration": "Kosma patrzy na jej blond loki. Kręci zadem." },
+        { "stage": "tangle", "actor": "trytytka", "look": "tangled" },
+        { "speaker": "trytytka", "text": "Zdejmij go ze mnie!", "style": "anger" },
+        { "speaker": "lomdi", "text": "Kosma uwielbia włosy, zwłaszcza kręcone!" },
+        {
+          "choice": "trytytka-cats",
+          "character": "trytytka",
+          "options": [
+            { "id": "gently", "text": "Nie ruszaj się. Wyplączę go powoli.", "sentiment": 1, "reply": [{ "speaker": "trytytka", "text": "Tylko nie ciągnij. …Masz delikatne ręce." }] },
+            { "id": "wait", "text": "Zostaw. Sam zejdzie, jak zgłodnieje.", "sentiment": 0, "reply": [{ "speaker": "trytytka", "text": "Czyli kiedy? Miski są pełne!" }] },
+            { "id": "suits", "text": "Do twarzy ci w kocie. Więcej zasłania.", "sentiment": -1, "reply": [{ "speaker": "trytytka", "text": "Śmiej się. A nie, czekaj. Ty nie umiesz." }] }
+          ]
+        },
+        { "stage": "flee", "actor": "trytytka" },
+        { "narration": "Kosma wraca z zieloną trytytką w zębach." },
+        { "speaker": "lomdi", "text": "Pilnowałyśmy ich we dwie. Ja i… ja i kto?", "style": "thought" }
       ]
     },
     "R2-4-01": {

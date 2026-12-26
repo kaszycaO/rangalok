@@ -50,13 +50,13 @@
       "levels": [
         "galeria",
         "przenosiny",
-        "wspolnota",
+        "opieka-nad-kotami",
         "lipnica",
         "restauracja"
       ],
       "epilogue": "epilog",
       "upcoming": [
-        "wspolnota",
+        "opieka-nad-kotami",
         "lipnica",
         "restauracja"
       ],
@@ -64,7 +64,7 @@
       "color": "#FDB51E",
       "theme": "ghaty",
       "tagline": "Kto przechowuje żółcień?",
-      "description": "Rangalok odtwarza wspomnienia Lomdi: wystawę, przenosiny, wspólnotę we Francji i plener w Lipnicy. W każdym czeka zamaskowana wampirzyca, której Lomdi nie poznaje.",
+      "description": "Rangalok odtwarza wspomnienia Lomdi: wystawę, przenosiny, opiekę nad kotami i plener w Lipnicy. W każdym czeka zamaskowana wampirzyca, której Lomdi nie poznaje.",
       "about": {
         "sala-holi": {
           "caption": "Kraków",
@@ -78,9 +78,9 @@
           "caption": "Przenosiny",
           "description": "Lomdi organizuje przenosiny pracowni. Izabela żąda protokołu, a Strażnicy noszą pancerze z teczek."
         },
-        "wspolnota": {
-          "caption": "Wspólnota",
-          "description": "Noc we Francji. Świece wspólnoty, śpiew w oddali i Służby specjalne w maskach, które przyszły po czosnek."
+        "opieka-nad-kotami": {
+          "caption": "Koty",
+          "description": "Mieszkanie przyjaciółki, a w nim Kosma i Roma. Dwie pary kapci, dwie poduszki, jedna Lomdi. Kto pilnował kotów razem z nią?"
         },
         "lipnica": {
           "caption": "Lipnica",
@@ -103,6 +103,7 @@
   ],
   "other": [
     "akademia",
-    "poligon"
+    "poligon",
+    "wspolnota"
   ]
 }

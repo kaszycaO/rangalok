@@ -93,7 +93,7 @@ Podmień plik w `public/assets/sounds/` albo wskaż inny w `sounds` i `music` w 
 
 Pliki są w `public/levels/`, a kolejność w `chapters.json`. Adres `/garlic/?level=id` uruchamia wybraną planszę. Format opisują typy w `src/level/types.ts`, a reguły obiektów `src/level/objects.ts`. W `chapters.json` pole `prologue` to wstęp grany raz przed Poziomami, a `other` to plansze poza Rozdziałem (`akademia`, `poligon`).
 
-Poziomy w przygotowaniu: pole `upcoming` Rozdziału wymienia jego ostatnie Poziomy, jeszcze niewydane, np. `"upcoming": ["wspolnota", "lipnica", "restauracja"]`. Ich karty stoją na liście z napisem „Już wkrótce”, a po ostatnim wydanym Poziomie nie ma przycisku „Następny poziom”. Konto admina gra je normalnie. Mogą to być tylko ostatnie Poziomy po kolei, aż do Bossa; Epilog czeka razem z Bossem, a Pilota nie wpisuje się wcale (Rozdział z niegotowym wstępem po prostu czeka w całości). Wydanie Poziomu to usunięcie go z `upcoming`.
+Poziomy w przygotowaniu: pole `upcoming` Rozdziału wymienia jego ostatnie Poziomy, jeszcze niewydane, np. `"upcoming": ["opieka-nad-kotami", "lipnica", "restauracja"]`. Ich karty stoją na liście z napisem „Już wkrótce”, a po ostatnim wydanym Poziomie nie ma przycisku „Następny poziom”. Konto admina gra je normalnie. Mogą to być tylko ostatnie Poziomy po kolei, aż do Bossa; Epilog czeka razem z Bossem, a Pilota nie wpisuje się wcale (Rozdział z niegotowym wstępem po prostu czeka w całości). Wydanie Poziomu to usunięcie go z `upcoming`.
 
 ## Fabuła
 

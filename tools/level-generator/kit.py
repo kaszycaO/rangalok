@@ -17,7 +17,7 @@ SIZES = {
     # chapter II
     'arena': 24, 'hunter': 16, 'batling': 12, 'greyBlock': 16, 'candle': 16, 'guardVampire': 16, 'specialVampire': 16,
     'waterVampire': 14, 'lightVampire': 16, 'hedgeVampire': 16, 'clerkVampire': 16, 'stop': 16, 'marcher': 16, 'hook': 16,
-    'wave': 16,
+    'wave': 16, 'catnip': 16,
 }
 ITEMS = {'brush', 'garlic', 'onion'}
 JUMP, GRAV, RUN = 345, 950, 130

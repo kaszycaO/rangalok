@@ -2239,6 +2239,30 @@ texture('book-row', (tile, mask) => {
   edges(tile, { ...mask, bottom: 0 }, '#bc8652', '#5a361a');
 });
 
+// Walls behind her, muted so that nobody takes them for something to stand on.
+const wallpaper = (base, stripe, motif) => (tile, mask) => {
+  tile.rect(base, 0, 0, 16, 16);
+  tile.rect(stripe, 0, 0, 8, 16);
+  tile.rect(motif, 3, 5, 2, 4);
+  tile.rect(motif, 2, 6, 4, 2);
+  if (mask.top) tile.rect(motif, 0, 0, 16, 2);
+  if (mask.bottom) tile.rect(motif, 0, 12, 16, 1), tile.rect(stripe, 0, 13, 16, 3);
+};
+texture('wallpaper-rose', wallpaper('#6b4a62', '#735068', '#855f78'));
+texture('wallpaper-ochre', wallpaper('#75614a', '#7d6950', '#937c5c'));
+texture('wallpaper-tiles', (tile, mask) => {
+  tile.rect('#4f6c82', 0, 0, 16, 16);
+  for (const x of [0, 8]) for (const y of [0, 8]) tile.rect((x + y) % 16 ? '#5f7f95' : '#58778d', x, y, 7, 7);
+  if (mask.top) tile.rect('#86a3b4', 0, 0, 16, 3);
+});
+texture('sofa-back', (tile, mask) => {
+  tile.rect('#6e3550', 0, 0, 16, 16);
+  tile.rect('#5c2a44', 15, 0, 1, 16);
+  tile.rect('#ae8a48', 7, 7, 2, 2);
+  if (mask.top) tile.rect('#85486a', 0, 0, 16, 4);
+});
+texture('window-night', pane('#2f3966', '#5a5a90', '#8a90a6', '#2c3042'));
+
 decor('cat-tree', 48, 64, [
   ['#8a6a8a', 3, 58, 42, 5, 1, 34, 22, 5, 22, 14, 25, 5], ['#b492b0', 4, 57, 40, 1, 2, 33, 20, 1, 23, 13, 23, 1],
   ['#d8b27a', 9, 39, 6, 18, 32, 19, 6, 38], ['#b08850', 9, 42, 6, 1, 9, 46, 6, 1, 9, 50, 6, 1, 9, 54, 6, 1, 32, 22, 6, 1, 32, 26, 6, 1, 32, 30, 6, 1, 32, 34, 6, 1, 32, 38, 6, 1, 32, 42, 6, 1, 32, 46, 6, 1, 32, 50, 6, 1, 32, 54, 6, 1],

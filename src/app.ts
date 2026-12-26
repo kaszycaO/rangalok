@@ -1483,11 +1483,11 @@ export class App {
     return chapter !== undefined && upcomingOf(chapter).has(levelId);
   }
 
-  /** What of the story the chronicle shows: nothing of the Poziomy w przygotowaniu, except to an admin. */
+  /** What of the story the chronicle shows: nothing of the Poziomy w przygotowaniu nor of those outside every chapter, except to an admin. */
   private releasedStory(): Released {
     const { account, story } = this.parts;
-    const upcoming = new Set(account.admin ? [] : this.chapters.flatMap((chapter) => [...upcomingOf(chapter)]));
-    return releasedStory(story, this.levelsLoaded.values(), upcoming, account.admin);
+    const hidden = account.admin ? [] : [...this.chapters.flatMap((chapter) => [...upcomingOf(chapter)]), ...[...this.levelsLoaded.keys()].filter((id) => this.chapterOf(id) === undefined)];
+    return releasedStory(story, this.levelsLoaded.values(), new Set(hidden), account.admin);
   }
 
   /** The levels of the chapter that can be played now. */
