@@ -122,12 +122,14 @@ export class Heroine extends Phaser.Physics.Arcade.Sprite {
     // Consumed even without the dash, so it does not wait for later.
     const pressed = input.consume('dash');
     const facing = direction === 0 ? this.facing : direction;
-    if (this.dash.update({ enabled: this.canDash && !this.calm, pressed, onGround, facing, deltaMs })) {
+    const begun = this.dash.update({ enabled: this.canDash && !this.calm, pressed, onGround, facing, deltaMs });
+    if (begun) {
       emitSound(this.scene, 'dash');
       this.ghostLeft = 0;
     }
     const { blocked } = this.body;
-    if (this.dash.active && (this.dash.direction < 0 ? blocked.left : blocked.right)) this.dash.stop();
+    // Not in its first frame: pushing against a grey block, she must have the time to break it.
+    if (!begun && this.dash.active && (this.dash.direction < 0 ? blocked.left : blocked.right)) this.dash.stop();
     this.body.setAllowGravity(!this.dash.active);
     if (!this.dash.active) return;
     const { speed, ghostEvery } = HEROINE.dash;

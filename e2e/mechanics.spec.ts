@@ -142,6 +142,20 @@ test('the dash breaks grey blocks, running does not', async ({ page }) => {
   await eventually(page, 'x').toBeGreaterThan(210);
 });
 
+test('the dash breaks grey blocks she is pushing against', async ({ page }) => {
+  await play(page, [
+    { id: 'g1', type: 'greyBlock', x: 200, y: FLOOR },
+    { id: 'g2', type: 'greyBlock', x: 200, y: FLOOR - 16 },
+  ]);
+  await expect(page.locator('[data-action="dash"]')).toBeVisible();
+  await page.keyboard.down('ArrowRight');
+  await eventually(page, 'x').toBeGreaterThan(185);
+  await page.waitForTimeout(300);
+  await page.locator('[data-action="dash"]').tap({ force: true });
+  await expect.poll(() => page.evaluate(() => (window as any).garlicGirl.gameScene.session.isBroken('g1'))).toBe(true);
+  await eventually(page, 'x').toBeGreaterThan(210);
+});
+
 test('a book behind grey blocks waits for the dash', async ({ page }) => {
   // A vault of columns 17 to 20: walls two blocks high, a roof above them.
   const block = (column: number, row: number) => ({ id: `g${column}-${row}`, type: 'greyBlock', x: column * 16 + 8, y: (row + 1) * 16 });
