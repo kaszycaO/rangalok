@@ -52,10 +52,11 @@ export function parseLevel(input: unknown): { level: Level | null; errors: strin
     errors.push(`formatVersion: oczekiwano ${LEVEL_FORMAT_VERSION}.`);
     return done();
   }
-  checkKeys(input, ['formatVersion', 'id', 'name', 'tutorials', 'heroineColor', 'theme', 'prologue', 'sari', 'inColor', 'player', 'night', 'procession', 'taunts', 'textures', 'own', 'main', 'hiddenRooms'], 'plansza', errors);
+  checkKeys(input, ['formatVersion', 'id', 'name', 'tutorials', 'heroineColor', 'theme', 'prologue', 'sari', 'inColor', 'player', 'night', 'cats', 'procession', 'taunts', 'textures', 'own', 'main', 'hiddenRooms'], 'plansza', errors);
   checkOwn(input['own'], errors);
   if (input['player'] !== undefined && !(typeof input['player'] === 'string' && LEVEL_ID.test(input['player']))) errors.push('player: wymagane id postaci.');
   if (input['night'] !== undefined && typeof input['night'] !== 'boolean') errors.push('night: wymagane true albo false.');
+  if (input['cats'] !== undefined && typeof input['cats'] !== 'boolean') errors.push('cats: wymagane true albo false.');
   const color = input['heroineColor'];
   if (color !== undefined && !(Number.isInteger(color) && (color as number) >= 0 && (color as number) <= FULL_COLOR)) {
     errors.push(`heroineColor: wymagana liczba całkowita 0–${FULL_COLOR}.`);
@@ -112,6 +113,9 @@ export function validateLevel(input: unknown): ValidationResult {
   checkStory(level, errors);
   checkProcession(level, errors, warnings);
   checkHints(level, warnings);
+  if (level.cats !== true && [level.main, ...level.hiddenRooms].some(({ objects }) => objects.some(({ type }) => type === 'catnip'))) {
+    warnings.push('Kocimiętka działa tylko w Poziomie z kotami (cats).');
+  }
   return { level: errors.length === 0 ? level : null, errors, warnings };
 }
 

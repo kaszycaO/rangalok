@@ -60,7 +60,7 @@ export function validateStory(story: Story): { errors: string[]; warnings: strin
     }
     for (const { look, after } of looks ?? []) {
       if (!look) errors.push(`characters.${id}: looks wymaga nazwy wyglądu (look).`);
-      if (!story.scenes[after]) errors.push(`characters.${id}: looks wskazuje brakującą scenkę "${after}".`);
+      if (after !== undefined && !story.scenes[after]) errors.push(`characters.${id}: looks wskazuje brakującą scenkę "${after}".`);
     }
   }
   for (const [id, { title, steps, requirement, ends, over, hero }] of Object.entries(story.scenes)) {

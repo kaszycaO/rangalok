@@ -2068,3 +2068,6 @@ for (const size of [180, 192, 512]) {
   icon.paste(frames[0], margin, margin, scale);
   icon.save(`icons/icon-${size}.png`);
 }
+
+// Kosma, Roma, the catnip, and Trytytka with Kosma in her hair.
+await import('./cats.mjs');

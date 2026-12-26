@@ -384,6 +384,10 @@ function levelSection(editor: Editor): HTMLElement {
     checkField('Wstęp (spacer bez skoku)', level.prologue === true, (prologue) => editor.apply({ ...editor.level, prologue })),
     ...(level.prologue ? [checkField('Lomdi w sari (wstęp w Rangaloku)', level.sari === true, (sari) => editor.apply({ ...editor.level, sari }))] : []),
     checkField('Świat w kolorze (zawsze)', level.inColor === true, (inColor) => editor.apply({ ...editor.level, inColor })),
+    checkField('Koty (Kosma i Roma idą za Lomdi)', level.cats === true, (on) => {
+      const { cats: _, ...rest } = editor.level;
+      editor.apply(on ? { ...rest, cats: true } : rest);
+    }),
     ...processionFields(editor),
     linesField('Okrzyki wampirów (jeden w wierszu)', level.taunts ?? [], (taunts) => {
       const { taunts: _, ...rest } = editor.level;

@@ -24,9 +24,9 @@ export interface Narration {
   narration: string;
 }
 
-export const STAGE_ACTIONS = ['vanish', 'approach', 'leave', 'enter', 'slam', 'bite', 'eat', 'draw', 'bloom', 'flash', 'retreat', 'ambush', 'rescue', 'drain', 'white', 'wait', 'appear', 'flee', 'burst', 'regain', 'holi', 'dance', 'glimpse', 'collapse', 'come', 'laugh', 'recolor', 'shield', 'face', 'crumble', 'scream', 'kneel', 'unmask', 'release', 'diwali', 'lamp', 'redEyes', 'paint', 'recall', 'soup'] as const;
+export const STAGE_ACTIONS = ['vanish', 'approach', 'leave', 'enter', 'slam', 'bite', 'eat', 'draw', 'bloom', 'flash', 'retreat', 'ambush', 'rescue', 'drain', 'white', 'wait', 'appear', 'flee', 'burst', 'regain', 'holi', 'dance', 'glimpse', 'collapse', 'come', 'laugh', 'recolor', 'shield', 'face', 'crumble', 'scream', 'kneel', 'unmask', 'release', 'diwali', 'lamp', 'redEyes', 'paint', 'recall', 'soup', 'tangle'] as const;
 /** Stage actions that need an actor. */
-export const ACTED: readonly (typeof STAGE_ACTIONS)[number][] = ['vanish', 'approach', 'leave', 'eat', 'draw', 'bloom', 'retreat', 'appear', 'flee', 'burst', 'glimpse', 'come', 'laugh', 'shield', 'face', 'crumble', 'scream', 'kneel', 'unmask', 'release', 'redEyes', 'soup'];
+export const ACTED: readonly (typeof STAGE_ACTIONS)[number][] = ['vanish', 'approach', 'leave', 'eat', 'draw', 'bloom', 'retreat', 'appear', 'flee', 'burst', 'glimpse', 'come', 'laugh', 'shield', 'face', 'crumble', 'scream', 'kneel', 'unmask', 'release', 'redEyes', 'soup', 'tangle'];
 
 /** Something that happens on the screen between lines. */
 export interface StageStep {
@@ -47,7 +47,8 @@ export interface StageStep {
    * redEyes: the actor's eyes burn red while everything else goes grey; paint: the easel opens and Lomdi paints `subject`,
    * as for Safed but without pay; the scene goes on when the painting is given. When she walks away, `left` is said
    * instead of the rest and the scene is not seen: it plays again next time;
-   * soup: the actor hands her a hot rosół, and she has all her strength back: lives and garlic, see Session.refresh.
+   * soup: the actor hands her a hot rosół, and she has all her strength back: lives and garlic, see Session.refresh;
+   * tangle: Kosma leaps into the actor's hair and stays there until she flees (with `look`: her portrait with the cat).
    */
   stage: (typeof STAGE_ACTIONS)[number];
   /** Character id of an NPC in the same area. */
@@ -133,7 +134,8 @@ export interface Character {
   /** Made of the heroine's memory: golden glow, a little see-through. */
   echo?: boolean;
   /** Other portraits and sprites over time: the first one whose scene has been seen, e.g. `mask` for portrait-trytytka-mask. */
-  looks?: { look: string; after: string }[];
+  /** Without `after` it is worn only in a scene that puts it on, see StageStep.look, e.g. Trytytka with Kosma in her hair. Those come last. */
+  looks?: { look: string; after?: string }[];
 }
 
 /** Scenes in the order of the story, for the chronicle. */

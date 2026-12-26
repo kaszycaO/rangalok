@@ -27,7 +27,8 @@
       },
       "looks": [
         { "look": "vampire", "after": "R2-4-05" },
-        { "look": "mask", "after": "R2-P-05" }
+        { "look": "mask", "after": "R2-P-05" },
+        { "look": "tangled" }
       ]
     },
     "ruti": {

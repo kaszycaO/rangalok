@@ -59,6 +59,8 @@ export const OBJECTS: Record<ObjectType, ObjectDefinition> = {
   hunter: { ...grounded, sprite: 'npc-hunter', width: 16, height: 30 },
   /** A candle of the community: lit, it keeps vampires out of its warm light. */
   candle: { ...grounded, sprite: 'candle', width: 16, height: 16 },
+  /** Kocimiętka: in half of its places in every visit, only in a level with cats; they run to it and forget the vampires. */
+  catnip: { ...grounded, sprite: 'catnip', width: 16, height: 16 },
   /** A mini-boss fight: invisible, see ArenaObject. */
   arena: { ...marker, single: false, sprite: null, width: 24, height: 40 },
   /** The street artist selling paintings for the room. */

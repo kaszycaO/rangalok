@@ -84,7 +84,7 @@ export function seenBefore({ chapters = [] }: Pick<Story, 'chapters'>, sceneId: 
 
 /** Their look now, e.g. `mask`: the last of their looks whose scene has been seen; none when missing. */
 export function lookOf({ characters }: Pick<Story, 'characters'>, characterId: string, seen: (sceneId: string) => boolean): string | undefined {
-  return characters[characterId]?.looks?.find(({ after }) => seen(after))?.look;
+  return characters[characterId]?.looks?.find(({ after }) => after !== undefined && seen(after))?.look;
 }
 
 /** The look after this one, when the mask falls in the middle of a scene: `looks` lists the latest first. */

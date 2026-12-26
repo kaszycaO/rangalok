@@ -414,6 +414,18 @@ Zasada fabularna: pokonany wampir nie ginie. Jego dusza wraca do oryginalnego ś
 
 ---
 
+## 16a. Koty: Kosma i Roma (2026-12-26)
+
+Pole Poziomu `cats`. Koty idą śladem Bohaterki, więc wejdą wszędzie tam, gdzie ona, także przez Portale. Same skaczą na wampiry w zasięgu wzroku, każdy na innego: Wampirek i Nietoperek znikają, większe są ogłuszone na 1,6 s. Bossów i Dybuka nie ruszają. Kotów nic nie rani.
+
+- **Kocimiętka** (obiekt `catnip`): w połowie miejsc przy każdym wejściu. Kto ją poczuje, biegnie, tarza się i przez 10 s nie walczy.
+- **Furia**: tylko Kosma, co 18–32 s, ok. 5 s; biega w obie strony po podłodze i ogłusza albo pokonuje, kogo spotka. Lomdi woła „Kosma!”.
+- **Scenka `tangle`**: `{ "stage": "tangle", "actor": "trytytka", "look": "tangled" }`. Kosma wskakuje aktorce we włosy (arkusz `boss-trytytka-tangled`, portret `trytytka-tangled`) i wraca do Lomdi, gdy ta ucieknie (`flee`).
+
+Liczby: `CAT` i `CATNIP` w `src/config/gameplay.ts`.
+
+---
+
 ## 17. Słowniczek do `CONTEXT.md`
 
 Dopisać: **Trytytka**, **Ruti**, **Łowca**, **Wampirzy strażnik**, **Służby specjalne**, **Nietoperek**, **Arena**, **Mini-boss**, **Pochód**, **Przystanek**, **Fala**, **Wyssanie** (NPC), **Podskok radości**, **Echo**, **Dziura we wspomnieniu**, **Wianek**, **Haczyk**, **Zapas czasu**, **Odcinek**, **Blue Prince**.

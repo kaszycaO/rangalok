@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BOSS, CANDLE, COLOR, DYBUK, HUNTER, STORY, TILE, WISP } from '../config/gameplay';
+import { BOSS, CANDLE, CATNIP, COLOR, DYBUK, HUNTER, STORY, TILE, WISP } from '../config/gameplay';
 import { animationKey, type BlockSpec, type TextureSpec } from '../core/assets';
 import type { Circle, Stain } from '../core/zones';
 import { boxAt, overlaps, type Box } from '../core/box';
@@ -67,6 +67,8 @@ export interface AreaLook {
   drawings: readonly Drawing[];
   /** Characters made of memory: golden and see-through. */
   echoes?: ReadonlySet<string>;
+  /** A level with cats: only there does catnip come up. */
+  cats?: boolean;
   /** The look each character wears now, see Character.looks. */
   looks?: (characterId: string) => string | undefined;
 }
@@ -96,6 +98,7 @@ export class AreaWorld {
   private readonly grey: ReadonlySet<string>;
   private readonly looks: (characterId: string) => string | undefined;
   private readonly inColor: boolean;
+  private readonly cats: boolean;
   private readonly blockSpecs: Record<string, BlockSpec>;
   private readonly place: EnemyPlace;
   private readonly decors: { object: DecorObject; sprite: Phaser.GameObjects.Sprite }[] = [];
@@ -138,6 +141,8 @@ export class AreaWorld {
   private returning: { object: SimpleObject; left: number }[] = [];
   private readonly hunters: Hunter[] = [];
   private readonly candles: { object: LevelObject; sprite: Phaser.GameObjects.Sprite; lit: boolean }[] = [];
+  /** Kocimiętka that has come up in this visit; `fresh` until a cat has eaten it. */
+  private readonly catnip: { x: number; y: number; sprite: Phaser.GameObjects.Sprite; fresh: boolean }[] = [];
   private readonly echoes: ReadonlySet<string>;
   /** Przystanki of a procession: checkpoints the procession reaches, not her. */
   private readonly stops: { object: LevelObject; sprite: Phaser.GameObjects.Sprite }[] = [];
@@ -157,6 +162,7 @@ export class AreaWorld {
     this.echoes = look.echoes ?? new Set();
     this.looks = look.looks ?? (() => undefined);
     this.heroine = heroine;
+    this.cats = look.cats === true;
     this.place = { area, costume: (type) => this.themed(type === 'dybuk' ? DYBUK_LOOK.sprite : OBJECTS[type].sprite!) };
 
     const { width, height } = areaSize(area);
@@ -274,6 +280,27 @@ export class AreaWorld {
   /** Lit candles: where the warm light keeps vampires out. */
   get litCandles(): { x: number; y: number }[] {
     return this.candles.filter(({ lit }) => lit).map(({ object }) => ({ x: object.x, y: object.y - 8 }));
+  }
+
+  /** Where the cats would run now. */
+  get freshCatnip(): { x: number; y: number }[] {
+    return this.catnip.filter(({ fresh }) => fresh);
+  }
+
+  /** Nothing but the pot is left. False when another cat was first. */
+  eatCatnip({ x, y }: { x: number; y: number }): boolean {
+    const found = this.catnip.find((one) => one.fresh && one.x === x && one.y === y);
+    if (!found) return false;
+    found.fresh = false;
+    found.sprite.play(animationKey(found.sprite.texture.key, 'eaten'));
+    crumbs(this.scene, x, y - 8);
+    return true;
+  }
+
+  /** Terrain or a grey block still standing. */
+  solidAt(x: number, y: number): boolean {
+    if (isSolid(this.area, Math.floor(x / TILE), Math.floor(y / TILE))) return true;
+    return this.blocks.some(({ box }) => x >= box.left && x < box.right && y >= box.top && y < box.bottom);
   }
 
   /** She lights a candle by walking past it; a batling flying through the flame puts it out. */
@@ -819,6 +846,9 @@ export class AreaWorld {
       return;
     }
 
+    // Not every time and not everywhere: which places have it is new in every visit.
+    if (type === 'catnip' && (!this.cats || Math.random() >= CATNIP.chance)) return;
+
     const sprite = this.addSprite(x, y, key, OBSTACLE_TYPES.includes(type));
     this.things.push(object);
     // Objects are alive when their asset has a looped animation.
@@ -840,6 +870,7 @@ export class AreaWorld {
       this.sprites.push(mark);
       this.books.push({ object, mark });
     } else if (type === 'turpentine') this.puddles.push(box);
+    else if (type === 'catnip') this.catnip.push({ x, y, sprite, fresh: true });
     else if (type === 'portal') this.portals.push(object);
     else if (type === 'checkpoint') this.checkpoints.push({ object, box, sprite });
     else if (type === 'finish') this.finish = box;

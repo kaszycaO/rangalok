@@ -31,6 +31,7 @@ export type SimpleObjectType =
   | 'specialVampire'
   | 'hunter'
   | 'candle'
+  | 'catnip'
   | 'artist'
   | 'cook'
   | 'gallerist'
@@ -232,6 +233,8 @@ export interface Level {
   player?: string;
   /** Dark: only around the heroine and around lit candles can anything be seen. */
   night?: boolean;
+  /** Kosma and Roma walk after the heroine, see CatWalk. */
+  cats?: boolean;
   /** Pochód: the level is a procession to guard, see ProcessionSettings. */
   procession?: ProcessionSettings;
   /** What vampires call out when they notice the heroine. */

@@ -193,6 +193,13 @@ export class Boss extends Enemy implements Actor {
     this.dress(this.character);
   }
 
+  /** Kosma is in her hair: the sheet with the cat, when there is one. */
+  tangle(): void {
+    const key = `boss-${this.character}-tangled`;
+    if (!this.scene.textures.exists(key)) return;
+    this.setTexture(key, 0).play(animationKey(key, 'idle'), true);
+  }
+
   appear(x: number): void {
     this.present = true;
     this.scene.tweens.killTweensOf(this);

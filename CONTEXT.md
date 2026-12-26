@@ -333,6 +333,16 @@ _Avoid_: Maseczka, maseczka covidowa
 **Ruti**:
 Przyjaciółka Lomdi, która trzyma jej żółć i śmieje się za dwie; druga faza Bossa Rozdziału II.
 
+**Koty**:
+Kosma (biały w szare pręgi) i Roma (ruda), które w Poziomie z polem `cats` idą za Bohaterką jej śladem i same skaczą na wampiry w pobliżu: małe pokonują, duże ogłuszają. Nic im nie grozi.
+_Avoid_: zwierzaki, pomocnicy
+
+**Kocimiętka**:
+Doniczka, do której biegną Koty, gdy ją poczują; potem przez 10 sekund nie mają ochoty na walkę. Stawia się możliwe miejsca, a gra przy każdym wejściu losuje, w których stoi.
+
+**Furia**:
+Kilka sekund, w których Kosma biega w obie strony i przewraca wampiry na swojej drodze, a Bohaterka woła „Kosma!”. Bohaterki nie rani.
+
 **Łowca**:
 Mieszkaniec z czosnkiem, który pojawia się co drugi raz i rzuca czosnkiem w wampiry; uratowany zostawia Bohaterce Czosnek.
 

@@ -226,6 +226,26 @@ export const HUNTER = {
 /** A candle of the community. */
 export const CANDLE = { radius: 64, lightRange: 18 } as const;
 
+/** Kosma and Roma, who walk after the heroine in a level with cats, see CatBrain. (balans) */
+export const CATS = { kosma: { gap: 26, wild: true }, roma: { gap: 46, wild: false } } as const;
+export type CatId = keyof typeof CATS;
+export const CAT = {
+  body: { width: 14, height: 10 },
+  /** On her way: at this speed near her, faster the further behind, never faster than `most`. */
+  speed: { walk: 110, hurry: 1.6, most: 420 },
+  /** This far behind it is brought nearer at once. */
+  lost: 900,
+  sight: { x: 104, y: 56 },
+  /** Between two jumps at vampires. */
+  rest: [2600, 4200],
+  leap: { speed: 280, shortest: 220, longest: 650, arc: 16 },
+  /** Bigger vampires are only dazed. */
+  stunTime: 1600,
+  fury: { every: [18_000, 32_000], time: 5000, speed: 210, range: 120, room: 24, reach: { x: 14, y: 20 } },
+} as const;
+/** Kocimiętka: in half of its places in every visit. Cats that see it run there, roll in it and forget about vampires. (balans) */
+export const CATNIP = { chance: 0.5, smell: { x: 150, y: 72 }, roll: 2600, dull: 10_000 } as const;
+
 /** A night level: what is seen around the heroine; eyes in the dark glow a little and blink every few seconds (ms). */
 export const NIGHT = { radius: 56, edge: 26, darkness: 0.88, eyeGlow: 0.35, blinkEvery: 3600, blinkTime: 140 } as const;
 

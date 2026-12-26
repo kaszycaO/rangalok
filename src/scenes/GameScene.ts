@@ -28,6 +28,7 @@ import { Procession } from '../world/Procession';
 import { PROCESSION } from '../core/procession';
 import { BossFight } from '../world/BossFight';
 import { DANCE_BEAT, Holi } from '../world/holi';
+import { CatWalk } from '../world/CatWalk';
 import { Night } from '../world/night';
 import type { Hunter } from '../entities/Hunter';
 import { Cameras } from '../world/cameras';
@@ -65,6 +66,10 @@ const MARCH_WAIT = 'Muszę poczekać na pochód.';
 /** Before she says either of them again. */
 const WAIT_SAY = 4000;
 const HUNTER_THANKS = ['Dzięki, Lomdi!', 'Znowu widzę kolory!', 'Ratunku… a, już po wszystkim.', 'Czosnek, nie zawodzi!'];
+/** Lomdi about the cats. */
+const KOSMA_FURY = 'Kosma!';
+const CATNIP_FOUND = 'No pięknie. Kocimiętka.';
+const TANGLE_TIME = 520;
 const RETREAT_DISTANCE = 22;
 const COLLAPSE_TIME = 500;
 const COME_TIME = 1800;
@@ -160,6 +165,8 @@ export class GameScene extends Phaser.Scene {
   private visitor: Phaser.GameObjects.Sprite | null = null;
   private holi: Holi | null = null;
   private night: Night | null = null;
+  /** Kosma and Roma, in a level with cats. */
+  private cats: CatWalk | null = null;
   /** Pochód of this level; it outlives a visit to a hidden room, not a return to a stop. */
   private procession: Procession | null = null;
   /** Her wreaths as the procession reached a stop: what she has again when it begins there anew. */
@@ -228,6 +235,7 @@ export class GameScene extends Phaser.Scene {
     this.arenaFight = null;
     this.holi = null;
     this.night = null;
+    this.cats = null;
     this.procession = null;
     this.wreathsAt = null;
     this.waitToastLeft = 0;
@@ -304,6 +312,7 @@ export class GameScene extends Phaser.Scene {
       },
       marching ? (enemy) => marching.aim(enemy, this.heroine.feet) : undefined,
     );
+    this.cats?.step(delta, this.heroine.feet, this.heroine.body.blocked.down);
     this.updateProcession(delta);
     this.fight?.step(delta * this.session.perks.enemyPace, this.heroine.feet);
     this.arenaFight?.fight.step(delta * this.session.perks.enemyPace, this.heroine.feet);
@@ -358,6 +367,7 @@ export class GameScene extends Phaser.Scene {
         timeLeft: this.procession.clock.timeLeft,
         arrived: this.procession.arrived,
       },
+      cats: this.cats?.state ?? null,
       checkpointId: this.session.data.checkpointId,
       boss: this.world.boss && { id: this.world.boss.bossId, hitsLeft: this.world.boss.hitsLeft, fighting: this.world.boss.fighting, move: this.world.boss.move },
       enemies: this.world.enemies.map(({ enemyType, harmful, x: enemyX, y: enemyY }) => ({
@@ -394,6 +404,8 @@ export class GameScene extends Phaser.Scene {
 
   private enter(area: Area, { x, y }: Point): void {
     if (area !== this.level.main) this.session.visit(area.id);
+    this.cats?.destroy();
+    this.cats = null;
     this.currentWorld?.destroy();
     this.settleLeft = STORY.settleTime;
     this.bubble.clear();
@@ -410,11 +422,15 @@ export class GameScene extends Phaser.Scene {
       colored: coloredCharacters(this.story, (id) => this.session.hasSeen(id)),
       grey: this.level.inColor ? new Set() : greyCharacters(this.story, (id) => this.session.hasSeen(id)),
       inColor: this.inColor,
+      cats: this.level.cats === true,
       levelId: this.session.data.levelId,
       drawings: this.drawings.all,
       echoes,
       looks: (id) => lookOf(this.story, id, (scene) => this.session.hasSeen(scene)),
     });
+    if (this.level.cats) {
+      this.cats = new CatWalk(this, this.world, { x, y }, { onFury: () => this.shout(KOSMA_FURY), onCatnip: () => this.shout(CATNIP_FOUND) });
+    }
     if (this.level.procession) {
       if (area !== this.level.main) this.procession?.setVisible(false);
       else if (this.procession) this.procession.rebind(this.world);
@@ -656,9 +672,49 @@ export class GameScene extends Phaser.Scene {
         // As a bat, when her sheet has one, e.g. Trytytka.
         pose('bat');
         npc?.sprite.setFlipX(false);
+        // Kosma lets go on the way, and is back with Lomdi once the scene is over.
+        if (this.cats?.cat('kosma').held && npc) this.dropKosma(npc.sprite.x, npc.sprite.y - 24);
         await move({ x: `+=${LEAVE_DISTANCE}`, alpha: { value: 0, ease: 'Quad.easeIn' } }, LEAVE_TIME);
         npc?.sprite.setVisible(false);
         return;
+      case 'tangle': {
+        if (!npc) return;
+        const kosma = this.cats?.cat('kosma');
+        if (kosma && !kosma.held) {
+          if (!skipped) {
+            const { x, y } = npc.sprite;
+            const from = { x: kosma.sprite.x, y: kosma.sprite.y };
+            kosma.sprite.setFlipX(x < from.x).setDepth(3);
+            kosma.play('leap');
+            this.playSound('jump');
+            await new Promise<void>((resolve) =>
+              this.tweens.addCounter({
+                from: 0,
+                to: 1,
+                duration: TANGLE_TIME,
+                onUpdate: (tween) => {
+                  const part = tween.getValue() ?? 1;
+                  kosma.sprite.setPosition(from.x + (x - from.x) * part, from.y + (y - 26 - from.y) * part - Math.sin(part * Math.PI) * 30);
+                },
+                onComplete: () => resolve(),
+              }),
+            );
+          }
+          kosma.held = true;
+          kosma.show(0);
+        }
+        if (npc instanceof Boss) npc.tangle();
+        if (skipped) return;
+        this.playSound('crack');
+        this.view.shake(this, 150, 2);
+        // She turns round and round: it does not come out.
+        for (let i = 0; i < 4; i++) {
+          npc.sprite.setFlipX(!npc.sprite.flipX);
+          crumbs(this, npc.sprite.x, npc.sprite.y - 34);
+          await wait(160);
+        }
+        return;
+      }
       case 'burst': {
         const { boss } = this.world;
         if (!boss) return;
@@ -946,6 +1002,23 @@ export class GameScene extends Phaser.Scene {
       case 'wait':
         await wait(800);
     }
+  }
+
+  /** Out of the hair of the one who flees: back in an arc to where he left her trail. */
+  private dropKosma(x: number, y: number): void {
+    const kosma = this.cats?.cat('kosma');
+    if (!kosma) return;
+    kosma.held = false;
+    kosma.sprite.setDepth(0.9);
+    kosma.brain.returnFrom({ x, y });
+    kosma.show(0);
+  }
+
+  /** Lomdi says it aloud, in the middle of the game. */
+  private shout(text: string): void {
+    this.taunter = null;
+    this.bubbleAt = null;
+    this.bubble.say(text);
   }
 
   /** Vampires come out of the shadows from both sides. */
