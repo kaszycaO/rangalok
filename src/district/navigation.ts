@@ -1,4 +1,4 @@
-import { DOUBLE_JUMP, HEROINE, MATCH, PLAYER_LIMITS, STOMP, TILE, WAVE_VAMPIRE_JUMP } from '../config/gameplay.ts';
+import { DOUBLE_JUMP, HEROINE, MATCH, MEALS, PLAYER_LIMITS, STOMP, TILE, WAVE_VAMPIRE_JUMP } from '../config/gameplay.ts';
 import { CLASS_IDS, jumpSpeedOf, runSpeedOf, type ClassId } from '../sim/classes.ts';
 import type { TileGrid } from '../sim/grid.ts';
 
@@ -40,12 +40,13 @@ export const VAMPIRE_REACH: Reach = { rise: WAVE_VAMPIRE_JUMP.rise, distance: ()
 
 /**
  * A player with every Ulepszenie that helps to climb (PLAYER_LIMITS) and a teammate to bounce off.
- * Generous on purpose: it only decides where vampires must be able to follow.
+ * `meals`: with Rosół and Kurczak too, which only Fale have. Generous on purpose: it only decides where vampires must
+ * be able to follow.
  */
-export function playerReach(): Reach {
+export function playerReach(meals = false): Reach {
   const gravity = HEROINE.gravity;
   const heightOf = (speed: number): number => speed ** 2 / (2 * gravity);
-  const jump = Math.sqrt(HEROINE.jumpSpeed ** 2 + 2 * gravity * PLAYER_LIMITS.springTiles * TILE);
+  const jump = Math.sqrt(HEROINE.jumpSpeed ** 2 * (1 + (meals ? MEALS.effects.chicken : 0)) + 2 * gravity * PLAYER_LIMITS.springTiles * TILE);
   const airJumps = Array.from({ length: PLAYER_LIMITS.airJumps }, () => jump * DOUBLE_JUMP.speedFactor);
   const bounce = STOMP.highBounceSpeed;
   const inAir = airJumps.reduce((sum, speed) => sum + heightOf(speed), 0);
@@ -53,7 +54,7 @@ export function playerReach(): Reach {
   const height = Math.max(heightOf(jump), HEROINE.body.height + heightOf(bounce)) + inAir;
   // Up and down again for every push upwards.
   const airTime = (2 * (jump + bounce + airJumps.reduce((sum, speed) => sum + speed, 0))) / gravity;
-  const speed = HEROINE.runSpeed * PLAYER_LIMITS.runFactor;
+  const speed = HEROINE.runSpeed * (PLAYER_LIMITS.runFactor + (meals ? MEALS.effects.broth : 0));
   const dash = (HEROINE.dash.speed * HEROINE.dash.time * PLAYER_LIMITS.dashFactor) / 1000;
   return {
     rise: Math.floor(height / TILE),

@@ -9,7 +9,7 @@ import { validateDistrict } from '../src/district/validate.ts';
 import { InputQueue } from '../src/sim/inputs.ts';
 import { MAX_LAG } from '../src/sim/match.ts';
 import { MATCH_PATH, parseClientMessage, PROTOCOL_VERSION, type ClientMessage, type ServerMessage } from '../src/sim/protocol.ts';
-import { DEFAULT_CLASS, type ClassId } from '../src/sim/classes.ts';
+import { classIn, DEFAULT_CLASS, type ClassId } from '../src/sim/classes.ts';
 import { EXPEDITION_PLACE } from '../src/sim/expedition/result.ts';
 import { parseWaves, type WaveDefinition } from '../src/sim/waves.ts';
 import { Lobbies, type Lobby } from './lobbies.ts';
@@ -98,7 +98,7 @@ const DISTRICT_ID = /^[a-z0-9-]{1,40}$/;
 /** After a long stall the matches slow down instead of running many steps at once. */
 const MAX_STEPS = 5;
 /** Messages that go to the Mecz as commands of her seat. */
-const MATCH_COMMANDS = new Set<string>(['ready', 'signal', 'buy', 'reroll', 'gamble', 'pause', 'resume', 'trade']);
+const MATCH_COMMANDS = new Set<string>(['ready', 'signal', 'buy', 'reroll', 'gamble', 'meal', 'pause', 'resume', 'trade']);
 /**
  * More than this still waiting to go out to a player, in bytes, and she gets no new snapshot: on a line that cannot
  * keep up they would only queue and make everything later. The next one says all that has changed since.
@@ -175,7 +175,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
 
   const begin = (lobby: Lobby<Client>): void => {
     const seed = randomInt(2 ** 31);
-    const options = { seed, nicks: lobby.members.map(({ nick }) => nick), classes: lobby.members.map(({ classId }) => classId), ...(junk ? { junk } : {}) };
+    const options = { seed, nicks: lobby.members.map(({ nick }) => nick), classes: lobby.members.map(({ classId }) => classIn(classId, lobby.district === EXPEDITION_PLACE)), ...(junk ? { junk } : {}) };
     const contest =
       lobby.district === EXPEDITION_PLACE
         ? new ExpeditionContest({ ...options, lands: [...lands.values()], store, tallies, numbers: runNumbers, now })

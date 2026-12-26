@@ -322,7 +322,7 @@ const ENTRY_LABELS: Record<EntryEnemy, string> = {
   specialVampire: LABELS.specialVampire,
 };
 
-const STATION_LABELS: Record<string, string> = { dadi: 'Dadi (Czosnek)', hulia: 'Hulia (Cebula, Zupa)', sovereign: 'Sovereign (Ulepszenia)', artist: 'Uliczny artysta (Hazard)' };
+const STATION_LABELS: Record<string, string> = { dadi: 'Dadi (Czosnek)', hulia: 'Hulia (Cebula, Zupa)', sovereign: 'Sovereign (Ulepszenia)', artist: 'Uliczny artysta (Hazard)', stanislaw: 'Pan Stanisław (Posiłki)' };
 
 /** Settings of the objects only a Dzielnica has. */
 function districtExtras(editor: Editor, object: LevelObject): HTMLElement[] {

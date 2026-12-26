@@ -15,8 +15,9 @@ import type { FaleMessage } from './connection';
 import { PLAYER_COLORS, type UiIcon } from './ui';
 import { REFUSALS } from './shopScreens';
 import { breathReach } from '../sim/classes';
+import { MEAL_IDS, MEAL_TEXTS, type Meals } from '../sim/meals';
 import { levelOf } from '../sim/upgrades';
-import { hookLabel, stationLabel, type FaleHud } from './hud';
+import { hookLabel, lastLabel, stationLabel, type FaleHud } from './hud';
 import type { ToastKind } from './teamHud';
 import { TeamScene, type TeamSceneData } from './TeamScene';
 import type { InteractLook, TouchControls } from '../ui/touchControls';
@@ -27,6 +28,8 @@ import { crumbs } from '../world/effects';
 const isOpen = (npc: StationNpc, phase: MatchView['phase']): boolean => phase === 'break' || (npc === 'dadi' && phase === 'wave');
 /** ms of each half of a blink of a vampire that nothing hurts for now. */
 const SHAKEN_BLINK = 90;
+/** The arrow to the last vampire: none of the players' colours. */
+const LAST_COLOR = '#fff4e0';
 
 export interface FaleSceneData extends TeamSceneData {
   welcome: Extract<ServerMessage, { type: 'welcome' }>;
@@ -96,6 +99,7 @@ export class FaleScene extends TeamScene<MatchView> {
   private receive(message: FaleMessage): void {
     if (message.type !== 'snapshot') return;
     const { view } = message;
+    this.digested(this.snapshots.latest?.players[this.you]?.meals, view.players[this.you]?.meals);
     this.snapshots.push(this.clock.arrived(performance.now(), view.frame), view);
     const me = view.players[this.you];
     if (message.me && me) this.predictor.reconcile(message.ack, message.me, me.garlic, me.state, view.broken);
@@ -117,6 +121,11 @@ export class FaleScene extends TeamScene<MatchView> {
       const sprite = this.add.image(object.x, object.y, 'hook').setOrigin(0.5, 1).setDepth(1);
       this.hooks.push({ x: object.x, y: object.y, zone: layout.zoneOf(object), sprite });
     }
+  }
+
+  /** A Posiłek that has just stopped working (§19): she should know why she runs slower. */
+  private digested(before: Meals = {}, now: Meals = {}): void {
+    for (const id of MEAL_IDS) if (before[id] && !now[id]) this.hud.toast(`${MEAL_TEXTS[id].name}: już nie działa`, 'plain', `meal-${id}`);
   }
 
   /** Short news under the Fala plate (canvas: HUD w trakcie Fali). */
@@ -166,6 +175,9 @@ export class FaleScene extends TeamScene<MatchView> {
         return;
       case 'bought':
         if (mine) say(`Kupione: ${event.name}${event.price > 0 ? ` · −${event.price}` : ''}`, 'good', 'brush');
+        return;
+      case 'dodged':
+        if (mine) say('Unik!', 'good', 'meal-fishBalls');
         return;
       case 'refused':
         if (mine) say(REFUSALS[event.reason] ?? 'Nie można.', 'bad');
@@ -262,6 +274,9 @@ export class FaleScene extends TeamScene<MatchView> {
         play(event.lost === 'heart' ? 'bite' : 'hurt');
         this.cameras.main.shake(120, 0.004);
         return;
+      case 'dodged':
+        play('dash');
+        return;
       case 'drained':
         play('light');
         return;
@@ -328,8 +343,8 @@ export class FaleScene extends TeamScene<MatchView> {
   }
 
   protected breathScale(player: PlayerView): { far: number; wide: number } {
-    // Her Klasa, Dalej and Szerzej change the size of the breath (§7.4, §17).
-    return { far: breathReach(player.classId, player.upgrades), wide: 1 + UPGRADE_EFFECTS.wide * levelOf(player.upgrades, 'wide') };
+    // Her Klasa, Dalej, Szerzej and Gulasz change the size of the breath (§7.4, §17, §19).
+    return { far: breathReach(player.classId, player.upgrades, player.meals), wide: 1 + UPGRADE_EFFECTS.wide * levelOf(player.upgrades, 'wide') };
   }
 
   private stepOwn(delta: number): void {
@@ -393,6 +408,7 @@ export class FaleScene extends TeamScene<MatchView> {
     if (this.nearHook()) return { label: 'Postaw', icon: 'pin' };
     const station = this.nearStation();
     if (station === 'artist') return { label: 'Losuj', icon: 'brush' };
+    if (station === 'stanislaw') return { label: 'Zjedz', icon: 'meal-broth' };
     if (station) return { label: 'Kup', icon: station === 'dadi' ? 'garlic' : 'bag' };
     if (view.phase === 'break' && !me.ready && levelOf(me.upgrades, 'hurry') === 0) return { label: 'Gotowe', icon: 'check' };
     return null;
@@ -451,6 +467,7 @@ export class FaleScene extends TeamScene<MatchView> {
     this.follow(latest);
     this.drawMarks();
     this.drawFallen(latest);
+    this.drawLast(latest);
     this.drawLabels(latest);
     this.hud.endWorld();
     const own = this.predictor.character;
@@ -467,6 +484,23 @@ export class FaleScene extends TeamScene<MatchView> {
       },
       delta,
     );
+  }
+
+  /** The last vampire of a Fala: a mark over it, or, out of sight, an arrow at the edge of the screen toward it. */
+  private drawLast(view: MatchView): void {
+    const sprite = view.last === null ? undefined : this.vampires.get(view.last);
+    if (!sprite) return;
+    const { x, y } = sprite;
+    const middle = y - sprite.displayHeight / 2;
+    if (this.onScreen(x, middle)) {
+      const at = this.toScreen(x, y - sprite.displayHeight - 4);
+      this.hud.tag('last', at.x, at.y, 'near', () => lastLabel(false));
+      return;
+    }
+    const arrow = this.edgeArrow(x, middle, LAST_COLOR);
+    if (!arrow) return;
+    const at = this.besideArrow(arrow, 50);
+    this.hud.tag('last', at.x, at.y, 'far', () => lastLabel(true));
   }
 
   /** The NPC a player stands at, in a Przerwa. */

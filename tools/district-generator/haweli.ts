@@ -90,7 +90,7 @@ export function haweli(): DistrictCanvas {
 
   // Who stands where.
   map.spot('start', [57, 44], [59, 44], [61, 44], [63, 44], [65, 44], [67, 44]);
-  map.station('dadi', 47, 44).station('hulia', 52, 44).station('sovereign', 68, 44).station('artist', 20, 17);
+  map.station('dadi', 47, 44).station('hulia', 52, 44).station('sovereign', 68, 44).station('artist', 20, 17).station('stanislaw', 19, 44);
   map.zone('sien', 'Sień', 55, 44).zone('kuchnia', 'Kuchnia', 20, 44).zone('biblioteka', 'Biblioteka', 22, 30).zone('sala', 'Sala balowa', 65, 30).zone('oranzeria', 'Oranżeria', 98, 44);
   map.zone('piwnica', 'Piwnica', 30, 58).zone('laznia', 'Łaźnia', 80, 58).zone('pracownia', 'Pracownia', 25, 17).zone('taras', 'Taras', 82, 17);
   map.entry(47, 30).entry(78, 44).entry(74, 38).entry(34, 44).entry(34, 30).entry(52, 30).entry(84, 44).entry(113, 30).entry(5, 58).entry(119, 58).entry(5, 17).entry(113, 17);

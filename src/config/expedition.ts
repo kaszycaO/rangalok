@@ -219,6 +219,8 @@ export const RUN_CLASSES = {
   tank: {},
   gambler: { luck: 0.15, chests: 0.15, cards: 0.25, draw: -0.5 },
   garlicFan: { garlicCooldown: 2 / 3, breathReach: -0.25, plain: 0.75, reek: 1.5 },
+  /** Only in Fale (`FALE_ONLY`): nobody cooks here. */
+  foodie: {},
 } as const satisfies Record<string, { damage?: number; luck?: number; chests?: number; cards?: number; draw?: number; garlicCooldown?: number; breathReach?: number; plain?: number; reek?: number }>;
 
 /** Strażnicy Krain: life at difficulty 1 for one player, `size` as many times a Wampir. */

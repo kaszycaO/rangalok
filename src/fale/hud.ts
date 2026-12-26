@@ -7,6 +7,7 @@ import { WAVES } from '../config/gameplay';
 import { keyLabel } from '../core/keys';
 import type { StationNpc } from '../district/types';
 import type { HelperKind } from '../sim/match';
+import { falePhrase, MEAL_IDS, MEAL_TEXTS } from '../sim/meals';
 import type { MatchView, PlayerView } from '../sim/protocol';
 import { cardName, levelOf, UPGRADE_IDS, UPGRADES, type UpgradeDefinition, type UpgradeId } from '../sim/upgrades';
 import { create } from '../ui/dom';
@@ -37,15 +38,19 @@ export interface HudFrame {
   garlicPrice: number | null;
 }
 
-const NPC_AT: Record<StationNpc, string> = { dadi: 'u Dadi', hulia: 'u Hulii', sovereign: 'u Sovereigna', artist: 'u artysty' };
+const NPC_AT: Record<StationNpc, string> = { dadi: 'u Dadi', hulia: 'u Hulii', sovereign: 'u Sovereigna', artist: 'u artysty', stanislaw: 'u Pana Stanisława' };
 const NPC_OFFER: Record<StationNpc, { name: string; what: string }> = {
   dadi: { name: 'Dadi', what: 'Czosnek' },
   hulia: { name: 'Hulia', what: 'Cebula i zupa' },
   sovereign: { name: 'Sovereign', what: 'Ulepszenia' },
   artist: { name: 'Uliczny artysta', what: 'Los z płótna' },
+  stanislaw: { name: 'Pan Stanisław', what: 'Posiłek' },
 };
 export const QUALITY_COLORS = { common: '#B9A6B4', rare: '#4DA3FF', epic: '#FF4F8B', legendary: '#FDB51E' } as const;
 export const CURSE_COLOR = '#A98BFF';
+
+/** The Posiłki she has eaten, with the Fale they still work for (§19). */
+const mealsOf = ({ meals }: PlayerView) => MEAL_IDS.flatMap((id) => (meals[id] ? [{ id, waves: meals[id] }] : []));
 
 export class FaleHud extends TeamHud {
   private readonly actions: HudActions;
@@ -150,12 +155,12 @@ export class FaleHud extends TeamHud {
   /** The button under her plate and its window: every Ulepszenie she has, with what each level does. */
   private drawUpsTouch(me: PlayerView): void {
     const owned = UPGRADE_IDS.filter((id) => levelOf(me.upgrades, id) > 0 && (UPGRADES[id] as UpgradeDefinition).group !== 'helper');
-    const count = owned.length + (me.helper ? 1 : 0) + me.junk.length;
+    const count = owned.length + (me.helper ? 1 : 0) + me.junk.length + mealsOf(me).length;
     this.upsTouch.hidden = count === 0;
     if (count === 0 && this.upsOpen) this.setUpsOpen(false);
     this.upsButton.draw(String(count), () => [uiIcon('bag', { alt: '' }), create('span', {}, 'Ulepszenia'), create('b', {}, String(count))]);
     this.upsButton.node.setAttribute('aria-label', `Ulepszenia: ${count}`);
-    const key = JSON.stringify([owned.map((id) => [id, levelOf(me.upgrades, id)]), me.helper, me.junk, keyLabel('interact')]);
+    const key = JSON.stringify([owned.map((id) => [id, levelOf(me.upgrades, id)]), me.helper, me.junk, me.meals, keyLabel('interact')]);
     this.upsPanel.draw(key, () => {
       const close = create('button', { type: 'button', className: 'fh-ups-close' }, icon('close', 16));
       close.setAttribute('aria-label', 'Zamknij');
@@ -173,6 +178,9 @@ export class FaleHud extends TeamHud {
         return row;
       });
       if (me.helper) rows.push(create('div', { className: 'fh-ups-row helper' }, create('b', { className: 'fh-up helper' }, me.helper === 'wreath' ? 'Wianek' : 'Lampka'), create('span', { className: 'fh-ups-line' }, 'Postaw go przy Haczyku.')));
+      for (const { id, waves } of mealsOf(me)) {
+        rows.push(create('div', { className: 'fh-ups-row' }, create('b', { className: 'fh-up meal' }, MEAL_TEXTS[id].name), create('span', { className: 'fh-ups-line' }, `${MEAL_TEXTS[id].text} Jeszcze ${falePhrase(waves)}.`)));
+      }
       for (const junk of me.junk) rows.push(create('div', { className: 'fh-ups-row' }, create('b', { className: 'fh-up junk' }, junk)));
       return [create('div', { className: 'fh-ups-head' }, create('span', { className: 'fale-caption' }, 'TWOJE ULEPSZENIA'), close), create('div', { className: 'fh-ups-list' }, ...rows)];
     });
@@ -336,7 +344,7 @@ export class FaleHud extends TeamHud {
     const blue = levelOf(me.upgrades, 'blue') > 0;
     const blueState = me.vanishLeft > 0 ? `on${Math.ceil(me.vanishLeft / 1000)}` : me.vanishCooldown > 0 ? `wait${Math.ceil(me.vanishCooldown / 1000)}` : 'ready';
     const owned = UPGRADE_IDS.filter((id) => levelOf(me.upgrades, id) > 0 && !['cloves', 'red', 'blue'].includes(id) && (UPGRADES[id] as UpgradeDefinition).group !== 'helper');
-    const key = JSON.stringify([cloves && me.weapon, red && frame.canDash, blue && blueState, owned.map((id) => levelOf(me.upgrades, id)), owned, me.helper, me.junk, keyLabel('swap'), keyLabel('dash'), keyLabel('vanish')]);
+    const key = JSON.stringify([cloves && me.weapon, red && frame.canDash, blue && blueState, owned.map((id) => levelOf(me.upgrades, id)), owned, me.helper, me.junk, me.meals, keyLabel('swap'), keyLabel('dash'), keyLabel('vanish')]);
     this.gear.draw(key, () => {
       const parts: HTMLElement[] = [];
       if (cloves) {
@@ -371,6 +379,11 @@ export class FaleHud extends TeamHud {
         chips.append(chip);
       }
       if (me.helper) chips.append(create('span', { className: 'fh-up helper' }, `${me.helper === 'wreath' ? 'Wianek' : 'Lampka'}: ${keyLabel('interact')} przy Haczyku`));
+      for (const { id, waves } of mealsOf(me)) {
+        const chip = create('span', { className: 'fh-up meal' }, uiIcon(`meal-${id}`, { scale: 1 }), `${MEAL_TEXTS[id].name} · ${waves === 1 ? '1 Fala' : falePhrase(waves)}`);
+        chip.title = MEAL_TEXTS[id].text;
+        chips.append(chip);
+      }
       for (const junk of me.junk) chips.append(create('span', { className: 'fh-up junk' }, junk));
       return [chips, ...parts.reverse()];
     });
@@ -408,6 +421,11 @@ export function stationLabel(npc: StationNpc, near: boolean, garlicPrice: number
   if (npc === 'dadi' && garlicPrice !== null) prompt.append('Kup Czosnek', uiIcon('brush'), String(garlicPrice));
   else prompt.append(`${offer.name}: ${offer.what}`);
   return prompt;
+}
+
+/** Over the last vampire of a Fala, or beside the arrow to it. */
+export function lastLabel(far: boolean): HTMLElement {
+  return create('div', { className: `fh-last${far ? ' far' : ''}` }, create('div', { className: 'fh-last-plate' }, uiIcon('vampire', { alt: '' }), 'Ostatni'));
 }
 
 /** What to press at a free Haczyk with a Pomocnik in hand (§7.6). */

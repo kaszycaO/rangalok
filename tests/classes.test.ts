@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BREATH, CLASS_UNLOCKS, HEROINE, MATCH, SHOP, TILE, WAVES } from '../src/config/gameplay';
-import { accessoryOf, CLASS_IDS, isClassId, parseEarned, UNLOCK_HINTS, type ClassId } from '../src/sim/classes';
+import { accessoryOf, CLASS_IDS, classIn, isClassId, parseEarned, UNLOCK_HINTS, type ClassId } from '../src/sim/classes';
 import { applyUpgrade, breathArea, createMatch, earnedClasses, stepMatch, type Match, type MatchCommand, type MatchEvent, type MatchPlayer } from '../src/sim/match';
 import { NO_INPUT, type PlayerInput } from '../src/sim/player';
 import { shopOf, viewOf } from '../src/sim/protocol';
@@ -26,7 +26,7 @@ const DISTRICT = drawn([
   '#...SS.........G.............#',
   '#...####.......G.............#',
   '#..............G.............#',
-  '#ZSSSSEEEDHVKMKGZEEEAKKM.....#',
+  '#ZSSSSEEEDHVKMKGZEEEAKKMO....#',
   '##############################',
 ]);
 const FLOOR = 11 * TILE;
@@ -205,7 +205,7 @@ describe('earning a Klasa in one Mecz (§17.4)', () => {
 
   it('has a way to every Klasa but the Podstawowa, which everyone has', () => {
     expect(Object.keys(UNLOCK_HINTS).sort()).toEqual(CLASS_IDS.filter((id) => id !== 'basic').sort());
-    expect(first('basic').earning).toEqual({ hits: 0, duds: 0, garlicBought: 0 });
+    expect(first('basic').earning).toEqual({ hits: 0, duds: 0, garlicBought: 0, meals: 0 });
     expect(earnedClasses(first('basic'))).toEqual([]);
   });
 
@@ -308,6 +308,19 @@ describe('the prices of the Hazardzista (§17.3)', () => {
   });
 });
 
+describe('the Łasuch (§19.3)', () => {
+  it('pays half as much again for the cards of Sovereign', () => {
+    expect((['far', 'stock', 'cloud', 'mask'] as const).map((id) => priceOf({}, id, 'foodie'))).toEqual([30, 60, 120, 225]);
+    expect(shopOf(match(['foodie']), first('foodie'))).toMatchObject({ red: SHOP.red, reroll: SHOP.reroll, gamble: SHOP.gamble });
+  });
+
+  it('is only for Fale: in a Wyprawa she plays the Podstawowa', () => {
+    expect(classIn('foodie', true)).toBe('basic');
+    expect(classIn('foodie', false)).toBe('foodie');
+    expect(CLASS_IDS.filter((id) => classIn(id, true) !== id)).toEqual(['foodie']);
+  });
+});
+
 describe('the window of Klasy (§17.5)', () => {
   it('tells the gains first, then the costs, from the numbers of the game', () => {
     const texts = (id: ClassId) => classTraits(id).map(({ good, text }) => `${good ? '+' : '-'} ${text}`);
@@ -316,6 +329,7 @@ describe('the window of Klasy (§17.5)', () => {
     expect(texts('tank')).toEqual(['+ Serca: 5 zamiast 3', '- −30% prędkości']);
     expect(texts('gambler')).toEqual(['+ −50% ceny losu u artysty', '- +25% ceny kart u Sovereigna']);
     expect(texts('garlicFan')).toEqual(['+ Najwięcej Czosnków: 2 zamiast 1', '+ Oddech co 2 s zamiast 3 s', '- −15% wysokości skoku', '- −25% zasięgu oddechu']);
+    expect(texts('foodie')).toEqual(['+ Posiłki w Przerwie: 5 zamiast 1', '- +50% ceny kart u Sovereigna', '- Hulia nic ci nie sprzeda']);
   });
 });
 

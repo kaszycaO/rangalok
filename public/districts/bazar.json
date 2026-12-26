@@ -268,6 +268,13 @@
       "npc": "artist"
     },
     {
+      "id": "station-stanislaw",
+      "type": "station",
+      "x": 568,
+      "y": 336,
+      "npc": "stanislaw"
+    },
+    {
       "id": "hook-1",
       "type": "hook",
       "x": 168,

@@ -1,5 +1,6 @@
 /** Klasy of Fale (docs/Fale-multiplayer.md §17): what each changes, against the Podstawowa. Shared by the page and the servers. */
 import { CLASS_STATS, CLASS_UNLOCKS, HEROINE, UPGRADE_EFFECTS } from '../config/gameplay.ts';
+import { mealPart, type Meals } from './meals.ts';
 import { levelOf, type Owned } from './upgrades.ts';
 
 export interface ClassStats {
@@ -18,12 +19,20 @@ export interface ClassStats {
   /** Parts added to the price of a Hazard draw, and of Sovereign's cards. */
   drawPrice: number;
   cardPrice: number;
+  /** Posiłki she may draw in one Przerwa (§19). */
+  meals: number;
+  /** Whether Hulia sells to her at all. */
+  hulia: boolean;
 }
 
 export type ClassId = keyof typeof CLASS_STATS;
 export const DEFAULT_CLASS = 'basic' satisfies ClassId;
 export const CLASS_IDS = Object.keys(CLASS_STATS) as ClassId[];
-export const CLASS_NAMES: Record<ClassId, string> = { basic: 'Podstawowa', medic: 'Medyk', tank: 'Tank', gambler: 'Hazardzista', garlicFan: 'Fanatyk czosnku' };
+export const CLASS_NAMES: Record<ClassId, string> = { basic: 'Podstawowa', medic: 'Medyk', tank: 'Tank', gambler: 'Hazardzista', garlicFan: 'Fanatyk czosnku', foodie: 'Łasuch' };
+
+/** Klasy that make no sense in a Wyprawa: there she plays the Podstawowa instead (§19.3). */
+export const FALE_ONLY: readonly ClassId[] = ['foodie'];
+export const classIn = (id: ClassId, expedition: boolean): ClassId => (expedition && FALE_ONLY.includes(id) ? DEFAULT_CLASS : id);
 
 /** The sheet of her Akcesorium, on the frames of the Manekin (§17.6); the Podstawowa has none. */
 export const accessoryOf = (id: ClassId): string | null => (id === DEFAULT_CLASS ? null : `accessory-${id}`);
@@ -39,6 +48,7 @@ export const UNLOCK_HINTS: Record<EarnedClass, string> = {
   tank: `Przyjmij ${CLASS_UNLOCKS.tank} trafień w jednym Meczu. Te w Czosnek też się liczą.`,
   gambler: `Wylosuj ${CLASS_UNLOCKS.gambler} razy w jednym Meczu puste płótno albo coś bezużytecznego.`,
   garlicFan: `Kup u Dadi ${CLASS_UNLOCKS.garlicFan} Czosnków w jednym Meczu.`,
+  foodie: `Kup u Pana Stanisława ${CLASS_UNLOCKS.foodie} Posiłki w jednym Meczu.`,
 };
 const isEarnedClass = (id: unknown): id is EarnedClass => typeof id === 'string' && Object.hasOwn(CLASS_UNLOCKS, id);
 
@@ -51,13 +61,14 @@ export function parseEarned(text: string): EarnedClass[] {
 export const statsOf = (id: ClassId): ClassStats => ({ ...CLASS_STATS.basic, ...CLASS_STATS[id] });
 
 /** How far her breath reaches, as a part of the Podstawowa's. */
-export const breathReach = (id: ClassId, owned: Owned): number => 1 + statsOf(id).reach + UPGRADE_EFFECTS.far * levelOf(owned, 'far');
+export const breathReach = (id: ClassId, owned: Owned, meals: Meals = {}): number => 1 + statsOf(id).reach + UPGRADE_EFFECTS.far * levelOf(owned, 'far') + mealPart(meals, 'goulash');
 
-export const runSpeedOf = (id: ClassId, owned: Owned): number => HEROINE.runSpeed * (1 + statsOf(id).run + UPGRADE_EFFECTS.lightFeet * levelOf(owned, 'lightFeet'));
+export const runSpeedOf = (id: ClassId, owned: Owned, meals: Meals = {}): number =>
+  HEROINE.runSpeed * (1 + statsOf(id).run + UPGRADE_EFFECTS.lightFeet * levelOf(owned, 'lightFeet') + mealPart(meals, 'broth'));
 
-/** Speed of a jump from the ground: her Klasa changes how high it gets, Sprężyna adds a tile to that. */
-export function jumpSpeedOf(id: ClassId, owned: Owned): number {
-  const { jump } = statsOf(id);
+/** Speed of a jump from the ground: her Klasa and Kurczak change how high it gets, Sprężyna adds a tile to that. */
+export function jumpSpeedOf(id: ClassId, owned: Owned, meals: Meals = {}): number {
+  const jump = statsOf(id).jump + mealPart(meals, 'chicken');
   const spring = levelOf(owned, 'spring') > 0 ? UPGRADE_EFFECTS.spring : 0;
   if (jump === 0 && spring === 0) return HEROINE.jumpSpeed;
   return Math.sqrt(HEROINE.jumpSpeed ** 2 * (1 + jump) + 2 * HEROINE.gravity * spring);

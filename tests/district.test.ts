@@ -21,7 +21,7 @@ const BAZAR = [
   '#...SS.........G.............#',
   '#...####.......G.............#',
   '#..............G.............#',
-  '#ZSSSSEEEDHVKMKGZEEEAKKM.....#',
+  '#ZSSSSEEEDHVKMKGZEEEAKKMO....#',
   '##############################',
 ];
 
@@ -146,18 +146,18 @@ describe('the Dzielnica validator', () => {
     const broken = { ...district, objects: [...district.objects, { id: 'x', type: 'portal', x: 8, y: 16 }, { id: 'y', type: 'station', npc: 'chotu', x: 8, y: 16 }] };
     expect(validateDistrict(broken).errors).toEqual([
       `objects[${count}].type: nieznany typ obiektu w Dzielnicy.`,
-      `objects[${count + 1}].npc: wymagane jedno z: dadi, hulia, sovereign, artist.`,
+      `objects[${count + 1}].npc: wymagane jedno z: dadi, hulia, sovereign, artist, stanislaw.`,
     ]);
   });
 
   it('counts what a Dzielnica needs', () => {
-    const errors = errorsOf(drawn(withRows(BAZAR, { 10: '#ZSSS.EEEDH.KMKGZEEEAKKM.....#' })));
+    const errors = errorsOf(drawn(withRows(BAZAR, { 10: '#ZSSS.EEEDH.KMKGZEEEAKKMO....#' })));
     expect(errors).toContain('Dzielnica wymaga 6 obiektów typu start, jest 5.');
     expect(errors).toContain('Dzielnica wymaga jednego Stanowiska NPC sovereign, jest 0.');
   });
 
   it('needs the shops in the Strefa startowa', () => {
-    const errors = errorsOf(drawn(withRows(BAZAR, { 10: '#ZSSSSEEEDHAKMKGZEEEVKKM.....#' })));
+    const errors = errorsOf(drawn(withRows(BAZAR, { 10: '#ZSSSSEEEDHAKMKGZEEEVKKMO....#' })));
     expect(errors).toEqual(['v-20-10 (station): Stanowisko sovereign musi stać w Strefie startowej „Bazar”.']);
   });
 
@@ -180,7 +180,7 @@ describe('the Dzielnica validator', () => {
 
   it('finds a pit vampires cannot leave', () => {
     const rows = withRows(BAZAR, {
-      6: '#..............GZEEEAMKK.....#',
+      6: '#..............GZEEEAMKKO....#',
       7: '#..............G########..####',
       8: '#...####.......G########..####',
       9: '#..............G########..####',
@@ -192,7 +192,7 @@ describe('the Dzielnica validator', () => {
 
   it('finds a broken wall vampires pass only one way', () => {
     const rows = withRows(BAZAR, {
-      6: '#..............GZEEEAMKK.....#',
+      6: '#..............GZEEEAMKKO....#',
       7: '#...SS.........G##############',
       8: '#...####.......G##############',
       9: '#..............G##############',
@@ -210,7 +210,7 @@ describe('the Dzielnica validator', () => {
 
   it('finds Strefy that vampires pass between one way, with every block whole', () => {
     const rows = withRows(BAZAR, {
-      6: '#...............ZEEEAMKK.....#',
+      6: '#...............ZEEEAMKKO....#',
       7: '#...............##############',
       8: '#...####........##############',
       9: '#...............##############',

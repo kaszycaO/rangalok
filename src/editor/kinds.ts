@@ -54,7 +54,7 @@ const DISTRICT_BEHAVIOUR: Partial<Record<DistrictObjectType, string>> = {
     'Stąd wychodzą wampiry Fali, gdy jego Strefa jest otwarta, a żaden gracz nie stoi bliżej niż 6 kratek. 6–12 na Dzielnicę, co najmniej 3 w Strefie startowej. Może wypuszczać tylko wybrane typy; ten tylko dla Nietoperków może wisieć w powietrzu.',
   greyBlock: 'Stoi jak Teren, aż ktoś rozbije go Zrywem; potem nie wraca do końca Meczu. Ściana z bloków od podłogi do sufitu oddziela Strefy.',
   landing: 'Tu ląduje Wampir, który przelatuje jako Nietoperz bliżej celu. Działa, gdy jego Strefa jest otwarta.',
-  station: 'W Przerwie stoi tu sprzedawca. Dadi, Hulia i Sovereign muszą stać w Strefie startowej, Uliczny artysta może dalej.',
+  station: 'W Przerwie stoi tu sprzedawca. Dadi, Hulia i Sovereign muszą stać w Strefie startowej, Uliczny artysta i Pan Stanisław mogą dalej.',
   motherSpot: 'Tu Fala może postawić Wampirzą Mamę. 2–4 na Dzielnicę.',
   hook: 'Tu gracz stawia Pomocnika: Wianek czosnku albo Lampkę diya. 4–8 na Dzielnicę. Nie stawiaj go w jedynym przejściu.',
   bossArena: 'Boss Fali bossa wchodzi do tego prostokąta; ściany się nie zamykają. Najwyżej jedna.',

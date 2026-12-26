@@ -99,7 +99,7 @@ describe('the Ranking of Fale (§14.1)', () => {
 
   it('gives an admin every Klasa, and writes down only the earned ones (§17.4)', () => {
     db.prepare("UPDATE accounts SET admin = 1 WHERE nick = 'Dadi'").run();
-    const every = ['medic', 'tank', 'gambler', 'garlicFan'];
+    const every = ['medic', 'tank', 'gambler', 'garlicFan', 'foodie'];
     expect(store.stats(ids['Dadi']!).classes).toEqual(every);
     store.save({ ...result(['Dadi'], 3, 1, 1), members: [member('Dadi', { classes: ['tank'] })] });
     expect(store.classesOf(ids['Dadi']!)).toEqual(every);

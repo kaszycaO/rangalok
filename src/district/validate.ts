@@ -171,7 +171,7 @@ class ZoneRules {
   private readonly errors: string[];
   private readonly marked: Segment[];
   readonly layout: ZoneLayout;
-  private readonly reach = playerReach();
+  private readonly reach = playerReach(true);
   /** Segments already reported, so a problem of one Strefa is not repeated for every wall around it. */
   private readonly reported = new Set<string>();
 

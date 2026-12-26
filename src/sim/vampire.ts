@@ -1,6 +1,7 @@
 import { CLERK_VAMPIRE, ELITE, GUARD_VAMPIRE, HEDGE_VAMPIRE, HEROINE, LIGHT_VAMPIRE, TILE, VAMPIRE, WAVES, WAVE_TRAITS, WAVE_VAMPIRES } from '../config/gameplay.ts';
 import type { BossBrain } from '../core/bossBrain.ts';
 import type { Box } from '../core/box.ts';
+import type { AirField } from './air.ts';
 import type { Edge, NavGraph } from '../district/navigation.ts';
 import type { EntryEnemy } from '../district/types.ts';
 import { OBJECTS } from '../level/objects.ts';
@@ -98,6 +99,8 @@ export interface Chase {
   targets: ({ x: number; y: number } | null)[];
   /** The way to each of them, in step with `targets`. */
   fields: (PathField | null)[];
+  /** The way through the air to each of them, for the Nietoperki; without it they fly straight at them. */
+  air?: readonly (AirField | null)[];
   /** Punkty lądowania in open Strefy. */
   landings: readonly { x: number; y: number }[];
   dice: Dice;
@@ -226,6 +229,11 @@ function towards(from: number, to: number, speed: number, seconds: number): numb
   return Math.abs(distance) <= speed * seconds ? distance / seconds : sign(distance) * speed;
 }
 
+/** How far a Nietoperek flies to a player: round the walls when it knows the way. */
+function flightTo({ body }: WaveVampire, chase: Chase, index: number, target: { x: number; y: number }): number {
+  return chase.air?.[index]?.distance({ x: body.x, y: body.y - body.height / 2 }) ?? Math.hypot(target.x - body.x, target.y - body.y);
+}
+
 /** The nearest player by the way there, keeping the one it follows unless another is clearly nearer. */
 function chooseTarget(vampire: WaveVampire, chase: Chase, segment: number | null): void {
   const { body } = vampire;
@@ -235,7 +243,7 @@ function chooseTarget(vampire: WaveVampire, chase: Chase, segment: number | null
   chase.targets.forEach((target, index) => {
     if (!target) return;
     const way = isFlier(vampire.type)
-      ? Math.hypot(target.x - body.x, target.y - body.y)
+      ? flightTo(vampire, chase, index, target)
       : segment === null
         ? Infinity
         : (chase.fields[index]?.from(segment, body.x)?.cost ?? Infinity);
@@ -515,7 +523,7 @@ function stepWalker(vampire: WaveVampire, chase: Chase, deltaMs: number): void {
   stepBody(body, chase.grid, deltaMs);
 }
 
-/** Nietoperek: flies straight at its player, sliding along walls. */
+/** Nietoperek: flies at its player, through the open air around walls. */
 function stepFlier(vampire: WaveVampire, chase: Chase, deltaMs: number): void {
   const { body } = vampire;
   const seconds = deltaMs / 1000;
@@ -531,8 +539,10 @@ function stepFlier(vampire: WaveVampire, chase: Chase, deltaMs: number): void {
     }
     const goal = vampire.target === null ? null : chase.targets[vampire.target];
     if (goal) {
-      const dx = goal.x - body.x;
-      const dy = goal.y - HEROINE.body.height / 2 - (body.y - body.height / 2);
+      const at = { x: goal.x, y: goal.y - HEROINE.body.height / 2 };
+      const aim = chase.air?.[vampire.target!]?.aim(body, at) ?? at;
+      const dx = aim.x - body.x;
+      const dy = aim.y - (body.y - body.height / 2);
       const length = Math.hypot(dx, dy) || 1;
       const speed = Math.min(vampire.speed, length / seconds);
       body.velocityX = (dx / length) * speed;

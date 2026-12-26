@@ -12,7 +12,8 @@ export const playerColor = (index: number): string => PLAYER_COLORS[index % PLAY
 export const UI_ICONS = [
   'heart', 'heart-empty', 'garlic', 'onion', 'brush', 'gem', 'vampire', 'help', 'pin', 'bag', 'check',
   'hello', 'dance', 'thanks', 'oops', 'red', 'blue', 'crown', 'hourglass',
-  'class-basic', 'class-medic', 'class-tank', 'class-gambler', 'class-garlicFan',
+  'class-basic', 'class-medic', 'class-tank', 'class-gambler', 'class-garlicFan', 'class-foodie',
+  'meal-broth', 'meal-fishBalls', 'meal-cutlet', 'meal-dumplings', 'meal-goulash', 'meal-chicken',
 ] as const;
 export type UiIcon = (typeof UI_ICONS)[number];
 export const uiIconUrl = (name: UiIcon): string => `assets/ui/${name}.png`;

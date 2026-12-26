@@ -8,6 +8,7 @@ import { keyLabel } from '../core/keys';
 import { EMOTES, PINGS, type Signal } from '../sim/signals';
 import { create } from '../ui/dom';
 import { signalIcon, uiIcon } from './ui';
+import { ARC_ROOM, arcs } from './wheelArcs';
 
 /** In the order of the keys 1–9. */
 export const SIGNALS: Signal[] = [
@@ -155,17 +156,13 @@ export class SignalWheel {
     const height = window.innerHeight;
     if (at) {
       // Inner arc Pingi, outer arc emotki, opening to the left of the thumb.
-      // The outer arc must fit, so the middle stays a little off the top and bottom.
-      const scale = Math.min(1, height / 390);
-      const room = Math.min(height / 2, 190 * scale);
+      // The arcs must fit, so the middle stays a little off the top and bottom.
+      const { scale, pings, emotes } = arcs(Object.keys(PINGS).length, Object.keys(EMOTES).length, height);
+      const room = ARC_ROOM * scale;
       const middle = { x: Math.min(at.x, width - 40), y: Math.max(room, Math.min(height - room, at.y)) };
       this.center = middle;
-      const angles = [-60, -30, 0, 30, 60, -40, -13, 13, 40];
-      SIGNALS.forEach((signal, index) => {
-        const radius = (signal.kind === 'ping' ? 108 : 180) * scale;
-        const angle = (angles[index]! * Math.PI) / 180;
-        this.place(index, middle.x - radius * Math.cos(angle), middle.y + radius * Math.sin(angle));
-      });
+      [...pings, ...emotes].forEach(({ x, y }, index) => this.place(index, middle.x + x, middle.y + y));
+      this.root.style.setProperty('--arc-scale', String(scale));
       this.root.style.setProperty('--cx', `${middle.x}px`);
       this.root.style.setProperty('--cy', `${middle.y}px`);
       return;

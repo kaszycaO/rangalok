@@ -3,8 +3,8 @@ import type { WaveDefinition } from '../sim/waves.ts';
 export const DISTRICT_FORMAT_VERSION = 1;
 export const DISTRICT_KIND = 'district';
 
-/** Who sells at a Stanowisko NPC in a Przerwa: Dadi, Hulia, Sovereign (Sprzedawca ulepszeń), Uliczny artysta. */
-export const STATION_NPCS = ['dadi', 'hulia', 'sovereign', 'artist'] as const;
+/** Who sells at a Stanowisko NPC in a Przerwa: Dadi, Hulia, Sovereign (Sprzedawca ulepszeń), Uliczny artysta, Pan Stanisław. */
+export const STATION_NPCS = ['dadi', 'hulia', 'sovereign', 'artist', 'stanislaw'] as const;
 export type StationNpc = (typeof STATION_NPCS)[number];
 /** These must stand in the Strefa startowa: without Sovereign nobody buys Czerwień to open the others. */
 export const START_ZONE_NPCS: readonly StationNpc[] = ['dadi', 'hulia', 'sovereign'];
@@ -102,7 +102,7 @@ export const DISTRICT_OBJECTS: Record<DistrictObjectType, DistrictObjectDefiniti
   greyBlock: { width: 16, height: 16, grounded: false },
   /** Where a Wampir lands after flying as a bat. */
   landing: { width: 16, height: 30, grounded: true },
-  station: { width: 16, height: 30, grounded: true, count: [4, 4] },
+  station: { width: 16, height: 30, grounded: true, count: [5, 5] },
   motherSpot: { width: 36, height: 42, grounded: true, count: [2, 4] },
   /** Where a Pomocnik is put. */
   hook: { width: 16, height: 16, grounded: true, count: [4, 8] },

@@ -6,9 +6,10 @@ Tryb przetrwania dla 1–6 graczy online (w duchu „Zombies” z Call of Duty):
 > **v0.3:** wpisane odpowiedzi na „Do decyzji”. Nowe: mieszanie kolorów w kreatorze (§2.1), szybsze wskrzeszanie we dwoje i we troje (§3.3), Sovereign jako Sprzedawca ulepszeń (§7.1), Błękit zamiast Pomarańczu (§7.3), pauza w Przerwie także w multi (§10).
 > **v0.4:** rozstrzygnięte ostatnie sprawy: Sovereign pod własnym imieniem, pauza blokuje wszystkie akcje, Błękit bez zmian względem propozycji.
 > **v0.5:** Klasy postaci (§17): Medyk, Tank, Hazardzista i Fanatyk czosnku obok Podstawowej.
+> **v0.6:** Pan Stanisław i Posiłki, Klasa Łasuch, droga Nietoperków i znacznik ostatniego wampira (§19).
 
 Słownictwo jak w `CONTEXT.md`. Nowe hasła na końcu (§16).
-Wszystkie decyzje są rozstrzygnięte (v0.5). Liczby oznaczone *(balans)* to propozycje startowe do testów.
+Wszystkie decyzje są rozstrzygnięte (v0.6). Liczby oznaczone *(balans)* to propozycje startowe do testów.
 
 > **Nazwa trybu.** W `CONTEXT.md` **Tryb** oznacza już poziom trudności (Łatwy / Klasyczny), a **Poziom** to etap Rozdziału. Dlatego tryb nazywa się **Fale**, jego etap to **Fala**, a obszar gry to **Dzielnica**. Słowa „tryb Fal”, „poziom” i „mapa” w tym znaczeniu nie trafiają do kodu ani UI.
 
@@ -30,7 +31,7 @@ Wszystkie decyzje są rozstrzygnięte (v0.5). Liczby oznaczone *(balans)* to pro
 | Ruch wampirów | Graf nawigacji (chodzenie, skok, zeskok). Walidator nie przepuści Dzielnicy z miejscem niedostępnym dla wampirów. |
 | Szare bloki | Dzielą Dzielnicę na Strefy jak drzwi w CoD. Rozbija się je Zrywem (Czerwień). Punkty wejścia i inne obiekty za blokami nie działają, dopóki ich Strefa nie zostanie otwarta. |
 | Pędzle | Tylko na mecz, każdy gracz ma swoje, bez przekazywania. Za zabójstwo i za Falę. |
-| NPC | Tylko w Przerwie: Dadi (Czosnek), Hulia (Cebula i Zupa cebulowa), Sovereign – Sprzedawca ulepszeń (losowa trójka + przelosowanie), Uliczny artysta (Hazard: taniej, ale może wypaść nic albo coś bezużytecznego). |
+| NPC | Tylko w Przerwie: Dadi (Czosnek), Hulia (Cebula i Zupa cebulowa), Sovereign – Sprzedawca ulepszeń (losowa trójka + przelosowanie), Uliczny artysta (Hazard: taniej, ale może wypaść nic albo coś bezużytecznego), Pan Stanisław (Posiłki na kilka Fal, §19). |
 | Przerwa | 30 s albo wcześniej, gdy wszyscy wcisną „Gotowe”. |
 | Sieć | Backend symuluje cały mecz (autorytatywny serwer), klient przewiduje własny ruch. |
 | Poczekalnia | Kod, host wybiera Dzielnicę, powrót po rozłączeniu, publiczne wyszukiwanie gry. Bez dołączania w trakcie meczu. |
@@ -164,7 +165,7 @@ Poczekalnia ─► Odliczanie 3 s ─► Przerwa 0 (krótka, 10 s, NPC dostępni
 | **Punkt wejścia** | 6–12 | Skąd wchodzą wampiry (brama, zaułek, cień). Parametr: `types` (opcjonalnie, np. tylko Nietoperki z dachu). Należy do Strefy (§4.3). |
 | **Szary blok** | dowolnie | Jak w fabule; rozbijany Zrywem. Granica między Strefami (§4.3). |
 | Punkt lądowania | dowolnie | Dla Wampira przenoszącego się jako Nietoperz, jak w fabule. |
-| **Stanowisko NPC** | 4 | Dadi, Hulia, Sovereign (Sprzedawca ulepszeń), Uliczny artysta. Stałe miejsca. |
+| **Stanowisko NPC** | 5 | Dadi, Hulia, Sovereign (Sprzedawca ulepszeń), Uliczny artysta, Pan Stanisław (§19). Stałe miejsca. |
 | **Miejsce Wampirzej Mamy** | 2–4 | Gdzie Fala może postawić Mamę. |
 | **Haczyk** | 4–8 | Miejsca na Pomocników (§7.6). |
 | **Arena bossa** | 0–1 | Opcjonalny prostokąt, do którego wchodzi boss; bez zamykania ścian. |
@@ -377,6 +378,7 @@ Wszyscy NPC są odporni na wampiry (fabularnie: nie mają koloru do wyssania alb
 | **Hulia** | Cebula (30), Zupa cebulowa (12) | Małe okno z 2 pozycjami. Dymki „Mysza!”. |
 | **Sovereign** (Sprzedawca ulepszeń) | 3 losowe ulepszenia na gracza + stała oferta Czerwieni I (§4.3) | Okno z trzema kartami, „Kup”, „Przelosuj (N)”. |
 | **Uliczny artysta** (Sadak Kalakaar) | **Hazard**: losowanie ulepszenia | Okno „Los z płótna”: płacisz, płótno się odsłania. |
+| **Pan Stanisław** | **Posiłki** na 1–5 Fal | Okno jak u artysty, zawsze z wynikiem; Hulia się obraża (§19). |
 
 - **Sovereign i fabuła.** Sovereign nie ma koloru, więc wampiry go ignorują (jak Bechehrę w Pochodzie, Rozdział II §9). Występuje pod własnym imieniem od pierwszego meczu: samo imię nie zdradza fabuły, bo sekretem jest dopiero to, że Sovereign i Bechehra to ta sama osoba. Wygląd, portret i Dymki Sovereigna w Falach nie mogą tego zdradzać.
 - Każdy gracz kupuje dla siebie; okno sklepu jest tylko jego, a gra w tle trwa (Przerwa liczy czas).
@@ -720,7 +722,7 @@ Nowa sekcja **„### Fale”**:
 - **Poczekalnia**: miejsce zbierania drużyny przed meczem, z kodem. _Avoid_: Lobby.
 - **Ranking**: tabele najlepszych wyników Fal. _Avoid_: Leaderboard.
 - **Znajomy**: inne konto dodane przez `nick#numer`.
-- **Klasa**, **Podstawowa**, **Medyk**, **Tank**, **Hazardzista**, **Fanatyk czosnku**, **Akcesorium**: hasła w `CONTEXT.md`, zasady w §17.
+- **Klasa**, **Podstawowa**, **Medyk**, **Tank**, **Hazardzista**, **Fanatyk czosnku**, **Łasuch**, **Akcesorium**: hasła w `CONTEXT.md`, zasady w §17.
 
 ---
 
@@ -744,6 +746,7 @@ Klasa daje graczowi zaletę kosztem innych statystyk. Punktem odniesienia jest *
 
 - „–” znaczy: jak Podstawowa. Wszystkie liczby to *(balans)*.
 - −15% skoku dotyczy **wysokości**, nie prędkości wybicia.
+- Szósta Klasa, Łasuch, zmienia tylko zakupy: §19.3.
 - Każda Klasa zaczyna Mecz z 1 Czosnkiem. Trafienie zabiera Fanatykowi jeden Czosnek, jak każdemu.
 - **Ząbki czosnku (§7.4) są takie same dla wszystkich.** Klasa zmienia tylko oddech, tak jak Ulepszenia oddechu.
 
@@ -784,6 +787,7 @@ Podstawowa jest dostępna od razu. Pozostałe odblokowuje się raz na konto, spe
 | Tank | Przyjmij 10 trafień (także tych, które zabierają Czosnek). |
 | Hazardzista | Wylosuj 3 razy puste płótno albo coś bezużytecznego (powtórki się liczą). |
 | Fanatyk czosnku | Kup u Dadi 5 Czosnków. |
+| Łasuch | Kup u Pana Stanisława 3 Posiłki. |
 
 - Liczy i zapisuje serwer po Meczu, tak samo jak Osiągnięcia Fal (§15.2). Wcześniejsze Mecze się nie liczą.
 - Medyka nie da się odblokować solo.
@@ -810,6 +814,7 @@ Podstawowa jest dostępna od razu. Pozostałe odblokowuje się raz na konto, spe
 | Tank | tarcza |
 | Hazardzista | as w ręce |
 | Fanatyk czosnku | wianek czosnku na szyi |
+| Łasuch | śliniak i widelec |
 
 - Nakładka na sprite: osobny arkusz na Klasę z tymi samymi 12 klatkami 32×32 co Manekin. Pasuje do Manekina i gotowych sprite'ów i nie zależy od kolorów gracza.
 - Nakładka robi to samo co postać: odwraca się z nią, szarzeje przy Powaleniu i blednie przy Zniknięciu.
@@ -852,6 +857,68 @@ Serwer meczów po każdym Meczu zapisuje anonimowe liczby. Ogląda je admin w pa
 **Jak czytać.** Trafienia i reszta są w przeliczeniu na jedną rozegraną Falę gracza, bo dłuższy Mecz to więcej trafień. Późniejsze Fale są trudniejsze, więc Klasę, która dochodzi dalej, trafia się też częściej: trzeba patrzeć razem na średnią Falę. Przy kilku Meczach różnice to przypadek.
 
 Mecz, w którym nie zaczęła się żadna Fala, nie jest zapisywany.
+
+---
+
+## 19. Pan Stanisław i Posiłki
+
+Uzgodnione i wykonane 2026-12-26 (protokół 12: strona i serwer meczów wychodzą razem).
+
+### 19.1 Zasady
+
+- **Pan Stanisław** to piąty NPC Przerwy, z własnym Stanowiskiem. Nie musi stać w Strefie startowej: na Bazarze stoi na Kramach, w Dybuku w Barze, w Haweli w Kuchni.
+- Losowanie wygląda jak Hazard u Ulicznego artysty (§7.9), ale zawsze daje Posiłek: bez pustych płócien i rzeczy bezużytecznych.
+- **Cena: 10 Pędzli**, stała, bez wzrostu *(balans)*.
+- **Jedno losowanie na Przerwę** na gracza (Łasuch: 5, §19.3).
+- Najpierw losuje się jakość z szansami 60 / 25 / 11 / 4%, taką samą w każdej Fali *(balans)*, potem Posiłek, każdy z równą szansą. Średnio Posiłek działa 1,6 Fali.
+
+  | Jakość | Ile Fal |
+  |---|---|
+  | Zwykłe | 1 |
+  | Rzadkie | 2 |
+  | Epickie | 3 |
+  | Legendarne | 5 |
+
+- Posiłek działa od zakupu. Pierwszą liczoną Falą jest najbliższa, a kończy się razem z ostatnią. Czas biegnie też graczowi powalonemu i wyłączonemu.
+- Różne Posiłki działają naraz. **Ten sam** wylosowany znowu dodaje swoje Fale do pozostałych, a efekt się nie zwiększa.
+- **Hulia się obraża:** po Posiłku nie sprzedaje temu graczowi do końca tej i przez całą następną Przerwę. Liczy się kolejność: przed Posiłkiem można u niej kupić w tej samej Przerwie. Innych graczy to nie dotyczy.
+
+### 19.2 Posiłki *(balans)*
+
+| Posiłek | Działanie | Uwagi |
+|---|---|---|
+| Rosół | +25% prędkości biegu | Dodaje się do Klasy i Lekkich stóp (§17.2). |
+| Kulki ziemniaczane z rybą | 20% szans na uniknięcie trafienia | Jeden rzut na trafienie: po uniku gracz ma zwykłą 1 s nietykalności. Działa na wampiry, bossów i Teczki, nie na Terpentynę. |
+| Kotlet schabowy | +1 serce | Jak Mocne serce: maksimum i od razu jedno serce. Na koniec maksimum wraca, a gracz nie spada poniżej 1 serca. |
+| Pierogi ruskie | +100% tempa wskrzeszania | Jak Szybkie ręce, sumuje się z nimi. Nie wypadają w Meczu solo. |
+| Gulasz | +40% zasięgu oddechu | Dodaje się do Klasy i „Dalej”. Nie zmienia Ząbków. |
+| Kurczak | +50% wysokości skoku | Wysokości, nie prędkości wybicia (§17.1). |
+
+- `PLAYER_LIMITS` musi uwzględnić Rosół i Kurczaka. Próba z +40% biegu i +50% skoku: Bazar, Dybuk i Haweli przechodzą walidację bez zmian w mapach.
+- Wyprawa używa tego samego limitu prędkości dla Lekkich stóp, więc musi zostać przy obecnym 1,55.
+
+### 19.3 Klasa Łasuch
+
+| | |
+|---|---|
+| Zaleta | do 5 Posiłków w jednej Przerwie |
+| Wady | karty Sovereigna +50% (Common / Rare / Epic / Legendary: 30 / 60 / 120 / 225); Hulia nigdy nic nie sprzedaje |
+| Odblokowanie | kup u Pana Stanisława 3 Posiłki w jednym Meczu |
+
+- Czerwień I i przelosowanie bez dopłaty, jak u Hazardzisty (§17.3).
+- **Tylko w Falach.** W Poczekalni Wyprawy Klasa jest zablokowana z wyjaśnieniem; kto ją miał wybraną, gra tam Podstawową.
+- **Akcesorium:** śliniak w czerwoną kratę i widelec w ręce.
+- Wcześniejsza nazwa robocza: Student.
+
+### 19.4 Poprawki z tej samej partii
+
+- **Nietoperki** szukają drogi przez wolną przestrzeń, zamiast lecieć prosto i ślizgać się po ścianach. W próbie z nieruchomym graczem w Strefie startowej nie doleciały w 2 z 24 przypadków na Bazarze, 8 z 24 na Dybuku i 9 z 18 w Haweli.
+- **Ostatni wampir Fali** ma znacznik nad sobą, a poza ekranem strzałkę na krawędzi. Wampirki Mamy i bossa się nie liczą, jak w „zostało X”.
+- **Koło pingów na telefonie:** pola nie nachodzą na siebie, także wybrane, które rośnie o 14%.
+
+### 19.5 Odrzucone
+
+- **Nóż do czosnku dla Medyka.** W Falach prawie każdy wampir ma jedno trafienie, więc nóż z Wyprawy byłby dużo mocniejszy od oddechu, a około 40% kart Sovereigna nie działałoby na Medyka. Medyk zostaje bez zmian.
 
 ---
 
