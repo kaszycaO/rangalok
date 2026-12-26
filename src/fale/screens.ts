@@ -1,4 +1,5 @@
 import { LOBBY_SIZE, showCode, type LobbyView } from '../sim/protocol';
+import { EXPEDITION_PLACE } from '../sim/expedition/result';
 import { create } from '../ui/dom';
 import { button, choice, icon } from '../ui/menu/kit';
 import { CLASS_NAMES } from '../sim/classes';
@@ -7,15 +8,22 @@ import { lookPreview } from './lookSheets';
 import { classIcon, PLAYER_COLORS, playerNumber, uiIcon } from './ui';
 
 /** Dzielnice to choose from; Fale start with one (§0). */
-export const DISTRICTS: readonly { id: string; name: string }[] = [
+export const DISTRICTS: readonly { id: string; name: string; picture?: string }[] = [
   { id: 'bazar', name: 'Bazar' },
   { id: 'dybuk', name: 'Dybuk' },
+  { id: 'haweli', name: 'Haweli', picture: 'bazar-roofs' },
 ];
-export const districtName = (id: string): string => DISTRICTS.find((district) => district.id === id)?.name ?? id;
+/** Everything a Poczekalnia may play: the Dzielnice of Fale, and a Wyprawa. */
+const PLACES: readonly { id: string; label: string }[] = [...DISTRICTS.map(({ id, name }) => ({ id, label: name })), { id: EXPEDITION_PLACE, label: 'Wyprawa' }];
+const placeTitle = (id: string): string => (id === EXPEDITION_PLACE ? 'Wyprawa' : `Fale · ${districtName(id)}`);
+export const districtName = (id: string): string => id === EXPEDITION_PLACE ? 'Wyprawa' : DISTRICTS.find((district) => district.id === id)?.name ?? id;
 
 export interface HomeSpec {
   /** What went wrong last, e.g. a wrong code. */
   message: string | null;
+  /** Wyprawa is chosen, not Fale. */
+  run: boolean;
+  onMode: (run: boolean) => void;
   /** The Dzielnica a new Poczekalnia starts with, and the one a quick match looks for. */
   district: { id: string; name: string; zones: Promise<readonly string[]> };
   /** She picks another Dzielnica; offered only when there is more than one. */
@@ -84,13 +92,22 @@ function codeField(onJoin: (code: string) => void, compact: boolean): { field: H
   return { field, join };
 }
 
-/** The picture of the Dzielnica: its stalls (only Bazar so far). */
-function districtArt(): HTMLElement {
-  const art = create('div', { className: 'fale-district-art' }, create('span', { className: 'fale-caption' }, 'DZIELNICA'));
+/** The picture over a card, with a word in its corner. */
+function districtArt(caption: string, picture: string): HTMLElement {
+  const art = create('div', { className: 'fale-district-art' }, create('span', { className: 'fale-caption' }, caption));
   // Inline, so the address is read from the page and not from the built stylesheet's folder.
-  art.style.backgroundImage = 'url(assets/backgrounds/bazar-stalls.png)';
+  art.style.backgroundImage = `url(assets/backgrounds/${picture}.png)`;
   return art;
 }
+
+/** In place of the Dzielnica: what a Wyprawa is. */
+const runCard = (): HTMLElement =>
+  create(
+    'div',
+    { className: 'fale-card fale-district' },
+    districtArt('PODRÓŻ', 'tron-hall'),
+    create('div', { className: 'fale-card-row' }, create('div', { className: 'fale-card-text' }, create('b', { className: 'fale-card-name' }, 'Cztery Krainy i Rani Izabela'), create('span', { className: 'fale-hint' }, 'Skrzynki, Znaleziska i Strażnik w każdej Krainie. Im dłużej idziecie, tym trudniej.'))),
+  );
 
 /** Fale in the menu: make a Poczekalnia, join one by its code, or find a public one (§12.1). */
 export function homeView(spec: HomeSpec): HTMLElement {
@@ -98,10 +115,10 @@ export function homeView(spec: HomeSpec): HTMLElement {
   const zones = create('span', { className: 'fale-hint' });
   void spec.district.zones.then((names) => (zones.textContent = `${names.length} ${names.length === 1 ? 'Strefa' : names.length < 5 ? 'Strefy' : 'Stref'} · ${names.join(', ')}`));
   void spec.record.then((wave) => (record.textContent = wave ? `Fala ${wave}` : '—'));
-  const district = create(
+  const district = spec.run ? runCard() : create(
     'div',
     { className: 'fale-card fale-district' },
-    districtArt(),
+    districtArt('DZIELNICA', DISTRICTS.find(({ id }) => id === spec.district.id)?.picture ?? 'bazar-stalls'),
     create(
       'div',
       { className: 'fale-card-row' },
@@ -109,7 +126,7 @@ export function homeView(spec: HomeSpec): HTMLElement {
       create('div', { className: 'fale-record' }, uiIcon('gem'), create('span', {}, create('small', {}, 'TWÓJ REKORD'), record)),
     ),
   );
-  if (DISTRICTS.length > 1) {
+  if (DISTRICTS.length > 1 && !spec.run) {
     district.append(choice(DISTRICTS.map(({ id, name }) => ({ id, label: name })), spec.district.id, spec.onDistrict, { role: 'radio', label: 'Dzielnica' }));
   }
   const character = create(
@@ -130,7 +147,7 @@ export function homeView(spec: HomeSpec): HTMLElement {
     'button',
     { type: 'button', className: 'ui-main fale-big' },
     create('span', { className: 'fale-big-icon' }, uiIcon('crown', { scale: 3 })),
-    create('span', { className: 'fale-big-text' }, create('b', {}, 'Utwórz Poczekalnię'), create('small', {}, 'Dostaniesz kod dla znajomych. Ty wybierasz Dzielnicę.')),
+    create('span', { className: 'fale-big-text' }, create('b', {}, 'Utwórz Poczekalnię'), create('small', {}, spec.run ? 'Dostaniesz kod dla znajomych. Solo też można.' : 'Dostaniesz kod dla znajomych. Ty wybierasz Dzielnicę.')),
     icon('next', 26),
   );
   create_.setAttribute('aria-label', 'Utwórz');
@@ -163,8 +180,17 @@ export function homeView(spec: HomeSpec): HTMLElement {
     create(
       'div',
       { className: 'fale-head-text' },
-      create('div', { className: 'fale-head-title' }, create('h1', { id: 'screen-title', className: 'ui-title' }, 'Fale'), create('span', { className: 'fale-badge' }, '1–4 GRACZY · ONLINE')),
-      create('p', { className: 'lead' }, 'Przetrwajcie razem coraz trudniejsze Fale wampirów. Ile dacie radę?'),
+      create('div', { className: 'fale-head-title' }, create('h1', { id: 'screen-title', className: 'ui-title' }, spec.run ? 'Wyprawa' : 'Fale'), create('span', { className: 'fale-badge' }, '1–6 GRACZY · ONLINE')),
+      create('p', { className: 'lead' }, spec.run ? 'Idźcie przez Krainy, zbierajcie Znaleziska i pokonajcie Rani Izabelę.' : 'Przetrwajcie razem coraz trudniejsze Fale wampirów. Ile dacie radę?'),
+    ),
+    choice(
+      [
+        { id: 'fale', label: 'Fale' },
+        { id: 'wyprawa', label: 'Wyprawa' },
+      ],
+      spec.run ? 'wyprawa' : 'fale',
+      (id) => spec.onMode(id === 'wyprawa'),
+      { role: 'radio', label: 'Tryb gry', className: 'fale-modes' },
     ),
     button(null, { icon: 'close', label: 'Zamknij', onClick: spec.onClose, className: 'ui-close' }),
   );
@@ -218,7 +244,7 @@ function signal(ms: number | null): HTMLElement {
   return node;
 }
 
-/** Four places with the players, the code to share, and the host's settings (§12.1). */
+/** Six places with the players, the code to share, and the host's settings (§12.1). */
 export function lobbyView(spec: LobbySpec): HTMLElement {
   const { lobby } = spec;
   const host = lobby.you === lobby.host;
@@ -271,7 +297,7 @@ export function lobbyView(spec: LobbySpec): HTMLElement {
       foot.append(create('div', { className: 'fale-place-class', title: className }, classIcon(member.classId), create('span', {}, className)));
     }
     if (index === lobby.host) {
-      foot.append(create('div', { className: 'fale-status host' }, uiIcon('crown'), 'HOST'));
+      foot.append(create('div', { className: 'fale-status host', title: 'Host' }, uiIcon('crown'), create('span', {}, 'HOST')));
     } else if (you) {
       const ready = button(member.ready ? 'Gotowe' : 'Gotowe', { kind: member.ready ? 'dark' : 'main', className: `fale-ready-button${member.ready ? ' on' : ''}`, onClick: () => spec.onReady(!member.ready) });
       if (member.ready) ready.prepend(uiIcon('check'));
@@ -279,7 +305,8 @@ export function lobbyView(spec: LobbySpec): HTMLElement {
       ready.dataset['focus'] = '';
       foot.append(ready);
     } else {
-      foot.append(create('div', { className: `fale-status${member.ready ? ' on' : ''}` }, ...(member.ready ? [uiIcon('check'), 'GOTOWE'] : ['Wybiera postać…'])));
+      const status = member.ready ? 'Gotowe' : 'Wybiera postać…';
+      foot.append(create('div', { className: `fale-status${member.ready ? ' on' : ''}`, title: status }, uiIcon(member.ready ? 'check' : 'hourglass'), create('span', {}, member.ready ? 'GOTOWE' : status)));
     }
     place.append(head, stage, foot);
     return place;
@@ -302,16 +329,14 @@ export function lobbyView(spec: LobbySpec): HTMLElement {
     'div',
     { className: 'fale-lobby-title' },
     create('h1', { id: 'screen-title', className: 'ui-title' }, lobby.public ? 'Poczekalnia publiczna' : 'Poczekalnia'),
-    create('span', {}, `Fale · ${districtName(lobby.district)} · ${lobby.members.length} z ${LOBBY_SIZE} miejsc`),
+    create('span', {}, `${placeTitle(lobby.district)} · ${lobby.members.length} z ${LOBBY_SIZE} miejsc`),
   );
   const header = create('header', { className: 'fale-lobby-head' }, button('Wyjdź', { icon: 'back', onClick: spec.onLeave }), title, codePanel);
 
   const settings = create('div', { className: 'fale-host-settings' }, create('span', { className: 'fale-caption' }, host ? 'USTAWIENIA HOSTA' : 'USTAWIENIA'));
   if (host) {
     settings.append(
-      DISTRICTS.length > 1
-        ? choice(DISTRICTS.map(({ id, name }) => ({ id, label: name })), lobby.district, spec.onDistrict, { role: 'radio', label: 'Dzielnica' })
-        : create('span', { className: 'fale-setting' }, 'Dzielnica: ', create('b', {}, districtName(lobby.district))),
+      choice(PLACES, lobby.district, spec.onDistrict, { role: 'radio', label: 'Gdzie gracie' }),
       choice(
         [
           { id: 'private', label: 'Prywatna' },
@@ -323,7 +348,7 @@ export function lobbyView(spec: LobbySpec): HTMLElement {
       ),
     );
   } else {
-    settings.append(create('span', { className: 'fale-setting' }, 'Dzielnica: ', create('b', {}, districtName(lobby.district))), create('span', { className: 'fale-setting' }, create('b', {}, lobby.public ? 'Publiczna' : 'Prywatna')));
+    settings.append(create('span', { className: 'fale-setting' }, 'Gracie: ', create('b', {}, placeTitle(lobby.district))), create('span', { className: 'fale-setting' }, create('b', {}, lobby.public ? 'Publiczna' : 'Prywatna')));
   }
 
   const names = waiting.map(({ nick }) => nick).join(', ');
@@ -374,7 +399,7 @@ export const LOBBY_ERRORS: Record<string, string> = {
   started: 'Ta drużyna już gra. Dołączyć można tylko przed startem.',
   'not-host': 'Tylko host może to zrobić.',
   'not-ready': 'Nie wszyscy są gotowi.',
-  'no-district': 'Nie ma takiej Dzielnicy.',
+  'no-district': 'Serwer nie ma tej mapy.',
   'bad-message': 'Serwer nie zrozumiał gry. Odśwież stronę.',
   'server-error': 'Coś poszło nie tak na serwerze. Spróbuj jeszcze raz.',
   'no-look': 'Tej postaci nie masz jeszcze na koncie.',

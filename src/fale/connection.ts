@@ -1,4 +1,4 @@
-import { MATCH_PATH, PROTOCOL_VERSION, type ClientMessage, type ServerMessage } from '../sim/protocol';
+import { MATCH_PATH, packInput, PROTOCOL_VERSION, type ClientMessage, type ServerMessage } from '../sim/protocol';
 
 /** What the server says, and `closed` when the line is gone. */
 export type FaleMessage = ServerMessage | { type: 'closed' };
@@ -58,7 +58,7 @@ export class FaleConnection {
   }
 
   send(message: ClientMessage): void {
-    if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(message));
+    if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(message.type === 'input' ? packInput(message.frame, message) : message));
   }
 
   /** Returns the way to stop listening. */

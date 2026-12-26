@@ -46,7 +46,7 @@ describe('a Dzielnica in the editor', () => {
   it('has as many starts as it needs, unlike a Poziom', () => {
     const doc = createDistrict();
     const { level } = addObject(doc, 'main', 'start', { x: 300, y: FLOOR });
-    expect(districtObjects(level).filter(({ type }) => type === 'start')).toHaveLength(5);
+    expect(districtObjects(level).filter(({ type }) => type === 'start')).toHaveLength(7);
     expect(duplicate(doc, 'main', [{ objectId: 'start-1', landing: null }]).ids).toHaveLength(1);
   });
 

@@ -11,6 +11,7 @@ import { NavGraph, VAMPIRE_REACH } from '../district/navigation.ts';
 import { DISTRICT_OBJECTS, type District, type EntryObject } from '../district/types.ts';
 import { blockTile, districtGrid, greyBlocks, ZoneLayout } from '../district/zones.ts';
 import { bodyBox, stepBody } from './body.ts';
+import { diveDown, flyOver } from './dive.ts';
 import type { TileGrid } from './grid.ts';
 import { PathField, segmentOf } from './paths.ts';
 import { bounceOffHeads, bouncePlayer, createPlayer, NO_INPUT, reaches, stepCharacter, type Character, type PlayerInput, type PlayerState } from './player.ts';
@@ -683,11 +684,7 @@ function bossMove(match: Match, boss: WaveVampire, previous: BossMove): void {
     });
   };
   const land = (): void => {
-    if (!aim) return;
-    body.x = aim.x;
-    body.y = aim.y;
-    body.velocityY = 0;
-    within(WAVE_BOSS.dive);
+    if (diveDown(boss)) within(WAVE_BOSS.dive);
   };
   if (!isWarning(move) && move !== 'rest') match.events.push({ type: 'attack', id: boss.id, move });
   switch (move) {
@@ -732,8 +729,13 @@ function stepBoss(match: Match, boss: WaveVampire, chase: Chase): boolean {
   if (brain.update(MATCH.stepMs)) bossMove(match, boss, previous);
   const { body } = boss;
   if (brain.move === 'rest' || brain.move === 'glide' || brain.move === 'escape') return stepVampire(boss, chase, MATCH.stepMs);
+  if (BOSS_AWAY.has(brain.move)) {
+    flyOver(boss, match.grid, bossAim(match, boss), brain.remaining, WAVE_BOSS.fly, MATCH.stepMs);
+    return true;
+  }
   boss.shakenLeft = Math.max(0, boss.shakenLeft - MATCH.stepMs);
   boss.stuckLeft = WAVES.stuck;
+  boss.gather = null;
   body.velocityX = brain.move === 'dash' ? boss.facing * boss.speed * WAVE_BOSS.dash : 0;
   stepBody(body, match.grid, MATCH.stepMs);
   // A wall ends Vladimir's Zryw.
@@ -829,7 +831,7 @@ export function featsOf(match: Match, index: number, wave: number): FaleFeat[] {
     ['blanks', feats.blanks >= 3],
     ['onions', feats.onionUps >= 5],
     ['cursed', feats.cursed15],
-    ['fullTeam', match.players.length === 4 && wave >= 10 && (match.firstOut === null || match.firstOut > 10)],
+    ['fullTeam', match.players.length >= 4 && wave >= 10 && (match.firstOut === null || match.firstOut > 10)],
     ['allZones', match.allOpened !== null && match.allOpened < 10],
     ['closedZones', wave >= 15 && (match.firstOpened === null || match.firstOpened > 15)],
   ];
@@ -945,6 +947,7 @@ function breakBlocks(match: Match, player: MatchPlayer): void {
   for (const vampire of match.vampires) {
     vampire.edge = null;
     vampire.leap = null;
+    vampire.gather = null;
     vampire.body.allowGravity = !isFlier(vampire.type);
   }
 }

@@ -1,4 +1,5 @@
 /** What the admin panel sees of the servers: the match process writes its state, the API reads it back. */
+import type { RunPhase } from './expedition/state.ts';
 import type { MatchPhase } from './match.ts';
 import type { PlayerState } from './player.ts';
 import type { Presence } from './friends.ts';
@@ -45,9 +46,12 @@ export interface MatchStatus {
   code: string;
   public: boolean;
   district: string;
-  phase: MatchPhase;
+  phase: MatchPhase | RunPhase;
+  /** Of a Wyprawa: the Kraina they are in now, from 1; `points` are its beaten vampires. */
   wave: number;
   points: number;
+  /** Only of a Wyprawa: the name of that Kraina. */
+  land?: string;
   /** Played time, ms. */
   time: number;
   startedAt: number;

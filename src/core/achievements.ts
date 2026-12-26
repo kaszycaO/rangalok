@@ -14,7 +14,7 @@ export interface Achievement {
   chapter?: string;
   /** Earned by lighting every lamp in every level of this chapter, by id. */
   lamps?: string;
-  /** Earned in Fale, see fale/rewards. */
+  /** Earned in Fale or in a Wyprawa, see fale/rewards and wyprawa/rewards. */
   fale?: boolean;
   /** Counts every chapter: held back while the game still lacks some of them (GAME_COMPLETE). */
   wholeGame?: boolean;
@@ -66,9 +66,18 @@ export const ACHIEVEMENTS = {
   faleCanvas: { title: 'Puste płótno', hint: 'Wylosuj „nic” 3 razy w jednym meczu Fal.', fale: true },
   faleEdge: { title: 'Na krawędzi', hint: 'Wstań z Cebuli 5 razy w jednym meczu Fal.', fale: true },
   faleCursed: { title: 'Przeklęta', hint: 'Ukończ Falę 15 z 3 Klątwami.', fale: true },
-  faleFour: { title: 'Cała czwórka', hint: 'Przetrwaj Falę 10 w 4 osoby, zanim ktoś zostanie Wyłączony.', fale: true },
+  faleFour: { title: 'Cała czwórka', hint: 'Przetrwaj Falę 10 w co najmniej 4 osoby, zanim ktoś zostanie Wyłączony.', fale: true },
   faleZones: { title: 'Dzielnica bez tajemnic', hint: 'Otwórz wszystkie Strefy przed Falą 10.', fale: true },
   faleClosed: { title: 'Za zamkniętymi drzwiami', hint: 'Przetrwaj Falę 15, nie otwierając żadnej Strefy.', fale: true },
+  // The Wyprawa (docs/Wyprawa-multiplayer.md).
+  runFirst: { title: 'Pierwsza podróż', hint: 'Ukończ pierwszą Krainę w Wyprawie.', fale: true },
+  runAudience: { title: 'Audiencja u Rani', hint: 'Pokonaj Rani Izabelę w Wyprawie.', fale: true },
+  runSolo: { title: 'Bez paszportu', hint: 'Pokonaj Rani Izabelę w Wyprawie solo.', fale: true },
+  runLap: { title: 'Jeszcze jedna rundka', hint: 'Ukończ drugą Pętlę Wyprawy.', fale: true },
+  runTax: { title: 'Zwrot podatku', hint: 'Pokonaj Poborcę Barw, zanim komukolwiek zabierze Pędzle.', fale: true },
+  runCursed: { title: 'Z klątwą na ty', hint: 'Pokonaj Rani Izabelę w Wyprawie, mając 3 Klątwy.', fale: true },
+  runExpress: { title: 'Ekspresem', hint: 'Pokonaj Rani Izabelę w Wyprawie w mniej niż 25 minut.', fale: true },
+  runCollector: { title: 'Kolekcjoner', hint: 'Miej w Wyprawie 20 Znalezisk naraz.', fale: true },
 } satisfies Record<string, Achievement>;
 
 export type AchievementId = keyof typeof ACHIEVEMENTS;

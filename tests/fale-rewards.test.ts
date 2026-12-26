@@ -51,6 +51,6 @@ describe('Osiągnięcia of Fale (§15.2)', () => {
     expect(faleAchievements(stats({ best: { 2: 20 }, revives: 50, feats: ['legendary', 'closedZones'] })).sort()).toEqual(['faleAngel', 'faleClosed', 'faleGambler', 'faleGuard', 'faleShift']);
     expect(faleAchievements(stats({ best: { 1: 15 } })).sort()).toEqual(['faleShift', 'faleWolf']);
     expect(faleAchievements(stats({ best: { 2: 15 } }))).not.toContain('faleWolf');
-    expect(Object.entries(ACHIEVEMENTS).filter(([, one]) => 'fale' in one)).toHaveLength(12);
+    expect(Object.entries(ACHIEVEMENTS).filter(([id, one]) => 'fale' in one && id.startsWith('fale'))).toHaveLength(12);
   });
 });

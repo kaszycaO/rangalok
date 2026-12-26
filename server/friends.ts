@@ -5,7 +5,7 @@ import { FRIEND_LIMIT, GAME_INVITE_TIME, ONLINE_TIME, parseTag } from '../src/si
 import { transaction } from './db.ts';
 
 /** What a request may be refused for; the page has words for each. */
-export type FriendRefusal = 'no-player' | 'self' | 'friend-blocked' | 'already' | 'friends-full' | 'not-friends';
+export type FriendRefusal = 'no-player' | 'self' | 'friend-blocked' | 'already-friends' | 'already-sent' | 'friends-full' | 'not-friends';
 
 export class FriendError extends Error {
   readonly code: FriendRefusal;
@@ -82,7 +82,8 @@ export function createFriendStore(db: DatabaseSync, now: () => number = Date.now
       if (other === me) throw new FriendError('self');
       if (blocked(me, other)) throw new FriendError('friend-blocked');
       const existing = pair(me, other);
-      if (existing?.accepted === 1 || existing?.from_id === me) throw new FriendError('already');
+      if (existing?.accepted === 1) throw new FriendError('already-friends');
+      if (existing?.from_id === me) throw new FriendError('already-sent');
       if (friendCount(me) >= FRIEND_LIMIT || friendCount(other) >= FRIEND_LIMIT) throw new FriendError('friends-full');
       // She had asked first: asking back says yes.
       if (existing) {
@@ -150,7 +151,7 @@ export function createFriendStore(db: DatabaseSync, now: () => number = Date.now
     },
 
     /** The page says where she is; it hears of invitations and requests. */
-    presence(me: number, status: Presence): PresenceAnswer {
+    presence(me: number, status: Presence): Omit<PresenceAnswer, 'storyLocked'> {
       const time = now();
       run('UPDATE accounts SET presence = ?, presence_at = ? WHERE id = ?', status, time, me);
       run('DELETE FROM game_invites WHERE created_at < ?', time - GAME_INVITE_TIME);

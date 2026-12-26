@@ -1,3 +1,4 @@
+import { EXPEDITION_PLACE } from '../sim/expedition/result';
 import '@fontsource/jersey-10/latin.css';
 import '@fontsource/jersey-10/latin-ext.css';
 import './admin.css';
@@ -10,19 +11,24 @@ import { chapterLevelIds, type ChapterList } from '../level/types';
 import { balanceReport, type BalanceData } from '../sim/balance';
 import { CLASS_IDS, CLASS_NAMES } from '../sim/classes';
 import type { Presence } from '../sim/friends';
+import { lootOf } from '../sim/expedition/finds';
+import { tallyReport, type TallyData } from '../sim/expedition/tally';
+import { WARDEN_NAMES } from '../sim/expedition/wardens';
+import type { RunHitSource } from '../sim/expedition/state';
 import type { HitSource } from '../sim/match';
 import { STATUS_STALE, type MatchStatus, type SeatStatus, type ServerView } from '../sim/serverStatus';
 
 interface Overview {
-  accounts: { id: number; nick: string; admin: number; blocked: number; createdAt: number; seenAt: number | null; revision: number; presence: Presence | null }[];
-  invites: { code: string; note: string; admin: number; createdAt: number; usedAt: number | null; nick: string | null }[];
+  accounts: { id: number; nick: string; admin: number; blocked: number; storyLocked: number; createdAt: number; seenAt: number | null; revision: number; presence: Presence | null }[];
+  invites: { code: string; note: string; admin: number; storyLocked: number; createdAt: number; usedAt: number | null; nick: string | null }[];
   logins: { nick: string; at: number }[];
   scenarios: { id: number; name: string; updatedAt: number }[];
 }
 
 const TABS = [
   ['serwer', 'Serwer'],
-  ['balans', 'Balans'],
+  ['balans', 'Balans Fal'],
+  ['wyprawy', 'Balans Wypraw'],
   ['konta', 'Konta'],
   ['zaproszenia', 'Zaproszenia'],
   ['scenariusze', 'Scenariusze'],
@@ -33,7 +39,7 @@ type Tab = (typeof TABS)[number][0];
 /** The Serwer tab asks again this often while it is open. */
 const LIVE_EVERY = 3000;
 const MODES: Record<string, string> = { easy: 'Łatwy', classic: 'Klasyczny', real: 'Rzeczywisty' };
-const PHASES: Record<MatchStatus['phase'], string> = { countdown: 'Odliczanie', break: 'Przerwa', wave: 'Fala', over: 'Koniec' };
+const PHASES: Record<MatchStatus['phase'], string> = { countdown: 'Odliczanie', break: 'Przerwa', wave: 'Fala', over: 'Koniec', play: 'Wyprawa' };
 
 const send = createApi('../api/');
 const panel = document.getElementById('panel')!;
@@ -50,11 +56,14 @@ let server: ServerView | null = null;
 let serverError: string | null = null;
 let balance: BalanceData | null = null;
 let balanceError: string | null = null;
+let tallies: TallyData | null = null;
+let talliesError: string | null = null;
+const tallyFilter: { version: string | null; players: string } = { version: null, players: '' };
 /** What the Balans tab counts; an empty one is all. The version is null until she picks one: then the newest played. */
 const balanceFilter: { version: string | null; players: string; district: string } = { version: null, players: '', district: '' };
 let levels: string[] = [];
 const chapterOf = new Map<string, string>();
-const districtNames = new Map<string, string>();
+const districtNames = new Map<string, string>([[EXPEDITION_PLACE, 'Wyprawa']]);
 let live = true;
 /** A state open in the editor: nothing refreshes under it. */
 let editing = false;
@@ -130,14 +139,17 @@ const levelName = (id: string | null): string => (id === null ? '?' : chapterOf.
 const districtName = (id: string): string => districtNames.get(id) ?? id;
 
 /** Names of the Dzielnice, from the game's own files, once each. */
-async function learnDistricts(ids: string[]): Promise<void> {
-  const unknown = [...new Set(ids)].filter((id) => !districtNames.has(id));
+const learnDistricts = (ids: string[]): Promise<void> => learnNames('districts', districtNames, ids);
+
+/** What the files of the game call these. */
+async function learnNames(folder: 'districts' | 'lands', names: Map<string, string>, ids: string[]): Promise<void> {
+  const unknown = [...new Set(ids)].filter((id) => !names.has(id));
   await Promise.all(
     unknown.map(async (id) => {
-      districtNames.set(id, id);
+      names.set(id, id);
       try {
-        const { name } = (await (await fetch(`../districts/${encodeURIComponent(id)}.json`)).json()) as { name?: string };
-        if (name) districtNames.set(id, name);
+        const { name } = (await (await fetch(`../${folder}/${encodeURIComponent(id)}.json`)).json()) as { name?: string };
+        if (name) names.set(id, name);
       } catch {
         // The id will do.
       }
@@ -191,8 +203,8 @@ const stat = (label: string, value: number | string, note: string, tone = ''): H
 
 const facts = (items: [string, Cell][]): HTMLElement => create('dl', { className: 'facts' }, ...items.flatMap(([term, value]) => [create('dt', {}, term), create('dd', {}, value)]));
 
-function seatState({ state, connected, left }: SeatStatus): HTMLElement {
-  if (left !== null) return pill(`opuściła w Fali ${left}`);
+function seatState({ state, connected, left }: SeatStatus, expedition: boolean): HTMLElement {
+  if (left !== null) return pill(expedition ? `opuściła po ${left} Krainach` : `opuściła w Fali ${left}`);
   if (!connected) return pill('rozłączona', 'pink');
   if (state === 'downed') return pill('powalona', 'yellow');
   if (state === 'out') return pill('wyłączona', 'pink');
@@ -200,7 +212,7 @@ function seatState({ state, connected, left }: SeatStatus): HTMLElement {
 }
 
 function matchCard(match: MatchStatus, now: number): HTMLElement {
-  const phaseTone = match.phase === 'wave' ? 'pink' : match.phase === 'break' ? 'green' : 'yellow';
+  const phaseTone = match.phase === 'wave' || match.phase === 'play' ? 'pink' : match.phase === 'break' ? 'green' : 'yellow';
   return create(
     'article',
     { className: 'card match' },
@@ -208,13 +220,13 @@ function matchCard(match: MatchStatus, now: number): HTMLElement {
       'header',
       {},
       create('div', {}, create('h3', {}, districtName(match.district)), create('span', { className: 'muted' }, `Kod `, create('code', {}, match.code), ` · ${match.public ? 'publiczna' : 'prywatna'} · od ${span(now - match.startedAt)}`)),
-      create('div', { className: 'badges' }, pill(match.phase === 'wave' ? `Fala ${match.wave}` : PHASES[match.phase], phaseTone), pill(`${match.points} pkt`, 'plum'), pill(span(match.time))),
+      create('div', { className: 'badges' }, pill(match.phase === 'wave' ? `Fala ${match.wave}` : match.land && match.phase === 'play' ? `Kraina ${match.wave}: ${match.land}` : PHASES[match.phase], phaseTone), pill(match.land ? `${match.points} wampirów` : `${match.points} pkt`, 'plum'), pill(span(match.time))),
     ),
     table(
       ['Gracz', 'Stan', 'Serca', 'Pędzle', 'Zabójstwa', 'Powalenia', 'Ping'],
       match.players.map((seat): Cell[] => [
         seat.nick,
-        seatState(seat),
+        seatState(seat, match.land !== undefined),
         create('span', { className: 'hearts' }, '♥'.repeat(Math.max(0, seat.hearts)), create('span', { className: 'lost' }, '♥'.repeat(Math.max(0, seat.maxHearts - seat.hearts)))),
         String(seat.brushes),
         String(seat.kills),
@@ -266,7 +278,7 @@ function serverTab(): HTMLElement[] {
     create(
       'div',
       { className: 'stats' },
-      stat('Mecze Fal', matches.length, playing === 1 ? '1 gracz' : `${playing} graczy`, matches.length > 0 ? 'hot' : ''),
+      stat('Mecze', matches.length, playing === 1 ? '1 gracz' : `${playing} graczy`, matches.length > 0 ? 'hot' : ''),
       stat('Poczekalnie', lobbies.length, `${waiting} czeka`),
       stat('W fabule', story.length, 'gra w Rozdziały'),
       stat('Online', online.length, `${online.filter(({ presence }) => presence === 'menu').length} w menu`),
@@ -339,7 +351,7 @@ function accountsTab({ accounts, scenarios }: Overview): HTMLElement[] {
     filter = search.value;
     fill();
   });
-  const accountRow = ({ id, nick, admin, blocked, seenAt, createdAt, presence }: Overview['accounts'][number]): Cell[] => {
+  const accountRow = ({ id, nick, admin, blocked, storyLocked, seenAt, createdAt, presence }: Overview['accounts'][number]): Cell[] => {
     const scenario = picker([['', 'Wczytaj scenariusz…'], ...scenarios.map((item): [string, string] => [String(item.id), item.name])]);
     scenario.setAttribute('aria-label', `Scenariusz dla ${nick}`);
     scenario.addEventListener('change', () => {
@@ -357,7 +369,7 @@ function accountsTab({ accounts, scenarios }: Overview): HTMLElement[] {
       })();
     });
     return [
-      create('span', { className: 'nick' }, create('strong', {}, nick), ...(admin ? [pill('admin', 'plum')] : []), ...(blocked ? [pill('zablokowane', 'pink')] : [])),
+      create('span', { className: 'nick' }, create('strong', {}, nick), ...(admin ? [pill('admin', 'plum')] : []), ...(blocked ? [pill('zablokowane', 'pink')] : []), ...(storyLocked ? [pill('tylko multi', 'yellow')] : [])),
       presencePill(presence),
       when(createdAt),
       when(seenAt),
@@ -384,7 +396,12 @@ function accountsTab({ accounts, scenarios }: Overview): HTMLElement[] {
           const { password } = await send<{ password: string }>('POST', `admin/accounts/${id}/password`, {});
           say(`Nowe hasło „${nick}”: ${password}`);
         }, 'ghost'),
-        button(blocked ? 'Odblokuj' : 'Zablokuj', async () => {
+        button(storyLocked ? 'Odblokuj fabułę' : 'Zablokuj fabułę', async () => {
+          await send('POST', `admin/accounts/${id}/story`, { locked: !storyLocked });
+          await refresh();
+          say(storyLocked ? `„${nick}” ma znowu fabułę.` : `„${nick}” ma teraz tylko Multiplayer. Zapis fabuły zostaje na koncie.`);
+        }, 'ghost'),
+        button(blocked ? 'Odblokuj konto' : 'Zablokuj konto', async () => {
           await send('POST', `admin/accounts/${id}/blocked`, { blocked: !blocked });
           await refresh();
         }, blocked ? 'ghost' : 'danger'),
@@ -401,9 +418,10 @@ function accountsTab({ accounts, scenarios }: Overview): HTMLElement[] {
 function invitesTab({ invites }: Overview): HTMLElement[] {
   const note = create('input', { placeholder: 'Dla kogo', maxLength: 100 });
   const admin = create('input', { type: 'checkbox' });
-  const rows = invites.map(({ code, note: text, admin: forAdmin, usedAt, nick, createdAt }): Cell[] => [
+  const multiOnly = create('input', { type: 'checkbox' });
+  const rows = invites.map(({ code, note: text, admin: forAdmin, storyLocked, usedAt, nick, createdAt }): Cell[] => [
     create('code', {}, code),
-    create('span', { className: 'nick' }, text || '–', ...(forAdmin ? [pill('admin', 'plum')] : [])),
+    create('span', { className: 'nick' }, text || '–', ...(forAdmin ? [pill('admin', 'plum')] : []), ...(storyLocked ? [pill('tylko multi', 'yellow')] : [])),
     when(createdAt),
     usedAt === null ? pill('czeka', 'yellow') : create('span', {}, pill('użyty', 'green'), ` ${nick ?? 'usunięte konto'}, ${when(usedAt)}`),
     usedAt !== null ? '' : button('Cofnij', async () => {
@@ -416,8 +434,8 @@ function invitesTab({ invites }: Overview): HTMLElement[] {
     heading('Zaproszenia', create('span', { className: 'muted' }, `${open} czeka na użycie`)),
     card(
       'Nowe zaproszenie',
-      row(note, create('label', { className: 'check' }, admin, ' konto admina'), button('Utwórz kod', async () => {
-        const { code } = await send<{ code: string }>('POST', 'admin/invites', { note: note.value, admin: admin.checked });
+      row(note, create('label', { className: 'check' }, admin, ' konto admina'), create('label', { className: 'check' }, multiOnly, ' tylko multiplayer'), button('Utwórz kod', async () => {
+        const { code } = await send<{ code: string }>('POST', 'admin/invites', { note: note.value, admin: admin.checked, storyLocked: multiOnly.checked });
         say(`Kod: ${code}`);
         await refresh();
       })),
@@ -487,6 +505,8 @@ const SOURCE_NAMES: Record<HitSource, string> = {
   specialVampire: LABELS.specialVampire,
   mother: LABELS.vampireMother,
   ...BOSS_NAMES,
+  trytytkaMasked: `${BOSS_NAMES.trytytkaMasked} (Fala 10)`,
+  trytytka: `${BOSS_NAMES.trytytka} (Fala 20)`,
   folder: 'Teczka Urzędnika',
   turpentine: LABELS.turpentine,
 };
@@ -531,7 +551,7 @@ function balanceTab(): HTMLElement[] {
     null,
     row(
       field('Wersja liczb w grze', filterPicker('version', [...played.map(({ id, since, count }): [string, string] => [id, `od ${day(since)} · ${id} (mecze: ${count})`]), ['', 'wszystkie wersje']], version)),
-      field('Gracze', filterPicker('players', [['', 'dowolnie'], ['1', 'solo'], ['2', '2'], ['3', '3'], ['4', '4']], balanceFilter.players)),
+      field('Gracze', filterPicker('players', [['', 'dowolnie'], ['1', 'solo'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6']], balanceFilter.players)),
       field('Dzielnica', filterPicker('district', [['', 'wszystkie'], ...[...new Set(data.matches.map(({ district }) => district))].map((id): [string, string] => [id, districtName(id)])], balanceFilter.district)),
     ),
   );
@@ -566,6 +586,99 @@ function balanceTab(): HTMLElement[] {
       'Brak Meczów z takimi filtrami.',
     )),
   ];
+}
+
+const RUN_SOURCE_NAMES: Partial<Record<RunHitSource, string>> = { ...SOURCE_NAMES, ...WARDEN_NAMES, folder: 'Teczka Urzędnika', fall: 'Dziura', stain: 'Wybuchowy: plama' };
+
+/** The same for Wyprawy (docs/Wyprawa-multiplayer.md). */
+function talliesTab(): HTMLElement[] {
+  if (talliesError) return [heading('Balans Wypraw'), card(null, create('p', { className: 'empty' }, talliesError))];
+  if (!tallies) return [heading('Balans Wypraw'), card(null, create('p', { className: 'empty' }, 'Wczytuję…'))];
+  const data = tallies;
+  const title = heading(
+    'Balans Wypraw',
+    create('span', { className: 'muted' }, 'Bez nicków i kont'),
+    button('Pobierz JSON', () => download(`balans-wypraw-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 1)), 'ghost'),
+  );
+  if (data.runs.length === 0) return [title, card(null, create('p', { className: 'empty' }, 'Nie ma jeszcze danych. Pojawią się po pierwszej Wyprawie.'))];
+
+  const played = data.versions.map((version) => ({ ...version, count: data.runs.filter((run) => run.version === version.id).length })).filter(({ count }) => count > 0);
+  const version = tallyFilter.version ?? played[0]?.id ?? '';
+  const filterPicker = (key: 'version' | 'players', options: [string, string][], value: string): HTMLSelectElement => {
+    const node = picker(options);
+    node.value = value;
+    node.addEventListener('change', () => {
+      tallyFilter[key] = node.value;
+      render();
+    });
+    return node;
+  };
+  const report = tallyReport(data.runs.filter((run) => (version === '' || run.version === version) && (tallyFilter.players === '' || run.players.length === Number(tallyFilter.players))));
+  const part = (count: number, of: number): string => (count === 0 || of === 0 ? '–' : `${count} (${Math.round((100 * count) / of)}%)`);
+  return [
+    title,
+    card(null, row(
+      field('Wersja liczb w grze', filterPicker('version', [...played.map(({ id, since, count }): [string, string] => [id, `od ${day(since)} · ${id} (Wyprawy: ${count})`]), ['', 'wszystkie wersje']], version)),
+      field('Gracze', filterPicker('players', [['', 'dowolnie'], ['1', 'solo'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6']], tallyFilter.players)),
+    )),
+    heading('Razem'),
+    card(null, table(
+      ['Wyprawy', 'Pokonana Izabela', 'Średnio minut', 'Średnio Krain', 'Średnio pokonanych wampirów'],
+      [[create('strong', {}, String(report.runs)), part(report.wins, report.runs), decimal(report.minutes), decimal(report.completed), decimal(report.beaten)]],
+      'Brak Wypraw z takimi filtrami.',
+    )),
+    heading('Krainy', create('span', { className: 'muted' }, 'Gdzie giną gracze i gdzie kończą się Wyprawy')),
+    card(null, table(
+      ['Kraina', 'Wejścia', 'Powalenia', 'Tu się skończyło'],
+      report.lands.map(({ land, entered, ended, downs }) => [create('strong', {}, landNames.get(land) ?? land), String(entered), String(downs), part(ended, entered)]),
+      'Brak Wypraw z takimi filtrami.',
+    )),
+    heading('Od czego giną'),
+    card(null, table(
+      ['Przeciwnik', 'Trafienia', 'Powalenia'],
+      report.sources.map(({ by, hits, downs }) => [create('strong', {}, RUN_SOURCE_NAMES[by] ?? by), String(hits), String(downs)]),
+      'Nikt jeszcze nikogo nie trafił.',
+    )),
+    heading('Walki ze Strażnikami', create('span', { className: 'muted' }, 'Kiedy budzą Posąg, z czym idą i jak to się kończy; zapisywane od 25.12.2026')),
+    card(null, table(
+      ['Kto', 'Walki', 'Pokonany', 'Posąg po (min w Krainie)', 'Przedmioty na gracza', 'Walka trwa (s)', 'Powalenia na walkę', 'Tu się skończyło'],
+      report.fights.map((one) => [
+        create('strong', {}, one.wardens.split('+').map((id) => WARDEN_NAMES[id as keyof typeof WARDEN_NAMES] ?? id).join(' + ')),
+        String(one.fights),
+        part(one.won, one.fights),
+        decimal(one.after),
+        decimal(one.held),
+        one.won === 0 ? '–' : decimal(one.seconds),
+        decimal(one.downs),
+        part(one.ended, one.fights),
+      ]),
+      'Nie ma jeszcze zapisanych walk.',
+    )),
+    heading('Co biorą', create('span', { className: 'muted' }, 'Znaleziska i Broń podniesione z ziemi albo kupione')),
+    card(null, table(
+      ['Przedmiot', 'Razem', 'Na Wyprawę'],
+      report.loot.map(({ loot, taken, perRun }) => [create('strong', {}, lootOf(loot).name), String(taken), decimal(perRun)]),
+      'Nikt jeszcze nic nie podniósł.',
+    )),
+    heading('Klasy', create('span', { className: 'muted' }, 'Średnio na gracza w Wyprawie')),
+    card(null, table(
+      ['Klasa', 'Gry', 'Krainy', 'Zabójstwa', 'Powalenia', 'Wskrzeszenia'],
+      report.classes.map((one) => [create('strong', {}, CLASS_NAMES[one.classId]), String(one.players), decimal(one.completed), decimal(one.kills), decimal(one.downs), decimal(one.revives)]),
+      'Brak Wypraw z takimi filtrami.',
+    )),
+  ];
+}
+
+const landNames = new Map<string, string>();
+
+async function loadTallies(): Promise<void> {
+  try {
+    tallies = await send<TallyData>('GET', 'admin/wyprawy');
+    talliesError = null;
+    await learnNames('lands', landNames, tallies.runs.flatMap(({ path }) => path.map(({ land }) => land)));
+  } catch (error) {
+    talliesError = `Nie udało się pobrać danych: ${failure(error)}`;
+  }
 }
 
 async function loadBalance(): Promise<void> {
@@ -628,6 +741,7 @@ function render(): void {
   const views: Record<Tab, () => HTMLElement[]> = {
     serwer: serverTab,
     balans: balanceTab,
+    wyprawy: talliesTab,
     konta: () => accountsTab(overview!),
     zaproszenia: () => invitesTab(overview!),
     scenariusze: () => scenariosTab(overview!),
@@ -643,6 +757,7 @@ function choose(next: Tab): void {
   render();
   if (tab === 'serwer') void loadServer().then(render);
   if (tab === 'balans') void loadBalance().then(render);
+  if (tab === 'wyprawy') void loadTallies().then(render);
 }
 
 async function loadServer(): Promise<void> {
@@ -657,7 +772,7 @@ async function loadServer(): Promise<void> {
 }
 
 async function refresh(): Promise<void> {
-  const [next] = await Promise.all([send<Overview>('GET', 'admin/overview'), loadServer(), ...(tab === 'balans' ? [loadBalance()] : [])]);
+  const [next] = await Promise.all([send<Overview>('GET', 'admin/overview'), loadServer(), ...(tab === 'balans' ? [loadBalance()] : []), ...(tab === 'wyprawy' ? [loadTallies()] : [])]);
   overview = next;
   if (levels.length === 0) {
     const { chapters } = (await (await fetch('../levels/chapters.json')).json()) as ChapterList;

@@ -24,7 +24,7 @@ Platformówka 2D na przeglądarkę, projektowana najpierw na telefon w poziomie.
 
 Gra wymaga logowania, a konto zakłada się kodem zaproszenia (działa raz). Serwer (`server/`) to Node i SQLite bez zależności. Zapis, Kronika, Osiągnięcia i Rekordy są na koncie, ustawienia na urządzeniu; synchronizuje je `src/account/cloudStorage.ts`. Decyzje: [docs/adr/0004](docs/adr/0004-konta-i-zapis-na-serwerze.md).
 
-Panel admina: `/garlic/admin/` (konta, zaproszenia, scenariusze testowe). Pierwszy kod dla admina na serwerze: `docker compose exec api node server/invite.ts --admin`. Baza jest w wolumenie `garlic_data`, a kopie z 14 dni w `/data/backups`.
+Panel admina: `/garlic/admin/` (konta, zaproszenia, scenariusze testowe). Pierwszy kod dla admina na serwerze: `docker compose exec api node server/invite.ts --admin`. Konto tylko z Multiplayerem: „Zablokuj fabułę” w Kontach albo „tylko multiplayer” przy tworzeniu kodu. Blokuje to strona gry, a Zapis zostaje na koncie. Baza jest w wolumenie `garlic_data`, a kopie z 14 dni w `/data/backups`.
 
 Lokalnie: `npm run api`, w drugim terminalu `npm run dev`, kod z `npm run invite -- --admin`.
 

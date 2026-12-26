@@ -78,11 +78,11 @@ export function createDistrict(): EditorDoc {
   const at = (column: number): Point => ({ x: column * TILE + TILE / 2, y });
   const objects: DistrictObject[] = [
     { id: 'bazar', type: 'zone', name: 'Bazar', ...at(3) },
-    ...[5, 6, 7, 8].map((column, index): DistrictObject => ({ id: `start-${index + 1}`, type: 'start', ...at(column) })),
+    ...[5, 6, 7, 8, 9, 10].map((column, index): DistrictObject => ({ id: `start-${index + 1}`, type: 'start', ...at(column) })),
     ...[2, 12, 20, 38, 46, 57].map((column, index): DistrictObject => ({ id: `entry-${index + 1}`, type: 'entry', ...at(column) })),
     ...STATION_NPCS.map((npc, index): DistrictObject => ({ id: `station-${npc}`, type: 'station', npc, ...at(25 + index * 3) })),
     ...[16, 50].map((column, index): DistrictObject => ({ id: `mother-${index + 1}`, type: 'motherSpot', ...at(column) })),
-    ...[10, 22, 41, 54].map((column, index): DistrictObject => ({ id: `hook-${index + 1}`, type: 'hook', ...at(column) })),
+    ...[11, 22, 41, 54].map((column, index): DistrictObject => ({ id: `hook-${index + 1}`, type: 'hook', ...at(column) })),
   ];
   return docOfDistrict({ formatVersion: DISTRICT_FORMAT_VERSION, kind: DISTRICT_KIND, id: 'nowa-dzielnica', name: 'Nowa Dzielnica', terrain, objects });
 }

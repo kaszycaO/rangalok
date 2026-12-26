@@ -1,5 +1,9 @@
 import { createBalanceStore } from './balance.ts';
+import { createExpeditionStore } from './expedition.ts';
 import { createFaleStore } from './fale.ts';
+import { createTallyStore } from './tally.ts';
+import { RUN_TABLES } from '../src/sim/expedition/result.ts';
+import type { RunRankingView } from '../src/sim/expedition/records.ts';
 import { createFriendStore, FriendError } from './friends.ts';
 import type { RankingView } from '../src/sim/ranking.ts';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
@@ -34,6 +38,8 @@ interface Account {
   password: string;
   admin: number;
   blocked: number;
+  /** Only Multiplayer: the page shows no Fabuła. */
+  story_locked: number;
   revision: number;
   /** Chosen by the client: how it knows its own write when the answer was lost. */
   last_write: string | null;
@@ -130,6 +136,8 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
 
   const fale = createFaleStore(db);
   const balance = createBalanceStore(db);
+  const expedition = createExpeditionStore(db);
+  const tallies = createTallyStore(db);
   const friends = createFriendStore(db);
   prepareStatus(db);
 
@@ -164,7 +172,16 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
     return fale.ranking(district, players, table, me.id);
   };
 
-  const profile = ({ id, nick, admin, revision, last_write, state }: Account): Body => ({ id, nick, tag: friends.tag(id), admin: admin === 1, revision, lastWrite: last_write, state: JSON.parse(state) });
+  const runRanking = (request: IncomingMessage): RunRankingView => {
+    const me = accountOf(request);
+    const query = new URL(request.url ?? '/', 'http://localhost').searchParams;
+    const players = Number(query.get('players'));
+    const table = RUN_TABLES.find((id) => id === query.get('table'));
+    if (!Number.isInteger(players) || players < 1 || players > 4 || !table) throw new HttpError(400, 'bad-request');
+    return expedition.ranking(players, table, me.id);
+  };
+
+  const profile = ({ id, nick, admin, story_locked, revision, last_write, state }: Account): Body => ({ id, nick, tag: friends.tag(id), admin: admin === 1, storyLocked: story_locked === 1, revision, lastWrite: last_write, state: JSON.parse(state) });
   const accountById = (id: number): Account => {
     const account = one<Account>('SELECT * FROM accounts WHERE id = ?', id);
     if (!account) throw new HttpError(404, 'not-found');
@@ -193,7 +210,7 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
     if (!NICK.test(nick)) throw new HttpError(400, 'bad-nick');
     const password = passwordIn(body, 'password');
     const failed = guardAttempts(request, 'register');
-    const isOpen = (): { admin: number } | undefined => one('SELECT admin FROM invites WHERE code = ? AND used_by IS NULL AND used_at IS NULL', code);
+    const isOpen = (): { admin: number; story_locked: number } | undefined => one('SELECT admin, story_locked FROM invites WHERE code = ? AND used_by IS NULL AND used_at IS NULL', code);
     if (!isOpen()) {
       failed();
       throw new HttpError(403, 'bad-invite');
@@ -205,7 +222,7 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
       if (!invite) throw new HttpError(403, 'bad-invite');
       if (one('SELECT 1 FROM accounts WHERE nick_key = ?', nickKey(nick))) throw new HttpError(409, 'nick-taken');
       const now = Date.now();
-      const { lastInsertRowid } = db.prepare('INSERT INTO accounts (nick, nick_key, password, admin, created_at) VALUES (?, ?, ?, ?, ?)').run(nick, nickKey(nick), hash, invite.admin, now);
+      const { lastInsertRowid } = db.prepare('INSERT INTO accounts (nick, nick_key, password, admin, story_locked, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(nick, nickKey(nick), hash, invite.admin, invite.story_locked, now);
       run('UPDATE invites SET used_by = ?, used_at = ? WHERE code = ?', Number(lastInsertRowid), now, code);
       return Number(lastInsertRowid);
     });
@@ -268,10 +285,10 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
       case 'GET overview':
         return {
           accounts: many(
-            'SELECT id, nick, admin, blocked, created_at AS createdAt, seen_at AS seenAt, revision, CASE WHEN presence_at >= ? THEN presence END AS presence FROM accounts ORDER BY nick_key',
+            'SELECT id, nick, admin, blocked, story_locked AS storyLocked, created_at AS createdAt, seen_at AS seenAt, revision, CASE WHEN presence_at >= ? THEN presence END AS presence FROM accounts ORDER BY nick_key',
             Date.now() - ONLINE_TIME,
           ),
-          invites: many('SELECT code, note, invites.admin, invites.created_at AS createdAt, used_at AS usedAt, nick FROM invites LEFT JOIN accounts ON accounts.id = used_by ORDER BY invites.created_at DESC'),
+          invites: many('SELECT code, note, invites.admin, invites.story_locked AS storyLocked, invites.created_at AS createdAt, used_at AS usedAt, nick FROM invites LEFT JOIN accounts ON accounts.id = used_by ORDER BY invites.created_at DESC'),
           logins: many('SELECT nick, at FROM logins JOIN accounts ON accounts.id = account_id ORDER BY at DESC LIMIT 50'),
           scenarios: many('SELECT id, name, updated_at AS updatedAt FROM scenarios ORDER BY name'),
         };
@@ -287,8 +304,10 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
       }
       case 'GET balance':
         return balance.read();
+      case 'GET wyprawy':
+        return tallies.read();
       case 'POST invites':
-        return { code: createInvite(db, text(body, 'note', 100), body['admin'] === true) };
+        return { code: createInvite(db, text(body, 'note', 100), body['admin'] === true, body['storyLocked'] === true) };
       case 'DELETE invites/:id':
         if (run('DELETE FROM invites WHERE code = ? AND used_at IS NULL', rawId) === 0) throw new HttpError(404, 'not-found');
         return {};
@@ -297,6 +316,11 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
         if (id === me.id) throw new HttpError(400, 'own-account');
         run('UPDATE accounts SET blocked = ? WHERE id = ?', body['blocked'] === true ? 1 : 0, id);
         if (body['blocked'] === true) run('DELETE FROM sessions WHERE account_id = ?', id);
+        return {};
+      case 'POST accounts/:id/story':
+        accountById(id);
+        if (typeof body['locked'] !== 'boolean') throw new HttpError(400, 'bad-request');
+        run('UPDATE accounts SET story_locked = ? WHERE id = ?', body['locked'] ? 1 : 0, id);
         return {};
       case 'POST accounts/:id/password': {
         accountById(id);
@@ -397,6 +421,10 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
         return ranking(request);
       case 'GET /api/fale/stats':
         return fale.stats(accountOf(request).id);
+      case 'GET /api/wyprawa/ranking':
+        return runRanking(request);
+      case 'GET /api/wyprawa/stats':
+        return expedition.stats(accountOf(request).id);
       case 'GET /api/friends':
         return friendship(request, (me) => friends.list(me));
       case 'POST /api/friends':
@@ -421,7 +449,7 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
         return friendship(request, (me, body) => {
           const status = body['status'];
           if (status !== 'menu' && status !== 'game') throw new HttpError(400, 'bad-request');
-          return friends.presence(me, status);
+          return { ...friends.presence(me, status), storyLocked: accountById(me).story_locked === 1 };
         });
       default:
         throw new HttpError(404, 'not-found');

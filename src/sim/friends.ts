@@ -29,6 +29,14 @@ export interface FriendList {
   visible: boolean;
 }
 
+/** What she is to the one looking: a friend, asked already, asking herself, or none of these. */
+export type Tie = 'friend' | 'sent' | 'asking' | 'none';
+
+export function tieWith(list: Pick<FriendList, 'friends' | 'outgoing' | 'incoming'>, tag: string): Tie {
+  const among = (people: readonly Person[]): boolean => people.some((person) => person.tag === tag);
+  return among(list.friends) ? 'friend' : among(list.outgoing) ? 'sent' : among(list.incoming) ? 'asking' : 'none';
+}
+
 export interface GameInvite {
   id: number;
   from: string;
@@ -41,6 +49,8 @@ export interface PresenceAnswer {
   invites: GameInvite[];
   /** Requests for friendship waiting for her. */
   requests: number;
+  /** Whether her account has only Multiplayer now: an admin may change it while she plays. */
+  storyLocked: boolean;
 }
 
 /** `nick#1234`, with spaces around forgiven; null when it is not one. */

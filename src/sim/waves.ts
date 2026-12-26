@@ -148,7 +148,7 @@ export interface WaveSize {
 }
 
 export function waveSize(wave: WaveDefinition, players: number): WaveSize {
-  const scaling = WAVE_SCALING[Math.max(1, Math.min(4, players))]!;
+  const scaling = WAVE_SCALING[Math.max(1, Math.min(6, players))]!;
   const cycle = Math.max(0, Math.floor((wave.wave - 20) / 10));
   return {
     count: Math.ceil(wave.count * scaling.count),

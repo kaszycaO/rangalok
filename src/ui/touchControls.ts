@@ -9,6 +9,8 @@ export interface TouchControls {
   setActionVisible(action: 'vanish' | 'swap', visible: boolean): void;
   /** cooldown: 1 right after a breath, 0 when ready. */
   setBreath(available: boolean, cooldown: number): void;
+  /** The picture of the attack in her hand; null for the Czosnek. */
+  setAttackIcon(key: string | null, build?: () => HTMLElement): void;
   /** What Interakcja does here, read off its button (Kup, Wskrześ, Postaw…); null for the plain one. */
   setInteractLook(look: InteractLook | null): void;
   /** The attack Zmień switches to. */
@@ -41,6 +43,7 @@ export function createTouchControls(root: HTMLElement, input: InputState): Touch
   const swapLabel = root.querySelector<HTMLElement>('[data-action="swap"] .label')!;
   const vanishWait = root.querySelector<HTMLElement>('[data-action="vanish"] .wait')!;
   let interactLook = '';
+  let attackIcon: string | null = null;
   const releases = new Set<() => void>();
   const actionReleases = new Map<Action, () => void>();
   let breathLook = '';
@@ -132,6 +135,16 @@ export function createTouchControls(root: HTMLElement, input: InputState): Touch
       // Not the disabled attribute: it would swallow the event that releases a held button.
       breath.setAttribute('aria-disabled', String(!available || cooldown > 0));
       breath.style.setProperty('--cooldown', `${cooldown * 360}deg`);
+    },
+    setAttackIcon(key, build) {
+      if (key === attackIcon) return;
+      attackIcon = key;
+      breath.querySelector('.attack-icon')?.remove();
+      breath.querySelector<HTMLElement>('.icon')!.hidden = key !== null;
+      if (key === null || !build) return;
+      const icon = build();
+      icon.classList.add('attack-icon');
+      breath.append(icon);
     },
     setInteractLook(look) {
       const shown = look ?? PLAIN_INTERACT;

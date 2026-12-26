@@ -4,8 +4,8 @@ import type { WaveBoss } from '../sim/waves';
 import { create } from '../ui/dom';
 import type { EmoteId, PingId, Signal } from '../sim/signals';
 
-/** Player colours 1–4: never alone, always with the number (§2.3). */
-export const PLAYER_COLORS = ['#FDB51E', '#FF4F8B', '#8FE0B0', '#FF8A3D'] as const;
+/** Player colours 1–6: never alone, always with the number (§2.3). */
+export const PLAYER_COLORS = ['#FDB51E', '#FF4F8B', '#8FE0B0', '#FF8A3D', '#6CC4FF', '#C69CFF'] as const;
 export const playerColor = (index: number): string => PLAYER_COLORS[index % PLAYER_COLORS.length]!;
 
 /** Pixel icons in public/assets/ui. */
@@ -70,4 +70,5 @@ export const clock = (ms: number): string => {
 };
 
 /** Names of the bosses of a Fala bossa (§6). */
-export const BOSS_NAMES: Record<WaveBoss, string> = { trytytkaMasked: 'Trytytka w masce', trytytka: 'Trytytka', izabela: 'Izabela', vladimir: 'Vladimir' };
+/** Who hides under the mask is for the story to say. */
+export const BOSS_NAMES: Record<WaveBoss, string> = { trytytkaMasked: 'Zamaskowana Wampirzyca', trytytka: 'Zamaskowana Wampirzyca', izabela: 'Izabela', vladimir: 'Vladimir' };

@@ -9,7 +9,10 @@ export type BossMove =
   | 'glide' | 'throwWarning' | 'throw' | 'summonWarning' | 'summon' | 'hover' | 'land'
   | 'dashWarning' | 'dash' | 'flashWarning' | 'flash' | 'flyWarning' | 'fly'
   | 'screamWarning' | 'scream' | 'shieldWarning' | 'shield' | 'batWarning' | 'bat' | 'dive' | 'stunned' | 'hairWarning' | 'hair'
-  | 'jokeWarning' | 'joke';
+  | 'jokeWarning' | 'joke'
+  // Strażnicy Krain and Rani Izabela of a Wyprawa.
+  | 'rollWarning' | 'roll' | 'callWarning' | 'call' | 'shawlWarning' | 'shawl' | 'leapWarning' | 'leap' | 'slam'
+  | 'sackWarning' | 'sack' | 'stampWarning' | 'stamp' | 'coinsWarning' | 'coins' | 'fanWarning' | 'fan' | 'gather';
 
 export type Beat = readonly [move: BossMove, time: number];
 
@@ -104,6 +107,11 @@ export class BossBrain {
   /** 0 at the beginning of the move, 1 at its end. */
   get progress(): number {
     return 1 - Math.max(0, this.left) / this.time;
+  }
+
+  /** Of the move now, in ms. */
+  get remaining(): number {
+    return Math.max(0, this.left);
   }
 
   /** Cannot be hit, and does not hurt by touch: it has just been hit. */

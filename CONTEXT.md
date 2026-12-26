@@ -23,7 +23,7 @@ Stała część Poziomu ułożona na siatce: ziemia i platformy.
 _Avoid_: Kafelki, podłoże
 
 **Dziura**:
-Brak Terenu w ziemi; wpadnięcie w nią zabija Bohaterkę.
+Brak Terenu w ziemi; wpadnięcie w nią zabija Bohaterkę. W Wyprawie zabiera tylko serce i cofa gracza na ostatnie bezpieczne miejsce.
 _Avoid_: Przepaść, pit
 
 **Portal**:
@@ -425,11 +425,11 @@ Tryb odblokowany po ukończeniu pierwszego Rozdziału: jedno życie, a śmierć 
 ### Fale
 
 **Fale**:
-Tryb wieloosobowy (1–4 graczy online), w którym drużyna broni się w Dzielnicy przed coraz trudniejszymi Falami wampirów.
+Tryb wieloosobowy (1–6 graczy online), w którym drużyna broni się w Dzielnicy przed coraz trudniejszymi Falami wampirów.
 _Avoid_: Tryb Fal, survival, zombies
 
 **Mecz**:
-Jedna rozgrywka Fal od startu do chwili, gdy żaden gracz nie stoi na nogach.
+Jedna rozgrywka Fal albo Wyprawy od startu do chwili, gdy żaden gracz nie stoi na nogach albo, w Wyprawie, gdy drużyna pokona Izabelę.
 _Avoid_: Gra, sesja
 
 **Dzielnica**:
@@ -458,7 +458,7 @@ Zakup w Meczu zmieniający zdolności gracza do końca Meczu.
 _Avoid_: Perk, Wyposażenie
 
 **Klątwa**:
-Darmowe Ulepszenie z utrudnieniem i nagrodą, działające tylko na gracza, który je wybrał.
+W Falach darmowe Ulepszenie z utrudnieniem i nagrodą, działające tylko na gracza, który je wybrał. W Wyprawie samo utrudnienie przyczepione do Znaleziska z Przeklętej skrzynki; dostaje je ten, kto go podniesie.
 
 **Hazard**:
 Losowanie Ulepszenia u Ulicznego artysty, które może dać nic albo coś bezużytecznego.
@@ -491,17 +491,17 @@ _Avoid_: Rola, profesja
 Klasa bez zalet i wad, punkt odniesienia dla pozostałych.
 
 **Medyk**:
-Klasa, która szybciej wskrzesza i biega, ale ma krótki i rzadki Czosnkowy oddech.
+Klasa, która szybciej wskrzesza i biega, ale ma krótki i rzadki Czosnkowy oddech, a w Wyprawie każda Broń jest u niej słabsza.
 
 **Tank**:
 Klasa z dodatkowymi sercami, ale powolna. Nie mylić z Wampirzym strażnikiem.
 
 **Hazardzista**:
-Klasa, która taniej losuje w Hazardzie, ale drożej kupuje u Sprzedawcy ulepszeń.
+Klasa, która taniej losuje w Hazardzie, ale drożej kupuje u Sprzedawcy ulepszeń; w Wyprawie ma też lepsze, ale droższe Skrzynki.
 _Avoid_: Hazardzistka
 
 **Fanatyk czosnku**:
-Klasa, która nosi 2 Czosnki i częściej zionie, ale krócej sięga oddechem i niżej skacze.
+Klasa, która nosi 2 Czosnki i częściej zionie, ale krócej sięga oddechem i niżej skacze. W Wyprawie zamiast drugiego Czosnku ma słabe Zaczadzenie od startu, a każda inna Broń jest u niej słabsza.
 
 **Akcesorium**:
 Przedmiot widoczny na Postaci gracza, po którym drużyna poznaje jej Klasę, np. apteczka Medyka.
@@ -518,7 +518,7 @@ _Avoid_: Boost
 Znacznik gracza w świecie Fal („Tutaj!”, „Pomocy!”…) widoczny dla drużyny; obok niego emotki nad postacią.
 
 **Elitarny**:
-Wampir Fali od 25. z modyfikatorem Pancerny, Szybki albo Uparty; daje ×2 Pędzli i Punktów.
+Wampir z nazwanym modyfikatorem, który go wzmacnia, i z kolorową obwódką; daje więcej Pędzli. W Falach od 25. Fali: Pancerny, Szybki albo Uparty. W Wyprawie kupuje go Zarządca, a modyfikatorów jest więcej.
 
 **Poczekalnia**:
 Miejsce zbierania drużyny przed Meczem, z kodem.
@@ -538,3 +538,94 @@ _Avoid_: Milestone
 **Szybka gra**:
 Dołączenie do najpełniejszej publicznej Poczekalni z wolnym miejscem albo utworzenie nowej; startuje sama po 10 s, gdy wszyscy są gotowi.
 _Avoid_: Matchmaking
+
+### Wyprawa
+
+**Wyprawa**:
+Tryb wieloosobowy (1–6 graczy online), w którym drużyna przechodzi kolejne Krainy, a trudność rośnie z czasem, aż do walki z Izabelą.
+_Avoid_: Adventure, podróż
+
+**Kraina**:
+Duży obszar gry w Wyprawie ze Skrzynkami i Posągiem, np. Ghaty.
+_Avoid_: Mapa, plansza, stage, Poziom, Dzielnica
+
+**Pętla**:
+Cztery Krainy z rzędu, po których drużyna wybiera Bramę do Izabeli albo następną Pętlę.
+_Avoid_: Runda, loop
+
+**Brama**:
+Przejście otwarte po pokonaniu Strażnika Krainy: do następnej Krainy, na Nocny targ albo do Izabeli.
+_Avoid_: Portal (ten prowadzi do Ukrytego pomieszczenia), teleporter
+
+**Strażnik Krainy**:
+Silny przeciwnik, którego wypuszcza Posąg. Nie mylić z Wampirzym strażnikiem.
+_Avoid_: Boss (ten jest na końcu Rozdziału)
+
+**Znalezisko**:
+To, co wypada ze Skrzynki albo co sprzedają kupcy Nocnego targu; wzmacnia gracza do końca Meczu, a takie same się kumulują.
+_Avoid_: Ulepszenie (to zakup w Falach), item, przedmiot
+
+**Broń**:
+Sposób ataku trzymany w jednym z dwóch miejsc gracza, np. Czosnkowy oddech albo Kołek osikowy. W tekstach zawsze w formie „Broń”.
+_Avoid_: Atak, skill, „Broni”, „Bronie” (przebudować zdanie)
+
+**Kołek osikowy**:
+Broń: rzucany kołek, który przebija kilka wampirów w linii. Nie mylić z Kołkami w butach Bohaterki.
+
+**Zaczadzenie**:
+Efekt, który zostawia czosnkowa Broń: wampir przez chwilę traci życie od czosnku. Nie mylić z Podpaleniem.
+_Avoid_: Trucizna
+
+**Krwawienie**:
+Efekt Noża do czosnku: wampir przez chwilę traci życie od rany.
+
+**Podpalenie**:
+Efekt ognia: wampir traci życie tym szybciej, im więcej ma Podpaleń; wszystkie gasną 3 s po ostatnim.
+_Avoid_: Płonięcie, burn
+
+**Ogłuszenie**:
+Chwila po skoku na głowę, w której wampir stoi i nie rani.
+_Avoid_: Stun
+
+**Ruchome kołki**:
+Znalezisko, które wystrzeliwuje Kołki z butów w dół; zajmuje na stałe miejsce na Broń, ale nią nie jest.
+
+**Kupon**:
+Zapłata Safeda za oddane Znalezisko albo Broń, tej samej jakości; u Sovereigna kupuje jedną kartę tej samej albo gorszej jakości.
+_Avoid_: Voucher, bon
+
+**Próg trudności**:
+Nazwany stopień trudności rosnącej z czasem gry, widoczny w HUD, np. „Szaro”. Nie mylić z Trybem.
+_Avoid_: Poziom trudności
+
+**Zarządca**:
+Niewidoczny przeciwnik drużyny w Wyprawie: z czasem dostaje punkty i kupuje za nie wampiry, które wychodzą obok graczy.
+_Avoid_: Reżyser, director, spawner
+
+**Posąg**:
+Miejsce w Krainie, z którego Interakcja wypuszcza Strażnika Krainy.
+_Avoid_: Teleporter, ołtarz
+
+**Wampirza Prababcia**:
+Strażnik Krainy w bujanym fotelu, najstarsza z Wampirzych Mam.
+
+**Komendant Straży**:
+Ogromny Wampirzy strażnik, Strażnik Krainy; najpierw trzeba rozbić mu pancerz.
+
+**Poborca Barw**:
+Strażnik Krainy, urzędnik ściągający podatek z kolorów; zabiera graczom Pędzle, które wracają po jego pokonaniu.
+
+**Nocny targ**:
+Przystanek między Krainami, w którym czas stoi, a kupcy sprzedają za Pędzle; otwiera się tylko czasem.
+_Avoid_: Bazar (to Poziom i Dzielnica), sklep
+
+**Skrzynka**:
+Mała albo duża; otwarta za Pędzle wyrzuca na ziemię jedno Znalezisko, które może podnieść każdy gracz. Duża daje co najmniej Rzadkie.
+_Avoid_: Kufer, chest, loot box
+
+**Depozyt**:
+Słój w Krainie, który otwiera się za darmo i daje trochę Pędzli zamiast Znaleziska.
+_Avoid_: Skrzynka z Pędzlami, beczka
+
+**Przeklęta skrzynka**:
+Rzadka darmowa Skrzynka: co najmniej Epickie Znalezisko razem z Klątwą.

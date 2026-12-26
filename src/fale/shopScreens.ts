@@ -1,4 +1,5 @@
 import type { StationNpc } from '../district/types';
+import type { MarketNpc } from '../land/types';
 import type { ClientMessage, PlayerView, ShopView } from '../sim/protocol';
 import type { MatchEvent } from '../sim/match';
 import { cardName, isCurse, levelOf, QUALITY_NAMES, nextLevelText, UPGRADE_IDS, UPGRADES, type UpgradeDefinition, type UpgradeId } from '../sim/upgrades';
@@ -13,13 +14,14 @@ import { clock, uiIcon, type UiIcon } from './ui';
  * (§10) and the menu over the game, which goes on. The game is still seen, dimmed, behind them.
  */
 
-export const NPC_NAMES: Record<StationNpc, string> = { dadi: 'Dadi', hulia: 'Hulia', sovereign: 'Sovereign', artist: 'Uliczny artysta' };
+export const NPC_NAMES: Record<MarketNpc, string> = { dadi: 'Dadi', hulia: 'Hulia', sovereign: 'Sovereign', artist: 'Uliczny artysta', safed: 'Safed' };
 
-const NPC_LINES: Record<StationNpc, string> = {
+const NPC_LINES: Record<MarketNpc, string> = {
   dadi: '„Weź czosnek, dziecko. Bez niego nie wracaj.”',
   hulia: '„Mysza! Zupa cebulowa stawia na nogi. Cebula — nawet z ziemi.”',
   sovereign: '„Trzy rzeczy, tylko dla ciebie. Reszta to już twoja sprawa.”',
   artist: '„Płótno pod chustą. Co pod nią? Nie wiem i ja.”',
+  safed: '„Nie pasuje do kolekcji? Wezmę. Kupon na coś lepszego oprawisz u Sovereigna.”',
 };
 
 export const REFUSALS: Record<string, string> = {
@@ -50,11 +52,11 @@ const GROUP_ICONS: Record<UpgradeDefinition['group'], UiIcon> = {
 };
 const UPGRADE_ICONS: Partial<Record<UpgradeId, UiIcon>> = { blue: 'blue', yellow: 'gem', push: 'vampire', mask: 'vampire', stock: 'garlic', huntress: 'brush', noGarlic: 'garlic', magnet: 'vampire', hurry: 'hourglass' };
 
-interface CardSpec {
+export interface CardSpec {
   rarity: Rarity;
   /** Top right of the card: STAŁA OFERTA, ZA DARMO. */
   kind?: string;
-  icon: UiIcon;
+  icon: UiIcon | HTMLElement;
   name: string;
   level?: string;
   text: string;
@@ -69,11 +71,13 @@ interface CardSpec {
   /** Why she cannot take it, besides Pędzle: "Masz 1 z 1". */
   blocked?: string;
   onBuy: () => void;
+  /** Another way to pay, under the first: a Kupon. */
+  second?: { label: string; action: string; onBuy: () => void };
 }
 
-const brushIcon = (scale = 2): HTMLElement => uiIcon('brush', { scale, alt: 'Pędzle' });
+export const brushIcon = (scale = 2): HTMLElement => uiIcon('brush', { scale, alt: 'Pędzle' });
 
-function card(spec: CardSpec, brushes: number): HTMLElement {
+export function card(spec: CardSpec, brushes: number): HTMLElement {
   const bought = spec.price === null;
   const short = spec.price !== null ? spec.price - brushes : 0;
   const head = create(
@@ -82,7 +86,7 @@ function card(spec: CardSpec, brushes: number): HTMLElement {
     create('span', {}, spec.rarity === 'goods' ? 'TOWAR' : RARITY_NAMES[spec.rarity]),
     create('span', {}, spec.kind ?? ''),
   );
-  const art = create('div', { className: 'fs-card-art' }, uiIcon(spec.icon, { scale: 5 }));
+  const art = create('div', { className: 'fs-card-art' }, typeof spec.icon === 'string' ? uiIcon(spec.icon, { scale: 5 }) : spec.icon);
   const name = create('span', { className: 'fs-card-name' }, create('b', {}, spec.name), ...(spec.level ? [create('span', { className: 'fs-card-level' }, spec.level)] : []));
   const body = create('div', { className: 'fs-card-body' }, name, create('span', { className: 'fs-card-text' }, spec.text), ...(spec.cost ? [create('span', { className: 'fs-card-cost' }, spec.cost)] : []));
   const buy = create('button', { type: 'button', className: 'fs-buy', disabled: bought || short > 0 || spec.blocked !== undefined });
@@ -95,6 +99,13 @@ function card(spec: CardSpec, brushes: number): HTMLElement {
   buy.classList.toggle('can', !buy.disabled);
   buy.addEventListener('click', spec.onBuy);
   const node = create('div', { className: `fs-card ${spec.rarity}${bought ? ' bought' : ''}` }, head, art, body, create('div', { className: 'fs-card-foot' }, buy));
+  if (spec.second && !bought) {
+    const { label, action, onBuy } = spec.second;
+    const other = create('button', { type: 'button', className: 'fs-buy can coupon' }, action);
+    other.setAttribute('aria-label', label);
+    other.addEventListener('click', onBuy);
+    buy.after(other);
+  }
   return node;
 }
 
@@ -108,12 +119,13 @@ export function setBreakClock(left: number): void {
   for (const node of document.querySelectorAll<HTMLElement>('#screen .fs-seconds')) node.textContent = String(Math.ceil(left / 1000));
 }
 
-function windowOf(npc: StationNpc, brushes: number, left: number, close: () => void, grid: HTMLElement, footer: HTMLElement | null, extra: HTMLElement | null): HTMLElement {
+/** `left`: until the Przerwa ends; null where the time stands still. */
+export function windowOf(npc: MarketNpc, brushes: number, left: number | null, close: () => void, grid: HTMLElement, footer: HTMLElement | null, extra: HTMLElement | null): HTMLElement {
   const portrait = create('img', { className: 'fs-portrait', src: `assets/portraits/${npc}.png`, alt: '' });
   const title = create('div', { className: 'fs-title' }, create('h1', { id: 'screen-title', className: 'ui-title' }, NPC_NAMES[npc]), create('span', {}, NPC_LINES[npc]));
   const money = create('span', { className: 'fs-chip money', title: 'Pędzle' }, brushIcon(3), create('b', {}, String(brushes)));
   const shut = button(null, { icon: 'close', label: 'Zamknij', onClick: close, className: 'fs-close' });
-  const head = create('header', { className: 'fs-head' }, portrait, title, create('div', { className: 'fs-chips' }, ...(extra ? [extra] : []), breakClock(left), money, shut));
+  const head = create('header', { className: 'fs-head' }, portrait, title, create('div', { className: 'fs-chips' }, ...(extra ? [extra] : []), ...(left === null ? [] : [breakClock(left)]), money, shut));
   // The keyboard starts on the first thing she can take.
   grid.querySelector<HTMLElement>('.fs-buy.can')?.setAttribute('data-focus', '');
   const section = create('section', { className: `fale-window fs-${npc}` }, head, grid, ...(footer ? [footer] : []));
@@ -385,7 +397,7 @@ function splitCurse(text: string): [string, string | undefined] {
 }
 
 /** A small window of the match: Pauza and the menu. */
-function smallWindow(className: string, iconName: UiIcon, title: string, lines: (string | Node)[], ...content: Node[]): HTMLElement {
+export function smallWindow(className: string, iconName: UiIcon, title: string, lines: (string | Node)[], ...content: Node[]): HTMLElement {
   const head = create('header', { className: 'fs-small-head' }, create('span', { className: 'fs-small-icon' }, uiIcon(iconName, { scale: 4 })), create('h1', { id: 'screen-title', className: 'ui-title' }, title));
   const section = create('section', { className: `fale-window small ${className}` }, head, ...lines.map((line) => create('p', { className: 'fs-lead' }, line)), ...content);
   section.setAttribute('role', 'dialog');

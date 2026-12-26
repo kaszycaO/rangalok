@@ -4,6 +4,9 @@ import { achievement } from '../core/achievements';
 import { FEAT_ACHIEVEMENT } from './rewards';
 import { CLASS_NAMES, DEFAULT_CLASS, type ClassId } from '../sim/classes';
 import { formatTime, RANKING_SIZE, SIEGE_WAVE, type FaleStats, type MatchSummary, type PlayerSummary, type RankingEntry, type RankingTable, type RankingView, type Standing } from '../sim/ranking';
+import type { RunEntry, RunRankingView, RunStats } from '../sim/expedition/records';
+import { RUN_TABLES, type RunTable } from '../sim/expedition/result';
+import type { Tie } from '../sim/friends';
 import { create } from '../ui/dom';
 import { button, choice, dialog, icon } from '../ui/menu/kit';
 import { DISTRICTS } from './screens';
@@ -13,6 +16,7 @@ import { READY_IDS, readyOf } from '../sim/looks';
 import type { Look } from '../sim/looks';
 
 const TABLE_NAMES: Record<RankingTable, string> = { wave: 'Fala', points: 'Punkty' };
+const RUN_TABLE_NAMES: Record<RunTable, string> = { fastest: 'Najszybciej do Izabeli', farthest: 'Najdalsza podróż' };
 
 export interface SummarySpec {
   /** The match as the last snapshot showed it, before the server's summary comes. */
@@ -28,18 +32,20 @@ export interface SummarySpec {
   you: number;
   /** Dodaj do znajomych (§1.1): resolves with what to say. */
   onFriend: (tag: string) => Promise<string>;
+  /** Who is a friend already, or asked; null when it cannot be known. */
+  ties: Promise<((tag: string) => Tie) | null>;
   onAgain: () => void;
   onMenu: () => void;
 }
 
 /** "#38" in the top 100, else how many teams it beats. */
-const shortStanding = (standing: Standing): string => (standing.place !== null ? `#${standing.place}` : `lepiej niż ${standing.betterThan}%`);
+export const shortStanding = (standing: Standing): string => (standing.place !== null ? `#${standing.place}` : `lepiej niż ${standing.betterThan}%`);
 
 /** "Ania#2210" → "#2210". */
 const tagNumber = (tag: string | null): string => (tag && tag.includes('#') ? tag.slice(tag.indexOf('#')) : '');
 
 /** One title for each player, from what she did most in the team; none alone. */
-function awardsOf(players: readonly PlayerSummary[]): (string | null)[] {
+export function awardsOf(players: readonly Pick<PlayerSummary, 'revives' | 'kills' | 'earned'>[]): (string | null)[] {
   const awards: (string | null)[] = players.map(() => null);
   if (players.length < 2) return awards;
   const titles: [keyof Pick<PlayerSummary, 'revives' | 'kills' | 'earned'>, string][] = [
@@ -83,13 +89,72 @@ function rewardsPlate(wave: number, mine: PlayerSummary | undefined): HTMLElemen
   );
 }
 
-function rewardItem(kind: 'milestone' | 'feat', caption: string, title: string, hint?: string): HTMLElement {
+export function rewardItem(kind: 'milestone' | 'feat', caption: string, title: string, hint?: string): HTMLElement {
   return create(
     'div',
     { className: `fale-reward ${kind}` },
     uiIcon(kind === 'milestone' ? 'gem' : 'check', { scale: 3 }),
     create('span', {}, create('small', {}, caption), create('b', {}, title), ...(hint ? [create('span', {}, hint)] : [])),
   );
+}
+
+export interface EndCard {
+  index: number;
+  nick: string;
+  classId: ClassId;
+  look: Look | null;
+  award: string | null;
+  stats: readonly (readonly [name: string, value: string])[];
+  /** The server's numbers have come. */
+  saved: boolean;
+  tag: string | null;
+  /** She left before the end. */
+  left: boolean;
+  you: boolean;
+  onFriend: (tag: string) => Promise<string>;
+  /** Who is a friend already, or asked; null when it cannot be known. */
+  ties: Promise<((tag: string) => Tie) | null>;
+  /** Under her numbers. */
+  extra?: Node[];
+}
+
+/** One player in the summary of a Mecz or of a Wyprawa. */
+export function endCard(spec: EndCard): HTMLElement {
+  const { index, classId, tag } = spec;
+  const head = create(
+    'div',
+    { className: 'fale-end-head' },
+    playerNumber(index),
+    ...classMark(classId),
+    create('b', {}, spec.nick),
+    create('span', { className: 'fale-place-tag' }, tagNumber(tag)),
+    ...(spec.award ? [create('span', { className: 'fale-award' }, spec.award)] : []),
+  );
+  const stage = create('div', { className: 'fale-end-stage' }, create('span', { className: 'fale-floor' }), ...(spec.look ? [lookPreview(spec.look, { scale: 3, classId })] : []));
+  const list = create('dl', { className: 'fale-end-stats' }, ...spec.stats.flatMap(([name, value]) => [create('dt', {}, name), create('dd', {}, spec.saved ? value : '…')]));
+  let foot: HTMLElement;
+  if (spec.you) foot = create('span', { className: 'fale-end-you' }, 'To ty');
+  else if (spec.saved && tag) {
+    const slot = create('div', { className: 'fale-end-tie' });
+    const say = (text: string): void => slot.replaceChildren(create('span', { className: 'fale-end-you' }, text));
+    void spec.ties.then((tieOf) => {
+      const tie = tieOf?.(tag) ?? 'none';
+      if (tie === 'friend') return say('Jesteście znajomymi');
+      if (tie === 'sent') return say('Zaproszenie wysłane');
+      const add = button(tie === 'asking' ? 'Przyjmij zaproszenie' : '+ Dodaj do znajomych', {
+        className: 'fale-friend',
+        onClick: () => {
+          add.disabled = true;
+          void spec.onFriend(tag).then(say);
+        },
+      });
+      slot.replaceChildren(add);
+    });
+    foot = slot;
+  } else foot = create('span', { className: 'fale-end-you' }, spec.left ? 'Poza meczem' : '');
+  const card = create('div', { className: `fale-end-card fale-plate${spec.you ? ' you' : ''}` }, head, stage, list, ...(spec.extra ?? []), create('div', { className: 'fale-end-foot' }, foot));
+  card.style.setProperty('--player', PLAYER_COLORS[index] ?? PLAYER_COLORS[0]);
+  return card;
 }
 
 /** §1.1: what the team reached and where it stands, then everyone's numbers, as on the canvas. */
@@ -127,44 +192,28 @@ export function summaryView(spec: SummarySpec): HTMLElement {
     ),
   );
   const awards = awardsOf(players);
-  const cards = players.map((player, index) => {
-    const classId = spec.classes[index] ?? DEFAULT_CLASS;
-    const head = create(
-      'div',
-      { className: 'fale-end-head' },
-      playerNumber(index),
-      ...classMark(classId),
-      create('b', {}, player.nick),
-      create('span', { className: 'fale-place-tag' }, tagNumber(player.tag)),
-      ...(awards[index] ? [create('span', { className: 'fale-award' }, awards[index])] : []),
-    );
-    const look = spec.looks[index];
-    const stage = create('div', { className: 'fale-end-stage' }, create('span', { className: 'fale-floor' }), ...(look ? [lookPreview(look, { scale: 3, classId })] : []));
-    const stats: [string, string][] = [
-      ['Zabójstwa', String(player.kills)],
-      ['Wskrzeszenia', String(player.revives)],
-      ['Powalenia', String(player.downs)],
-      ['Pędzle zdobyte', String(player.earned)],
-      player.left !== null ? ['Wyjście', `w Fali ${player.left}`] : ['Najlepsze', player.best ?? 'bez Ulepszeń'],
-    ];
-    const list = create('dl', { className: 'fale-end-stats' }, ...stats.flatMap(([name, value]) => [create('dt', {}, name), create('dd', {}, summary ? value : '…')]));
-    let foot: HTMLElement;
-    if (index === spec.you) foot = create('span', { className: 'fale-end-you' }, 'To ty');
-    else if (summary && player.tag) {
-      const tag = player.tag;
-      const add = button('+ Dodaj do znajomych', {
-        className: 'fale-friend',
-        onClick: () => {
-          add.disabled = true;
-          void spec.onFriend(tag).then((text) => add.replaceWith(create('span', { className: 'fale-end-you' }, text)));
-        },
-      });
-      foot = add;
-    } else foot = create('span', { className: 'fale-end-you' }, player.left !== null ? 'Poza meczem' : '');
-    const card = create('div', { className: `fale-end-card fale-plate${index === spec.you ? ' you' : ''}` }, head, stage, list, create('div', { className: 'fale-end-foot' }, foot));
-    card.style.setProperty('--player', PLAYER_COLORS[index] ?? PLAYER_COLORS[0]);
-    return card;
-  });
+  const cards = players.map((player, index) =>
+    endCard({
+      index,
+      nick: player.nick,
+      classId: spec.classes[index] ?? DEFAULT_CLASS,
+      look: spec.looks[index] ?? null,
+      award: awards[index] ?? null,
+      stats: [
+        ['Zabójstwa', String(player.kills)],
+        ['Wskrzeszenia', String(player.revives)],
+        ['Powalenia', String(player.downs)],
+        ['Pędzle zdobyte', String(player.earned)],
+        player.left !== null ? ['Wyjście', `w Fali ${player.left}`] : ['Najlepsze', player.best ?? 'bez Ulepszeń'],
+      ],
+      saved: summary !== null,
+      tag: player.tag,
+      left: player.left !== null,
+      you: index === spec.you,
+      onFriend: spec.onFriend,
+      ties: spec.ties,
+    }),
+  );
   const again = button(count === 1 ? 'Zagraj ponownie' : 'Zagraj ponownie · ten sam skład', { kind: 'main', icon: 'next', iconAfter: true, onClick: spec.onAgain, label: 'Zagraj ponownie' });
   again.dataset['focus'] = '';
   const view = create(
@@ -182,6 +231,8 @@ export interface RankingSpec {
   send: Send;
   /** Her nick, to mark her entries. */
   nick: string;
+  /** The mode she has open. */
+  wyprawa: boolean;
   onClose: () => void;
 }
 
@@ -196,8 +247,21 @@ const entryRow = (entry: RankingEntry, nick: string, table: RankingTable): HTMLE
     create('span', { className: table === 'points' ? 'main' : '' }, String(entry.points)),
   );
 
+const runRow = (entry: RunEntry, nick: string, table: RunTable): HTMLElement =>
+  create(
+    'li',
+    { className: `fale-entry${entry.nicks.includes(nick) ? ' you' : ''}` },
+    create('b', { className: 'fale-place-number' }, String(entry.place)),
+    create('span', { className: 'fale-nicks' }, entry.nicks.join(', ')),
+    create('span', { className: table === 'farthest' ? 'main' : '' }, `Krainy ${entry.completed}`),
+    create('span', { className: table === 'fastest' ? 'main' : '' }, formatTime(entry.time)),
+    create('span', { title: 'Pokonane wampiry' }, `${entry.beaten} wamp.`),
+  );
+
 /** §14.1: a table for each Dzielnica, number of players and kind; the top 100 and her own best. */
 export function rankingView(spec: RankingSpec): HTMLElement {
+  let wyprawa = spec.wyprawa;
+  let runTable: RunTable = 'fastest';
   let district = DISTRICTS[0]!.id;
   let players = 1;
   let table: RankingTable = 'wave';
@@ -209,37 +273,43 @@ export function rankingView(spec: RankingSpec): HTMLElement {
   const load = async (): Promise<void> => {
     const question = ++asked;
     list.replaceChildren(create('p', { className: 'faint' }, 'Wczytuję…'));
-    let view: RankingView;
+    let rows: HTMLElement[];
+    let mine: HTMLElement | null = null;
     try {
-      view = await spec.send<RankingView>('GET', `fale/ranking?district=${district}&players=${players}&table=${table}`);
+      if (wyprawa) {
+        const view = await spec.send<RunRankingView>('GET', `wyprawa/ranking?players=${players}&table=${runTable}`);
+        rows = view.top.map((entry) => runRow(entry, spec.nick, view.table));
+        if (view.mine && view.mine.place > RANKING_SIZE) mine = runRow(view.mine, spec.nick, view.table);
+      } else {
+        const view = await spec.send<RankingView>('GET', `fale/ranking?district=${district}&players=${players}&table=${table}`);
+        rows = view.top.map((entry) => entryRow(entry, spec.nick, view.table));
+        if (view.mine && view.mine.place > RANKING_SIZE) mine = entryRow(view.mine, spec.nick, view.table);
+      }
     } catch (error) {
       if (question === asked) list.replaceChildren(create('p', { className: 'fale-message', role: 'alert' }, error instanceof Error ? error.message : 'Coś poszło nie tak.'));
       return;
     }
     if (question !== asked) return;
-    if (view.top.length === 0) {
-      list.replaceChildren(create('p', { className: 'faint' }, 'Jeszcze nikt tu nie zagrał. Bądźcie pierwsi!'));
+    if (rows.length === 0) {
+      list.replaceChildren(create('p', { className: 'faint' }, wyprawa && runTable === 'fastest' ? 'Rani Izabeli nikt tu jeszcze nie pokonał. Bądźcie pierwsi!' : 'Jeszcze nikt tu nie zagrał. Bądźcie pierwsi!'));
       return;
     }
-    const mine = view.mine && view.mine.place > RANKING_SIZE ? [create('p', { className: 'ui-label' }, 'Twój najlepszy'), create('ol', { className: 'fale-entries' }, entryRow(view.mine, spec.nick, table))] : [];
-    list.replaceChildren(create('ol', { className: 'fale-entries' }, ...view.top.map((entry) => entryRow(entry, spec.nick, table))), ...mine);
+    list.replaceChildren(create('ol', { className: 'fale-entries' }, ...rows), ...(mine ? [create('p', { className: 'ui-label' }, 'Twój najlepszy'), create('ol', { className: 'fale-entries' }, mine)] : []));
   };
 
   const render = (): void => {
     filters.replaceChildren(
-      ...(DISTRICTS.length > 1 ? [choice(DISTRICTS.map(({ id, name }) => ({ id, label: name })), district, (id) => ((district = id), update()), { label: 'Dzielnica' })] : []),
+      choice([{ id: 'fale', label: 'Fale' }, { id: 'wyprawa', label: 'Wyprawa' }] as const, wyprawa ? 'wyprawa' : 'fale', (id) => ((wyprawa = id === 'wyprawa'), update()), { label: 'Tryb' }),
+      ...(!wyprawa && DISTRICTS.length > 1 ? [choice(DISTRICTS.map(({ id, name }) => ({ id, label: name })), district, (id) => ((district = id), update()), { label: 'Dzielnica' })] : []),
       choice(
         (['1', '2', '3', '4'] as const).map((id) => ({ id, label: id === '1' ? '1 gracz' : `${id} graczy` })),
         String(players) as '1' | '2' | '3' | '4',
         (id) => ((players = Number(id)), update()),
         { label: 'Liczba graczy' },
       ),
-      choice(
-        (['wave', 'points'] as const).map((id) => ({ id, label: TABLE_NAMES[id] })),
-        table,
-        (id) => ((table = id), update()),
-        { label: 'Tabela' },
-      ),
+      wyprawa
+        ? choice(RUN_TABLES.map((id) => ({ id, label: RUN_TABLE_NAMES[id] })), runTable, (id) => ((runTable = id), update()), { label: 'Tabela' })
+        : choice((['wave', 'points'] as const).map((id) => ({ id, label: TABLE_NAMES[id] })), table, (id) => ((table = id), update()), { label: 'Tabela' }),
     );
   };
   const update = (): void => {
@@ -260,5 +330,18 @@ export function faleStatsRows(stats: FaleStats): [string, string][] {
     ['Wskrzeszenia', String(stats.revives)],
     ['Powalenia', String(stats.downs)],
     ['Ulubione ulepszenie', stats.favourite ?? '—'],
+  ];
+}
+
+/** The same for the Wyprawa, under those of Fale. */
+export function runStatsRows(stats: RunStats): [string, string][] {
+  return [
+    ['Wyprawy', String(stats.runs)],
+    ['Najdalej: ukończone Krainy', stats.farthest > 0 ? String(stats.farthest) : '—'],
+    ['Pokonana Rani Izabela', `${stats.wins}×`],
+    ['Najszybciej do Izabeli', stats.fastest === null ? '—' : formatTime(stats.fastest)],
+    ['Zabójstwa w Wyprawach', String(stats.kills)],
+    ['Wskrzeszenia w Wyprawach', String(stats.revives)],
+    ['Powalenia w Wyprawach', String(stats.downs)],
   ];
 }

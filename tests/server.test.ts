@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../server/app';
 import { backUp } from '../server/backup';
 import { openDatabase } from '../server/db';
+import { createExpeditionStore } from '../server/expedition';
 import { createFaleStore } from '../server/fale';
 import { createInvite } from '../server/invites';
 import { writeMatchStatus } from '../server/status';
@@ -133,6 +134,20 @@ describe('Fale', () => {
   });
 });
 
+describe('the Wyprawa', () => {
+  it('shows its Ranking and her statistics only to the signed in, and checks the question', async () => {
+    const client = new Client();
+    expect((await client.send('GET', 'wyprawa/ranking?players=1&table=farthest')).status).toBe(401);
+    expect((await client.send('GET', 'wyprawa/stats')).status).toBe(401);
+    const { id } = await client.join('Lomdi');
+    createExpeditionStore(db).save({ completed: 4, reached: 1_400_000, won: true, time: 1_500_000, beaten: 300, at: 1, members: [{ id, nick: 'Lomdi', kills: 300, revives: 0, downs: 1, left: null, feats: ['audience'] }] });
+    expect((await client.send('GET', 'wyprawa/ranking?players=1&table=fastest')).body).toMatchObject({ top: [{ place: 1, nicks: ['Lomdi'], time: 1_500_000, beaten: 300 }], mine: { place: 1 } });
+    expect((await client.send('GET', 'wyprawa/ranking?players=0&table=fastest')).status).toBe(400);
+    expect((await client.send('GET', 'wyprawa/ranking?players=1&table=wave')).status).toBe(400);
+    expect((await client.send('GET', 'wyprawa/stats')).body).toMatchObject({ runs: 1, wins: 1, farthest: 4, fastest: 1_500_000, feats: ['audience'] });
+  });
+});
+
 describe('Znajomi', () => {
   it('ask, answer, invite into a Poczekalnia and say where they are', async () => {
     const lomdi = new Client();
@@ -142,7 +157,7 @@ describe('Znajomi', () => {
     expect(me.tag).toMatch(/^Lomdi#\d{4}$/);
     expect((await lomdi.send('POST', 'friends', { tag: 'Ruti#0000' })).body.error).toBe('no-player');
     expect((await lomdi.send('POST', 'friends', { tag: her.tag })).body).toEqual({ result: 'sent' });
-    expect((await ruti.send('POST', 'presence', { status: 'menu' })).body).toEqual({ invites: [], requests: 1 });
+    expect((await ruti.send('POST', 'presence', { status: 'menu' })).body).toEqual({ invites: [], requests: 1, storyLocked: false });
     expect((await ruti.send('POST', 'friends/answer', { id: me.id, accept: true })).status).toBe(200);
     expect((await lomdi.send('POST', 'friends/invite', { id: her.id, code: 'abc' })).status).toBe(400);
     expect((await lomdi.send('POST', 'friends/invite', { id: her.id, code: 'ABCDEF' })).status).toBe(200);
@@ -187,6 +202,45 @@ describe('admin', () => {
     const spare = (await admin.send('POST', 'admin/invites', { note: '' })).body.code;
     expect((await admin.send('DELETE', `admin/invites/${spare}`)).status).toBe(200);
     expect((await admin.send('DELETE', `admin/invites/${code}`)).status).toBe(404);
+  });
+
+  it('leaves an account only Multiplayer, and gives the Fabuła back with its game', async () => {
+    const [admin, player] = [new Client(), new Client()];
+    await admin.join('Admin', true);
+    const { id } = await player.join('Ola');
+    await player.send('PUT', 'state', { revision: 0, write: 'w', state: { save: { lives: 3 } } });
+    expect((await player.send('GET', 'me')).body.storyLocked).toBe(false);
+    expect((await player.send('POST', `admin/accounts/${id}/story`, { locked: false })).status).toBe(403);
+    expect((await admin.send('POST', `admin/accounts/${id}/story`, {})).status).toBe(400);
+    expect((await admin.send('POST', 'admin/accounts/999/story', { locked: true })).status).toBe(404);
+
+    await admin.send('POST', `admin/accounts/${id}/story`, { locked: true });
+    // Still signed in, and an open page hears of it.
+    expect((await player.send('POST', 'presence', { status: 'menu' })).body.storyLocked).toBe(true);
+    expect((await player.send('GET', 'me')).body).toMatchObject({ storyLocked: true, revision: 1, state: { save: { lives: 3 } } });
+    expect((await admin.send('GET', 'admin/overview')).body.accounts.map(({ storyLocked }: any) => storyLocked)).toEqual([0, 1]);
+
+    await admin.send('POST', `admin/accounts/${id}/story`, { locked: false });
+    expect((await player.send('GET', 'me')).body).toMatchObject({ storyLocked: false, state: { save: { lives: 3 } } });
+  });
+
+  it('invites to an account with only Multiplayer', async () => {
+    const [admin, player] = [new Client(), new Client()];
+    await admin.join('Admin', true);
+    const { code } = (await admin.send('POST', 'admin/invites', { note: 'Ola', storyLocked: true })).body;
+    expect((await player.send('POST', 'register', { nick: 'Ola', password: 'password1', code })).body.storyLocked).toBe(true);
+    expect((await admin.send('GET', 'admin/overview')).body.invites.find((one: any) => one.code === code).storyLocked).toBe(1);
+  });
+
+  it('adds the lock to a database from before it', () => {
+    const path = join(mkdtempSync(join(tmpdir(), 'garlic-')), 'old.db');
+    const old = openDatabase(path);
+    old.exec("ALTER TABLE accounts DROP COLUMN story_locked; ALTER TABLE invites DROP COLUMN story_locked; INSERT INTO accounts (nick, nick_key, password, created_at) VALUES ('Ola', 'ola', 'x', 1)");
+    old.close();
+    const now = openDatabase(path);
+    expect(now.prepare('SELECT story_locked FROM accounts').get()).toEqual({ story_locked: 0 });
+    now.close();
+    openDatabase(path).close();
   });
 
   it('shows the state of the servers and who is online', async () => {

@@ -4,13 +4,15 @@ import { brushCount, button, icon, type IconName } from './kit';
 
 export interface MainMenuSpec {
   view: RoomView;
+  /** Only Multiplayer: the door leads there, and nothing of the Fabuła is shown. */
+  storyLocked: boolean;
   /** Null without a save. */
   brushes: number | null;
   /** Where the game goes on, e.g. "Rozdz. I · Poziom 4"; null without a save: then the sign says "Zacznij". */
   whereNext: string | null;
   onContinue: () => void;
   onChapters: () => void;
-  /** Multiplayer: for now only Fale, the waves for 1–4 players online. */
+  /** Multiplayer: for now only Fale, the waves for 1–6 players online. */
   onMultiplayer: () => void;
   onChronicle: () => void;
   onFurnish: () => void;
@@ -57,15 +59,17 @@ export function mainMenu(spec: MainMenuSpec): HTMLElement {
   const { view } = spec;
   const title = create('h1', { id: 'screen-title', className: 'ui-logo' }, 'Rangalok');
 
-  const sign = create('button', { type: 'button', className: 'ui-main door-sign' }, create('b', {}, icon('next', 20), spec.whereNext === null ? 'Zacznij' : 'Kontynuuj'));
-  sign.setAttribute('aria-label', spec.whereNext === null ? 'Zacznij' : 'Kontynuuj');
+  const goOn = spec.storyLocked ? spec.onMultiplayer : spec.onContinue;
+  const signText = spec.storyLocked ? 'Graj' : spec.whereNext === null ? 'Zacznij' : 'Kontynuuj';
+  const sign = create('button', { type: 'button', className: 'ui-main door-sign' }, create('b', {}, icon('next', 20), signText));
+  sign.setAttribute('aria-label', signText);
   if (spec.whereNext !== null) sign.append(create('small', {}, spec.whereNext));
-  sign.addEventListener('click', spec.onContinue);
+  sign.addEventListener('click', goOn);
   const ropes = create('div', { className: 'door-ropes' });
   ropes.setAttribute('aria-hidden', 'true');
   const door = create('button', { type: 'button', className: 'door-frame', tabIndex: -1 });
   door.setAttribute('aria-hidden', 'true');
-  door.addEventListener('click', spec.onContinue);
+  door.addEventListener('click', goOn);
   const heroine = create('div', { className: 'menu-heroine' });
 
   const corner = create(
@@ -80,16 +84,13 @@ export function mainMenu(spec: MainMenuSpec): HTMLElement {
   const nav = create(
     'nav',
     { id: 'dock', className: 'dock-bar' },
-    tile('chapters', 'Rozdziały', spec.onChapters),
-    tile('chronicle', 'Kronika', spec.onChronicle),
-    create('i', { className: 'dock-gap' }),
+    ...(spec.storyLocked ? [] : [tile('chapters', 'Rozdziały', spec.onChapters), tile('chronicle', 'Kronika', spec.onChronicle), create('i', { className: 'dock-gap' })]),
     tile('furnish', 'Urządź', spec.onFurnish),
     ...(spec.onShop ? [tile('shop', 'Sklep', spec.onShop)] : []),
     create('i', { className: 'dock-gap' }),
     // Its own part: more modes than Fale will come, chosen in the Poczekalnia.
     tile('waves', 'Multiplayer', spec.onMultiplayer),
-    create('i', { className: 'dock-gap' }),
-    tile('plus', 'Nowa gra', spec.onNewGame, 'quiet'),
+    ...(spec.storyLocked ? [] : [create('i', { className: 'dock-gap' }), tile('plus', 'Nowa gra', spec.onNewGame, 'quiet')]),
   );
   nav.setAttribute('aria-label', 'Menu gry');
   const tab = create('button', { type: 'button', className: 'dock-tab' }, icon('chevron', 16), create('span'));

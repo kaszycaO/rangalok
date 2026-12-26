@@ -1,7 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { createBalanceStore, numbersVersion, weekOf } from '../server/balance';
+import { createBalanceStore, FALE_NUMBERS, numbersVersion, weekOf } from '../server/balance';
 import { openDatabase } from '../server/db';
+import * as gameplay from '../src/config/gameplay';
 import { MATCH } from '../src/config/gameplay';
 import { balanceReport, BalanceTally, type BalanceMatch, type BalancePlayer } from '../src/sim/balance';
 import type { ClassId } from '../src/sim/classes';
@@ -125,5 +127,42 @@ describe('the numbers for balance (§18)', () => {
     expect(versions).toEqual([{ id: version, since: 2 }, { id: 'old', since: 1 }]);
     expect(matches).toMatchObject([{ version, week: '2026-12-14', reached: 2 }]);
     expect(matches[0]!.players.map(({ classId }) => classId).sort()).toEqual(['medic', 'tank']);
+  });
+
+  it('starts a new version for the numbers a Mecz is played with, not for those of the story', () => {
+    const version = numbersVersion(WAVES);
+    expect(numbersVersion(WAVES, { ...gameplay, NIGHT: { ...gameplay.NIGHT, radius: 1 } } as unknown as typeof gameplay)).toBe(version);
+    expect(numbersVersion(WAVES, { ...gameplay, SHOP: { ...gameplay.SHOP, onion: 1 } } as unknown as typeof gameplay)).not.toBe(version);
+
+    // Everything the simulation takes from the config, itself or through what it imports.
+    const seen = new Set<string>();
+    const used = new Set<string>();
+    const follow = (file: string): void => {
+      if (seen.has(file)) return;
+      seen.add(file);
+      for (const [, names = '', from = ''] of readFileSync(file, 'utf8').matchAll(/^(?:import|export) (?!type )(?:([^;]*?) from )?'(\.[^']+)'/gm)) {
+        const path = resolve(dirname(file), from.endsWith('.ts') ? from : `${from}.ts`);
+        if (path.endsWith('config/gameplay.ts')) {
+          for (const name of names.replace(/[{}]/g, '').split(',').map((one) => one.trim())) if (name && !name.startsWith('type ')) used.add(name);
+        } else if (existsSync(path)) follow(path);
+      }
+    };
+    follow(resolve('src/sim/match.ts'));
+    expect([...used].sort()).toEqual([...FALE_NUMBERS].sort());
+  });
+
+  it('moves matches kept under an old version to the one of the same numbers', () => {
+    const db = openDatabase(':memory:');
+    const before = createBalanceStore(db);
+    before.begin('ff135486', 5);
+    before.begin('dac12739', 9);
+    before.begin('other', 7);
+    before.save('ff135486', match(2, [player('tank')]), 0);
+    before.save('other', match(3, [player('tank')]), 0);
+    createBalanceStore(db);
+    const { versions, matches } = createBalanceStore(db).read();
+    expect(versions).toEqual([{ id: 'other', since: 7 }, { id: expect.any(String), since: 5 }]);
+    expect(matches.map(({ version, reached }) => [version, reached]).sort((a, b) => Number(a[1]) - Number(b[1]))).toEqual([[versions[1]!.id, 2], ['other', 3]]);
+    expect(versions[1]!.id).not.toMatch(/ff135486|dac12739/);
   });
 });

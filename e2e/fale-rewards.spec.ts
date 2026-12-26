@@ -60,6 +60,6 @@ test('Kamienie milowe and Osiągnięcia of Fale come to her account (§15)', asy
   await page.locator('#screen').getByRole('button', { name: 'Postać' }).click();
   await expect(screen(page, 'fale-creator')).toBeVisible();
   await expect(page.locator('.creator-character', { hasText: 'Lomdi w stroju bazarowym' })).toBeEnabled();
-  await expect(page.locator('.creator-character', { hasText: 'Trytytka w masce' })).toBeEnabled();
+  await expect(page.locator('.creator-character', { hasText: 'Zamaskowana Wampirzyca' })).toBeEnabled();
   await expect(page.locator('.creator-character', { hasText: 'Trytytka bez maski' })).toHaveCount(0);
 });

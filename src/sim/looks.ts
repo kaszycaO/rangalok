@@ -1,5 +1,6 @@
 /** Postać gracza in Fale (docs/Fale-multiplayer.md §2): the Manekin's zones and colours, and the ready characters. Shared by the page and the servers. */
 
+import type { RunFeat } from './expedition/records.ts';
 import { DEFAULT_CLASS, isClassId, type ClassId } from './classes.ts';
 
 /** Zones of the Manekin, in the order of its zone mask (§2.1). */
@@ -31,7 +32,7 @@ export type Colors = Record<Zone, string>;
 export type Look = { kind: 'manekin'; colors: Colors } | { kind: 'ready'; id: ReadyId };
 
 /** How a ready character is earned (§2.2). */
-export type Unlock = { kind: 'story'; speaker: string } | { kind: 'shop'; price: number } | { kind: 'milestone'; wave: number; after?: string };
+export type Unlock = { kind: 'story'; speaker: string } | { kind: 'shop'; price: number } | { kind: 'milestone'; wave: number; after?: string } | { kind: 'wyprawa'; feat: RunFeat; how: string };
 
 export interface ReadyCharacter {
   name: string;
@@ -63,11 +64,14 @@ export const READY = {
   priest: { name: 'Ojciec Benoît', colors: colors('#e0bfa0', '#9a9aa8', '#3a4a6a', '#1b0b1e', '#1b0b1e', '#3a2a20', '#ffffff'), unlock: { kind: 'story', speaker: 'priest' } },
   // Kamienie milowe of Fale (§15.1).
   bazaarLomdi: { name: 'Lomdi w stroju bazarowym', colors: colors('#c98f66', '#1e1418', '#3a2418', '#e2246f', '#ffc233', '#7a3b1d', '#19a39a'), unlock: { kind: 'milestone', wave: 10 } },
-  trytytka: { name: 'Trytytka w masce', colors: colors('#c9c3d6', '#2a1420', '#d3122f', '#2a2a3a', '#2a2a3a', '#1b0b1e', '#1b0b1e'), unlock: { kind: 'milestone', wave: 20 } },
+  trytytka: { name: 'Zamaskowana Wampirzyca', colors: colors('#c9c3d6', '#2a1420', '#d3122f', '#2a2a3a', '#2a2a3a', '#1b0b1e', '#1b0b1e'), unlock: { kind: 'milestone', wave: 20 } },
   trytytkaBare: { name: 'Trytytka bez maski', colors: colors('#c9c3d6', '#2a1420', '#d3122f', '#2a2a3a', '#2a2a3a', '#1b0b1e', '#d3122f'), unlock: { kind: 'milestone', wave: 30, after: UNMASK_SCENE }, secret: true },
   izabela: { name: 'Rani Izabela', colors: colors('#e8e0f0', '#1b0b1e', '#d3122f', '#7a1a3a', '#4a0a2a', '#1b0b1e', '#ffc233'), unlock: { kind: 'story', speaker: 'izabela' }, secret: true },
   vladimir: { name: 'Vladimir', colors: colors('#d8d0e0', '#2a1420', '#d3122f', '#1b0b1e', '#1b0b1e', '#1b0b1e', '#d3122f'), unlock: { kind: 'story', speaker: 'vladimir' }, secret: true },
   sovereign: { name: 'Sovereign', colors: colors('#c98f66', '#1b0b1e', '#ffc233', '#ffc233', '#d3122f', '#7a3b1d', '#ffffff'), unlock: { kind: 'story', speaker: 'sovereign' }, secret: true },
+  // The Wyprawa (docs/Wyprawa-multiplayer.md).
+  collector: { name: 'Poborca Barw', colors: colors('#c9c3d6', '#4a4a5a', '#ffc233', '#4a4a5a', '#2a2a3a', '#1b0b1e', '#ffc233'), unlock: { kind: 'wyprawa', feat: 'taxman', how: 'Za pokonanie Poborcy Barw w Wyprawie' } },
+  commander: { name: 'Komendant Straży', colors: colors('#c9c3d6', '#1b0b1e', '#d3122f', '#8a8fa8', '#4a4f6a', '#2a2a3a', '#d3122f'), unlock: { kind: 'wyprawa', feat: 'audience', how: 'Za pokonanie Rani Izabeli w Wyprawie' } },
 } satisfies Record<string, ReadyCharacter>;
 export type ReadyId = keyof typeof READY;
 export const READY_IDS = Object.keys(READY) as ReadyId[];

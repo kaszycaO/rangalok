@@ -329,12 +329,16 @@ export const WAVE_SCALING: Record<number, { count: number; extraAlive: number; b
   2: { count: 1.6, extraAlive: 4, bossHits: 1.75 },
   3: { count: 2.2, extraAlive: 8, bossHits: 2.5 },
   4: { count: 2.8, extraAlive: 12, bossHits: 3.25 },
+  5: { count: 3.4, extraAlive: 16, bossHits: 4 },
+  6: { count: 4, extraAlive: 20, bossHits: 4.75 },
 };
 
 /** Fale: how each vampire moves and what it takes. Speeds in px/s. (balans) */
 export const WAVE_VAMPIRES = {
   /** Sideways in a jump between ledges. */
   airSpeed: 110,
+  /** Still before a jump onto another ledge, its landing shown, so a player knows how long she has. (balans) */
+  jumpGather: 1000,
   vampling: { speed: 40, hits: 1, armour: 0, flees: true, breathProof: false, stompProof: false },
   batling: { speed: 50, hits: 1, armour: 0, flees: true, breathProof: false, stompProof: false },
   vampire: { speed: 46, hits: 1, armour: 0, flees: true, breathProof: false, stompProof: false },
@@ -476,13 +480,15 @@ export const WAVE_BOSS = {
   hair: 3 * TILE,
   flash: 8 * TILE,
   dive: 1.5 * TILE,
+  /** Up as a bat before the dive: the ground is marked this long before, in ms; how high and fast it flies (dive.ts). */
+  fly: { mark: 1200, above: 3 * TILE, speed: 260 },
   /** Zryw of Vladimir, as many times its walk. */
   dash: 4,
   summon: 2,
   /** Dymki, at the start and now and then when hit. */
   lines: {
     trytytkaMasked: ['Pod maską nie widać, kto się śmieje.', 'Te kolory i tak będą moje!', 'Moje pędzle są szybsze!'],
-    trytytka: ['Bez maski też was dogonię!', 'Wasze kolory pachną czosnkiem. Fuj.', 'Pędzle w dół, dzieci.'],
+    trytytka: ['Znowu wy? Tym razem was dogonię!', 'Wasze kolory pachną czosnkiem. Fuj.', 'Pędzle w dół, dzieci.'],
     izabela: ['Siostry, do mnie!', 'Ten bazar będzie szary jak ja.', 'Czosnek? Jak prowincjonalnie.'],
     vladimir: ['Uśmiech do kamery!', 'Raz, dwa, trzy — błysk!', 'Nie odwracajcie wzroku. Albo właśnie tak.'],
   },
