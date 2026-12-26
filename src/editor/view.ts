@@ -168,6 +168,7 @@ export class View {
     if (object.type === 'block') return this.blockSpecs[object.blockId]?.sheet ?? null;
     if (object.type === 'decor' && takesText(object.decorId) && object.text) return this.sign(object.text, object.decorId) ?? decorKey(object.decorId, (key) => this.sprites.has(key));
     if (object.type === 'decor') return (object.image && this.picture(object.image, pictureInColor(object.decorId, false), mountOf(object.decorId))) ?? decorKey(object.decorId, (key) => this.sprites.has(key));
+    if (object.type === 'catnip' && object.big) return 'catnip-big';
     return this.rules(object.type).sprite;
   }
 

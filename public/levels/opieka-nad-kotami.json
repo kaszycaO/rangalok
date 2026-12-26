@@ -750,7 +750,8 @@
         "id": "main-catnip-2",
         "type": "catnip",
         "x": 3464,
-        "y": 496
+        "y": 496,
+        "big": true
       },
       {
         "id": "main-catnip-3",
@@ -1633,6 +1634,102 @@
         "x": 7872,
         "y": 496,
         "decorId": "carton"
+      },
+      {
+        "id": "main-checkpoint-7",
+        "type": "checkpoint",
+        "x": 3000,
+        "y": 496
+      },
+      {
+        "id": "main-vampling-7",
+        "type": "vampling",
+        "x": 3496,
+        "y": 448
+      },
+      {
+        "id": "main-vampling-8",
+        "type": "vampling",
+        "x": 3592,
+        "y": 496
+      },
+      {
+        "id": "main-batling-8",
+        "type": "batling",
+        "x": 3512,
+        "y": 336
+      },
+      {
+        "id": "main-vampling-9",
+        "type": "vampling",
+        "x": 3736,
+        "y": 496
+      },
+      {
+        "id": "main-garlic-6",
+        "type": "garlic",
+        "x": 3576,
+        "y": 446
+      },
+      {
+        "id": "main-catnip-6",
+        "type": "catnip",
+        "x": 728,
+        "y": 496
+      },
+      {
+        "id": "main-catnip-7",
+        "type": "catnip",
+        "x": 984,
+        "y": 496
+      },
+      {
+        "id": "main-catnip-8",
+        "type": "catnip",
+        "x": 1400,
+        "y": 480
+      },
+      {
+        "id": "main-catnip-9",
+        "type": "catnip",
+        "x": 2792,
+        "y": 496
+      },
+      {
+        "id": "main-catnip-10",
+        "type": "catnip",
+        "x": 3240,
+        "y": 464
+      },
+      {
+        "id": "main-catnip-11",
+        "type": "catnip",
+        "x": 4376,
+        "y": 240
+      },
+      {
+        "id": "main-catnip-12",
+        "type": "catnip",
+        "x": 4856,
+        "y": 464
+      },
+      {
+        "id": "main-catnip-13",
+        "type": "catnip",
+        "x": 5928,
+        "y": 464
+      },
+      {
+        "id": "main-catnip-14",
+        "type": "catnip",
+        "x": 6312,
+        "y": 496
+      },
+      {
+        "id": "main-catnip-15",
+        "type": "catnip",
+        "x": 6616,
+        "y": 496
       }
     ],
     "terrain": [

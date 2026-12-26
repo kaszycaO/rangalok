@@ -31,7 +31,6 @@ export type SimpleObjectType =
   | 'specialVampire'
   | 'hunter'
   | 'candle'
-  | 'catnip'
   | 'artist'
   | 'cook'
   | 'gallerist'
@@ -54,6 +53,12 @@ export interface StoryConditions {
 /** Conditions are used by items only, see CONDITIONAL. */
 export interface SimpleObject extends BaseObject, StoryConditions {
   type: SimpleObjectType;
+}
+
+/** Kocimiętka: a place where it may stand. A big one is always there, and the cats stay with it. */
+export interface CatnipObject extends BaseObject {
+  type: 'catnip';
+  big?: boolean;
 }
 
 export interface PortalObject extends BaseObject {
@@ -197,7 +202,7 @@ export interface BlockObject extends BaseObject {
 }
 
 /** x and y point at the bottom centre of the object, in pixels. */
-export type LevelObject = SimpleObject | PortalObject | VampireObject | NpcObject | TriggerObject | BubbleObject | DecorObject | BookObject | BossObject | ArenaObject | StopObject | MarcherObject | WaveObject | BlockObject | DybukBlockObject;
+export type LevelObject = SimpleObject | CatnipObject | PortalObject | VampireObject | NpcObject | TriggerObject | BubbleObject | DecorObject | BookObject | BossObject | ArenaObject | StopObject | MarcherObject | WaveObject | BlockObject | DybukBlockObject;
 export type ObjectType = LevelObject['type'];
 
 /** One continuous space: the main map or a hidden room. */

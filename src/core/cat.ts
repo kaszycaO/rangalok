@@ -6,6 +6,11 @@ export interface Spot {
   y: number;
 }
 
+/** Kocimiętka; a big one keeps a cat for as long as it works. */
+export interface Catnip extends Spot {
+  big?: boolean;
+}
+
 interface Crumb extends Spot {
   /** She stood there: a cat may stop. */
   ground: boolean;
@@ -76,14 +81,14 @@ export interface CatView<P extends Prey> {
   trail: Trail;
   prey: readonly P[];
   /** Fresh catnip here. */
-  catnip: readonly Spot[];
+  catnip: readonly Catnip[];
   /** Nothing solid between two places. */
   clear(from: Spot, to: Spot): boolean;
   /** Whether a cat can stand there. */
   canStand(x: number, y: number): boolean;
 }
 
-export type CatMood = 'follow' | 'pounce' | 'back' | 'fury' | 'lured' | 'rolling';
+export type CatMood = 'follow' | 'pounce' | 'back' | 'fury' | 'lured' | 'rolling' | 'wait';
 
 export interface CatEvents<P> {
   /** Vampires hit in this step. */
@@ -120,7 +125,9 @@ export class CatBrain<P extends Prey> {
   private rollLeft = 0;
   private direction: -1 | 1 = 1;
   private target: P | null = null;
-  private nip: Spot | null = null;
+  private nip: Catnip | null = null;
+  /** Where it waits for the end of a fight, and which way it looks from there. */
+  private post: (Spot & { facing: -1 | 1 }) | null = null;
   private leap: Leap | null = null;
   /** Bowled over in this fury. */
   private readonly bowled = new Set<P>();
@@ -149,8 +156,27 @@ export class CatBrain<P extends Prey> {
     this.goBack();
   }
 
+  /** Leaves everything, e.g. a fight with a boss: runs there, sits down and looks, until `release`. */
+  waitAt(post: Spot & { facing: -1 | 1 }): void {
+    this.calm();
+    this.post = post;
+    this.mood = 'wait';
+  }
+
+  /** The wait is over: after her again. */
+  release(): void {
+    if (this.mood !== 'wait') return;
+    this.post = null;
+    this.goBack();
+  }
+
+  /** In the middle of a jump. */
+  get leaping(): boolean {
+    return this.leap !== null;
+  }
+
   private calm(): void {
-    Object.assign(this, { mood: 'follow', target: null, nip: null, leap: null, furyLeft: 0 });
+    Object.assign(this, { mood: 'follow', target: null, nip: null, post: null, leap: null, furyLeft: 0 });
     this.bowled.clear();
   }
 
@@ -181,18 +207,22 @@ export class CatBrain<P extends Prey> {
     } else if (this.mood === 'back') {
       if (this.fly(view.trail.spot(this.at), deltaMs)) this.mood = 'follow';
     } else if (this.mood === 'lured') {
-      if (this.fly(this.nip!, deltaMs)) {
-        events.sniffed = this.nip;
+      const nip = this.nip!;
+      // There is room for both at a big one.
+      if (this.fly({ x: nip.x + (nip.big ? (this.wild ? -CATNIP.beside : CATNIP.beside) : 0), y: nip.y }, deltaMs)) {
+        events.sniffed = nip;
         this.mood = 'rolling';
-        this.rollLeft = CATNIP.roll;
+        this.rollLeft = nip.big ? CATNIP.dull : CATNIP.roll;
         this.dullLeft = CATNIP.dull;
       }
     } else if (this.mood === 'rolling') {
       this.rollLeft -= deltaMs;
       if (this.rollLeft <= 0) this.goBack();
-    } else this.rage(view, events);
+    } else if (this.mood === 'wait') this.wait(view);
+    else this.rage(view, events);
     this.moving = this.x !== before || this.leap !== null;
     if (this.x !== before) this.facing = this.x > before ? 1 : -1;
+    else if (this.post) this.facing = this.post.facing;
     return events;
   }
 
@@ -208,20 +238,19 @@ export class CatBrain<P extends Prey> {
     this.x = x;
     this.y = y;
     if (!ground) return;
-    if (this.dullLeft === 0) {
-      const nip = view.catnip.find((spot) => this.reaches(view, spot, CATNIP.smell));
-      if (nip) {
-        this.nip = nip;
-        this.mood = 'lured';
+    // A big one draws it even when it has just had a small one.
+    const nip = view.catnip.find((spot) => (spot.big || this.dullLeft === 0) && this.reaches(view, spot, CATNIP.smell));
+    if (nip) {
+      this.nip = nip;
+      this.mood = 'lured';
+      return;
+    }
+    if (this.dullLeft === 0 && this.restLeft === 0) {
+      const near = view.prey.filter((one) => one !== taken && !one.dazed && this.reaches(view, one, CAT.sight));
+      this.target = near.sort((a, b) => Math.abs(a.x - this.x) - Math.abs(b.x - this.x))[0] ?? null;
+      if (this.target) {
+        this.mood = 'pounce';
         return;
-      }
-      if (this.restLeft === 0) {
-        const near = view.prey.filter((one) => one !== taken && !one.dazed && this.reaches(view, one, CAT.sight));
-        this.target = near.sort((a, b) => Math.abs(a.x - this.x) - Math.abs(b.x - this.x))[0] ?? null;
-        if (this.target) {
-          this.mood = 'pounce';
-          return;
-        }
       }
     }
     if (!this.wild || this.dullLeft > 0) return;
@@ -234,6 +263,19 @@ export class CatBrain<P extends Prey> {
     this.bowled.clear();
     this.mood = 'fury';
     events.fury = true;
+  }
+
+  private wait({ trail, deltaMs }: CatView<P>): void {
+    // Her way goes on meanwhile: afterwards it comes to where she is, not to where it left her.
+    this.at = Math.max(this.at, trail.rest(trail.end - this.gap, this.at));
+    const post = this.post!;
+    if (this.leap || Math.abs(this.y - post.y) > 2 || Math.abs(this.x - post.x) > CAT.waitRun) {
+      this.fly(post, deltaMs);
+      return;
+    }
+    const step = (CAT.fury.speed * deltaMs) / 1000;
+    this.x = Math.abs(post.x - this.x) <= step ? post.x : this.x + Math.sign(post.x - this.x) * step;
+    this.y = post.y;
   }
 
   private rage({ deltaMs, prey, canStand, heroineX }: CatView<P>, events: CatEvents<P>): void {

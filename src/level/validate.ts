@@ -282,6 +282,10 @@ function checkObject(value: unknown, path: string, errors: string[]): void {
       errors.push(`${path}.attacks: w maseczce nie ma ataków ${UNMASKED_ATTACKS.join(', ')}.`);
     }
   }
+  if (type === 'catnip') {
+    keys.push('big');
+    if (value['big'] !== undefined && typeof value['big'] !== 'boolean') errors.push(`${path}.big: wymagane true albo false.`);
+  }
   if (type === 'dybukBlock') {
     keys.push('radius');
     const radius = value['radius'];

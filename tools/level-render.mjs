@@ -85,6 +85,7 @@ const spriteOf = (o) => {
   if (o.type === 'decor') return decorKey(o.decorId, (key) => Boolean(sheet(key)));
   if (o.type === 'npc') return npcSprite(o.characterId);
   if (o.type === 'start') return 'heroine';
+  if (o.type === 'catnip' && o.big) return 'catnip-big';
   const key = OBJECTS[o.type]?.sprite;
   return key ? themed(key) : null;
 };

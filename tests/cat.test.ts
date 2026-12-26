@@ -103,6 +103,33 @@ describe('Kosma and Roma', () => {
     expect(play(roma, after, 2500).hit.length).toBeGreaterThan(0);
   });
 
+  it('stay with a big catnip all the time it works', () => {
+    const trail = walked(100);
+    const kosma = cat('kosma');
+    play(kosma, view(trail), 2000);
+    expect(play(kosma, view(trail, { catnip: [{ x: 160, y: 100, big: true }] }), 900).sniffed).toBe(1);
+    play(kosma, view(trail), CATNIP.dull - 1500);
+    expect([kosma.mood, kosma.x]).toEqual(['rolling', 160 - CATNIP.beside]);
+    play(kosma, view(trail), 2500);
+    expect(kosma.mood).toBe('follow');
+  });
+
+  it('wait at the edge of a fight whatever is there, and then come to where she is', () => {
+    const trail = walked(100);
+    const kosma = cat('kosma', () => 0);
+    play(kosma, view(trail), 2000);
+    kosma.waitAt({ x: 30, y: 100, facing: 1 });
+    const tempting = view(trail, { prey: [{ x: 50, y: 100, small: true, dazed: false }], catnip: [{ x: 60, y: 100 }] });
+    expect(play(kosma, tempting, 60_000)).toMatchObject({ hit: [], furies: 0, sniffed: 0 });
+    expect([kosma.x, kosma.y, kosma.facing, kosma.moving, kosma.mood]).toEqual([30, 100, 1, false, 'wait']);
+    for (let x = 102; x <= 1400; x += 2) trail.add(x, 100, true);
+    play(kosma, view(trail), 500);
+    kosma.release();
+    play(kosma, view(trail), 1000);
+    expect(kosma.mood).toBe('follow');
+    expect(kosma.x).toBeCloseTo(1400 - CATS.kosma.gap, 0);
+  });
+
   it('are asked for by the level; catnip without them is only a warning', () => {
     const level = (cats?: unknown): unknown => ({
       formatVersion: 1, id: 'koty', name: 'Koty', ...(cats === undefined ? {} : { cats }), hiddenRooms: [],
@@ -115,6 +142,13 @@ describe('Kosma and Roma', () => {
     expect(validateLevel(level(true)).warnings.join()).not.toContain('Kocimiętka');
     expect(validateLevel(level()).warnings.join()).toContain('Kocimiętka');
     expect(validateLevel(level('yes')).errors).toHaveLength(1);
+    const big = (value: unknown) => {
+      const one = level(true) as { main: { objects: Record<string, unknown>[] } };
+      one.main.objects[2]!['big'] = value;
+      return validateLevel(one).errors;
+    };
+    expect(big(true)).toEqual([]);
+    expect(big('yes')).toHaveLength(1);
   });
 
   it('Kosma in her hair is a look of one scene only', () => {

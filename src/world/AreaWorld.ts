@@ -142,7 +142,7 @@ export class AreaWorld {
   private readonly hunters: Hunter[] = [];
   private readonly candles: { object: LevelObject; sprite: Phaser.GameObjects.Sprite; lit: boolean }[] = [];
   /** Kocimiętka that has come up in this visit; `fresh` until a cat has eaten it. */
-  private readonly catnip: { x: number; y: number; sprite: Phaser.GameObjects.Sprite; fresh: boolean }[] = [];
+  private readonly catnip: { x: number; y: number; sprite: Phaser.GameObjects.Sprite; big: boolean; fresh: boolean; eaten: boolean }[] = [];
   private readonly echoes: ReadonlySet<string>;
   /** Przystanki of a procession: checkpoints the procession reaches, not her. */
   private readonly stops: { object: LevelObject; sprite: Phaser.GameObjects.Sprite }[] = [];
@@ -283,15 +283,18 @@ export class AreaWorld {
   }
 
   /** Where the cats would run now. */
-  get freshCatnip(): { x: number; y: number }[] {
+  get freshCatnip(): { x: number; y: number; big: boolean }[] {
     return this.catnip.filter(({ fresh }) => fresh);
   }
 
   /** Nothing but the pot is left. False when another cat was first. */
   eatCatnip({ x, y }: { x: number; y: number }): boolean {
-    const found = this.catnip.find((one) => one.fresh && one.x === x && one.y === y);
+    const found = this.catnip.find((one) => one.fresh && !one.eaten && one.x === x && one.y === y);
     if (!found) return false;
-    found.fresh = false;
+    found.eaten = true;
+    // A big one is enough for both, when the other comes a little later.
+    if (found.big) this.scene.time.delayedCall(CATNIP.share, () => (found.fresh = false));
+    else found.fresh = false;
     found.sprite.play(animationKey(found.sprite.texture.key, 'eaten'));
     crumbs(this.scene, x, y - 8);
     return true;
@@ -847,7 +850,15 @@ export class AreaWorld {
     }
 
     // Not every time and not everywhere: which places have it is new in every visit.
-    if (type === 'catnip' && (!this.cats || Math.random() >= CATNIP.chance)) return;
+    if (object.type === 'catnip') {
+      const big = object.big === true;
+      if (!this.cats || (!big && Math.random() >= CATNIP.chance)) return;
+      const sprite = this.addSprite(x, y, big ? 'catnip-big' : key, false);
+      sprite.play(animationKey(sprite.texture.key, 'loop'));
+      this.things.push(object);
+      this.catnip.push({ x, y, sprite, big, fresh: true, eaten: false });
+      return;
+    }
 
     const sprite = this.addSprite(x, y, key, OBSTACLE_TYPES.includes(type));
     this.things.push(object);
@@ -870,7 +881,6 @@ export class AreaWorld {
       this.sprites.push(mark);
       this.books.push({ object, mark });
     } else if (type === 'turpentine') this.puddles.push(box);
-    else if (type === 'catnip') this.catnip.push({ x, y, sprite, fresh: true });
     else if (type === 'portal') this.portals.push(object);
     else if (type === 'checkpoint') this.checkpoints.push({ object, box, sprite });
     else if (type === 'finish') this.finish = box;

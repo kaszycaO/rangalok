@@ -48,6 +48,21 @@ export class CatWalk {
     return this.cats.map(({ id, held, brain: { x, y, mood, dullLeft } }) => ({ id, x, y, mood, dull: dullLeft > 0, held }));
   }
 
+  /** A mini-boss is hers alone: the cats sit down inside the arena, at the wall she came from, and look. */
+  waitAt({ left, right }: { left: number; right: number }, floor: number, heroineX: number): void {
+    const fromLeft = heroineX < (left + right) / 2;
+    this.cats.forEach(({ brain }, index) => {
+      // Kosma nearer to the fight.
+      const away = CAT.edge + (this.cats.length - 1 - index) * CAT.apart;
+      brain.waitAt({ x: fromLeft ? left + away : right - away, y: floor, facing: fromLeft ? 1 : -1 });
+    });
+  }
+
+  /** The fight is over: they walk after her again. */
+  release(): void {
+    for (const { brain } of this.cats) brain.release();
+  }
+
   step(deltaMs: number, heroine: Spot, onGround: boolean): void {
     this.trail.add(heroine.x, heroine.y, onGround);
     const view = {

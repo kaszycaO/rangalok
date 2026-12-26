@@ -640,6 +640,9 @@ function objectExtras(editor: Editor, object: LevelObject): HTMLElement[] {
       ], object.fleeScene || 'brak'),
     );
   }
+  if (object.type === 'catnip') {
+    parts.push(pick('Rodzaj', object.big ? 'yes' : 'no', [['no', 'Zwykła (czasem jest)'], ['yes', 'Duża (jest zawsze)']], (value) => change({ big: value === 'yes' })));
+  }
   if (object.type === 'dybukBlock') {
     const tiles = Array.from({ length: MAX_DYBUK_RADIUS - MIN_DYBUK_RADIUS + 1 }, (_, index): Option => [String(MIN_DYBUK_RADIUS + index), String(MIN_DYBUK_RADIUS + index)]);
     parts.push(pick('Promień (kratki)', String(object.radius), tiles, (value) => change({ radius: Number(value) })));

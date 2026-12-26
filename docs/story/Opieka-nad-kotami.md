@@ -15,11 +15,11 @@ Jedna droga od wejścia do wyjścia, zawsze w prawo, raz podłogą, raz po mebla
 | 0–55 | **Przedpokój** | Spokojnie: dwa Wampirki, żeby było widać, że koty walczą same | Schowek na buty: Pędzle; ściana stoi na widoku i uczy, że warto szukać | wieszak, karton, kłębek | K-01, K-02 |
 | 55–140 | **Kuchnia** | Blaty i lodówka jako schody, zlew z wodą i Wodnym wampirem, pierwszy Strażnik | Spiżarnia za lodówką: Czosnek i Cebula | emalia, komoda, kafelki, miski | K-03 (Bechehra) |
 | 140–185 | **Korytarz** | Odpoczynek, Checkpoint | – | zdjęcia, jedno z szarą sylwetką, lampa | K-04 |
-| 185–275 | **Salon** | **Zasadzka**: kanapa, regał na dwa piętra, pierwsza Kocimiętka, więc koty mogą akurat nie pomóc | Czytelnia za regałem: Książka | obicie, półki z książkami, drapak | – |
+| 185–275 | **Salon** | **Zasadzka**: Checkpoint i Czosnek przed kanapą, za nią Duża Kocimiętka, która zatrzymuje koty, i tłum przy stoliku; dalej regał na dwa piętra | Czytelnia za regałem: Książka | obicie, półki z książkami, drapak | – |
 | 275–350 | **Łazienka** | Z regału na antresolę i włazem w dół; skoki po mydłach nad wanną pełną wody, Nietoperki | Pralnia: Pędzle i Czosnek | kafelki, wanna, pralka, kuweta | – |
 | 350–420 | **Sypialnia** | Wspinaczka po komodzie i łóżku do Portalu w szafie | Ukryte pomieszczenie „Szafa”: płaszcze, Pędzle, Czosnek | komoda, obicie, lampa, Sztalugi | K-05 |
 | 420–450 | **Pokój kotów** | Odpoczynek przed walką: Hulia, Czosnek, Checkpoint | – | drapaki, miski, kłębki | – |
-| 450–490 | **Arena** | Trytytka w półmasce: 7 trafień, krzyk, pędzle, tarcza, wybuch | – | duży dywan, dwa podesty | K-06, K-07 |
+| 450–490 | **Arena** | Trytytka w półmasce: 7 trafień, krzyk, pędzle, tarcza, wybuch; koty czekają przy ścianie, a na koniec Kosma biegnie jej we włosy | – | duży dywan, dwa podesty | K-06, K-07 |
 | 490–500 | **Drzwi** | Wyjście | – | karton | – |
 
 Przewidywany profil obok sąsiadów:
@@ -27,7 +27,7 @@ Przewidywany profil obok sąsiadów:
 | Poziom | Wrogowie wt/100 | Najcięższe 40 kolumn | Najszersza Dziura | Pędzle/100 | Arena |
 |---|---|---|---|---|---|
 | Przenosiny | 4,1 | 9,5 | 4 | 22 | 6 trafień, ×1,2 |
-| **Opieka nad kotami** | **ok. 9** | **ok. 11** | **5** | **ok. 24** | **7 trafień, ×1,3** |
+| **Opieka nad kotami** | **ok. 10** | **ok. 15** | **5** | **ok. 24** | **7 trafień, ×1,3** |
 | Lipnica | 10,7 | 11,5 | 5 | 16 | 8 trafień, ×1,5 |
 
 Służb specjalnych tu nie ma. Zjawiają się dopiero w Lipnicy i tam Dadi o nich opowiada.

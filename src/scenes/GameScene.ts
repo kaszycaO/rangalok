@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BITE, BOSS, BREATH, CAMERA, HEROINE, MAX_FRAME_TIME, MAX_PHYSICS_STEP, STOMP, STORY, TILE } from '../config/gameplay';
+import { BITE, BOSS, BREATH, CAMERA, CAT, HEROINE, MAX_FRAME_TIME, MAX_PHYSICS_STEP, STOMP, STORY, TILE } from '../config/gameplay';
 import type { SoundKey } from '../config/sounds';
 import { FULL_COLOR, RED_STEP, YELLOW_STEP } from '../core/colorMask';
 import { animationKey, backgroundKey, type AssetManifest } from '../core/assets';
@@ -70,6 +70,8 @@ const HUNTER_THANKS = ['Dzięki, Lomdi!', 'Znowu widzę kolory!', 'Ratunku… a,
 const KOSMA_FURY = 'Kosma!';
 const CATNIP_FOUND = 'No pięknie. Kocimiętka.';
 const TANGLE_TIME = 520;
+/** He leaps from this far. */
+const TANGLE_RUN = 56;
 const RETREAT_DISTANCE = 22;
 const COLLAPSE_TIME = 500;
 const COME_TIME = 1800;
@@ -683,8 +685,17 @@ export class GameScene extends Phaser.Scene {
         if (kosma && !kosma.held) {
           if (!skipped) {
             const { x, y } = npc.sprite;
+            // From the edge of the arena he runs up to her first.
+            const side = kosma.sprite.x < x ? -1 : 1;
+            const way = Math.abs(kosma.sprite.x - x) - TANGLE_RUN;
+            kosma.sprite.setFlipX(side > 0).setDepth(3);
+            if (way > 0) {
+              kosma.play('run');
+              await new Promise<void>((resolve) =>
+                this.tweens.add({ targets: kosma.sprite, x: x + side * TANGLE_RUN, duration: (way / CAT.fury.speed) * 1000, onComplete: () => resolve() }),
+              );
+            }
             const from = { x: kosma.sprite.x, y: kosma.sprite.y };
-            kosma.sprite.setFlipX(x < from.x).setDepth(3);
             kosma.play('leap');
             this.playSound('jump');
             await new Promise<void>((resolve) =>
@@ -1476,9 +1487,14 @@ export class GameScene extends Phaser.Scene {
       const scenes = [object.fleeScene].filter((id) => id !== '' && this.story.scenes[id] && this.session.awaits(id));
       fight.destroy();
       this.arenaFight = null;
+      // Kosma may still have something to do in the scene, see `tangle`.
+      if (scenes.length === 0) this.cats?.release();
       if (scenes.length > 0) {
         // She runs away in the scene; whatever is left of her goes once it is over.
-        this.events.once('playable', () => this.world.endArena(boss));
+        this.events.once('playable', () => {
+          this.world.endArena(boss);
+          this.cats?.release();
+        });
         this.app.onScenes(scenes, true);
       } else {
         this.world.endArena(boss);
@@ -1499,6 +1515,7 @@ export class GameScene extends Phaser.Scene {
     const opening = { object, boss, fight, ended: false, closing: true };
     this.arenaFight = opening;
     this.confine(boss.arena);
+    this.cats?.waitAt(boss.arena, boss.object.y, x);
     this.world.closeArena(boss, () => {
       if (this.arenaFight !== opening) return;
       opening.closing = false;

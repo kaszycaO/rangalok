@@ -133,6 +133,15 @@ if (wanted('sprites/catnip.png')) {
   });
   save('sprites/catnip.png', sheet([sprig(0), sprig(1), eaten]));
 }
+// Duża Kocimiętka: three pots in a row, the middle one in front.
+if (wanted('sprites/catnip-big.png')) {
+  const one = load('sprites/catnip.png');
+  save('sprites/catnip-big.png', sheet([[0, 1], [1, 0], [2, 2]].map(([side, middle]) => {
+    const picture = image(32, 16);
+    for (const [x, index] of [[0, side], [16, side], [8, middle]]) draw(picture, one, x, 0, index * 16, 0, 16, 16);
+    return picture;
+  })));
+}
 function frame16(paint) {
   const picture = image(16, 16);
   paint(picture);

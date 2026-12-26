@@ -419,8 +419,10 @@ Zasada fabularna: pokonany wampir nie ginie. Jego dusza wraca do oryginalnego ś
 Pole Poziomu `cats`. Koty idą śladem Bohaterki, więc wejdą wszędzie tam, gdzie ona, także przez Portale. Same skaczą na wampiry w zasięgu wzroku, każdy na innego: Wampirek i Nietoperek znikają, większe są ogłuszone na 1,6 s. Bossów i Dybuka nie ruszają. Kotów nic nie rani.
 
 - **Kocimiętka** (obiekt `catnip`): w połowie miejsc przy każdym wejściu. Kto ją poczuje, biegnie, tarza się i przez 10 s nie walczy.
+- **Duża Kocimiętka** (`"big": true`, w edytorze „Rodzaj: Duża”): stoi zawsze, a koty zostają przy niej przez całe 10 s, także gdy chwilę wcześniej trafiły na zwykłą. Na miejsca, w których Bohaterka ma walczyć sama.
+- **Arena**: gdy Mury się zamykają, oba koty siadają w środku przy ścianie, od której weszła Bohaterka, i patrzą. Nie walczą, nie mają Furii i nie czują Kocimiętki. Po ucieczce mini-bossa wracają na jej ślad.
 - **Furia**: tylko Kosma, co 18–32 s, ok. 5 s; biega w obie strony po podłodze i ogłusza albo pokonuje, kogo spotka. Lomdi woła „Kosma!”.
-- **Scenka `tangle`**: `{ "stage": "tangle", "actor": "trytytka", "look": "tangled" }`. Kosma wskakuje aktorce we włosy (arkusz `boss-trytytka-tangled`, portret `trytytka-tangled`) i wraca do Lomdi, gdy ta ucieknie (`flee`).
+- **Scenka `tangle`**: `{ "stage": "tangle", "actor": "trytytka", "look": "tangled" }`. Kosma biegnie do aktorki po podłodze i wskakuje jej we włosy (arkusz `boss-trytytka-tangled`, portret `trytytka-tangled`) i wraca do Lomdi, gdy ta ucieknie (`flee`).
 
 Liczby: `CAT` i `CATNIP` w `src/config/gameplay.ts`.
 

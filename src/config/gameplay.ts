@@ -235,6 +235,10 @@ export const CAT = {
   speed: { walk: 110, hurry: 1.6, most: 420 },
   /** This far behind it is brought nearer at once. */
   lost: 900,
+  /** Mury Areny are closing: this near to its place at the edge it runs, from further it jumps. The two sit `edge` and `edge` + `apart` from the wall. */
+  waitRun: 160,
+  edge: 14,
+  apart: 20,
   sight: { x: 104, y: 56 },
   /** Between two jumps at vampires. */
   rest: [2600, 4200],
@@ -243,8 +247,11 @@ export const CAT = {
   stunTime: 1600,
   fury: { every: [18_000, 32_000], time: 5000, speed: 210, range: 120, room: 24, reach: { x: 14, y: 20 } },
 } as const;
-/** Kocimiętka: in half of its places in every visit. Cats that see it run there, roll in it and forget about vampires. (balans) */
-export const CATNIP = { chance: 0.5, smell: { x: 150, y: 72 }, roll: 2600, dull: 10_000 } as const;
+/**
+ * Kocimiętka: in half of its places in every visit. Cats that see it run there, roll in it and forget about vampires.
+ * A big one is always there, and they stay with it all the time it works; `share`: how long the other cat may still come. (balans)
+ */
+export const CATNIP = { chance: 0.5, smell: { x: 150, y: 72 }, roll: 2600, dull: 10_000, share: 3000, beside: 12 } as const;
 
 /** A night level: what is seen around the heroine; eyes in the dark glow a little and blink every few seconds (ms). */
 export const NIGHT = { radius: 56, edge: 26, darkness: 0.88, eyeGlow: 0.35, blinkEvery: 3600, blinkTime: 140 } as const;

@@ -18,6 +18,7 @@ export const REQUIRED_ANIMATIONS: Record<string, readonly string[]> = {
   'cat-kosma': ['sit', 'run', 'leap', 'roll', 'fury'],
   'cat-roma': ['sit', 'run', 'leap', 'roll', 'fury'],
   catnip: ['loop', 'eaten'],
+  'catnip-big': ['loop', 'eaten'],
   'boss-trytytka-tangled': ['idle', 'hurt', 'bat'],
   'boss-trytytka': ['idle', 'hurt', 'jump', 'bat'],
   'boss-trytytka-mask': ['idle', 'hurt', 'jump', 'bat'],

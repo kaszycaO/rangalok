@@ -338,7 +338,7 @@ Kosma (szaro-brązowy w ciemne pręgi, z białym brzuchem i pyszczkiem) i Roma (
 _Avoid_: zwierzaki, pomocnicy
 
 **Kocimiętka**:
-Doniczka, do której biegną Koty, gdy ją poczują; potem przez 10 sekund nie mają ochoty na walkę. Stawia się możliwe miejsca, a gra przy każdym wejściu losuje, w których stoi.
+Doniczka, do której biegną Koty, gdy ją poczują; potem przez 10 sekund nie mają ochoty na walkę. Stawia się możliwe miejsca, a gra przy każdym wejściu losuje, w których stoi. **Duża Kocimiętka** (trzy doniczki) stoi zawsze, a Koty zostają przy niej przez całe 10 sekund.
 
 **Furia**:
 Kilka sekund, w których Kosma biega w obie strony i przewraca wampiry na swojej drodze, a Bohaterka woła „Kosma!”. Bohaterki nie rani.

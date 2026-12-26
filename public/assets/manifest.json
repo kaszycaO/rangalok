@@ -266,6 +266,7 @@
     "cat-kosma": { "file": "sprites/cat-kosma.png", "frameWidth": 32, "frameHeight": 24, "animations": { "sit": { "frames": [0, 0, 1, 1, 0, 2], "frameRate": 3, "repeat": true }, "run": { "frames": [3, 4, 5, 4], "frameRate": 12, "repeat": true }, "leap": { "frames": [6], "frameRate": 1, "repeat": true }, "roll": { "frames": [7, 8], "frameRate": 4, "repeat": true }, "fury": { "frames": [9, 10], "frameRate": 14, "repeat": true } } },
     "cat-roma": { "file": "sprites/cat-roma.png", "frameWidth": 32, "frameHeight": 24, "animations": { "sit": { "frames": [0, 0, 1, 1, 0, 2], "frameRate": 3, "repeat": true }, "run": { "frames": [3, 4, 5, 4], "frameRate": 12, "repeat": true }, "leap": { "frames": [6], "frameRate": 1, "repeat": true }, "roll": { "frames": [7, 8], "frameRate": 4, "repeat": true }, "fury": { "frames": [9, 10], "frameRate": 14, "repeat": true } } },
     "catnip": { "file": "sprites/catnip.png", "frameWidth": 16, "frameHeight": 16, "animations": { "loop": { "frames": [0, 1], "frameRate": 2, "repeat": true }, "eaten": { "frames": [2], "frameRate": 1, "repeat": false } } },
+    "catnip-big": { "file": "sprites/catnip-big.png", "frameWidth": 32, "frameHeight": 16, "animations": { "loop": { "frames": [0, 1], "frameRate": 2, "repeat": true }, "eaten": { "frames": [2], "frameRate": 1, "repeat": false } } },
     "boss-trytytka-tangled": {
       "file": "sprites/boss-trytytka-tangled.png",
       "frameWidth": 48,

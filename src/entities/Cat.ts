@@ -32,7 +32,7 @@ export class Cat {
     sprite.setVisible(!this.held);
     if (this.held) return;
     sprite.setPosition(Math.round(brain.x), Math.round(brain.y)).setFlipX(brain.facing < 0);
-    this.play(brain.mood === 'fury' ? 'fury' : brain.mood === 'rolling' ? 'roll' : brain.mood !== 'follow' ? 'leap' : brain.moving ? 'run' : 'sit');
+    this.play(brain.mood === 'fury' ? 'fury' : brain.mood === 'rolling' ? 'roll' : brain.leaping || !['follow', 'wait'].includes(brain.mood) ? 'leap' : brain.moving ? 'run' : 'sit');
     // Little hearts as long as the catnip lasts.
     this.heartIn = brain.dullLeft > 0 ? this.heartIn - deltaMs : 0;
     if (brain.dullLeft === 0 || this.heartIn > 0) return;
