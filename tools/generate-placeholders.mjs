@@ -2069,5 +2069,193 @@ for (const size of [180, 192, 512]) {
   icon.save(`icons/icon-${size}.png`);
 }
 
+// ---- Flat: a friend's flat in the evening, where Lomdi looks after the cats. No plants: the cats would eat them. ----
+
+terrainSheet('flat', { base: '#6b5663', joint: '#574452', light: '#7b6572', dark: '#5f4b58', edge: OUTLINE, top: '#c48a48', topLight: '#e0aa62', topDark: '#94602e', drop: ['#d49a54', '#b07a3c', '#d49a54', '#a06c34'] });
+
+const flatWall = new Bitmap(256, 270);
+flatWall.rect('#4d5b76', 0, 0, 256, 270);
+// Striped wallpaper with small diamonds, the cornice and the wainscot.
+for (let x = 0; x < 256; x += 16) {
+  flatWall.rect('#53627f', x, 0, 8, 270);
+  for (let y = 30 + (x % 32 ? 12 : 0); y < 190; y += 24) {
+    flatWall.rect('#61718e', x + 3, y, 2, 4);
+    flatWall.rect('#61718e', x + 2, y + 1, 4, 2);
+  }
+}
+flatWall.rect('#76809a', 0, 14, 256, 6);
+flatWall.rect('#3c475e', 0, 20, 256, 2);
+flatWall.rect('#414d66', 0, 198, 256, 72);
+flatWall.rect('#76809a', 0, 195, 256, 4);
+for (let x = 0; x < 256; x += 32) {
+  flatWall.rect('#39445b', x + 4, 206, 24, 52);
+  flatWall.rect('#465370', x + 6, 208, 20, 48);
+}
+// A wide window: the city in the evening, curtains on both sides.
+flatWall.rect('#2c3042', 20, 46, 76, 118);
+flatWall.rect('#2f3966', 24, 50, 68, 110);
+flatWall.rect('#4a4a80', 24, 96, 68, 30);
+flatWall.rect('#7a5a86', 24, 118, 68, 12);
+for (const [x, y, w] of [[24, 122, 14], [38, 110, 12], [50, 128, 16], [66, 104, 12], [78, 118, 14]]) {
+  flatWall.rect('#232a48', x, y, w, 160 - y);
+  for (let j = y + 4; j < 154; j += 8) for (let i = x + 2; i < x + w - 3; i += 5) if ((i * 7 + j * 3) % 5 < 2) flatWall.rect('#e8b45a', i, j, 2, 3);
+}
+for (const [x, y, w] of [[76, 59, 5], [78, 60, 5], [79, 61, 5], [80, 62, 4], [80, 63, 4], [80, 64, 4], [79, 65, 5], [78, 66, 5], [76, 67, 5]]) flatWall.rect('#e8e2c8', x, y, w, 1);
+flatWall.rect('#8a90a6', 57, 50, 3, 110);
+flatWall.rect('#8a90a6', 24, 86, 68, 2);
+flatWall.rect('#8a90a6', 14, 164, 88, 5);
+flatWall.rect('#a87a40', 8, 40, 100, 3);
+for (const x of [10, 86]) {
+  flatWall.rect('#96683a', x, 43, 20, 138);
+  for (let i = 2; i < 20; i += 6) flatWall.rect('#ae7e48', x + i, 43, 2, 138);
+  flatWall.rect('#7c532e', x, 178, 20, 3);
+}
+// Family pictures, and the pale place where one used to hang.
+for (const [x, y, w, h, color] of [[136, 66, 34, 26, '#5a4668'], [178, 60, 22, 32, '#7a5648'], [140, 104, 22, 28, '#48607a']]) {
+  flatWall.rect('#a88a52', x, y, w, h);
+  flatWall.rect('#d8cdb4', x + 2, y + 2, w - 4, h - 4);
+  flatWall.rect(color, x + 5, y + 5, w - 10, h - 10);
+}
+flatWall.rect('#6c7b98', 174, 102, 32, 26);
+flatWall.rect('#39445b', 189, 97, 2, 3);
+// A shelf with books and a bowl.
+flatWall.rect('#7c5636', 212, 120, 40, 4);
+flatWall.rect('#5c3e28', 212, 124, 40, 1);
+[['#8a4a5a', 16], ['#a88a52', 13], ['#48708a', 17], ['#6a4a78', 14], ['#8a4a5a', 12]].forEach(([color, h], i) => flatWall.rect(color, 215 + i * 4, 120 - h, 3, h));
+flatWall.rect('#b0b6c6', 239, 114, 10, 4);
+flatWall.rect('#b0b6c6', 241, 118, 6, 2);
+flatWall.save('assets/backgrounds/flat-wall.png');
+
+const flatFront = new Bitmap(384, 230);
+{
+  // A doorway to the next room with a light on.
+  flatFront.rect('#7d879f', 14, 62, 62, 168);
+  flatFront.rect('#949db3', 14, 62, 62, 3);
+  flatFront.rect('#5e5068', 20, 69, 50, 161);
+  flatFront.rect('#8a6a5c', 24, 69, 42, 161);
+  flatFront.rect('#a8805e', 34, 92, 24, 138);
+  flatFront.rect('#e8b45a', 40, 92, 12, 8);
+  flatFront.rect('#5e5068', 45, 69, 2, 23);
+  // A radiator.
+  flatFront.rect('#7d879f', 110, 190, 58, 30);
+  for (let x = 112; x < 168; x += 7) flatFront.rect('#949db3', x, 187, 4, 35);
+  for (let x = 116; x < 168; x += 7) flatFront.rect('#5c667e', x, 192, 2, 26);
+  // A bookcase to the ceiling.
+  flatFront.rect('#5a3f30', 204, 40, 76, 190);
+  for (let row = 0; row < 5; row++) {
+    const y = 46 + row * 36;
+    flatFront.rect('#3e2c2c', 209, y, 66, 31);
+    for (let i = 0; i < 11; i++) {
+      if ((i * 5 + row * 3) % 9 === 0) continue;
+      const h = 18 + ((i * 7 + row * 5) % 10);
+      flatFront.rect(['#7d4252', '#8f7444', '#40627a', '#5c4270', '#94755c'][(i * 3 + row) % 5], 210 + i * 6, y + 31 - h, 5, h);
+      if ((i + row) % 3 === 0) flatFront.rect('#c9b070', 210 + i * 6, y + 35 - h, 5, 1);
+    }
+  }
+  // An armchair with a blanket.
+  flatFront.rect('#70405a', 312, 168, 46, 50);
+  flatFront.rect('#825070', 306, 188, 12, 34);
+  flatFront.rect('#825070', 352, 188, 12, 34);
+  flatFront.rect('#8a5474', 318, 194, 34, 14);
+  flatFront.rect('#b08a4a', 324, 168, 16, 30);
+  for (let y = 172; y < 198; y += 6) flatFront.rect('#c8a464', 324, y, 16, 2);
+  flatFront.rect('#3e2c2c', 310, 222, 4, 8);
+  flatFront.rect('#3e2c2c', 356, 222, 4, 8);
+}
+raise(flatFront, 40, '#414d66').save('assets/backgrounds/flat-front.png');
+
+// The inside of a wardrobe, for hidden rooms: coats on a rail, boxes below.
+const closet = new Bitmap(256, 270);
+closet.rect('#3a2a2e', 0, 0, 256, 270);
+for (let x = 0; x < 256; x += 32) closet.rect('#322428', x, 0, 2, 270);
+closet.rect('#8a8494', 0, 50, 256, 4);
+['#5a4668', '#7d4252', '#40566e', '#80643c', '#5c4a52', '#6a3a54', '#3f5a66', '#74583e'].forEach((color, i) => {
+  const x = i * 32 + 3, h = 100 + ((i * 29) % 40);
+  closet.rect('#a8a2b0', x + 12, 46, 2, 14);
+  closet.rect(color, x + 4, 60, 18, 6);
+  closet.rect(color, x, 66, 26, h);
+  closet.rect('#2a1e24', x + 12, 68, 1, h - 4);
+  for (let y = 78; y < 140; y += 16) closet.rect('#c9b070', x + 14, y, 2, 2);
+});
+for (const [x, w, h, color] of [[8, 46, 30, '#7a5a40'], [70, 34, 22, '#6a5670'], [130, 52, 34, '#7a5a40'], [200, 38, 26, '#50607a']]) {
+  closet.rect(color, x, 270 - h, w, h);
+  closet.rect('#d8cdb4', x + w / 2 - 7, 270 - h + 9, 14, 7);
+}
+closet.save('assets/backgrounds/flat-room.png');
+
+// Furniture as big as a house: she remembers the flat from a cat's height.
+texture('upholstery', (tile, mask) => {
+  tile.rect('#a8405f', 0, 0, 16, 16);
+  // Quilted: seams cross at a button.
+  for (let i = 0; i < 16; i++) {
+    tile.rect('#8c3050', i, i, 1, 1);
+    tile.rect('#8c3050', 15 - i, i, 1, 1);
+  }
+  tile.rect('#bc5674', 6, 2, 4, 1);
+  tile.rect('#bc5674', 1, 6, 1, 3);
+  tile.rect('#ffc233', 7, 7, 2, 2);
+  if (mask.top) tile.rect('#d0708a', 0, 1, 16, 3), tile.rect('#8c3050', 0, 4, 16, 1);
+  edges(tile, mask, '#d0708a', '#6e2440');
+});
+texture('drawers', (tile, mask) => {
+  tile.rect('#a06c3e', 0, 0, 16, 16);
+  tile.rect('#6e4524', 0, 15, 16, 1);
+  tile.rect('#6e4524', 15, 0, 1, 16);
+  tile.rect('#bc8652', 1, 1, 13, 1);
+  tile.rect('#8a5a30', 2, 4, 11, 8);
+  tile.rect('#b07a48', 3, 5, 10, 7);
+  tile.rect('#ffd98a', 7, 7, 3, 2);
+  if (mask.top) tile.rect('#d09a62', 0, 1, 16, 2), tile.rect('#6e4524', 0, 3, 16, 1);
+  edges(tile, mask, '#d09a62', '#5a361a');
+});
+texture('bath-tiles', (tile, mask) => {
+  tile.rect('#9cc0d0', 0, 0, 16, 16);
+  for (const x of [0, 8]) for (const y of [0, 8]) {
+    tile.rect((x + y) % 16 ? '#dcecf0' : '#c6dfe8', x, y, 7, 7);
+    tile.rect('#f4fbfb', x + 1, y + 1, 2, 1);
+  }
+  edges(tile, mask, '#f4fbfb', '#6f98ac');
+});
+texture('enamel', (tile, mask) => {
+  tile.rect('#e6dcc8', 0, 0, 16, 16);
+  tile.rect('#f4ecdc', 2, 0, 2, 16);
+  tile.rect('#d8ccb6', 13, 0, 1, 16);
+  if (mask.top) tile.rect('#fbf6ea', 0, 1, 16, 2);
+  if (mask.right) tile.rect('#8a8494', 10, 3, 2, 10);
+  if (mask.bottom) tile.rect('#6a6474', 0, 13, 16, 2);
+  edges(tile, mask, '#fbf6ea', '#b0a48e');
+});
+texture('book-row', (tile, mask) => {
+  tile.rect('#3e2c2c', 0, 0, 16, 16);
+  [['#c2405a', 3, 2], ['#e0a83c', 3, 4], ['#3f86a0', 4, 1], ['#7a4a9a', 3, 3], ['#e8dcc0', 3, 5]].reduce((x, [color, w, y]) => {
+    tile.rect(color, x, y, w, 13 - y);
+    tile.rect('#3e2c2c', x + w - 1, y, 1, 1);
+    tile.rect('#fff1d6', x, y + 3, w - 1, 1);
+    return x + w;
+  }, 0);
+  tile.rect('#a06c3e', 0, 13, 16, 2);
+  tile.rect('#6e4524', 0, 15, 16, 1);
+  if (mask.top) tile.rect('#bc8652', 0, 0, 16, 3), tile.rect('#6e4524', 0, 3, 16, 1);
+  edges(tile, { ...mask, bottom: 0 }, '#bc8652', '#5a361a');
+});
+
+decor('cat-tree', 48, 64, [
+  ['#8a6a8a', 3, 58, 42, 5, 1, 34, 22, 5, 22, 14, 25, 5], ['#b492b0', 4, 57, 40, 1, 2, 33, 20, 1, 23, 13, 23, 1],
+  ['#d8b27a', 9, 39, 6, 18, 32, 19, 6, 38], ['#b08850', 9, 42, 6, 1, 9, 46, 6, 1, 9, 50, 6, 1, 9, 54, 6, 1, 32, 22, 6, 1, 32, 26, 6, 1, 32, 30, 6, 1, 32, 34, 6, 1, 32, 38, 6, 1, 32, 42, 6, 1, 32, 46, 6, 1, 32, 50, 6, 1, 32, 54, 6, 1],
+  ['#8a6a8a', 26, 3, 18, 10, 28, 1, 14, 2], ['#3a2540', 31, 5, 8, 8], ['#fff1d6', 5, 39, 1, 9], ['#e2246f', 3, 48, 5, 5], ['#ff8ab0', 4, 49, 2, 1],
+]);
+decor('litter-box', 32, 24, [['#3f86a0', 2, 13, 28, 9], ['#67aec4', 1, 11, 30, 3], ['#e8dcc0', 4, 8, 24, 3, 8, 6, 9, 2], ['#c9b890', 11, 8, 2, 1, 19, 9, 2, 1, 23, 8, 2, 1], ['#ffc233', 24, 1, 2, 8, 23, 7, 4, 3]]);
+decor('cat-bowls', 32, 16, [['#e2246f', 1, 9, 14, 5], ['#ffc233', 17, 9, 14, 5], ['#8a4a2a', 3, 6, 10, 3], ['#b06a3a', 5, 5, 3, 1, 9, 5, 2, 1], ['#9ad4e4', 19, 8, 10, 1], ['#fff1d6', 6, 11, 4, 2, 22, 11, 4, 2]]);
+decor('yarn', 16, 16, [['#c2203c', 5, 4, 6, 11, 4, 5, 8, 9, 3, 6, 10, 7], ['#f06a7c', 6, 5, 3, 1, 5, 6, 2, 1, 4, 7, 1, 2, 5, 10, 3, 1, 8, 11, 3, 1], ['#8a1428', 9, 5, 1, 2, 10, 7, 1, 2, 11, 9, 1, 2, 6, 8, 3, 1, 9, 9, 1, 1], ['#c2203c', 11, 14, 4, 1]]);
+decor('carton', 32, 24, [['#b98a56', 4, 8, 24, 15], ['#d4a870', 1, 5, 8, 4, 23, 5, 8, 4], ['#4a2f22', 6, 9, 20, 5], ['#8fd14f', 11, 10, 2, 2, 17, 10, 2, 2], ['#8a6238', 15, 15, 2, 8], ['#e2246f', 6, 17, 5, 2]]);
+decor('floor-lamp', 32, 64, [['#5a3f30', 15, 20, 2, 40, 9, 60, 14, 3], ['#ffd98a', 8, 4, 16, 6, 6, 10, 20, 5, 4, 15, 24, 4], ['#fff6d0', 12, 6, 6, 11], ['#c98f3a', 4, 18, 24, 2, 8, 3, 16, 1], ['#e2246f', 21, 20, 1, 7, 20, 27, 3, 2]]);
+decor('bathtub', 64, 32, [['#f2ece2', 3, 13, 58, 11, 7, 24, 50, 4], ['#fffaf0', 1, 10, 62, 4], ['#c9dde6', 8, 20, 46, 2], ['#ffc233', 9, 28, 4, 3, 51, 28, 4, 3, 54, 2, 3, 8, 49, 2, 6, 2, 49, 4, 2, 2], ['#bfe6f2', 8, 6, 34, 4, 12, 3, 9, 3, 26, 2, 11, 4], ['#ffffff', 14, 4, 3, 2, 29, 3, 3, 2, 36, 7, 3, 2]]);
+decor('washing-machine', 48, 48, [['#ece6dc', 3, 2, 42, 44], ['#cfc6bc', 3, 11, 42, 2], ['#4a5a78', 7, 5, 12, 4], ['#ffc233', 27, 5, 4, 4], ['#e2246f', 35, 5, 4, 4], ['#8a8494', 14, 16, 20, 26, 11, 19, 26, 20], ['#3a5a78', 16, 19, 16, 20, 14, 21, 20, 16], ['#8cc4dc', 15, 29, 18, 7, 18, 36, 12, 2], ['#e2246f', 18, 30, 6, 3], ['#fff1d6', 25, 32, 5, 3], ['#cfe8f0', 17, 22, 5, 2]]);
+// Lomdi with both cats, and beside her somebody nobody remembers.
+decor('photo-gap', 32, 32, [
+  ['#c98f3a', 1, 2, 30, 26], ['#8fb4c8', 4, 5, 24, 20], ['#0f9d9a', 7, 7, 8, 2], ['#2a1620', 7, 9, 8, 7], ['#d8a27a', 9, 10, 5, 5], ['#c2203c', 7, 16, 8, 9],
+  ['#6d6a72', 19, 8, 6, 8, 17, 16, 10, 9], ['#85828a', 20, 9, 3, 3], ['#a68e68', 13, 20, 5, 5, 13, 19, 1, 1, 17, 19, 1, 1], ['#e08a3c', 5, 20, 4, 5, 5, 19, 1, 1, 8, 19, 1, 1],
+]);
+
 // Kosma, Roma, the catnip, and Trytytka with Kosma in her hair.
 await import('./cats.mjs');

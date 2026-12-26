@@ -334,7 +334,7 @@ _Avoid_: Maseczka, maseczka covidowa
 Przyjaciółka Lomdi, która trzyma jej żółć i śmieje się za dwie; druga faza Bossa Rozdziału II.
 
 **Koty**:
-Kosma (biały w szare pręgi) i Roma (ruda), które w Poziomie z polem `cats` idą za Bohaterką jej śladem i same skaczą na wampiry w pobliżu: małe pokonują, duże ogłuszają. Nic im nie grozi.
+Kosma (szaro-brązowy w ciemne pręgi, z białym brzuchem i pyszczkiem) i Roma (ruda), które w Poziomie z polem `cats` idą za Bohaterką jej śladem i same skaczą na wampiry w pobliżu: małe pokonują, duże ogłuszają. Nic im nie grozi.
 _Avoid_: zwierzaki, pomocnicy
 
 **Kocimiętka**:

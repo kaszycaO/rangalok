@@ -110,6 +110,15 @@ export const DECOR_LABELS: Record<string, string> = {
   'sign-wall': 'Tabliczka na ścianę',
   'sign-post-color': 'Tabliczka na słupku (zawsze w kolorze)',
   'sign-wall-color': 'Tabliczka na ścianę (zawsze w kolorze)',
+  'cat-tree': 'Drapak',
+  'litter-box': 'Kuweta',
+  'cat-bowls': 'Miski kotów',
+  yarn: 'Kłębek włóczki',
+  carton: 'Karton (z oczami)',
+  'floor-lamp': 'Lampa stojąca',
+  bathtub: 'Wanna',
+  'washing-machine': 'Pralka',
+  'photo-gap': 'Zdjęcie z szarą sylwetką',
 };
 
 /** A few words to find a character by, beside the name. */

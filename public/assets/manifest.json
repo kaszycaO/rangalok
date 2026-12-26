@@ -392,6 +392,21 @@
     "terrain-city-color": { "file": "sprites/terrain-city-color.png", "frameWidth": 16, "frameHeight": 16 },
     "terrain-interior": { "file": "sprites/terrain-interior.png", "frameWidth": 16, "frameHeight": 16 },
     "terrain-village": { "file": "sprites/terrain-village.png", "frameWidth": 16, "frameHeight": 16 },
+    "terrain-flat": { "file": "sprites/terrain-flat.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-upholstery": { "file": "sprites/texture-upholstery.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-drawers": { "file": "sprites/texture-drawers.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-bath-tiles": { "file": "sprites/texture-bath-tiles.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-enamel": { "file": "sprites/texture-enamel.png", "frameWidth": 16, "frameHeight": 16 },
+    "texture-book-row": { "file": "sprites/texture-book-row.png", "frameWidth": 16, "frameHeight": 16 },
+    "decor-cat-tree": { "file": "sprites/decor-cat-tree.png", "frameWidth": 48, "frameHeight": 64 },
+    "decor-litter-box": { "file": "sprites/decor-litter-box.png", "frameWidth": 32, "frameHeight": 24 },
+    "decor-cat-bowls": { "file": "sprites/decor-cat-bowls.png", "frameWidth": 32, "frameHeight": 16 },
+    "decor-yarn": { "file": "sprites/decor-yarn.png", "frameWidth": 16, "frameHeight": 16 },
+    "decor-carton": { "file": "sprites/decor-carton.png", "frameWidth": 32, "frameHeight": 24 },
+    "decor-floor-lamp": { "file": "sprites/decor-floor-lamp.png", "frameWidth": 32, "frameHeight": 64 },
+    "decor-bathtub": { "file": "sprites/decor-bathtub.png", "frameWidth": 64, "frameHeight": 32 },
+    "decor-washing-machine": { "file": "sprites/decor-washing-machine.png", "frameWidth": 48, "frameHeight": 48 },
+    "decor-photo-gap": { "file": "sprites/decor-photo-gap.png", "frameWidth": 32, "frameHeight": 32 },
     "portal-city": { "file": "sprites/portal-city.png", "frameWidth": 32, "frameHeight": 48 },
     "portal-city-color": { "file": "sprites/portal-city-color.png", "frameWidth": 32, "frameHeight": 48 },
     "portrait-lomdi-modern": { "file": "portraits/lomdi-modern.png", "frameWidth": 64, "frameHeight": 64 },
@@ -722,6 +737,14 @@
       ]
     },
     "interior-room": { "color": "#3a3040", "layers": [{ "file": "backgrounds/interior-room.png", "parallax": 0.5, "anchor": "bottom" }] },
+    "flat": {
+      "color": "#4d5b76",
+      "layers": [
+        { "file": "backgrounds/flat-wall.png", "parallax": 0.2, "anchor": "bottom" },
+        { "file": "backgrounds/flat-front.png", "parallax": 0.5, "anchor": "bottom" }
+      ]
+    },
+    "flat-room": { "color": "#3a2a2e", "layers": [{ "file": "backgrounds/flat-room.png", "parallax": 0.5, "anchor": "bottom" }] },
     "village": {
       "color": "#e6ecd8",
       "layers": [
@@ -818,7 +841,8 @@
     "lipnica": { "file": "sounds/lipnica.wav" },
     "przenosiny": { "file": "sounds/przenosiny.wav" },
     "restauracja": { "file": "sounds/restauracja.wav" },
-    "wspolnota": { "file": "sounds/music-ghaty.wav" }
+    "wspolnota": { "file": "sounds/music-ghaty.wav" },
+    "opieka-nad-kotami": { "file": "sounds/music-mieszkanie-koty.wav" }
   },
   "textures": {
     "wall-brick": { "sheet": "texture-wall-brick", "label": "Cegła", "group": "Ściany" },
@@ -831,6 +855,11 @@
     "wall-grey-brick": { "sheet": "texture-wall-grey-brick", "label": "Cegła szara", "group": "Ściany" },
     "wall-cellar": { "sheet": "texture-wall-cellar", "label": "Piwnica", "group": "Ściany" },
     "planks": { "sheet": "texture-planks", "label": "Deski", "group": "Ściany" },
+    "upholstery": { "sheet": "texture-upholstery", "label": "Obicie kanapy", "group": "Meble" },
+    "drawers": { "sheet": "texture-drawers", "label": "Komoda", "group": "Meble" },
+    "bath-tiles": { "sheet": "texture-bath-tiles", "label": "Kafelki", "group": "Meble" },
+    "enamel": { "sheet": "texture-enamel", "label": "Lodówka (emalia)", "group": "Meble" },
+    "book-row": { "sheet": "texture-book-row", "label": "Półka z książkami", "group": "Meble" },
     "roof-red": { "sheet": "texture-roof-red", "label": "Dachówka czerwona", "group": "Dachy" },
     "roof-teal": { "sheet": "texture-roof-teal", "label": "Dachówka turkusowa", "group": "Dachy" },
     "roof-grey": { "sheet": "texture-roof-grey", "label": "Dachówka szara", "group": "Dachy" },
@@ -850,6 +879,7 @@
     "ground-city": { "sheet": "terrain-city", "label": "Grunt: Miasto", "group": "Grunty" },
     "ground-interior": { "sheet": "terrain-interior", "label": "Grunt: Wnętrze", "group": "Grunty" },
     "ground-village": { "sheet": "terrain-village", "label": "Grunt: Wieś", "group": "Grunty" },
+    "ground-flat": { "sheet": "terrain-flat", "label": "Grunt: Mieszkanie", "group": "Grunty" },
     "ground-ghaty": { "sheet": "terrain-ghaty", "label": "Grunt: ghaty", "group": "Grunty" },
     "ground-rangmahal": { "sheet": "terrain-rangmahal", "label": "Grunt: Rang Mahal", "group": "Grunty" },
     "water": { "sheet": "texture-water", "label": "Woda", "group": "Inne" },

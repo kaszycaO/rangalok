@@ -11,7 +11,7 @@ const save = (file, picture) => writeFileSync(new URL(file, assets), encode(pict
 const load = (file) => decode(readFileSync(new URL(file, assets)));
 
 /** b: fur, d: stripes, l: light fur, w: white, p: pink, e: eye, n: nose, k: line. */
-const KOSMA = { b: '#b5aca4', d: '#5d544f', l: '#d3ccc4', w: '#fbf7f0', p: '#f0a6a6', e: '#8fd14f', n: '#e07a86', k: '#2a2030' };
+const KOSMA = { b: '#a68e68', d: '#3f3327', l: '#c9b083', w: '#fbf7f0', p: '#f0a6a6', e: '#8fd14f', n: '#e07a86', k: '#2a2030' };
 const ROMA = { b: '#e08a3c', d: '#b85a20', l: '#f2ab62', w: '#f8d2a0', p: '#f0a6a6', e: '#ffd447', n: '#d8606a', k: '#2a2030' };
 
 /** Paints rows of letters at (x, y); a dot is see-through. */
