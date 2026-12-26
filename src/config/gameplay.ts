@@ -414,6 +414,15 @@ export const SHOP = {
   hurryDiscount: 0.7,
 } as const;
 
+/** Fale §19: Pan Stanisław. The price never grows; `waves` a Posiłek of each quality works for, `effects` as parts. (balans) */
+export const MEALS = {
+  price: 10,
+  odds: { common: 60, rare: 25, epic: 11, legendary: 4 },
+  waves: { common: 1, rare: 2, epic: 3, legendary: 5 },
+  /** Rosół: run. Kulki: chance to dodge. Kotlet: hearts. Pierogi: Wskrzeszanie. Gulasz: reach of the breath. Kurczak: height of a jump. */
+  effects: { broth: 0.25, fishBalls: 0.2, cutlet: 1, dumplings: 1, goulash: 0.4, chicken: 0.5 },
+} as const;
+
 /** Fale §10: the pause of a Przerwa. */
 export const BREAK_PAUSE = { othersAfter: 15_000, longest: 120_000 } as const;
 
@@ -454,15 +463,16 @@ export const UPGRADE_EFFECTS = {
 
 /** Fale §17: what each Klasa changes against the Podstawowa; what it leaves out is as hers. Parts: 0.25 is +25%. (balans) */
 export const CLASS_STATS = {
-  basic: { run: 0, jump: 0, reach: 0, reviveRate: 1, cooldown: BREATH.cooldown, hearts: WAVES.hearts, garlic: 1, drawPrice: 0, cardPrice: 0 },
+  basic: { run: 0, jump: 0, reach: 0, reviveRate: 1, cooldown: BREATH.cooldown, hearts: WAVES.hearts, garlic: 1, drawPrice: 0, cardPrice: 0, meals: 1, hulia: true },
   medic: { run: 0.25, reach: -0.5, reviveRate: 2, cooldown: 5000 },
   tank: { run: -0.3, hearts: 5 },
   gambler: { drawPrice: -0.5, cardPrice: 0.25 },
   garlicFan: { jump: -0.15, reach: -0.25, cooldown: 2000, garlic: 2 },
+  foodie: { meals: 5, cardPrice: 0.5, hulia: false },
 } as const;
 
-/** Fale §17.4: how many in one Mecz give each Klasa for good: Wskrzeszenia, hits taken, draws of nothing useful, Czosnki bought. */
-export const CLASS_UNLOCKS = { medic: 2, tank: 10, gambler: 3, garlicFan: 5 } as const;
+/** Fale §17.4: how many in one Mecz give each Klasa for good: Wskrzeszenia, hits taken, draws of nothing useful, Czosnki bought, Posiłki eaten. */
+export const CLASS_UNLOCKS = { medic: 2, tank: 10, gambler: 3, garlicFan: 5, foodie: 3 } as const;
 
 /** Fale §5.4: Wampirza Mama makes a Wampirek every 2–5 s while fewer than three of hers are about. */
 export const WAVE_MOTHER = { spawnEvery: [2000, 5000], most: 3 } as const;

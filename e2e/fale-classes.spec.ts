@@ -50,7 +50,7 @@ test('she picks a Klasa in the Poczekalnia and plays it (§17.5)', async ({ brow
   await expect(screen(page, 'fale-class')).toBeVisible();
   const card = (name: string) => page.locator('#screen').getByRole('radio', { name });
   await expect(card('Podstawowa')).toBeChecked();
-  for (const name of ['Medyk', 'Tank', 'Hazardzista', 'Fanatyk czosnku']) await expect(card(name)).toBeDisabled();
+  for (const name of ['Medyk', 'Tank', 'Hazardzista', 'Fanatyk czosnku', 'Łasuch']) await expect(card(name)).toBeDisabled();
   await expect(card('Tank')).toContainText('Przyjmij 10 trafień');
   await page.locator('#screen').getByRole('button', { name: 'Zamknij' }).click();
   await expect(screen(page, 'fale-lobby')).toBeVisible();

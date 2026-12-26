@@ -1,15 +1,17 @@
 import type { FaleFeat } from './ranking.ts';
-import { BOSS, BREAK_PAUSE, BREATH, CLASS_UNLOCKS, CLERK_VAMPIRE, DISCONNECT, ELITE, HEROINE, MATCH, SHOP, STOMP, TILE, UPGRADE_EFFECTS, WAVES, WAVE_BOSS, WAVE_MOTHER, WAVE_REWARDS, WAVE_TRAITS, WAVE_VAMPIRES } from '../config/gameplay.ts';
+import { BOSS, BREAK_PAUSE, BREATH, CLASS_UNLOCKS, CLERK_VAMPIRE, DISCONNECT, ELITE, HEROINE, MATCH, MEALS, SHOP, STOMP, TILE, UPGRADE_EFFECTS, WAVES, WAVE_BOSS, WAVE_MOTHER, WAVE_REWARDS, WAVE_TRAITS, WAVE_VAMPIRES } from '../config/gameplay.ts';
 import { BOSS_PATTERNS, BossBrain, isWarning, patternOf, type Beat, type BossMove } from '../core/bossBrain.ts';
 import type { StationNpc } from '../district/types.ts';
 import { breathCooldownOf, breathReach, DEFAULT_CLASS, jumpSpeedOf, runSpeedOf, statsOf, type ClassId, type EarnedClass } from './classes.ts';
+import { digest, drawMeal, hasMeal, mealPart, MEAL_TEXTS, type MealId, type Meals } from './meals.ts';
 import { deal, emptyShop, gamble, gamblePrice, redPrice, rerollPrice, type PlayerShop } from './shop.ts';
-import { cardName, isCurse, levelOf, UPGRADE_IDS, UPGRADES, type Owned, type UpgradeId } from './upgrades.ts';
+import { cardName, isCurse, levelOf, UPGRADE_IDS, UPGRADES, type Owned, type Quality, type UpgradeId } from './upgrades.ts';
 import { BreathController } from '../core/breath.ts';
 import { boxAt, isStomp, overlaps, type Box } from '../core/box.ts';
 import { NavGraph, VAMPIRE_REACH } from '../district/navigation.ts';
 import { DISTRICT_OBJECTS, type District, type EntryObject } from '../district/types.ts';
 import { blockTile, districtGrid, greyBlocks, ZoneLayout } from '../district/zones.ts';
+import { AirField } from './air.ts';
 import { bodyBox, stepBody } from './body.ts';
 import { diveDown, flyOver } from './dive.ts';
 import type { TileGrid } from './grid.ts';
@@ -54,7 +56,7 @@ export interface MatchPlayer extends Character {
   /** What Osiągnięcia of Fale look for (§15.2). */
   feats: { blanks: number; onionUps: number; legendary: boolean; ghostRevive: boolean; cursed15: boolean };
   /** What earns a Klasa (§17.4), with `revives`. */
-  earning: { hits: number; duds: number; garlicBought: number };
+  earning: { hits: number; duds: number; garlicBought: number; meals: number };
   /**
    * For balance (§18): her breaths in a Fala, and those that did something to a vampire. `now` is the last one: not
    * counted (begun in a Przerwa), a miss so far, or a hit.
@@ -77,6 +79,12 @@ export interface MatchPlayer extends Character {
   gambles: number;
   /** Bezużyteczne from the Uliczny artysta, kept for the look. */
   junk: string[];
+  /** Posiłki working now, by the Fale they have left (§19). */
+  meals: Meals;
+  /** Drawn from Pan Stanisław in this Przerwa. */
+  mealsDrawn: number;
+  /** Hulia took offence at a Posiłek: she sells her nothing while the Fala is this or lower. */
+  offendedUntil: number;
   /** Bez czosnku: Dadi sells her none while the Fala is this or lower. */
   noGarlicUntil: number;
   /** She has paused this Przerwa already. */
@@ -135,6 +143,9 @@ export type MatchEvent =
   | { type: 'bought'; player: number; item: ShopItem; name: string; price: number }
   /** `id`: the Ulepszenie drawn, for its card in the window. */
   | { type: 'gambled'; player: number; price: number; result: 'blank' | 'junk' | 'upgrade'; name: string; id: UpgradeId | null }
+  | { type: 'meal'; player: number; price: number; id: MealId; quality: Quality; waves: number; name: string }
+  /** Kulki ziemniaczane: a hit that missed. */
+  | { type: 'dodged'; player: number }
   | { type: 'refused'; player: number; reason: Refusal }
   | { type: 'paused'; player: number }
   | { type: 'resumed'; player: number }
@@ -187,10 +198,10 @@ export interface Hazard {
 
 /** What she buys at a Stanowisko: from Dadi, Hulia, or Sovereign (Czerwień I or a card of her three). */
 export type ShopItem = 'garlic' | 'onion' | 'soup' | 'red' | UpgradeId;
-export type Refusal = 'brushes' | 'full' | 'far' | 'closed' | 'curse';
+export type Refusal = 'brushes' | 'full' | 'far' | 'closed' | 'curse' | 'eaten' | 'offended' | 'foodie';
 
 /** `away`, `back` and `quit` come from the server, for a socket closed, opened again, or a player who left. */
-type PlainCommand = 'ready' | 'reroll' | 'gamble' | 'pause' | 'resume' | 'away' | 'back' | 'quit';
+type PlainCommand = 'ready' | 'reroll' | 'gamble' | 'meal' | 'pause' | 'resume' | 'away' | 'back' | 'quit';
 
 export type MatchCommand =
   | { [T in PlainCommand]: { player: number; type: T } }[PlainCommand]
@@ -272,6 +283,8 @@ export interface Match {
   vampires: WaveVampire[];
   nextId: number;
   fields: (PathField | null)[];
+  /** The way through the air to each player, only while a Nietoperek is about. */
+  air: (AirField | null)[];
   fieldsLeft: number;
   /** Where the vampires were in the last steps, newest last: for the breath of a player with a ping (§11.1). */
   history: { id: number; box: Box }[][];
@@ -329,7 +342,7 @@ export function createMatch({ district, waves, seed, nicks, classes = [], junk =
       awayLeft: 0,
       left: null,
       feats: { blanks: 0, onionUps: 0, legendary: false, ghostRevive: false, cursed15: false },
-      earning: { hits: 0, duds: 0, garlicBought: 0 },
+      earning: { hits: 0, duds: 0, garlicBought: 0, meals: 0 },
       aim: { breaths: 0, hits: 0, now: 'off' },
       revive: 0,
       reviving: null,
@@ -340,6 +353,9 @@ export function createMatch({ district, waves, seed, nicks, classes = [], junk =
       shop: emptyShop(),
       gambles: 0,
       junk: [],
+      meals: {},
+      mealsDrawn: 0,
+      offendedUntil: -1,
       noGarlicUntil: 0,
       pausedBreak: false,
       hasCloves: false,
@@ -400,6 +416,7 @@ export function createMatch({ district, waves, seed, nicks, classes = [], junk =
     vampires: [],
     nextId: 1,
     fields: players.map(() => null),
+    air: [],
     fieldsLeft: 0,
     history: [],
     points: 0,
@@ -418,6 +435,12 @@ const feetOf = ({ mover: { body } }: MatchPlayer): { x: number; y: number } => (
 /** Vampires of the Fala still to come or still about. */
 /** What is left of the Fala: Wampirki of a Mama or a boss do not count (§5.4). */
 export const vampiresLeft = (match: Match): number => match.queue.length + match.vampires.filter(({ parent }) => parent === null).length;
+
+/** The only one left of the Fala, once it has come out: the page shows where it is. */
+export function lastVampire(match: Match): WaveVampire | null {
+  if (match.phase !== 'wave' || vampiresLeft(match) !== 1) return null;
+  return match.vampires.find(({ parent }) => parent === null) ?? null;
+}
 
 function setPhase(match: Match, phase: MatchPhase, left: number): void {
   match.phase = phase;
@@ -471,6 +494,7 @@ function startBreak(match: Match, length: number): void {
     }
     player.pausedBreak = false;
     player.shop.rerolls = 0;
+    player.mealsDrawn = 0;
     deal(match.dice, player.upgrades, player.shop, match.wave, player.classId);
   });
   // Ciepła zupa: a heart more to everyone near her (§7.5).
@@ -582,7 +606,7 @@ export function breathArea(match: Match, player: MatchPlayer): Box | null {
   const mouthX = body.x + facing * 6;
   const mouthY = body.y - BREATH.mouth;
   const row = Math.floor(mouthY / TILE);
-  const longest = BREATH.reach * breathReach(player.classId, player.upgrades);
+  const longest = BREATH.reach * breathReach(player.classId, player.upgrades, player.meals);
   const height = BREATH.height * (1 + UPGRADE_EFFECTS.wide * levelOf(player.upgrades, 'wide'));
   let reach = longest;
   for (let distance = 0; distance < longest; distance++) {
@@ -760,6 +784,12 @@ const sourceOf = (vampire: WaveVampire): HitSource => vampire.boss ?? (vampire.t
 function hurt(match: Match, player: MatchPlayer, index: number, by: WaveVampire | null, source: HitSource): void {
   if (player.invulnerableLeft > 0) return;
   player.invulnerableLeft = WAVES.invulnerable;
+  // Kulki ziemniaczane z rybą (§19.2): it misses, and she has the same moment of safety, or the next step would hit.
+  if (source !== 'turpentine' && hasMeal(player.meals, 'fishBalls') && roll(match.dice) < MEALS.effects.fishBalls) {
+    if (by) by.restLeft = WAVES.biteRest;
+    match.events.push({ type: 'dodged', player: index });
+    return;
+  }
   player.earning.hits++;
   // A hit stops her Wskrzeszenie of another (§3.3).
   if (player.reviving !== null) {
@@ -817,8 +847,8 @@ function fallenNear(match: Match, reviver: MatchPlayer): number | null {
 
 /** Klasy a player's match gives her account for good (§17.4), also those she has already. */
 export function earnedClasses(player: MatchPlayer): EarnedClass[] {
-  const { hits, duds, garlicBought } = player.earning;
-  const counts: Record<EarnedClass, number> = { medic: player.revives, tank: hits, gambler: duds, garlicFan: garlicBought };
+  const { hits, duds, garlicBought, meals } = player.earning;
+  const counts: Record<EarnedClass, number> = { medic: player.revives, tank: hits, gambler: duds, garlicFan: garlicBought, foodie: meals };
   return (Object.keys(counts) as EarnedClass[]).filter((id) => counts[id] >= CLASS_UNLOCKS[id]);
 }
 
@@ -864,6 +894,7 @@ function leave(match: Match, index: number): void {
   player.awayLeft = 0;
   player.brushes = 0;
   player.upgrades = {};
+  player.meals = {};
   player.reviving = null;
   player.revive = 0;
   player.onionLeft = 0;
@@ -1003,21 +1034,21 @@ function stepPlayers(match: Match, inputs: readonly PlayerInput[]): void {
   });
 }
 
-/** Numbers that follow from her Klasa and Ulepszenia: at the start, again after each one, and when she comes back in (§7). */
+/** Numbers that follow from her Klasa, Ulepszenia and Posiłki: at the start, again after each one, and when she comes back in (§7). */
 function refreshStats(player: MatchPlayer): void {
   const level = (id: UpgradeId): number => levelOf(player.upgrades, id);
-  const { mover, breath, classId, upgrades } = player;
+  const { mover, breath, classId, upgrades, meals } = player;
   mover.canDash = level('red') > 0;
   mover.dash.time = level('red') >= 2 ? UPGRADE_EFFECTS.red.dashTime : HEROINE.dash.time;
   mover.dash.cooldown = level('red') >= 2 ? UPGRADE_EFFECTS.red.dashCooldown : HEROINE.dash.cooldown;
   mover.jump.airJumps = level('yellow') >= 3 ? 2 : level('yellow') >= 1 ? 1 : 0;
-  mover.runSpeed = runSpeedOf(classId, upgrades);
-  mover.jump.speed = jumpSpeedOf(classId, upgrades);
+  mover.runSpeed = runSpeedOf(classId, upgrades, meals);
+  mover.jump.speed = jumpSpeedOf(classId, upgrades, meals);
   breath.duration = BREATH.duration * (1 + UPGRADE_EFFECTS.long * level('long'));
   breath.cooldown = breathCooldownOf(classId, upgrades);
   player.hasCloves = level('cloves') > 0;
   const stats = statsOf(classId);
-  player.reviveRate = stats.reviveRate + level('quickHands');
+  player.reviveRate = stats.reviveRate + level('quickHands') + mealPart(meals, 'dumplings');
   player.maxGarlic = stats.garlic + level('stock');
 }
 
@@ -1244,6 +1275,12 @@ function stepVampires(match: Match): void {
       const segment = segmentOf(match.graph, player.mover.body);
       return segment ? new PathField(match.graph, segment, player.mover.body.x) : null;
     });
+    match.air = match.vampires.some(({ type }) => isFlier(type))
+      ? match.players.map((player) => {
+          const { x, y, height } = player.mover.body;
+          return isStanding(player) ? new AirField(match.grid, { x, y: y - height / 2 }) : null;
+        })
+      : [];
   }
   const chase: Chase = {
     graph: match.graph,
@@ -1251,6 +1288,7 @@ function stepVampires(match: Match): void {
     targets: match.players.map((player) => (isStanding(player) && !player.hidden ? feetOf(player) : null)),
     pull: match.players.map((player) => (levelOf(player.upgrades, 'magnet') > 0 ? 1 / (1 + UPGRADE_EFFECTS.magnet) : 1)),
     fields: match.fields,
+    air: match.air,
     landings: match.landings.filter(({ zone }) => zone !== null && match.open.has(zone)),
     dice: match.dice,
   };
@@ -1370,6 +1408,42 @@ function fight(match: Match): void {
   });
 }
 
+/** Posiłki last by Fale, also for the fallen and the gone; a Kotlet takes its heart back, never the last one (§19.1). */
+function digestMeals(player: MatchPlayer): void {
+  const before = player.meals;
+  player.meals = digest(before);
+  if (hasMeal(before, 'cutlet') && !hasMeal(player.meals, 'cutlet')) {
+    player.maxHearts = Math.max(1, player.maxHearts - MEALS.effects.cutlet);
+    player.hearts = Math.min(player.hearts, player.maxHearts);
+  }
+  refreshStats(player);
+}
+
+/** Pan Stanisław (§19): a Posiłek for some Fale; the same again lasts longer and does no more. Hulia minds. */
+function eat(match: Match, player: MatchPlayer, index: number): void {
+  const alone = match.players.filter(({ left }) => left === null).length < 2;
+  const { id, quality, waves } = drawMeal(match.dice, alone);
+  if (id === 'cutlet' && !hasMeal(player.meals, 'cutlet')) {
+    player.maxHearts += MEALS.effects.cutlet;
+    player.hearts += MEALS.effects.cutlet;
+  }
+  player.meals = { ...player.meals, [id]: (player.meals[id] ?? 0) + waves };
+  player.mealsDrawn++;
+  player.earning.meals++;
+  // This Przerwa and the next one.
+  player.offendedUntil = match.wave + 1;
+  refreshStats(player);
+  match.events.push({ type: 'meal', player: index, price: MEALS.price, id, quality, waves, name: MEAL_TEXTS[id].name });
+}
+
+/** Why Hulia sells her nothing now: a Łasuch never, others after a Posiłek in this Przerwa or the one before. */
+export function huliaRefuses(match: Match, player: MatchPlayer): 'foodie' | 'offended' | null {
+  if (!statsOf(player.classId).hulia) return 'foodie';
+  return match.wave <= player.offendedUntil ? 'offended' : null;
+}
+
+export const mealsLeft = (player: MatchPlayer): number => Math.max(0, statsOf(player.classId).meals - player.mealsDrawn);
+
 function endWave(match: Match): void {
   const flawless = match.waveDowns === 0;
   const points = Math.round(100 * match.wave * (flawless ? 1.5 : 1));
@@ -1382,6 +1456,7 @@ function endWave(match: Match): void {
   if (match.wave === 15) {
     for (const player of match.players) if (player.state !== 'out' && UPGRADE_IDS.filter((id) => isCurse(id) && levelOf(player.upgrades, id) > 0).length >= 3) player.feats.cursed15 = true;
   }
+  match.players.forEach(digestMeals);
   match.events.push({ type: 'cleared', wave: match.wave, points, flawless });
   startBreak(match, WAVES.break);
 }
@@ -1430,10 +1505,10 @@ export function applyUpgrade(match: Match, player: MatchPlayer, id: UpgradeId): 
 const hasHelper = (match: Match, index: number): boolean => match.players[index]!.helper !== null || match.helpers.some(({ owner }) => owner === index);
 
 /**
- * Buying, Przelosowanie and Hazard at the Stanowiska of a Przerwa (§7.1, §7.2, §7.9). Dadi keeps her stall open in a
+ * Buying, Przelosowanie, Hazard and Posiłki at the Stanowiska of a Przerwa (§7.1, §7.2, §7.9, §19). Dadi keeps her stall open in a
  * Fala too: without Czosnek some vampires cannot be beaten at all.
  */
-function shopCommand(match: Match, index: number, command: Extract<MatchCommand, { type: 'buy' | 'reroll' | 'gamble' }>): void {
+function shopCommand(match: Match, index: number, command: Extract<MatchCommand, { type: 'buy' | 'reroll' | 'gamble' | 'meal' }>): void {
   const player = match.players[index]!;
   const refuse = (reason: Refusal): void => void match.events.push({ type: 'refused', player: index, reason });
   const garlic = command.type === 'buy' && command.item === 'garlic';
@@ -1465,6 +1540,12 @@ function shopCommand(match: Match, index: number, command: Extract<MatchCommand,
     match.events.push({ type: 'gambled', player: index, price, result: result.kind, name, id: result.kind === 'upgrade' ? result.id : null });
     return;
   }
+  if (command.type === 'meal') {
+    if (!atStation(match, player, 'stanislaw')) return refuse('far');
+    if (mealsLeft(player) === 0) return refuse('eaten');
+    if (!pay(MEALS.price)) return;
+    return eat(match, player, index);
+  }
   if (command.type === 'reroll') {
     if (!atStation(match, player, 'sovereign')) return refuse('far');
     if (!pay(rerollPrice(player.shop))) return;
@@ -1472,6 +1553,7 @@ function shopCommand(match: Match, index: number, command: Extract<MatchCommand,
     deal(match.dice, player.upgrades, player.shop, match.wave, player.classId);
     return;
   }
+  const offence = command.item === 'onion' || command.item === 'soup' ? huliaRefuses(match, player) : null;
   switch (command.item) {
     case 'garlic':
       if (!atStation(match, player, 'dadi')) return refuse('far');
@@ -1483,12 +1565,14 @@ function shopCommand(match: Match, index: number, command: Extract<MatchCommand,
       return bought('garlic', 'Czosnek', SHOP.garlic);
     case 'onion':
       if (!atStation(match, player, 'hulia')) return refuse('far');
+      if (offence) return refuse(offence);
       if (player.onions >= 1) return refuse('full');
       if (!pay(SHOP.onion)) return;
       player.onions++;
       return bought('onion', 'Cebula', SHOP.onion);
     case 'soup':
       if (!atStation(match, player, 'hulia')) return refuse('far');
+      if (offence) return refuse(offence);
       if (player.hearts >= player.maxHearts) return refuse('full');
       if (!pay(SHOP.soup)) return;
       player.hearts++;
@@ -1554,7 +1638,7 @@ export function stepMatch(match: Match, inputs: readonly PlayerInput[], commands
     else if (match.pause) continue;
     else if (command.type === 'ready' && match.phase === 'break' && levelOf(player.upgrades, 'hurry') === 0) player.ready = true;
     else if (command.type === 'signal' && player.state !== 'out') signal(match, command.player, command);
-    else if (command.type === 'buy' || command.type === 'reroll' || command.type === 'gamble') shopCommand(match, command.player, command);
+    else if (command.type === 'buy' || command.type === 'reroll' || command.type === 'gamble' || command.type === 'meal') shopCommand(match, command.player, command);
   }
   if (match.pause) {
     match.pause.elapsed += MATCH.stepMs;

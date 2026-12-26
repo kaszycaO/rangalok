@@ -35,6 +35,8 @@ export interface BalancePlayer {
   bought: { garlic: number; onion: number; soup: number };
   /** Draws at the Uliczny artysta. */
   gambles: number;
+  /** Posiłki from Pan Stanisław; not in records from before him. */
+  meals?: number;
   /** At the end; none when she had left. */
   upgrades: Owned;
 }
@@ -114,8 +116,8 @@ export class BalanceTally {
       wave,
       reached: match.wave,
       minutes: Math.round(match.time / 60_000),
-      players: match.players.map(({ classId, left, downs, revives, kills, earned, gambles, upgrades, aim }, index) => ({
-        classId, left, downs, revives, kills, earned, gambles, upgrades: { ...upgrades }, breaths: aim.breaths, breathHits: aim.hits, ...this.counts[index]!,
+      players: match.players.map(({ classId, left, downs, revives, kills, earned, gambles, earning, upgrades, aim }, index) => ({
+        classId, left, downs, revives, kills, earned, gambles, meals: earning.meals, upgrades: { ...upgrades }, breaths: aim.breaths, breathHits: aim.hits, ...this.counts[index]!,
       })),
     };
   }

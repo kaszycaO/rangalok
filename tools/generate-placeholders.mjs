@@ -290,6 +290,17 @@ const ACCESSORIES = {
       b.rect('#f6eeda', x, at + 1 + y, 2, 2);
     }
   },
+  /** A bib under her chin and a fork held up. */
+  foodie(b, y, arm) {
+    b.rect('#fff8ec', 13, 14 + y, 7, 1);
+    b.rect('#fff8ec', 12, 15 + y, 9, 4);
+    b.rect('#fff8ec', 13, 19 + y, 7, 1);
+    for (const [x, at] of [[13, 15], [17, 15], [15, 17], [19, 17]]) b.rect('#d3122f', x, at + y, 2, 2);
+    const top = 9 + y + arm;
+    for (const x of [24, 26, 28]) b.rect('#c9d2e0', x, top, 1, 4);
+    b.rect('#c9d2e0', 24, top + 4, 5, 1);
+    b.rect('#c9d2e0', 26, top + 5, 1, 7);
+  },
 };
 for (const [id, draw] of Object.entries(ACCESSORIES)) {
   const sheet = new Bitmap(32 * POSES.length, 32);
@@ -314,9 +325,20 @@ const CLASS_ICONS = {
   tank: ['ooooooooooo', 'oyyyyyyyyyo', 'oybbbybbbyo', 'oybbbybbbyo', 'oyyyyyyyyyo', 'oybbbybbbyo', 'oybbbybbbyo', '.oybbybbyo.', '..oybybyo..', '...oyyyo...', '....ooo....'],
   gambler: ['.ooooooooo.', '.orwwwwwwo.', '.owwwowwwo.', '.owwooowwo.', '.owooooowo.', '.owooooowo.', '.owwwowwwo.', '.owwooowwo.', '.owwwwwwro.', '.ooooooooo.'],
   garlicFan: ['..o.....o..', '.ogo...ogo.', 'owwwo.owwwo', 'owwwo.owwwo', '.ooo...ooo.', '.ogo...ogo.', 'owwwooowwwo', 'owwwogowwwo', '.ooowwwooo.', '...owwwo...', '....ooo....'],
+  foodie: ['.ooo.o.o.o.', 'owwooeoeoeo', 'owrwoeoeoeo', 'orwroeeeeeo', 'owrwooeeeo.', 'orwro.oeo..', 'owrwo.oeo..', 'orwro.oeo..', 'owrwo.oeo..', '.ooo..oeo..', '.......o...'],
 };
-const ICON_COLORS = { o: OUTLINE, h: '#6a4028', s: '#d9ab83', t: '#19a39a', w: '#f6eeda', r: '#d3122f', y: '#ffc233', b: '#2a66b8', g: '#5d8a3a' };
+// Posiłki of Pan Stanisław (§19).
+const MEAL_ICONS = {
+  broth: ['...e...e...', '..e...e....', '...e...e...', '...........', 'ooooooooooo', 'oyyygyyyryo', 'owyyyyyyywo', '.owwwwwwwo.', '..owwwwwo..', '...ooooo...'],
+  fishBalls: ['..ooo......', '.onnno.ooo.', 'onynnoonnno', 'onnnnonynno', '.onnnonnnno', '..ooo.onno.', 'bo.obbbooo.', 'bbobbbbbo..', 'bbbbbbbob..', 'bo.obbbo...'],
+  cutlet: ['..ooooo....', '.onnnnnoo..', 'onnynnnnno.', 'onnnnnynnno', 'onynnnnnnno', '.onnnynnnno', '..oonnnnoo.', '.g..oooo.g.', 'ggg.....ggg', '.ggggggggg.'],
+  dumplings: ['...ooooo...', '..owcwcwo..', '.owcccccwo.', 'owccnncccwo', 'occcnnnccco', 'owcccccccwo', 'ooooooooooo', 'oeeeeeeeeeo', '.ooooooooo.'],
+  goulash: ['...e..e....', '....e..e...', '.ooooooooo.', 'orkrkkrkrro', 'ooooooooooo', 'obbbbbbbbbo', 'obbbbbbbbbo', 'obbbbbbbbbo', '.obbbbbbbo.', '..ooooooo..'],
+  chicken: ['....oooo...', '...onnnno..', '..onnynnno.', '..onynnnno.', '..onnnnnno.', '...onnnno..', '..owoooo...', 'oowo.......', 'owwo.......', '.ooo.......'],
+};
+const ICON_COLORS = { e: '#c9d2e0', n: '#d98e32', c: '#f3d9a0', k: '#8a4b22', o: OUTLINE, h: '#6a4028', s: '#d9ab83', t: '#19a39a', w: '#f6eeda', r: '#d3122f', y: '#ffc233', b: '#2a66b8', g: '#5d8a3a' };
 for (const [id, rows] of Object.entries(CLASS_ICONS)) lettered(rows, ICON_COLORS).save(`assets/ui/class-${id}.png`);
+for (const [id, rows] of Object.entries(MEAL_ICONS)) lettered(rows, ICON_COLORS).save(`assets/ui/meal-${id}.png`);
 
 // Her own, tired clothes in the prologue: a coat, jeans and no bindi.
 const MODERN = {

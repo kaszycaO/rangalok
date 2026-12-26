@@ -80,7 +80,7 @@ const GENERIC: string[] = ['npc', 'decor', 'block', 'station'];
 const SIGNS: Partial<Record<string, string>> = { start: '▶', trigger: '🎬', bubble: '💬', arena: '⚔', wave: '≋', entry: '⇥', landing: '⤓', zone: '◎', bossArena: '⚔' };
 const OBJECT_PICTURES: Partial<Record<string, string>> = { start: 'heroine' };
 /** Who sells at a Stanowisko NPC of a Dzielnica. */
-const STATION_NAMES: Record<string, string> = { dadi: 'Dadi', hulia: 'Hulia', sovereign: 'Sovereign', artist: 'Uliczny artysta' };
+const STATION_NAMES: Record<string, string> = { dadi: 'Dadi', hulia: 'Hulia', sovereign: 'Sovereign', artist: 'Uliczny artysta', stanislaw: 'Pan Stanisław' };
 
 let filter: Group | 'all' = 'all';
 let query = '';

@@ -1,4 +1,4 @@
-import { STATION_NPCS, type EntryEnemy } from '../district/types.ts';
+import type { EntryEnemy } from '../district/types.ts';
 
 /** Kraina: a play area of a Wyprawa, see docs/Wyprawa-multiplayer.md. */
 export const LAND_FORMAT_VERSION = 1;
@@ -8,8 +8,8 @@ export const LAND_KIND = 'land';
 export const LAND_STAGES = [1, 2, 3, 4, 'market', 'throne'] as const;
 export type LandStage = (typeof LAND_STAGES)[number];
 
-/** Who stands at the Nocny targ: those of a Dzielnica, and Safed with her Kupony. */
-export const MARKET_NPCS = [...STATION_NPCS, 'safed'] as const;
+/** Who stands at the Nocny targ: those of a Dzielnica but Pan Stanisław, and Safed with her Kupony. */
+export const MARKET_NPCS = ['dadi', 'hulia', 'sovereign', 'artist', 'safed'] as const;
 export type MarketNpc = (typeof MARKET_NPCS)[number];
 
 interface BaseObject {

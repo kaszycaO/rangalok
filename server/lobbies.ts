@@ -1,4 +1,5 @@
-import type { ClassId } from '../src/sim/classes.ts';
+import { classIn, type ClassId } from '../src/sim/classes.ts';
+import { EXPEDITION_PLACE } from '../src/sim/expedition/result.ts';
 import type { Look } from '../src/sim/looks.ts';
 import { LOBBY_SIZE, readCode, type LobbyError, type LobbyView } from '../src/sim/protocol.ts';
 
@@ -208,7 +209,7 @@ export class Lobbies<C> {
     else lobby.startsAt ??= this.now() + QUICK_START;
   }
 
-  /** `ms` gives the round trip of a member's connection, when known. */
+  /** `ms` gives the round trip of a member's connection, when known. A Klasa only for Fale stays hers, but in a Wyprawa shows as the Podstawowa. */
   view(lobby: Lobby<C>, account: number, ms: (connection: C) => number | null = () => null): LobbyView {
     return {
       code: lobby.code,
@@ -216,7 +217,7 @@ export class Lobbies<C> {
       public: lobby.public,
       host: 0,
       you: lobby.members.findIndex(({ id }) => id === account),
-      members: lobby.members.map(({ nick, tag, ready, look, classId, connection }) => ({ nick, tag, ready, look, classId, ms: ms(connection) })),
+      members: lobby.members.map(({ nick, tag, ready, look, classId, connection }) => ({ nick, tag, ready, look, classId: classIn(classId, lobby.district === EXPEDITION_PLACE), ms: ms(connection) })),
       playing: lobby.playing,
       startsIn: lobby.startsAt === null ? null : Math.max(0, lobby.startsAt - this.now()),
     };

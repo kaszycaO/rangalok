@@ -3,7 +3,8 @@ import type { MarketNpc } from '../land/types';
 import type { ClientMessage, PlayerView, ShopView } from '../sim/protocol';
 import type { MatchEvent } from '../sim/match';
 import { cardName, isCurse, levelOf, QUALITY_NAMES, nextLevelText, UPGRADE_IDS, UPGRADES, type UpgradeDefinition, type UpgradeId } from '../sim/upgrades';
-import { SHOP } from '../config/gameplay';
+import { falePhrase, MEAL_IDS, MEAL_TEXTS, type MealId } from '../sim/meals';
+import { MEALS, SHOP } from '../config/gameplay';
 import { create } from '../ui/dom';
 import { button, icon } from '../ui/menu/kit';
 import type { ScreenSpec } from '../ui/screens';
@@ -14,15 +15,24 @@ import { clock, uiIcon, type UiIcon } from './ui';
  * (§10) and the menu over the game, which goes on. The game is still seen, dimmed, behind them.
  */
 
-export const NPC_NAMES: Record<MarketNpc, string> = { dadi: 'Dadi', hulia: 'Hulia', sovereign: 'Sovereign', artist: 'Uliczny artysta', safed: 'Safed' };
+/** Everyone with a window: of a Przerwa and of the Nocny targ. */
+type Seller = MarketNpc | StationNpc;
 
-const NPC_LINES: Record<MarketNpc, string> = {
+export const NPC_NAMES: Record<Seller, string> = { dadi: 'Dadi', hulia: 'Hulia', sovereign: 'Sovereign', artist: 'Uliczny artysta', safed: 'Safed', stanislaw: 'Pan Stanisław' };
+
+const NPC_LINES: Record<Seller, string> = {
   dadi: '„Weź czosnek, dziecko. Bez niego nie wracaj.”',
   hulia: '„Mysza! Zupa cebulowa stawia na nogi. Cebula — nawet z ziemi.”',
   sovereign: '„Trzy rzeczy, tylko dla ciebie. Reszta to już twoja sprawa.”',
   artist: '„Płótno pod chustą. Co pod nią? Nie wiem i ja.”',
   safed: '„Nie pasuje do kolekcji? Wezmę. Kupon na coś lepszego oprawisz u Sovereigna.”',
+  stanislaw: '„Niech pani siada. Zaraz coś pani podam, póki ciepłe.”',
 };
+/** Hulia when she sells her nothing (§19). */
+const HULIA_NO = {
+  offended: { line: '„Jadłaś u Stanisława? To niech on cię karmi.”', blocked: 'Hulia obrażona' },
+  foodie: { line: '„Znam ja takich łasuchów. Garnek zostaje zamknięty.”', blocked: 'Nie dla Łasucha' },
+} as const;
 
 export const REFUSALS: Record<string, string> = {
   brushes: 'Za mało Pędzli.',
@@ -30,6 +40,9 @@ export const REFUSALS: Record<string, string> = {
   far: 'Podejdź bliżej Stanowiska.',
   closed: 'Sklep jest zamknięty.',
   curse: 'Bez czosnku: Dadi nic ci nie sprzeda.',
+  eaten: 'W tej Przerwie Pan Stanisław już nic ci nie poda.',
+  offended: 'Hulia jest obrażona: jadłaś u Pana Stanisława.',
+  foodie: 'Łasuchowi Hulia nic nie sprzeda.',
 };
 
 type Send = (message: ClientMessage) => void;
@@ -120,9 +133,9 @@ export function setBreakClock(left: number): void {
 }
 
 /** `left`: until the Przerwa ends; null where the time stands still. */
-export function windowOf(npc: MarketNpc, brushes: number, left: number | null, close: () => void, grid: HTMLElement, footer: HTMLElement | null, extra: HTMLElement | null): HTMLElement {
+export function windowOf(npc: Seller, brushes: number, left: number | null, close: () => void, grid: HTMLElement, footer: HTMLElement | null, extra: HTMLElement | null, line = NPC_LINES[npc]): HTMLElement {
   const portrait = create('img', { className: 'fs-portrait', src: `assets/portraits/${npc}.png`, alt: '' });
-  const title = create('div', { className: 'fs-title' }, create('h1', { id: 'screen-title', className: 'ui-title' }, NPC_NAMES[npc]), create('span', {}, NPC_LINES[npc]));
+  const title = create('div', { className: 'fs-title' }, create('h1', { id: 'screen-title', className: 'ui-title' }, NPC_NAMES[npc]), create('span', {}, line));
   const money = create('span', { className: 'fs-chip money', title: 'Pędzle' }, brushIcon(3), create('b', {}, String(brushes)));
   const shut = button(null, { icon: 'close', label: 'Zamknij', onClick: close, className: 'fs-close' });
   const head = create('header', { className: 'fs-head' }, portrait, title, create('div', { className: 'fs-chips' }, ...(extra ? [extra] : []), ...(left === null ? [] : [breakClock(left)]), money, shut));
@@ -134,7 +147,7 @@ export function windowOf(npc: MarketNpc, brushes: number, left: number | null, c
   return create('div', { className: 'ui-shade fale-shade' }, section);
 }
 
-/** The reel of a Los z płótna: canvases roll under the marker, slow down and stop on what she got. */
+/** The reel of a Los z płótna or a Posiłek: canvases or dishes roll under the marker, slow down and stop on what she got. */
 export const REEL = { time: 4500, tile: 112, count: 46, stop: 39 } as const;
 
 interface ReelTile {
@@ -144,9 +157,9 @@ interface ReelTile {
   blank: boolean;
 }
 
-/** What her last Los z płótna gave, shown in the artist's window; `fresh` only the first time its card is drawn. */
+/** What her last Los z płótna or Posiłek gave, shown in the window it came from; `fresh` only the first time its card is drawn. */
 export interface Drawn {
-  event: Extract<MatchEvent, { type: 'gambled' }>;
+  event: Extract<MatchEvent, { type: 'gambled' | 'meal' }>;
   fresh: boolean;
   /** performance.now() when it came: the reel rolls for REEL.time from then. */
   at: number;
@@ -175,16 +188,28 @@ function randomTile(): ReelTile {
   return ids.length > 0 ? upgradeTile(ids[Math.floor(Math.random() * ids.length)]!) : BLANK_TILE;
 }
 
-const resultTile = (event: Drawn['event']): ReelTile =>
+const mealTile = (id: MealId, rarity: Rarity): ReelTile => ({ icon: `meal-${id}`, name: MEAL_TEXTS[id].name, rarity, blank: false });
+const anyMeal = (): MealId => MEAL_IDS[Math.floor(Math.random() * MEAL_IDS.length)]!;
+
+/** A dish as the odds of Pan Stanisław give them (§19), only for the show too. */
+function randomMeal(): ReelTile {
+  const odds = Object.entries(MEALS.odds) as [keyof typeof MEALS.odds, number][];
+  let left = Math.random() * odds.reduce((sum, [, weight]) => sum + weight, 0);
+  return mealTile(anyMeal(), odds.find(([, weight]) => (left -= weight) < 0)?.[0] ?? 'common');
+}
+
+const resultTile = (event: Extract<MatchEvent, { type: 'gambled' }>): ReelTile =>
   event.id ? upgradeTile(event.id) : event.result === 'junk' ? { icon: 'gem', name: event.name, rarity: 'goods', blank: false } : BLANK_TILE;
 
 /** A new draw: its reel, with what she got under the marker and, now and then, something grand just past it. */
 export function drawnOf(event: Drawn['event']): Drawn {
-  const tiles = Array.from({ length: REEL.count }, randomTile);
-  tiles[REEL.stop] = resultTile(event);
+  const meal = event.type === 'meal';
+  const tiles = Array.from({ length: REEL.count }, meal ? randomMeal : randomTile);
+  tiles[REEL.stop] = meal ? mealTile(event.id, event.quality) : resultTile(event);
   if (Math.random() < 0.4) {
     const grand = UPGRADE_IDS.filter((id) => !isCurse(id) && UPGRADES[id].quality === 'legendary');
-    if (grand.length > 0) tiles[REEL.stop + (Math.random() < 0.5 ? 1 : -1)] = upgradeTile(grand[Math.floor(Math.random() * grand.length)]!);
+    const beside = meal ? mealTile(anyMeal(), 'legendary') : grand.length > 0 ? upgradeTile(grand[Math.floor(Math.random() * grand.length)]!) : null;
+    if (beside) tiles[REEL.stop + (Math.random() < 0.5 ? 1 : -1)] = beside;
   }
   return { event, fresh: true, at: performance.now(), tiles, offset: (Math.random() * 2 - 1) * REEL.tile * 0.36 };
 }
@@ -199,7 +224,7 @@ function reelView(drawn: Drawn, onTick: () => void, onSkip: () => void): HTMLEle
   const reel = create('div', { className: 'fs-reel' }, strip, create('i', { className: 'fs-reel-marker' }));
   reel.setAttribute('aria-hidden', 'true');
   const skip = button('Pomiń', { onClick: onSkip, className: 'fs-reel-skip' });
-  const wrap = create('div', { className: 'fs-reel-wrap' }, reel, create('div', { className: 'fs-reel-foot' }, create('span', { className: 'fs-note' }, 'Artysta zdejmuje chustę…'), skip));
+  const wrap = create('div', { className: 'fs-reel-wrap' }, reel, create('div', { className: 'fs-reel-foot' }, create('span', { className: 'fs-note' }, drawn.event.type === 'meal' ? 'Pan Stanisław podnosi pokrywkę…' : 'Artysta zdejmuje chustę…'), skip));
   wrap.setAttribute('role', 'status');
   wrap.setAttribute('aria-label', 'Losowanie');
   requestAnimationFrame(() => {
@@ -231,6 +256,7 @@ function reelView(drawn: Drawn, onTick: () => void, onSkip: () => void): HTMLEle
 
 /** The canvas taken off: what was under the cloth, on a card beside the Los (§7.9). */
 function drawnCard({ event, fresh }: Drawn, me: PlayerView): HTMLElement {
+  if (event.type === 'meal') return mealCard(event, fresh, me);
   let rarity: Rarity = 'common';
   let kind = 'PUSTE';
   let art: UiIcon = 'oops';
@@ -253,14 +279,40 @@ function drawnCard({ event, fresh }: Drawn, me: PlayerView): HTMLElement {
     level = cardName(event.id, Math.max(1, now)).slice(definition.name.length).trim() || undefined;
     text = definition.levels[Math.max(0, Math.min(definition.levels.length, now) - 1)] ?? '';
   }
-  const head = create('div', { className: 'fs-card-head' }, create('span', {}, 'TWÓJ LOS'), create('span', {}, kind));
+  const verdict = event.result === 'upgrade' ? 'Działa od razu!' : event.result === 'junk' ? 'Do kolekcji' : 'Nic tym razem';
+  return drawnFrame({ title: 'TWÓJ LOS', said: `Twój los: ${event.name}`, className: `${rarity} result-${event.result}`, fresh, kind, art, name, level, text, verdict });
+}
+
+/** What Pan Stanisław has served: what it does, and for how long together with what she had of it. */
+function mealCard({ id, quality, waves }: Extract<MatchEvent, { type: 'meal' }>, fresh: boolean, me: PlayerView): HTMLElement {
+  const { name, text } = MEAL_TEXTS[id];
+  const all = me.meals[id] ?? waves;
+  const verdict = all > waves ? `Razem na ${falePhrase(all)}` : `Na ${falePhrase(waves)}`;
+  return drawnFrame({ title: 'SMACZNEGO', said: `Twój Posiłek: ${name}, na ${falePhrase(waves)}`, className: `${quality} result-upgrade`, fresh, kind: RARITY_NAMES[quality], art: `meal-${id}`, name, text, verdict });
+}
+
+interface DrawnFrame {
+  title: string;
+  /** Read out instead of the card. */
+  said: string;
+  className: string;
+  fresh: boolean;
+  kind: string;
+  art: UiIcon;
+  name: string;
+  level?: string | undefined;
+  text: string;
+  verdict: string;
+}
+
+function drawnFrame({ title, said, className, fresh, kind, art, name, level, text, verdict }: DrawnFrame): HTMLElement {
+  const head = create('div', { className: 'fs-card-head' }, create('span', {}, title), create('span', {}, kind));
   const nameLine = create('span', { className: 'fs-card-name' }, create('b', {}, name), ...(level ? [create('span', { className: 'fs-card-level' }, level)] : []));
   const body = create('div', { className: 'fs-card-body' }, nameLine, create('span', { className: 'fs-card-text' }, text));
-  const verdict = event.result === 'upgrade' ? 'Działa od razu!' : event.result === 'junk' ? 'Do kolekcji' : 'Nic tym razem';
   const foot = create('div', { className: 'fs-card-foot' }, create('span', { className: 'fs-drawn-verdict' }, verdict));
-  const node = create('div', { className: `fs-card drawn ${rarity} result-${event.result}${fresh ? ' fresh' : ''}` }, head, create('div', { className: 'fs-card-art' }, uiIcon(art, { scale: 5 })), body, foot);
+  const node = create('div', { className: `fs-card drawn ${className}${fresh ? ' fresh' : ''}` }, head, create('div', { className: 'fs-card-art' }, uiIcon(art, { scale: 5 })), body, foot);
   node.setAttribute('role', 'status');
-  node.setAttribute('aria-label', `Twój los: ${event.name}`);
+  node.setAttribute('aria-label', said);
   return node;
 }
 
@@ -278,6 +330,7 @@ export function shopScreen(npc: StationNpc, shop: ShopView, me: PlayerView, left
   const cards: CardSpec[] = [];
   let footer: HTMLElement | null = null;
   let extra: HTMLElement | null = null;
+  const huliaNo = npc === 'hulia' && shop.hulia ? HULIA_NO[shop.hulia] : null;
   switch (npc) {
     case 'dadi':
       cards.push({
@@ -301,7 +354,7 @@ export function shopScreen(npc: StationNpc, shop: ShopView, me: PlayerView, left
           text: '+1 serce. Gorąca, prosto z garnka.',
           price: shop.soup,
           label: `Zupa cebulowa · ${shop.soup} Pędzli`,
-          blocked: me.hearts >= me.maxHearts ? 'Serca pełne' : undefined,
+          blocked: huliaNo?.blocked ?? (me.hearts >= me.maxHearts ? 'Serca pełne' : undefined),
           onBuy: () => send({ type: 'buy', item: 'soup' }),
         },
         {
@@ -312,7 +365,7 @@ export function shopScreen(npc: StationNpc, shop: ShopView, me: PlayerView, left
           text: 'Powalona, wstajesz sama po 3 s.',
           price: shop.onion,
           label: `Cebula · ${shop.onion} Pędzli`,
-          blocked: me.onions >= 1 ? 'Masz już Cebulę' : undefined,
+          blocked: huliaNo?.blocked ?? (me.onions >= 1 ? 'Masz już Cebulę' : undefined),
           onBuy: () => send({ type: 'buy', item: 'onion' }),
         },
       );
@@ -378,13 +431,28 @@ export function shopScreen(npc: StationNpc, shop: ShopView, me: PlayerView, left
         onBuy: () => send({ type: 'gamble' }),
       });
       break;
+    case 'stanislaw':
+      cards.push({
+        rarity: 'goods',
+        kind: `ZOSTAŁO: ${shop.mealsLeft}`,
+        icon: 'meal-broth',
+        name: 'Posiłek',
+        text: `Podnosi pokrywkę: jeden z ${MEAL_IDS.length} Posiłków, na 1 do ${MEALS.waves.legendary} Fal.`,
+        cost: shop.hulia === 'foodie' ? undefined : 'Hulia się obrazi: w tej i następnej Przerwie nic ci nie sprzeda.',
+        price: shop.meal,
+        label: `Posiłek · ${shop.meal} Pędzli`,
+        action: 'Losuj',
+        blocked: shop.mealsLeft === 0 ? 'Do następnej Przerwy' : undefined,
+        onBuy: () => send({ type: 'meal' }),
+      });
+      break;
   }
   if (!footer) footer = create('footer', { className: 'fs-foot' }, backIn(left));
   const shown = cards.map((spec) => card(spec, me.brushes));
-  const rolling = npc === 'artist' && drawn !== null && reel !== null && spinning(drawn);
-  if (npc === 'artist' && drawn && !rolling) shown.push(drawnCard(drawn, me));
+  const rolling = drawn !== null && reel !== null && spinning(drawn);
+  if (drawn && !rolling) shown.push(drawnCard(drawn, me));
   const grid = rolling ? create('div', { className: 'fs-cards count-1' }, reelView(drawn, reel.onTick, reel.onSkip)) : create('div', { className: `fs-cards count-${shown.length}` }, ...shown);
-  return { id: 'fale-shop', title: NPC_NAMES[npc], backdrop: 'dim', buttons: [], onBack: close, view: windowOf(npc, me.brushes, left, close, grid, footer, extra) };
+  return { id: 'fale-shop', title: NPC_NAMES[npc], backdrop: 'dim', buttons: [], onBack: close, view: windowOf(npc, me.brushes, left, close, grid, footer, extra, huliaNo?.line) };
 }
 
 /** "−1 serce, ale +50% Pędzli…" → what she gets, and what it costs her. */

@@ -1,12 +1,12 @@
 import { TILE } from '../src/config/gameplay';
 import { DISTRICT_FORMAT_VERSION, type District, type DistrictObject, type StationNpc } from '../src/district/types';
 
-const STATIONS: Record<string, StationNpc> = { D: 'dadi', H: 'hulia', V: 'sovereign', A: 'artist' };
+const STATIONS: Record<string, StationNpc> = { D: 'dadi', H: 'hulia', V: 'sovereign', A: 'artist', O: 'stanislaw' };
 const SIMPLE: Record<string, DistrictObject['type']> = { S: 'start', E: 'entry', M: 'motherSpot', K: 'hook', L: 'landing' };
 
 /**
  * A Dzielnica drawn in letters: '#' Teren, 'G' a Szary blok, and objects standing on the tile below them:
- * S start, E entry, D H V A stations, M motherSpot, K hook, L landing, Z a zone marker named from `zones` in reading order.
+ * S start, E entry, D H V A O stations, M motherSpot, K hook, L landing, Z a zone marker named from `zones` in reading order.
  */
 export function drawn(rows: string[], zones: string[] = ['Bazar', 'Kramy']): District {
   const objects: DistrictObject[] = [];

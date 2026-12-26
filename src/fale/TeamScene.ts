@@ -509,18 +509,22 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
 
   /** The words of a Ping out of sight, beside its arrow and clear of the plates at the top and the buttons at the bottom. */
   private farPing(mark: Mark, arrow: { x: number; y: number }, color: string): void {
-    const box = this.game.canvas.getBoundingClientRect();
     const words = `${mark.player === this.you ? 'Ty' : this.nickOf(mark.player)}: ${mark.text}`;
-    // Beside the arrow, not on it.
-    const half = 40 + words.length * 4;
-    const buttons = this.buttonsWidth(box, 24);
-    const x = Phaser.Math.Clamp(arrow.x, box.left + half + 24, box.right - half - buttons);
-    const y = Phaser.Math.Clamp(arrow.y - 16, box.top + box.height * 0.27, box.bottom - box.height * 0.27);
+    const { x, y } = this.besideArrow(arrow, 40 + words.length * 4);
     this.hud.tag(`mark-${mark.id}`, x, y, `far-${mark.id}`, () => {
       const node = create('div', { className: 'fh-ping-far' }, uiIcon(mark.icon), words);
       node.style.setProperty('--player', color);
       return node;
     });
+  }
+
+  /** Where words `half` as wide go beside an arrow at the edge, not on it. */
+  protected besideArrow(arrow: { x: number; y: number }, half: number): { x: number; y: number } {
+    const box = this.game.canvas.getBoundingClientRect();
+    return {
+      x: Phaser.Math.Clamp(arrow.x, box.left + half + 24, box.right - half - this.buttonsWidth(box, 24)),
+      y: Phaser.Math.Clamp(arrow.y - 16, box.top + box.height * 0.27, box.bottom - box.height * 0.27),
+    };
   }
 
   protected drawMarks(): void {

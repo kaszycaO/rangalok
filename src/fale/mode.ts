@@ -18,6 +18,7 @@ import { FaleHud } from './hud';
 import { SignalWheel } from './wheel';
 import type { TeamHud } from './teamHud';
 import { EXPEDITION_PLACE } from '../sim/expedition/result';
+import { falePhrase } from '../sim/meals';
 import { RunMode } from '../wyprawa/RunMode';
 import { actionOf } from '../core/keys';
 import { drawnOf, gameMenuScreen, pauseScreen, REEL, setBreakClock, shopScreen, spinning, type Drawn } from './shopScreens';
@@ -112,7 +113,7 @@ export class FaleMode {
   /** The NPC whose window is open, and what it showed, to redraw it only on a change. */
   private station: StationNpc | null = null;
   private shown = '';
-  /** Her last Los z płótna while the artist's window is open: shown there until it closes. */
+  /** Her last Los z płótna or Posiłek while the window it came from is open: shown there until it closes. */
   private drawn: Drawn | null = null;
   private reelTimer: ReturnType<typeof setTimeout> | undefined;
   /** How loud the music was last asked to be in the match. */
@@ -405,6 +406,7 @@ export class FaleMode {
         view: classView({
           chosen: lobby.members[lobby.you]?.classId ?? DEFAULT_CLASS,
           earned: this.earned,
+          expedition: lobby.district === EXPEDITION_PLACE,
           message,
           onChoose: (classId) => {
             this.rememberClass(classId);
@@ -508,7 +510,7 @@ export class FaleMode {
     const drawn = this.drawn;
     const rolling = drawn !== null && spinning(drawn);
     const reel = { onTick: () => this.parts.audio.play('button'), onSkip: () => this.skipReel() };
-    this.showOnce(JSON.stringify([shop, me.brushes, me.garlic, me.hearts, me.onions, me.upgrades, drawn?.event, rolling]), () =>
+    this.showOnce(JSON.stringify([shop, me.brushes, me.garlic, me.hearts, me.onions, me.upgrades, me.meals, drawn?.event, rolling]), () =>
       screens.show(shopScreen(npc, shop, me, view.phaseLeft, send, () => this.closeStation(), drawn, reel)),
     );
     // The card turns over once, when the reel has stopped; later redraws show it still.
@@ -533,8 +535,13 @@ export class FaleMode {
     this.announceDraw(drawn.event);
   }
 
-  /** The sound and the news of a Los z płótna (§7.9). */
+  /** The sound and the news of a Los z płótna (§7.9) or a Posiłek (§19). */
   private announceDraw(event: Drawn['event']): void {
+    if (event.type === 'meal') {
+      this.parts.audio.play('bloom');
+      this.hud.toast(`${event.name} na ${falePhrase(event.waves)}`, 'good', `meal-${event.id}`);
+      return;
+    }
     this.parts.audio.play(event.result === 'upgrade' ? 'bloom' : event.result === 'junk' ? 'shutter' : 'page');
     this.hud.toast(event.result === 'blank' ? 'Puste płótno…' : `Z płótna: ${event.name}`, event.result === 'upgrade' ? 'good' : 'plain', 'brush');
   }
@@ -722,9 +729,9 @@ export class FaleMode {
   }
 
   private onEvent(event: MatchEvent): void {
-    if (event.type === 'gambled' && event.player === this.you) {
+    if ((event.type === 'gambled' || event.type === 'meal') && event.player === this.you) {
       // The window closed meanwhile: no reel, the news at once.
-      if (this.station !== 'artist') {
+      if (this.station !== (event.type === 'meal' ? 'stanislaw' : 'artist')) {
         this.announceDraw(event);
         return;
       }

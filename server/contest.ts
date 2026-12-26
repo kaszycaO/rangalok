@@ -8,7 +8,7 @@ export type SeatCommand =
   /** From the server itself, never from a client (Fale §11.4). */
   | { type: 'away' | 'back' | 'quit' }
   | ({ type: 'signal' } & Signal)
-  | Extract<ClientMessage, { type: 'ready' | 'reroll' | 'gamble' | 'pause' | 'resume' | 'buy' | 'trade' }>;
+  | Extract<ClientMessage, { type: 'ready' | 'reroll' | 'gamble' | 'meal' | 'pause' | 'resume' | 'buy' | 'trade' }>;
 
 /** Who sits where, for the result. */
 export interface SeatAccount {

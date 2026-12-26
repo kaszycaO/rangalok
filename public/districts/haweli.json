@@ -542,6 +542,13 @@
    "y": 288
   },
   {
+   "type": "station",
+   "npc": "stanislaw",
+   "id": "station-stanislaw",
+   "x": 312,
+   "y": 720
+  },
+  {
    "type": "zone",
    "name": "Sień",
    "id": "sien",

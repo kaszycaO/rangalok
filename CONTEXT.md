@@ -463,6 +463,14 @@ W Falach darmowe Ulepszenie z utrudnieniem i nagrodą, działające tylko na gra
 **Hazard**:
 Losowanie Ulepszenia u Ulicznego artysty, które może dać nic albo coś bezużytecznego.
 
+**Pan Stanisław**:
+Starszy pan z obiadami, u którego w Przerwie losuje się Posiłek; po takim zakupie Hulia obraża się na tego gracza na tę i następną Przerwę. W Rozdziale II prosi Lomdi o obraz na wystawę.
+_Avoid_: Kucharz
+
+**Posiłek**:
+Wylosowane u Pana Stanisława wzmocnienie, które działa przez tyle Fal, ile daje jego jakość: Zwykły 1, Rzadki 2, Epicki 3, Legendarny 5. Ten sam Posiłek wylosowany znowu przedłuża czas, a nie wzmacnia działania.
+_Avoid_: Ulepszenie (to działa do końca Meczu), jedzenie, danie, buff
+
 **Pomocnik**:
 Wianek albo Lampka diya postawiona na Haczyku w Dzielnicy do końca następnej Fali.
 
@@ -502,6 +510,10 @@ _Avoid_: Hazardzistka
 
 **Fanatyk czosnku**:
 Klasa, która nosi 2 Czosnki i częściej zionie, ale krócej sięga oddechem i niżej skacze. W Wyprawie zamiast drugiego Czosnku ma słabe Zaczadzenie od startu, a każda inna Broń jest u niej słabsza.
+
+**Łasuch**:
+Klasa, która w jednej Przerwie może wylosować kilka Posiłków zamiast jednego, ale drożej kupuje u Sprzedawcy ulepszeń, a Hulia nic jej nie sprzeda. Tylko w Falach.
+_Avoid_: Student
 
 **Akcesorium**:
 Przedmiot widoczny na Postaci gracza, po którym drużyna poznaje jej Klasę, np. apteczka Medyka.

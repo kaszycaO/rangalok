@@ -290,7 +290,7 @@
 
 /* ---- Klasy (§17.5) ---- */
 #screen.laid-out .fale-class-window { width: min(100%, 1120px); gap: 16px; }
-#screen.laid-out .fale-classes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+#screen.laid-out .fale-classes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
 #screen.laid-out .fale-class {
   display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 12px; height: auto; min-height: 260px; padding: 14px 12px; text-align: left; white-space: normal;
   background: var(--ink); border: 3px solid var(--ink-dark); box-shadow: 0 4px 0 var(--ink-dark); color: var(--f-light); font: inherit; cursor: pointer;
@@ -313,12 +313,16 @@
   #screen.laid-out .fale-class-window { gap: 8px; padding: 12px 14px 14px; }
   #screen.laid-out .fale-class-window .ui-title { font-size: 28px; }
   #screen.laid-out .fale-classes { gap: 8px; }
-  #screen.laid-out .fale-class { min-height: 190px; gap: 8px; padding: 8px; }
-  #screen.laid-out .fale-class-head { gap: 6px; }
+  #screen.laid-out .fale-class { min-height: 190px; gap: 6px; padding: 6px 8px; }
+  /* Six in a row: the icon beside the name leaves room for what each needs. */
+  #screen.laid-out .fale-class-window { position: relative; }
+  #screen.laid-out .fale-class-window .fale-hint { position: absolute; left: 100px; top: 28px; margin: 0; }
+  #screen.laid-out .fale-class-head { flex-direction: row; align-items: center; gap: 6px; }
   #screen.laid-out .fale-class-head .fale-icon { --scale: 2 !important; }
   #screen.laid-out .fale-class-head b { font-size: 16px; }
   #screen.laid-out .fale-class-traits { gap: 4px; font-size: 13px; }
-  #screen.laid-out .fale-class-lock { font-size: 12px; }
+  #screen.laid-out .fale-class-lock { gap: 4px; font-size: 12px; }
+  #screen.laid-out .fale-class-lock svg { width: 12px; height: 12px; }
 }
 
 /* ---- HUD of a Mecz ---- */
@@ -437,6 +441,7 @@ body:has(.fale-hud:not([hidden])) #fullscreen { right: max(10px, env(safe-area-i
 .fh-ups { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; margin-right: 4px; }
 .fh-up { padding: 2px 8px; background: rgb(22 10 20 / 0.85); border: 2px solid var(--quality, var(--f-muted)); font-size: 13px; font-weight: 600; width: max-content; }
 .fh-up.helper { border-color: var(--f-yellow); color: var(--f-yellow); }
+.fh-up.meal { display: flex; align-items: center; gap: 5px; border-color: #ff8a3d; }
 .fh-up.junk { border-style: dashed; border-color: var(--f-dark-hi); color: var(--f-faint); }
 /* Touch only: Ulepszenia under her plate, in a window (the gear bottom right is under the buttons). */
 .fh-ups-touch { display: none; position: relative; }
@@ -488,6 +493,12 @@ body:has(.fale-hud:not([hidden])) #fullscreen { right: max(10px, env(safe-area-i
 .fh-emote { padding: 6px; background: var(--f-light); border: 3px solid var(--player); box-shadow: 0 3px 0 var(--f-ink-dark); animation: fale-pop 0.35s steps(4); }
 .fh-ping.fading, .fh-emote.fading { opacity: 0.4; }
 .fh-tag > .fh-fallen { translate: -50% -50%; animation: fale-throb 0.8s steps(2) infinite; }
+/* The last vampire of a Fala: over it, or at the edge toward it. */
+.fh-last { display: flex; flex-direction: column; align-items: center; animation: fale-bob 1s steps(2) infinite; }
+.fh-last-plate { display: flex; align-items: center; gap: 5px; padding: 2px 7px; background: var(--f-ink-dark); color: var(--f-light); border: 2px solid var(--f-light); font-size: 14px; font-weight: 700; white-space: nowrap; }
+.fh-last::after { content: ''; border: 7px solid transparent; border-top-color: var(--f-light); border-bottom: 0; }
+.fh-tag > .fh-last.far { translate: -50% -50%; }
+.fh-last.far::after { content: none; }
 /* Touch: the buttons show the attack and the Barwy; no keys. */
 @media (any-pointer: coarse) {
   .fale-hud .fh-key, .fale-hud .fale-key.fh-key { display: none; }
@@ -539,10 +550,10 @@ body:has(.fale-hud:not([hidden])) #fullscreen { right: max(10px, env(safe-area-i
 .fw-charges { display: flex; gap: 4px; }
 .fw-charges span { width: 12px; height: 12px; box-sizing: border-box; border: 2px solid var(--f-ink-dark); background: var(--f-dark); }
 .fw-charges span.on { background: var(--f-yellow); }
-/* Phone: arcs by the thumb at the right edge, what is chosen to the left. */
-.fale-wheel.edge .fw-ring::before { width: 450px; height: 450px; }
-.fale-wheel.edge .fw-ring::after { width: 442px; height: 442px; background: rgb(30 16 36 / 0.92); }
-.fale-wheel.edge .fw-item { width: 54px; height: 54px; }
+/* Phone: arcs by the thumb at the right edge, what is chosen to the left. The size of an item: wheelArcs.ts. */
+.fale-wheel.edge .fw-ring::before { width: calc(488px * var(--arc-scale, 1)); height: calc(488px * var(--arc-scale, 1)); }
+.fale-wheel.edge .fw-ring::after { width: calc(480px * var(--arc-scale, 1)); height: calc(480px * var(--arc-scale, 1)); background: rgb(30 16 36 / 0.92); }
+.fale-wheel.edge .fw-item { box-sizing: border-box; width: calc(54px * var(--arc-scale, 1)); height: calc(54px * var(--arc-scale, 1)); }
 .fale-wheel.edge .fw-item .fale-icon { --scale: 2 !important; }
 .fale-wheel.edge .fw-number { display: none; }
 .fale-wheel.edge .fw-info {
@@ -570,7 +581,7 @@ body:has(.fale-hud:not([hidden])) #fullscreen { right: max(10px, env(safe-area-i
   padding: 20px 24px 22px; background: var(--f-window); border: 3px solid var(--f-ink-dark); box-shadow: inset 0 3px 0 var(--f-dark), 0 8px 0 var(--f-ink-dark); color: var(--f-light);
 }
 #screen.laid-out .fale-window.fs-hulia, #screen.laid-out .fale-window.fs-dadi { width: min(100%, 760px); }
-#screen.laid-out .fale-window.fs-artist { width: min(100%, 620px); }
+#screen.laid-out .fale-window.fs-artist, #screen.laid-out .fale-window.fs-stanislaw { width: min(100%, 620px); }
 #screen.laid-out .fale-window .ui-title { font-size: 34px; }
 #screen.laid-out .fs-head { display: flex; align-items: center; gap: 16px; }
 #screen.laid-out .fs-portrait { width: 64px; height: 64px; flex: none; object-fit: cover; object-position: top; image-rendering: pixelated; background: var(--f-ink); border: 3px solid var(--f-ink-dark); }

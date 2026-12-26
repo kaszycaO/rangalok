@@ -207,6 +207,13 @@
       "y": 320
     },
     {
+      "id": "station-stanislaw",
+      "type": "station",
+      "npc": "stanislaw",
+      "x": 616,
+      "y": 320
+    },
+    {
       "id": "greyBlock-1v3ahzf",
       "x": 728,
       "y": 320,

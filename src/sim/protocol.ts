@@ -3,13 +3,14 @@ import { isHidden, landingOf, lightSpot, type Elite, type WaveVampireType } from
 import type { BossMove } from '../core/bossBrain.ts';
 import type { WaveBoss } from './waves.ts';
 import type { Box } from '../core/box.ts';
-import { garlicCursed, vampiresLeft, type HelperKind, type Match, type MatchEvent, type MatchPhase, type MatchPlayer, type PlayerState } from './match.ts';
+import { garlicCursed, huliaRefuses, lastVampire, mealsLeft, vampiresLeft, type HelperKind, type Match, type MatchEvent, type MatchPhase, type MatchPlayer, type PlayerState } from './match.ts';
 import type { StationNpc } from '../district/types.ts';
 import type { CharacterData, PlayerInput } from './player.ts';
 import { isClassId, type ClassId } from './classes.ts';
 import { gamblePrice, redPrice, rerollPrice, type Card } from './shop.ts';
 import { levelOf, type Owned } from './upgrades.ts';
-import { SHOP } from '../config/gameplay.ts';
+import { MEALS, SHOP } from '../config/gameplay.ts';
+import type { Meals } from './meals.ts';
 import type { MatchSummary } from './ranking.ts';
 import { isSignal, type Signal } from './signals.ts';
 import type { RunSummary } from './expedition/result.ts';
@@ -17,7 +18,7 @@ import { DEALS, type Trade } from './expedition/state.ts';
 import type { RunPacket } from './expedition/wire.ts';
 
 /** Raised whenever a message changes; a client of another version is told to update (Fale §11.5). */
-export const PROTOCOL_VERSION = 11;
+export const PROTOCOL_VERSION = 12;
 
 /** Players in a Poczekalnia and a Mecz. */
 export const LOBBY_SIZE = 6;
@@ -50,6 +51,8 @@ export type ClientMessage =
   | { type: 'buy'; item: 'card'; card: number }
   | { type: 'reroll' }
   | { type: 'gamble' }
+  /** A Posiłek from Pan Stanisław (§19). */
+  | { type: 'meal' }
   /** At the Nocny targ of a Wyprawa. */
   | ({ type: 'trade' } & Trade)
   | { type: 'pause' }
@@ -116,6 +119,8 @@ export interface PlayerView {
   reviving: boolean;
   maxGarlic: number;
   upgrades: Owned;
+  /** Posiłki working now, by the Fale they have left (§19). */
+  meals: Meals;
   /** Zniknięcie: unseen by vampires; its time and the wait for the next (§7.3). */
   vanished: boolean;
   vanishLeft: number;
@@ -139,6 +144,11 @@ export interface ShopView {
   soup: number;
   /** Bez czosnku: Dadi sells her nothing now. */
   noGarlic: boolean;
+  /** Pan Stanisław: his price, and how many Posiłki she may still draw in this Przerwa. */
+  meal: number;
+  mealsLeft: number;
+  /** Why Hulia sells her nothing now: a Łasuch, or offended by a Posiłek; null when she does. */
+  hulia: 'foodie' | 'offended' | null;
 }
 
 export interface VampireView {
@@ -177,6 +187,8 @@ export interface MatchView {
   phaseLeft: number;
   wave: number;
   vampiresLeft: number;
+  /** The id of the last vampire of the Fala, to be shown where it is; null while there are more. */
+  last: number | null;
   points: number;
   broken: string[];
   open: string[];
@@ -233,6 +245,7 @@ export function viewOf(match: Match): MatchView {
     phaseLeft: Math.max(0, Math.round(match.phaseLeft)),
     wave: match.wave,
     vampiresLeft: vampiresLeft(match),
+    last: lastVampire(match)?.id ?? null,
     points: match.points,
     broken: [...match.broken],
     open: [...match.open],
@@ -263,6 +276,7 @@ export function viewOf(match: Match): MatchView {
       reviving: player.reviving !== null,
       maxGarlic: player.maxGarlic,
       upgrades: { ...player.upgrades },
+      meals: { ...player.meals },
       vanished: player.hidden,
       vanishLeft: round(player.vanishLeft),
       vanishCooldown: round(player.vanishCooldown),
@@ -310,6 +324,9 @@ export function shopOf(match: Match, player: MatchPlayer): ShopView {
     onion: SHOP.onion,
     soup: SHOP.soup,
     noGarlic: garlicCursed(match, player),
+    meal: MEALS.price,
+    mealsLeft: mealsLeft(player),
+    hulia: huliaRefuses(match, player),
   };
 }
 
@@ -394,6 +411,7 @@ export function parseClientMessage(text: string): ClientMessage | null {
     }
     case 'reroll':
     case 'gamble':
+    case 'meal':
     case 'pause':
     case 'resume':
       return { type: message['type'] };

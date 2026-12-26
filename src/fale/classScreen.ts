@@ -1,5 +1,5 @@
 /** The window of Klasy over the Poczekalnia (docs/Fale-multiplayer.md §17.5): what each gives and takes, and how to earn it. */
-import { CLASS_IDS, CLASS_NAMES, DEFAULT_CLASS, statsOf, UNLOCK_HINTS, type ClassId, type EarnedClass } from '../sim/classes';
+import { CLASS_IDS, CLASS_NAMES, DEFAULT_CLASS, FALE_ONLY, statsOf, UNLOCK_HINTS, type ClassId, type EarnedClass } from '../sim/classes';
 import { create } from '../ui/dom';
 import { dialog, icon } from '../ui/menu/kit';
 import { classIcon } from './ui';
@@ -27,8 +27,10 @@ export function classTraits(id: ClassId): ClassTrait[] {
   add(stats.jump, `${percent(stats.jump)} wysokości skoku`);
   add(stats.reach, `${percent(stats.reach)} zasięgu oddechu`);
   add(base.cooldown - stats.cooldown, `Oddech co ${seconds(stats.cooldown)} zamiast ${seconds(base.cooldown)}`);
+  add(stats.meals - base.meals, `Posiłki w Przerwie: ${stats.meals} zamiast ${base.meals}`);
   add(-stats.drawPrice, `${percent(stats.drawPrice)} ceny losu u artysty`);
   add(-stats.cardPrice, `${percent(stats.cardPrice)} ceny kart u Sovereigna`);
+  if (!stats.hulia) add(-1, 'Hulia nic ci nie sprzeda');
   return traits.sort((a, b) => Number(b.good) - Number(a.good));
 }
 
@@ -37,13 +39,16 @@ export interface ClassSpec {
   /** Klasy of her account; null while unknown. */
   earned: readonly EarnedClass[] | null;
   message: string | null;
+  /** The Poczekalnia of a Wyprawa: Klasy only for Fale cannot be taken there. */
+  expedition: boolean;
   onChoose: (id: ClassId) => void;
   onClose: () => void;
 }
 
 export function classView(spec: ClassSpec): HTMLElement {
   const cards = CLASS_IDS.map((id) => {
-    const hint = id === DEFAULT_CLASS || spec.earned?.includes(id) ? null : UNLOCK_HINTS[id];
+    const earned = id === DEFAULT_CLASS || spec.earned?.includes(id);
+    const hint = !earned ? UNLOCK_HINTS[id] : spec.expedition && FALE_ONLY.includes(id) ? 'Tylko w Falach.' : null;
     const chosen = id === spec.chosen;
     const traits = classTraits(id);
     const card = create(

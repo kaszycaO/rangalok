@@ -33,7 +33,7 @@ const BAZAR = [
   '#...SS.........G.............#',
   '#...####.......G.............#',
   '#..............G.............#',
-  '#ZSSSSEEEDHVKMKGZEEEAKKM.....#',
+  '#ZSSSSEEEDHVKMKGZEEEAKKMO....#',
   '##############################',
 ];
 
@@ -472,6 +472,21 @@ describe('the match server', () => {
     host.say({ type: 'class', classId: 'basic' });
     await settle();
     expect(matchOf(game).players[0]!.classId).toBe('tank');
+  });
+
+  it('gives a Łasuch the Podstawowa in a Wyprawa, and her Klasa back in Fale (§19.3)', async () => {
+    const host = await player('Lomdi');
+    db.prepare("INSERT INTO fale_stats (account_id, classes) SELECT id, '[\"foodie\"]' FROM accounts WHERE nick = 'Lomdi'").run();
+    host.say({ type: 'class', classId: 'foodie' });
+    host.say({ type: 'create', district: EXPEDITION_PLACE, public: false });
+    expect((await lobbyOf(host)).members[0]!.classId).toBe('basic');
+    host.say({ type: 'start' });
+    await host.next('welcome');
+    const { run } = [...matches.running.values()][0]!.contest as ExpeditionContest;
+    expect(run.players[0]!.classId).toBe('basic');
+    host.say({ type: 'leave' });
+    host.say({ type: 'create', district: 'bazar', public: false });
+    expect((await lobbyOf(host, (lobby) => lobby.district === 'bazar')).members[0]!.classId).toBe('foodie');
   });
 
   it('ends the match a minute after all its players are gone, and saves it', async () => {
