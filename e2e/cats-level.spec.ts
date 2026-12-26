@@ -35,7 +35,7 @@ for (const [name, col, row, words] of [
   ['hall', 7, 31, 'dwa koty'],
   ['slippers', 17, 31, 'dwie pary kapci'],
   ['kitchen', 121, 31, 'Miski są pełne'],
-  ['photo', 158, 31, 'szara plama'],
+  ['photo', 158, 31, 'szara sylwetka'],
   ['bedroom', 366, 29, 'dwie osoby'],
 ] as const) {
   test(`the scene of the flat plays where it stands: ${name}`, async ({ page }) => {
