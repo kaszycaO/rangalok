@@ -1,6 +1,6 @@
 /** Brings the server to layout.json. Without --apply it only shows what it would do. Deletes nothing. */
-import { ChannelType, OverwriteType, PermissionFlagsBits as P, Routes, type APIOverwrite, type REST } from 'discord.js';
-import { BOT_ALLOW, connect, findGuild, readChannels, readSelf, run, WRITING, type GuildChannel } from './api.ts';
+import { ChannelType, OverwriteType, PermissionFlagsBits as P, Routes, type APIOverwrite, type APIRole, type REST } from 'discord.js';
+import { BOT_ALLOW, connect, findGuild, permissionsOn, readChannels, readSelf, run, WRITING, type GuildChannel } from './api.ts';
 import { readLayout, type Access, type Layout } from './config.ts';
 
 const ARCHIVE = 'Archiwum';
@@ -10,7 +10,8 @@ export interface Step {
   run: () => Promise<unknown>;
 }
 
-const isText = ({ type }: GuildChannel): boolean => (type as ChannelType) === ChannelType.GuildText || (type as ChannelType) === ChannelType.GuildAnnouncement;
+const TEXT = [ChannelType.GuildText, ChannelType.GuildAnnouncement, ChannelType.GuildForum];
+const isText = ({ type }: GuildChannel): boolean => TEXT.includes(type);
 const isCategory = ({ type }: GuildChannel): boolean => type === ChannelType.GuildCategory;
 
 /** What @everyone loses and the bot gets; `open` leaves all as it is. */
@@ -31,9 +32,15 @@ function missingOverwrites(have: APIOverwrite[], access: Access, everyone: strin
   });
 }
 
-export function plan(rest: REST, guildId: string, bot: string, channels: GuildChannel[], roles: { id: string; name: string }[], layout: Layout): { steps: Step[]; warnings: string[] } {
+export function plan(rest: REST, guildId: string, bot: string, channels: GuildChannel[], roles: APIRole[], layout: Layout): { steps: Step[]; warnings: string[]; blocked: string[] } {
   const steps: Step[] = [];
   const warnings: string[] = [];
+  /** Channels whose own permissions keep the bot from changing them. */
+  const blocked: string[] = [];
+  const mayChange = (channel: GuildChannel): void => {
+    const needed = P.ViewChannel | P.ManageChannels | P.ManageRoles;
+    if ((permissionsOn(channel, roles, guildId, bot) & needed) !== needed && !blocked.includes(channel.name)) blocked.push(channel.name);
+  };
   /** Filled in while the steps run, for categories that are not there yet. */
   const categoryIds = new Map<string, string>();
   const used = new Set<string>();
@@ -56,14 +63,16 @@ export function plan(rest: REST, guildId: string, bot: string, channels: GuildCh
   const permissions = (channel: GuildChannel, access: Access): void => {
     const missing = missingOverwrites(channel.permission_overwrites ?? [], access, guildId, bot);
     if (missing.length > 0) {
+      mayChange(channel);
+      const everyone = missing.some(({ id }) => id === guildId);
       steps.push({
-        text: `#${channel.name}: ${access === 'private' ? 'widoczny tylko dla administratorów i bota' : 'pisać mogą tylko administratorzy i bot'}`,
+        text: `#${channel.name}: ${!everyone ? 'bot może tu pisać' : access === 'private' ? 'widoczny tylko dla administratorów i bota' : 'pisać mogą tylko administratorzy i bot'}`,
         run: async () => {
           for (const { id, ...body } of missing) await rest.put(Routes.channelPermission(channel.id, id), { body });
         },
       });
     }
-    const past = (channel.permission_overwrites ?? []).filter(({ id, allow }) => id !== guildId && id !== bot && (BigInt(allow) & denied(access)) !== 0n);
+    const past = (channel.permission_overwrites ?? []).filter(({ id, allow }) => id !== guildId && id !== bot && roles.find((role) => role.id === id)?.tags?.bot_id !== bot && (BigInt(allow) & denied(access)) !== 0n);
     if (past.length > 0) {
       const who = past.map(({ id }) => roles.find((role) => role.id === id)?.name ?? `osoba ${id}`).join(', ');
       warnings.push(`#${channel.name}: własne zezwolenie na tym kanale zachowują: ${who}.`);
@@ -92,6 +101,7 @@ export function plan(rest: REST, guildId: string, bot: string, channels: GuildCh
         ...(topic === undefined || ('topic' in found && found.topic === topic) ? [] : ['nowy opis']),
       ];
       if (changes.length > 0) {
+        mayChange(found);
         steps.push({
           text: `#${found.name}: ${changes.join(', ')}`,
           run: () => rest.patch(Routes.channel(found.id), { body: { name: channelName, parent_id: categoryIds.get(name), ...(topic === undefined ? {} : { topic }) } }),
@@ -108,12 +118,13 @@ export function plan(rest: REST, guildId: string, bot: string, channels: GuildCh
       if (!found || isCategory(found)) throw new Error(`Do archiwum trafiają tylko kanały, a ${id} nim nie jest.`);
       if (used.has(id)) throw new Error(`#${found.name} jest w layout.json i w kategorii, i w archiwum.`);
       if (found.parent_id !== parent?.id) {
+        mayChange(found);
         steps.push({ text: `#${found.name}: do kategorii „${ARCHIVE}”`, run: () => rest.patch(Routes.channel(id), { body: { parent_id: categoryIds.get(ARCHIVE) } }) });
       }
       permissions(found, 'private');
     }
   }
-  return { steps, warnings };
+  return { steps, warnings, blocked };
 }
 
 /** Categories of the layout first, then the others as they were, the archive last; channels as in the layout. */
@@ -141,8 +152,14 @@ export function order(channels: GuildChannel[], layout: Layout): { id: string; p
 export async function setup(rest: REST, apply: boolean, layout = readLayout(), log: (line: string) => void = console.log): Promise<void> {
   const guild = await findGuild(rest);
   const [channels, self] = [await readChannels(rest, guild.id), await readSelf(rest)];
-  const { steps, warnings } = plan(rest, guild.id, self.id, channels, guild.roles, layout);
+  const { steps, warnings, blocked } = plan(rest, guild.id, self.id, channels, guild.roles, layout);
   log(`Serwer: ${guild.name}`);
+  // Before the first change, so it never stops halfway.
+  if (blocked.length > 0) {
+    const text = `Bot nie może zmienić: ${blocked.map((name) => `#${name}`).join(', ')}. W ustawieniach kanału > Uprawnienia dodaj bota i zezwól mu na: Wyświetlanie kanału, Zarządzanie kanałem, Zarządzanie uprawnieniami, Wysyłanie wiadomości, Zamieszczanie linków, Czytanie historii czatu.`;
+    if (apply) throw new Error(text);
+    log(`! ${text}`);
+  }
   for (const { text, run: work } of steps) {
     log(`- ${text}`);
     if (apply) await work();

@@ -3,7 +3,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { after, before, beforeEach, test } from 'node:test';
 import { PermissionFlagsBits as P } from 'discord.js';
-import { connect, WRITING } from '../src/api.ts';
+import { BOT_PERMISSIONS, connect, WRITING } from '../src/api.ts';
 import type { Layout } from '../src/config.ts';
 import { setup } from '../src/setup.ts';
 
@@ -32,7 +32,7 @@ before(async () => {
         case 'GET':
           if (path === '/users/@me/guilds') return send([{ id: GUILD, name: 'Test' }]);
           if (path === '/users/@me') return send({ id: BOT });
-          if (path === `/guilds/${GUILD}`) return send({ id: GUILD, name: 'Test', roles: [{ id: GUILD, name: '@everyone' }, { id: '300', name: 'Ekipa' }] });
+          if (path === `/guilds/${GUILD}`) return send({ id: GUILD, name: 'Test', roles: [{ id: GUILD, name: '@everyone', permissions: String(P.ViewChannel | P.SendMessages) }, { id: '201', name: 'Bot', permissions: String(BOT_PERMISSIONS), tags: { bot_id: BOT } }, { id: '300', name: 'Ekipa', permissions: '0' }] });
           return send(channels);
         case 'POST': {
           const made = { id: String(next++), position: channels.length, parent_id: null, permission_overwrites: [], ...body };
@@ -115,4 +115,22 @@ test('the bot gets its own permission before @everyone loses theirs', async () =
   await go(true);
   const puts = writes.filter((write) => write.startsWith('PUT /channels/4/'));
   assert.deepEqual(puts, [`PUT /channels/4/permissions/${BOT}`, `PUT /channels/4/permissions/${GUILD}`]);
+});
+
+test('a channel that keeps the bot out stops apply before the first change', async () => {
+  named('informacje').permission_overwrites = [{ id: GUILD, type: 0, allow: '0', deny: String(WRITING | P.ManageRoles | P.ManageChannels) }];
+  assert.ok((await go(false)).some((line) => line.startsWith('! Bot nie może zmienić: #informacje')));
+  await assert.rejects(go(true), /#informacje/);
+  assert.deepEqual(writes, []);
+  // Let in by hand, for its role or for itself.
+  named('informacje').permission_overwrites.push({ id: '201', type: 0, allow: String(P.ManageRoles | P.ManageChannels), deny: '0' });
+  await go(true);
+  assert.equal(named('informacje').parent_id, named('Rangalok').id);
+});
+
+test('a forum is moved, not made anew', async () => {
+  channels.push({ id: '5', name: 'pomysły', type: 15, position: 3, parent_id: '1', permission_overwrites: [] });
+  await setup(connect('token', api), true, { ...LAYOUT, categories: [{ name: 'Rangalok', channels: [{ name: 'pomysły', access: 'open' }] }], archive: [] }, () => {});
+  assert.equal(channels.filter(({ name }) => name === 'pomysły').length, 1);
+  assert.equal(named('pomysły').parent_id, named('Rangalok').id);
 });

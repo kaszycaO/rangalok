@@ -7,13 +7,23 @@
   },
   "categories": [
     {
-      "name": "Rangalok",
+      "name": "Kanały tekstowe",
       "channels": [
         { "name": "powitanie", "access": "readonly", "topic": "W co gramy i jak dostać dostęp" },
-        { "name": "informacje", "access": "readonly", "topic": "Czy gra działa" },
-        { "name": "patchnotesy", "access": "readonly", "topic": "Co nowego w grze" }
+        { "name": "informacje", "access": "readonly" },
+        { "name": "ogólne", "access": "open" }
       ]
     },
+    {
+      "name": "Rangalok",
+      "channels": [
+        { "name": "patchnotesy", "access": "readonly", "topic": "Co nowego w grze" },
+        { "name": "rangalok-pomysły", "access": "open" }
+      ]
+    },
+    { "name": "Overwatch", "channels": [] },
+    { "name": "Minecraft", "channels": [] },
+    { "name": "Kanały głosowe", "channels": [] },
     {
       "name": "Administracja",
       "channels": [{ "name": "prośby-o-dostęp", "access": "private", "topic": "Prośby graczy o dostęp do gry" }]

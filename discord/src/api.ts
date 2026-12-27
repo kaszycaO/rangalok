@@ -1,5 +1,5 @@
 /** What audit and setup share: Discord's REST API, without staying connected. */
-import { PermissionFlagsBits, REST, Routes, type APIApplication, type APIChannel, type APIGuild, type APIGuildCategoryChannel, type APITextChannel, type APIUser } from 'discord.js';
+import { PermissionFlagsBits, PermissionsBitField, REST, Routes, type APIApplication, type APIChannel, type APIGuild, type APIGuildCategoryChannel, type APIRole, type APITextChannel, type APIUser } from 'discord.js';
 import { readToken } from './config.ts';
 
 export type GuildChannel = APITextChannel | APIGuildCategoryChannel;
@@ -33,6 +33,17 @@ export async function findGuild(rest: REST, wanted = process.env['GUILD_ID']?.tr
 
 export const readChannels = async (rest: REST, guildId: string): Promise<GuildChannel[]> => (await rest.get(Routes.guildChannels(guildId))) as APIChannel[] as GuildChannel[];
 export const readSelf = async (rest: REST): Promise<APIUser> => (await rest.get(Routes.user())) as APIUser;
+
+/** What the bot may do on a channel. A denial for @everyone there takes from the bot what its role gives it on the server. */
+export function permissionsOn({ permission_overwrites: overwrites = [] }: GuildChannel, roles: APIRole[], guildId: string, bot: string): bigint {
+  const own = roles.find(({ tags }) => tags?.bot_id === bot);
+  const base = [roles.find(({ id }) => id === guildId), own].reduce((sum, role) => sum | BigInt(role?.permissions ?? 0), 0n);
+  if (base & P.Administrator) return PermissionsBitField.All;
+  return [guildId, own?.id, bot].reduce((have, target) => {
+    const overwrite = overwrites.find(({ id }) => id === target);
+    return overwrite ? (have & ~BigInt(overwrite.deny)) | BigInt(overwrite.allow) : have;
+  }, base);
+}
 
 /** Errors meant for the person at the console, without a stack. */
 export function run(work: () => Promise<void>): void {
