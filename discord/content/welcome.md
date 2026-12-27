@@ -6,7 +6,7 @@ Tu znajdziesz gry, w które teraz gramy, i sposób, żeby do nich dołączyć.
 
 Platformówka 2D w klimacie ASP i Bollywood. Lomdi budzi się czarno-biała w kolorowym świecie i odzyskuje swoje barwy, pokonując wampiry czosnkowym oddechem.
 
-- **Fabuła**: Rozdział 1 i początek Rozdziału 2
+- **Fabuła**: Rozdziały 1 i 2
 - **Fale**: drużyna 1–6 osób broni Dzielnicy przed wampirami
 - **Wyprawa**: drużyna 1–6 osób idzie przez kolejne Krainy aż do Izabeli
 

@@ -1,6 +1,7 @@
 /** What the bot remembers between starts. */
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import type { Seen } from './game.ts';
+import type { Call } from './team.ts';
 
 /** `role`: the player has got the role of players. */
 export type Request = { state: 'waiting' } | { state: 'approved'; code: string; role?: true } | { state: 'rejected' };
@@ -14,6 +15,8 @@ interface Data {
   requests: Record<string, Request>;
   /** Parts of the game that are down, and since when: the admin knows of them. */
   down: Record<string, number>;
+  /** Calls for a team whose messages are still kept up to date. */
+  calls: Call[];
   /** The last results looked at; missing before the first start with records. */
   seen?: Seen;
 }
@@ -24,7 +27,7 @@ export class State {
 
   constructor(path: string) {
     this.path = path;
-    this.data = { messages: {}, published: [], requests: {}, down: {} };
+    this.data = { messages: {}, published: [], requests: {}, down: {}, calls: [] };
     try {
       Object.assign(this.data, JSON.parse(readFileSync(path, 'utf8')) as Data);
     } catch (error) {

@@ -1,6 +1,6 @@
 import { EmbedBuilder } from 'discord.js';
 import type { Playing } from './game.ts';
-import { people } from './words.ts';
+import { list, lobbyLine, people } from './words.ts';
 
 export interface ServerStatus {
   site: boolean;
@@ -27,6 +27,8 @@ export class Monitor {
   // The first failure after a start counts at once: there is nothing better to show.
   private readonly failures: Record<Service, number> = { site: FAILURES - 1, accounts: FAILURES - 1, multiplayer: FAILURES - 1 };
   private builtAt: number | null = null;
+  /** The published version, as in version.json. */
+  build: string | null = null;
 
   constructor(url: string, get: typeof fetch = fetch) {
     this.url = url;
@@ -48,15 +50,14 @@ export class Monitor {
 
   async check(): Promise<ServerStatus> {
     const [version] = await Promise.all([this.ask('site', 'version.json'), this.ask('accounts', 'api/health'), this.ask('multiplayer', 'api/match/health')]);
-    if (version) this.builtAt = buildTime(version['build']);
+    if (version) {
+      this.builtAt = buildTime(version['build']);
+      this.build = typeof version['build'] === 'string' ? version['build'] : null;
+    }
     const works = (service: Service): boolean => this.failures[service] < FAILURES;
     return { site: works('site'), accounts: works('accounts'), multiplayer: works('multiplayer'), builtAt: this.builtAt };
   }
 }
-
-const LINES = 8;
-/** At most a few lines: a field of an embed holds 1024 characters. */
-const list = (lines: string[]): string => [...lines.slice(0, LINES), ...(lines.length > LINES ? [`…i ${lines.length - LINES} więcej`] : [])].join('\n');
 
 /** Null when the database could not be read. */
 export function statusEmbed({ site, accounts, multiplayer, builtAt }: ServerStatus, playing: Playing | null, url: string, now = Date.now()): EmbedBuilder {
@@ -72,7 +73,7 @@ export function statusEmbed({ site, accounts, multiplayer, builtAt }: ServerStat
       { name: 'Konta i zapisy', value: line(accounts), inline: true },
       { name: 'Multiplayer', value: line(multiplayer), inline: true },
       ...(playing === null ? [] : [{ name: 'Teraz w grze', value: playing.online === 0 ? 'nikogo' : people(playing.online) }]),
-      ...(playing?.lobbies.length ? [{ name: 'Otwarte Poczekalnie', value: list(playing.lobbies.map(({ code, place, members }) => `${place}: ${people(members)}, kod **${code}**`)) }] : []),
+      ...(playing?.lobbies.length ? [{ name: 'Otwarte Poczekalnie', value: list(playing.lobbies.map(lobbyLine)) }] : []),
       ...(playing?.matches.length ? [{ name: 'Trwające Mecze', value: list(playing.matches.map(({ place, players, at }) => `${place}: ${people(players)}, ${at}`)) }] : []),
       ...(builtAt === null ? [] : [{ name: 'Ostatnia aktualizacja gry', value: `<t:${seconds(builtAt)}:f>` }]),
       { name: 'Sprawdzono', value: `<t:${seconds(now)}:R>` },

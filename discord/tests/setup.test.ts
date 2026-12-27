@@ -73,7 +73,7 @@ beforeEach(() => {
 });
 
 const LAYOUT: Layout = {
-  bot: { welcome: 'powitanie', status: 'informacje', patchnotes: 'patchnotesy', requests: 'prośby', alarms: 'prośby', team: 'powitanie', records: 'informacje' },
+  bot: { welcome: 'powitanie', status: 'informacje', patchnotes: 'patchnotesy', requests: 'prośby', alarms: 'prośby', team: 'powitanie', records: 'informacje', bugs: 'powitanie', reports: 'prośby' },
   roles: { player: 'Gracz', team: 'Chętni' },
   categories: [
     { name: 'Rangalok', channels: [{ name: 'powitanie', access: 'readonly' }, { name: 'informacje', access: 'readonly' }, { name: 'gracze', access: 'players' }] },

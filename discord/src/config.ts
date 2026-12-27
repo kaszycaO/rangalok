@@ -13,7 +13,7 @@ export interface ChannelPlan {
 
 export interface Layout {
   /** The channels the bot writes to, by name. */
-  bot: { welcome: string; status: string; patchnotes: string; requests: string; alarms: string; team: string; records: string };
+  bot: { welcome: string; status: string; patchnotes: string; requests: string; alarms: string; team: string; records: string; bugs: string; reports: string };
   /** The roles the bot gives, by name: at an accepted request, and to those who want to be called to play. */
   roles: { player: string; team: string };
   categories: { name: string; channels: ChannelPlan[] }[];

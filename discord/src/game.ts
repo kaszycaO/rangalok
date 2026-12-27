@@ -12,12 +12,15 @@ import { ONLINE_TIME } from '../../src/sim/friends.ts';
 import { LOBBY_SIZE } from '../../src/sim/protocol.ts';
 import { STATUS_STALE } from '../../src/sim/serverStatus.ts';
 
+export type Mode = 'fale' | 'wyprawa';
+
 export interface Playing {
   /** Accounts with the game open. */
   online: number;
   /** Public Poczekalnie with a free place. */
-  lobbies: { code: string; place: string; members: number }[];
-  matches: { place: string; players: number; at: string }[];
+  lobbies: { code: string; mode: Mode; place: string; members: number }[];
+  /** `code`: null when the Poczekalnia is private. */
+  matches: { code: string | null; mode: Mode; place: string; players: number; at: string }[];
 }
 
 export interface FaleRecord {
@@ -70,6 +73,7 @@ function districtName(id: string): string {
   }
   return name;
 }
+const modeOf = (district: string): Mode => (district === EXPEDITION_PLACE ? 'wyprawa' : 'fale');
 const placeOf = (district: string): string => (district === EXPEDITION_PLACE ? 'Wyprawa' : `Fale · ${districtName(district)}`);
 
 export function openGame(path: string, now: () => number = Date.now): Game {
@@ -90,10 +94,12 @@ export function openGame(path: string, now: () => number = Date.now): Game {
         online,
         lobbies: match.status.lobbies
           .filter((lobby) => lobby.public && lobby.members.length < LOBBY_SIZE)
-          .map(({ code, district, members }) => ({ code, place: placeOf(district), members: members.length })),
+          .map(({ code, district, members }) => ({ code, mode: modeOf(district), place: placeOf(district), members: members.length })),
         matches: match.status.matches
           .filter(({ phase }) => phase !== 'over')
-          .map(({ district, wave, land, players }) => ({
+          .map(({ code, public: open, district, wave, land, players }) => ({
+            code: open ? code : null,
+            mode: modeOf(district),
             place: placeOf(district),
             players: players.filter(({ left }) => left === null).length,
             at: district === EXPEDITION_PLACE ? `Kraina ${wave}${land ? ` (${land})` : ''}` : `Fala ${wave}`,

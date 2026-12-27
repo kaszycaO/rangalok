@@ -1,7 +1,8 @@
-/** The bot of the game's Discord: access, the state of the servers and who plays, alarms, patch notes, records and calls for a team. */
+/** The bot of the game's Discord: access, the state of the servers and who plays, alarms, patch notes, records, calls for a team and reports of bugs. */
 import { ChannelType, Client, EmbedBuilder, Events, GatewayIntentBits, RESTJSONErrorCodes, type Guild, type MessageCreateOptions, type TextChannel } from 'discord.js';
 import { Alarm } from './alarm.ts';
 import { connect, findGuild, readChannels } from './api.ts';
+import { BUG, bugButton, Bugs, bugText } from './bugs.ts';
 import { GAME_URL, PATCHNOTES_URL, readLayout, readToken, readWelcome } from './config.ts';
 import { openGame, type Playing } from './game.ts';
 import { openInvitations } from './invitations.ts';
@@ -17,6 +18,8 @@ const STATUS_EVERY = 60_000;
 const STATUS_REFRESH = 5 * 60_000;
 const PATCHNOTES_EVERY = 5 * 60_000;
 const RECORDS_EVERY = 60_000;
+/** Only the database is asked, and Discord only when something under a call has changed. */
+const CALLS_EVERY = 10_000;
 /** How often it looks whether its channels and roles are there already. */
 const CHANNELS_EVERY = 60_000;
 /** Docker starts a bot that ends at once again, and Discord takes the token away after 1000 connections in a day. */
@@ -66,6 +69,7 @@ async function start(guild: Guild, client: Client): Promise<void> {
   };
   const [welcome, status, patchnotes, asked] = [channel(names.welcome), channel(names.status), channel(names.patchnotes), channel(names.requests)];
   const [alarms, calls, recordsChannel] = [channel(names.alarms), channel(names.team), channel(names.records)];
+  const [bugs, reports] = [channel(names.bugs), channel(names.reports)];
   const roles = await guild.roles.fetch();
   const role = (name: string): string => {
     const found = roles.find((one) => one.name === name);
@@ -83,20 +87,22 @@ async function start(guild: Guild, client: Client): Promise<void> {
     giveRole: async (userId) => (await guild.members.fetch(userId)).roles.add(playerRole),
     post: (message) => asked.send(message),
   });
-  const team = new Team({ role: teamRole, gameUrl: GAME_URL, post: (message) => calls.send(message) });
+  const team = new Team({ role: teamRole, gameUrl: GAME_URL, state, playing: game.playing, post: (message) => calls.send(message), edit: (id, message) => calls.messages.edit(id, message) });
+  const monitor = new Monitor(GAME_URL);
+  const bugReports = new Bugs({ build: () => monitor.build, post: (message) => reports.send(message) });
   client.on(Events.InteractionCreate, (interaction) => {
     if (interaction.guildId !== guild.id) return;
     const work = interaction.isButton()
-      ? interaction.customId.startsWith(TEAM) ? team.button(interaction) : requests.button(interaction)
-      : interaction.isModalSubmit() ? requests.submit(interaction) : null;
+      ? interaction.customId.startsWith(TEAM) ? team.button(interaction) : interaction.customId === BUG ? bugReports.button(interaction) : requests.button(interaction)
+      : interaction.isModalSubmit() ? interaction.customId === BUG ? bugReports.submit(interaction) : requests.submit(interaction) : null;
     work?.catch((error: unknown) => console.error('Przycisk:', error));
   });
 
   await keepMessage('welcome', welcome, { embeds: [new EmbedBuilder().setColor(0xff4f6d).setDescription(readWelcome())], components: [askButton()] });
   await keepMessage('team', calls, { content: teamText(teamRole), components: [teamButtons()] });
+  await keepMessage('bugs', bugs, { content: bugText, components: [bugButton()] });
   await requests.giveMissingRoles();
 
-  const monitor = new Monitor(GAME_URL);
   const alarm = new Alarm({ state, notify, post: (message) => alarms.send(message) });
   let shown = '';
   let shownAt = 0;
@@ -123,6 +129,7 @@ async function start(guild: Guild, client: Client): Promise<void> {
       state.save();
     }
   });
+  repeat('Szukam ekipy', CALLS_EVERY, () => team.refresh());
   repeat('Rekordy', RECORDS_EVERY, () => announce(game, state, (message) => recordsChannel.send(message)));
   console.log(`Bot działa na serwerze ${guild.name}.`);
 }

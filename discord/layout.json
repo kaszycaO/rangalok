@@ -6,7 +6,9 @@
     "requests": "prośby-o-dostęp",
     "alarms": "alarmy",
     "team": "szukam-ekipy",
-    "records": "rekordy"
+    "records": "rekordy",
+    "bugs": "zgłoś-błąd",
+    "reports": "błędy"
   },
   "roles": { "player": "Gracz Rangaloka", "team": "Ekipa Rangaloka" },
   "categories": [
@@ -25,6 +27,7 @@
         { "name": "szukam-ekipy", "access": "open", "topic": "Zbierz drużynę do Fal albo Wyprawy" },
         { "name": "rekordy", "access": "readonly", "topic": "Rekordy Fal i zwycięstwa nad Rani Izabelą" },
         { "name": "rangalok-pomysły", "access": "open" },
+        { "name": "zgłoś-błąd", "access": "readonly", "topic": "Coś nie działa w grze? Napisz nam" },
         { "name": "gracze-rangaloka", "access": "players", "topic": "Rozmowy grających" }
       ]
     },
@@ -35,7 +38,8 @@
       "name": "Administracja",
       "channels": [
         { "name": "prośby-o-dostęp", "access": "private", "topic": "Prośby graczy o dostęp do gry" },
-        { "name": "alarmy", "access": "private", "topic": "Awarie gry" }
+        { "name": "alarmy", "access": "private", "topic": "Awarie gry" },
+        { "name": "błędy", "access": "private", "topic": "Zgłoszenia błędów od graczy" }
       ]
     }
   ],
