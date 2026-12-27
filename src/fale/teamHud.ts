@@ -37,6 +37,23 @@ export class Part {
 /** A key on a plate, only where there is a keyboard. */
 export const keyBadge = (action: KeyAction): HTMLElement => create('span', { className: 'fale-key fh-key' }, keyLabel(action));
 
+/** How a button of an action looks: taken as the attack, no Czosnek for it, ready in its colour, recharging, working now, or not hers yet. */
+export type SlotState = 'chosen' | 'empty' | 'plain' | 'red' | 'blue' | 'wait' | 'active' | 'none';
+
+/**
+ * A button of an action as it is on the keyboard (canvas „Przyciski akcji: wszystkie stany”): the name above, the key
+ * below. It only shows; the key does it. `count` is what is left to wait or to last.
+ */
+export function actionSlot(name: string, action: KeyAction, picture: Node, state: SlotState, count = ''): HTMLElement {
+  const box = create('span', { className: 'fh-slot-box' }, create('span', { className: 'fh-slot-picture' }, picture));
+  if (state === 'wait') box.append(create('span', { className: 'fh-slot-shade' }));
+  if (count) box.append(create('b', { className: 'fh-slot-count' }, count));
+  if (state !== 'none') box.append(keyBadge(action));
+  const slot = create('div', { className: `fh-slot ${state}` }, create('span', { className: 'fh-slot-name' }, name), box);
+  slot.dataset['action'] = action;
+  return slot;
+}
+
 export const divider = (): HTMLElement => create('span', { className: 'fh-divider', ariaHidden: 'true' });
 
 /** A bar that empties: the time of a Powalenie, of a Przerwa. */
@@ -235,7 +252,7 @@ export abstract class TeamHud {
 /** The tag over another player: number, nick, hearts or the time to revive her. */
 export function playerLabel(index: number, player: TeamPlayer): HTMLElement {
   const node = create('div', { className: 'fh-player' }, playerTag(index, player.nick, player.classId));
-  if (player.away > 0) node.append(create('span', { className: 'fh-player-note' }, `rozłączenie · ${Math.ceil(player.away / 1000)} s`));
+  if (player.away > 0) node.append(create('span', { className: 'fh-player-note' }, `poza grą · ${Math.ceil(player.away / 1000)} s`));
   else if (player.state === 'downed') node.append(create('span', { className: 'fh-player-note bad' }, player.rising ? 'Cebula' : `${Math.ceil(player.downedLeft / 1000)} s`));
   else node.append(hearts(player.hearts, player.maxHearts, 1));
   return node;

@@ -18,7 +18,7 @@ import { DEALS, type Trade } from './expedition/state.ts';
 import type { RunPacket } from './expedition/wire.ts';
 
 /** Raised whenever a message changes; a client of another version is told to update (Fale §11.5). */
-export const PROTOCOL_VERSION = 12;
+export const PROTOCOL_VERSION = 13;
 
 /** Players in a Poczekalnia and a Mecz. */
 export const LOBBY_SIZE = 6;
@@ -57,7 +57,9 @@ export type ClientMessage =
   | ({ type: 'trade' } & Trade)
   | { type: 'pause' }
   | { type: 'resume' }
-  | { type: 'pong'; time: number };
+  | { type: 'pong'; time: number }
+  /** The game has been put away on a phone, or is back on screen (§11.4): sent before the page is frozen. */
+  | { type: 'minimised'; on: boolean };
 
 export interface LobbyMember {
   nick: string;
@@ -68,6 +70,8 @@ export interface LobbyMember {
   classId: ClassId;
   /** Round trip to the match server in ms; null until measured. */
   ms: number | null;
+  /** Her phone has put the game away; her place waits (§11.4). */
+  minimised: boolean;
 }
 
 /** A Poczekalnia as its members see it. */
@@ -390,6 +394,8 @@ export function parseClientMessage(text: string): ClientMessage | null {
     }
     case 'kick':
       return Number.isInteger(message['player']) ? { type: 'kick', player: message['player'] as number } : null;
+    case 'minimised':
+      return typeof message['on'] === 'boolean' ? { type: 'minimised', on: message['on'] } : null;
     case 'start':
     case 'leave':
       return { type: message['type'] };

@@ -90,7 +90,6 @@ class Pool<T extends Phaser.GameObjects.Image> {
 /** A Kraina of a Wyprawa as the server tells it; every Kraina starts the scene anew (docs/Wyprawa-multiplayer.md). */
 export class RunScene extends TeamScene<RunView> {
   private data_!: RunSceneData;
-  private welcome: unknown = null;
   private threats!: Pool<Phaser.GameObjects.Sprite>;
   private shots!: Pool<Phaser.GameObjects.Image>;
   private chests!: Pool<Phaser.GameObjects.Image>;
@@ -109,12 +108,8 @@ export class RunScene extends TeamScene<RunView> {
   }
 
   init(data: RunSceneData): void {
-    const { frame } = this;
     this.data_ = data;
     this.begin(data, data.hud, new Predictor(landGrid(data.land)), data.clock);
-    // The server counts her inputs from the welcome, not from the Kraina.
-    if (this.welcome === data.welcome) this.frame = frame;
-    this.welcome = data.welcome;
     this.statue = null;
     this.grey = [];
     this.blows.clear();
@@ -233,7 +228,7 @@ export class RunScene extends TeamScene<RunView> {
         this.bossLine(event.id, event.text);
         return;
       case 'away':
-        if (!mine) say(`${nick}: rozłączenie, czekamy do 60 s`, 'info');
+        if (!mine) say(`${nick}: chwilowo poza grą, czekamy`, 'info');
         return;
       case 'back':
         if (!mine) say(`${nick} wraca!`, 'good');

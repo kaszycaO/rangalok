@@ -6,7 +6,8 @@ import type { ClientMessage, ServerMessage } from '../src/sim/protocol.ts';
 
 export type SeatCommand =
   /** From the server itself, never from a client (Fale §11.4). */
-  | { type: 'away' | 'back' | 'quit' }
+  | { type: 'away'; keep?: number }
+  | { type: 'back' | 'quit' }
   | ({ type: 'signal' } & Signal)
   | Extract<ClientMessage, { type: 'ready' | 'reroll' | 'gamble' | 'meal' | 'pause' | 'resume' | 'buy' | 'trade' }>;
 

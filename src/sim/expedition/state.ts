@@ -183,7 +183,8 @@ export type RunEvent =
   | { type: 'over'; won: boolean };
 
 export type RunCommand =
-  | { player: number; type: 'away' | 'back' | 'quit' }
+  | { player: number; type: 'away'; keep?: number }
+  | { player: number; type: 'back' | 'quit' }
   | ({ player: number; type: 'signal' } & Signal)
   | ({ player: number; type: 'trade' } & Trade);
 

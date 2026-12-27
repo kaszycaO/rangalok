@@ -45,7 +45,7 @@ test('two friends meet by a code and play a Mecz of Fale', async ({ browser }) =
   await host.locator('#screen').getByRole('button', { name: 'Zapisz' }).click();
   await expect(host.locator('#screen [role="status"]')).toHaveText(/Zapisane/);
   expect(await host.evaluate(() => JSON.parse(localStorage.getItem('garlic-girl:characters')!).designs[0].colors.hair)).toBe('#4d9a3a');
-  await host.locator('#screen').getByRole('button', { name: 'Zamknij' }).click();
+  await host.locator('#screen').getByRole('button', { name: 'Wróć' }).click();
   await expect(screen(host, 'fale')).toBeVisible();
   await host.locator('#screen').getByRole('button', { name: 'Utwórz' }).click();
   await expect(screen(host, 'fale-lobby')).toBeVisible();
@@ -114,12 +114,12 @@ test('two friends meet by a code and play a Mecz of Fale', async ({ browser }) =
   await openFale(friend);
   await friend.locator('#screen').getByRole('button', { name: 'Ranking' }).click();
   await expect(screen(friend, 'fale-ranking')).toBeVisible();
-  await friend.getByRole('tab', { name: '2 graczy' }).click();
-  await friend.getByRole('tab', { name: 'Punkty' }).click();
-  await expect(friend.locator('.fale-ranking-list')).toContainText(/Jeszcze nikt|Fala \d+/);
-  await friend.locator('#screen').getByRole('button', { name: 'Zamknij' }).click();
+  await friend.getByRole('radio', { name: '2', exact: true }).click();
+  await friend.locator('.fale-ranking-list').getByRole('button', { name: 'Punkty' }).click();
+  await expect(friend.locator('.fale-ranking-list')).toContainText(/Jeszcze nikt|to ty|\d/);
+  await friend.locator('#screen').getByRole('button', { name: 'Wróć' }).click();
   await expect(screen(friend, 'fale')).toBeVisible();
-  await friend.locator('#screen').getByRole('button', { name: 'Zamknij' }).click();
+  await friend.locator('#screen').getByRole('button', { name: 'Wróć' }).click();
   await expect(screen(friend, 'menu')).toBeVisible();
   await friend.locator('#screen').getByRole('button', { name: 'Konto', exact: true }).click();
   await friend.getByRole('tab', { name: 'Multiplayer' }).click();

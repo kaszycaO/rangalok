@@ -8,12 +8,12 @@ import type { SoundKey } from '../config/sounds';
 import { DEFAULT_CLASS, type ClassId, type EarnedClass } from '../sim/classes';
 import type { Look } from '../sim/looks';
 import type { MatchEvent } from '../sim/match';
-import type { LobbyView, MatchView, ServerMessage, ShopView } from '../sim/protocol';
+import type { ClientMessage, LobbyView, MatchView, ServerMessage, ShopView } from '../sim/protocol';
 import type { Screens } from '../ui/screens';
 import type { TouchControls } from '../ui/touchControls';
 import { FaleConnection, type FaleMessage } from './connection';
 import type { FaleSceneData } from './FaleScene';
-import { DISTRICTS, districtName, homeView, LOBBY_ERRORS, lobbyView } from './screens';
+import { DISTRICTS, districtName, homeView, LOBBY_ERRORS, lobbyView, placesView } from './screens';
 import { FaleHud } from './hud';
 import { SignalWheel } from './wheel';
 import type { TeamHud } from './teamHud';
@@ -22,7 +22,7 @@ import { falePhrase } from '../sim/meals';
 import { RunMode } from '../wyprawa/RunMode';
 import { actionOf } from '../core/keys';
 import { drawnOf, gameMenuScreen, pauseScreen, REEL, setBreakClock, shopScreen, spinning, type Drawn } from './shopScreens';
-import { rankingView, summaryView } from './rankingScreens';
+import { rankingView, summaryView, topLines } from './rankingScreens';
 import { creatorView } from './creatorScreen';
 import { classView } from './classScreen';
 import type { CharacterStore } from './characters';
@@ -65,6 +65,9 @@ export interface FaleParts {
   };
 }
 
+/** Windows and screens over the Poczekalnia: news of it must not close them under her finger. */
+const OVER_LOBBY = ['friends-invite', 'fale-class', 'fale-place', 'fale-creator'];
+
 const LEFT: Record<Extract<ServerMessage, { type: 'left' }>['reason'], string | null> = {
   kicked: 'Host wyrzucił cię z Poczekalni.',
   elsewhere: 'Fale są otwarte w innej karcie.',
@@ -89,6 +92,16 @@ export class FaleMode {
   private nicks: string[] = [];
   /** The line is gone in a Mecz: trying to get back within the minute (§11.4). */
   private reconnecting = false;
+  /** Counts the ways back to the server, so one given up stops by itself. */
+  private turn = 0;
+  /** Asked of the server and not answered yet: a line lost meanwhile asks again. */
+  private asked: ClientMessage | null = null;
+  /** `asked` is the Poczekalnia she was in, not a code she typed. */
+  private returning = false;
+  /** The Poczekalnia she has left: one kept for a minimised phone must not take her back. */
+  private leftCode: string | null = null;
+  /** performance.now() of the last news of a Poczekalnia. */
+  private lobbyAt = 0;
   /** Watches the line in a Mecz: a phone that changed networks may never hear its old socket close. */
   private watchdog: ReturnType<typeof setInterval> | undefined;
   /** Hidden, the page hears late: back in view it gets the time to catch up before the line counts as dead. */
@@ -121,7 +134,7 @@ export class FaleMode {
 
   constructor(parts: FaleParts) {
     this.parts = parts;
-    document.addEventListener('visibilitychange', () => (this.shownAt = performance.now()));
+    document.addEventListener('visibilitychange', () => this.visibility());
     parts.pauseButton.addEventListener('click', () => {
       if (this.playing) this.showGameMenu();
     });
@@ -169,11 +182,23 @@ export class FaleMode {
     this.message = null;
     this.stopListening ??= this.connection.listen((message) => this.receive(message));
     this.showHome('Łączę z serwerem…');
-    if (await this.connection.open()) {
-      this.introduce();
-      this.show();
-    }
-    else this.showHome(this.connection.closed === 'update' ? 'Jest nowsza wersja gry. Odśwież stronę, żeby zagrać.' : 'Nie udało się połączyć z serwerem meczów.');
+    await this.comeBack(true);
+  }
+
+  /** Asks for a Poczekalnia, now or as soon as there is a line. */
+  private ask(message: ClientMessage): void {
+    this.asked = message;
+    this.returning = false;
+    this.leftCode = null;
+    if (this.connection.connected && !this.reconnecting) this.connection.send(message);
+    else void this.comeBack();
+  }
+
+  private leaveLobby(): void {
+    this.connection.send({ type: 'leave' });
+    this.leftCode = this.lobby?.code ?? this.leftCode;
+    this.lobby = null;
+    this.asked = null;
   }
 
   private get shownHud(): TeamHud {
@@ -187,14 +212,16 @@ export class FaleMode {
 
   /** Out of the match for good, to the main menu. */
   private quit(): void {
-    this.connection.send({ type: 'leave' });
-    this.lobby = null;
+    this.leaveLobby();
     this.stopMatch();
     this.exit();
   }
 
   private exit(): void {
     this.active = false;
+    this.asked = null;
+    this.turn++;
+    this.reconnecting = false;
     this.toMenu();
   }
 
@@ -202,14 +229,20 @@ export class FaleMode {
     if (!this.active) return;
     switch (message.type) {
       case 'lobby':
+        if (message.lobby.code === this.leftCode) {
+          if (!this.lobby && !this.asked) this.connection.send({ type: 'leave' });
+          return;
+        }
+        this.asked = null;
+        this.lobbyAt = performance.now();
         this.lobby = message.lobby;
         this.homeRun = message.lobby.district === EXPEDITION_PLACE;
         if (DISTRICTS.some(({ id }) => id === message.lobby.district)) this.homeDistrict = message.lobby.district;
-        // The windows of invitations and of Klasy stay open over the Poczekalnia: a new ping must not close them under her finger.
-        if (!this.playing && !['friends-invite', 'fale-class'].includes(this.parts.screens.current ?? '')) this.show();
+        if (!this.playing && !OVER_LOBBY.includes(this.parts.screens.current ?? '')) this.show();
         return;
       case 'left':
         this.lobby = null;
+        this.asked = null;
         this.message = LEFT[message.reason];
         if (this.playing) this.stopMatch();
         this.show();
@@ -245,20 +278,14 @@ export class FaleMode {
         if (this.over && this.parts.screens.current === 'fale-summary') this.showSummary();
         return;
       case 'error':
-        this.message = LOBBY_ERRORS[message.code] ?? message.code;
+        this.message = this.returning && this.asked && message.code === 'no-lobby' ? 'Tej Poczekalni już nie ma. Możesz utworzyć nową.' : LOBBY_ERRORS[message.code] ?? message.code;
+        this.asked = null;
         // The server plays her as the one before; the remembered one is not hers.
         if (message.code === 'no-class') this.rememberClass(DEFAULT_CLASS);
         if (!this.playing) this.show();
         return;
       case 'closed':
-        if (this.reconnecting) return;
-        if (this.playing && !this.finished) {
-          void this.reconnect();
-          return;
-        }
-        this.lobby = null;
-        if (this.playing) this.stopMatch();
-        this.showHome('Rozłączono z serwerem meczów.');
+        if (!this.reconnecting && this.connection.closed !== 'update') this.lost();
         return;
       default:
     }
@@ -275,8 +302,7 @@ export class FaleMode {
     const lobby = this.lobby;
     const send = this.connection.send.bind(this.connection);
     const leave = (): void => {
-      send({ type: 'leave' });
-      this.lobby = null;
+      this.leaveLobby();
       this.showHome(null);
     };
     screens.show({
@@ -293,14 +319,10 @@ export class FaleMode {
         onKick: (player) => send({ type: 'kick', player }),
         onPublic: (open) => send({ type: 'settings', public: open }),
         onDistrict: (district) => send({ type: 'settings', district }),
+        lastDistrict: this.homeDistrict,
+        onPlaces: () => this.showPlaces(),
         onInvite: () => this.parts.friends.showInvites(lobby.code, () => this.show()),
-        designs: this.parts.characters.characters.designs,
-        chosen: this.parts.characters.characters.chosen,
-        onLook: (index) => {
-          const { characters } = this.parts;
-          if (!characters.save({ ...characters.characters, chosen: index })) return;
-          this.sendLook();
-        },
+        onCharacter: () => this.showCreator(),
         onClass: () => this.showClasses(),
         onLeave: leave,
       }),
@@ -309,46 +331,38 @@ export class FaleMode {
   }
 
   private showHome(message: string | null): void {
-    const send = this.connection.send.bind(this.connection);
-    const district = DISTRICTS.find(({ id }) => id === this.homeDistrict) ?? DISTRICTS[0]!;
     const { characters } = this.parts;
     const close = (): void => {
-      if (this.lobby) send({ type: 'leave' });
-      this.lobby = null;
+      if (this.lobby) this.leaveLobby();
       this.exit();
     };
     this.parts.screens.show({
       id: 'fale',
-      title: this.homeRun ? 'Wyprawa' : 'Fale',
+      title: 'Multiplayer',
       backdrop: 'menu',
       buttons: [],
       onBack: close,
       view: homeView({
         message,
-        district: {
-          id: district.id,
-          name: district.name,
-          zones: this.districtOf(district.id).then(
-            (loaded) => loaded.objects.flatMap((object) => (object.type === 'zone' ? [object.name] : [])),
-            () => [],
-          ),
-        },
         record: this.stats().then((stats) => bestWave(stats) || null, () => null),
         look: characters.chosen,
-        lookIndex: characters.characters.chosen,
+        classId: characters.characters.classId,
+        nick: this.parts.nick,
         online: this.parts.friends.online(),
         run: this.homeRun,
+        // A phone has no room for it, and does not ask.
+        top: {
+          title: this.homeRun ? 'WYPRAWA · SOLO' : `FALE · ${districtName(this.homeDistrict).toUpperCase()} · SOLO`,
+          lines: matchMedia('(max-height: 500px)').matches ? Promise.resolve([]) : topLines(this.parts.send, this.homeRun, this.homeDistrict, this.parts.nick).catch(() => null),
+        },
         onMode: (run) => {
+          if (run === this.homeRun) return;
           this.homeRun = run;
           this.showHome(message);
         },
-        onCreate: () => send({ type: 'create', district: this.homeRun ? EXPEDITION_PLACE : district.id, public: false }),
-        onJoin: (code) => send({ type: 'join', code }),
-        onQuick: () => send({ type: 'quick', district: this.homeRun ? EXPEDITION_PLACE : district.id }),
-        onDistrict: (id) => {
-          this.homeDistrict = id;
-          this.showHome(message);
-        },
+        onCreate: () => this.ask({ type: 'create', district: this.homeRun ? EXPEDITION_PLACE : this.homeDistrict, public: false }),
+        onJoin: (code) => this.ask({ type: 'join', code }),
+        onQuick: () => this.ask({ type: 'quick', district: this.homeRun ? EXPEDITION_PLACE : this.homeDistrict }),
         onRanking: () => this.showRanking(),
         onCharacter: () => this.showCreator(),
         onFriends: () => this.parts.friends.show(() => this.show()),
@@ -359,10 +373,10 @@ export class FaleMode {
   }
 
   /** Straight into a Poczekalnia by its code: an invitation of a friend (§13). */
-  async join(code: string, exit: () => void): Promise<void> {
+  join(code: string, exit: () => void): void {
     if (this.playing) return;
-    if (!this.active) await this.open(exit);
-    this.connection.send({ type: 'join', code });
+    if (!this.active) void this.open(exit);
+    this.ask({ type: 'join', code });
   }
 
   /** In a Mecz now, or with its summary up. */
@@ -430,6 +444,28 @@ export class FaleMode {
     );
   }
 
+  /** Where to play, over the Poczekalnia of a phone. */
+  private showPlaces(): void {
+    const { lobby } = this;
+    if (!lobby) return;
+    const close = (): void => this.show();
+    this.parts.screens.show({
+      id: 'fale-place',
+      title: 'Gdzie gracie?',
+      backdrop: 'menu',
+      buttons: [],
+      onBack: close,
+      view: placesView(
+        lobby.district,
+        (district) => {
+          if (district !== lobby.district) this.connection.send({ type: 'settings', district });
+          close();
+        },
+        close,
+      ),
+    });
+  }
+
   private showCreator(): void {
     const { characters, screens } = this.parts;
     screens.show({
@@ -458,7 +494,7 @@ export class FaleMode {
       backdrop: 'menu',
       buttons: [],
       onBack: () => this.show(),
-      view: rankingView({ send: this.parts.send, nick: this.parts.nick, wyprawa: this.homeRun, onClose: () => this.show() }),
+      view: rankingView({ send: this.parts.send, nick: this.parts.nick, wyprawa: this.homeRun, district: this.homeDistrict, onClose: () => this.show() }),
     });
   }
 
@@ -616,6 +652,112 @@ export class FaleMode {
     this.hud.setVisible(true);
   }
 
+  /**
+   * A phone freezes a page put away, and in time cuts its line. The server is told first, so it keeps her place (§11.4);
+   * back on screen, the line has a moment to prove it lives before a new one is made. On a computer a hidden tab goes on.
+   */
+  private visibility(): void {
+    this.shownAt = performance.now();
+    if (!this.active || !matchMedia('(pointer: coarse)').matches) return;
+    if (this.playing || this.lobby) this.connection.send({ type: 'minimised', on: document.hidden });
+    if (document.hidden || this.reconnecting || this.connection.closed === 'update') return;
+    // In a Mecz the whole state comes by itself.
+    if (!this.playing || this.finished) this.connection.probe();
+    const shownAt = this.shownAt;
+    setTimeout(() => {
+      if (this.shownAt !== shownAt || document.hidden || this.reconnecting || this.connection.heardAt > shownAt) return;
+      if (!this.active) return;
+      this.connection.close();
+      this.lost();
+    }, DISCONNECT.wake);
+  }
+
+  /** The line is gone. */
+  private lost(): void {
+    if (this.playing && !this.finished) void this.reconnect();
+    else void this.comeBack();
+  }
+
+  /** Resolves once the page is on screen. */
+  private onScreen(): Promise<void> {
+    if (!document.hidden) return Promise.resolve();
+    return new Promise((resolve) => {
+      const shown = (): void => {
+        if (document.hidden) return;
+        document.removeEventListener('visibilitychange', shown);
+        resolve();
+      };
+      document.addEventListener('visibilitychange', shown);
+    });
+  }
+
+  /**
+   * Back to the server from anywhere outside a Mecz, until it works: a phone just woken has no network for a while.
+   * A quick way back is not even mentioned, and no window she is in is closed. The server shows a minimised phone its
+   * Poczekalnia by itself; another one asks for it by its code.
+   */
+  private async comeBack(first = false): Promise<void> {
+    if (this.reconnecting) return;
+    this.reconnecting = true;
+    const turn = ++this.turn;
+    const given = (): boolean => this.turn !== turn;
+    let said = first;
+    const say = (text: string): void => {
+      said = true;
+      const { current } = this.parts.screens;
+      if (current === 'fale') this.showHome(text);
+      else if (current === 'fale-lobby') {
+        this.message = text;
+        this.show();
+      }
+    };
+    const slow = setTimeout(() => !given() && !first && say('Łączę ponownie…'), 700);
+    for (let tries = 0; ; tries++) {
+      await this.onScreen();
+      if (given()) break;
+      if (await this.connection.open()) break;
+      if (given()) break;
+      if (this.connection.closed === 'update') {
+        clearTimeout(slow);
+        this.reconnecting = false;
+        this.asked = null;
+        this.lobby = null;
+        if (!this.playing) this.showHome('Jest nowsza wersja gry. Odśwież stronę, żeby zagrać.');
+        return;
+      }
+      if (tries === (first ? 0 : 2)) say('Brak połączenia z serwerem meczów. Próbuję dalej…');
+      await this.pause(Math.min(500 * 2 ** tries, 5000));
+      if (given()) break;
+    }
+    clearTimeout(slow);
+    if (given()) return;
+    this.reconnecting = false;
+    const greetedAt = performance.now();
+    this.introduce();
+    if (this.asked) this.connection.send(this.asked);
+    else if (said && !this.lobby && this.parts.screens.current === 'fale') this.showHome(this.message);
+    if (this.asked || !this.lobby) return;
+    await this.pause(800);
+    if (given() || this.reconnecting || !this.lobby || this.asked || this.lobbyAt > greetedAt || (this.playing && !this.finished)) return;
+    const { code } = this.lobby;
+    this.lobby = null;
+    this.ask({ type: 'join', code });
+    this.returning = true;
+  }
+
+  /** Waits, or less when the network is back sooner. */
+  private pause(ms: number): Promise<void> {
+    return new Promise((resolve) => {
+      const done = (): void => {
+        clearTimeout(timer);
+        window.removeEventListener('online', done);
+        resolve();
+      };
+      const timer = setTimeout(done, ms);
+      window.addEventListener('online', done);
+    });
+  }
+
   /** The page of a match: no menus, the buttons of a phone. */
   private showGame(): void {
     const { screens, touch, menuOnly, pauseButton, input } = this.parts;
@@ -646,11 +788,10 @@ export class FaleMode {
   private async reconnect(): Promise<void> {
     if (this.reconnecting) return;
     this.reconnecting = true;
-    const until = Date.now() + DISCONNECT.back;
+    let until = Date.now() + DISCONNECT.back;
     const quit = (): void => {
       this.reconnecting = false;
-      this.connection.send({ type: 'leave' });
-      this.lobby = null;
+      this.leaveLobby();
       if (this.playing) this.stopMatch();
       this.exit();
     };
@@ -666,6 +807,12 @@ export class FaleMode {
     // Greeted without a welcome a few times: the match is over or her place is gone.
     let greeted = 0;
     while (this.reconnecting && Date.now() < until && greeted < 3) {
+      // Put away, the page sleeps: the time to come back counts from the moment it is on screen.
+      if (document.hidden) {
+        await this.onScreen();
+        until = Date.now() + DISCONNECT.back;
+        continue;
+      }
       if (await this.connection.open()) {
         greeted++;
         this.introduce();

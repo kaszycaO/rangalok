@@ -5,7 +5,7 @@
 import { THRESHOLDS } from '../config/expedition';
 import { WAVES } from '../config/gameplay';
 import { keyLabel } from '../core/keys';
-import { divider, drawMateRows, drawState, keyBadge, Part, replay, TeamHud, type MateRow, type TeamActions } from '../fale/teamHud';
+import { actionSlot, divider, drawMateRows, drawState, Part, replay, TeamHud, type MateRow, type TeamActions } from '../fale/teamHud';
 import { classMark, clock, hearts, playerNumber, uiIcon } from '../fale/ui';
 import { CURSE_COLOR, QUALITY_COLORS } from '../fale/hud';
 import type { Land, MarketNpc } from '../land/types';
@@ -14,7 +14,7 @@ import type { GateKind } from '../sim/expedition/state';
 import { REIGN_NAMES } from '../sim/expedition/throne';
 import { WARDEN_NAMES } from '../sim/expedition/wardens';
 import type { MineView, RunView, TravellerView } from '../sim/expedition/wire';
-import type { Arms } from '../sim/player';
+import type { Arms, WeaponId } from '../sim/player';
 import { create } from '../ui/dom';
 import { icon } from '../ui/menu/kit';
 import { lootIcon } from './lootIcons';
@@ -84,11 +84,11 @@ export class RunHud extends TeamHud {
     this.root.classList.add('run-hud');
     this.root.append(
       this.world,
-      create('div', { className: 'fh-left' }, this.me.node, create('div', { className: 'fh-ups-touch' }, this.bagButton.node, this.bagPanel.node), this.meState.node, this.mates.node),
+      create('div', { className: 'fh-left' }, this.me.node, create('div', { className: 'fh-ups run-ups' }, this.bagButton.node, this.bagPanel.node), this.meState.node, this.mates.node),
       create('div', { className: 'fh-center' }, this.phase.node, this.bosses.node, this.gates.node, this.toasts),
       create('div', { className: 'fh-right' }, this.beaten.node, this.wheelButton, this.menuButton),
       this.count.node,
-      create('div', { className: 'fh-gear' }, this.bag.node, this.vanish.node, this.slots.node),
+      create('div', { className: 'fh-gear' }, this.bag.node, this.slots.node, this.vanish.node),
     );
     this.attach();
   }
@@ -179,7 +179,7 @@ export class RunHud extends TeamHud {
         player.left !== null
           ? { text: 'poza Wyprawą', kind: 'gone' }
           : player.away > 0
-            ? { text: `rozłączenie · ${Math.ceil(player.away / 1000)} s`, kind: 'gone' }
+            ? { text: `poza grą · ${Math.ceil(player.away / 1000)} s`, kind: 'gone' }
             : player.state === 'downed'
               ? player.rising
                 ? { text: 'Cebula: wstaje', kind: 'good' }
@@ -247,30 +247,29 @@ export class RunHud extends TeamHud {
     const held = arms.slots[arms.active];
     // Neither the light nor a HeadCrasher stops the Ruchome kołki.
     const stopped = held === 'spikes' ? null : arms.disarmed ? 'HEADCRASHER™: TYLKO KOŁKI' : arms.blockedLeft > 0 ? 'ŚWIATŁO GASI BROŃ' : null;
+    const other = 1 - arms.active;
+    const spare = arms.slots[other];
+    const name = (weapon: WeaponId | null | undefined): string => (weapon ? WEAPON_FINDS[weapon].name : 'Puste ręce');
+    const picture = (weapon: WeaponId | null | undefined, at: number): HTMLElement => {
+      const shade = create('i', { className: 'run-shade' });
+      shade.dataset['slot'] = String(at);
+      return create('span', { className: 'run-arm' }, ...(weapon ? [lootIcon(weapon, 3)] : []), shade);
+    };
     this.slots.draw(JSON.stringify([arms.slots, arms.active, stopped, keyLabel('swap'), keyLabel('breath')]), () => [
-      create(
-        'div',
-        { className: `fh-attack fale-plate${stopped ? ' blocked' : ''}` },
-        create('span', { className: 'fale-caption' }, stopped ?? (held ? WEAPON_FINDS[held].name : 'PUSTE RĘCE')),
-        create('span', { className: 'fh-weapons' }, ...arms.slots.map((weapon, at) => create('span', { className: `fh-weapon run-slot${at === arms.active ? ' on' : ''}` }, ...(weapon ? [lootIcon(weapon, 2)] : []), create('i')))),
-        create('span', { className: 'fh-hint' }, `${keyLabel('breath')}: użyj · ${keyLabel('swap')}: zmień`),
-      ),
+      actionSlot(stopped ?? name(held), 'breath', picture(held, arms.active), stopped || !held ? 'empty' : 'chosen'),
+      ...(spare ? [actionSlot('Zmień Broń', 'swap', picture(spare, other), 'plain')] : []),
     ]);
-    this.slots.node.querySelectorAll<HTMLElement>('.run-slot > i').forEach((shade, at) => {
+    this.slots.node.querySelectorAll<HTMLElement>('.run-shade').forEach((shade) => {
+      const at = Number(shade.dataset['slot']);
       shade.style.height = `${Math.round(Math.min(1, arms.waits[at]! / Math.max(1, arms.cooldowns[at]!)) * 100)}%`;
     });
     const owned = (mine.finds.vanish ?? 0) > 0;
-    this.vanish.draw(JSON.stringify([owned, mine.vanish, mine.vanishWait, canDash, keyLabel('vanish'), keyLabel('dash')]), () => {
-      const parts = [create('div', { className: `fh-power fale-plate red${canDash ? '' : ' wait'}` }, uiIcon('red', { scale: 3, alt: 'Zryw' }), keyBadge('dash'))];
-      if (owned) {
-        const power = create('div', { className: `fh-power fale-plate blue${mine.vanish > 0 ? ' on' : mine.vanishWait > 0 ? ' wait' : ''}` }, lootIcon('vanish', 3));
-        if (mine.vanish > 0) power.append(create('b', { className: 'fh-power-count on' }, `${mine.vanish} s`));
-        else if (mine.vanishWait > 0) power.append(create('span', { className: 'fh-power-shade' }), create('b', { className: 'fh-power-count' }, String(mine.vanishWait)));
-        power.append(keyBadge('vanish'));
-        parts.push(power);
-      }
-      return parts;
-    });
+    this.vanish.draw(JSON.stringify([owned, mine.vanish, mine.vanishWait, canDash, keyLabel('vanish'), keyLabel('dash')]), () => [
+      actionSlot('Zryw', 'dash', uiIcon('red', { scale: 4 }), canDash ? 'red' : 'wait'),
+      ...(owned
+        ? [actionSlot('Zniknięcie', 'vanish', lootIcon('vanish', 3), mine.vanish > 0 ? 'active' : mine.vanishWait > 0 ? 'wait' : 'blue', mine.vanish > 0 ? `${mine.vanish} s` : mine.vanishWait > 0 ? String(mine.vanishWait) : '')]
+        : []),
+    ]);
   }
 
   private drawBag(mine: MineView): void {

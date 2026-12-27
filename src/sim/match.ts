@@ -201,10 +201,12 @@ export type ShopItem = 'garlic' | 'onion' | 'soup' | 'red' | UpgradeId;
 export type Refusal = 'brushes' | 'full' | 'far' | 'closed' | 'curse' | 'eaten' | 'offended' | 'foodie';
 
 /** `away`, `back` and `quit` come from the server, for a socket closed, opened again, or a player who left. */
-type PlainCommand = 'ready' | 'reroll' | 'gamble' | 'meal' | 'pause' | 'resume' | 'away' | 'back' | 'quit';
+type PlainCommand = 'ready' | 'reroll' | 'gamble' | 'meal' | 'pause' | 'resume' | 'back' | 'quit';
 
 export type MatchCommand =
   | { [T in PlainCommand]: { player: number; type: T } }[PlainCommand]
+  /** `keep`: how long her place waits, when not DISCONNECT.back. */
+  | { player: number; type: 'away'; keep?: number }
   | ({ player: number; type: 'signal' } & Signal)
   | { player: number; type: 'buy'; item: 'garlic' | 'onion' | 'soup' | 'red' }
   | { player: number; type: 'buy'; item: 'card'; card: number };
@@ -869,13 +871,13 @@ export function featsOf(match: Match, index: number, wave: number): FaleFeat[] {
 }
 
 /** §11.4: a socket closed, opened again, or a player who left the match for good. */
-function presence(match: Match, index: number, what: 'away' | 'back' | 'quit'): void {
+function presence(match: Match, index: number, what: 'away' | 'back' | 'quit', keep: number = DISCONNECT.back): void {
   const player = match.players[index]!;
   if (player.left !== null || match.phase === 'over') return;
   if (what === 'quit') {
     leave(match, index);
   } else if (what === 'away' && player.awayLeft === 0) {
-    player.awayLeft = DISCONNECT.back;
+    player.awayLeft = keep;
     player.reviving = null;
     player.revive = 0;
     match.events.push({ type: 'away', player: index });
@@ -903,7 +905,7 @@ function leave(match: Match, index: number): void {
   match.events.push({ type: 'gone', player: index });
 }
 
-/** The disconnected have a minute to come back. */
+/** The disconnected have a minute to come back, a minimised phone longer. */
 function stepAway(match: Match): void {
   match.players.forEach((player, index) => {
     if (player.awayLeft === 0) return;
@@ -1632,7 +1634,8 @@ export function stepMatch(match: Match, inputs: readonly PlayerInput[], commands
   for (const command of commands) {
     const player = match.players[command.player];
     if (!player) continue;
-    if (command.type === 'away' || command.type === 'back' || command.type === 'quit') presence(match, command.player, command.type);
+    if (command.type === 'away') presence(match, command.player, 'away', command.keep);
+    else if (command.type === 'back' || command.type === 'quit') presence(match, command.player, command.type);
     else if (command.type === 'pause' || command.type === 'resume') pauseCommand(match, command.player, command.type);
     // A pause stops everything but itself.
     else if (match.pause) continue;

@@ -111,7 +111,7 @@ export interface AppParts {
   /** Elements that make sense only in the main menu. */
   menuOnly: HTMLElement;
   /** Fale, the game for 1–6 online (docs/Fale-multiplayer.md). */
-  fale: { open: (exit: () => void) => Promise<void>; join: (code: string, exit: () => void) => Promise<void> };
+  fale: { open: (exit: () => void) => Promise<void>; join: (code: string, exit: () => void) => void };
   /** Znajomi (§13 of Fale). */
   friends: {
     show: (back: () => void) => void;
@@ -824,7 +824,7 @@ export class App {
 
   /** From an invitation of a friend: into Fale and her Poczekalnia (§13). */
   joinFale(code: string): void {
-    void this.parts.fale.join(code, () => this.showMenu());
+    this.parts.fale.join(code, () => this.showMenu());
   }
 
   private showFurnishing(save: SaveData | null): void {

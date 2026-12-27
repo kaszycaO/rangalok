@@ -10,8 +10,8 @@ export function blockBrowserGestures(): void {
   document.addEventListener(
     'touchmove',
     (event) => {
-      // Menus may be longer than a small phone screen.
-      if (!(event.target as Element).closest('#screen')) event.preventDefault();
+      // Menus may be longer than a small phone screen, and so may the window of Ulepszenia in the HUD of a match.
+      if (!(event.target as Element).closest('#screen, .fh-ups-list')) event.preventDefault();
     },
     { passive: false },
   );

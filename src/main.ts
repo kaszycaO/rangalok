@@ -4,6 +4,7 @@ import '@fontsource/jersey-10/latin-ext.css';
 import './style.css';
 import './ui/menu/menu.css';
 import './fale/fale.css';
+import './fale/screens.css';
 import './wyprawa/wyprawa.css';
 import { chooseState, logout, showPassword, signIn } from './account/accountScreens';
 import { createApi } from './account/api';
