@@ -110,6 +110,8 @@ const MOST_WAITING = 16_384;
 const PING_EVERY = 60;
 /** Steps between two checks of the sessions of open sockets: a minute. */
 const SESSIONS_EVERY = 60 * 60;
+/** Steps between two pings to those in no Poczekalnia: nginx cuts a line that is silent for a minute. */
+const IDLE_PING_EVERY = 60 * 20;
 
 const send = (socket: WebSocket, message: ServerMessage): void => {
   if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(message));
@@ -316,6 +318,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     if (lobbyFrame % PING_EVERY === 0) {
       for (const lobby of lobbies.all) if (!lobby.playing) for (const { connection } of lobby.members) send(connection.socket, { type: 'ping', time: now() });
     }
+    if (lobbyFrame % IDLE_PING_EVERY === 0) for (const client of clients) if (client.greeted && !lobbies.of(client.account.id)) send(client.socket, { type: 'ping', time: now() });
     if (lobbyFrame % PING_EVERY === 0) clearMinimised();
     if (lobbyFrame % SESSIONS_EVERY === 0) checkSessions();
     for (const game of [...running.values()]) {

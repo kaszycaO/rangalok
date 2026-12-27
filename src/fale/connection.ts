@@ -12,6 +12,7 @@ export class FaleConnection {
   private socket: WebSocket | null = null;
   private handlers = new Set<Handler>();
   private ready: Promise<boolean> | null = null;
+  private greeted = false;
   /** Why it closed, for the screen to say. */
   closed: 'update' | 'lost' | null = null;
   /**
@@ -26,6 +27,7 @@ export class FaleConnection {
   open(): Promise<boolean> {
     if (this.ready && this.socket && this.socket.readyState <= WebSocket.OPEN) return this.ready;
     this.closed = null;
+    this.greeted = false;
     const url = new URL(MATCH_PATH.slice(1), location.href);
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
     const socket = new WebSocket(url);
@@ -43,8 +45,10 @@ export class FaleConnection {
           return;
         }
         if (message.type === 'hi' || message.type === 'update') clearTimeout(late);
-        if (message.type === 'hi') resolve(true);
-        else if (message.type === 'update') {
+        if (message.type === 'hi') {
+          if (this.socket === socket) this.greeted = true;
+          resolve(true);
+        } else if (message.type === 'update') {
           this.closed = 'update';
           resolve(false);
         } else if (message.type === 'ping') this.send({ type: 'pong', time: message.time });
@@ -60,6 +64,16 @@ export class FaleConnection {
       });
     });
     return this.ready;
+  }
+
+  /** The server has greeted it, and no one has said it is gone. */
+  get connected(): boolean {
+    return this.greeted && this.socket?.readyState === WebSocket.OPEN;
+  }
+
+  /** Asks for any answer at all: the line of a phone that slept may be dead with no word of it. */
+  probe(): void {
+    this.send({ type: 'hello', version: PROTOCOL_VERSION });
   }
 
   send(message: ClientMessage): void {

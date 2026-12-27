@@ -17,8 +17,11 @@ export const DISTRICTS: readonly { id: string; name: string }[] = [
 ];
 const placeTitle = (id: string): string => (id === EXPEDITION_PLACE ? 'Wyprawa' : `Fale · ${districtName(id)}`);
 export const districtName = (id: string): string => id === EXPEDITION_PLACE ? 'Wyprawa' : DISTRICTS.find((district) => district.id === id)?.name ?? id;
-/** Inline, so the address is read from the page and not from the built stylesheet's folder. */
-const pictureOf = (id: string): string => `url(${id === EXPEDITION_PLACE ? 'assets/backgrounds/tron-hall.png' : `districts/${id}.png`})`;
+/**
+ * Set as an element's own backgroundImage, never through a CSS variable: the browser reads a variable's address from
+ * the folder of the built stylesheet, and the picture is not there.
+ */
+const pictureOf = (id: string): string => `url(${id === EXPEDITION_PLACE ? 'assets/modes/wyprawa.png' : `districts/${id}.png`})`;
 
 /** The bar on top of the screens of Multiplayer: the way back, the name, then the rest at the right. */
 export function pageHead(title: string, back: { label: string; onClick: () => void }, ...rest: Node[]): HTMLElement {
@@ -131,8 +134,8 @@ function codeField(onJoin: (code: string) => void): HTMLElement {
 
 /** A mode to choose: its picture with two of its people, and what it is about in two sentences. */
 function modeTile(name: string, about: string, picture: string, people: readonly ReadyId[], chosen: boolean, onChoose: () => void): HTMLButtonElement {
-  const art = create('span', { className: 'mp-tile-art' }, create('span', { className: 'mp-tile-people' }, ...people.map((id) => lookPreview({ kind: 'ready', id }, { scale: 4, still: true }))));
-  art.style.setProperty('--picture', picture);
+  const art = create('span', { className: 'mp-tile-art' }, create('span', { className: 'mp-tile-picture' }), create('span', { className: 'mp-tile-people' }, ...people.map((id) => lookPreview({ kind: 'ready', id }, { scale: 4, still: true }))));
+  (art.firstElementChild as HTMLElement).style.backgroundImage = picture;
   if (chosen) art.append(create('span', { className: 'mp-chosen' }, 'Wybrane'));
   const tile = create(
     'button',
@@ -167,7 +170,7 @@ export function homeView(spec: HomeSpec): HTMLElement {
   const modes = create(
     'div',
     { className: 'mp-tiles' },
-    modeTile('Fale', 'Brońcie Dzielnicy przed kolejnymi Falami wampirów. W Przerwach kupujecie Ulepszenia.', 'url(assets/backgrounds/bazar-stalls.png)', ['bazaarLomdi', 'safed'], !spec.run, () => spec.onMode(false)),
+    modeTile('Fale', 'Brońcie Dzielnicy przed kolejnymi Falami wampirów. W Przerwach kupujecie Ulepszenia.', 'url(assets/modes/fale.png)', ['bazaarLomdi', 'safed'], !spec.run, () => spec.onMode(false)),
     modeTile('Wyprawa', 'Cztery Krainy, a na końcu Rani Izabela. Zbieracie Znaleziska; im dłużej idziecie, tym trudniej.', pictureOf(EXPEDITION_PLACE), ['artist', 'commander'], spec.run, () => spec.onMode(true)),
   );
   modes.setAttribute('role', 'radiogroup');
@@ -313,7 +316,7 @@ export function lobbyView(spec: LobbySpec): HTMLElement {
       ? create('div', { className: 'mp-card mp-run' }, 'Cztery Krainy, za każdym razem inne, a na końcu Rani Izabela.')
       : placeCards(DISTRICTS.map(({ id }) => id), lobby.district, host ? spec.onDistrict : null),
   );
-  if (run) (maps.lastElementChild as HTMLElement).style.setProperty('--picture', pictureOf(EXPEDITION_PLACE));
+  if (run) (maps.lastElementChild as HTMLElement).style.backgroundImage = `linear-gradient(90deg, rgb(22 10 20 / 0.92) 35%, rgb(22 10 20 / 0.15)), ${pictureOf(EXPEDITION_PLACE)}`;
 
   const names = waiting.map(({ nick }) => nick).join(', ');
   const wait =

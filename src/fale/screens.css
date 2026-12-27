@@ -35,8 +35,9 @@
 #screen.laid-out .mp-tile { min-width: 0; min-height: 0; display: flex; flex-direction: column; text-align: left; background: var(--ink); border: 3px solid var(--ink-dark); }
 #screen.laid-out .mp-tile:hover { background: #34192f; }
 #screen.laid-out .mp-tile[aria-checked='true'] { box-shadow: 0 0 0 4px var(--yellow); }
-#screen.laid-out .mp-tile-art { position: relative; flex: 0 1 340px; width: 100%; min-height: 60px; overflow: hidden; background: var(--ink-dark); }
-#screen.laid-out .mp-tile-art::before { content: ''; position: absolute; inset: 0; background: var(--picture) 50% 60% / cover no-repeat; image-rendering: pixelated; opacity: 0.75; }
+#screen.laid-out .mp-tile-art { position: relative; flex: 1 1 340px; width: 100%; min-height: 60px; overflow: hidden; background: var(--ink-dark); }
+/* Twice its size, so every pixel of the map is as sharp as in the game; the ground stays at the bottom. */
+#screen.laid-out .mp-tile-picture { position: absolute; inset: 0; background: 50% 100% / 1152px auto repeat-x; image-rendering: pixelated; opacity: 0.85; }
 #screen.laid-out .mp-tile-people { position: absolute; left: 12px; bottom: 0; display: flex; align-items: flex-end; gap: 6px; }
 #screen.laid-out .mp-tile-people .look-preview { width: 128px; height: 128px; }
 #screen.laid-out .mp-chosen { position: absolute; right: 8px; top: 8px; padding: 4px 8px; background: var(--yellow); color: var(--ink); font-size: 14px; font-weight: 700; line-height: 1.1; }
@@ -103,7 +104,7 @@
 #screen.laid-out .mp-map:disabled:not([aria-checked='true']) { opacity: 0.5; }
 #screen.laid-out .mp-map[aria-checked='true'] { box-shadow: 0 0 0 4px var(--yellow); }
 #screen.laid-out .mp-map-picture { width: 100%; height: clamp(70px, 12vh, 120px); background: var(--ink-dark) center / cover no-repeat; image-rendering: pixelated; }
-#screen.laid-out .mp-run { position: relative; display: flex; align-items: center; height: calc(clamp(70px, 12vh, 120px) + 44px); padding: 0 24px; font-size: 22px; background: linear-gradient(rgb(22 10 20 / 0.6), rgb(22 10 20 / 0.6)), var(--picture) center 60% / cover; image-rendering: pixelated; }
+#screen.laid-out .mp-run { position: relative; display: flex; align-items: center; height: calc(clamp(70px, 12vh, 120px) + 44px); padding: 0 24px; font-size: 22px; background: center 90% / cover; image-rendering: pixelated; }
 #screen.laid-out .fale-wait { margin-top: auto; text-align: right; font-size: 17px; line-height: 1.2; color: var(--muted-2); }
 #screen.laid-out .fale-wait.fale-message { color: #ff8fa3; }
 #screen.laid-out .fale-setting { display: flex; gap: 14px; font-size: 18px; color: var(--muted-2); white-space: nowrap; }
@@ -227,6 +228,7 @@
   #screen.laid-out .mp-me > button { height: 44px; min-height: 44px; padding: 0 6px; font-size: 16px; }
   #screen.laid-out .mp-tiles { gap: 12px; }
   #screen.laid-out .mp-tile-art { flex: 1 1 60px; min-height: 40px; }
+  #screen.laid-out .mp-tile-picture { background-size: 576px auto; }
   #screen.laid-out .mp-tile-people .look-preview { width: 64px; height: 64px; }
   #screen.laid-out .mp-tile-text { gap: 6px; padding: 8px 10px 10px; }
   #screen.laid-out .mp-tile-name b { font-size: 24px; }

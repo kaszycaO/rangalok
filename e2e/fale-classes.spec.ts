@@ -29,6 +29,19 @@ async function openFale(page: Page): Promise<void> {
   await expect(screen(page, 'fale')).toBeVisible();
 }
 
+/** The backgrounds on screen whose file is missing: a wrong address shows only in the built game. */
+const missingPictures = (page: Page): Promise<string[]> =>
+  page.evaluate(async () => {
+    const urls = new Set<string>();
+    for (const node of document.querySelectorAll('#screen *')) {
+      for (const part of [null, '::before', '::after']) for (const [, url] of getComputedStyle(node, part).backgroundImage.matchAll(/url\("([^"]+)"\)/g)) urls.add(url!);
+    }
+    const files = [...urls].filter((url) => !url.startsWith('data:'));
+    if (files.length === 0) return ['no pictures at all'];
+    const found = await Promise.all(files.map(async (url) => ((await fetch(url)).headers.get('content-type') ?? '').startsWith('image/')));
+    return files.filter((_, at) => !found[at]);
+  });
+
 /** As if her account had earned these Klasy in a Mecz: the match server writes them. */
 async function earned(nick: string, classes: string[]): Promise<void> {
   const { DatabaseSync } = await import('node:sqlite');
@@ -43,8 +56,19 @@ async function earned(nick: string, classes: string[]): Promise<void> {
 test('she picks a Klasa in the Poczekalnia and plays it (§17.5)', async ({ browser }) => {
   const { page, nick } = await newPlayer(browser, 'klasa');
   await openFale(page);
+  expect(await missingPictures(page)).toEqual([]);
   await page.locator('#screen').getByRole('button', { name: 'Utwórz' }).click();
   await expect(screen(page, 'fale-lobby')).toBeVisible();
+  const place = (now: string) => page.locator('#screen').getByRole('button', { name: new RegExp(`^Gdzie gracie.*${now}`) });
+  await place('').click();
+  await expect(screen(page, 'fale-place')).toBeVisible();
+  expect(await missingPictures(page)).toEqual([]);
+  await page.locator('#screen').getByRole('radio', { name: 'Wyprawa' }).click();
+  await expect(page.locator('.mp-run')).toBeAttached();
+  expect(await missingPictures(page)).toEqual([]);
+  await place('Wyprawa').click();
+  await page.locator('#screen').getByRole('radio', { name: 'Bazar' }).click();
+  await expect(place('Bazar')).toBeVisible();
   // A new account has the Podstawowa only; the others tell how to earn them.
   await page.locator('#screen').getByRole('button', { name: 'Klasa: Podstawowa, zmień' }).click();
   await expect(screen(page, 'fale-class')).toBeVisible();

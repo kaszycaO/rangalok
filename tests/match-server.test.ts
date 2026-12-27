@@ -466,6 +466,12 @@ describe('the match server', () => {
     expect(matchOf(game).players[0]!.awayLeft).toBeGreaterThan(DISCONNECT.back);
   });
 
+  it('pings also those in no Poczekalnia, before nginx cuts their silent line', async () => {
+    const waiting = await player('Lomdi');
+    for (let step = 0; step < 60 * 20; step++) matches.step();
+    expect(await waiting.next('ping')).toMatchObject({ type: 'ping' });
+  });
+
   it('forgets a minimised phone that has not come back to the Poczekalnia', async () => {
     const host = await player('Lomdi');
     const friend = await player('Ruti');

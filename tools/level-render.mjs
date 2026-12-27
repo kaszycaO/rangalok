@@ -4,9 +4,11 @@
 //   node tools/level-render.mjs wspolnota --from 0 --to 120 --out /tmp/x.png
 //   node tools/level-render.mjs wspolnota --room wspolnota-room --scale 3
 //   node tools/level-render.mjs bazar --district --picture     (public/districts/bazar.png, for the Poczekalnia)
+//   node tools/level-render.mjs palac --land --from 43 --to 79 --rows 10-45 --empty --scale 1 --out public/assets/modes/wyprawa.png
 //
 // --from and --to are columns (default the whole area); --scale defaults to 2; --grid draws a line every 10 columns.
-// --district takes a Dzielnica of Fale instead of a level; --picture makes a small picture of its middle.
+// --rows keeps only these rows; --empty leaves out the characters.
+// --district takes a Dzielnica of Fale instead of a level, --land a Kraina of the Wyprawa; --picture makes a small picture of its middle.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { decode, draw, encode, fill, image } from './png.mjs';
@@ -21,9 +23,10 @@ const option = (name, fallback) => (args.includes(`--${name}`) ? args[args.index
 const levelId = args.find((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--'));
 if (!levelId) throw new Error('usage: node tools/level-render.mjs <level-id> [--room id] [--from c] [--to c] [--scale n] [--out file]');
 const isDistrict = args.includes('--district');
-const level = JSON.parse(readFileSync(new URL(`${isDistrict ? 'districts' : 'levels'}/${levelId}.json`, PUBLIC), 'utf8'));
+const isLand = args.includes('--land');
+const level = JSON.parse(readFileSync(new URL(`${isDistrict ? 'districts' : isLand ? 'lands' : 'levels'}/${levelId}.json`, PUBLIC), 'utf8'));
 const roomId = option('room', null);
-const area = roomId ? level.hiddenRooms.find((room) => room.id === roomId) : isDistrict ? level : level.main;
+const area = roomId ? level.hiddenRooms.find((room) => room.id === roomId) : isDistrict || isLand ? level : level.main;
 if (!area) throw new Error(`no hidden room ${roomId}`);
 const theme = level.theme ?? 'main';
 const W = area.terrain[0].length, H = area.terrain.length;
@@ -103,7 +106,8 @@ function put(o) {
   draw(pic, img, Math.round(ox + o.x - w / 2), Math.round(o.y - h), 0, 0, w, h);
 }
 const inView = (o) => o.x >= from * TILE - 64 && o.x <= to * TILE + 64;
-const objects = area.objects.filter(inView);
+const PEOPLE = ['start', 'npc', 'station'];
+const objects = area.objects.filter((o) => inView(o) && !(args.includes('--empty') && PEOPLE.includes(o.type)));
 for (const o of objects) if (o.type === 'decor') put(o);
 
 const skin = area.skin ?? [];
@@ -140,7 +144,8 @@ if (picture) {
   process.exit();
 }
 
-const big = image(pic.width * scale, pic.height * scale);
-draw(big, pic, 0, 0, 0, 0, pic.width, pic.height, scale);
+const [top, bottom] = option('rows', `0-${H}`).split('-').map((row) => Number(row) * TILE);
+const big = image(pic.width * scale, (bottom - top) * scale);
+draw(big, pic, 0, 0, 0, top, pic.width, bottom - top, scale);
 writeFileSync(out, encode(big));
 console.log(`${out}: ${levelId}${roomId ? `/${roomId}` : ''}, columns ${from}-${to}`);
