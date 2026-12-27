@@ -1,19 +1,21 @@
 import { readFileSync } from 'node:fs';
 
-export type Access = 'open' | 'readonly' | 'private';
+export type Access = 'open' | 'readonly' | 'private' | 'players';
 
 export interface ChannelPlan {
   name: string;
   /** An existing channel to use, and to rename when its name differs. */
   id?: string;
-  /** `open`: permissions stay as they are. */
+  /** `open`: permissions stay as they are; `players`: only the role of players sees it. */
   access: Access;
   topic?: string;
 }
 
 export interface Layout {
   /** The channels the bot writes to, by name. */
-  bot: { welcome: string; status: string; patchnotes: string; requests: string };
+  bot: { welcome: string; status: string; patchnotes: string; requests: string; alarms: string; team: string; records: string };
+  /** The roles the bot gives, by name: at an accepted request, and to those who want to be called to play. */
+  roles: { player: string; team: string };
   categories: { name: string; channels: ChannelPlan[] }[];
   /** Ids of channels to hide in the category Archiwum. Nothing is ever deleted. */
   archive: string[];

@@ -4,6 +4,12 @@ import { BOT_ALLOW, connect, findGuild, permissionsOn, readChannels, readSelf, r
 import { readLayout, type Access, type Layout } from './config.ts';
 
 const ARCHIVE = 'Archiwum';
+const ACCESS_TEXT: Record<Access, string> = {
+  open: '',
+  readonly: 'pisać mogą tylko administratorzy i bot',
+  private: 'widoczny tylko dla administratorów i bota',
+  players: 'widoczny tylko dla graczy, administratorów i bota',
+};
 
 export interface Step {
   text: string;
@@ -15,14 +21,15 @@ const isText = ({ type }: GuildChannel): boolean => TEXT.includes(type);
 const isCategory = ({ type }: GuildChannel): boolean => type === ChannelType.GuildCategory;
 
 /** What @everyone loses and the bot gets; `open` leaves all as it is. */
-const denied = (access: Access): bigint => (access === 'private' ? P.ViewChannel : access === 'readonly' ? WRITING : 0n);
+const denied = (access: Access): bigint => (access === 'private' || access === 'players' ? P.ViewChannel : access === 'readonly' ? WRITING : 0n);
 
 /** The overwrites that are missing, on top of those already there. The bot goes first, so it never locks itself out. */
-function missingOverwrites(have: APIOverwrite[], access: Access, everyone: string, bot: string): APIOverwrite[] {
+function missingOverwrites(have: APIOverwrite[], access: Access, everyone: string, bot: string, player: string): APIOverwrite[] {
   if (access === 'open') return [];
   const wanted = [
     { id: bot, type: OverwriteType.Member, allow: BOT_ALLOW, deny: 0n },
     { id: everyone, type: OverwriteType.Role, allow: 0n, deny: denied(access) },
+    ...(access === 'players' ? [{ id: player, type: OverwriteType.Role, allow: P.ViewChannel, deny: 0n }] : []),
   ];
   return wanted.flatMap(({ id, type, allow, deny }) => {
     const old = have.find((overwrite) => overwrite.id === id);
@@ -45,6 +52,29 @@ export function plan(rest: REST, guildId: string, bot: string, channels: GuildCh
   const categoryIds = new Map<string, string>();
   const used = new Set<string>();
 
+  /** The same for the roles; until a new one is made its name stands for it. */
+  const roleIds = new Map<string, string>();
+  const own = roles.find(({ tags }) => tags?.bot_id === bot);
+  for (const [name, mentionable] of [[layout.roles.player, false], [layout.roles.team, true]] as const) {
+    const found = roles.find((role) => role.name === name);
+    if (!found) {
+      steps.push({
+        text: `Nowa rola „${name}”${mentionable ? ', którą można wzmiankować' : ''}`,
+        run: async () => {
+          const made = (await rest.post(Routes.guildRoles(guildId), { body: { name, mentionable, permissions: '0' } })) as { id: string };
+          roleIds.set(name, made.id);
+        },
+      });
+      continue;
+    }
+    roleIds.set(name, found.id);
+    // At the same position the older role is the higher one.
+    if (own && (found.position > own.position || (found.position === own.position && BigInt(found.id) < BigInt(own.id)))) warnings.push(`Rola „${name}” stoi nad rolą bota, więc bot nie może jej nadawać. Przesuń ją niżej w ustawieniach serwera.`);
+    if (mentionable && !found.mentionable) steps.push({ text: `Rola „${name}”: można ją wzmiankować`, run: () => rest.patch(Routes.guildRole(guildId, found.id), { body: { mentionable } }) });
+  }
+  const player = (): string => roleIds.get(layout.roles.player) ?? layout.roles.player;
+  const missingOn = (have: APIOverwrite[], access: Access): APIOverwrite[] => missingOverwrites(have, access, guildId, bot, player());
+
   const category = (name: string): GuildChannel | undefined => {
     const found = channels.find((channel) => isCategory(channel) && channel.name.toLowerCase() === name.toLowerCase());
     if (found) categoryIds.set(name, found.id);
@@ -61,18 +91,18 @@ export function plan(rest: REST, guildId: string, bot: string, channels: GuildCh
   };
 
   const permissions = (channel: GuildChannel, access: Access): void => {
-    const missing = missingOverwrites(channel.permission_overwrites ?? [], access, guildId, bot);
+    const missing = missingOn(channel.permission_overwrites ?? [], access);
     if (missing.length > 0) {
       mayChange(channel);
-      const everyone = missing.some(({ id }) => id === guildId);
+      const more = missing.some(({ id }) => id !== bot);
       steps.push({
-        text: `#${channel.name}: ${!everyone ? 'bot może tu pisać' : access === 'private' ? 'widoczny tylko dla administratorów i bota' : 'pisać mogą tylko administratorzy i bot'}`,
+        text: `#${channel.name}: ${more ? ACCESS_TEXT[access] : 'bot może tu pisać'}`,
         run: async () => {
-          for (const { id, ...body } of missing) await rest.put(Routes.channelPermission(channel.id, id), { body });
+          for (const { id, ...body } of missingOn(channel.permission_overwrites ?? [], access)) await rest.put(Routes.channelPermission(channel.id, id), { body });
         },
       });
     }
-    const past = (channel.permission_overwrites ?? []).filter(({ id, allow }) => id !== guildId && id !== bot && roles.find((role) => role.id === id)?.tags?.bot_id !== bot && (BigInt(allow) & denied(access)) !== 0n);
+    const past = (channel.permission_overwrites ?? []).filter(({ id, allow }) => id !== guildId && id !== bot && !(access === 'players' && id === player()) && roles.find((role) => role.id === id)?.tags?.bot_id !== bot && (BigInt(allow) & denied(access)) !== 0n);
     if (past.length > 0) {
       const who = past.map(({ id }) => roles.find((role) => role.id === id)?.name ?? `osoba ${id}`).join(', ');
       warnings.push(`#${channel.name}: własne zezwolenie na tym kanale zachowują: ${who}.`);
@@ -86,10 +116,10 @@ export function plan(rest: REST, guildId: string, bot: string, channels: GuildCh
       if (id && !found) throw new Error(`Nie ma kanału o id ${id} („${channelName}” w layout.json).`);
       if (!found) {
         steps.push({
-          text: `Nowy kanał #${channelName} w „${name}”${access === 'private' ? ', widoczny tylko dla administratorów i bota' : access === 'readonly' ? ', pisać mogą tylko administratorzy i bot' : ''}`,
+          text: `Nowy kanał #${channelName} w „${name}”${access === 'open' ? '' : `, ${ACCESS_TEXT[access]}`}`,
           run: () =>
             rest.post(Routes.guildChannels(guildId), {
-              body: { name: channelName, type: ChannelType.GuildText, topic, parent_id: categoryIds.get(name), permission_overwrites: missingOverwrites([], access, guildId, bot) },
+              body: { name: channelName, type: ChannelType.GuildText, topic, parent_id: categoryIds.get(name), permission_overwrites: missingOn([], access) },
             }),
         });
         continue;

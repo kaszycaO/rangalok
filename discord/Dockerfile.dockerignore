@@ -1,9 +1,9 @@
 # Used instead of the root .dockerignore for this image only.
 *
 !package.json
-!server/db.ts
-!server/invites.ts
-!server/secrets.ts
+!server/
+!src/
+!public/districts/*.json
 !discord/package.json
 !discord/package-lock.json
 !discord/layout.json

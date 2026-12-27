@@ -35,7 +35,7 @@ Konto testowe z pełnym postępem gry (wszystkie Poziomy ukończone, wszystkie s
 
 ## Bot Discorda
 
-W `discord/` jest bot serwera Discord gry, osobny pakiet Node (discord.js) i osobny kontener. Służy do obsługi spraw Rangaloka na Discordzie: przyjmuje prośby o dostęp i wysyła kody zaproszeń (domyślnie tylko z Multiplayerem), pokazuje status serwerów, publikuje patchnotesy z `public/patchnotes.json` i układa kanały według `discord/layout.json`. Kolejne rzeczy na Discordzie dodawaj w nim. Kody zapisuje wprost w bazie gry (wolumen `garlic_data`), funkcjami z `server/`. `npm run deploy` go nie wdraża, robi to `docker compose -f discord/compose.yaml up -d --build`. Szczegóły: [discord/README.md](discord/README.md).
+W `discord/` jest bot serwera Discord gry, osobny pakiet Node (discord.js) i osobny kontener. Służy do obsługi spraw Rangaloka na Discordzie: przyjmuje prośby o dostęp i wysyła kody zaproszeń (domyślnie tylko z Multiplayerem), pokazuje status serwerów i kto gra, alarmuje o awariach, zwołuje ekipę, ogłasza rekordy, publikuje patchnotesy z `public/patchnotes.json` i układa kanały według `discord/layout.json`. Kolejne rzeczy na Discordzie dodawaj w nim. Kody zapisuje wprost w bazie gry (wolumen `garlic_data`), funkcjami z `server/`. `npm run deploy` go nie wdraża, robi to `docker compose -f discord/compose.yaml up -d --build`. Szczegóły: [discord/README.md](discord/README.md).
 
 ## Wersja testowa
 

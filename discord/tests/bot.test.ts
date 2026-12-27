@@ -17,6 +17,8 @@ let invitations: Invitations;
 let posted: MessageCreateOptions[];
 let requests: Requests;
 let fail = false;
+let given: string[];
+let noRole = false;
 
 beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), 'garlic-'));
@@ -24,7 +26,9 @@ beforeEach(() => {
   invitations = openInvitations(join(folder, 'garlic.db'));
   posted = [];
   fail = false;
-  requests = new Requests({ state, invitations, gameUrl: 'https://game', notify: '1', post: async (message) => { if (fail) throw new Error('no'); posted.push(message); } });
+  given = [];
+  noRole = false;
+  requests = new Requests({ state, invitations, gameUrl: 'https://game', notify: '1', giveRole: async (id) => { if (noRole) throw new Error('no role'); given.push(id); }, post: async (message) => { if (fail) throw new Error('no'); posted.push(message); } });
 });
 
 const player = { id: '7', username: 'gracz', displayAvatarURL: () => 'https://cdn/a.png' };
@@ -66,6 +70,7 @@ test('from the button to the code', async () => {
   assert.equal(invite!.note, 'Discord: gracz');
   assert.equal(invite!.admin, 0);
   assert.equal(invite!.story_locked, 1);
+  assert.deepEqual(given, ['7']);
   assert.ok(dm[0]!.includes(invite!.code));
   assert.deepEqual(edited!.components, []);
   assert.ok((await press(ASK)).said[0]!.includes(invite!.code));
@@ -138,4 +143,16 @@ test('patch notes: the oldest first, no drafts, nothing twice', () => {
   const long = patchNoteEmbed({ id: 'l', date: '2026-12-27', title: 'l', notes: Array(100).fill('a'.repeat(100)) }, 'https://game').toJSON();
   assert.ok(long.description!.length <= 4096);
   assert.equal(long.footer!.text, '27.12.2026');
+});
+
+test('without the role the code still goes out, and the role is given at the next start, once', async () => {
+  noRole = true;
+  await submit();
+  const { dm, edited } = await press('approve:7');
+  assert.ok(dm[0]!.includes(codes()[0]!.code));
+  assert.match(JSON.stringify(edited), /Nie udało się nadać roli/);
+  noRole = false;
+  await requests.giveMissingRoles();
+  await requests.giveMissingRoles();
+  assert.deepEqual(given, ['7']);
 });

@@ -1,4 +1,6 @@
 import { EmbedBuilder } from 'discord.js';
+import type { Playing } from './game.ts';
+import { people } from './words.ts';
 
 export interface ServerStatus {
   site: boolean;
@@ -52,7 +54,12 @@ export class Monitor {
   }
 }
 
-export function statusEmbed({ site, accounts, multiplayer, builtAt }: ServerStatus, url: string, now = Date.now()): EmbedBuilder {
+const LINES = 8;
+/** At most a few lines: a field of an embed holds 1024 characters. */
+const list = (lines: string[]): string => [...lines.slice(0, LINES), ...(lines.length > LINES ? [`…i ${lines.length - LINES} więcej`] : [])].join('\n');
+
+/** Null when the database could not be read. */
+export function statusEmbed({ site, accounts, multiplayer, builtAt }: ServerStatus, playing: Playing | null, url: string, now = Date.now()): EmbedBuilder {
   const all = site && accounts && multiplayer;
   const line = (works: boolean): string => (works ? '🟢 działa' : '🔴 nie działa');
   const seconds = (time: number): number => Math.floor(time / 1000);
@@ -64,6 +71,9 @@ export function statusEmbed({ site, accounts, multiplayer, builtAt }: ServerStat
       { name: 'Gra', value: line(site), inline: true },
       { name: 'Konta i zapisy', value: line(accounts), inline: true },
       { name: 'Multiplayer', value: line(multiplayer), inline: true },
+      ...(playing === null ? [] : [{ name: 'Teraz w grze', value: playing.online === 0 ? 'nikogo' : people(playing.online) }]),
+      ...(playing?.lobbies.length ? [{ name: 'Otwarte Poczekalnie', value: list(playing.lobbies.map(({ code, place, members }) => `${place}: ${people(members)}, kod **${code}**`)) }] : []),
+      ...(playing?.matches.length ? [{ name: 'Trwające Mecze', value: list(playing.matches.map(({ place, players, at }) => `${place}: ${people(players)}, ${at}`)) }] : []),
       ...(builtAt === null ? [] : [{ name: 'Ostatnia aktualizacja gry', value: `<t:${seconds(builtAt)}:f>` }]),
       { name: 'Sprawdzono', value: `<t:${seconds(now)}:R>` },
     );

@@ -1,11 +1,15 @@
 # Bot Discorda
 
 - **#powitanie**: tekst z `content/welcome.md` i przycisk „Poproś o dostęp”.
-- **#prośby-o-dostęp** (tylko administratorzy): prośby graczy z powiadomieniem. „Daj dostęp” tworzy w bazie gry kod zaproszenia, taki jak z panelu admina, i wysyła go graczowi. Konto z tego kodu ma tylko Multiplayer; Fabułę odblokowuje admin w panelu gry, w Kontach. Decydują osoby z uprawnieniem „Zarządzanie serwerem”.
-- **#informacje**: status strony, kont i Multiplayera, sprawdzany co minutę.
+- **#prośby-o-dostęp** (tylko administratorzy): prośby graczy z powiadomieniem. „Daj dostęp” tworzy w bazie gry kod zaproszenia, taki jak z panelu admina, i wysyła go graczowi. Konto z tego kodu ma tylko Multiplayer; Fabułę odblokowuje admin w panelu gry, w Kontach. Gracz dostaje też rolę „Gracz Rangaloka”; kto ma kod sprzed tej roli, dostanie ją przy starcie bota. Decydują osoby z uprawnieniem „Zarządzanie serwerem”.
+- **#gracze-rangaloka**: widzą go tylko osoby z tą rolą. Komuś, kto grał już wcześniej, nadaj ją ręcznie.
+- **#szukam-ekipy**: przyciski, którymi gracz woła rolę „Ekipa Rangaloka” do Fal albo Wyprawy, najwyżej raz na 10 minut dla całego serwera. 🔔 włącza i wyłącza tę rolę u siebie.
+- **#informacje**: status strony, kont i Multiplayera, sprawdzany co minutę, a do tego liczba osób z otwartą grą, otwarte publiczne Poczekalnie z kodami i trwające Mecze. Bot czyta to z bazy gry.
+- **#alarmy** (tylko administratorzy): powiadomienie, gdy część gry przestanie działać i gdy wróci.
+- **#rekordy**: nowy rekord Fal (najwyższa Fala w Dzielnicy przy tej liczbie graczy, przy remisie krótszy czas) i każde zwycięstwo nad Rani Izabelą. Pierwszy wynik w Dzielnicy nie jest jeszcze rekordem.
 - **#patchnotesy**: nowe wpisy z https://reeja.store/garlic/patchnotes.json, sprawdzane co 5 minut.
 
-Nazwy kanałów są w `layout.json`.
+Nazwy kanałów i ról są w `layout.json`. Bot startuje dopiero, gdy wszystkie istnieją, więc po dodaniu nowych uruchom `npm run plan` i `npm run apply`.
 
 ## Pierwsze uruchomienie
 
@@ -23,7 +27,7 @@ Dopisz wpis w `public/patchnotes.json` i zrób `npm run deploy`. Bot publikuje k
 
 ## Status
 
-Usługa jest oznaczana jako niedziałająca po dwóch nieudanych sprawdzeniach z rzędu. Bot stoi na tej samej maszynie co gra: gdy padnie cała, wiadomość się nie zmieni, ale „Sprawdzono” będzie starsze niż kilka minut.
+Usługa jest oznaczana jako niedziałająca po dwóch nieudanych sprawdzeniach z rzędu. Bot stoi na tej samej maszynie co gra: gdy padnie cała, wiadomość się nie zmieni, ale „Sprawdzono” będzie starsze niż kilka minut. Nie przyjdzie wtedy też alarm.
 
 ## Testy
 

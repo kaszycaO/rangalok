@@ -13,6 +13,7 @@ const GUILD = '100';
 const BOT = '200';
 let channels: Channel[] = [];
 let writes: string[] = [];
+let madeRoles: { id: string; name: string; permissions: string; mentionable: boolean; position: number }[] = [];
 let next = 1000;
 let server: Server;
 let api = '';
@@ -32,9 +33,14 @@ before(async () => {
         case 'GET':
           if (path === '/users/@me/guilds') return send([{ id: GUILD, name: 'Test' }]);
           if (path === '/users/@me') return send({ id: BOT });
-          if (path === `/guilds/${GUILD}`) return send({ id: GUILD, name: 'Test', roles: [{ id: GUILD, name: '@everyone', permissions: String(P.ViewChannel | P.SendMessages) }, { id: '201', name: 'Bot', permissions: String(BOT_PERMISSIONS), tags: { bot_id: BOT } }, { id: '300', name: 'Ekipa', permissions: '0' }] });
+          if (path === `/guilds/${GUILD}`) return send({ id: GUILD, name: 'Test', roles: [...madeRoles, { id: GUILD, name: '@everyone', permissions: String(P.ViewChannel | P.SendMessages) }, { id: '201', name: 'Bot', permissions: String(BOT_PERMISSIONS), position: 5, tags: { bot_id: BOT } }, { id: '300', name: 'Ekipa', permissions: '0' }] });
           return send(channels);
         case 'POST': {
+          if (path.endsWith('/roles')) {
+            const role = { id: String(next++), position: 1, ...body };
+            madeRoles.push(role);
+            return send(role);
+          }
           const made = { id: String(next++), position: channels.length, parent_id: null, permission_overwrites: [], ...body };
           channels.push(made);
           return send(made);
@@ -44,6 +50,7 @@ before(async () => {
           return send({});
         case 'PATCH':
           if (path === `/guilds/${GUILD}/channels`) for (const move of body) Object.assign(channels.find((one) => one.id === move.id)!, move);
+          else if (path.includes('/roles/')) Object.assign(madeRoles.find((role) => path.endsWith(role.id))!, body);
           else Object.assign(channel!, body);
           return send({});
       }
@@ -56,6 +63,7 @@ after(() => server.close());
 
 beforeEach(() => {
   writes = [];
+  madeRoles = [];
   channels = [
     { id: '1', name: 'Kanały tekstowe', type: 4, position: 0, parent_id: null, permission_overwrites: [] },
     { id: '2', name: 'ogólny', type: 0, position: 0, parent_id: '1', permission_overwrites: [] },
@@ -65,9 +73,10 @@ beforeEach(() => {
 });
 
 const LAYOUT: Layout = {
-  bot: { welcome: 'powitanie', status: 'informacje', patchnotes: 'patchnotesy', requests: 'prośby' },
+  bot: { welcome: 'powitanie', status: 'informacje', patchnotes: 'patchnotesy', requests: 'prośby', alarms: 'prośby', team: 'powitanie', records: 'informacje' },
+  roles: { player: 'Gracz', team: 'Chętni' },
   categories: [
-    { name: 'Rangalok', channels: [{ name: 'powitanie', access: 'readonly' }, { name: 'informacje', access: 'readonly' }] },
+    { name: 'Rangalok', channels: [{ name: 'powitanie', access: 'readonly' }, { name: 'informacje', access: 'readonly' }, { name: 'gracze', access: 'players' }] },
     { name: 'Administracja', channels: [{ name: 'prośby', access: 'private' }] },
   ],
   archive: ['4'],
@@ -101,6 +110,10 @@ test('apply makes the layout, keeps the rest, and a second time has nothing to d
   assert.equal(everyone('stare').deny, P.ViewChannel);
   assert.equal(named('stare').parent_id, named('Archiwum').id);
   assert.deepEqual(named('ogólny').permission_overwrites, []);
+  assert.equal(everyone('gracze').deny, P.ViewChannel);
+  const [player, team] = ['Gracz', 'Chętni'].map((name) => madeRoles.find((role) => role.name === name)!);
+  assert.equal(named('gracze').permission_overwrites.find(({ id }) => id === player!.id)!.allow, String(P.ViewChannel));
+  assert.deepEqual([player!.permissions, player!.mentionable, team!.mentionable], ['0', false, true]);
   assert.ok(lines.some((line) => line.startsWith('! #informacje') && line.includes('Ekipa')));
   assert.deepEqual(channels.filter(({ type }) => type === 4).toSorted((a, b) => a.position - b.position).map(({ name }) => name), ['Rangalok', 'Administracja', 'Kanały tekstowe', 'Archiwum']);
   assert.ok(named('powitanie').position < named('informacje').position);
@@ -133,4 +146,21 @@ test('a forum is moved, not made anew', async () => {
   await setup(connect('token', api), true, { ...LAYOUT, categories: [{ name: 'Rangalok', channels: [{ name: 'pomysły', access: 'open' }] }], archive: [] }, () => {});
   assert.equal(channels.filter(({ name }) => name === 'pomysły').length, 1);
   assert.equal(named('pomysły').parent_id, named('Rangalok').id);
+});
+
+test('an existing channel becomes one for players, also with a role made only now', async () => {
+  channels.push({ id: '6', name: 'gracze', type: 0, position: 4, parent_id: '1', permission_overwrites: [] });
+  await go(true);
+  assert.ok(named('gracze').permission_overwrites.some(({ id, allow }) => id === madeRoles.find(({ name }) => name === 'Gracz')!.id && allow === String(P.ViewChannel)));
+  assert.ok((await go(true)).includes('Wszystko jest już tak, jak w layout.json.'));
+});
+
+test('a role above the bot is reported', async () => {
+  madeRoles.push({ id: '77', name: 'Gracz', permissions: '0', mentionable: false, position: 9 });
+  assert.ok((await go(false)).some((line) => line.startsWith('! Rola „Gracz”')));
+  // At the bot's own position: only an older one is above it.
+  Object.assign(madeRoles[0]!, { position: 5 });
+  assert.ok((await go(false)).some((line) => line.startsWith('! Rola „Gracz”')));
+  Object.assign(madeRoles[0]!, { id: '900' });
+  assert.ok(!(await go(false)).some((line) => line.startsWith('! Rola „Gracz”')));
 });

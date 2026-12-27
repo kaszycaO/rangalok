@@ -1,7 +1,9 @@
 /** What the bot remembers between starts. */
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
+import type { Seen } from './game.ts';
 
-export type Request = { state: 'waiting' } | { state: 'approved'; code: string } | { state: 'rejected' };
+/** `role`: the player has got the role of players. */
+export type Request = { state: 'waiting' } | { state: 'approved'; code: string; role?: true } | { state: 'rejected' };
 
 interface Data {
   /** Ids of the messages the bot keeps up to date. */
@@ -10,6 +12,10 @@ interface Data {
   published: string[];
   /** By the id of the Discord user. */
   requests: Record<string, Request>;
+  /** Parts of the game that are down, and since when: the admin knows of them. */
+  down: Record<string, number>;
+  /** The last results looked at; missing before the first start with records. */
+  seen?: Seen;
 }
 
 export class State {
@@ -18,7 +24,7 @@ export class State {
 
   constructor(path: string) {
     this.path = path;
-    this.data = { messages: {}, published: [], requests: {} };
+    this.data = { messages: {}, published: [], requests: {}, down: {} };
     try {
       Object.assign(this.data, JSON.parse(readFileSync(path, 'utf8')) as Data);
     } catch (error) {

@@ -3,8 +3,12 @@
     "welcome": "powitanie",
     "status": "informacje",
     "patchnotes": "patchnotesy",
-    "requests": "prośby-o-dostęp"
+    "requests": "prośby-o-dostęp",
+    "alarms": "alarmy",
+    "team": "szukam-ekipy",
+    "records": "rekordy"
   },
+  "roles": { "player": "Gracz Rangaloka", "team": "Ekipa Rangaloka" },
   "categories": [
     {
       "name": "Kanały tekstowe",
@@ -18,7 +22,10 @@
       "name": "Rangalok",
       "channels": [
         { "name": "patchnotesy", "access": "readonly", "topic": "Co nowego w grze" },
-        { "name": "rangalok-pomysły", "access": "open" }
+        { "name": "szukam-ekipy", "access": "open", "topic": "Zbierz drużynę do Fal albo Wyprawy" },
+        { "name": "rekordy", "access": "readonly", "topic": "Rekordy Fal i zwycięstwa nad Rani Izabelą" },
+        { "name": "rangalok-pomysły", "access": "open" },
+        { "name": "gracze-rangaloka", "access": "players", "topic": "Rozmowy grających" }
       ]
     },
     { "name": "Overwatch", "channels": [] },
@@ -26,7 +33,10 @@
     { "name": "Kanały głosowe", "channels": [] },
     {
       "name": "Administracja",
-      "channels": [{ "name": "prośby-o-dostęp", "access": "private", "topic": "Prośby graczy o dostęp do gry" }]
+      "channels": [
+        { "name": "prośby-o-dostęp", "access": "private", "topic": "Prośby graczy o dostęp do gry" },
+        { "name": "alarmy", "access": "private", "topic": "Awarie gry" }
+      ]
     }
   ],
   "archive": []

@@ -45,6 +45,8 @@ export interface RequestsOptions {
   gameUrl: string;
   /** Who is mentioned at a new request. */
   notify: string;
+  /** Gives the role of players. */
+  giveRole: (userId: string) => Promise<unknown>;
   /** Sends to the admins' channel. */
   post: (message: MessageCreateOptions) => Promise<unknown>;
 }
@@ -144,10 +146,30 @@ export class Requests {
     if (code !== null) {
       const sent = await this.sendCode(interaction.client.users.fetch(userId), code);
       result = sent ? 'Przyjęta, kod wysłany w wiadomości prywatnej' : 'Przyjęta, ale gracz ma zamknięte wiadomości prywatne. Kod zobaczy po ponownym kliknięciu „Poproś o dostęp”';
+      if (!(await this.giveRole(userId))) result += '. Nie udało się nadać roli gracza';
     }
     const old = interaction.message.embeds[0];
     const embed = (old ? EmbedBuilder.from(old) : new EmbedBuilder()).setColor(approved ? 0x3ba55d : 0x747f8d).addFields({ name: 'Decyzja', value: `${result} (<@${interaction.user.id}>)` });
     await interaction.editReply({ content: '', embeds: [embed], components: [], allowedMentions: { parse: [] } });
+  }
+
+  /** Those accepted without the role, e.g. before the bot gave it. */
+  async giveMissingRoles(): Promise<void> {
+    for (const [userId, request] of Object.entries(this.options.state.data.requests)) if (request.state === 'approved' && !request.role) await this.giveRole(userId);
+  }
+
+  private async giveRole(userId: string): Promise<boolean> {
+    const { state, giveRole } = this.options;
+    try {
+      await giveRole(userId);
+    } catch (error) {
+      console.error('Rola gracza:', error instanceof Error ? error.message : error);
+      return false;
+    }
+    const request = state.data.requests[userId];
+    if (request?.state === 'approved') request.role = true;
+    state.save();
+    return true;
   }
 
   private async sendCode(player: Promise<User>, code: string): Promise<boolean> {
