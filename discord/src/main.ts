@@ -1,6 +1,6 @@
 /** The bot of the game's Discord: the welcome with the access form, the state of the servers and the patch notes. */
 import { ChannelType, Client, EmbedBuilder, Events, GatewayIntentBits, RESTJSONErrorCodes, type Guild, type MessageCreateOptions, type TextChannel } from 'discord.js';
-import { connect, findGuild } from './api.ts';
+import { connect, findGuild, readChannels } from './api.ts';
 import { GAME_URL, PATCHNOTES_URL, readLayout, readToken, readWelcome } from './config.ts';
 import { openInvitations } from './invitations.ts';
 import { fetchPatchNotes, patchNoteEmbed, unpublished } from './patchnotes.ts';
@@ -12,6 +12,10 @@ const STATUS_EVERY = 60_000;
 /** With no change the message is still refreshed this often, so an old „Sprawdzono” means the bot itself is down. */
 const STATUS_REFRESH = 5 * 60_000;
 const PATCHNOTES_EVERY = 5 * 60_000;
+/** How often it looks whether its channels are there already. */
+const CHANNELS_EVERY = 60_000;
+/** Docker starts a bot that ends at once again, and Discord takes the token away after 1000 connections in a day. */
+const REST_AFTER_FAULT = 5 * 60_000;
 
 const state = new State(process.env['STATE_PATH'] ?? 'state.json');
 const invitations = openInvitations(process.env['DB_PATH'] ?? '../garlic.db');
@@ -86,7 +90,16 @@ async function start(guild: Guild, client: Client): Promise<void> {
   console.log(`Bot działa na serwerze ${guild.name}.`);
 }
 
-const { id: guildId } = await findGuild(connect());
+const rest = connect();
+const { id: guildId } = await findGuild(rest);
+// Without a connection to Discord until the channels are made, e.g. by `npm run apply` on another computer.
+for (let told = false; ; told = true) {
+  const have = new Set((await readChannels(rest, guildId)).map(({ name }) => name));
+  const missing = Object.values(names).filter((name) => !have.has(name));
+  if (missing.length === 0) break;
+  if (!told) console.log(`Czekam na kanały: ${missing.map((name) => `#${name}`).join(', ')}. Tworzy je npm run apply w folderze discord/.`);
+  await new Promise((resolve) => setTimeout(resolve, CHANNELS_EVERY));
+}
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 client.once(Events.ClientReady, (ready) => {
   ready.guilds
@@ -94,7 +107,7 @@ client.once(Events.ClientReady, (ready) => {
     .then((guild) => start(guild, ready))
     .catch((error: unknown) => {
       console.error(error instanceof Error ? error.message : error);
-      process.exit(1);
+      setTimeout(() => process.exit(1), REST_AFTER_FAULT);
     });
 });
 client.on(Events.Error, (error) => console.error('Discord:', error));
