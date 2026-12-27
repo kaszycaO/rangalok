@@ -816,7 +816,10 @@
         { "speaker": "lomdi", "text": "I trzy razy wyszedł krzywy." },
         { "speaker": "piedmont", "text": "Kościółek jest krzywy. Ty malowałaś dobrze. Tylko nikt ci tego wtedy nie powiedział." },
         { "speaker": "lomdi", "text": "Pan mówi rzeczy, które ja wiem. Tylko lepiej." },
-        { "speaker": "piedmont", "text": "Mówię to, co już wiesz. Ty tylko zapomniałaś, że wiesz." }
+        { "speaker": "piedmont", "text": "Mówię to, co już wiesz. Ty tylko zapomniałaś, że wiesz." },
+        { "speaker": "piedmont", "text": "A i nie Panuj mi tu. Przecież jesteśmy na Ty!" },
+        { "speaker": "lomdi", "text": "Nie pamiętam tego ... " }
+
       ]
     },
     "R2-4-02": {
@@ -953,18 +956,19 @@
     "R2-B-03": {
       "title": "Poświęcenie",
       "steps": [
-        { "narration": "Trytytka podrywa się i leci prosto do szyi Lomdi." },
+        { "narration": "Trytytka podrywa się i leci prosto do szyi Lomdi.", "facing": "trytytka" },
         { "stage": "approach", "actor": "trytytka" },
         { "stage": "shield", "actor": "bechehra" },
-        { "narration": "Bechehra wskakuje między nie. Kły zatapiają się w nim zamiast w niej." },
+        { "narration": "Bechehra wskakuje między nie. Kły zatapiają się w nim zamiast w niej.", "facing": "bechehra" },
         { "stage": "face", "actor": "bechehra" },
         { "narration": "Barwa rozbłyska, kiedy się ją zabiera. Na sekundę Bechehra ma twarz." },
-        { "speaker": "lomdi", "text": "…Sovereign?" },
+        { "speaker": "lomdi", "text": "…Sovereign?", "facing": "sovereign" },
         { "narration": "Wspomnienia wracają falą. Przenosiny. Kasza gryczana po przenosinach. A później kolacja w Mythosie." },
         { "speaker": "sovereign", "text": "Pamiętaj, zawsze będę Cię chronił!" },
         {
           "choice": "bechehra-sacrifice",
           "character": "bechehra",
+          "facing": "sovereign",
           "options": [
             { "id": "stay", "text": "Zostań ze mną.", "sentiment": 1, "reply": [{ "speaker": "sovereign", "text": "Zostanę. Tylko trochę inaczej." }] },
             { "id": "why", "text": "Dlaczego?", "sentiment": 0, "reply": [{ "speaker": "sovereign", "text": "Bo moja siostra by sobie tego nie wybaczyła. A ja bym nie wybaczył sobie." }] },
@@ -1007,7 +1011,7 @@
         { "speaker": "ruti", "text": "Ostatni, Lomcia. Słuchaj. Puk, puk." },
         { "speaker": "lomdi", "text": "Kto tam?" },
         { "speaker": "ruti", "text": "Jeż." },
-        { "speaker": "lomdi", "text": "Już jadłam!" },
+        { "speaker": "ruti", "text": "Już jadłam!" },
         { "speaker": "lomdi", "text": "Hahaha… hahahaha! Ruti, to jest okropne! Hahaha!", "style": "laugh" },
         { "narration": "Lomdi śmieje się przez łzy. Pierwszy raz od ugryzienia." },
         { "speaker": "ruti", "text": "Pierwszy raz ktoś się zaśmiał z mojego żartu." },
@@ -1062,7 +1066,7 @@
       "steps": [
         { "narration": "Nad dachami, gdzie zgasła ostatnia lampka, wisi cienka błękitna smuga." },
         { "speaker": "lomdi", "text": "Barwy nie giną. Ktoś je trzyma.", "style": "thought" },
-        { "speaker": "lomdi", "text": "Trzymaj go dobrze. Przyjdę po niego.", "style": "thought" }
+        { "speaker": "lomdi", "text": "Przyjdę po niego.", "style": "thought" }
       ]
     }
   }

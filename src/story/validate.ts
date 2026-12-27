@@ -1,7 +1,7 @@
 import { isObjectType } from '../level/objects.ts';
 import type { Level, StoryConditions } from '../level/types.ts';
 import { visibleAt } from './relations.ts';
-import { ACTED, bossOf, choiceCharacters, COLORS, HEROINE_ID, isChoice, isStage, LINE_STYLES, MAX_SENTIMENT, RECIPE_ITEMS, STAGE_ACTIONS, STYLE_COLORS, type ColorId, type Line, type Narration, type StageStep, type Step, type Story, type TalkAnswer, type TalkOffer, type TalkSteps } from './types.ts';
+import { ACTED, bossOf, choiceCharacters, COLORS, HEROINE_ID, isChoice, isStage, LINE_STYLES, MAX_SENTIMENT, RECIPE_ITEMS, STAGE_ACTIONS, STYLE_COLORS, type ChoiceStep, type ColorId, type Line, type Narration, type StageStep, type Step, type Story, type TalkAnswer, type TalkOffer, type TalkSteps } from './types.ts';
 
 /** Tutorials of things done rather than seen. */
 export const TUTORIAL_EVENTS = ['stomp', 'pigment', 'dash', 'doubleJump', 'procession'] as const;
@@ -19,7 +19,11 @@ export function validateStory(story: Story): { errors: string[]; warnings: strin
   const errors: string[] = [];
   const warnings: string[] = [];
   const choiceIds = new Set<string>();
+  const checkFacing = (label: string, { facing }: Line | Narration | ChoiceStep): void => {
+    if (facing !== undefined && !story.characters[facing]) errors.push(`${label}: nieznana postać "${facing}" (facing).`);
+  };
   const checkLine = (label: string, line: Line | Narration): void => {
+    checkFacing(label, line);
     const text = 'narration' in line ? line.narration : line.text;
     if (typeof text !== 'string' || text.trim() === '') errors.push(`${label}: pusta kwestia.`);
     else if (text.length > MAX_LINE) warnings.push(`${label}: kwestia ma ${text.length} znaków (zalecane do ${MAX_LINE}).`);
@@ -84,6 +88,7 @@ export function validateStory(story: Story): { errors: string[]; warnings: strin
       const label = `${id}/${step.choice}`;
       if (choiceIds.has(step.choice)) errors.push(`${label}: id wyboru się powtarza.`);
       choiceIds.add(step.choice);
+      checkFacing(label, step);
       const characters = choiceCharacters(step);
       if (characters.length === 0) errors.push(`${label}: wskaż postać.`);
       for (const character of characters) if (!story.characters[character]) errors.push(`${label}: nieznana postać "${character}".`);

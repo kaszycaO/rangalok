@@ -2,7 +2,16 @@
 export type Sentiment = -3 | -2 | -1 | 0 | 1 | 2 | 3;
 export const MAX_SENTIMENT = 3;
 
-export interface Line {
+/** A step that is said or asked, not staged. */
+interface Facing {
+  /**
+   * Whose portrait is on the right from this step on, until someone else speaks. When missing: who spoke last, and at
+   * the beginning of a scene the first one who will. For a scene that must not give away who is about to appear.
+   */
+  facing?: string;
+}
+
+export interface Line extends Facing {
   speaker: string;
   text: string;
   /** thought: the speaker only thinks it; anger: shouted, in capitals; laugh: laughed, in yellow and waving. */
@@ -20,7 +29,7 @@ export const STYLE_COLORS: Partial<Record<LineStyle, ColorId>> = { anger: 'red',
 export type LineStyle = (typeof LINE_STYLES)[number];
 
 /** What happens, told without a speaker. */
-export interface Narration {
+export interface Narration extends Facing {
   narration: string;
 }
 
@@ -80,7 +89,7 @@ export interface ChoiceOption {
   reply: (Line | Narration | StageStep)[];
 }
 
-export interface ChoiceStep {
+export interface ChoiceStep extends Facing {
   /** Unique in the story and stable: saves refer to it. */
   choice: string;
   /** Whose relation the answer changes; with several, the Relation of each changes by the sentiment. */

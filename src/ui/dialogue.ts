@@ -172,6 +172,8 @@ export class Dialogue {
   /** The first other person, so the place on the right is not empty while the heroine begins. */
   private findOther(steps: readonly Step[]): string | null {
     for (const step of steps) {
+      if (isStage(step)) continue;
+      if (step.facing !== undefined) return step.facing;
       if ('speaker' in step && step.speaker !== this.hero) return step.speaker;
       if (isChoice(step)) return choiceCharacters(step)[0] ?? null;
     }
@@ -195,6 +197,7 @@ export class Dialogue {
     const { hero } = this;
     const speakerId = choosing ? hero : 'speaker' in step ? step.speaker : null;
     if (speakerId !== null && speakerId !== hero) this.other = speakerId;
+    else if (step.facing !== undefined) this.other = step.facing;
     this.showPortrait(this.left, hero, speakerId === hero);
     this.showPortrait(this.right, this.other, speakerId !== null && speakerId !== hero);
     this.speaker.textContent = speakerId === null ? '' : nameOf(this.story, speakerId, this.seen);

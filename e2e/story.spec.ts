@@ -413,3 +413,29 @@ test('Trytytka wears her own face, then the mask, and the mask falls in the midd
   expect(await portrait()).toBe('trytytka vampire');
   expect(await sprite()).toEqual(['npc-trytytka-vampire']);
 });
+
+test('Sovereign is not seen before Lomdi calls his name', async ({ page }) => {
+  const { scenes } = JSON.parse(readFileSync('public/story/chapter-2.json', 'utf8'));
+  const sacrifice = {
+    ...story,
+    characters: { ...story.characters, trytytka: { name: 'Trytytka' }, bechehra: { name: 'Bechehra', relation: 8 }, sovereign: { name: 'Sovereign', sameAs: 'bechehra' } },
+    scenes: { ...story.scenes, sacrifice: scenes['R2-B-03'] },
+  };
+  await page.route('**/story/chapter-2.json', (route) => route.fulfill({ json: { characters: {}, tutorials: {}, scenes: {} } }));
+  await page.route('**/story/chapter-1.json', (route) => route.fulfill({ json: sacrifice }));
+  await open(page, [
+    { id: 't', type: 'trigger', x: 300, y: FLOOR, sceneId: 'sacrifice' },
+    { id: 'n1', type: 'npc', x: 380, y: FLOOR, characterId: 'trytytka', sceneId: '' },
+    { id: 'n2', type: 'npc', x: 250, y: FLOOR, characterId: 'bechehra', sceneId: '' },
+  ], false, false);
+  const portrait = async () => (await dialogue(page).locator('.portrait.right').getAttribute('data-shown'))?.trim();
+  await place(page, 300);
+  await tapTo(page, 'Trytytka podrywa się');
+  expect(await portrait()).toBe('trytytka');
+  await tapTo(page, 'Bechehra wskakuje');
+  expect(await portrait()).toBe('bechehra');
+  await tapTo(page, 'Bechehra ma twarz');
+  expect(await portrait()).toBe('bechehra');
+  await tapTo(page, '…Sovereign?');
+  expect(await portrait()).toBe('sovereign');
+});
