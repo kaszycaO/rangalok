@@ -122,6 +122,7 @@ beforeEach(async () => {
   const publicDir = `${mkdtempSync(join(tmpdir(), 'garlic-match-'))}/`;
   mkdirSync(`${publicDir}districts`);
   writeFileSync(`${publicDir}districts/bazar.json`, JSON.stringify({ ...drawn(BAZAR), id: 'bazar' }));
+  writeFileSync(`${publicDir}districts/dybuk.json`, JSON.stringify({ ...drawn(BAZAR), id: 'dybuk' }));
   cpSync('public/waves', `${publicDir}waves`, { recursive: true });
   cpSync('public/lands', `${publicDir}lands`, { recursive: true });
   db = openDatabase(':memory:');

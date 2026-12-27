@@ -42,6 +42,10 @@ export class Screens {
   constructor(root: HTMLElement) {
     this.root = root;
     root.addEventListener('keydown', (event) => this.onKey(event));
+    // A tapped tab that is drawn anew takes the focus away with it: the keys then go to the page, and still belong to the screen.
+    document.addEventListener('keydown', (event) => {
+      if (event.target === document.body && this.spec && !this.spec.guarded) this.onKey(event);
+    }, true);
   }
 
   get current(): string | null {

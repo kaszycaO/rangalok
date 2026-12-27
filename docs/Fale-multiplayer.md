@@ -35,7 +35,7 @@ Wszystkie decyzje są rozstrzygnięte (v0.6). Liczby oznaczone *(balans)* to pro
 | Przerwa | 30 s albo wcześniej, gdy wszyscy wcisną „Gotowe”. |
 | Sieć | Backend symuluje cały mecz (autorytatywny serwer), klient przewiduje własny ruch. |
 | Poczekalnia | Kod, host wybiera Dzielnicę, powrót po rozłączeniu, publiczne wyszukiwanie gry. Bez dołączania w trakcie meczu. |
-| Ranking | Dwie tabele: Fala (remis: czas) i Punkty. Podział wg Dzielnicy i liczby graczy (1/2/3/4). |
+| Ranking | Dwie tabele: Fala (remis: czas) i Punkty. Podział wg Dzielnicy i liczby graczy (1–6). |
 | Znajomi | Nick z numerem (`Lomdi#4821`) albo „Dodaj” po meczu; status: offline / w menu / w grze; zaproszenia do Poczekalni. |
 | Gracze między sobą | Bez friendly fire. Skok koledze na głowę = podbicie. Emotki i pingi, bez czatu tekstowego. |
 | Dostęp | Od razu, dla każdego zalogowanego. |
@@ -85,12 +85,13 @@ Poczekalnia ─► Odliczanie 3 s ─► Przerwa 0 (krótka, 10 s, NPC dostępni
   - mieszanie liczone w przestrzeni OKLab (miesza się naturalniej niż RGB, bez szarego „błota” w środku),
   - do 8 własnych odcieni na paletce; zapisane z projektem postaci jako zwykłe kolory RGB,
   - nie ma dowolnego koła kolorów: każdy odcień da się wymieszać z palety, więc postacie pasują do świata.
-- Kreator: okno nad przyciemnionym Pokojem (jak Nowa gra). Podgląd postaci z animacją biegu, strefy po lewej, paleta po prawej, „Losuj”, „Zapisz”.
+- Kreator: osobny ekran z zakładkami **„Własna”** (strefy, paleta, mieszanie, „Losuj”) i **„Gotowe”** (§2.2). Podgląd postaci jest zawsze widoczny po lewej, Projekt 1–3 i „Zapisz” w nagłówku.
 - Konto przechowuje do **3 projektów** postaci. W Poczekalni gracz wybiera, którą gra.
 
 ### 2.2 Gotowe sprite'y
 
 - Gotowy sprite to pełna postać (np. Dadi, Hulia, Izabela, Wołodia, Trytytka) narysowana **na szkielecie Manekina**: te same klatki animacji, ten sam hitbox, punkt zaczepienia zionięcia w tym samym miejscu.
+- W zakładce „Gotowe” zablokowane postacie są szarymi sylwetkami; po naciśnięciu widać, jak je zdobyć. Postacie z sekretem to `???`.
 - Kolory gotowego sprite'a są stałe; strefy można zmieniać tylko w Manekinie.
 - Arkusze `sprites/fale-<id>.png` robi `tools/fale-sheets.mjs` ze sprite'ów z fabuły. Postacie z fabuły tylko stoją, więc bieg, skok, zionięcie i powalenie powstają z klatki stania. Lomdi i Trytytka bez maski mają własne klatki. Po zmianie sprite'a w fabule trzeba uruchomić narzędzie jeszcze raz.
 - Źródła:
@@ -533,6 +534,8 @@ Barwy w Falach są **kupowane w meczu**, niezależnie od postępu w fabule.
 
 - **HUD gracza:** serca, Czosnek (i drugi przy „Zapasie”), Cebula, Pędzle, aktywne ulepszenia (ikony z poziomem), przełącznik oddech/ząbki.
 - **HUD meczu:** „Fala n”, „zostało X”, w Przerwie licznik czasu i „Gotowe 2/4”.
+- **Przyciski akcji na komputerze** (prawy dolny róg): Oddech / Broń, „Zmień na …” (Fale) albo „Zmień Broń” (Wyprawa), Zryw i Błękit / Zniknięcie. Na każdym jest przypisany klawisz, także po zmianie w ustawieniach. Stany: gotowy, wybrany atak (żółta ramka), odnawia się (sekundy na przyciemnionym tle), działa (niebieska ramka i sekundy), „Brak Czosnku” (czerwona ramka), jeszcze nie kupiony (szary, bez klawisza). Na ekranie dotykowym ich nie ma, bo tam są przyciski sterowania.
+- **Ulepszenia** (Fale) i **Znaleziska** (Wyprawa) otwierają się przyciskiem jako przewijana lista: na komputerze w lewym dolnym rogu, na telefonie pod tabliczką gracza.
 - **Współgracze:** lewy górny róg: nick, kolor obwódki, serca, stan (powalony z licznikiem / wyłączony / rozłączony). Mały czerwony plus na krawędzi ekranu wskazuje kierunek do powalonych.
 - **Wygląd HUD-u** (makieta „Rangalok – Fale (UI multiplayer)”): wszystko na tabliczkach, ikony zamiast słów; ja i drużyna w lewym górnym rogu, Fala / Przerwa na środku u góry, Punkty, pingi i menu w prawym górnym, atak i Barwy w prawym dolnym. Każdy gracz ma numer i kolor: 1 żółty, 2 róż, 3 mięta, 4 pomarańcz.
 - **Sterowanie dotykowe** (też w fabule): lewy kciuk – ◀ ▶; prawy – łuk akcji: Skok (największy, w rogu), Oddech obok, Interakcja nad Skokiem, Zryw i Błękit wyżej na łuku, „Zmień” przy ząbkach. Interakcja mówi, co zrobi: Kup, Losuj, Wskrześ (przytrzymaj, pasek postępu w przycisku), Postaw, Gotowe. Ping na prawej krawędzi na wysokości kciuka: przytrzymaj, przesuń kciuk, puść = wyślij. Na telefonie HUD w jednej linii u góry, „Gotowe” i „Pauza” w Przerwie w prawym górnym rogu. W Przerwie, gdy nie ma z czym wejść w Interakcję, przycisku nie ma: „Gotowe” i podpisana „Pauza” są u góry po prawej.
@@ -543,7 +546,7 @@ Barwy w Falach są **kupowane w meczu**, niezależnie od postępu w fabule.
   - Pauza w meczu publicznym (Szybka gra) działa tak samo.
   - Czas pauzy nie wlicza się do czasu w Rankingu.
 - **Muzyka i dźwięki:** w meczu muzyka gra tylko w **Przerwie** (do zakupów): przez ostatnie 15 s cichnie, a cisza znaczy, że Fala się zaczęła. W Poczekalni gra muzyka menu. Efekty jak w fabule: własne skoki, zionięcia i Zrywy od razu (z przewidywania), współgraczy tylko na ekranie. Pokonany wampir rozpryskuje się w Pigment, a jego dusza odlatuje.
-- **Menu główne:** Fale otwiera kafelek **Multiplayer**, osobna część przed „Nową grą”. Kolejne tryby będą do wyboru w Poczekalni.
+- **Menu główne:** Fale otwiera kafelek **Multiplayer**, osobna część przed „Nową grą”. Tryb wybiera się na ekranie „Multiplayer” (§12.1).
 
 ---
 
@@ -610,17 +613,17 @@ Barwy w Falach są **kupowane w meczu**, niezależnie od postępu w fabule.
 
 ### 12.1 Poczekalnia
 
-- **„Fale”** w menu (nowa pozycja paska: Rozdziały, **Fale**, Kronika | Urządź, Sklep | Nowa gra) otwiera ekran z przyciskami: **Utwórz**, **Dołącz kodem**, **Szybka gra** (publiczne), **Ranking**, **Postać** (kreator).
-- **Utwórz:** gracz zostaje hostem; Poczekalnia dostaje **kod 6 znaków** bez mylących znaków (bez 0/O, 1/I/L), np. `K7Q-3MX`. Kod ważny, dopóki Poczekalnia istnieje.
-- Ustawienia hosta: Dzielnica (na start 1), **Publiczna / Prywatna**.
-- Widok: 6 miejsc z postaciami graczy na tle Dzielnicy, nicki, wybór projektu postaci i Klasy (§17), „Gotowe”. Host ma „Start”, aktywny, gdy wszyscy gotowi (albo gdy jest sam).
+- **„Multiplayer”** w menu otwiera wybór trybu: kafelki **Fale** i **Wyprawa** z krótkim opisem, obok profil gracza (postać, najlepszy wynik, Klasa) i skrót Rankingu (tylko na szerokim ekranie). Niżej kod Poczekalni z „Dołącz”, **Szybka gra** i **Utwórz Poczekalnię**; w nagłówku **Ranking** i Znajomi.
+- **Utwórz Poczekalnię:** gracz zostaje hostem; Poczekalnia dostaje **kod 6 znaków** bez mylących znaków (bez 0/O, 1/I/L), np. `K7Q-3MX`. Kod ważny, dopóki Poczekalnia istnieje.
+- Ustawienia hosta: tryb, Dzielnica, **Publiczna / Prywatna**. Dzielnice mają obrazki `public/districts/<id>.png`, które robi `node tools/level-render.mjs <id> --district --picture`; na telefonie wybiera się je w oknie „Gdzie gracie?”.
+- Widok: 6 miejsc z postaciami graczy, nickami i Klasami; puste miejsce to „Zaproś”. Naciśnięcie własnej postaci otwiera kreator, „Klasa” wybór Klasy (§17), a potem „Gotowe”. Host ma „Start”, aktywny, gdy wszyscy gotowi (albo gdy jest sam).
 - Host wychodzi → hostem zostaje najdłużej obecny gracz.
 - Host może wyrzucić gracza (przed startem).
 - **Bez dołączania w trakcie meczu.** W trakcie meczu Poczekalnia jest zamknięta. Po meczu „Zagraj ponownie” wraca do tej samej Poczekalni.
 
 ### 12.2 Szybka gra (publiczne wyszukiwanie)
 
-- Dołącza do publicznej Poczekalni, która jeszcze nie wystartowała i ma wolne miejsce (najpierw najpełniejsze). Gdy brak – tworzy nową publiczną.
+- Dołącza do publicznej Poczekalni tego samego trybu, która jeszcze nie wystartowała i ma wolne miejsce. W Falach najpierw szuka wybranej Dzielnicy, potem dowolnej innej; przy równych szansach wygrywa najpełniejsza. Gdy brak – tworzy nową publiczną.
 - W publicznej Poczekalni: jeśli są ≥ 2 osoby i wszyscy gotowi, start po 10 s odliczania nawet bez hosta (żeby nikt nie blokował).
 - Publiczne mecze liczą się do Rankingu tak samo.
 
@@ -656,6 +659,7 @@ Barwy w Falach są **kupowane w meczu**, niezależnie od postępu w fabule.
   2. **Punkty:** suma Punktów meczu (§8).
 - **Podział:** Dzielnica × liczba graczy (1–6). Na start: 1 Dzielnica × 6 × 2 tabele = 12 tabel.
 - Liczba graczy wpisu = **najwięcej graczy naraz w meczu** (gracz, który odszedł, nie obniża kategorii).
+- Wygląd: tabela, którą sortuje się nagłówkami „Fala” i „Punkty” (w Wyprawie „Krainy” i „Czas”). Na telefonie Dzielnica jest listą rozwijaną, a przewija się sama tabela.
 - Widok: top 100 + własny najlepszy wpis z pozycją. Każdy wynik drużyny to osobny wpis, więc gracz może wystąpić kilka razy z różnymi składami. **Ten sam skład** (te same konta w tej samej Dzielnicy i kategorii) ma w tabeli tylko swój najlepszy wynik.
 - Wynik liczy i zapisuje **wyłącznie serwer meczu**, więc klient nie może go podrobić.
 - Zmiana balansu (np. nowe Fale 1–20) może wymagać **sezonu** Rankingu; pole `balanceVersion` we wpisie od początku, sezony później.
