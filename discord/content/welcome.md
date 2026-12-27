@@ -15,4 +15,4 @@ Grasz w przeglądarce, na telefonie albo komputerze: https://reeja.store/garlic/
 ### Jak dostać dostęp
 1. Kliknij przycisk **Poproś o dostęp** pod tą wiadomością i odpowiedz na krótkie pytanie.
 2. Gdy admin przyjmie prośbę, bot wyśle Ci kod. Nie doszedł? Kliknij przycisk jeszcze raz, a bot pokaże go tutaj, tylko Tobie.
-3. Wejdź na stronę gry, wybierz nowe konto i wpisz kod. Działa raz.
+3. Wejdź na stronę gry, wybierz nowe konto i wpisz kod. Działa raz i daje dostęp do Multiplayera (Fale i Wyprawa).

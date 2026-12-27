@@ -33,6 +33,10 @@ Konto testowe z pełnym postępem gry (wszystkie Poziomy ukończone, wszystkie s
 - lokalnie: `npm run tester -- [nick] [--password]`
 - na serwerze: `node tools/full-progress.ts | docker compose exec -T api node server/tester.ts tester`
 
+## Bot Discorda
+
+W `discord/` jest bot serwera Discord gry, osobny pakiet Node (discord.js) i osobny kontener. Służy do obsługi spraw Rangaloka na Discordzie: przyjmuje prośby o dostęp i wysyła kody zaproszeń (domyślnie tylko z Multiplayerem), pokazuje status serwerów, publikuje patchnotesy z `public/patchnotes.json` i układa kanały według `discord/layout.json`. Kolejne rzeczy na Discordzie dodawaj w nim. Kody zapisuje wprost w bazie gry (wolumen `garlic_data`), funkcjami z `server/`. `npm run deploy` go nie wdraża, robi to `docker compose -f discord/compose.yaml up -d --build`. Szczegóły: [discord/README.md](discord/README.md).
+
 ## Wersja testowa
 
 https://reeja.store/garlic-test/ to osobna kopia gry do sprawdzania zmian przed produkcją. `npm run deploy:test` publikuje tam bieżący stan katalogu, także niezacommitowane zmiany. Ma własny serwer kont (`compose.test.yaml`, port 8091, wolumen `garlic-test_data`), więc konta i zapisy są inne niż w `/garlic/`. Zapis w przeglądarce ma klucze z przedrostkiem `garlic-test:` (`STORAGE_PREFIX` przy buildzie), bo obie wersje dzielą localStorage domeny `reeja.store`, a numery kont w obu bazach się powtarzają. Konfiguracja nginx: [deploy/nginx-garlic-test.conf](deploy/nginx-garlic-test.conf).

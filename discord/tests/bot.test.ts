@@ -28,7 +28,7 @@ beforeEach(() => {
 });
 
 const player = { id: '7', username: 'gracz', displayAvatarURL: () => 'https://cdn/a.png' };
-const codes = (): { code: string; note: string; admin: number }[] => openDatabase(join(folder, 'garlic.db')).prepare('SELECT code, note, admin FROM invites').all() as never;
+const codes = (): { code: string; note: string; admin: number; story_locked: number }[] => openDatabase(join(folder, 'garlic.db')).prepare('SELECT code, note, admin, story_locked FROM invites').all() as never;
 
 async function submit(): Promise<string> {
   let answer = '';
@@ -65,6 +65,7 @@ test('from the button to the code', async () => {
   const [invite] = codes();
   assert.equal(invite!.note, 'Discord: gracz');
   assert.equal(invite!.admin, 0);
+  assert.equal(invite!.story_locked, 1);
   assert.ok(dm[0]!.includes(invite!.code));
   assert.deepEqual(edited!.components, []);
   assert.ok((await press(ASK)).said[0]!.includes(invite!.code));

@@ -1,7 +1,7 @@
 # Bot Discorda
 
 - **#powitanie**: tekst z `content/welcome.md` i przycisk „Poproś o dostęp”.
-- **#prośby-o-dostęp** (tylko administratorzy): prośby graczy z powiadomieniem. „Daj dostęp” tworzy w bazie gry kod zaproszenia, taki jak z panelu admina, i wysyła go graczowi. Decydują osoby z uprawnieniem „Zarządzanie serwerem”.
+- **#prośby-o-dostęp** (tylko administratorzy): prośby graczy z powiadomieniem. „Daj dostęp” tworzy w bazie gry kod zaproszenia, taki jak z panelu admina, i wysyła go graczowi. Konto z tego kodu ma tylko Multiplayer; Fabułę odblokowuje admin w panelu gry, w Kontach. Decydują osoby z uprawnieniem „Zarządzanie serwerem”.
 - **#informacje**: status strony, kont i Multiplayera, sprawdzany co minutę.
 - **#patchnotesy**: nowe wpisy z https://reeja.store/garlic/patchnotes.json, sprawdzane co 5 minut.
 

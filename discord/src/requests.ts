@@ -57,7 +57,7 @@ export class Requests {
   }
 
   private codeText(code: string): string {
-    return `Twój kod do Rangaloka: **${code}**\nWejdź na ${this.options.gameUrl}/, wybierz nowe konto i wpisz kod. Działa raz, więc nikomu go nie podawaj.`;
+    return `Twój kod do Rangaloka: **${code}**\nWejdź na ${this.options.gameUrl}/, wybierz nowe konto i wpisz kod. Daje dostęp do Multiplayera (Fale i Wyprawa). Działa raz, więc nikomu go nie podawaj.`;
   }
 
   /** What stands in the way of a new request, if anything. */
