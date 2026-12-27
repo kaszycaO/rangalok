@@ -1,0 +1,13 @@
+# Apart from the game's compose.yaml, so a fault of the bot never stops a deploy of the game.
+name: garlic-discord
+services:
+  bot:
+    build: { context: .., dockerfile: discord/Dockerfile }
+    restart: unless-stopped
+    init: true
+    env_file: .env
+    volumes: ["game:/data", "state:/state"]
+volumes:
+  # The database of the game, where the invitation codes are.
+  game: { external: true, name: garlic_data }
+  state:

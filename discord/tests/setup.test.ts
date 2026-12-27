@@ -1,0 +1,118 @@
+import assert from 'node:assert/strict';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { after, before, beforeEach, test } from 'node:test';
+import { PermissionFlagsBits as P } from 'discord.js';
+import { connect, WRITING } from '../src/api.ts';
+import type { Layout } from '../src/config.ts';
+import { setup } from '../src/setup.ts';
+
+/** A small Discord: one server, its channels, kept in memory. */
+interface Channel { id: string; name: string; type: number; position: number; parent_id: string | null; topic?: string | null; permission_overwrites: { id: string; type: number; allow: string; deny: string }[] }
+const GUILD = '100';
+const BOT = '200';
+let channels: Channel[] = [];
+let writes: string[] = [];
+let next = 1000;
+let server: Server;
+let api = '';
+
+before(async () => {
+  server = createServer((request, response) => {
+    let text = '';
+    request.on('data', (part) => (text += part));
+    request.on('end', () => {
+      const body = text === '' ? null : JSON.parse(text);
+      const path = request.url!.replace('/v10', '');
+      const send = (value: unknown): void => void response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(value));
+      if (request.method !== 'GET') writes.push(`${request.method} ${path}`);
+      const [, , id = '', , overwrite = ''] = path.split('/');
+      const channel = channels.find((one) => one.id === id);
+      switch (request.method) {
+        case 'GET':
+          if (path === '/users/@me/guilds') return send([{ id: GUILD, name: 'Test' }]);
+          if (path === '/users/@me') return send({ id: BOT });
+          if (path === `/guilds/${GUILD}`) return send({ id: GUILD, name: 'Test', roles: [{ id: GUILD, name: '@everyone' }, { id: '300', name: 'Ekipa' }] });
+          return send(channels);
+        case 'POST': {
+          const made = { id: String(next++), position: channels.length, parent_id: null, permission_overwrites: [], ...body };
+          channels.push(made);
+          return send(made);
+        }
+        case 'PUT':
+          channel!.permission_overwrites = [...channel!.permission_overwrites.filter((one) => one.id !== overwrite), { id: overwrite, ...body }];
+          return send({});
+        case 'PATCH':
+          if (path === `/guilds/${GUILD}/channels`) for (const move of body) Object.assign(channels.find((one) => one.id === move.id)!, move);
+          else Object.assign(channel!, body);
+          return send({});
+      }
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  api = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+after(() => server.close());
+
+beforeEach(() => {
+  writes = [];
+  channels = [
+    { id: '1', name: 'Kanały tekstowe', type: 4, position: 0, parent_id: null, permission_overwrites: [] },
+    { id: '2', name: 'ogólny', type: 0, position: 0, parent_id: '1', permission_overwrites: [] },
+    { id: '3', name: 'informacje', type: 0, position: 1, parent_id: '1', topic: null, permission_overwrites: [{ id: '300', type: 0, allow: String(P.SendMessages), deny: '0' }, { id: GUILD, type: 0, allow: String(P.SendMessages | P.AddReactions), deny: '0' }] },
+    { id: '4', name: 'stare', type: 0, position: 2, parent_id: '1', permission_overwrites: [] },
+  ];
+});
+
+const LAYOUT: Layout = {
+  bot: { welcome: 'powitanie', status: 'informacje', patchnotes: 'patchnotesy', requests: 'prośby' },
+  categories: [
+    { name: 'Rangalok', channels: [{ name: 'powitanie', access: 'readonly' }, { name: 'informacje', access: 'readonly' }] },
+    { name: 'Administracja', channels: [{ name: 'prośby', access: 'private' }] },
+  ],
+  archive: ['4'],
+};
+const go = async (apply: boolean): Promise<string[]> => {
+  const lines: string[] = [];
+  await setup(connect('token', api), apply, LAYOUT, (line) => lines.push(line));
+  return lines;
+};
+const named = (name: string): Channel => channels.find((channel) => channel.name === name)!;
+const everyone = (name: string): { allow: bigint; deny: bigint } => {
+  const { allow, deny } = named(name).permission_overwrites.find(({ id }) => id === GUILD)!;
+  return { allow: BigInt(allow), deny: BigInt(deny) };
+};
+
+test('the plan changes nothing', async () => {
+  const lines = await go(false);
+  assert.deepEqual(writes, []);
+  assert.ok(lines.some((line) => line.includes('Nowy kanał #powitanie')));
+});
+
+test('apply makes the layout, keeps the rest, and a second time has nothing to do', async () => {
+  const lines = await go(true);
+  assert.equal(named('powitanie').parent_id, named('Rangalok').id);
+  assert.equal(named('informacje').id, '3');
+  assert.equal(named('informacje').parent_id, named('Rangalok').id);
+  assert.equal(everyone('informacje').deny, WRITING);
+  // Other permissions of @everyone stay.
+  assert.equal(everyone('informacje').allow, P.AddReactions);
+  assert.equal(everyone('prośby').deny, P.ViewChannel);
+  assert.equal(everyone('stare').deny, P.ViewChannel);
+  assert.equal(named('stare').parent_id, named('Archiwum').id);
+  assert.deepEqual(named('ogólny').permission_overwrites, []);
+  assert.ok(lines.some((line) => line.startsWith('! #informacje') && line.includes('Ekipa')));
+  assert.deepEqual(channels.filter(({ type }) => type === 4).toSorted((a, b) => a.position - b.position).map(({ name }) => name), ['Rangalok', 'Administracja', 'Kanały tekstowe', 'Archiwum']);
+  assert.ok(named('powitanie').position < named('informacje').position);
+  assert.ok(!writes.some((write) => write.startsWith('DELETE')));
+
+  writes = [];
+  assert.ok((await go(true)).includes('Wszystko jest już tak, jak w layout.json.'));
+  assert.deepEqual(writes, []);
+});
+
+test('the bot gets its own permission before @everyone loses theirs', async () => {
+  await go(true);
+  const puts = writes.filter((write) => write.startsWith('PUT /channels/4/'));
+  assert.deepEqual(puts, [`PUT /channels/4/permissions/${BOT}`, `PUT /channels/4/permissions/${GUILD}`]);
+});

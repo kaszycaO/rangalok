@@ -1,0 +1,23 @@
+{
+  "bot": {
+    "welcome": "powitanie",
+    "status": "informacje",
+    "patchnotes": "patchnotesy",
+    "requests": "prośby-o-dostęp"
+  },
+  "categories": [
+    {
+      "name": "Rangalok",
+      "channels": [
+        { "name": "powitanie", "access": "readonly", "topic": "W co gramy i jak dostać dostęp" },
+        { "name": "informacje", "access": "readonly", "topic": "Czy gra działa" },
+        { "name": "patchnotesy", "access": "readonly", "topic": "Co nowego w grze" }
+      ]
+    },
+    {
+      "name": "Administracja",
+      "channels": [{ "name": "prośby-o-dostęp", "access": "private", "topic": "Prośby graczy o dostęp do gry" }]
+    }
+  ],
+  "archive": []
+}
