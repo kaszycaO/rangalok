@@ -431,8 +431,10 @@ export const BREAK_PAUSE = { othersAfter: 15_000, longest: 120_000 } as const;
  * `back`: a lost line keeps her place this long. `safe`: a moment of safety when she is back. `silent`: a socket that
  * has said nothing in a Mecz this long is taken for dead (a phone that changed networks leaves one behind).
  * `quiet`: the page takes the line for lost when the server says nothing this long in a Mecz.
+ * `minimised`: a phone that has put the game away freezes the page; her place, in a Mecz or a Poczekalnia, is kept this
+ * long. `wake`: back on screen, the page gives the old line this long to speak before it opens a new one.
  */
-export const DISCONNECT = { back: 60_000, safe: 1000, silent: 10_000, quiet: 4000 } as const;
+export const DISCONNECT = { back: 60_000, safe: 1000, silent: 10_000, quiet: 4000, minimised: 180_000, wake: 1500 } as const;
 
 /** Fale §7.3–7.8: what each level of an Ulepszenie does. (balans) */
 export const UPGRADE_EFFECTS = {

@@ -59,6 +59,8 @@ interface Client {
   toldRtt: number;
   /** When it last said anything: in a Mecz it answers a ping every second. */
   heardAt: number;
+  /** When her phone put the game away (§11.4): the page is frozen and cannot answer. Null while it is on screen. */
+  minimisedAt: number | null;
   /** As it came with the socket: checked again now and then, for a session that has ended meanwhile. */
   cookie: string | undefined;
 }
@@ -160,12 +162,14 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
 
   const isPlace = (id: string): boolean => (id === EXPEDITION_PLACE ? lands.size > 0 : districtOf(id) !== null);
 
+  const isMinimised = (client: Client): boolean => client.minimisedAt !== null;
+  const isOpen = (client: Client): boolean => client.socket.readyState === client.socket.OPEN;
   const rttOf = (client: Client): number | null => (client.rtt > 0 ? Math.round(client.rtt) : null);
   const tell = (lobby: Lobby<Client>): void => {
     for (const member of lobby.members) {
       member.connection.toldRtt = member.connection.rtt;
     }
-    for (const member of lobby.members) send(member.connection.socket, { type: 'lobby', lobby: lobbies.view(lobby, member.id, rttOf) });
+    for (const member of lobby.members) send(member.connection.socket, { type: 'lobby', lobby: lobbies.view(lobby, member.id, rttOf, isMinimised) });
   };
 
   const welcome = ({ contest, seats }: Running, you: number): void => {
@@ -180,9 +184,17 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
       lobby.district === EXPEDITION_PLACE
         ? new ExpeditionContest({ ...options, lands: [...lands.values()], store, tallies, numbers: runNumbers, now })
         : new FaleContest({ ...options, district: districtOf(lobby.district)!, waves, fale, balance, numbers, now });
-    const seats = lobby.members.map(({ connection, look }): Seat => ({ client: connection, account: connection.account, look, inputs: new InputQueue(), commands: [], rtt: 0 }));
+    const seats = lobby.members.map(({ connection, look }): Seat => ({
+      // A phone that has put the game away starts absent, and may have no line at all.
+      client: isMinimised(connection) && !isOpen(connection) ? null : connection,
+      account: connection.account,
+      look,
+      inputs: new InputQueue(),
+      commands: isMinimised(connection) ? [{ type: 'away', keep: DISCONNECT.minimised }] : [],
+      rtt: 0,
+    }));
     const game: Running = { lobby, contest, seats, startedAt: now(), seed };
-    for (const seat of seats) seat.client!.heardAt = now();
+    for (const { client } of seats) if (client) client.heardAt = now();
     running.set(lobby, game);
     tell(lobby);
     seats.forEach((_, you) => welcome(game, you));
@@ -205,6 +217,8 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
   const snapshot = ({ contest, seats }: Running): void => {
     seats.forEach((seat, index) => {
       const socket = seat.client?.socket;
+      // A frozen page would only find them all waiting when it wakes; what happened meanwhile is in the next one.
+      if (seat.client && isMinimised(seat.client) && !contest.over) return;
       if (!socket || socket.readyState !== socket.OPEN || (socket.bufferedAmount > MOST_WAITING && !contest.over)) return;
       socket.send(contest.snapshot(index, seat.inputs.ack));
     });
@@ -237,7 +251,16 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     const commands = seats.flatMap((seat, player) => seat.commands.splice(0).map((command) => ({ ...command, player })));
     const gone = contest.step(seats.map(({ inputs }) => inputs.next()), commands);
     // Not back within the minute: her place in the Poczekalnia goes too.
-    for (const seat of gone) if (!seats[seat]!.client) leaveLobby(game.lobby, seats[seat]!.account.id);
+    for (const index of gone) {
+      const seat = seats[index]!;
+      // A phone still asleep, with its line open: it will hear on waking that there is nothing to come back to.
+      if (seat.client && isMinimised(seat.client)) {
+        const { socket } = seat.client;
+        seat.client = null;
+        socket.terminate();
+      }
+      if (!seat.client) leaveLobby(game.lobby, seat.account.id);
+    }
     if (contest.over) {
       snapshot(game);
       finish(game);
@@ -247,7 +270,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     if (contest.frame % snapshotEvery === 0) snapshot(game);
     if (contest.frame % PING_EVERY === 0) {
       for (const seat of seats) {
-        if (!seat.client) continue;
+        if (!seat.client || isMinimised(seat.client)) continue;
         // Silent too long: a dead line (a phone that changed networks). Closed, she is away and may come back (§11.4).
         if (now() - seat.client.heardAt > DISCONNECT.silent) seat.client.socket.terminate();
         else send(seat.client.socket, { type: 'ping', time: now() });
@@ -267,6 +290,18 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     }
   };
 
+  /** Phones away too long lose their place in a Poczekalnia; in a Mecz the match itself counts. */
+  const clearMinimised = (): void => {
+    for (const lobby of [...lobbies.all]) {
+      if (lobby.playing) continue;
+      for (const { id, connection } of [...lobby.members]) {
+        if (connection.minimisedAt === null || now() - connection.minimisedAt < DISCONNECT.minimised) continue;
+        connection.socket.terminate();
+        leaveLobby(lobby, id);
+      }
+    }
+  };
+
   let lobbyFrame = 0;
   const step = (): void => {
     for (const lobby of lobbies.due()) {
@@ -281,6 +316,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     if (lobbyFrame % PING_EVERY === 0) {
       for (const lobby of lobbies.all) if (!lobby.playing) for (const { connection } of lobby.members) send(connection.socket, { type: 'ping', time: now() });
     }
+    if (lobbyFrame % PING_EVERY === 0) clearMinimised();
     if (lobbyFrame % SESSIONS_EVERY === 0) checkSessions();
     for (const game of [...running.values()]) {
       try {
@@ -342,11 +378,13 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
   const drop = (client: Client): void => {
     const place = seatOf(client);
     if (!place || place.game.contest.hasLeft(place.index)) {
+      // Put away while she sends the code to friends: her place in the Poczekalnia waits (clearMinimised).
+      if (!place && isMinimised(client)) return;
       leave(client);
       return;
     }
     place.seat.client = null;
-    place.seat.commands = [{ type: 'away' }];
+    place.seat.commands = [{ type: 'away', keep: isMinimised(client) ? DISCONNECT.minimised : DISCONNECT.back }];
   };
 
   /**
@@ -379,6 +417,37 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     return false;
   };
 
+  /** Back in the Poczekalnia she put away, whose line is gone or asleep. */
+  const rejoinLobby = (client: Client): void => {
+    const old = lobbies.of(client.account.id)?.members.find(({ id }) => id === client.account.id)?.connection;
+    const lobby = lobbies.back(client.account.id, client, (one) => !isMinimised(one));
+    if (!lobby || !old) return;
+    client.look = old.look;
+    client.classId = old.classId;
+    old.socket.terminate();
+    tell(lobby);
+  };
+
+  /** A phone has put the game away, or it is back on screen with its line still open (§11.4). */
+  const minimise = (client: Client, on: boolean): void => {
+    if (on === isMinimised(client)) return;
+    client.minimisedAt = on ? now() : null;
+    client.heardAt = now();
+    const place = seatOf(client);
+    if (place && !place.game.contest.hasLeft(place.index)) {
+      place.seat.commands.push(on ? { type: 'away', keep: DISCONNECT.minimised } : { type: 'back' });
+      // Awake, she gets the whole state, as after a lost line: what she missed would come all at once.
+      if (!on) {
+        place.seat.inputs = new InputQueue();
+        welcome(place.game, place.index);
+        snapshot(place.game);
+      }
+      return;
+    }
+    const lobby = lobbies.of(client.account.id);
+    if (lobby?.members.some(({ connection }) => connection === client)) tell(lobby);
+  };
+
   /** One account in one Poczekalnia at a time: one in another tab is left. */
   const takeOver = (client: Client): void => {
     const lobby = lobbies.of(client.account.id);
@@ -388,7 +457,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     leave(old);
   };
 
-  const lobbyMessage = (client: Client, message: Exclude<ClientMessage, { type: 'hello' | 'input' | 'pong' | SeatCommand['type'] }>): void => {
+  const lobbyMessage = (client: Client, message: Exclude<ClientMessage, { type: 'hello' | 'input' | 'pong' | 'minimised' | SeatCommand['type'] }>): void => {
     const { account } = client;
     const member = { id: account.id, nick: account.nick, tag: tagOf(account.id), look: client.look, classId: client.classId, connection: client };
     const error = (code: Extract<ServerMessage, { type: 'error' }>['code']): void => send(client.socket, { type: 'error', code });
@@ -466,7 +535,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4096, perMessageDeflate: { threshold: 256, zlibDeflateOptions: { level: 3 } } });
 
   const play = (socket: WebSocket, account: Account, cookie: string | undefined): void => {
-    const client: Client = { socket, account, greeted: false, look: DEFAULT_LOOK, classId: DEFAULT_CLASS, rtt: 0, toldRtt: 0, heardAt: now(), cookie };
+    const client: Client = { socket, account, greeted: false, look: DEFAULT_LOOK, classId: DEFAULT_CLASS, rtt: 0, toldRtt: 0, heardAt: now(), minimisedAt: null, cookie };
     clients.add(client);
     const receive = (message: ClientMessage): void => {
       if (message.type === 'hello') {
@@ -477,10 +546,14 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
         }
         client.greeted = true;
         send(socket, { type: 'hi' });
-        rejoin(client);
+        if (!rejoin(client)) rejoinLobby(client);
         return;
       }
       if (!client.greeted) return;
+      if (message.type === 'minimised') {
+        minimise(client, message.on);
+        return;
+      }
       if (message.type === 'pong') {
         const rtt = Math.max(0, now() - message.time);
         client.rtt = client.rtt === 0 ? rtt : client.rtt * 0.7 + rtt * 0.3;

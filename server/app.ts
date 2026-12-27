@@ -16,6 +16,7 @@ import { checkPassword, hashPassword, hashToken, newToken, randomCode } from './
 import { COOKIE, cookieOf } from './sessions.ts';
 import { prepareStatus, processStatus, readMatchStatus } from './status.ts';
 import { ONLINE_TIME } from '../src/sim/friends.ts';
+import { LOBBY_SIZE } from '../src/sim/protocol.ts';
 import type { OnlineAccount, ServerView } from '../src/sim/serverStatus.ts';
 
 export interface AppOptions {
@@ -166,7 +167,7 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
     const district = query.get('district') ?? '';
     const players = Number(query.get('players'));
     const table = query.get('table');
-    if (!/^[a-z0-9-]{1,40}$/.test(district) || !Number.isInteger(players) || players < 1 || players > 4 || (table !== 'wave' && table !== 'points')) {
+    if (!/^[a-z0-9-]{1,40}$/.test(district) || !Number.isInteger(players) || players < 1 || players > LOBBY_SIZE || (table !== 'wave' && table !== 'points')) {
       throw new HttpError(400, 'bad-request');
     }
     return fale.ranking(district, players, table, me.id);
@@ -177,7 +178,7 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
     const query = new URL(request.url ?? '/', 'http://localhost').searchParams;
     const players = Number(query.get('players'));
     const table = RUN_TABLES.find((id) => id === query.get('table'));
-    if (!Number.isInteger(players) || players < 1 || players > 4 || !table) throw new HttpError(400, 'bad-request');
+    if (!Number.isInteger(players) || players < 1 || players > LOBBY_SIZE || !table) throw new HttpError(400, 'bad-request');
     return expedition.ranking(players, table, me.id);
   };
 

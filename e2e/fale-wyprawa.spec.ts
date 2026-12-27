@@ -36,10 +36,10 @@ test('two friends set out on a Wyprawa, one comes back after a reload', async ({
   await openMultiplayer(host);
   await expect(screen(host, 'fale')).toBeVisible();
   await host.getByRole('radio', { name: 'Wyprawa' }).click();
-  await expect(host.locator('#screen h1')).toHaveText('Wyprawa');
+  await expect(host.locator('#screen h1')).toHaveText('Multiplayer');
   await host.locator('#screen').getByRole('button', { name: 'Utwórz' }).click();
   await expect(screen(host, 'fale-lobby')).toBeVisible();
-  await expect(host.locator('.fale-lobby-title')).toContainText('Wyprawa');
+  await expect(host.locator('#screen')).toContainText('Wyprawa');
   const code = (await host.locator('.fale-code').textContent())!;
 
   await openMultiplayer(friend);
@@ -93,11 +93,13 @@ test('what a Wyprawa proved comes to her account, with the Ranking and the numbe
   await openMultiplayer(page);
   await page.getByRole('radio', { name: 'Wyprawa' }).click();
   await page.locator('#screen').getByRole('button', { name: 'Postać' }).click();
-  await expect(page.locator('.creator-character', { hasText: 'Poborca Barw' })).toBeEnabled();
-  await expect(page.locator('.creator-character', { hasText: 'Komendant Straży' })).toBeEnabled();
+  await page.getByRole('tab', { name: 'Gotowe' }).click();
+  await expect(page.getByRole('button', { name: 'Poborca Barw', exact: true })).not.toHaveClass(/locked/);
+  await expect(page.getByRole('button', { name: 'Komendant Straży', exact: true })).not.toHaveClass(/locked/);
   await page.keyboard.press('Escape');
   await page.locator('#screen').getByRole('button', { name: 'Ranking' }).click();
+  // The farthest first; the header of the time sorts by it.
+  await expect(page.locator('.fale-entry.you').getByRole('cell', { name: '4', exact: true })).toBeVisible();
+  await page.locator('.fale-ranking-list').getByRole('button', { name: 'Czas' }).click();
   await expect(page.locator('.fale-entry.you')).toContainText('25:00');
-  await page.getByRole('tab', { name: 'Najdalsza podróż' }).click();
-  await expect(page.locator('.fale-entry.you')).toContainText('Krainy 4');
 });

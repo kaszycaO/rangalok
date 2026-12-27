@@ -7,11 +7,13 @@
 import { existsSync, writeFileSync } from 'node:fs';
 import { validateDistrict } from '../../src/district/validate.ts';
 import { PUBLIC_DIR } from '../lib.ts';
+import { dworzec } from './dworzec.ts';
 import { haweli } from './haweli.ts';
+import { studnia } from './studnia.ts';
 
 const args = process.argv.slice(2);
 const forced = args.includes('--force') ? args.slice(args.indexOf('--force') + 1) : [];
-for (const draw of [haweli]) {
+for (const draw of [haweli, studnia, dworzec]) {
   const district = draw().district();
   const { errors } = validateDistrict(district);
   for (const error of errors) console.error(`${district.id}: ${error}`);

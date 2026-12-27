@@ -2,7 +2,7 @@
 import type Phaser from 'phaser';
 import { animationKey, zonesTexture, type AssetManifest } from '../core/assets';
 import { accessoryOf, DEFAULT_CLASS, type ClassId } from '../sim/classes';
-import { colorsOf, recolor, ZONES, type Look } from '../sim/looks';
+import { colorsOf, readySheet, recolor, ZONES, type Look } from '../sim/looks';
 
 export const MANEKIN = 'manekin';
 const FRAME = 32;
@@ -20,8 +20,7 @@ function pixelsOf(image: CanvasImageSource & { width: number; height: number }):
 
 /** The sheet a look is drawn from in a scene, with its animations under the same names as the Manekin's. */
 export function lookSheet(scene: Phaser.Scene, look: Look): string {
-  // A ready character drawn on the Manekin's frames (§2.2).
-  if (look.kind === 'ready' && scene.textures.exists(`fale-${look.id}`)) return `fale-${look.id}`;
+  if (look.kind === 'ready' && scene.textures.exists(readySheet(look.id))) return readySheet(look.id);
   const key = keyOf(look);
   if (scene.textures.exists(key)) return key;
   const source = pixelsOf(scene.textures.get(MANEKIN).getSourceImage() as HTMLImageElement);
@@ -69,12 +68,23 @@ function manekinImages(): Promise<{ source: ImageData; zones: ImageData }> {
   return images;
 }
 
-const accessories = new Map<string, Promise<HTMLImageElement>>();
-/** The sheet of an Akcesorium for the menus, loaded once. */
-function accessoryImage(sheet: string): Promise<HTMLImageElement> {
-  const known = accessories.get(sheet) ?? loadImage(`sprites/${sheet}.png`);
-  accessories.set(sheet, known);
+const sheets = new Map<string, Promise<HTMLImageElement>>();
+/** The sheet of an Akcesorium or of a ready character for the menus, loaded once. */
+function sheetImage(sheet: string): Promise<HTMLImageElement> {
+  const known = sheets.get(sheet) ?? loadImage(`sprites/${sheet}.png`);
+  sheets.set(sheet, known);
   return known;
+}
+
+/** A look on the Manekin's frames: a ready character has a sheet of her own, the rest is the Manekin recoloured. */
+async function lookImage(look: Look): Promise<CanvasImageSource> {
+  if (look.kind === 'ready') return sheetImage(readySheet(look.id));
+  const { source, zones } = await manekinImages();
+  const sheet = document.createElement('canvas');
+  sheet.width = source.width;
+  sheet.height = source.height;
+  sheet.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(recolor(source.data, zones.data, colorsOf(look))), source.width, source.height), 0, 0);
+  return sheet;
 }
 
 /** Frames of the run (§2.1): the preview of a look in the menus. */
@@ -92,17 +102,12 @@ export function lookPreview(look: Look, { scale = 3, still = false, classId = DE
   const context = canvas.getContext('2d')!;
   context.imageSmoothingEnabled = false;
   const held = accessoryOf(classId);
-  void Promise.all([manekinImages(), held === null ? null : accessoryImage(held)]).then(([{ source, zones }, accessory]) => {
-    const sheet = document.createElement('canvas');
-    sheet.width = source.width;
-    sheet.height = source.height;
-    const sheetContext = sheet.getContext('2d')!;
-    sheetContext.putImageData(new ImageData(new Uint8ClampedArray(recolor(source.data, zones.data, colorsOf(look))), source.width, source.height), 0, 0);
-    if (accessory) sheetContext.drawImage(accessory, 0, 0);
+  void Promise.all([lookImage(look), held === null ? null : sheetImage(held)]).then(([sheet, accessory]) => {
     let frame = 0;
     const draw = (): void => {
       context.clearRect(0, 0, canvas.width, canvas.height);
-      context.drawImage(sheet, (still ? 0 : RUN[frame % RUN.length]!) * FRAME, 0, FRAME, FRAME, 0, 0, canvas.width, canvas.height);
+      const left = (still ? 0 : RUN[frame % RUN.length]!) * FRAME;
+      for (const layer of accessory ? [sheet, accessory] : [sheet]) context.drawImage(layer, left, 0, FRAME, FRAME, 0, 0, canvas.width, canvas.height);
       frame++;
     };
     draw();

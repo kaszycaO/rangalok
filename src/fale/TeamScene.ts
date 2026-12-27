@@ -112,7 +112,6 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
   protected you = 0;
   protected predictor!: Predictor;
   protected snapshots = new SnapshotBuffer<V>();
-  protected frame = 0;
   protected behind = 0;
   protected stopListening: (() => void) | null = null;
   protected figures: Figure[] = [];
@@ -167,7 +166,6 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
     this.you = team.welcome.you;
     this.predictor = predictor;
     this.snapshots.clear();
-    this.frame = 0;
     this.behind = 0;
     this.figures = [];
     this.marks = [];
@@ -261,13 +259,13 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
         vanish: input.consume('vanish') || input.isHeld('vanish'),
         swap: input.consume('swap') || input.isHeld('swap'),
       };
-      this.frame++;
-      const moved = this.predictor.step(this.frame, buttons, frozen, this.surroundings(buttons.interact));
+      const frame = this.team.connection.nextInput();
+      const moved = this.predictor.step(frame, buttons, frozen, this.surroundings(buttons.interact));
       if (moved?.jumped) this.playEffect('jump');
       if (moved?.dashed) this.playEffect('dash');
       if (moved?.breathed) this.playEffect('breath');
       if (moved) onStep?.(moved);
-      this.team.connection.send({ type: 'input', frame: this.frame, ...buttons });
+      this.team.connection.send({ type: 'input', frame, ...buttons });
     }
   }
 

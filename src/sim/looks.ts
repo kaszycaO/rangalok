@@ -48,8 +48,8 @@ export const UNMASK_SCENE = 'R2-4-05';
 const colors = (skin: string, hair: string, eyes: string, top: string, bottom: string, shoes: string, extra: string): Colors => ({ skin, hair, eyes, top, bottom, shoes, extra });
 
 /**
- * The ready characters, coloured on the Manekin until their own sheets are drawn: a sheet `fale-<id>` in the
- * manifest, on the Manekin's frames, takes their place (§2.2).
+ * The ready characters. Each has a sheet `readySheet(id)` on the Manekin's frames, made from her sprite of the story
+ * by tools/fale-sheets.mjs (§2.2); the colours are those of the Manekin that starts from her.
  */
 export const READY = {
   dadi: { name: 'Dadi', colors: colors('#c98f66', '#e8e4ea', '#3a2418', '#e8d9a8', '#8a5a9a', '#6a4028', '#ffc233'), unlock: { kind: 'story', speaker: 'dadi' } },
@@ -75,6 +75,8 @@ export const READY = {
 } satisfies Record<string, ReadyCharacter>;
 export type ReadyId = keyof typeof READY;
 export const READY_IDS = Object.keys(READY) as ReadyId[];
+/** Her sheet in the manifest, sprites/<this>.png. */
+export const readySheet = (id: ReadyId): string => `fale-${id}`;
 export const isReadyId = (id: unknown): id is ReadyId => typeof id === 'string' && Object.hasOwn(READY, id);
 export const readyOf = (id: ReadyId): ReadyCharacter => READY[id];
 /** Bought or given, it is kept in the account's room with the things of the Pokój. */

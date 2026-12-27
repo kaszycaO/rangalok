@@ -9,6 +9,10 @@ export const RANKING_SIZE = 100;
 /** Changed with the balance of Fale: a new season of the Ranking (§14.1). */
 export const BALANCE_VERSION = 1;
 
+/** How many played: each has its own Ranking. */
+export const TEAM_SIZES = ['1', '2', '3', '4', '5', '6'] as const;
+export type TeamSize = (typeof TEAM_SIZES)[number];
+
 export interface RankingEntry {
   place: number;
   nicks: string[];
@@ -73,7 +77,7 @@ export interface FaleStats {
   revives: number;
   downs: number;
   /** The highest Fala beaten, by the number of players. */
-  best: Partial<Record<'1' | '2' | '3' | '4', number>>;
+  best: Partial<Record<TeamSize, number>>;
   /** The Ulepszenie she has bought most, by name. */
   favourite: string | null;
   /** Osiągnięcia of Fale proven in any match (§15.2). */

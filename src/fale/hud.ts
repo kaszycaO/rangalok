@@ -1,7 +1,7 @@
 /**
  * The HUD of a Mecz of Fale (canvas: „HUD w trakcie Fali”, „HUD w Przerwie”, „Start meczu”): plates over the game,
  * in the page, so they stay sharp. Me and the team top left, Fala or Przerwa top middle, Punkty, Pingi and the menu
- * top right, attack and Barwy bottom right. The middle of the screen stays free for the game.
+ * top right, the actions with their keys bottom right, the list of Ulepszenia bottom left. The middle of the screen stays free for the game.
  */
 import { WAVES } from '../config/gameplay';
 import { keyLabel } from '../core/keys';
@@ -14,7 +14,7 @@ import { create } from '../ui/dom';
 import { icon } from '../ui/menu/kit';
 import type { WaveBoss } from '../sim/waves';
 import { BOSS_NAMES, classMark, clock, grouped, hearts, playerColor, playerNumber, uiIcon } from './ui';
-import { divider, drain, drawMateRows, drawState, keyBadge, Part, replay, TeamHud, type MateRow, type TeamActions } from './teamHud';
+import { actionSlot, divider, drain, drawMateRows, drawState, keyBadge, Part, replay, TeamHud, type MateRow, type TeamActions } from './teamHud';
 
 export interface HudActions extends TeamActions {
   onReady: () => void;
@@ -52,6 +52,15 @@ export const CURSE_COLOR = '#A98BFF';
 /** The Posiłki she has eaten, with the Fale they still work for (§19). */
 const mealsOf = ({ meals }: PlayerView) => MEAL_IDS.flatMap((id) => (meals[id] ? [{ id, waves: meals[id] }] : []));
 
+/** Her two attacks, as said after „Zmień na”. */
+const ATTACKS = { breath: 'Oddech', cloves: 'Ząbki' } as const;
+/** A single clove, on the grid of the other icons. */
+function cloveIcon(): HTMLElement {
+  const node = create('span', { className: 'fh-clove' });
+  node.innerHTML = '<svg viewBox="0 0 11 11" width="44" height="44" shape-rendering="crispEdges" aria-hidden="true"><path fill="#160a14" d="M4 0h3v1h1v2h1v4h-1v2h-1v2h-3v-2h-1v-2h-1v-4h1v-2h1z"/><path fill="#fff7e6" d="M5 1h1v1h1v2h1v3h-1v2h-1v1h-1v-1h-1v-2h-1v-3h1v-2h1z"/></svg>';
+  return node;
+}
+
 export class FaleHud extends TeamHud {
   private readonly actions: HudActions;
   private readonly me = new Part(create('div', { className: 'fh-me fale-plate' }));
@@ -60,8 +69,8 @@ export class FaleHud extends TeamHud {
   private readonly phase = new Part(create('div', { className: 'fh-phase' }));
   private readonly points = new Part(create('div', { className: 'fh-points fale-plate' }));
   private readonly gear = new Part(create('div', { className: 'fh-gear' }));
-  /** On a touch screen the buttons cover the Ulepszenia bottom right: a button under her plate shows them in a window. */
-  private readonly upsTouch = create('div', { className: 'fh-ups-touch' });
+  /** The Ulepszenia in a window behind a button: bottom left, on a touch screen under her plate. */
+  private readonly ups = create('div', { className: 'fh-ups' });
   private readonly upsButton = new Part(create('button', { type: 'button', className: 'fh-ups-button fale-plate' }));
   private readonly upsPanel = new Part(create('div', { className: 'fh-ups-panel fale-plate', role: 'dialog' }));
   private upsOpen = false;
@@ -84,11 +93,11 @@ export class FaleHud extends TeamHud {
     this.upsButton.node.addEventListener('click', () => this.setUpsOpen(!this.upsOpen));
     this.upsPanel.node.setAttribute('aria-label', 'Twoje ulepszenia');
     this.upsPanel.node.hidden = true;
-    this.upsTouch.append(this.upsButton.node, this.upsPanel.node);
+    this.ups.append(this.upsButton.node, this.upsPanel.node);
     this.root.id = 'fale-hud';
     this.root.append(
       this.world,
-      create('div', { className: 'fh-left' }, this.me.node, this.upsTouch, this.meState.node, this.mates.node),
+      create('div', { className: 'fh-left' }, this.me.node, this.ups, this.meState.node, this.mates.node),
       create('div', { className: 'fh-center' }, this.phase.node, this.breakBar.node, this.toasts),
       create('div', { className: 'fh-right' }, this.points.node, this.wheelButton, this.menuButton),
       this.count.node,
@@ -141,7 +150,7 @@ export class FaleHud extends TeamHud {
     this.points.draw(String(view.points), () => [uiIcon('gem', { alt: 'Punkty' }), create('b', {}, grouped(view.points))]);
     this.drawCount(frame, delta);
     this.drawGear(me, frame);
-    this.drawUpsTouch(me);
+    this.drawUps(me);
     this.drawBreak(me, frame);
   }
 
@@ -152,11 +161,11 @@ export class FaleHud extends TeamHud {
     this.upsButton.node.classList.toggle('on', open);
   }
 
-  /** The button under her plate and its window: every Ulepszenie she has, with what each level does. */
-  private drawUpsTouch(me: PlayerView): void {
+  /** The button and its window: every Ulepszenie she has, with what each level does. */
+  private drawUps(me: PlayerView): void {
     const owned = UPGRADE_IDS.filter((id) => levelOf(me.upgrades, id) > 0 && (UPGRADES[id] as UpgradeDefinition).group !== 'helper');
     const count = owned.length + (me.helper ? 1 : 0) + me.junk.length + mealsOf(me).length;
-    this.upsTouch.hidden = count === 0;
+    this.ups.hidden = count === 0;
     if (count === 0 && this.upsOpen) this.setUpsOpen(false);
     this.upsButton.draw(String(count), () => [uiIcon('bag', { alt: '' }), create('span', {}, 'Ulepszenia'), create('b', {}, String(count))]);
     this.upsButton.node.setAttribute('aria-label', `Ulepszenia: ${count}`);
@@ -177,7 +186,7 @@ export class FaleHud extends TeamHud {
         row.style.setProperty('--quality', definition.group === 'curse' ? CURSE_COLOR : QUALITY_COLORS[definition.quality]);
         return row;
       });
-      if (me.helper) rows.push(create('div', { className: 'fh-ups-row helper' }, create('b', { className: 'fh-up helper' }, me.helper === 'wreath' ? 'Wianek' : 'Lampka'), create('span', { className: 'fh-ups-line' }, 'Postaw go przy Haczyku.')));
+      if (me.helper) rows.push(create('div', { className: 'fh-ups-row helper' }, create('b', { className: 'fh-up helper' }, me.helper === 'wreath' ? 'Wianek' : 'Lampka'), create('span', { className: 'fh-ups-line' }, `Postaw przy Haczyku: ${keyLabel('interact')}.`)));
       for (const { id, waves } of mealsOf(me)) {
         rows.push(create('div', { className: 'fh-ups-row' }, create('b', { className: 'fh-up meal' }, MEAL_TEXTS[id].name), create('span', { className: 'fh-ups-line' }, `${MEAL_TEXTS[id].text} Jeszcze ${falePhrase(waves)}.`)));
       }
@@ -234,7 +243,7 @@ export class FaleHud extends TeamHud {
         player.left !== null
           ? { text: 'poza meczem', kind: 'gone' }
           : player.away > 0
-            ? { text: `rozłączenie · ${Math.ceil(player.away / 1000)} s`, kind: 'gone' }
+            ? { text: `poza grą · ${Math.ceil(player.away / 1000)} s`, kind: 'gone' }
             : player.state === 'downed'
               ? player.rising
                 ? { text: 'Cebula: wstaje', kind: 'good' }
@@ -337,55 +346,24 @@ export class FaleHud extends TeamHud {
     this.drawShout(delta);
   }
 
-  /** Bottom right: the attack, Zryw, Błękit and the Ulepszenia she has (§10). */
+  /** Bottom right, where there is a keyboard: each action with its key, and whether it can be used now (§10). */
   private drawGear(me: PlayerView, frame: HudFrame): void {
     const cloves = levelOf(me.upgrades, 'cloves') > 0;
     const red = levelOf(me.upgrades, 'red') > 0;
     const blue = levelOf(me.upgrades, 'blue') > 0;
-    const blueState = me.vanishLeft > 0 ? `on${Math.ceil(me.vanishLeft / 1000)}` : me.vanishCooldown > 0 ? `wait${Math.ceil(me.vanishCooldown / 1000)}` : 'ready';
-    const owned = UPGRADE_IDS.filter((id) => levelOf(me.upgrades, id) > 0 && !['cloves', 'red', 'blue'].includes(id) && (UPGRADES[id] as UpgradeDefinition).group !== 'helper');
-    const key = JSON.stringify([cloves && me.weapon, red && frame.canDash, blue && blueState, owned.map((id) => levelOf(me.upgrades, id)), owned, me.helper, me.junk, me.meals, keyLabel('swap'), keyLabel('dash'), keyLabel('vanish')]);
+    const [active, wait] = [Math.ceil(me.vanishLeft / 1000), Math.ceil(me.vanishCooldown / 1000)];
+    const key = JSON.stringify([cloves, me.weapon, me.garlic > 0, red && frame.canDash, red, blue, active, wait, ...(['breath', 'swap', 'dash', 'vanish'] as const).map(keyLabel)]);
     this.gear.draw(key, () => {
-      const parts: HTMLElement[] = [];
-      if (cloves) {
-        const pick = (weapon: 'breath' | 'cloves', content: Node | string, label: string): HTMLElement =>
-          create('span', { className: `fh-weapon${me.weapon === weapon ? ' on' : ''}`, title: label }, content);
-        parts.push(
-          create(
-            'div',
-            { className: 'fh-attack fale-plate' },
-            create('span', { className: 'fale-caption' }, 'ATAK'),
-            create('span', { className: 'fh-weapons' }, pick('breath', uiIcon('garlic', { alt: 'Oddech' }), 'Oddech'), pick('cloves', 'Ząbki', 'Ząbki czosnku')),
-            create('span', { className: 'fh-hint' }, `${keyLabel('swap')}: zmień`),
-          ),
-        );
-      }
-      if (red) {
-        const dash = create('div', { className: `fh-power fale-plate red${frame.canDash ? '' : ' wait'}` }, uiIcon('red', { scale: 3, alt: frame.canDash ? 'Zryw gotowy' : 'Zryw się ładuje' }), keyBadge('dash'));
-        parts.push(dash);
-      }
-      if (blue) {
-        const power = create('div', { className: `fh-power fale-plate blue ${blueState.replace(/\d+/, '')}` }, uiIcon('blue', { scale: 3, alt: 'Zniknięcie' }));
-        if (me.vanishLeft > 0) power.append(create('b', { className: 'fh-power-count on' }, `${Math.ceil(me.vanishLeft / 1000)} s`));
-        else if (me.vanishCooldown > 0) power.append(create('span', { className: 'fh-power-shade' }), create('b', { className: 'fh-power-count' }, String(Math.ceil(me.vanishCooldown / 1000))));
-        power.append(keyBadge('vanish'));
-        parts.push(power);
-      }
-      const chips = create('div', { className: 'fh-ups' });
-      for (const id of owned) {
-        const definition: UpgradeDefinition = UPGRADES[id];
-        const chip = create('span', { className: 'fh-up' }, cardName(id, levelOf(me.upgrades, id)));
-        chip.style.setProperty('--quality', definition.group === 'curse' ? CURSE_COLOR : QUALITY_COLORS[definition.quality]);
-        chips.append(chip);
-      }
-      if (me.helper) chips.append(create('span', { className: 'fh-up helper' }, `${me.helper === 'wreath' ? 'Wianek' : 'Lampka'}: ${keyLabel('interact')} przy Haczyku`));
-      for (const { id, waves } of mealsOf(me)) {
-        const chip = create('span', { className: 'fh-up meal' }, uiIcon(`meal-${id}`, { scale: 1 }), `${MEAL_TEXTS[id].name} · ${waves === 1 ? '1 Fala' : falePhrase(waves)}`);
-        chip.title = MEAL_TEXTS[id].text;
-        chips.append(chip);
-      }
-      for (const junk of me.junk) chips.append(create('span', { className: 'fh-up junk' }, junk));
-      return [chips, ...parts.reverse()];
+      const picture = (weapon: 'breath' | 'cloves'): HTMLElement => (weapon === 'breath' ? uiIcon('garlic', { scale: 4 }) : cloveIcon());
+      const other = me.weapon === 'breath' ? 'cloves' : 'breath';
+      return [
+        actionSlot(me.garlic > 0 ? ATTACKS[me.weapon] : 'Brak Czosnku', 'breath', picture(me.weapon), me.garlic > 0 ? 'chosen' : 'empty'),
+        ...(cloves ? [actionSlot(`Zmień na ${ATTACKS[other]}`, 'swap', picture(other), 'plain')] : []),
+        actionSlot('Zryw', 'dash', uiIcon('red', { scale: 4 }), !red ? 'none' : frame.canDash ? 'red' : 'wait'),
+        blue
+          ? actionSlot('Błękit', 'vanish', uiIcon('blue', { scale: 4 }), active > 0 ? 'active' : wait > 0 ? 'wait' : 'blue', active > 0 ? `${active} s` : wait > 0 ? String(wait) : '')
+          : actionSlot('Błękit', 'vanish', uiIcon('blue', { scale: 4 }), 'none'),
+      ];
     });
   }
 

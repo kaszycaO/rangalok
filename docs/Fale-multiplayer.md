@@ -39,7 +39,7 @@ Wszystkie decyzje są rozstrzygnięte (v0.6). Liczby oznaczone *(balans)* to pro
 | Znajomi | Nick z numerem (`Lomdi#4821`) albo „Dodaj” po meczu; status: offline / w menu / w grze; zaproszenia do Poczekalni. |
 | Gracze między sobą | Bez friendly fire. Skok koledze na głowę = podbicie. Emotki i pingi, bez czatu tekstowego. |
 | Dostęp | Od razu, dla każdego zalogowanego. |
-| Na start | 1 Dzielnica (potem doszły Dybuk i Haweli). |
+| Na start | 1 Dzielnica (potem doszły Dybuk, Haweli, Studnia schodkowa i Dworzec). |
 | Nagrody poza meczem | Osiągnięcia Fal, sprite'y za kamienie milowe, Obrazy / Wystrój do Pokoju. |
 
 ---
@@ -92,6 +92,7 @@ Poczekalnia ─► Odliczanie 3 s ─► Przerwa 0 (krótka, 10 s, NPC dostępni
 
 - Gotowy sprite to pełna postać (np. Dadi, Hulia, Izabela, Wołodia, Trytytka) narysowana **na szkielecie Manekina**: te same klatki animacji, ten sam hitbox, punkt zaczepienia zionięcia w tym samym miejscu.
 - Kolory gotowego sprite'a są stałe; strefy można zmieniać tylko w Manekinie.
+- Arkusze `sprites/fale-<id>.png` robi `tools/fale-sheets.mjs` ze sprite'ów z fabuły. Postacie z fabuły tylko stoją, więc bieg, skok, zionięcie i powalenie powstają z klatki stania. Lomdi i Trytytka bez maski mają własne klatki. Po zmianie sprite'a w fabule trzeba uruchomić narzędzie jeszcze raz.
 - Źródła:
 
   | Źródło | Zasada |
@@ -172,6 +173,8 @@ Poczekalnia ─► Odliczanie 3 s ─► Przerwa 0 (krótka, 10 s, NPC dostępni
 
 - **Bez Dziur** (walidator: błąd). Upadek w Dziurę w trybie z powalaniem byłby niejasny.
 - **Haweli** (`haweli`): rezydencja w przekroju, 9 Stref, każda w innym pomieszczeniu: Sień (start), Kuchnia, Biblioteka, Sala balowa, Oranżeria, Piwnica, Łaźnia, Pracownia (Uliczny artysta) i Taras. Przejścia między nimi tworzą pętle. Rysuje ją `tools/district-generator/`; po poprawkach w edytorze nie generować jej od nowa.
+- **Studnia schodkowa** (`studnia`): indyjska studnia w kształcie litery V, 8 Stref. Dno studni (start) to całe zejście pod gołym niebem: tarasy po obu stronach, markizy między nimi i dachy domów. W ścianach są Świątynia (Uliczny artysta), Herbaciarnia (Pan Stanisław), Krużganek, Skarbiec i Łaźnia, a pod dnem Cysterna i Krypta. Obie strony to pętle, które łączą się na dole.
+- **Dworzec** (`dworzec`): nocny pociąg przy peronie, 8 Stref: Hala dworca (start), Peron, Wagon restauracyjny (Pan Stanisław), Wagon sypialny (Uliczny artysta), Parowóz, Nastawnia, Przejście podziemne i Skład bagaży. Biegnie się przez wagony albo po ich dachach (dachy należą do Peronu); między wagonami można zmienić poziom. Obie nowe Dzielnice też rysuje `tools/district-generator/`.
 - Rozmiar Dzielnicy na start *(propozycja)*: ok. 3–4 szerokości ekranu × 2 wysokości ekranu, kilka pięter platform, pętla bez ślepych zaułków. Podział *(propozycja)*: Strefa startowa ok. 1,5 ekranu + 2–3 Strefy za Szarymi blokami.
 
 ### 4.2 Graf nawigacji i walidacja dostępności
@@ -532,7 +535,7 @@ Barwy w Falach są **kupowane w meczu**, niezależnie od postępu w fabule.
 - **HUD meczu:** „Fala n”, „zostało X”, w Przerwie licznik czasu i „Gotowe 2/4”.
 - **Współgracze:** lewy górny róg: nick, kolor obwódki, serca, stan (powalony z licznikiem / wyłączony / rozłączony). Mały czerwony plus na krawędzi ekranu wskazuje kierunek do powalonych.
 - **Wygląd HUD-u** (makieta „Rangalok – Fale (UI multiplayer)”): wszystko na tabliczkach, ikony zamiast słów; ja i drużyna w lewym górnym rogu, Fala / Przerwa na środku u góry, Punkty, pingi i menu w prawym górnym, atak i Barwy w prawym dolnym. Każdy gracz ma numer i kolor: 1 żółty, 2 róż, 3 mięta, 4 pomarańcz.
-- **Sterowanie dotykowe** (też w fabule): lewy kciuk – ◀ ▶; prawy – łuk akcji: Skok (największy, w rogu), Oddech obok, Interakcja nad Skokiem, Zryw i Błękit wyżej na łuku, „Zmień” przy ząbkach. Interakcja mówi, co zrobi: Kup, Losuj, Wskrześ (przytrzymaj, pasek postępu w przycisku), Postaw, Gotowe. Ping na prawej krawędzi na wysokości kciuka: przytrzymaj, przesuń kciuk, puść = wyślij. Na telefonie HUD w jednej linii u góry, „Gotowe” i „Pauza” w Przerwie w prawym górnym rogu.
+- **Sterowanie dotykowe** (też w fabule): lewy kciuk – ◀ ▶; prawy – łuk akcji: Skok (największy, w rogu), Oddech obok, Interakcja nad Skokiem, Zryw i Błękit wyżej na łuku, „Zmień” przy ząbkach. Interakcja mówi, co zrobi: Kup, Losuj, Wskrześ (przytrzymaj, pasek postępu w przycisku), Postaw, Gotowe. Ping na prawej krawędzi na wysokości kciuka: przytrzymaj, przesuń kciuk, puść = wyślij. Na telefonie HUD w jednej linii u góry, „Gotowe” i „Pauza” w Przerwie w prawym górnym rogu. W Przerwie, gdy nie ma z czym wejść w Interakcję, przycisku nie ma: „Gotowe” i podpisana „Pauza” są u góry po prawej.
 - **Pauza:** tylko w **Przerwie**, w solo i w multi. W trakcie Fali menu otwiera się nad grą, a mecz toczy się dalej.
   - Pauza zatrzymuje licznik Przerwy na serwerze i **blokuje wszystkie akcje**: ruch, zakupy, Interakcje, pingi i „Gotowe”. Otwarte okna sklepu są nieaktywne. Wszyscy widzą „Pauza – Lomdi#4821”.
   - Wznawia gracz, który zatrzymał, albo każdy inny po 15 s. Pauza kończy się sama po 2 min.
@@ -581,7 +584,9 @@ Barwy w Falach są **kupowane w meczu**, niezależnie od postępu w fabule.
 - Powrót: klient po ponownym połączeniu dostaje pełny stan (także rozbite bloki i otwarte Strefy), a postać wraca w miejscu sylwetki z 1 s nietykalności. Jeśli rozłączenie zdarzyło się w powaleniu, wraca powalona z resztą licznika.
 - Po 60 s gracz **opuszcza mecz** (jego Pędzle i ulepszenia przepadają; w Podsumowaniu „opuścił w Fali n”).
 - Jeśli wszyscy pozostali są powaleni lub wyłączeni, a jedyny „stojący” jest nieobecny → koniec meczu (nieobecność nie przedłuża gry).
-- Wszyscy rozłączeni naraz → serwer czeka 60 s, potem kończy mecz i zapisuje wynik.
+- Wszyscy rozłączeni naraz → serwer czeka 60 s (zminimalizowani 3 min), potem kończy mecz i zapisuje wynik.
+- **Zminimalizowana gra na telefonie**: system usypia stronę, więc nie odpowiada ona na pingi. Strona mówi o tym serwerowi, zanim zaśnie (`minimised`), a on trzyma miejsce **3 min** *(balans)*: w meczu postać jest nieobecna jak po rozłączeniu, w Poczekalni miejsce ma napis „Zaraz wraca…”. Gdy grają tylko nieobecni, mecz stoi. Po powrocie strona daje staremu łączu 1,5 s na odpowiedź, potem łączy się od nowa. Na komputerze ukryta karta gra dalej, jak dotąd.
+- **Numery wejść** rosną przez cały czas działania strony, także po powrocie do meczu. Serwer przyjmuje tylko nowsze wejścia, więc liczenie od zera blokowało gracza, gdy spóźnione wejście starej sceny trafiło do nowej kolejki.
 - **Martwe łącze** (np. telefon przełączył się z Wi-Fi na dane): serwer uznaje gniazdo za zerwane po 10 s ciszy, a strona po 4 s bez wiadomości sama łączy się ponownie. Nowe połączenie tego samego konta przejmuje miejsce od starego, nawet jeśli serwer nie zauważył jeszcze jego zamknięcia.
 - Gdy powrót się nie uda, ekran „Nie udało się wrócić” ma przycisk **Połącz ponownie** (i „Wróć do Fal”).
 - **Błąd serwera w meczu** zatrzymuje tylko ten mecz: bez wyniku w Rankingu i bez Klas (jego stan może być błędny), a drużyna wraca do Poczekalni z komunikatem „Mecz przerwał błąd serwera”. Inne mecze grają dalej. Serwer zapisuje w logu seed i krok, żeby test mógł odtworzyć mecz. Odrzucona ramka (za duża, zepsuta) zamyka tylko gniazdo tego gracza, a w meczu ma on zwykłą minutę na powrót.

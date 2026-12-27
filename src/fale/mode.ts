@@ -13,7 +13,7 @@ import type { Screens } from '../ui/screens';
 import type { TouchControls } from '../ui/touchControls';
 import { FaleConnection, type FaleMessage } from './connection';
 import type { FaleSceneData } from './FaleScene';
-import { DISTRICTS, districtName, homeView, LOBBY_ERRORS, lobbyView } from './screens';
+import { DISTRICTS, districtName, homeView, LOBBY_ERRORS, lobbyView, placesView } from './screens';
 import { FaleHud } from './hud';
 import { SignalWheel } from './wheel';
 import type { TeamHud } from './teamHud';
@@ -22,7 +22,7 @@ import { falePhrase } from '../sim/meals';
 import { RunMode } from '../wyprawa/RunMode';
 import { actionOf } from '../core/keys';
 import { drawnOf, gameMenuScreen, pauseScreen, REEL, setBreakClock, shopScreen, spinning, type Drawn } from './shopScreens';
-import { rankingView, summaryView } from './rankingScreens';
+import { rankingView, summaryView, topLines } from './rankingScreens';
 import { creatorView } from './creatorScreen';
 import { classView } from './classScreen';
 import type { CharacterStore } from './characters';
@@ -64,6 +64,9 @@ export interface FaleParts {
     musicLevel: (level: number, seconds?: number) => void;
   };
 }
+
+/** Windows and screens over the Poczekalnia: news of it must not close them under her finger. */
+const OVER_LOBBY = ['friends-invite', 'fale-class', 'fale-place', 'fale-creator'];
 
 const LEFT: Record<Extract<ServerMessage, { type: 'left' }>['reason'], string | null> = {
   kicked: 'Host wyrzucił cię z Poczekalni.',
@@ -121,7 +124,7 @@ export class FaleMode {
 
   constructor(parts: FaleParts) {
     this.parts = parts;
-    document.addEventListener('visibilitychange', () => (this.shownAt = performance.now()));
+    document.addEventListener('visibilitychange', () => this.visibility());
     parts.pauseButton.addEventListener('click', () => {
       if (this.playing) this.showGameMenu();
     });
@@ -205,8 +208,7 @@ export class FaleMode {
         this.lobby = message.lobby;
         this.homeRun = message.lobby.district === EXPEDITION_PLACE;
         if (DISTRICTS.some(({ id }) => id === message.lobby.district)) this.homeDistrict = message.lobby.district;
-        // The windows of invitations and of Klasy stay open over the Poczekalnia: a new ping must not close them under her finger.
-        if (!this.playing && !['friends-invite', 'fale-class'].includes(this.parts.screens.current ?? '')) this.show();
+        if (!this.playing && !OVER_LOBBY.includes(this.parts.screens.current ?? '')) this.show();
         return;
       case 'left':
         this.lobby = null;
@@ -256,6 +258,10 @@ export class FaleMode {
           void this.reconnect();
           return;
         }
+        if (this.lobby && !this.playing) {
+          this.lost();
+          return;
+        }
         this.lobby = null;
         if (this.playing) this.stopMatch();
         this.showHome('Rozłączono z serwerem meczów.');
@@ -293,14 +299,10 @@ export class FaleMode {
         onKick: (player) => send({ type: 'kick', player }),
         onPublic: (open) => send({ type: 'settings', public: open }),
         onDistrict: (district) => send({ type: 'settings', district }),
+        lastDistrict: this.homeDistrict,
+        onPlaces: () => this.showPlaces(),
         onInvite: () => this.parts.friends.showInvites(lobby.code, () => this.show()),
-        designs: this.parts.characters.characters.designs,
-        chosen: this.parts.characters.characters.chosen,
-        onLook: (index) => {
-          const { characters } = this.parts;
-          if (!characters.save({ ...characters.characters, chosen: index })) return;
-          this.sendLook();
-        },
+        onCharacter: () => this.showCreator(),
         onClass: () => this.showClasses(),
         onLeave: leave,
       }),
@@ -310,7 +312,6 @@ export class FaleMode {
 
   private showHome(message: string | null): void {
     const send = this.connection.send.bind(this.connection);
-    const district = DISTRICTS.find(({ id }) => id === this.homeDistrict) ?? DISTRICTS[0]!;
     const { characters } = this.parts;
     const close = (): void => {
       if (this.lobby) send({ type: 'leave' });
@@ -319,36 +320,31 @@ export class FaleMode {
     };
     this.parts.screens.show({
       id: 'fale',
-      title: this.homeRun ? 'Wyprawa' : 'Fale',
+      title: 'Multiplayer',
       backdrop: 'menu',
       buttons: [],
       onBack: close,
       view: homeView({
         message,
-        district: {
-          id: district.id,
-          name: district.name,
-          zones: this.districtOf(district.id).then(
-            (loaded) => loaded.objects.flatMap((object) => (object.type === 'zone' ? [object.name] : [])),
-            () => [],
-          ),
-        },
         record: this.stats().then((stats) => bestWave(stats) || null, () => null),
         look: characters.chosen,
-        lookIndex: characters.characters.chosen,
+        classId: characters.characters.classId,
+        nick: this.parts.nick,
         online: this.parts.friends.online(),
         run: this.homeRun,
+        // A phone has no room for it, and does not ask.
+        top: {
+          title: this.homeRun ? 'WYPRAWA · SOLO' : `FALE · ${districtName(this.homeDistrict).toUpperCase()} · SOLO`,
+          lines: matchMedia('(max-height: 500px)').matches ? Promise.resolve([]) : topLines(this.parts.send, this.homeRun, this.homeDistrict, this.parts.nick).catch(() => null),
+        },
         onMode: (run) => {
+          if (run === this.homeRun) return;
           this.homeRun = run;
           this.showHome(message);
         },
-        onCreate: () => send({ type: 'create', district: this.homeRun ? EXPEDITION_PLACE : district.id, public: false }),
+        onCreate: () => send({ type: 'create', district: this.homeRun ? EXPEDITION_PLACE : this.homeDistrict, public: false }),
         onJoin: (code) => send({ type: 'join', code }),
-        onQuick: () => send({ type: 'quick', district: this.homeRun ? EXPEDITION_PLACE : district.id }),
-        onDistrict: (id) => {
-          this.homeDistrict = id;
-          this.showHome(message);
-        },
+        onQuick: () => send({ type: 'quick', district: this.homeRun ? EXPEDITION_PLACE : this.homeDistrict }),
         onRanking: () => this.showRanking(),
         onCharacter: () => this.showCreator(),
         onFriends: () => this.parts.friends.show(() => this.show()),
@@ -430,6 +426,28 @@ export class FaleMode {
     );
   }
 
+  /** Where to play, over the Poczekalnia of a phone. */
+  private showPlaces(): void {
+    const { lobby } = this;
+    if (!lobby) return;
+    const close = (): void => this.show();
+    this.parts.screens.show({
+      id: 'fale-place',
+      title: 'Gdzie gracie?',
+      backdrop: 'menu',
+      buttons: [],
+      onBack: close,
+      view: placesView(
+        lobby.district,
+        (district) => {
+          if (district !== lobby.district) this.connection.send({ type: 'settings', district });
+          close();
+        },
+        close,
+      ),
+    });
+  }
+
   private showCreator(): void {
     const { characters, screens } = this.parts;
     screens.show({
@@ -458,7 +476,7 @@ export class FaleMode {
       backdrop: 'menu',
       buttons: [],
       onBack: () => this.show(),
-      view: rankingView({ send: this.parts.send, nick: this.parts.nick, wyprawa: this.homeRun, onClose: () => this.show() }),
+      view: rankingView({ send: this.parts.send, nick: this.parts.nick, wyprawa: this.homeRun, district: this.homeDistrict, onClose: () => this.show() }),
     });
   }
 
@@ -616,6 +634,61 @@ export class FaleMode {
     this.hud.setVisible(true);
   }
 
+  /**
+   * A phone freezes a page put away, and in time cuts its line. The server is told first, so it keeps her place (§11.4);
+   * back on screen, the line has a moment to prove it lives before a new one is made. On a computer a hidden tab goes on.
+   */
+  private visibility(): void {
+    this.shownAt = performance.now();
+    if (!this.active || !matchMedia('(pointer: coarse)').matches || (!this.playing && !this.lobby)) return;
+    this.connection.send({ type: 'minimised', on: document.hidden });
+    if (document.hidden || this.reconnecting) return;
+    const shownAt = this.shownAt;
+    setTimeout(() => {
+      if (this.shownAt !== shownAt || document.hidden || this.reconnecting || this.connection.heardAt > shownAt) return;
+      if ((!this.playing && !this.lobby) || (this.playing && this.finished)) return;
+      this.connection.close();
+      this.lost();
+    }, DISCONNECT.wake);
+  }
+
+  /** The line is gone while she has a place to come back to. */
+  private lost(): void {
+    if (this.playing) void this.reconnect();
+    else void this.reconnectLobby();
+  }
+
+  /** Resolves once the page is on screen. */
+  private onScreen(): Promise<void> {
+    if (!document.hidden) return Promise.resolve();
+    return new Promise((resolve) => {
+      const shown = (): void => {
+        if (document.hidden) return;
+        document.removeEventListener('visibilitychange', shown);
+        resolve();
+      };
+      document.addEventListener('visibilitychange', shown);
+    });
+  }
+
+  /** The Poczekalnia keeps the place of a minimised phone: greeted again, the server shows it by itself. */
+  private async reconnectLobby(): Promise<void> {
+    if (this.reconnecting) return;
+    this.reconnecting = true;
+    this.lobby = null;
+    this.showHome('Łączę ponownie…');
+    await this.onScreen();
+    const greeted = await this.connection.open();
+    this.reconnecting = false;
+    if (!this.active || this.playing || this.lobby) return;
+    if (!greeted) {
+      this.showHome('Rozłączono z serwerem meczów.');
+      return;
+    }
+    this.introduce();
+    this.showHome(null);
+  }
+
   /** The page of a match: no menus, the buttons of a phone. */
   private showGame(): void {
     const { screens, touch, menuOnly, pauseButton, input } = this.parts;
@@ -646,7 +719,7 @@ export class FaleMode {
   private async reconnect(): Promise<void> {
     if (this.reconnecting) return;
     this.reconnecting = true;
-    const until = Date.now() + DISCONNECT.back;
+    let until = Date.now() + DISCONNECT.back;
     const quit = (): void => {
       this.reconnecting = false;
       this.connection.send({ type: 'leave' });
@@ -666,6 +739,12 @@ export class FaleMode {
     // Greeted without a welcome a few times: the match is over or her place is gone.
     let greeted = 0;
     while (this.reconnecting && Date.now() < until && greeted < 3) {
+      // Put away, the page sleeps: the time to come back counts from the moment it is on screen.
+      if (document.hidden) {
+        await this.onScreen();
+        until = Date.now() + DISCONNECT.back;
+        continue;
+      }
       if (await this.connection.open()) {
         greeted++;
         this.introduce();

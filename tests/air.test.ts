@@ -23,7 +23,7 @@ function quiet(district: District): Match {
 }
 
 describe('Nietoperki', () => {
-  it.each(['bazar', 'dybuk', 'haweli'])('fly round the walls of %s from every Punkt wejścia to every Punkt startu', (id) => {
+  it.each(['bazar', 'dybuk', 'haweli', 'studnia', 'dworzec'])('fly round the walls of %s from every Punkt wejścia to every Punkt startu', (id) => {
     const district = districtOf(id);
     for (const start of district.objects.filter(({ type }) => type === 'start')) {
       const match = quiet(district);

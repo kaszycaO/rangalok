@@ -3,20 +3,18 @@ import type { Send } from '../account/api';
 import { achievement } from '../core/achievements';
 import { FEAT_ACHIEVEMENT } from './rewards';
 import { CLASS_NAMES, DEFAULT_CLASS, type ClassId } from '../sim/classes';
-import { formatTime, RANKING_SIZE, SIEGE_WAVE, type FaleStats, type MatchSummary, type PlayerSummary, type RankingEntry, type RankingTable, type RankingView, type Standing } from '../sim/ranking';
+import { formatTime, RANKING_SIZE, SIEGE_WAVE, TEAM_SIZES, type TeamSize, type FaleStats, type MatchSummary, type PlayerSummary, type RankingEntry, type RankingTable, type RankingView, type Standing } from '../sim/ranking';
 import type { RunEntry, RunRankingView, RunStats } from '../sim/expedition/records';
-import { RUN_TABLES, type RunTable } from '../sim/expedition/result';
+import type { RunTable } from '../sim/expedition/result';
 import type { Tie } from '../sim/friends';
 import { create } from '../ui/dom';
-import { button, choice, dialog, icon } from '../ui/menu/kit';
-import { DISTRICTS } from './screens';
+import { button, choice, icon } from '../ui/menu/kit';
+import { DISTRICTS, gap, modeSwitch, page, pageHead, type TopLine } from './screens';
 import { lookPreview } from './lookSheets';
 import { classMark, grouped, PLAYER_COLORS, playerNumber, uiIcon } from './ui';
 import { READY_IDS, readyOf } from '../sim/looks';
 import type { Look } from '../sim/looks';
 
-const TABLE_NAMES: Record<RankingTable, string> = { wave: 'Fala', points: 'Punkty' };
-const RUN_TABLE_NAMES: Record<RunTable, string> = { fastest: 'Najszybciej do Izabeli', farthest: 'Najdalsza podróż' };
 
 export interface SummarySpec {
   /** The match as the last snapshot showed it, before the server's summary comes. */
@@ -231,98 +229,150 @@ export interface RankingSpec {
   send: Send;
   /** Her nick, to mark her entries. */
   nick: string;
-  /** The mode she has open. */
+  /** The mode she has open, and the Dzielnica of her last Poczekalnia. */
   wyprawa: boolean;
+  district: string;
   onClose: () => void;
 }
 
-const entryRow = (entry: RankingEntry, nick: string, table: RankingTable): HTMLElement =>
-  create(
-    'li',
-    { className: `fale-entry${entry.nicks.includes(nick) ? ' you' : ''}` },
-    create('b', { className: 'fale-place-number' }, String(entry.place)),
-    create('span', { className: 'fale-nicks' }, entry.nicks.join(', ')),
-    create('span', { className: table === 'wave' ? 'main' : '' }, `Fala ${entry.wave}`),
-    create('span', {}, formatTime(entry.time)),
-    create('span', { className: table === 'points' ? 'main' : '' }, String(entry.points)),
-  );
+/** A column of the Ranking: one with a table is a way to order it. */
+interface Column<Entry, Table> {
+  name: string;
+  table?: Table;
+  value: (entry: Entry) => string;
+}
+interface AnyEntry {
+  place: number;
+  nicks: string[];
+}
+const FALE_COLUMNS: readonly Column<RankingEntry, RankingTable>[] = [
+  { name: 'Fala', table: 'wave', value: ({ wave }) => String(wave) },
+  { name: 'Czas', value: ({ time }) => formatTime(time) },
+  { name: 'Punkty', table: 'points', value: ({ points }) => grouped(points) },
+];
+/** Najszybciej do Izabeli orders by the time, Najdalsza podróż by the Krainy. */
+const RUN_COLUMNS: readonly Column<RunEntry, RunTable>[] = [
+  { name: 'Krainy', table: 'farthest', value: ({ completed }) => String(completed) },
+  { name: 'Czas', table: 'fastest', value: ({ time }) => formatTime(time) },
+  { name: 'Wampiry', value: ({ beaten }) => grouped(beaten) },
+];
 
-const runRow = (entry: RunEntry, nick: string, table: RunTable): HTMLElement =>
-  create(
-    'li',
-    { className: `fale-entry${entry.nicks.includes(nick) ? ' you' : ''}` },
-    create('b', { className: 'fale-place-number' }, String(entry.place)),
-    create('span', { className: 'fale-nicks' }, entry.nicks.join(', ')),
-    create('span', { className: table === 'farthest' ? 'main' : '' }, `Krainy ${entry.completed}`),
-    create('span', { className: table === 'fastest' ? 'main' : '' }, formatTime(entry.time)),
-    create('span', { title: 'Pokonane wampiry' }, `${entry.beaten} wamp.`),
+function rankingTable<Entry extends AnyEntry, Table extends string>(columns: readonly Column<Entry, Table>[], table: Table, entries: readonly Entry[], mine: Entry | null, nick: string, onTable: (table: Table) => void): HTMLElement {
+  const heads = columns.map((column) => {
+    const node = create('th', { scope: 'col' });
+    const wanted = column.table;
+    if (wanted === undefined) {
+      node.append(column.name);
+      return node;
+    }
+    const chosen = wanted === table;
+    const order = create('button', { type: 'button', title: chosen ? '' : `Ustaw według: ${column.name}` }, column.name, ...(chosen ? [create('span', { ariaHidden: 'true' }, ' ▼')] : []));
+    order.addEventListener('click', () => onTable(wanted));
+    node.setAttribute('aria-sort', !chosen ? 'none' : wanted === 'fastest' ? 'ascending' : 'descending');
+    node.append(order);
+    return node;
+  });
+  const row = (entry: Entry, className = ''): HTMLElement => {
+    const you = entry.nicks.includes(nick);
+    return create(
+      'tr',
+      { className: `fale-entry${you ? ' you' : ''}${className}` },
+      create('td', { className: 'gold' }, String(entry.place)),
+      create('th', { scope: 'row' }, entry.nicks.join(', '), ...(you ? [create('span', { className: 'fale-you' }, entry.nicks.length === 1 ? ' · to ty' : ' · z tobą')] : [])),
+      ...columns.map((column) => create('td', { className: column.table === table ? 'gold' : '' }, column.value(entry))),
+    );
+  };
+  return create(
+    'table',
+    { className: 'fale-entries' },
+    create('thead', {}, create('tr', {}, create('th', { scope: 'col' }, 'Nr'), create('th', { scope: 'col' }, 'Drużyna'), ...heads)),
+    create('tbody', {}, ...entries.map((entry) => row(entry))),
+    // Beyond the top: hers stays in sight at the bottom.
+    ...(mine ? [create('tfoot', {}, row(mine))] : []),
   );
+}
 
-/** §14.1: a table for each Dzielnica, number of players and kind; the top 100 and her own best. */
+/** The address of a table of the Ranking in the API. */
+const faleTable = (district: string, players: number, table: RankingTable): string => `fale/ranking?district=${district}&players=${players}&table=${table}`;
+const runTableOf = (players: number, table: RunTable): string => `wyprawa/ranking?players=${players}&table=${table}`;
+
+/** The best six alone, for the screen with the modes. */
+export async function topLines(send: Send, wyprawa: boolean, district: string, nick: string): Promise<TopLine[]> {
+  const line = ({ place, nicks }: AnyEntry, result: string): TopLine => ({ place, name: nicks.join(', '), result, you: nicks.includes(nick) });
+  if (wyprawa) return (await send<RunRankingView>('GET', runTableOf(1, 'farthest'))).top.slice(0, 6).map((entry) => line(entry, `Krainy: ${entry.completed}`));
+  return (await send<RankingView>('GET', faleTable(district, 1, 'wave'))).top.slice(0, 6).map((entry) => line(entry, `Fala ${entry.wave}`));
+}
+
+/** §14.1: a table for each Dzielnica and number of players, in the order of a column; the top 100 and her own best. */
 export function rankingView(spec: RankingSpec): HTMLElement {
-  let wyprawa = spec.wyprawa;
-  let runTable: RunTable = 'fastest';
-  let district = DISTRICTS[0]!.id;
-  let players = 1;
+  let { wyprawa, district } = spec;
+  let runTable: RunTable = 'farthest';
   let table: RankingTable = 'wave';
+  let players: TeamSize = '1';
   let asked = 0;
-  const filters = create('div', { className: 'fale-ranking-filters' });
   const list = create('div', { className: 'fale-ranking-list' });
   list.setAttribute('aria-live', 'polite');
+  const modes = create('div', { className: 'fale-ranking-modes' });
+  const filters = create('div', { className: 'fale-ranking-filters' });
 
   const load = async (): Promise<void> => {
     const question = ++asked;
-    list.replaceChildren(create('p', { className: 'faint' }, 'Wczytuję…'));
-    let rows: HTMLElement[];
-    let mine: HTMLElement | null = null;
+    let shown: HTMLElement;
     try {
+      const empty = (text: string): HTMLElement => create('p', { className: 'faint' }, text);
+      const own = <Entry extends AnyEntry>(mine: Entry | null): Entry | null => (mine && mine.place > RANKING_SIZE ? mine : null);
       if (wyprawa) {
-        const view = await spec.send<RunRankingView>('GET', `wyprawa/ranking?players=${players}&table=${runTable}`);
-        rows = view.top.map((entry) => runRow(entry, spec.nick, view.table));
-        if (view.mine && view.mine.place > RANKING_SIZE) mine = runRow(view.mine, spec.nick, view.table);
+        const view = await spec.send<RunRankingView>('GET', runTableOf(Number(players), runTable));
+        shown = rankingTable(RUN_COLUMNS, view.table, view.top, own(view.mine), spec.nick, (id) => ((runTable = id), update()));
+        if (view.top.length === 0) shown = create('div', {}, shown, empty(runTable === 'fastest' ? 'Rani Izabeli nikt tu jeszcze nie pokonał. Bądźcie pierwsi!' : 'Jeszcze nikt tu nie zagrał. Bądźcie pierwsi!'));
       } else {
-        const view = await spec.send<RankingView>('GET', `fale/ranking?district=${district}&players=${players}&table=${table}`);
-        rows = view.top.map((entry) => entryRow(entry, spec.nick, view.table));
-        if (view.mine && view.mine.place > RANKING_SIZE) mine = entryRow(view.mine, spec.nick, view.table);
+        const view = await spec.send<RankingView>('GET', faleTable(district, Number(players), table));
+        shown = rankingTable(FALE_COLUMNS, view.table, view.top, own(view.mine), spec.nick, (id) => ((table = id), update()));
+        if (view.top.length === 0) shown = create('div', {}, shown, empty('Jeszcze nikt tu nie zagrał. Bądźcie pierwsi!'));
       }
     } catch (error) {
-      if (question === asked) list.replaceChildren(create('p', { className: 'fale-message', role: 'alert' }, error instanceof Error ? error.message : 'Coś poszło nie tak.'));
-      return;
+      shown = create('p', { className: 'fale-message', role: 'alert' }, error instanceof Error ? error.message : 'Coś poszło nie tak.');
     }
     if (question !== asked) return;
-    if (rows.length === 0) {
-      list.replaceChildren(create('p', { className: 'faint' }, wyprawa && runTable === 'fastest' ? 'Rani Izabeli nikt tu jeszcze nie pokonał. Bądźcie pierwsi!' : 'Jeszcze nikt tu nie zagrał. Bądźcie pierwsi!'));
-      return;
-    }
-    list.replaceChildren(create('ol', { className: 'fale-entries' }, ...rows), ...(mine ? [create('p', { className: 'ui-label' }, 'Twój najlepszy'), create('ol', { className: 'fale-entries' }, mine)] : []));
+    list.classList.remove('loading');
+    list.replaceChildren(shown);
+    list.scrollTop = 0;
   };
 
   const render = (): void => {
+    modes.replaceChildren(modeSwitch(wyprawa, (run) => ((wyprawa = run), update())));
+    // The same Dzielnice twice: a list beside the table, and one field where there is no room for it.
+    const field = create('select', {}, ...DISTRICTS.map(({ id, name }) => create('option', { value: id, selected: id === district }, name)));
+    field.setAttribute('aria-label', 'Dzielnica');
+    field.addEventListener('change', () => ((district = field.value), update()));
     filters.replaceChildren(
-      choice([{ id: 'fale', label: 'Fale' }, { id: 'wyprawa', label: 'Wyprawa' }] as const, wyprawa ? 'wyprawa' : 'fale', (id) => ((wyprawa = id === 'wyprawa'), update()), { label: 'Tryb' }),
-      ...(!wyprawa && DISTRICTS.length > 1 ? [choice(DISTRICTS.map(({ id, name }) => ({ id, label: name })), district, (id) => ((district = id), update()), { label: 'Dzielnica' })] : []),
-      choice(
-        (['1', '2', '3', '4'] as const).map((id) => ({ id, label: id === '1' ? '1 gracz' : `${id} graczy` })),
-        String(players) as '1' | '2' | '3' | '4',
-        (id) => ((players = Number(id)), update()),
-        { label: 'Liczba graczy' },
-      ),
-      wyprawa
-        ? choice(RUN_TABLES.map((id) => ({ id, label: RUN_TABLE_NAMES[id] })), runTable, (id) => ((runTable = id), update()), { label: 'Tabela' })
-        : choice((['wave', 'points'] as const).map((id) => ({ id, label: TABLE_NAMES[id] })), table, (id) => ((table = id), update()), { label: 'Tabela' }),
+      ...(wyprawa
+        ? []
+        : [
+            create('span', { className: 'fale-caption wide' }, 'DZIELNICA'),
+            create('div', { className: 'wide' }, choice(DISTRICTS.map(({ id, name }) => ({ id, label: name })), district, (id) => ((district = id), update()), { role: 'radio', label: 'Dzielnica', className: 'fale-ranking-districts' })),
+            create('div', { className: 'mp-select narrow' }, field, icon('chevron', 16)),
+          ]),
+      create('span', { className: 'fale-caption wide' }, 'LICZBA GRACZY'),
+      create('span', { className: 'narrow fale-ranking-count' }, 'Graczy'),
+      choice(TEAM_SIZES.map((id) => ({ id, label: id })), players, (id) => ((players = id), update()), { role: 'radio', label: 'Liczba graczy', className: 'mp-switch' }),
     );
   };
   const update = (): void => {
+    const focused = document.activeElement instanceof HTMLElement ? document.activeElement.dataset['id'] : undefined;
     render();
+    if (focused) [...filters.querySelectorAll<HTMLElement>('[data-id]'), ...modes.querySelectorAll<HTMLElement>('[data-id]')].find((node) => node.dataset['id'] === focused && node.offsetParent)?.focus();
+    list.classList.add('loading');
     void load();
   };
+  list.append(create('p', { className: 'faint' }, 'Wczytuję…'));
   update();
-  return dialog('Ranking', spec.onClose, 'fale-ranking', filters, list);
+  return page('mp-ranking', pageHead('Ranking', { label: 'Wróć', onClick: spec.onClose }, gap(), modes), filters, list);
 }
 
 /** §14.2: the tab Fale of the Konto, as label and value pairs. */
 export function faleStatsRows(stats: FaleStats): [string, string][] {
-  const best = (['1', '2', '3', '4'] as const).map((players) => stats.best[players] ?? 0);
+  const best = TEAM_SIZES.map((players) => stats.best[players] ?? 0);
   return [
     ['Rozegrane mecze', String(stats.matches)],
     ['Najlepsza Fala', best.map((wave, index) => `${index + 1}: ${wave || '—'}`).join(' · ')],

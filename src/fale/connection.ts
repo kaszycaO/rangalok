@@ -14,6 +14,11 @@ export class FaleConnection {
   private ready: Promise<boolean> | null = null;
   /** Why it closed, for the screen to say. */
   closed: 'update' | 'lost' | null = null;
+  /**
+   * The number of the last input, over every match of this page. The server takes only inputs newer than the last one:
+   * were they counted anew after coming back, one sent late by the scene before would block her for as long as she had played.
+   */
+  private inputs = 0;
   /** performance.now() of the last message from the server. */
   heardAt = 0;
 
@@ -59,6 +64,11 @@ export class FaleConnection {
 
   send(message: ClientMessage): void {
     if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(message.type === 'input' ? packInput(message.frame, message) : message));
+  }
+
+  /** The number for the next input. */
+  nextInput(): number {
+    return ++this.inputs;
   }
 
   /** Returns the way to stop listening. */

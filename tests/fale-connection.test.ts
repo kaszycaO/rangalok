@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FaleConnection, OPEN_TIMEOUT } from '../src/fale/connection';
+import { InputQueue } from '../src/sim/inputs';
+import { NO_INPUT } from '../src/sim/player';
 
 /** A socket that never gets through, as on a poor network, until it is closed. */
 class SilentSocket extends EventTarget {
@@ -45,6 +47,17 @@ describe('FaleConnection', () => {
     expect(await opened).toBe(false);
     expect(connection.closed).toBe('lost');
     expect(heard).toEqual(['closed']);
+  });
+
+  it('numbers the inputs on, never anew: the server takes only newer ones', () => {
+    const connection = new FaleConnection();
+    // The scene before a lost line sends its last input late, then the scene after it goes on.
+    const queue = new InputQueue();
+    const late = Array.from({ length: 500 }, () => connection.nextInput()).at(-1)!;
+    expect(queue.push(late, NO_INPUT)).toBe(true);
+    expect(queue.push(connection.nextInput(), { ...NO_INPUT, direction: 1 })).toBe(true);
+    connection.close();
+    expect(connection.nextInput()).toBeGreaterThan(late);
   });
 
   it('keeps a socket the server has greeted', async () => {

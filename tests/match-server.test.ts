@@ -365,6 +365,19 @@ describe('the match server', () => {
     expect(await second.next('welcome')).toMatchObject({ you: 1 });
   });
 
+  it('finds a public Poczekalnia of Fale in another Dzielnica too, but not one of a Wyprawa', async () => {
+    const lost = await player('Lomdi');
+    lost.say({ type: 'quick', district: 'wyprawa' });
+    const wyprawa = await lobbyOf(lost);
+    const first = await player('Dadi');
+    first.say({ type: 'quick', district: 'bazar' });
+    const fale = await lobbyOf(first);
+    expect(fale.code).not.toBe(wyprawa.code);
+    const second = await player('Ruti');
+    second.say({ type: 'quick', district: 'dybuk' });
+    expect(await lobbyOf(second)).toMatchObject({ code: fale.code, district: 'bazar', you: 1 });
+  });
+
   it('waits a minute for a player whose line is gone, and gives her the match back (§11.4)', async () => {
     const cookie = signIn('Lomdi');
     const host = await connect(cookie);
@@ -402,6 +415,68 @@ describe('the match server', () => {
     for (let step = 0; step <= DISCONNECT.back / MATCH.stepMs + 1; step++) matches.step();
     expect(matchOf(game).players[1]).toMatchObject({ state: 'out', left: matchOf(game).wave, brushes: 0, upgrades: {} });
     expect((await lobbyOf(again, ({ members }) => members.length === 1)).members).toMatchObject([{ nick: 'Lomdi', ready: false }]);
+  });
+
+  it('keeps the place of a minimised phone longer, with its line open or cut (§11.4)', async () => {
+    const cookie = signIn('Lomdi');
+    const host = await connect(cookie);
+    host.say({ type: 'hello', version: PROTOCOL_VERSION });
+    await host.next('hi');
+    const friend = await player('Ruti');
+    host.say({ type: 'create', district: 'bazar', public: false });
+    const { code } = await lobbyOf(host);
+    friend.say({ type: 'join', code });
+    await lobbyOf(friend);
+
+    // In the Poczekalnia, while she sends the code: the line is cut, she leads it still, and comes back to it by herself.
+    host.say({ type: 'minimised', on: true });
+    expect((await lobbyOf(friend, ({ members }) => members[0]!.minimised)).members.map(({ nick }) => nick)).toEqual(['Lomdi', 'Ruti']);
+    host.socket.close();
+    await settle();
+    const again = await connect(cookie);
+    again.say({ type: 'hello', version: PROTOCOL_VERSION });
+    expect(await lobbyOf(again)).toMatchObject({ code, you: 0, host: 0, members: [{ nick: 'Lomdi', minimised: false }, { nick: 'Ruti' }] });
+
+    friend.say({ type: 'lobbyReady', ready: true });
+    await lobbyOf(again, ({ members }) => members[1]?.ready === true);
+    again.say({ type: 'start' });
+    await again.next('welcome');
+    const game = [...matches.running.values()][0]!;
+    again.say({ type: 'minimised', on: true });
+    await until(() => game.seats[0]!.commands.length > 0);
+    // Silent far longer than a dead line may be, and her socket is left alone.
+    time += DISCONNECT.silent * 3;
+    friend.say({ type: 'pong', time });
+    await settle();
+    for (let step = 0; step < 120; step++) matches.step();
+    expect(game.seats[0]!.client).not.toBeNull();
+    expect(matchOf(game).players[0]!.awayLeft).toBeCloseTo(DISCONNECT.minimised - 120 * MATCH.stepMs);
+    expect(matchOf(game).players[0]!.left).toBeNull();
+    again.say({ type: 'minimised', on: false });
+    expect(await again.next('welcome')).toMatchObject({ you: 0 });
+    matches.step();
+    expect(matchOf(game).players[0]).toMatchObject({ awayLeft: 0, left: null });
+
+    // Cut while asleep: the longer time still counts.
+    again.say({ type: 'minimised', on: true });
+    again.socket.close();
+    await until(() => game.seats[0]!.client === null);
+    matches.step();
+    expect(matchOf(game).players[0]!.awayLeft).toBeGreaterThan(DISCONNECT.back);
+  });
+
+  it('forgets a minimised phone that has not come back to the Poczekalnia', async () => {
+    const host = await player('Lomdi');
+    const friend = await player('Ruti');
+    host.say({ type: 'create', district: 'bazar', public: false });
+    const { code } = await lobbyOf(host);
+    friend.say({ type: 'join', code });
+    await lobbyOf(friend);
+    host.say({ type: 'minimised', on: true });
+    await lobbyOf(friend, ({ members }) => members[0]!.minimised);
+    time += DISCONNECT.minimised;
+    for (let step = 0; step < 60; step++) matches.step();
+    expect((await lobbyOf(friend, ({ members }) => members.length === 1)).members[0]).toMatchObject({ nick: 'Ruti' });
   });
 
   it('gives her the seat back from a socket that has not been seen to close, and closes one that went silent (§11.4)', async () => {

@@ -205,12 +205,12 @@ function setPhase(run: Run, phase: RunPhase): void {
   run.events.push({ type: 'phase', phase });
 }
 
-function presence(run: Run, index: number, what: 'away' | 'back' | 'quit'): void {
+function presence(run: Run, index: number, what: 'away' | 'back' | 'quit', keep: number = DISCONNECT.back): void {
   const player = run.players[index]!;
   if (player.left !== null) return;
   if (what === 'quit') leave(run, index);
   else if (what === 'away' && player.awayLeft === 0) {
-    player.awayLeft = DISCONNECT.back;
+    player.awayLeft = keep;
     player.reviving = null;
     player.revive = 0;
     run.events.push({ type: 'away', player: index });
@@ -544,6 +544,7 @@ export function stepRun(run: Run, inputs: readonly PlayerInput[], commands: read
     if (!run.players[command.player]) continue;
     if (command.type === 'signal') signal(run, command.player, command);
     else if (command.type === 'trade') trade(run, command.player, command);
+    else if (command.type === 'away') presence(run, command.player, 'away', command.keep);
     else presence(run, command.player, command.type);
   }
   run.players.forEach((player, index) => {

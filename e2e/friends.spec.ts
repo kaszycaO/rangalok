@@ -58,7 +58,7 @@ test('friends add each other by nick#numer and one invites the other into Fale',
   await openFale(host);
   await host.locator('#screen').getByRole('button', { name: 'Utwórz' }).click();
   await expect(screen(host, 'fale-lobby')).toBeVisible();
-  await host.locator('#screen').getByRole('button', { name: 'Zaproś', exact: true }).click();
+  await host.locator('#screen').getByRole('button', { name: 'Zaproś', exact: true }).first().click();
   await expect(screen(host, 'friends-invite')).toBeVisible();
   await host.locator('#screen').getByRole('button', { name: 'Zaproś' }).click();
   await expect(host.locator('#screen [role="status"]')).toHaveText(/^Zaproszono/);
@@ -108,7 +108,7 @@ test('the window Zaproś notices a friend who comes online while it is open, and
   await host.locator('#screen').getByRole('button', { name: 'Zamknij' }).click();
   await openFale(host);
   await host.locator('#screen').getByRole('button', { name: 'Utwórz' }).click();
-  await host.locator('#screen').getByRole('button', { name: 'Zaproś', exact: true }).click();
+  await host.locator('#screen').getByRole('button', { name: 'Zaproś', exact: true }).first().click();
   await expect(screen(host, 'friends-invite')).toContainText('Nikt ze znajomych nie jest teraz online.');
   await expect(host.locator('.friend-list li')).toContainText(`${friendTag}offline`);
 

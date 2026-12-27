@@ -202,7 +202,7 @@ export class FaleScene extends TeamScene<MatchView> {
         if (mine) say('+1 serce od lampki', 'good', 'heart');
         return;
       case 'away':
-        if (!mine) say(`${nick}: rozłączenie, czekamy do 60 s`, 'info');
+        if (!mine) say(`${nick}: chwilowo poza grą, czekamy`, 'info');
         return;
       case 'back':
         if (!mine) say(`${nick} wraca!`, 'good');
@@ -336,7 +336,10 @@ export class FaleScene extends TeamScene<MatchView> {
         this.touch.setSwapLabel(me.weapon === 'breath' ? 'Ząbki' : 'Oddech');
         this.touch.setVanishWait(me.vanishLeft <= 0 && me.vanishCooldown > 0 ? me.vanishCooldown / 1000 : null);
       }
-      this.touch.setInteractLook(this.interactLook());
+      const look = this.interactLook();
+      this.touch.setInteractLook(look);
+      // With nothing to do here in a Przerwa the button would only be a second Gotowe, beside the one of the HUD.
+      this.touch.setInteractVisible(look !== null || this.snapshots.latest?.phase !== 'break');
     }
     this.draw(delta);
     this.moveBackground();
@@ -410,7 +413,6 @@ export class FaleScene extends TeamScene<MatchView> {
     if (station === 'artist') return { label: 'Losuj', icon: 'brush' };
     if (station === 'stanislaw') return { label: 'Zjedz', icon: 'meal-broth' };
     if (station) return { label: 'Kup', icon: station === 'dadi' ? 'garlic' : 'bag' };
-    if (view.phase === 'break' && !me.ready && levelOf(me.upgrades, 'hurry') === 0) return { label: 'Gotowe', icon: 'check' };
     return null;
   }
 

@@ -62,10 +62,14 @@ test('she picks a Klasa in the Poczekalnia and plays it (§17.5)', async ({ brow
   await card('Tank').click();
   await expect(page.locator('#screen').getByRole('button', { name: 'Klasa: Tank, zmień' })).toBeVisible();
 
-  // The last choice is remembered.
+  // A phone that loads the page anew comes back to its Poczekalnia (§11.4).
   await page.reload();
   await expect(screen(page, 'menu')).toBeVisible();
-  await openFale(page);
+  await page.locator('#dock').getByRole('button', { name: 'Multiplayer', exact: true }).click();
+  await expect(screen(page, 'fale-lobby')).toBeVisible();
+  // The last choice is remembered in the next one too.
+  await page.locator('#screen').getByRole('button', { name: 'Wyjdź' }).click();
+  await expect(screen(page, 'fale')).toBeVisible();
   await page.locator('#screen').getByRole('button', { name: 'Utwórz' }).click();
   await expect(page.locator('#screen').getByRole('button', { name: 'Klasa: Tank, zmień' })).toBeVisible();
 

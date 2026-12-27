@@ -88,12 +88,15 @@ export class Lobbies<C> {
     return { lobby };
   }
 
-  /** The fullest public Poczekalnia of the Dzielnica not started yet with a free place; else a new public one. */
+  /**
+   * The fullest public Poczekalnia of Fale (or of a Wyprawa) not started yet with a free place, in the same Dzielnica
+   * if there is one; else a new public one. The Dzielnica itself is for the host to choose in the Poczekalnia.
+   */
   quick(member: Omit<Member<C>, 'ready'>, district: string): Lobby<C> {
     this.leave(member.id);
     const open = [...this.byCode.values()]
-      .filter((lobby) => lobby.public && !lobby.playing && lobby.district === district && lobby.members.length < LOBBY_SIZE)
-      .sort((a, b) => b.members.length - a.members.length)[0];
+      .filter((lobby) => lobby.public && !lobby.playing && (lobby.district === EXPEDITION_PLACE) === (district === EXPEDITION_PLACE) && lobby.members.length < LOBBY_SIZE)
+      .sort((a, b) => Number(b.district === district) - Number(a.district === district) || b.members.length - a.members.length)[0];
     if (!open) return this.create(member, district, true);
     this.add(open, member);
     return open;
@@ -103,6 +106,15 @@ export class Lobbies<C> {
     lobby.members.push({ ...member, ready: false });
     this.byAccount.set(member.id, lobby);
     this.schedule(lobby);
+  }
+
+  /** Back in her place from a new connection; null when she has none, or its old one still `holds` it. */
+  back(account: number, connection: C, holds: (old: C) => boolean): Lobby<C> | null {
+    const lobby = this.byAccount.get(account);
+    const member = lobby?.members.find(({ id }) => id === account);
+    if (!lobby || !member || holds(member.connection)) return null;
+    member.connection = connection;
+    return lobby;
   }
 
   /** Out of its Poczekalnia; the next one in becomes the host, and an empty one is gone. */
@@ -210,14 +222,14 @@ export class Lobbies<C> {
   }
 
   /** `ms` gives the round trip of a member's connection, when known. A Klasa only for Fale stays hers, but in a Wyprawa shows as the Podstawowa. */
-  view(lobby: Lobby<C>, account: number, ms: (connection: C) => number | null = () => null): LobbyView {
+  view(lobby: Lobby<C>, account: number, ms: (connection: C) => number | null = () => null, minimised: (connection: C) => boolean = () => false): LobbyView {
     return {
       code: lobby.code,
       district: lobby.district,
       public: lobby.public,
       host: 0,
       you: lobby.members.findIndex(({ id }) => id === account),
-      members: lobby.members.map(({ nick, tag, ready, look, classId, connection }) => ({ nick, tag, ready, look, classId: classIn(classId, lobby.district === EXPEDITION_PLACE), ms: ms(connection) })),
+      members: lobby.members.map(({ nick, tag, ready, look, classId, connection }) => ({ nick, tag, ready, look, classId: classIn(classId, lobby.district === EXPEDITION_PLACE), ms: ms(connection), minimised: minimised(connection) })),
       playing: lobby.playing,
       startsIn: lobby.startsAt === null ? null : Math.max(0, lobby.startsAt - this.now()),
     };
