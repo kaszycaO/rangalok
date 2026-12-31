@@ -19,7 +19,7 @@ import { PathField, segmentOf } from './paths.ts';
 import { bounceOffHeads, bouncePlayer, createPlayer, NO_INPUT, reaches, stepCharacter, type Character, type PlayerInput, type PlayerState } from './player.ts';
 import type { Signal } from './signals.ts';
 import { createDice, roll, rollBetween, rollWeighted, shuffle, type Dice } from './random.ts';
-import { createVampire, ELITES, hitVampire, isAwake, isFlier, lightSpot, makeElite, scareVampire, stepVampire, type Chase, type HitResult, type WaveVampire, type WaveVampireType } from './vampire.ts';
+import { createVampire, dodge, ELITES, hitVampire, isAwake, isFlier, lightSpot, makeElite, scareVampire, stepVampire, type Chase, type HitResult, type WaveVampire, type WaveVampireType } from './vampire.ts';
 import type { WaveBoss } from './waves.ts';
 import { mergeWaves, waveAt, waveSize, type WaveDefinition, type WaveSize } from './waves.ts';
 
@@ -543,7 +543,7 @@ function chooseMotherSpot(match: Match): { x: number; y: number } | null {
   return open.reduce((best, spot) => (away(spot) > away(best) ? spot : best));
 }
 
-/** How many of a Fala are elite: none before Fala 25, then more every 5 (§5.7). */
+/** How many of a Fala are elite: none before Fala 20, then more every 5 (§5.7). */
 export function eliteShare(wave: number): number {
   if (wave < ELITE.from) return 0;
   return Math.min(ELITE.most, ELITE.share + ELITE.shareStep * Math.floor((wave - ELITE.from) / ELITE.every));
@@ -667,7 +667,10 @@ function defeat(match: Match, vampire: WaveVampire, by: number | null): void {
 function strike(match: Match, vampire: WaveVampire, kind: 'breath' | 'stomp' | 'trail', by: number): HitResult {
   // A boss behind its shield, up as a bat, or just hit takes nothing.
   if (vampire.brain && (BOSS_AWAY.has(vampire.brain.move) || vampire.brain.move === 'shield' || vampire.brain.shaken)) return 'none';
-  const result = hitVampire(vampire, kind, levelOf(match.players[by]!.upgrades, 'mask') > 0);
+  const masked = levelOf(match.players[by]!.upgrades, 'mask') > 0;
+  // An Inteligentny jumps aside from what would hurt it.
+  if (kind !== 'trail' && !(kind === 'breath' && WAVE_VAMPIRES[vampire.type].breathProof && !masked) && dodge(vampire, match.players[by]!.mover.body.x, match.grid)) return 'none';
+  const result = hitVampire(vampire, kind, masked);
   if (result === 'hurt' && vampire.brain) {
     vampire.brain.hurt();
     say(match, vampire, false);
@@ -1295,6 +1298,13 @@ function stepVampires(match: Match): void {
     fields: match.fields,
     air: match.air,
     landings: match.landings.filter(({ zone }) => zone !== null && match.open.has(zone)),
+    guards: match.players.map((player) => {
+      const { body } = player.mover;
+      const ready = player.garlic > 0 && player.weapon === 'breath' && (player.breath.active || player.breath.cooldownFraction === 0);
+      return isStanding(player) && !player.hidden
+        ? { reach: ready ? BREATH.reach * breathReach(player.classId, player.upgrades, player.meals) + 6 : 0, falling: body.velocityY > 0 && !body.blocked.down }
+        : null;
+    }),
     dice: match.dice,
   };
   for (const vampire of [...match.vampires]) {
@@ -1385,9 +1395,10 @@ function fight(match: Match): void {
     }
     const heads = match.players.filter((other) => other !== player && isStanding(other)).map((other) => bodyBox(other.mover.body));
     if (bounceOffHeads(player.mover, player.previousBottom, heads) !== null) match.events.push({ type: 'boost', player: index });
-    const box = bodyBox(player.mover.body);
+    const { body } = player.mover;
+    const box = bodyBox(body);
     const stomped = match.vampires.filter(
-      (vampire) => isAwake(vampire) && !isAway(vampire) && !WAVE_VAMPIRES[vampire.type].stompProof && isStomp(player.previousBottom, box, bodyBox(vampire.body)),
+      (vampire) => isAwake(vampire) && !isAway(vampire) && !WAVE_VAMPIRES[vampire.type].stompProof && isStomp(player.previousBottom, box, bodyBox(vampire.body)) && !dodge(vampire, body.x, match.grid),
     );
     if (stomped.length > 0) {
       for (const vampire of stomped) strike(match, vampire, 'stomp', index);
@@ -1402,7 +1413,7 @@ function fight(match: Match): void {
       player.drainedLeft = WAVE_TRAITS.light.drainRest;
       match.events.push({ type: 'drained', player: index });
     }
-    const biter = match.vampires.find((vampire) => isAwake(vampire) && !isAway(vampire) && overlaps(bodyBox(vampire.body), box)) ?? null;
+    const biter = match.vampires.find((vampire) => isAwake(vampire) && !isAway(vampire) && vampire.dodgeLeft <= 0 && overlaps(bodyBox(vampire.body), box)) ?? null;
     const folder = match.folders.find((one) => overlaps(folderBox(one), box));
     if (folder && player.invulnerableLeft <= 0) match.folders.splice(match.folders.indexOf(folder), 1);
     if (biter || folder || match.turpentine.some((puddle) => overlaps(puddle, box))) {

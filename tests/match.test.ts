@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BREAK_PAUSE, CLERK_VAMPIRE, DISCONNECT, ELITE, MATCH, SHOP, STOMP, TILE, UPGRADE_EFFECTS, WAVES, WAVE_BOSS, WAVE_MOTHER, WAVE_REWARDS, WAVE_TRAITS } from '../src/config/gameplay';
+import { BREAK_PAUSE, BREATH, CLERK_VAMPIRE, DISCONNECT, ELITE, MATCH, SHOP, STOMP, TILE, UPGRADE_EFFECTS, WAVES, WAVE_BOSS, WAVE_MOTHER, WAVE_REWARDS, WAVE_TRAITS } from '../src/config/gameplay';
 import { BOSS_PATTERNS, BossBrain, type Beat } from '../src/core/bossBrain';
 import { gamblePrice, priceOf } from '../src/sim/shop';
 import { UPGRADES, type UpgradeId } from '../src/sim/upgrades';
 import { validateDistrict } from '../src/district/validate';
-import { applyUpgrade, breathArea, createMatch, eliteShare, featsOf, stepMatch, vampiresLeft, type Match, type MatchCommand, type MatchEvent } from '../src/sim/match';
+import { applyUpgrade, breathArea, createMatch, eliteShare, featsOf, stepMatch, vampiresLeft, type Match, type MatchCommand, type MatchEvent, type MatchPlayer } from '../src/sim/match';
 import { NO_INPUT, type PlayerInput } from '../src/sim/player';
 import { createDice, roll } from '../src/sim/random';
 import { viewOf } from '../src/sim/protocol';
@@ -1207,18 +1207,15 @@ describe('Fale 11 and on (§5.4, §5.7, §6)', () => {
     expect(mother.body.x).toBe(at(13));
   });
 
-  it('makes a part of the vampires elite from Fala 25, paying twice', () => {
-    expect(eliteShare(24)).toBe(0);
-    expect(eliteShare(25)).toBe(ELITE.share);
-    expect(eliteShare(30)).toBeCloseTo(ELITE.share + ELITE.shareStep);
+  it('makes a part of the vampires elite from Fala 20, paying twice', () => {
+    expect(eliteShare(19)).toBe(0);
+    expect(eliteShare(20)).toBe(ELITE.share);
+    expect(eliteShare(25)).toBeCloseTo(ELITE.share + ELITE.shareStep);
     expect(eliteShare(200)).toBe(ELITE.most);
     const match = quiet(newMatch());
-    const stubborn = addVampire(match, 'vampire', match.players[0]!.mover.body.x + 70);
-    makeElite(vampire(match, stubborn)!, 'stubborn');
     const armoured = addVampire(match, 'vampire', match.players[0]!.mover.body.x + 30);
     makeElite(vampire(match, armoured)!, 'armoured');
     run(match, 1, { ...NO_INPUT, breath: true });
-    expect(vampire(match, stubborn)!.fleeLeft).toBe(0);
     expect(vampire(match, armoured)).toBeDefined();
     const id = addVampire(match, 'vampire', match.players[0]!.mover.body.x + 20);
     makeElite(vampire(match, id)!, 'fast');
@@ -1226,6 +1223,75 @@ describe('Fale 11 and on (§5.4, §5.7, §6)', () => {
     const events = run(match, 5);
     const [brushes, points] = WAVE_REWARDS.vampire;
     expect(events).toContainEqual(expect.objectContaining({ type: 'defeated', id, brushes: brushes * 2, points: points * 2 }));
+  });
+
+  describe('an Inteligentny', () => {
+    /** One `distance` px to the right of the only player, on open ground. */
+    function clever(distance: number): { match: Match; player: MatchPlayer; id: number } {
+      const match = quiet(newMatch());
+      const player = match.players[0]!;
+      Object.assign(player.mover.body, { x: at(22), y: FLOOR });
+      const id = addVampire(match, 'vampire', at(22) + distance);
+      makeElite(vampire(match, id)!, 'smart');
+      return { match, player, id };
+    }
+    /** Over its head, on her way down. */
+    function over(match: Match, id: number): void {
+      const player = match.players[0]!;
+      const { x } = vampire(match, id)!.body;
+      Object.assign(player.mover.body, { x, y: FLOOR - 4 * TILE, velocityY: 60 });
+      player.previousBottom = FLOOR - 4 * TILE;
+      player.invulnerableLeft = 0;
+    }
+
+    it('jumps aside from a stomp, then is out of breath and the next one gets it', () => {
+      const { match, player, id } = clever(20);
+      player.invulnerableLeft = Infinity;
+      run(match, 2);
+      over(match, id);
+      run(match, seconds(600));
+      const one = vampire(match, id)!;
+      expect(one).toBeDefined();
+      expect(one.tiredLeft).toBeGreaterThan(ELITE.smart.tired - 700);
+      expect(viewOf(match).vampires[0]!.tired).toBe(true);
+      over(match, id);
+      run(match, seconds(600));
+      expect(vampire(match, id)).toBeUndefined();
+    });
+
+    it('is ready again after 3 s', () => {
+      const { match, player, id } = clever(20);
+      player.invulnerableLeft = Infinity;
+      run(match, 2);
+      over(match, id);
+      run(match, seconds(ELITE.smart.dodge.time + ELITE.smart.tired + 900));
+      expect(vampire(match, id)!.tiredLeft).toBeLessThanOrEqual(0);
+      over(match, id);
+      run(match, seconds(600));
+      expect(vampire(match, id)).toBeDefined();
+    });
+
+    it('waits out of reach of a ready breath, goes in while it recharges, and loses patience in the end', () => {
+      const { match, player, id } = clever(90);
+      const distance = (): number => Math.abs(vampire(match, id)!.body.x - player.mover.body.x);
+      const reach = BREATH.reach + 6;
+      let nearest = Infinity;
+      for (let step = 0; step < seconds(3000); step++) {
+        run(match, 1);
+        nearest = Math.min(nearest, distance());
+      }
+      expect(nearest).toBeGreaterThan(reach);
+      const waited = distance();
+      player.breath.start(true);
+      run(match, seconds(BREATH.duration) + 1);
+      expect(vampire(match, id)).toBeDefined();
+      run(match, seconds(1500));
+      expect(distance()).toBeLessThan(waited);
+      // One that has waited too long goes in, breath or not.
+      const patient = clever(90);
+      run(patient.match, seconds(ELITE.smart.patience + 3000));
+      expect(patient.player.garlic + patient.player.hearts).toBeLessThan(4);
+    });
   });
 
   /** A boss next to her, already out, at the start of its pattern. */

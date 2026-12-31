@@ -479,8 +479,28 @@ export const CLASS_UNLOCKS = { medic: 2, tank: 10, gambler: 3, garlicFan: 5, foo
 /** Fale §5.4: Wampirza Mama makes a Wampirek every 2–5 s while fewer than three of hers are about. */
 export const WAVE_MOTHER = { spawnEvery: [2000, 5000], most: 3 } as const;
 
-/** Fale §5.7: from Fala 25, every 5 Fal, a part of the vampires is elite: ×2 Pędzli and Punktów. (balans) */
-export const ELITE = { from: 25, every: 5, share: 0.1, shareStep: 0.05, most: 0.4, fast: 1.25 } as const;
+/** Fale §5.7: from Fala 20, every 5 Fal more, a part of the vampires is elite: ×2 Pędzli and Punktów. (balans) */
+export const ELITE = {
+  from: 20,
+  every: 5,
+  share: 0.1,
+  shareStep: 0.05,
+  most: 0.4,
+  fast: 1.5,
+  /** Inteligentny. */
+  smart: {
+    /** Its jump aside: how long in ms, and how fast in px/s. */
+    dodge: { time: 280, speed: 200 },
+    /** It sees a player falling on its head from this far, to the sides and up, in px. */
+    sees: { x: 1.6 * TILE, y: 3.5 * TILE },
+    /** After a jump aside: out of breath, slower, and every blow gets it, in ms. */
+    tired: 3000,
+    slow: 0.5,
+    /** How far past the reach of a ready breath it waits, in px, and how long before it goes in anyway, in ms. */
+    gap: 1.5 * TILE,
+    patience: 4000,
+  },
+} as const;
 
 /** Fale §6: the bosses of the Fale bossa, as in the story, without Scenki. (balans) */
 export const WAVE_BOSS = {

@@ -13,9 +13,9 @@ import type { WaveBoss } from './waves.ts';
 
 export type WaveVampireType = EntryEnemy | 'mother' | 'boss';
 
-/** Elitarny modifier of §5.7: Pancerny, Szybki, Uparty. */
-export type Elite = 'armoured' | 'fast' | 'stubborn';
-export const ELITES: readonly Elite[] = ['armoured', 'fast', 'stubborn'];
+/** Elitarny modifier of §5.7: Pancerny, Szybki, Inteligentny. Uparty comes only in the Wyprawa. */
+export type Elite = 'armoured' | 'fast' | 'smart' | 'stubborn';
+export const ELITES = ['armoured', 'fast', 'smart'] as const satisfies readonly Elite[];
 
 /** A vampire of a Fala. Plain data, like the rest of the match. */
 export interface WaveVampire {
@@ -70,6 +70,11 @@ export interface WaveVampire {
   /** Wampirza Mama: until her next Wampirek. */
   spawnLeft: number;
   elite: Elite | null;
+  /** Inteligentny: jumping aside, which way, then out of breath, and how long it has waited out of reach of a breath. */
+  dodgeLeft: number;
+  dodgeSide: -1 | 1;
+  tiredLeft: number;
+  waited: number;
   /** A boss: its pattern of attacks (§6). */
   brain: BossBrain | null;
 }
@@ -106,6 +111,15 @@ export interface Chase {
   dice: Dice;
   /** How much nearer each player seems: Wampirzy magnes (§7.8). 1 when missing. */
   pull?: readonly number[];
+  /** What an Inteligentny sees of each player; null for those in no `targets`. */
+  guards?: readonly (Guard | null)[];
+}
+
+export interface Guard {
+  /** How far her breath would get now, in px; 0 while it recharges. */
+  reach: number;
+  /** On her way down through the air. */
+  falling: boolean;
 }
 
 export const isFlier = (type: WaveVampireType): boolean => type === 'batling';
@@ -153,15 +167,41 @@ export function createVampire(id: number, type: WaveVampireType, x: number, y: n
     parent: null,
     spawnLeft: 0,
     elite: null,
+    dodgeLeft: 0,
+    dodgeSide: 1,
+    tiredLeft: 0,
+    waited: 0,
     brain: null,
   };
 }
 
-/** Makes it elite: Pancerny gets armour, Szybki speed, Uparty does not run from the breath (§5.7). */
+/** Makes it elite: Pancerny gets armour, Szybki speed, Inteligentny its wits, see stepSmart (§5.7). */
 export function makeElite(vampire: WaveVampire, elite: Elite): void {
   vampire.elite = elite;
   if (elite === 'armoured') vampire.armour++;
   if (elite === 'fast') vampire.speed *= ELITE.fast;
+}
+
+/** Inteligentny, on its feet and not out of breath: it will jump aside from a blow. */
+const canDodge = (vampire: WaveVampire): boolean =>
+  vampire.elite === 'smart' && vampire.tiredLeft <= 0 && vampire.dodgeLeft <= 0 && isAwake(vampire) && vampire.leap === null && (isFlier(vampire.type) || vampire.body.blocked.down);
+
+/** Aside from a blow coming from `fromX`, unless it is out of breath or in the air; true when the blow misses it. */
+export function dodge(vampire: WaveVampire, fromX: number, grid: TileGrid): boolean {
+  if (vampire.dodgeLeft > 0) return true;
+  if (!canDodge(vampire)) return false;
+  const { body } = vampire;
+  const { time, speed } = ELITE.smart.dodge;
+  const free = (side: number): boolean => {
+    const column = Math.floor((body.x + side * ((time * speed) / 1000 + body.width / 2)) / TILE);
+    const row = Math.floor((body.y - 1) / TILE);
+    return !grid.isSolid(column, row) && (isFlier(vampire.type) || grid.isSolid(column, row + 1));
+  };
+  const away = body.x < fromX ? -1 : 1;
+  vampire.dodgeSide = free(away) || !free(-away) ? away : away === 1 ? -1 : 1;
+  vampire.dodgeLeft = time;
+  Object.assign(vampire, { warningLeft: 0, gather: null, edge: null, fleeLeft: 0, waited: 0 });
+  return true;
 }
 
 /** Whether touching it hurts; also whether it can be hit. */
@@ -523,6 +563,55 @@ function stepWalker(vampire: WaveVampire, chase: Chase, deltaMs: number): void {
   stepBody(body, chase.grid, deltaMs);
 }
 
+/** The players an Inteligentny jumps aside from: falling on its head from just above. */
+function fallingOn({ body }: WaveVampire, chase: Chase): { x: number; y: number } | null {
+  const { x, y } = ELITE.smart.sees;
+  const top = body.y - body.height;
+  const found = chase.targets.find((target, index) => target && chase.guards?.[index]?.falling && Math.abs(target.x - body.x) <= x && target.y <= top + 4 && target.y >= top - y);
+  return found ?? null;
+}
+
+/**
+ * Inteligentny (§5.7): aside from a player falling on its head, and just out of reach of a breath that is ready, until
+ * it recharges or its patience ends. True when this was its whole step.
+ */
+function stepSmart(vampire: WaveVampire, chase: Chase, deltaMs: number): boolean {
+  const { body } = vampire;
+  const flies = isFlier(vampire.type);
+  const move = (velocityX: number): true => {
+    body.velocityX = velocityX;
+    if (flies) body.velocityY = 0;
+    stepBody(body, chase.grid, deltaMs);
+    return true;
+  };
+  const threat = canDodge(vampire) ? fallingOn(vampire, chase) : null;
+  if (threat) dodge(vampire, threat.x, chase.grid);
+  const segment = flies ? null : segmentOf(chase.graph, body);
+  /** Not off the ledge it stands on. */
+  const kept = (side: number, speed: number): number => {
+    const next = body.x + side * ((speed * deltaMs) / 1000 + body.width / 2);
+    return flies || (segment && next >= segment.first * TILE && next <= (segment.last + 1) * TILE) ? side * speed : 0;
+  };
+  if (vampire.dodgeLeft > 0) {
+    vampire.dodgeLeft -= deltaMs;
+    if (vampire.dodgeLeft <= 0) vampire.tiredLeft = ELITE.smart.tired;
+    return move(kept(vampire.dodgeSide, ELITE.smart.dodge.speed));
+  }
+  if (vampire.tiredLeft > 0 || vampire.leap || vampire.flight || vampire.gather || vampire.fleeLeft > 0 || vampire.warningLeft > 0) return false;
+  if ((!flies && !body.blocked.down) || WAVE_VAMPIRES[vampire.type].breathProof) return false;
+  const goal = vampire.target === null ? null : chase.targets[vampire.target];
+  const reach = vampire.target === null ? 0 : (chase.guards?.[vampire.target]?.reach ?? 0);
+  if (!goal || reach === 0) {
+    vampire.waited = 0;
+    return false;
+  }
+  const distance = Math.abs(goal.x - body.x) - body.width / 2;
+  if (Math.abs(goal.y - body.y) > 2 * TILE || distance > reach + ELITE.smart.gap || vampire.waited >= ELITE.smart.patience) return false;
+  vampire.waited += deltaMs;
+  vampire.facing = goal.x < body.x ? -1 : 1;
+  return move(distance < reach + ELITE.smart.gap / 2 ? kept(goal.x < body.x ? 1 : -1, vampire.speed) : 0);
+}
+
 /** Nietoperek: flies at its player, through the open air around walls. */
 function stepFlier(vampire: WaveVampire, chase: Chase, deltaMs: number): void {
   const { body } = vampire;
@@ -580,8 +669,16 @@ export function stepVampire(vampire: WaveVampire, chase: Chase, deltaMs: number)
     stepBody(body, chase.grid, deltaMs);
     return true;
   }
-  if (isFlier(vampire.type)) stepFlier(vampire, chase, deltaMs);
+  const { speed } = vampire;
+  if (vampire.tiredLeft > 0) {
+    vampire.tiredLeft -= deltaMs;
+    vampire.speed *= ELITE.smart.slow;
+  }
+  const waiting = vampire.elite === 'smart' && stepSmart(vampire, chase, deltaMs);
+  if (waiting) vampire.stuckLeft = WAVES.stuck;
+  else if (isFlier(vampire.type)) stepFlier(vampire, chase, deltaMs);
   else stepWalker(vampire, chase, deltaMs);
+  vampire.speed = speed;
   if (Math.hypot(body.x - vampire.anchorX, body.y - vampire.anchorY) >= TILE || vampire.target === null) {
     vampire.anchorX = body.x;
     vampire.anchorY = body.y;

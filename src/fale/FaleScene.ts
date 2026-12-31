@@ -7,6 +7,7 @@ import type { District, StationNpc } from '../district/types';
 import { blockTile, greyBlocks, ZoneLayout } from '../district/zones';
 import { freeHook, type MatchEvent } from '../sim/match';
 import { reaches } from '../sim/player';
+import type { Elite } from '../sim/vampire';
 import type { WaveBoss } from '../sim/waves';
 import { ServerClock } from '../sim/interpolation';
 import { Predictor } from '../sim/prediction';
@@ -17,7 +18,7 @@ import { REFUSALS } from './shopScreens';
 import { breathReach } from '../sim/classes';
 import { MEAL_IDS, MEAL_TEXTS, type Meals } from '../sim/meals';
 import { levelOf } from '../sim/upgrades';
-import { hookLabel, lastLabel, stationLabel, type FaleHud } from './hud';
+import { eliteName, hookLabel, lastLabel, stationLabel, type FaleHud } from './hud';
 import type { ToastKind } from './teamHud';
 import { TeamScene, type TeamSceneData } from './TeamScene';
 import type { InteractLook, TouchControls } from '../ui/touchControls';
@@ -28,6 +29,8 @@ import { crumbs } from '../world/effects';
 const isOpen = (npc: StationNpc, phase: MatchView['phase']): boolean => phase === 'break' || (npc === 'dadi' && phase === 'wave');
 /** ms of each half of a blink of a vampire that nothing hurts for now. */
 const SHAKEN_BLINK = 90;
+/** Each kind of Elitarny in its own colour, the same as its name over it (fale.css `.fh-elite`). */
+const ELITE_TINTS: Record<Elite, number> = { armoured: 0x8fb8ff, fast: 0xffd34d, smart: 0xd09aff, stubborn: 0xffffff };
 /** The arrow to the last vampire: none of the players' colours. */
 const LAST_COLOR = '#fff4e0';
 
@@ -495,7 +498,8 @@ export class FaleScene extends TeamScene<MatchView> {
     const { x, y } = sprite;
     const middle = y - sprite.displayHeight / 2;
     if (this.onScreen(x, middle)) {
-      const at = this.toScreen(x, y - sprite.displayHeight - 4);
+      // Over the name of an Elitarny.
+      const at = this.toScreen(x, y - sprite.displayHeight - (view.vampires.some(({ id, elite }) => id === view.last && elite) ? 16 : 4));
       this.hud.tag('last', at.x, at.y, 'near', () => lastLabel(false));
       return;
     }
@@ -561,9 +565,20 @@ export class FaleScene extends TeamScene<MatchView> {
       const blink = vampire.shaken && Math.floor(this.time.now / SHAKEN_BLINK) % 2 === 0;
       sprite.setAlpha(blink ? alpha * 0.35 : alpha);
       if (vampire.elite) {
-        // Elitarny: a gold frame (§5.7).
-        const { width, height } = sprite.getBounds();
-        this.beams.lineStyle(2, 0xffd34d, 0.9).strokeRect(x - width / 2, y - height, width, height);
+        // Elitarny: its own colour, and what it can do over its head (§5.7).
+        const { elite, tired } = vampire;
+        sprite.setTint(tired ? 0x9a8ca6 : ELITE_TINTS[elite]);
+        const height = sprite.displayHeight;
+        if (elite === 'armoured' && vampire.armour > 0) this.beams.lineStyle(2, ELITE_TINTS.armoured, 0.9).strokeEllipse(x, y - height / 2, sprite.displayWidth * 0.9, height * 1.15);
+        if (tired) {
+          // Out of breath: drops of sweat fly off it.
+          const step = (this.time.now / 500 + vampire.id * 0.37) % 1;
+          for (const side of [-1, 1]) this.beams.fillStyle(0x9fe0ff, 1 - step).fillRect(x + side * (6 + step * 8), y - height + step * 8, 2, 3);
+        }
+        if (this.onScreen(x, y, 24) && !vampire.emerging) {
+          const at = this.toScreen(x, y - height - 4);
+          this.hud.tag(`elite-${vampire.id}`, at.x, at.y, `${elite}-${tired}`, () => eliteName(elite, tired));
+        }
       }
       if (vampire.move) {
         this.drawBoss(vampire, sprite, key, x, y);

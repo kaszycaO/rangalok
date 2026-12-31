@@ -12,8 +12,9 @@ import type { MatchView, PlayerView } from '../sim/protocol';
 import { cardName, levelOf, UPGRADE_IDS, UPGRADES, type UpgradeDefinition, type UpgradeId } from '../sim/upgrades';
 import { create } from '../ui/dom';
 import { icon } from '../ui/menu/kit';
+import type { Elite } from '../sim/vampire';
 import type { WaveBoss } from '../sim/waves';
-import { BOSS_NAMES, classMark, clock, grouped, hearts, playerColor, playerNumber, uiIcon } from './ui';
+import { BOSS_NAMES, classMark, ELITE_NAMES, clock, grouped, hearts, playerColor, playerNumber, uiIcon } from './ui';
 import { actionSlot, divider, drain, drawMateRows, drawState, keyBadge, Part, replay, TeamHud, type MateRow, type TeamActions } from './teamHud';
 
 export interface HudActions extends TeamActions {
@@ -405,6 +406,10 @@ export function stationLabel(npc: StationNpc, near: boolean, garlicPrice: number
 export function lastLabel(far: boolean): HTMLElement {
   return create('div', { className: `fh-last${far ? ' far' : ''}` }, create('div', { className: 'fh-last-plate' }, uiIcon('vampire', { alt: '' }), 'Ostatni'));
 }
+
+/** Over an Elitarny: what it can do, and an Inteligentny out of breath (§5.7). */
+export const eliteName = (elite: Elite, tired: boolean): HTMLElement =>
+  create('div', { className: `fh-elite ${elite}${tired ? ' tired' : ''}` }, tired ? `${ELITE_NAMES[elite]}: zmęczony` : ELITE_NAMES[elite]);
 
 /** What to press at a free Haczyk with a Pomocnik in hand (§7.6). */
 export function hookLabel(kind: HelperKind): HTMLElement {

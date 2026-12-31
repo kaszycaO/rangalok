@@ -351,11 +351,11 @@ Walidator: suma wag > 0, typy istnieją, `guaranteed` ≤ `count`, Fala bossa ma
 - `count(w) = ceil(count(20) × 1,10^(w−20))`, z limitem `maxAlive` bez zmian (Fala trwa dłużej, ekran się nie zapycha).
 - Prędkość wampirów +1,5% na Falę, najwyżej +30%.
 - Wagi przesuwają się o 2 pkt na Falę od Wampirków do trudnych typów (Strażnik, Służby, Wampir).
-- Od Fali 25 co 5 Fal dochodzi **modyfikator elitarny** losowany dla części wampirów (np. 10%, potem więcej):
-  - *Pancerny* – pierwsze trafienie zdejmuje pancerz (jak Strażnik),
-  - *Szybki* – +25% prędkości,
-  - *Uparty* – nie ucieka przed zionięciem.
-- Elitarne mają złotą obwódkę i dają ×2 Pędzli i Punktów.
+- Od Fali 20 część wampirów jest **elitarna**: 10%, co 5 Fal o 5 punktów procentowych więcej, najwyżej 40% *(balans)*. Każdy losuje jedno ulepszenie, ma jego kolor i nazwę nad głową:
+  - *Pancerny* (niebieski) – pierwsze trafienie zdejmuje tylko pancerz,
+  - *Szybki* (żółty) – chodzi o 50% szybciej,
+  - *Inteligentny* (fioletowy) – odskakuje, gdy gracz spada mu na głowę albo trafia go z bliska; czeka tuż poza zasięgiem gotowego oddechu i rusza, gdy oddech się odnawia, a po 4 s czekania i tak. Po odskoku jest 3 s zmęczony: idzie o połowę wolniej, ma to napisane nad głową i każdy cios go trafia. W powietrzu nie odskakuje.
+- Elitarne dają ×2 Pędzli i Punktów.
 
 ---
 
@@ -958,8 +958,4 @@ Brak otwartych spraw. Liczby oznaczone *(balans)* czekają na testy.
 
 ## 20. Ustalone 31.12.2026, do zrobienia
 
-- **Elitarne od Fali 20** (zamiast 25): 10% wampirów, co 5 Fal o 5 punktów procentowych więcej, najwyżej 40% *(balans)*. Napis z nazwą nad głową i osobny kolor każdego rodzaju:
-  - *Pancerny*: pierwsze trafienie zdejmuje pancerz,
-  - *Szybki*: +50% prędkości (było +25%),
-  - *Inteligentny* (zamiast Upartego): odsuwa się, gdy gracz spada mu na głowę, trzyma się poza zasięgiem oddechu i rusza, gdy oddech się odnawia. Po uniku odpoczywa 3 s i to widać; wtedy każdy cios trafia.
 - **Sześciu bossów.** Od Fali 10 losuje się bez powtórek, dopóki nie wyczerpie się pula: Zamaskowana Wampirzyca, Izabela, Vladimir, Wampirza Prababcia, Komendant Straży, Poborca Barw. W Fali 10 każdy ma 8 trafień (bazowo), od Fali 20 10, potem jak w §6 *(balans)*.

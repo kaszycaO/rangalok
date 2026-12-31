@@ -1,5 +1,6 @@
 /** Shared pieces of the UI of Fale (canvas „Rangalok – Fale (UI multiplayer)”): player colours, icons, plates. */
 import { CLASS_NAMES, DEFAULT_CLASS, type ClassId } from '../sim/classes';
+import type { Elite } from '../sim/vampire';
 import type { WaveBoss } from '../sim/waves';
 import { create } from '../ui/dom';
 import type { EmoteId, PingId, Signal } from '../sim/signals';
@@ -72,4 +73,5 @@ export const clock = (ms: number): string => {
 
 /** Names of the bosses of a Fala bossa (§6). */
 /** Who hides under the mask is for the story to say. */
+export const ELITE_NAMES: Record<Elite, string> = { armoured: 'Pancerny', fast: 'Szybki', smart: 'Inteligentny', stubborn: 'Uparty' };
 export const BOSS_NAMES: Record<WaveBoss, string> = { trytytkaMasked: 'Zamaskowana Wampirzyca', trytytka: 'Zamaskowana Wampirzyca', izabela: 'Izabela', vladimir: 'Vladimir' };

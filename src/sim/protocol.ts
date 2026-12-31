@@ -177,6 +177,8 @@ export interface VampireView {
   move: BossMove | null;
   hits: number;
   elite: Elite | null;
+  /** Inteligentny after a jump aside: slow, and every blow gets it. */
+  tired: boolean;
   /** Just hit, its armour fell: nothing hurts it for a moment. */
   shaken: boolean;
   /** Where it will come down: gathering itself for a jump, or flying as a bat. */
@@ -305,6 +307,7 @@ export function viewOf(match: Match): MatchView {
       move: vampire.brain?.move ?? null,
       hits: vampire.hits,
       elite: vampire.elite,
+      tired: vampire.tiredLeft > 0,
       shaken: vampire.shakenLeft > 0,
       landing: landingOf(vampire),
     })),
