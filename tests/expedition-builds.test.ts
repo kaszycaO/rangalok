@@ -127,7 +127,7 @@ describe('Czosnkowy pancerz', () => {
       return hurt(run, player, 0, null, 'stain');
     };
     expect([hit(), hit(), hit()]).toEqual([false, false, true]);
-    expect(player.hearts).toBe(EXPEDITION.hearts - 1);
+    expect(player.hearts).toBe(EXPEDITION.hearts - EXPEDITION.hit.vampire);
     travel(run);
     expect(hit()).toBe(false);
   });

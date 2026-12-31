@@ -1,4 +1,4 @@
-import { ARMOUR_SAFE, BLEED, BURN, DIFFICULTY, DIRECTOR, EXPEDITION, FIND_EFFECTS, FOES, RUN_ELITES, RUN_STOMP } from '../../config/expedition.ts';
+import { ARMOUR_SAFE, BLEED, BURN, DIFFICULTY, DIRECTOR, EXPEDITION, FIND_EFFECTS, FOES, RUN_ELITES, RUN_STOMP, WARDENS } from '../../config/expedition.ts';
 import { HEDGE_VAMPIRE, MATCH, TILE, WAVES, WAVE_VAMPIRES } from '../../config/gameplay.ts';
 import { roll } from '../random.ts';
 import { scareVampire } from '../vampire.ts';
@@ -240,7 +240,7 @@ function countKill(run: Run, index: number): void {
 /** On her way down, whether from a jump or off a ledge. */
 const isFalling = ({ mover: { body } }: Traveller): boolean => body.velocityY > 0 && !body.blocked.down;
 
-/** One heart, always one, whoever hits her; `by` throws her back. */
+/** Takes half a heart, or a whole one when a Strażnik Krainy hits her; `by` throws her back. */
 export function hurt(run: Run, player: Traveller, index: number, by: Foe | null, source: RunHitSource): boolean {
   if (player.state !== 'standing' || player.invulnerableLeft > 0) return false;
   if (player.powers.plunge > 0 && isFalling(player)) return false;
@@ -273,16 +273,19 @@ export function hurt(run: Run, player: Traveller, index: number, by: Foe | null,
     by.restLeft = WAVES.biteRest;
     if (by.elites.includes('bloodthirsty')) by.life = by.mostLife;
   }
-  takeHeart(run, player, index, source);
+  loseHearts(run, player, index, source);
   return true;
 }
 
 /** Hits her Czosnkowy pancerz takes yet in this Kraina. */
 export const plateLeft = ({ finds, plateUsed }: Pick<Traveller, 'finds' | 'plateUsed'>): number => Math.max(0, (finds.plate ?? 0) * FIND_EFFECTS.plate - plateUsed);
 
-export function takeHeart(run: Run, player: Traveller, index: number, source: RunHitSource): void {
+/** Hearts a hit takes; a fall as much as a Strażnik. */
+export const heartsOf = (source: RunHitSource): number => (source === 'fall' || Object.hasOwn(WARDENS, source) ? EXPEDITION.hit.warden : EXPEDITION.hit.vampire);
+
+export function loseHearts(run: Run, player: Traveller, index: number, source: RunHitSource): void {
   player.regenLeft = EXPEDITION.regen;
-  player.hearts--;
+  player.hearts -= heartsOf(source);
   run.events.push({ type: 'hurt', player: index, by: source });
   if (player.hearts > 0) return;
   player.hearts = 0;

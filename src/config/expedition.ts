@@ -1,10 +1,13 @@
 /** Numbers of the Wyprawa (docs/Wyprawa-multiplayer.md). All of them are (balans). Speeds in px/s, times in ms. */
+import type { WeaponId } from '../sim/player.ts';
 import { BOSS_ATTACKS, TILE } from './gameplay.ts';
 
 /** The run itself. */
 export const EXPEDITION = {
   countdown: 3000,
   hearts: 3,
+  /** Hearts a hit takes: of a vampire and whatever it throws or leaves, or of a Strażnik Krainy and Rani Izabela. */
+  hit: { vampire: 0.5, warden: 1 },
   /** Krainy of one Pętla. */
   stages: 4,
   /** Bottomless holes: a fall takes a heart, and she is safe for a while where she last stood well. */
@@ -212,16 +215,33 @@ export const CURSE_EFFECTS = {
   dear: 0.4,
 } as const;
 
+export interface RunClassRules {
+  /** What she has in her two places at the start; `random` is drawn, see STARTING_WEAPON. Without it the breath alone. */
+  starts?: readonly [WeaponId, WeaponId | 'random' | null];
+  damage?: number;
+  luck?: number;
+  chests?: number;
+  cards?: number;
+  draw?: number;
+  garlicCooldown?: number;
+  breathReach?: number;
+  plain?: number;
+  reek?: number;
+}
+
 /** Klasy in a Wyprawa, on top of the run, jump, hearts and Wskrzeszanie they have in Fale. */
 export const RUN_CLASSES = {
   basic: {},
-  medic: { damage: 0.75 },
+  medic: { starts: ['knife', null], damage: 0.75 },
   tank: {},
-  gambler: { luck: 0.15, chests: 0.15, cards: 0.25, draw: -0.5 },
-  garlicFan: { garlicCooldown: 2 / 3, breathReach: -0.25, plain: 0.75, reek: 1.5 },
+  gambler: { starts: ['breath', 'random'], luck: 0.15, chests: 0.15, cards: 0.25, draw: -0.5 },
+  garlicFan: { starts: ['breath', 'cloves'], garlicCooldown: 2 / 3, breathReach: -0.25, plain: 0.75, reek: 1.5 },
   /** Only in Fale (`FALE_ONLY`): nobody cooks here. */
   foodie: {},
-} as const satisfies Record<string, { damage?: number; luck?: number; chests?: number; cards?: number; draw?: number; garlicCooldown?: number; breathReach?: number; plain?: number; reek?: number }>;
+} as const satisfies Record<string, RunClassRules>;
+
+/** The random Broń of the Hazardzista: how often of each quality. */
+export const STARTING_WEAPON = { rare: 75, epic: 25 } as const;
 
 /** Strażnicy Krain: life at difficulty 1 for one player, `size` as many times a Wampir. */
 export const WARDENS = {

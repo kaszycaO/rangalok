@@ -7,7 +7,7 @@
 
 /* ---- Shared ---- */
 .fale-icon { width: calc(var(--w, 11px) * var(--scale, 2)); height: auto; image-rendering: pixelated; flex: none; }
-.fale-icon[src$='/heart.png'], .fale-icon[src$='/heart-empty.png'] { --w: 11px; }
+.fale-icon[src$='/heart.png'], .fale-icon[src$='/heart-half.png'], .fale-icon[src$='/heart-empty.png'] { --w: 11px; }
 .fale-icon[src$='/pin.png'], .fale-icon[src$='/dance.png'], .fale-icon[src$='/hourglass.png'], .fale-icon[src$='/blue.png'] { --w: 9px; }
 .fale-number {
   display: inline-flex; align-items: center; justify-content: center; flex: none; width: 22px; height: 22px;

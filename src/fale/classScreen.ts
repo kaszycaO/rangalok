@@ -1,5 +1,7 @@
 /** The window of Klasy over the Poczekalnia (docs/Fale-multiplayer.md §17.5): what each gives and takes, and how to earn it. */
+import { RUN_CLASSES, type RunClassRules } from '../config/expedition';
 import { CLASS_IDS, CLASS_NAMES, DEFAULT_CLASS, FALE_ONLY, statsOf, UNLOCK_HINTS, type ClassId, type EarnedClass } from '../sim/classes';
+import { WEAPON_FINDS } from '../sim/expedition/finds';
 import { create } from '../ui/dom';
 import { dialog, icon } from '../ui/menu/kit';
 import { classIcon } from './ui';
@@ -12,14 +14,20 @@ export interface ClassTrait {
 const percent = (part: number): string => `${part > 0 ? '+' : '−'}${Math.round(Math.abs(part) * 100)}%`;
 const seconds = (ms: number): string => `${String(ms / 1000).replace('.', ',')} s`;
 
-/** What a Klasa changes against the Podstawowa, the gains first. */
-export function classTraits(id: ClassId): ClassTrait[] {
+type Add = (change: number, text: string) => void;
+
+const gainsFirst = (fill: (add: Add) => void): ClassTrait[] => {
+  const traits: ClassTrait[] = [];
+  fill((change, text) => {
+    if (change !== 0) traits.push({ good: change > 0, text });
+  });
+  return traits.sort((a, b) => Number(b.good) - Number(a.good));
+};
+
+/** What a Klasa changes in Fale against the Podstawowa, the gains first. */
+export const classTraits = (id: ClassId): ClassTrait[] => gainsFirst((add) => {
   const stats = statsOf(id);
   const base = statsOf(DEFAULT_CLASS);
-  const traits: ClassTrait[] = [];
-  const add = (change: number, text: string): void => {
-    if (change !== 0) traits.push({ good: change > 0, text });
-  };
   add(stats.hearts - base.hearts, `Serca: ${stats.hearts} zamiast ${base.hearts}`);
   add(stats.reviveRate - base.reviveRate, `Tempo wskrzeszania ×${stats.reviveRate}`);
   add(stats.garlic - base.garlic, `Najwięcej Czosnków: ${stats.garlic} zamiast ${base.garlic}`);
@@ -31,8 +39,33 @@ export function classTraits(id: ClassId): ClassTrait[] {
   add(-stats.drawPrice, `${percent(stats.drawPrice)} ceny losu u artysty`);
   add(-stats.cardPrice, `${percent(stats.cardPrice)} ceny kart u Sovereigna`);
   if (!stats.hulia) add(-1, 'Hulia nic ci nie sprzeda');
-  return traits.sort((a, b) => Number(b.good) - Number(a.good));
-}
+});
+
+/** The same in a Wyprawa. */
+export const runTraits = (id: ClassId): ClassTrait[] => gainsFirst((add) => {
+  const stats = statsOf(id);
+  const base = statsOf(DEFAULT_CLASS);
+  const rules: RunClassRules = RUN_CLASSES[id];
+  const [first, second] = rules.starts ?? ['breath', null];
+  if (first !== 'breath') add(1, `Na start ${WEAPON_FINDS[first].name} zamiast oddechu`);
+  if (second) add(1, `Na start dodatkowo ${second === 'random' ? 'losowa Broń' : WEAPON_FINDS[second].name}`);
+  add(stats.hearts - base.hearts, `Serca: ${stats.hearts} zamiast ${base.hearts}`);
+  add(stats.reviveRate - base.reviveRate, `Tempo wskrzeszania ×${stats.reviveRate}`);
+  add(stats.run, `${percent(stats.run)} prędkości`);
+  add(stats.jump, `${percent(stats.jump)} wysokości skoku`);
+  const damage = (rules.damage ?? 1) - 1;
+  add(damage, `Twoja Broń zadaje ${percent(damage)} obrażeń`);
+  const garlic = 1 - (rules.garlicCooldown ?? 1);
+  add(garlic, `Czosnkowa Broń odnawia się o ${Math.round(garlic * 100)}% krócej`);
+  if (rules.reek) add(1, 'Czosnkowa Broń zostawia słabe Zaczadzenie');
+  const plain = (rules.plain ?? 1) - 1;
+  add(plain, `Każda inna Broń zadaje ${percent(plain)} obrażeń`);
+  add(rules.breathReach ?? 0, `${percent(rules.breathReach ?? 0)} zasięgu oddechu`);
+  if (rules.luck) add(1, `${Math.round(rules.luck * 100)}% szans na lepszą jakość ze Skrzynki`);
+  add(-(rules.chests ?? 0), `${percent(rules.chests ?? 0)} ceny Skrzynek`);
+  add(-(rules.draw ?? 0), `${percent(rules.draw ?? 0)} ceny losu u artysty`);
+  add(-(rules.cards ?? 0), `${percent(rules.cards ?? 0)} ceny kart u Sovereigna`);
+});
 
 export interface ClassSpec {
   chosen: ClassId;
@@ -50,7 +83,7 @@ export function classView(spec: ClassSpec): HTMLElement {
     const earned = id === DEFAULT_CLASS || spec.earned?.includes(id);
     const hint = !earned ? UNLOCK_HINTS[id] : spec.expedition && FALE_ONLY.includes(id) ? 'Tylko w Falach.' : null;
     const chosen = id === spec.chosen;
-    const traits = classTraits(id);
+    const traits = spec.expedition && !FALE_ONLY.includes(id) ? runTraits(id) : classTraits(id);
     const card = create(
       'button',
       { type: 'button', className: `fale-class${hint ? ' locked' : ''}`, disabled: hint !== null },
@@ -77,7 +110,7 @@ export function classView(spec: ClassSpec): HTMLElement {
     'Klasa',
     spec.onClose,
     'fale-class-window',
-    create('p', { className: 'fale-hint' }, 'Na cały Mecz. Ulepszenia z Przerwy dodają się do Klasy.'),
+    create('p', { className: 'fale-hint' }, spec.expedition ? 'Na całą Wyprawę. Znaleziska dodają się do Klasy.' : 'Na cały Mecz. Ulepszenia z Przerwy dodają się do Klasy.'),
     ...(spec.message ? [create('p', { className: 'fale-message', role: 'alert' }, spec.message)] : []),
     list,
   );

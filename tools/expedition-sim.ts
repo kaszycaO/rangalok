@@ -1,12 +1,13 @@
 /**
  * Bots play whole Wyprawy, for the balance: how far and how fast they get, what they have, what kills them.
  *
- *   node tools/expedition-sim.ts [--players 1] [--runs 4] [--minutes 40] [--skill 0.5] [--verbose]
+ *   node tools/expedition-sim.ts [--players 1] [--runs 4] [--minutes 40] [--skill 0.5] [--classes medic,tank] [--verbose]
  *
  * `--skill` is the part of the blows a person would have dodged where the bot does not: those hearts come back.
  */
 import { readLands } from '../server/lands.ts';
 import { MATCH } from '../src/config/gameplay.ts';
+import { isClassId } from '../src/sim/classes.ts';
 import { createDice, roll } from '../src/sim/random.ts';
 import { createRun, stepRun } from '../src/sim/expedition/run.ts';
 import { difficultyOf } from '../src/sim/expedition/state.ts';
@@ -18,10 +19,11 @@ const number = (name: string, fallback: number): number => (args.includes(`--${n
 const [players, runs, minutes, first] = [number('players', 1), number('runs', 4), number('minutes', 40), number('seed', 1)];
 const skill = number('skill', 0);
 const dice = createDice(99);
+const classes = args.includes('--classes') ? args[args.indexOf('--classes') + 1]!.split(',').filter(isClassId) : [];
 const immortal = args.includes('--immortal');
 const lands = [...readLands(PUBLIC_DIR).lands.values()];
 for (let seed = first; seed < first + runs; seed++) {
-  const run = createRun({ lands, seed, nicks: Array.from({ length: players }, (_, at) => `Bot ${at + 1}`) });
+  const run = createRun({ lands, seed, nicks: Array.from({ length: players }, (_, at) => `Bot ${at + 1}`), classes });
   const bots = run.players.map((_, at) => new Bot(at));
   const hits: Record<string, number> = {};
   const started = performance.now();
@@ -32,7 +34,7 @@ for (let seed = first; seed < first + runs; seed++) {
     const before = performance.now();
     const had = run.players.map(({ hearts }) => hearts);
     // One more for the step, or the last heart would end the run before it comes back.
-    const lent = run.players.map((player, at) => dodges[at]! && player.state === 'standing' && player.hearts === 1);
+    const lent = run.players.map((player, at) => dodges[at]! && player.state === 'standing' && player.hearts <= 1);
     run.players.forEach((player, at) => void (player.hearts += lent[at]! ? 1 : 0));
     stepRun(run, bots.map((bot) => bot.input(run)));
     slowest = Math.max(slowest, performance.now() - before);

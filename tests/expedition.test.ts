@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { DIFFICULTY, DIRECTOR, EXPEDITION, FOES, RUN_ELITES, THRESHOLDS } from '../src/config/expedition';
+import { DIFFICULTY, DIRECTOR, EXPEDITION, FOES, RUN_ELITES, THRESHOLDS, WARDENS } from '../src/config/expedition';
 import { WAVES } from '../src/config/gameplay';
-import { strike } from '../src/sim/expedition/combat';
+import { hurt, strike } from '../src/sim/expedition/combat';
 import { eliteChance, mostAlive, typesHere } from '../src/sim/expedition/director';
-import { foeBox } from '../src/sim/expedition/foes';
+import { foeBox, type FoeType } from '../src/sim/expedition/foes';
 import { createRun, stepRun, travel } from '../src/sim/expedition/run';
-import { difficultyOf, lifeOf, thresholdAt } from '../src/sim/expedition/state';
+import { difficultyOf, lifeOf, thresholdAt, type RunHitSource } from '../src/sim/expedition/state';
+import type { WardenId } from '../src/sim/expedition/wardens';
 import { NO_INPUT } from '../src/sim/player';
 import { foeAt, LAND, play, seconds, started } from './expedition-kit';
 
@@ -72,11 +73,31 @@ describe('walka', () => {
     expect(events.filter(({ type }) => type === 'used')).toHaveLength(3);
   });
 
-  it('takes one heart for a bite, then a while nothing', () => {
+  it('takes half a heart for a bite, then a while nothing', () => {
     const run = started();
     foeAt(run, 'vampling', 4);
     play(run, seconds(0.5));
-    expect(run.players[0]!.hearts).toBe(EXPEDITION.hearts - 1);
+    expect(run.players[0]!.hearts).toBe(EXPEDITION.hearts - EXPEDITION.hit.vampire);
+  });
+
+  it('half a heart for every vampire and what it leaves, a whole one for a Strażnik', () => {
+    const run = started();
+    const [player] = run.players;
+    const lost = (source: RunHitSource): number => {
+      Object.assign(player!, { hearts: 3, invulnerableLeft: 0 });
+      expect(hurt(run, player!, 0, null, source)).toBe(true);
+      return 3 - player!.hearts;
+    };
+    for (const source of [...(Object.keys(FOES) as FoeType[]), 'folder', 'stain'] as const) expect(lost(source), source).toBe(0.5);
+    for (const source of Object.keys(WARDENS) as WardenId[]) expect(lost(source), source).toBe(1);
+  });
+
+  it('a Strażnik takes the last half too, and never more than there is', () => {
+    const run = started();
+    const player = run.players[0]!;
+    player.hearts = 0.5;
+    hurt(run, player, 0, null, 'vladimir');
+    expect(player).toMatchObject({ hearts: 0, state: 'downed' });
   });
 
   it('gives a heart back after a time without a hit', () => {
@@ -136,12 +157,12 @@ describe('Elitarne', () => {
     expect(foeBox(giant).top).toBeLessThan(foeBox(plain).top);
   });
 
-  it('Krwiopijca is whole again after a heart', () => {
+  it('Krwiopijca is whole again after a bite', () => {
     const run = started();
     const foe = foeAt(run, 'vampire', 4, ['bloodthirsty']);
     foe.life = 1;
     play(run, 2);
-    expect(run.players[0]!.hearts).toBe(EXPEDITION.hearts - 1);
+    expect(run.players[0]!.hearts).toBe(EXPEDITION.hearts - EXPEDITION.hit.vampire);
     expect(foe.life).toBe(foe.mostLife);
   });
 
@@ -199,7 +220,7 @@ describe('drużyna', () => {
   it('starts alone with a Cebula, and stands up by it once', () => {
     const run = started();
     expect(run.players[0]!.onions).toBe(1);
-    run.players[0]!.hearts = 1;
+    run.players[0]!.hearts = 0.5;
     foeAt(run, 'vampling', 4);
     play(run, 2);
     expect(run.players[0]!.state).toBe('downed');
@@ -207,7 +228,7 @@ describe('drużyna', () => {
     run.foes = [];
     play(run, seconds(WAVES.onionDown / 1000) + 2);
     expect(run.players[0]!.state).toBe('standing');
-    run.players[0]!.hearts = 1;
+    run.players[0]!.hearts = 0.5;
     run.players[0]!.invulnerableLeft = 0;
     foeAt(run, 'vampling', 4);
     expect(play(run, 2).at(-1)).toEqual({ type: 'over', won: false });

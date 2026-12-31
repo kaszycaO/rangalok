@@ -227,7 +227,7 @@ function matchCard(match: MatchStatus, now: number): HTMLElement {
       match.players.map((seat): Cell[] => [
         seat.nick,
         seatState(seat, match.land !== undefined),
-        create('span', { className: 'hearts' }, '♥'.repeat(Math.max(0, seat.hearts)), create('span', { className: 'lost' }, '♥'.repeat(Math.max(0, seat.maxHearts - seat.hearts)))),
+        create('span', { className: 'hearts' }, '♥'.repeat(Math.floor(seat.hearts)), seat.hearts % 1 > 0 ? '½' : '', create('span', { className: 'lost' }, '♥'.repeat(Math.max(0, seat.maxHearts - Math.ceil(seat.hearts))))),
         String(seat.brushes),
         String(seat.kills),
         String(seat.downs),

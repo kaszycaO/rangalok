@@ -1,5 +1,32 @@
 [
   {
+    "id": "2026-12-31-wyprawa-klasy",
+    "date": "2026-12-31",
+    "title": "Wyprawa: pół serca i zmiany Klas",
+    "notes": [
+      "Wyprawa: wampiry zabierają pół serca, bossy nadal całe",
+      "Wyprawa: Medyk zaczyna z Nożem do czosnku zamiast oddechu",
+      "Wyprawa: Fanatyk czosnku zaczyna też z Ząbkami czosnku",
+      "Wyprawa: Hazardzista dostaje na start losową drugą Broń",
+      "Wyprawa: okno Klas pokazuje, co każda daje w Wyprawie"
+    ]
+  },
+  {
+    "id": "2026-12-31-multi-balance",
+    "date": "2026-12-31",
+    "title": "Fale i Wyprawa: Elitarne, nowe bossy i balans",
+    "notes": [
+      "Fale: dodano elitarne wampiry od fali 20.",
+      "Fale: losowe bossy z sześciu dostępnych",
+      "Fale: niższa cena cebuli",
+      "Wyprawa: brak dziur w mapach",
+      "Wyprawa: Posąg stoi tylko w przygotowanych miejscach",
+      "Wyprawa: Strażnik nie schodzi z tej półki",
+      "Wyprawa: Mniejszy poziom życia bossa",
+      "Wyprawa: Po pokonaniu bossa regeneracja HP"
+    ]
+  },
+  {
     "id": "2026-12-27-rozdzial-2",
     "date": "2026-12-27",
     "title": "Cały Rozdział 2 i nowe Dzielnice",

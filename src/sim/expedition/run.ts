@@ -11,11 +11,12 @@ import { PathField, segmentOf } from '../paths.ts';
 import { bounceOffHeads, bouncePlayer, createPlayer, NO_INPUT, reaches, stepCharacter, type PlayerInput } from '../player.ts';
 import { createDice, rollBetween, rollItem } from '../random.ts';
 import { lightSpot, stepVampire, type Chase } from '../vampire.ts';
-import { hurt, removeFoe, standUp, stepEffects, strike, takeHeart } from './combat.ts';
+import { hurt, loseHearts, removeFoe, standUp, stepEffects, strike } from './combat.ts';
 import { createDirector, spawnFoe, stepDirector, isFull } from './director.ts';
 import { foeBox, isActive, type Foe, type FoeType } from './foes.ts';
 import { finishStatue, stepGates } from './gates.ts';
-import { interact, placeChests, refresh } from './loot.ts';
+import { drawStartingWeapon } from './finds.ts';
+import { interact, placeChests, refresh, rulesOf } from './loot.ts';
 import { isMarket, openMarket, trade } from './market.ts';
 import { beginThrone, stepThrone } from './throne.ts';
 import { difficultyOf, heal, isStanding, nearestPlayer, pay, thresholdAt, waysOf, type Run, type RunCommand, type GateKind, type RunPhase, type Traveller } from './state.ts';
@@ -48,7 +49,7 @@ export function createRun({ lands, seed, nicks, classes = [], first, junk = DEFA
     completed: 0,
     reached: 0,
     threshold: 0,
-    players: nicks.map((nick, index) => createTraveller(nick, classes[index] ?? DEFAULT_CLASS)),
+    players: nicks.map((nick, index) => createTraveller(dice, nick, classes[index] ?? DEFAULT_CLASS)),
     foes: [],
     threats: [],
     shots: [],
@@ -80,8 +81,9 @@ export function createRun({ lands, seed, nicks, classes = [], first, junk = DEFA
   return run;
 }
 
-function createTraveller(nick: string, classId: ClassId): Traveller {
+function createTraveller(dice: Run['dice'], nick: string, classId: ClassId): Traveller {
   const { hearts } = statsOf(classId);
+  const [first, second] = rulesOf({ classId }).starts ?? ['breath', null];
   const player: Traveller = {
     nick,
     classId,
@@ -93,7 +95,7 @@ function createTraveller(nick: string, classId: ClassId): Traveller {
     hasCloves: false,
     weapon: 'breath',
     cloveLeft: 0,
-    arms: { slots: ['breath', null], active: 0, waits: [0, 0], cooldowns: [0, 0], blockedLeft: 0, disarmed: false, drift: 0 },
+    arms: { slots: [first, second === 'random' ? drawStartingWeapon(dice) : second], active: 0, waits: [0, 0], cooldowns: [0, 0], blockedLeft: 0, disarmed: false, drift: 0 },
     powers: { damage: 1, garlic: 1, plain: 1, stomp: 1, reach: 1, breathReach: 1, reviveRate: 1, regen: 1, pay: 1, chili: 0, garland: 0, push: 0, reek: 0, slayer: 1, mask: false, series: 0, longer: 1, tooth: 0, dear: 1, pull: 1, feet: 1, oil: 0, plunge: 0, shove: 0 },
     hearts,
     maxHearts: hearts,
@@ -278,7 +280,7 @@ function catchFall(run: Run, player: Traveller, index: number): void {
   run.events.push({ type: 'fell', player: index });
   // Safe just after a hit or another fall: running on into the same place must not cost everything at once.
   if (player.state !== 'standing' || player.invulnerableLeft > 0) return;
-  takeHeart(run, player, index, 'fall');
+  loseHearts(run, player, index, 'fall');
   player.invulnerableLeft = EXPEDITION.fallSafe;
 }
 

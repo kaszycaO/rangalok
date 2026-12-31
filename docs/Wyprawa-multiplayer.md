@@ -25,9 +25,9 @@ Drużyna 1–6 graczy online przechodzi kolejne Krainy w duchu Risk of Rain: tru
 | Leczenie | Po 20 s bez trafienia wraca 1 serce i tak dalej, aż do pełna *(balans)*. Pokonanie Strażnika Krainy leczy drużynę do pełna. Przedmioty: szybsza regeneracja, serce co ileś zabójstw, osłona na jedno trafienie, która się odnawia. |
 | Oświetleniowiec | W jego świetle i przez 1 s po wyjściu z niego żadna Broń nie działa. Światło nie rani. |
 | Długość | Ok. 25–30 minut do Izabeli: 4 Krainy po ok. 5–6 minut i finał *(balans)*. |
-| Trudność | Rośnie stale z czasem gry, każda kolejna Kraina dokłada skok, zależy też od liczby graczy; w kolejnej Pętli rośnie dalej bez cofania. Podnosi życie wampirów, ceny skrzynek i dochód Zarządcy. Trafienie zabiera zawsze 1 serce. HUD pokazuje czas i nazwany próg, np. „Spokojnie” → „Szaro” → „Bardzo szaro” → „Rani patrzy”. |
+| Trudność | Rośnie stale z czasem gry, każda kolejna Kraina dokłada skok, zależy też od liczby graczy; w kolejnej Pętli rośnie dalej bez cofania. Podnosi życie wampirów, ceny skrzynek i dochód Zarządcy. Trafienie wampira (także tym, czym rzuca albo co po nim zostaje) zabiera pół serca, trafienie Strażnika Krainy i Rani Izabeli całe; trudność tego nie zmienia *(balans)*. HUD pokazuje czas i nazwany próg, np. „Spokojnie” → „Szaro” → „Bardzo szaro” → „Rani patrzy”. |
 | Zarządca | Pierwsze 8 sekund daje na rozejrzenie się, a pełny Wampir przychodzi dopiero przy trudności 1,12. Dostaje punkty stale, szybciej przy wyższej trudności i większej drużynie. Losuje cel zakupu: czasem od razu najsłabsze, czasem odkłada na Mamę, Strażnika albo Elitarnego. Wampiry wychodzą poza ekranem, w pobliżu losowego gracza. Limit żywych naraz; przy pełnym oszczędza. Podczas walki z Strażnikiem Krainy działa z mniejszym dochodem. |
-| Elitarne | Zarządca kupuje je za wyższą cenę od progu „Szaro” (ok. 8. minuty); od drugiej Pętli możliwe dwa modyfikatory naraz. Każdy ma własny kolor obwódki; Elitarny daje więcej Pędzli. Modyfikatory: Pancerny, Szybki, Uparty (nie ucieka przed oddechem), Olbrzymi (większy, dużo życia, wolniejszy), Krwiopijca (po zabraniu serca odzyskuje pełne życie), Wybuchowy (po śmierci plama, która po chwili pęka), Szary (wampiry obok dostają mniej obrażeń). |
+| Elitarne | Zarządca kupuje je za wyższą cenę od progu „Szaro” (ok. 8. minuty); od drugiej Pętli możliwe dwa modyfikatory naraz. Każdy ma własny kolor obwódki; Elitarny daje więcej Pędzli. Modyfikatory: Pancerny, Szybki, Uparty (nie ucieka przed oddechem), Olbrzymi (większy, dużo życia, wolniejszy), Krwiopijca (po trafieniu gracza odzyskuje pełne życie), Wybuchowy (po śmierci plama, która po chwili pęka), Szary (wampiry obok dostają mniej obrażeń). |
 | Posąg | Uruchamia go każdy gracz Interakcją, kiedy chce. Boss wychodzi obok, ma pasek życia na ekranie, ściany się nie zamykają. W 1. Krainie ma 40% życia, w 2. 70%, od 3. pełne; każdy kolejny gracz dodaje mu 30% *(balans)*. Po wygranej wypada jeden przedmiot Rzadki lub lepszy na każdego gracza. Bossowie nie powtarzają się, dopóki nie wyczerpie się pula; od drugiej Pętli może wyjść dwóch naraz. |
 | Bez spojlerów | W puli bossów nie ma Ruti ani Trytytki bez maski. Trytytka występuje tylko jako „Zamaskowana Wampirzyca”, także w nazwach i Dymkach. Obok niej i Vladimira: wzmocnione zwykłe wampiry i nowy boss. |
 | Przejście dalej | Gotowość zgłasza się Interakcją przy Bramie, nad nim widać np. „2/4”. Wszyscy stojący gotowi: od razu; co najmniej połowa: odliczanie 30 s. Przy dwóch Bramach wygrywa więcej głosów, przy remisie po odliczaniu dalsza podróż. Powaleni i Wyłączeni nie głosują, przechodzą z drużyną i wstają w następnej Krainie. Pędzle przechodzą dalej. Przedmioty nie leżą na samej Bramie, a Interakcja działa na to, co bliżej, więc żaden przedmiot nie zablokuje wyjścia. Po otwarciu Bramy Zarządca wraca do pełnego dochodu, a czas płynie. |
@@ -133,10 +133,10 @@ Te same co w Falach, wybierane w Poczekalni; odblokowuje się je tylko w Falach.
 | Klasa | Zaleta | Wada |
 |---|---|---|
 | Podstawowa | – | – |
-| Medyk | wskrzesza 2× szybciej, bieg +25% | każda Broń −25% obrażeń |
+| Medyk | zaczyna z Nożem do czosnku zamiast oddechu, wskrzesza 2× szybciej, bieg +25% | każda Broń −25% obrażeń |
 | Tank | 5 serc zamiast 3 | bieg −30% |
-| Hazardzista | każda skrzynka ma 15% szans na jakość o stopień wyższą, los u artysty −50% | skrzynki droższe o 15%, karty Sovereigna o 25% |
-| Fanatyk czosnku | czosnkowa Broń odnawia się o 1/3 szybciej i od startu nakłada słabe Zaczadzenie | zasięg oddechu −25%, skok −15%, każda inna Broń −25% obrażeń |
+| Hazardzista | zaczyna z oddechem, a druga Broń jest losowa (75% rzadka, 25% epicka), każda skrzynka ma 15% szans na jakość o stopień wyższą, los u artysty −50% | skrzynki droższe o 15%, karty Sovereigna o 25% |
+| Fanatyk czosnku | zaczyna z oddechem i Ząbkami czosnku, czosnkowa Broń odnawia się o 1/3 szybciej i od startu nakłada słabe Zaczadzenie | zasięg oddechu −25%, skok −15%, każda inna Broń −25% obrażeń |
 
 ## Ranking, nagrody i dane
 

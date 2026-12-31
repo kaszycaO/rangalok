@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { readLands } from '../server/lands';
-import { CHESTS, EXPEDITION, FIND_EFFECTS, GATES, WEAPONS } from '../src/config/expedition';
+import { CHESTS, EXPEDITION, FIND_EFFECTS, GATES, STARTING_WEAPON, WEAPONS } from '../src/config/expedition';
 import { HEROINE, PLAYER_LIMITS } from '../src/config/gameplay';
+import type { ClassId } from '../src/sim/classes';
 import { strike } from '../src/sim/expedition/combat';
-import { CURSE_IDS, drawLoot, drawQuality, fading, FIND_IDS, FINDS, isWeapon, lootOf, wants, WEAPON_IDS, type FindId } from '../src/sim/expedition/finds';
+import { CURSE_IDS, drawLoot, drawQuality, drawStartingWeapon, fading, FIND_IDS, FINDS, isWeapon, lootOf, wants, WEAPON_FINDS, WEAPON_IDS, type FindId } from '../src/sim/expedition/finds';
 import { chestPrice, dropLoot, giveLoot, interact, openChest, refresh, tasteOf } from '../src/sim/expedition/loot';
 import { openGates } from '../src/sim/expedition/gates';
 import type { Run } from '../src/sim/expedition/state';
@@ -134,7 +135,7 @@ describe('Znaleziska', () => {
     expect(play(run, 2).some(({ type }) => type === 'blocked')).toBe(true);
     expect(run.players[0]!.hearts).toBe(EXPEDITION.hearts);
     play(run, seconds(2));
-    expect(run.players[0]!.hearts).toBe(EXPEDITION.hearts - 1);
+    expect(run.players[0]!.hearts).toBe(EXPEDITION.hearts - EXPEDITION.hit.vampire);
   });
 
   it('Termofor gives a heart after enough kills', () => {
@@ -367,6 +368,29 @@ describe('Klasy', () => {
     expect(fan!.powers.breathReach).toBeCloseTo(0.75);
     expect(fan!.powers.plain).toBeCloseTo(0.75);
     expect(fan!.powers.reek).toBeGreaterThan(0);
+  });
+
+  it('start with their own Broń', () => {
+    const slots = (classId: ClassId, seed = 7) => started(1, { classes: [classId], seed }).players[0]!.arms.slots;
+    expect(slots('basic')).toEqual(['breath', null]);
+    expect(slots('tank')).toEqual(['breath', null]);
+    expect(slots('medic')).toEqual(['knife', null]);
+    expect(slots('garlicFan')).toEqual(['breath', 'cloves']);
+    // The second one of the Fanatyk is garlic too: it is back as much sooner.
+    const fan = started(1, { classes: ['garlicFan'] }).players[0]!;
+    expect(fan.arms.cooldowns[1]).toBeCloseTo((WEAPONS.cloves.cooldown * 2) / 3);
+  });
+
+  it('the Hazardzista starts with the breath and a Broń drawn anew every time', () => {
+    const drawn = Array.from({ length: 60 }, (_, seed) => started(1, { classes: ['gambler'], seed }).players[0]!.arms.slots);
+    for (const [first, second] of drawn) {
+      expect(first).toBe('breath');
+      expect(second !== null && isWeapon(second) && second !== 'breath').toBe(true);
+    }
+    expect(new Set(drawn.map(([, second]) => second)).size).toBeGreaterThan(4);
+    const dice = createDice(5);
+    const epic = Array.from({ length: 2000 }, () => drawStartingWeapon(dice)).filter((id) => WEAPON_FINDS[id].quality === 'epic').length / 2000;
+    expect(epic).toBeCloseTo(STARTING_WEAPON.epic / 100, 1);
   });
 
   it('the Hazardzista gets a better quality now and then', () => {

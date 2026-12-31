@@ -10,7 +10,7 @@ import { deal, emptyShop, gamblePrice, priceOf } from '../src/sim/shop';
 import { isCurse, UPGRADES, type UpgradeId } from '../src/sim/upgrades';
 import { createVampire } from '../src/sim/vampire';
 import { parseWaves } from '../src/sim/waves';
-import { classTraits } from '../src/fale/classScreen';
+import { classTraits, runTraits } from '../src/fale/classScreen';
 import { drawn } from './drawn';
 
 const DEFINITIONS = parseWaves(JSON.parse(readFileSync('public/waves/waves.json', 'utf8')) as unknown);
@@ -330,6 +330,18 @@ describe('the window of Klasy (§17.5)', () => {
     expect(texts('gambler')).toEqual(['+ −50% ceny losu u artysty', '- +25% ceny kart u Sovereigna']);
     expect(texts('garlicFan')).toEqual(['+ Najwięcej Czosnków: 2 zamiast 1', '+ Oddech co 2 s zamiast 3 s', '- −15% wysokości skoku', '- −25% zasięgu oddechu']);
     expect(texts('foodie')).toEqual(['+ Posiłki w Przerwie: 5 zamiast 1', '- +50% ceny kart u Sovereigna', '- Hulia nic ci nie sprzeda']);
+  });
+
+  it('tells for a Wyprawa what holds there', () => {
+    const texts = (id: ClassId) => runTraits(id).map(({ good, text }) => `${good ? '+' : '-'} ${text}`);
+    expect(texts('basic')).toEqual([]);
+    expect(texts('medic')).toEqual(['+ Na start Nóż do czosnku zamiast oddechu', '+ Tempo wskrzeszania ×2', '+ +25% prędkości', '- Twoja Broń zadaje −25% obrażeń']);
+    expect(texts('tank')).toEqual(['+ Serca: 5 zamiast 3', '- −30% prędkości']);
+    expect(texts('gambler')).toEqual(['+ Na start dodatkowo losowa Broń', '+ 15% szans na lepszą jakość ze Skrzynki', '+ −50% ceny losu u artysty', '- +15% ceny Skrzynek', '- +25% ceny kart u Sovereigna']);
+    expect(texts('garlicFan')).toEqual([
+      '+ Na start dodatkowo Ząbki czosnku', '+ Czosnkowa Broń odnawia się o 33% krócej', '+ Czosnkowa Broń zostawia słabe Zaczadzenie',
+      '- −15% wysokości skoku', '- Każda inna Broń zadaje −25% obrażeń', '- −25% zasięgu oddechu',
+    ]);
   });
 });
 

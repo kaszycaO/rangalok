@@ -11,7 +11,7 @@ export const playerColor = (index: number): string => PLAYER_COLORS[index % PLAY
 
 /** Pixel icons in public/assets/ui. */
 export const UI_ICONS = [
-  'heart', 'heart-empty', 'garlic', 'onion', 'brush', 'gem', 'vampire', 'help', 'pin', 'bag', 'check',
+  'heart', 'heart-half', 'heart-empty', 'garlic', 'onion', 'brush', 'gem', 'vampire', 'help', 'pin', 'bag', 'check',
   'hello', 'dance', 'thanks', 'oops', 'red', 'blue', 'crown', 'hourglass',
   'class-basic', 'class-medic', 'class-tank', 'class-gambler', 'class-garlicFan', 'class-foodie',
   'meal-broth', 'meal-fishBalls', 'meal-cutlet', 'meal-dumplings', 'meal-goulash', 'meal-chicken',
@@ -47,14 +47,17 @@ export function playerTag(index: number, nick: string, classId: ClassId = DEFAUL
   return node;
 }
 
-/** Hearts as icons: full, then empty up to the most. */
+/** Hearts as text: "2", "2,5". */
+export const heartCount = (count: number): string => String(count).replace('.', ',');
+
+/** Hearts as icons: full, a half (only in a Wyprawa), then empty up to the most. */
 export function hearts(full: number, most: number, scale = 2): HTMLElement {
   const row = create('span', { className: 'fale-hearts' });
   row.setAttribute('role', 'img');
-  row.setAttribute('aria-label', `Serca: ${full} z ${most}`);
-  for (let index = 0; index < most; index++) row.append(uiIcon(index < full ? 'heart' : 'heart-empty', { scale }));
-  // One heart left: it beats.
-  if (full === 1) row.firstElementChild?.classList.add('beat');
+  row.setAttribute('aria-label', `Serca: ${heartCount(full)} z ${most}`);
+  for (let index = 0; index < most; index++) row.append(uiIcon(index + 1 <= full ? 'heart' : index < full ? 'heart-half' : 'heart-empty', { scale }));
+  // The last heart, or a half of it: it beats.
+  if (full > 0 && full <= 1) row.firstElementChild?.classList.add('beat');
   return row;
 }
 

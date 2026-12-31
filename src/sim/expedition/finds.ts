@@ -1,5 +1,5 @@
 /** Znaleziska, every Broń as a find, and Klątwy of a Wyprawa: what they are called and how each is drawn. */
-import { BLEED, BURN, CAPS, CHESTS, CLOUD, CURSE_EFFECTS, EXPEDITION, FIND_EFFECTS, RUN_BREATH, WEAPONS } from '../../config/expedition.ts';
+import { BLEED, BURN, CAPS, CHESTS, CLOUD, CURSE_EFFECTS, EXPEDITION, FIND_EFFECTS, RUN_BREATH, STARTING_WEAPON, WEAPONS } from '../../config/expedition.ts';
 import { BREATH, PLAYER_LIMITS, TILE, WAVES } from '../../config/gameplay.ts';
 import type { WeaponId } from '../player.ts';
 import { roll, rollItem, rollWeighted, type Dice } from '../random.ts';
@@ -136,6 +136,12 @@ export function drawLoot(dice: Dice, quality: Quality, taste: Taste): LootId {
   const pool: readonly LootId[] = roll(dice) * total < finds.length ? finds : weapons;
   // Something of every quality has no limit.
   return rollItem(dice, pool) ?? 'sharp';
+}
+
+/** The random Broń a Klasa starts with. */
+export function drawStartingWeapon(dice: Dice): Weapon {
+  const quality = rollWeighted<Quality>(dice, STARTING_WEAPON) ?? 'rare';
+  return rollItem(dice, WEAPON_IDS.filter((id) => id !== 'breath' && WEAPON_FINDS[id].quality === quality)) ?? 'cloves';
 }
 
 /** Those with a Znalezisko inside. */

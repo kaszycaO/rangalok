@@ -4,6 +4,7 @@
  */
 import { CLASS_IDS, type ClassId } from '../classes.ts';
 import { LOOT_IDS, type Curses, type LootId } from './finds.ts';
+import { rulesOf } from './loot.ts';
 import { isStanding, type DealtBy, type Run, type RunHitSource, type Traveller } from './state.ts';
 import type { WardenId } from './wardens.ts';
 
@@ -110,9 +111,9 @@ const rounded = (value: number, to: number): number => Math.round(value / to) * 
 const minuteOf = (run: Run): number => rounded(run.time / 60_000, ROUNDED.minutes);
 const tenth = (value: number): number => Math.round(value * 10) / 10;
 
-/** Znaleziska, and every Broń besides the breath. */
+/** Znaleziska, and every Broń besides the breath and the one her Klasa starts with. */
 export const heldBy = (player: Traveller): number =>
-  Object.values(player.finds).reduce<number>((sum, count) => sum + (count ?? 0), 0) + player.arms.slots.filter((slot) => slot !== null && slot !== 'breath').length;
+  Object.values(player.finds).reduce<number>((sum, count) => sum + (count ?? 0), 0) + player.arms.slots.filter((slot) => slot !== null && slot !== 'breath' && !rulesOf(player).starts?.includes(slot)).length;
 
 export function thingsOf({ finds, arms, onions }: Traveller): Things {
   const things: Things = { ...finds };

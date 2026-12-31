@@ -4,7 +4,7 @@ import type { Tie } from '../sim/friends';
 import type { MarketNpc } from '../land/types';
 import { awardsOf, endCard, rewardItem, shortStanding } from '../fale/rankingScreens';
 import { brushIcon, card, NPC_NAMES, smallWindow, windowOf, type CardSpec } from '../fale/shopScreens';
-import { uiIcon } from '../fale/ui';
+import { heartCount, uiIcon } from '../fale/ui';
 import { QUALITY_COLORS } from '../fale/hud';
 import type { ClassId } from '../sim/classes';
 import { DEFAULT_CLASS } from '../sim/classes';
@@ -113,10 +113,10 @@ export function marketScreen({ npc, market, mine, me, arms, drawn, trade, close 
       cards.push(
         {
           rarity: 'goods',
-          kind: `${me.hearts}/${me.maxHearts}`,
+          kind: `${heartCount(me.hearts)}/${me.maxHearts}`,
           icon: 'heart',
           name: 'Zupa cebulowa',
-          text: `Leczy wszystkie serca, teraz ${me.maxHearts - me.hearts}.`,
+          text: `Leczy wszystkie serca, teraz ${heartCount(me.maxHearts - me.hearts)}.`,
           price: market.soup,
           label: `Zupa cebulowa · ${market.soup} Pędzli`,
           blocked: me.hearts >= me.maxHearts ? 'Serca pełne' : undefined,

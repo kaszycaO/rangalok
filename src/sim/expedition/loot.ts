@@ -1,4 +1,4 @@
-import { CAPS, CHESTS, CURSE_EFFECTS, DIFFICULTY, EXPEDITION, FIND_EFFECTS, RUN_CLASSES, WEAPONS } from '../../config/expedition.ts';
+import { CAPS, CHESTS, CURSE_EFFECTS, DIFFICULTY, EXPEDITION, FIND_EFFECTS, RUN_CLASSES, WEAPONS, type RunClassRules } from '../../config/expedition.ts';
 import { BREATH, HEROINE, PLAYER_LIMITS, TILE } from '../../config/gameplay.ts';
 import { statsOf } from '../classes.ts';
 import { isBreathed, type Arms } from '../player.ts';
@@ -11,8 +11,7 @@ import { wakeStatue } from './wardens.ts';
 import { difficultyOf, isStanding, pay, priceNow, team, type Chest, type Drop, type Run, type Traveller } from './state.ts';
 import { groundUnder } from './weapons.ts';
 
-type ClassRules = { damage?: number; luck?: number; chests?: number; cards?: number; draw?: number; garlicCooldown?: number; breathReach?: number; plain?: number; reek?: number };
-export const rulesOf = (player: Pick<Traveller, 'classId'>): ClassRules => RUN_CLASSES[player.classId];
+export const rulesOf = (player: Pick<Traveller, 'classId'>): RunClassRules => RUN_CLASSES[player.classId];
 
 /** Her speed with these Lekkie stopy, never over what the Krainy are checked for. */
 const speedWith = (player: Pick<Traveller, 'classId'>, feet: number): number =>

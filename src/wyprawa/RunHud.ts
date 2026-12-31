@@ -6,7 +6,7 @@ import { THRESHOLDS } from '../config/expedition';
 import { WAVES } from '../config/gameplay';
 import { keyLabel } from '../core/keys';
 import { actionSlot, divider, drawMateRows, drawState, Part, replay, TeamHud, type MateRow, type TeamActions } from '../fale/teamHud';
-import { classMark, clock, hearts, playerNumber, uiIcon } from '../fale/ui';
+import { classMark, clock, heartCount, hearts, playerNumber, uiIcon } from '../fale/ui';
 import { CURSE_COLOR, QUALITY_COLORS } from '../fale/hud';
 import type { Land, MarketNpc } from '../land/types';
 import { CURSE_IDS, CURSES, FIND_IDS, FINDS, lootOf, WEAPON_FINDS, type ChestKind, type CurseId, type LootId } from '../sim/expedition/finds';
@@ -148,7 +148,7 @@ export class RunHud extends TeamHud {
       playerNumber(you, 'l'),
       ...classMark(me.classId),
       hearts(me.hearts, me.maxHearts),
-      create('b', { className: 'fh-heart-count', ariaHidden: 'true' }, `${me.hearts}/${me.maxHearts}`),
+      create('b', { className: 'fh-heart-count', ariaHidden: 'true' }, `${heartCount(me.hearts)}/${me.maxHearts}`),
       uiIcon('onion', { alt: mine.onions > 0 ? 'Cebula' : 'Brak Cebuli', className: mine.onions > 0 ? '' : 'off' }),
       divider(),
       uiIcon('brush', { alt: 'Pędzle' }),
