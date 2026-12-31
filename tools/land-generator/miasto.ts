@@ -4,10 +4,9 @@ import { Canvas } from './kit.ts';
 export function miasto(): Canvas {
   const map = new Canvas({ id: 'stare-miasto', name: 'Stare Miasto', stage: 1, theme: 'city' }, 200, 55);
   map.ground(0, 39, 118).ground(118, 37, 6).ground(124, 35, 76);
-  // The cellars: one long passage, its vaults lower between the rooms, and a Dziura in two places.
+  // The cellars: one long passage, its vaults lower between the rooms.
   map.carve(6, 45, 188, 6).wall(6, 45, 188, 6, 'wall-cellar');
   for (const c of [44, 92, 140]) map.fill(c, 45, 8, 2, 'wall-grey-brick');
-  for (const c of [54, 148]) map.carve(c, 51, 4, 4);
   map.fill(66, 48, 12, 1, 'planks').fill(106, 48, 12, 1, 'planks').fill(160, 48, 10, 1, 'planks');
   for (const [c, top] of [[10, 39], [58, 39], [98, 39], [152, 35], [188, 35]] as const) map.shaft(c, top, 51, 4, 'wall-cellar');
 
@@ -26,7 +25,7 @@ export function miasto(): Canvas {
 
   map.fill(74, 18, 6, 1, 'cloth-red').fill(140, 8, 5, 1, 'roof-red');
   map.hard([77, 17], [142, 7]);
-  map.place('start', [64, 38]).spread('start', 4).spread('statue', 9).spread('chest', 38);
+  map.place('start', [64, 38]).spread('start', 4).spread('statue', 4).spread('chest', 38);
   map.decor('kiosk', [54, 38], [126, 34]).decor('lamp', [15, 38], [50, 38], [64, 38], [121, 36], [157, 34], [196, 34]);
   map.strew('bench', 6, 1, 2, [30, 40]).strew('bicycle', 5, 1, 2, [30, 40]);
   map.string(50, 28, 4).string(150, 27, 2).string(114, 30, 3);

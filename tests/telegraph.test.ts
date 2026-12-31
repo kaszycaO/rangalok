@@ -118,7 +118,7 @@ describe('Vladimir up as a bat', () => {
   });
 });
 
-describe('a Strażnik in a Dziura', () => {
+describe('a Strażnik off its ledge', () => {
   it('flies back as a harmless bat, seen all the way, onto ground nobody stands on, and rests first', () => {
     const run = started(1, { lands: [drawnLand(FLAT)] });
     const statue = run.statue!;

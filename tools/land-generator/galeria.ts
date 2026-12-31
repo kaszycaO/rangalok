@@ -5,7 +5,6 @@ export function galeria(): Canvas {
   const map = new Canvas({ id: 'galeria-sztuki', name: 'Galeria', stage: 3, theme: 'interior', natives: ['clerkVampire'] }, 200, 55);
   const base = 49;
   map.ground(0, base, 200, 'ground-interior').wall(4, 1, 192, 48, 'wall-marble');
-  for (const c of [62, 130]) map.carve(c, base, 4, 6);
   // Three wings of three floors; the wells between them are crossed on plinths and frames.
   const wing = (c: number, w: number, floors: number[], roof: string): void => {
     map.house({ c, w, base, floors, wall: 'wall-plaster-yellow', floor: 'wall-marble', roof, window: 'window-grey' });
@@ -35,7 +34,7 @@ export function galeria(): Canvas {
   map.fill(94, 6, 8, 1, 'roof-red').fill(22, 5, 6, 1, 'roof-red');
   map.hard([98, 5], [25, 4]);
 
-  map.place('start', [70, 48]).spread('start', 4).spread('statue', 9).spread('chest', 40);
+  map.place('start', [70, 48]).spread('start', 4).spread('statue', 4).spread('chest', 40);
   map.strew('statue', 7, 1, 4).hang('frame-grey', 12, 1).hang('frame', 9, 1).hang('painting', 12).strew('bench', 7).strew('urn', 6).strew('desk', 3, 2);
   map.dangle('chandelier', 14, 48, 1).dangle('lamp-hung', 12, 48, 1).dangle('drape', 12, 32, 1).dangle('bulb', 10, 32);
   map.hang('tapestry', 6, 1, 3).hang('sconce', 12, 0, 2).hang('clock', 3);

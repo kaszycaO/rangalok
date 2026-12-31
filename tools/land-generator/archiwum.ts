@@ -34,12 +34,11 @@ export function archiwum(): Canvas {
   room(124, 12, 14, 4);
   room(54, 32, 10, 4);
   room(136, 32, 12, 4);
-  for (const c of [52, 98, 146]) map.carve(c, 51, 4, 4);
   // Shelves to stand on along the longer walks.
   for (const [c, r] of [[20, 9], [36, 9], [94, 8], [156, 9], [172, 9], [40, 19], [110, 19], [152, 19], [178, 19], [16, 39], [60, 39], [134, 39], [178, 39], [14, 48], [40, 48], [62, 48], [110, 48], [134, 48], [158, 48], [184, 48]] as const) map.fill(c, r, 6, 1, 'planks');
 
   map.hard([97, 7]);
-  map.place('start', [100, 41]).spread('start', 4).spread('statue', 9).spread('chest', 42);
+  map.place('start', [100, 41]).place('statue', [31, 11], [165, 11], [172, 31], [48, 41]).spread('start', 4).spread('chest', 42);
   map.strew('paper-tower', 12, 1, 4).strew('papers', 14).strew('desk', 8, 2);
   map.strew('bookcase', 16, 1, 4).dangle('lamp-hung', 20, 48, 1).dangle('bulb', 24, 32).dangle('cobweb', 16, 16, 1).dangle('cables', 10, 24, 1);
   map.hang('frame-grey', 10, 1).hang('shelf', 16, 1, 2).hang('clock', 6).hang('sconce', 8, 0, 2);

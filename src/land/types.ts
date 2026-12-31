@@ -56,7 +56,7 @@ export interface Land {
   stage: LandStage;
   theme?: string;
   textures?: string[];
-  /** As in a Poziom: rows from top to bottom, '#' solid and '.' empty. An open bottom row is a Dziura. */
+  /** As in a Poziom: rows from top to bottom, '#' solid and '.' empty. The bottom row is solid all along: a Kraina has no Dziury. */
   terrain: string[];
   skin?: string[];
   backdrop?: string[];
@@ -80,7 +80,9 @@ export const LAND_OBJECTS: Record<LandObjectType, { grounded: boolean; room: num
 };
 
 /** How many of each a Kraina of an Etap has at least. */
-export const LAND_COUNTS = { start: 3, statue: 4, chest: 22 } as const;
+export const LAND_COUNTS = { start: 3, statue: 3, chest: 22 } as const;
+/** The flat ground a Posąg stands on is at least this many tiles long: its Strażnik never leaves it. */
+export const LEDGE = 30;
 export const MOST_HARD = 8;
 
 export const isLandObjectType = (value: unknown): value is LandObjectType => typeof value === 'string' && Object.hasOwn(LAND_OBJECTS, value);

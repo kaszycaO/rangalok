@@ -5,7 +5,7 @@ import { areaSize, isSolid } from '../level/terrain.ts';
 import { TEXTURE_LETTERS } from '../level/textures.ts';
 import { checkKeys, checkLayers, checkName, checkTerrain, isNumber, isRecord, LEVEL_ID } from '../level/validate.ts';
 import { TileGrid } from '../sim/grid.ts';
-import { MARKET_NPCS, isLandObjectType, LAND_COUNTS, LAND_FORMAT_VERSION, LAND_KIND, LAND_OBJECTS, LAND_STAGES, MOST_HARD, SPECIAL_ENEMIES, type Land, type LandObject } from './types.ts';
+import { MARKET_NPCS, isLandObjectType, LAND_COUNTS, LEDGE, LAND_FORMAT_VERSION, LAND_KIND, LAND_OBJECTS, LAND_STAGES, MOST_HARD, SPECIAL_ENEMIES, type Land, type LandObject } from './types.ts';
 
 const ELEMENT_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_OBJECTS = 2000;
@@ -92,6 +92,7 @@ export function validateLand(input: unknown): { land: Land | null; errors: strin
 }
 
 function checkCounts(land: Land, errors: string[]): void {
+  if (land.terrain.at(-1)?.includes('.')) errors.push('Kraina nie może mieć Dziur: najniższy wiersz musi być cały pełny.');
   const count = (type: LandObject['type']): number => land.objects.filter((object) => object.type === type).length;
   const least = (type: LandObject['type'], low: number): void => {
     if (count(type) < low) errors.push(`Kraina wymaga co najmniej ${low} obiektów typu ${type}, jest ${count(type)}.`);
@@ -103,7 +104,6 @@ function checkCounts(land: Land, errors: string[]): void {
   } else if (land.stage === 'throne') {
     least('start', 1);
     least('throne', 1);
-    if (land.terrain.at(-1)?.includes('.')) errors.push('Sala Tronowa nie może mieć Dziur.');
   } else {
     least('start', LAND_COUNTS.start);
     least('statue', LAND_COUNTS.statue);
@@ -134,6 +134,8 @@ function checkWays(land: Land, errors: string[]): void {
       errors.push(`${label(object)}: nie da się tu stanąć.`);
       continue;
     }
+    const length = segment.last - segment.first + 1;
+    if (object.type === 'statue' && length < LEDGE) errors.push(`${label(object)}: stoi na półce długiej na ${length} kafli, Strażnik potrzebuje co najmniej ${LEDGE} płaskich kafli.`);
     if (object.type === 'chest' && object.hard) {
       if (there.has(segment.index)) errors.push(`${label(object)}: jest osiągalna zwykłym skokiem, więc nie może być trudna.`);
       else if (!mostly.has(segment.index)) errors.push(`${label(object)}: nie da się do niej dojść nawet z Podskokiem.`);

@@ -327,5 +327,7 @@ export function gateLabel(kind: GateKind, votes: number, voters: number, here: b
   return create('div', { className: `run-gate ${kind}` }, create('b', {}, GATE_NAMES[kind]), count);
 }
 
+/** Over a Strażnik with nobody on his ledge. */
+export const shieldLabel = (): HTMLElement => create('div', { className: 'run-elite run-shielded' }, 'Osłona! Stańcie przy Posągu');
 export const eliteLabel = (names: string): HTMLElement => create('div', { className: 'run-elite' }, names);
 

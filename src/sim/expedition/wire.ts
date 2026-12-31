@@ -17,7 +17,7 @@ import { costOf, isMarket } from './market.ts';
 import { PatchReader, PatchWriter, RowReader, RowWriter, type Patch, type Row } from './rows.ts';
 import { CURSE_IDS } from './finds.ts';
 import { isStanding, type Coupons, type GateKind, type Offer, type Puddle, type Run, type RunEvent, type RunPhase, type Shot, type Statue, type Threat, type Traveller } from './state.ts';
-import type { WardenId } from './wardens.ts';
+import { isShielded, type WardenId } from './wardens.ts';
 
 /** Half of what is sent around a player, in px: the widest screen sees less, and what comes in is known before it is seen. */
 export const SIGHT = { x: 380, y: 250 } as const;
@@ -103,6 +103,8 @@ export interface FoeView {
   burning: number;
   stunned: boolean;
   armoured: boolean;
+  /** A Strażnik with nobody on his ledge: nothing hurts him. */
+  shielded: boolean;
   /** Where it will come down: gathering itself for a jump, flying as a bat, Vladimir's dive. */
   landing: { x: number; y: number } | null;
 }
@@ -252,7 +254,7 @@ function foeRow(foe: Foe): Row {
     warden ? WARDEN_IDS.indexOf(warden.id) + 1 : 0,
     Math.round(body.x),
     Math.round(body.y),
-    flags(foe.facing > 0, foe.emergeLeft > 0, isHidden(foe), foe.warningLeft > 0, foe.flight !== null, foe.shakenLeft > 0, foe.slowLeft > 0, foe.reek !== null, foe.bleed !== null, foe.armour > 0, landing !== null, foe.stunLeft > 0),
+    flags(foe.facing > 0, foe.emergeLeft > 0, isHidden(foe), foe.warningLeft > 0, foe.flight !== null, foe.shakenLeft > 0, foe.slowLeft > 0, foe.reek !== null, foe.bleed !== null, foe.armour > 0, landing !== null, foe.stunLeft > 0, isShielded(foe)),
     // Never 0 while it lives.
     Math.ceil((foe.life / foe.mostLife) * 100),
     warden ? MOVES.indexOf(warden.brain.move) + 1 : 0,
@@ -476,6 +478,7 @@ function foeView(id: number, row: Row): FoeView {
     burning,
     stunned: bit(on, 11),
     armoured: bit(on, 9),
+    shielded: bit(on, 12),
     landing: bit(on, 10) ? { x: landX, y: landY } : null,
   };
 }

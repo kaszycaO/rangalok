@@ -95,11 +95,32 @@ export interface Warden {
   beatLeft: number;
   /** Rani Izabela: her phase, from 0. */
   phase: number;
+  /** The flat ground of its Posąg, which it never leaves; Rani Izabela has a whole room. */
+  ledge: Ledge | null;
+  /** How long nobody has stood on its ledge, in ms. */
+  alone: number;
 }
+
+/** Where the feet of a Strażnik may be, in px. */
+export interface Ledge {
+  left: number;
+  right: number;
+  y: number;
+}
+
+/** Nobody has stood on its ledge for a while: nothing hurts it until somebody comes back. */
+export const isShielded = ({ warden }: Foe): boolean => warden !== null && warden.ledge !== null && warden.alone >= WARDEN_RULES.ledge.alone;
 
 /** Nobody touches it, and it touches nobody. */
 export const isAway = ({ warden }: Foe): boolean => warden !== null && (warden.brain.move === 'fly' || warden.brain.move === 'gather');
-export const isGuarded = ({ warden }: Foe): boolean => warden !== null && (warden.brain.move === 'gather' || warden.brain.move === 'shield' || warden.brain.move === 'shawl');
+export const isGuarded = (foe: Foe): boolean =>
+  isShielded(foe) || (foe.warden !== null && (foe.warden.brain.move === 'gather' || foe.warden.brain.move === 'shield' || foe.warden.brain.move === 'shawl'));
+
+function ledgeOf(run: Run, id: WardenId, half: number): Ledge | null {
+  if (id === 'izabela' || !run.statue) return null;
+  const segment = run.ways.graph.segmentBelow(run.statue.x, run.statue.y - 1);
+  return segment && { left: segment.first * TILE + half, right: (segment.last + 1) * TILE - half, y: segment.row * TILE };
+}
 
 export function createWarden(run: Run, id: WardenId, x: number, y: number, pattern: readonly Beat[], part = 1): Foe {
   const { life, speed, size } = WARDENS[id];
@@ -110,7 +131,7 @@ export function createWarden(run: Run, id: WardenId, x: number, y: number, patte
   const plate = id === 'commander' ? Math.ceil(most * WARDENS.commander.plate) : 0;
   foe.size = size;
   foe.emergeLeft = WARDEN_RULES.emerge;
-  foe.warden = { id, brain: new BossBrain(pattern), plate, mostPlate: plate, stolen: run.players.map(() => 0), beatLeft: 0, phase: 0 };
+  foe.warden = { id, brain: new BossBrain(pattern), plate, mostPlate: plate, stolen: run.players.map(() => 0), beatLeft: 0, phase: 0, ledge: ledgeOf(run, id, foe.body.width / 2), alone: 0 };
   run.foes.push(foe);
   run.events.push({ type: 'spawned', id: foe.id, foe: 'boss' });
   return foe;
@@ -209,6 +230,10 @@ export function shockwaves(run: Run, foe: Foe): void {
   }
 }
 
+/** The nearest point of its ledge; anywhere for one without a ledge. */
+const onLedge = ({ warden }: Foe, to: { x: number; y: number }): { x: number; y: number } =>
+  warden?.ledge ? { x: Math.max(warden.ledge.left, Math.min(warden.ledge.right, to.x)), y: warden.ledge.y } : to;
+
 /** Off the ground towards a player, down where she was. */
 export function leapAt(foe: Foe, to: { x: number; y: number } | null, { time, most }: { time: number; most: number }): void {
   const { body } = foe;
@@ -267,7 +292,7 @@ function begin(run: Run, foe: Foe, previous: BossMove): void {
       call(run, foe, 'batling', WARDEN_RULES.called);
       break;
     case 'leap':
-      leapAt(foe, aim, warden.id === 'izabela' ? THRONE.leap : WARDEN_RULES.leap);
+      leapAt(foe, aim && onLedge(foe, aim), warden.id === 'izabela' ? THRONE.leap : WARDEN_RULES.leap);
       break;
     case 'slam':
       shockwaves(run, foe);
@@ -324,14 +349,16 @@ export function rob(run: Run, foe: Foe, player: Traveller, index: number): void 
 
 /** One step of a Strażnik Krainy: through its pattern, walking after the players between attacks. */
 export function stepWarden(run: Run, foe: Foe, chase: Chase): void {
-  const { brain } = foe.warden!;
+  const { brain, ledge } = foe.warden!;
   // Coming out, or on the way back as a bat: its pattern waits.
   if (foe.emergeLeft > 0 || foe.flight) {
     stepVampire(foe, chase, MATCH.stepMs);
     return;
   }
+  if (ledge) foe.warden!.alone = run.players.some((player) => isOn(ledge, player)) ? 0 : foe.warden!.alone + MATCH.stepMs;
   const previous = brain.move;
-  if (brain.update(MATCH.stepMs)) begin(run, foe, previous);
+  // Alone it ends what it is doing, then waits at its Posąg.
+  if (!(isShielded(foe) && previous === 'rest') && brain.update(MATCH.stepMs)) begin(run, foe, previous);
   goOn(run, foe);
   const { body } = foe;
   if (brain.move === 'gather') {
@@ -339,10 +366,13 @@ export function stepWarden(run: Run, foe: Foe, chase: Chase): void {
     return;
   }
   if (brain.move === 'fly') {
-    flyOver(foe, run.ways.grid, aimOf(run, foe), brain.remaining, WARDEN_RULES.fly, MATCH.stepMs);
+    const aim = aimOf(run, foe);
+    flyOver(foe, run.ways.grid, aim && onLedge(foe, aim), brain.remaining, WARDEN_RULES.fly, MATCH.stepMs);
     return;
   }
-  if (brain.move === 'rest' && !(foe.warden!.id === 'commander' && !body.blocked.down)) {
+  if (brain.move === 'rest' && ledge) {
+    if (!walkLedge(run, foe, ledge)) backToStatue(run, foe);
+  } else if (brain.move === 'rest' && !(foe.warden!.id === 'commander' && !body.blocked.down)) {
     if (!stepVampire(foe, chase, MATCH.stepMs)) backToStatue(run, foe);
   } else {
     foe.shakenLeft = Math.max(0, foe.shakenLeft - MATCH.stepMs);
@@ -353,10 +383,51 @@ export function stepWarden(run: Run, foe: Foe, chase: Chase): void {
     body.allowGravity = true;
     if (brain.move !== 'leap') body.velocityX = brain.move === 'dash' ? foe.facing * foe.speed * WARDEN_RULES.dash : 0;
     stepBody(body, run.ways.grid, MATCH.stepMs);
-    if (brain.move === 'dash' && (foe.facing < 0 ? body.blocked.left : body.blocked.right)) nextMove(run, foe);
+    const ended = ledge !== null && keepOn(foe, ledge);
+    if (brain.move === 'dash' && (ended || (foe.facing < 0 ? body.blocked.left : body.blocked.right))) nextMove(run, foe);
     if (brain.move === 'leap' && body.blocked.down && body.velocityY >= 0) nextMove(run, foe);
   }
-  if (body.y > run.ways.grid.height + TILE) backToStatue(run, foe);
+  if (body.y > (ledge ? ledge.y : run.ways.grid.height) + TILE) backToStatue(run, foe);
+}
+
+/** On her feet on the ledge of a Strażnik, or on something low over it. */
+function isOn(ledge: Ledge, player: Traveller): boolean {
+  const { x, y } = player.mover.body;
+  return isStanding(player) && x >= ledge.left - TILE && x <= ledge.right + TILE && y <= ledge.y + 1 && y >= ledge.y - WARDEN_RULES.ledge.above;
+}
+
+/** Back over its ledge when it got past an end of it; whether it did. */
+function keepOn({ body }: Foe, ledge: Ledge): boolean {
+  const x = Math.max(ledge.left, Math.min(ledge.right, body.x));
+  if (x === body.x) return false;
+  Object.assign(body, { x, velocityX: 0 });
+  return true;
+}
+
+/** After a player along its ledge, or to its Posąg while alone; false when it has been kept off the ledge too long. */
+function walkLedge(run: Run, foe: Foe, ledge: Ledge): boolean {
+  const { body } = foe;
+  const step = MATCH.stepMs;
+  foe.shakenLeft = Math.max(0, foe.shakenLeft - step);
+  Object.assign(foe, { edge: null, leap: null, gather: null });
+  body.allowGravity = true;
+  const aim = isShielded(foe) ? null : aimOf(run, foe);
+  let to = onLedge(foe, aim ?? run.statue ?? body).x;
+  const shelf = body.blocked.down && body.y < ledge.y ? run.ways.graph.segmentAt(Math.floor(body.x / TILE), Math.round(body.y / TILE)) : null;
+  if (shelf) {
+    // It came down on something over its ledge: off it at the end nearer to where it is going.
+    const half = body.width / 2 + 2;
+    const ends = [shelf.first * TILE - half, (shelf.last + 1) * TILE + half].filter((x) => x >= ledge.left && x <= ledge.right);
+    to = ends.sort((a, b) => Math.abs(a - to) - Math.abs(b - to))[0] ?? to;
+  }
+  const distance = to - body.x;
+  body.velocityX = foe.restLeft > 0 || !body.blocked.down ? 0 : Math.sign(distance) * Math.min(foe.speed, (Math.abs(distance) * 1000) / step);
+  foe.restLeft = Math.max(0, foe.restLeft - step);
+  if (Math.abs(distance) > 1 && body.velocityX !== 0) foe.facing = distance < 0 ? -1 : 1;
+  stepBody(body, run.ways.grid, step);
+  keepOn(foe, ledge);
+  foe.stuckLeft = body.blocked.down && body.y < ledge.y ? foe.stuckLeft - step : WAVES.stuck;
+  return foe.stuckLeft > 0 && body.y <= ledge.y + TILE;
 }
 
 /** The move ends before its time: the next one begins properly. */
@@ -368,7 +439,7 @@ function nextMove(run: Run, foe: Foe): void {
 }
 
 /**
- * Into a Dziura or somewhere it cannot get out of: back to its Posąg as a harmless bat, seen all the way, onto ground
+ * Off its ledge or somewhere it cannot get out of: back to its Posąg as a harmless bat, seen all the way, onto ground
  * that is shown and that nobody stands on. Its pattern goes on from a rest, so it does not land in the middle of an attack.
  */
 function backToStatue(run: Run, foe: Foe): void {
@@ -378,7 +449,9 @@ function backToStatue(run: Run, foe: Foe): void {
   const free = (point: { x: number; y: number }): boolean =>
     run.players.every((player) => !isStanding(player) || Math.hypot(player.mover.body.x - point.x, player.mover.body.y - point.y) >= clear);
   const byHome = (point: { x: number; y: number }): number => Math.hypot(point.x - home.x, point.y - home.y);
-  const place = free(home) ? home : ([...run.ways.landings].sort((a, b) => byHome(a) - byHome(b)).find(free) ?? home);
+  const { ledge } = foe.warden!;
+  const landings = run.ways.landings.filter(({ x, y }) => !ledge || (y === ledge.y && x >= ledge.left && x <= ledge.right));
+  const place = free(home) ? home : (landings.sort((a, b) => byHome(a) - byHome(b)).find(free) ?? home);
   const from = { x: body.x, y: Math.min(body.y, run.ways.grid.height) };
   const distance = Math.hypot(place.x - from.x, place.y - from.y);
   foe.flight = { fromX: from.x, fromY: from.y, toX: place.x, toY: place.y, time: 0, length: Math.max(least, (distance / WAVE_TRAITS.batSpeed) * 1000) };

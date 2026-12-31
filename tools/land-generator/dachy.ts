@@ -1,11 +1,10 @@
 import { Canvas } from './kit.ts';
 
-/** Dachy bazaru: houses with rooms and roofs over a street of stalls, gaps between them down to nothing. */
+/** Dachy bazaru: houses with rooms and roofs over a street of stalls. */
 export function dachy(): Canvas {
   const map = new Canvas({ id: 'dachy', name: 'Dachy bazaru', stage: 1, theme: 'bazar' }, 200, 55);
   const street = 48;
   map.ground(0, street, 200);
-  for (const [c, w] of [[46, 4], [98, 5], [151, 4]] as const) map.carve(c, street, w, 7);
 
   const house = (c: number, w: number, floors: number[], wall: string, roof: string): Canvas => map.house({ c, w, base: street, floors, wall, roof });
   house(6, 34, [41, 34, 27], 'wall-plaster-yellow', 'roof-red');
@@ -31,7 +30,7 @@ export function dachy(): Canvas {
   map.hard([100, 10], [150, 12]);
 
   map.place('start', [20, 47], [74, 47], [128, 47], [178, 47], [30, 26]);
-  map.place('statue', [28, 47], [84, 47], [134, 47], [186, 47], [22, 33], [74, 23], [126, 25], [176, 31], [178, 23]);
+  map.place('statue', [28, 47], [84, 47], [134, 47], [182, 47]);
   map.chests(
     [3, 47], [14, 47], [36, 40], [30, 40], [12, 33], [30, 33], [10, 26], [24, 20], [42, 47], [43, 37],
     [62, 47], [66, 39], [82, 39], [60, 31], [80, 31], [66, 23], [82, 16], [62, 16], [74, 10], [95, 47],

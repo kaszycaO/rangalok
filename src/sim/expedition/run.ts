@@ -263,7 +263,7 @@ function keepSafePlace(run: Run, player: Traveller): void {
   player.safeY = body.y;
 }
 
-/** Into a Dziura: a heart, and back to the last good place. A fallen one is only put back. */
+/** Out of the Kraina, which none in the game allows: a heart, and back to the last good place. A fallen one is only put back. */
 function catchFall(run: Run, player: Traveller, index: number): void {
   if (player.mover.body.y - player.mover.body.height < run.ways.grid.height) return;
   const { held } = player.mover;
@@ -274,7 +274,7 @@ function catchFall(run: Run, player: Traveller, index: number): void {
   player.thrownLeft = 0;
   refresh(player);
   run.events.push({ type: 'fell', player: index });
-  // Safe just after a hit or another fall: running on into the same Dziura must not cost everything at once.
+  // Safe just after a hit or another fall: running on into the same place must not cost everything at once.
   if (player.state !== 'standing' || player.invulnerableLeft > 0) return;
   takeHeart(run, player, index, 'fall');
   player.invulnerableLeft = EXPEDITION.fallSafe;
@@ -393,7 +393,7 @@ function stepMother(run: Run, mother: Foe): void {
   spawnFoe(run, 'vampling', { x: mother.body.x, y: mother.body.y }, [], 0).parent = mother.id;
 }
 
-/** Back to the Zarządca for its price: stuck, fallen into a Dziura, or left far behind. */
+/** Back to the Zarządca for its price: stuck, fallen out of the Kraina, or left far behind. */
 function giveBack(run: Run, foe: Foe): void {
   run.director.points += foe.price;
   removeFoe(run, foe);

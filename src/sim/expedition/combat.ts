@@ -4,7 +4,7 @@ import { roll } from '../random.ts';
 import { scareVampire } from '../vampire.ts';
 import { isActive, type Foe, type FoeType } from './foes.ts';
 import { reignFloor } from './throne.ts';
-import { isAway, isGuarded, wardenBeaten } from './wardens.ts';
+import { isAway, isGuarded, isShielded, wardenBeaten } from './wardens.ts';
 import { difficultyOf, heal, isStanding, pay, type Run, type RunHitSource, type Traveller } from './state.ts';
 import { groundUnder } from './weapons.ts';
 
@@ -150,6 +150,8 @@ export function stepEffects(run: Run): void {
 
 /** Damage as it is, after everything that changes it but a Szary near. */
 export function wound(run: Run, foe: Foe, by: number, damage: number): 'hurt' | 'defeated' {
+  // Also what was already burning or bleeding.
+  if (isShielded(foe)) return 'hurt';
   let left = damage * (greyed(run, foe) ? RUN_ELITES.grey.taken : 1);
   const { warden } = foe;
   if (warden && warden.plate > 0) {

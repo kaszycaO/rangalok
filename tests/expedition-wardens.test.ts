@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EXPEDITION, GATES, WARDEN_RULES, WARDENS } from '../src/config/expedition';
-import type { BossMove } from '../src/core/bossBrain';
+import { BossBrain, type BossMove } from '../src/core/bossBrain';
 import { strike } from '../src/sim/expedition/combat';
 import { lootOf } from '../src/sim/expedition/finds';
 import type { Foe } from '../src/sim/expedition/foes';
@@ -8,6 +8,7 @@ import { stepRun } from '../src/sim/expedition/run';
 import { difficultyOf, lifeFactor, type Run } from '../src/sim/expedition/state';
 import { STATUE_WARDENS, wakeStatue, type WardenId } from '../src/sim/expedition/wardens';
 import { NO_INPUT } from '../src/sim/player';
+import { drawnLand } from './drawnLand';
 import { mute, play, seconds, started } from './expedition-kit';
 
 /** The Posąg touched by the first player, who stands by it; this Strażnik comes out. */
@@ -199,6 +200,56 @@ describe('Strażnicy Krain', () => {
     until(run, boss, 'stamp');
     const [stamp] = run.threats.filter(({ kind }) => kind === 'stamp');
     expect(stamp!.wait).toBeGreaterThan(700);
+  });
+
+  it('none leaves the ledge of its Posąg, wherever the players run', () => {
+    const rows = [...Array.from({ length: 14 }, () => '.'.repeat(120)), `${'.'.repeat(8)}S${'.'.repeat(51)}P${'.'.repeat(59)}`, `${'#'.repeat(45)}${'.'.repeat(5)}${'#'.repeat(34)}${'.'.repeat(5)}${'#'.repeat(31)}`, '.'.repeat(120), '#'.repeat(120), '#'.repeat(120)];
+    for (const id of STATUE_WARDENS) {
+      const run = started(1, { lands: [drawnLand(rows)] });
+      const player = run.players[0]!;
+      Object.assign(player.mover.body, { x: run.statue!.x, y: run.statue!.y });
+      run.wardensLeft = [id];
+      wakeStatue(run, 0);
+      const boss = run.foes[0]!;
+      for (let at = 0; at < seconds(40); at++) {
+        player.hearts = player.maxHearts;
+        // To and fro over both ends, never away for so long that it waits.
+        const side = Math.floor(at / seconds(2)) % 4;
+        Object.assign(player.mover.body, { x: side === 0 ? 40 * 16 : side === 2 ? 95 * 16 : run.statue!.x, y: 240 });
+        stepRun(run, [NO_INPUT]);
+        expect(boss.body.x, id).toBeGreaterThanOrEqual(50 * 16);
+        expect(boss.body.x, id).toBeLessThanOrEqual(84 * 16);
+        expect(boss.body.y, id).toBeLessThanOrEqual(240 + 1);
+        expect(boss.flight, id).toBeNull();
+      }
+    }
+  });
+
+  it('with nobody on its ledge for 3 s nothing hurts it, until somebody comes back', () => {
+    const { run, boss } = woken('masked');
+    const player = run.players[0]!;
+    const home = { x: player.mover.body.x, y: 240 };
+    // Behind the Dziura at the right end of the Kraina.
+    const away = { x: 110 * 16, y: 240 };
+    boss.emergeLeft = 0;
+    boss.warden!.brain = new BossBrain([['rest', 100]]);
+    const hit = (): string => {
+      boss.shakenLeft = 0;
+      return strike(run, boss, 0, { damage: 5, kind: 'plain' });
+    };
+    Object.assign(player.mover.body, away);
+    play(run, seconds(2.8));
+    expect(hit()).toBe('hurt');
+    play(run, seconds(0.4));
+    const { life } = boss;
+    boss.burn = { stacks: 3, left: 5000, by: 0 };
+    expect(hit()).toBe('none');
+    play(run, seconds(2));
+    expect(boss.life).toBe(life);
+    Object.assign(player.mover.body, home);
+    player.hearts = player.maxHearts;
+    play(run, 1);
+    expect(hit()).toBe('hurt');
   });
 
   it('Rani Izabela never comes out of a Posąg, but has a life of her own', () => {

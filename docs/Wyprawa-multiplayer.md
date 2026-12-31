@@ -60,7 +60,11 @@ Każdy atak zapowiada gest.
 | Komendant Straży (nowy) | ogromny; skok z falą uderzeniową, rzut teczkami; najpierw trzeba rozbić pancerz |
 | Poborca Barw (nowy) | wciąga graczy workiem, stempel spada z góry w zaznaczone miejsce, sypie monetami; wciągnięty gracz traci część Pędzli zamiast serca, a po pokonaniu bossa wracają one do właścicieli |
 
-Strażnik, który wpadnie do Dziury albo utknie, wraca do Posągu jako nietoperz: widać go całą drogę, nikogo nie rani i nie da się go trafić, a miejsce lądowania jest zaznaczone i leży co najmniej 4 kafle od każdego gracza. Po lądowaniu zaczyna od odpoczynku.
+**Półka Posągu.** Strażnik nigdy nie schodzi z płaskiej półki, na której stoi jego Posąg: tam chodzi, tam skacze, szarżuje i nurkuje. Rzuty i fale dosięgają dalej.
+
+**Osłona.** Gdy przez 3 s nikt nie stoi na tej półce ani najwyżej 5 kafli nad nią, Strażnik czeka przy Posągu i nic go nie rani, także wcześniejsze podpalenie czy krwawienie. Widać to po błękitnej otoczce i napisie. Osłona znika, gdy ktoś wróci. Życia nie odzyskuje.
+
+Strażnik, który mimo to utknie, wraca do Posągu jako nietoperz: widać go całą drogę, nikogo nie rani i nie da się go trafić, a miejsce lądowania jest zaznaczone i leży co najmniej 4 kafle od każdego gracza. Po lądowaniu zaczyna od odpoczynku.
 
 ## Finał: Rani Izabela
 
@@ -86,7 +90,9 @@ Na każdy etap losuje się jedną z dwóch. Tylko miejsca z wydanych Poziomów i
 
 Podstawowe wampiry (Wampirek, Wampir, Wampirza Mama, Nietoperek, Wampirzy strażnik) są wszędzie; w kolejnych Pętlach specjalne mogą wyjść też we wcześniejszych Krainach.
 
-**Dziury** są, ale nie zabijają: upadek zabiera 1 serce i stawia gracza na ostatnim bezpiecznym miejscu. Wampiry omijają je po swoich ścieżkach, latające przelatują.
+**Bez Dziur.** Nikt nie może wypaść z Krainy. Rzeka w Ghatach to płytka woda: chodzi się po jej dnie bez utraty serc i bez spowolnienia, wampiry też. Walidator odrzuca Krainę z Dziurą.
+
+**Miejsca na Posąg** są 3–4 w Krainie, każde na płaskiej półce długiej na co najmniej 30 kafli. Tego też pilnuje walidator.
 
 ## Znaleziska i Skrzynki
 
@@ -168,11 +174,3 @@ Gałąź `multiplayer-new`, osobny commit na etap.
 5. Ekrany i sterowanie: Poczekalnia, HUD, telefon, podsumowanie.
 6. Osiem Krain i Sala Tronowa.
 7. Ranking, Osiągnięcia, dane do balansu, pomiar sieci i test całości.
-
-## Ustalone 31.12.2026, do zrobienia
-
-- **Bez Dziur.** Dziury w Krainach zasypuje zwykły grunt. Rzeka w Ghatach to płytka woda: chodzi się po jej dnie bez utraty serc i bez spowolnienia, wampiry też. Walidator odrzuca Krainę z Dziurą.
-- **Miejsca na Posąg.** 3–4 w Krainie, każde na półce płaskiej na co najmniej 30 kafli. Sprawdza to walidator.
-- **Strażnik nie schodzi z półki Posągu**, także skokiem, szarżą i lotem.
-- **Osłona.** Gdy przez 3 s nikt nie stoi na jego półce, nie da się go zranić, aż ktoś wróci. Życia nie odzyskuje.
-- Elitarne w Wyprawie bez zmian.

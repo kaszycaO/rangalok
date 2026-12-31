@@ -11,7 +11,6 @@ export function palac(): Canvas {
   map.carve(6, 47, 188, 5).wall(6, 47, 188, 5, 'wall-sandstone');
   map.carve(76, 42, 48, 5).wall(76, 42, 48, 5, 'wall-sandstone').fill(82, 47, 10, 1, 'planks').fill(108, 47, 10, 1, 'planks');
   map.steps(78, 49, 1, 1, 0, 3, 'planks').steps(94, 49, 1, 1, 0, 3, 'planks').steps(104, 49, 1, 1, 0, 3, 'planks').steps(119, 49, 1, 1, 0, 3, 'planks');
-  for (const c of [34, 98, 160]) map.carve(c, 52, 4, 3);
   for (const c of [8, 56, 139, 187]) map.shaft(c, 44, 52, 4, 'wall-sandstone');
 
   map.house({ c: 16, w: 30, base: 44, floors: [36, 28, 20, 12], wall: 'wall-plaster-pink', floor: 'wall-marble', roof: 'roof-red' });
@@ -31,7 +30,7 @@ export function palac(): Canvas {
   map.fill(96, 5, 8, 1, 'roof-red').fill(28, 4, 6, 1, 'roof-red').fill(165, 3, 6, 1, 'roof-red');
   map.hard([100, 4], [31, 3], [168, 2]);
 
-  map.place('start', [52, 43]).spread('start', 4).spread('statue', 9).spread('chest', 42);
+  map.place('start', [52, 43]).place('statue', [167, 43], [31, 43], [115, 12], [119, 37]).spread('start', 4).spread('chest', 42);
   map.decor('rangoli-done', [62, 43], [147, 43]);
   map.strew('diyas', 10).strew('urn', 8).strew('marigolds', 7).strew('fountain', 3, 2, 3, [38, 45]).strew('statue', 4, 1, 4);
   map.string(48, 32, 2).string(66, 32, 2).string(126, 32, 2).string(145, 32, 2);

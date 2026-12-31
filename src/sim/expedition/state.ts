@@ -93,7 +93,7 @@ export interface Traveller extends Character {
   left: number | null;
   /** Feet at the bottom of the previous step, for stomps. */
   previousBottom: number;
-  /** Where a fall into a Dziura puts her back. */
+  /** Where a fall out of the Kraina puts her back. */
   safeX: number;
   safeY: number;
   finds: Finds;
@@ -396,7 +396,7 @@ export function waysOf(land: Land): Ways {
   for (const index of graph.reachable([home])) {
     const segment = graph.segments[index]!;
     if (!back.has(index)) continue;
-    // Not on the very edge, where it would hang over a Dziura.
+    // Not on the very edge.
     for (let column = segment.first + 1; column < segment.last; column += 2) ground.push(pointOn(segment, column));
     for (let column = segment.first + 2; column < segment.last - 1; column += 12) landings.push(pointOn(segment, column));
   }

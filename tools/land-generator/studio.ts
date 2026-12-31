@@ -35,9 +35,8 @@ export function studio(): Canvas {
   // Boxes hung halfway between the catwalks.
   map.fill(46, 22, 9, 1, 'cloth-teal').fill(82, 22, 10, 1, 'cloth-purple').fill(116, 22, 9, 1, 'cloth-teal').fill(153, 22, 10, 1, 'cloth-red');
   map.steps(42, 25, 1, 1, 0, 3, 'planks').steps(56, 19, 1, 1, 0, 3, 'planks').steps(92, 25, 1, 1, 0, 2, 'planks').steps(112, 25, 1, 1, 0, 3, 'planks').steps(126, 19, 1, 1, 0, 3, 'planks').steps(149, 25, 1, 1, 0, 3, 'planks').steps(164, 19, 1, 1, 0, 3, 'planks');
-  // The stores: rooms under the halls, two Dziury between them.
+  // The stores: rooms under the halls.
   map.carve(6, 46, 188, 5).wall(6, 46, 188, 5, 'wall-cellar');
-  for (const c of [60, 130]) map.carve(c, 51, 4, 4);
   for (const c of [36, 80, 106, 152]) map.fill(c, 46, 6, 2, 'wall-grey-brick');
   for (const c of [14, 68, 118, 164, 184]) map.shaft(c, floor, 51, 4, 'wall-cellar');
   // Over the roof.
@@ -45,7 +44,7 @@ export function studio(): Canvas {
 
   map.fill(70, 3, 5, 1, 'cloth-red').fill(150, 3, 5, 1, 'cloth-red');
   map.hard([72, 2], [152, 2]);
-  map.place('start', [75, 41]).spread('start', 4).spread('statue', 9).spread('chest', 40);
+  map.place('start', [75, 41]).place('statue', [21, 7], [39, 41], [103, 7], [171, 7]).spread('start', 4).spread('chest', 40);
   map.strew('spotlight', 8, 1, 4, [26, 43]).strew('film-camera', 6, 1, 3).strew('director-chair', 5).strew('scaffold', 4, 2, 4, [40, 52]).strew('clapper', 5);
   map.dangle('curtain', 10, 64, 1).dangle('lamp-hung', 18, 48, 1, [0, 41]).dangle('cables', 18, 24, 1).dangle('bulb', 16, 32, 0, [42, 52]).dangle('drape', 8, 32, 1, [28, 41]).dangle('cobweb', 6, 16, 1, [42, 52]);
   map.hang('poster', 14, 1, 3).hang('clock', 4).hang('shelf', 10, 1, 2);

@@ -24,7 +24,7 @@ import type { InteractLook, TouchControls } from '../ui/touchControls';
 import { crumbs } from '../world/effects';
 import { lootFrame, lootIcon } from './lootIcons';
 import { Trail } from './trail';
-import { chestLabel, dropLabel, gateLabel, eliteLabel, NPC_SELLS, pressLabel, REFUSED, stallLabel, THRESHOLD_NEWS, type RunHud } from './RunHud';
+import { chestLabel, dropLabel, gateLabel, eliteLabel, shieldLabel, NPC_SELLS, pressLabel, REFUSED, stallLabel, THRESHOLD_NEWS, type RunHud } from './RunHud';
 
 export interface RunSceneData extends TeamSceneData {
   land: Land;
@@ -541,13 +541,20 @@ export class RunScene extends TeamScene<RunView> {
         this.hud.tag(`elite-${foe.id}`, at.x, at.y, foe.elites.join(), () => eliteLabel(foe.elites.map((id) => RUN_ELITE_NAMES[id]).join(' · ')));
         if (foe.elites.includes('grey')) this.effects.lineStyle(1, 0xc8c8c8, 0.5).strokeCircle(x, y - height / 2, RUN_ELITES.grey.reach);
       }
+      if (foe.shielded && this.onScreen(x, y, 24)) {
+        // Nobody on his ledge: a shell nothing gets through, and how to break it.
+        this.beams.fillStyle(0x8fe8f0, 0.12 + 0.06 * Math.sin(now / 200)).fillEllipse(x, y - height / 2, height * 1.3, height * 1.35);
+        this.beams.lineStyle(2, 0x8fe8f0, 0.9).strokeEllipse(x, y - height / 2, height * 1.3, height * 1.35);
+        const at = this.toScreen(x, y - height - 18);
+        this.hud.tag(`shield-${foe.id}`, at.x, at.y, 'shield', () => shieldLabel());
+      }
       // A Strażnik carries his armour in his own picture.
       if (foe.armoured && foe.type !== 'guardVampire') this.beams.lineStyle(2, 0xc9d3e6, 0.9).strokeRect(x - sprite.displayWidth * 0.3, y - height, sprite.displayWidth * 0.6, height);
       if (foe.warden && foe.move) {
         const names = bossAnimations(foe.move);
         // The Komendant without his armour.
         const bare = foe.warden === 'commander' && foe.plate === 0 ? names.map((name) => `bare-${name}`) : [];
-        // Back from a Dziura as a bat: a Wampir's bat for those whose sheet has none.
+        // Back onto its ledge as a bat: a Wampir's bat for those whose sheet has none.
         const animation = foe.bat ? (this.animationOf(key, ['bat']) ?? this.animationOf('vampire', ['bat'])) : this.animationOf(key, [...bare, ...names]);
         if (animation) sprite.play(animation, true);
         this.warn(foe.id, foe.move, x, y - height - 2);

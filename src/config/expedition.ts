@@ -252,7 +252,12 @@ export const WARDEN_RULES = {
   dive: 1.5 * TILE,
   /** Vladimir as a bat: the ground he dives on is marked this long before, in ms; how high and fast he flies (dive.ts). */
   fly: { mark: 1200, above: 3 * TILE, speed: 260 },
-  /** A Strażnik back from a Dziura: as a bat, landing this far from every player, the flight at least this long. */
+  /**
+   * It never leaves the ledge of its Posąg. When for `alone` ms nobody stands on it, or on anything up to `above` px over
+   * it, nothing hurts it until somebody comes back.
+   */
+  ledge: { alone: 3000, above: 5 * TILE },
+  /** A Strażnik back onto its ledge: as a bat, landing this far from every player, the flight at least this long. */
   back: { clear: 4 * TILE, least: 1500 },
   dash: 4,
   /** How far away a player may be to be aimed at. */

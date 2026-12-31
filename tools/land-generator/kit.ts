@@ -2,7 +2,7 @@
 import { TILE } from '../../src/config/gameplay.ts';
 import { NavGraph, VAMPIRE_REACH } from '../../src/district/navigation.ts';
 import type { EntryEnemy } from '../../src/district/types.ts';
-import type { Land, LandObject, LandStage, MarketNpc } from '../../src/land/types.ts';
+import { LEDGE, type Land, type LandObject, type LandStage, type MarketNpc } from '../../src/land/types.ts';
 import { TEXTURE_LETTERS } from '../../src/level/textures.ts';
 import { readFileSync } from 'node:fs';
 import { TileGrid } from '../../src/sim/grid.ts';
@@ -154,9 +154,10 @@ export class Canvas {
 
   /**
    * Spots a plain jump reaches from the first start and leaves again, with `room` free tiles to both sides: `count` of
-   * them, each as far as can be from the earlier ones and at least `apart` from the objects already placed.
+   * them, each as far as can be from the earlier ones and at least `apart` from the objects already placed, on ledges
+   * at least `ledge` tiles long.
    */
-  private spots(count: number, room: number, apart: number, height: number, rows: [number, number], decorId?: string): [number, number][] {
+  private spots(count: number, room: number, apart: number, height: number, rows: [number, number], decorId?: string, ledge = 0): [number, number][] {
     const start = this.objects.find(({ type }) => type === 'start');
     if (!start) throw new Error(`${this.head.id}: najpierw start`);
     const graph = new NavGraph(new TileGrid(this.solid.map((row) => row.join('')), { closedTop: true }), VAMPIRE_REACH);
@@ -165,7 +166,7 @@ export class Canvas {
     const free: [number, number][] = [];
     for (const index of graph.reachable([home])) {
       const { row, first, last } = graph.segments[index]!;
-      if (!back.has(index) || row < rows[0] || row > rows[1]) continue;
+      if (!back.has(index) || row < rows[0] || row > rows[1] || last - first + 1 < ledge) continue;
       for (let c = first + room; c <= last - room; c++) {
         let clear = c > 1 && c < this.columns - 2 && this.inColumns(c);
         for (let at = c - room; clear && at <= c + room; at++) for (let up = 1; up <= height; up++) if (this.isSolid(at, row - up)) clear = false;
@@ -198,8 +199,8 @@ export class Canvas {
 
   /** Places for starts, the Posąg and Skrzynki, spread evenly over all there is to reach. */
   spread(type: 'start' | 'statue' | 'chest', count: number): this {
-    const [room, apart, height] = { start: [2, 6, 3], statue: [6, 5, 5], chest: [1, 4, 3] }[type] as [number, number, number];
-    const spots = this.spots(count, room, apart, height, [0, this.rows]);
+    const [room, apart, height] = { start: [2, 6, 3], statue: [8, 24, 6], chest: [1, 4, 3] }[type] as [number, number, number];
+    const spots = this.spots(count, room, apart, height, [0, this.rows], undefined, type === 'statue' ? LEDGE : 0);
     return type === 'chest' ? this.chests(...spots) : this.place(type, ...spots);
   }
 

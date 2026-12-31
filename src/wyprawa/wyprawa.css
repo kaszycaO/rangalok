@@ -48,6 +48,8 @@
 .run-votes { padding: 0 6px; background: var(--f-yellow); color: var(--f-ink); font-weight: 700; }
 .run-elite { padding: 0 5px; background: rgb(22 10 20 / 0.8); color: #ffd34d; font-size: 12px; font-weight: 700; white-space: nowrap; }
 
+.run-shielded { color: #8fe8f0; }
+
 /* ---- Windows ---- */
 #screen.laid-out .run-menu { width: min(100%, 520px); }
 #screen.laid-out .run-finds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }

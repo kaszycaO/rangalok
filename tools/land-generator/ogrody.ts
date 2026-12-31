@@ -5,7 +5,6 @@ export function ogrody(): Canvas {
   const map = new Canvas({ id: 'ogrody', name: 'Ogrody pałacowe', stage: 2, theme: 'ogrody', natives: ['hedgeVampire'] }, 200, 55);
   const lawn = 49;
   map.ground(0, lawn, 200, 'ground-ogrody');
-  for (const c of [40, 88, 134, 172]) map.carve(c, lawn, 4, 6).wall(c, lawn + 2, 4, 4, 'water');
 
   /** A block of the maze: hedges for floors, broken where one climbs, and hedge posts that leave a passage above. */
   const maze = (c: number, w: number, floors: number[], flip: boolean): void => {
@@ -46,7 +45,7 @@ export function ogrody(): Canvas {
   map.fill(38, 14, 5, 1, 'cloth-red').fill(110, 13, 5, 1, 'cloth-red');
   map.steps(45, 17, 2, 4, 0, 3, 'cloth-red');
   map.hard([112, 12]);
-  map.place('start', [94, 48]).spread('start', 4).spread('statue', 9).spread('chest', 38);
+  map.place('start', [94, 48]).spread('start', 4).spread('statue', 4).spread('chest', 38);
   map.decor('fountain', [20, 48], [66, 48], [156, 48]);
   map.dangle('ivy', 24, 48, 1).dangle('hanging-pot', 14, 32, 1).dangle('toran', 12, 16, 1).dangle('lantern-long', 10, 48).dangle('lantern-teal', 8, 48).dangle('birdcage', 6, 48);
   map.strew('bush', 14).strew('flowerpot', 14, 0).strew('fern', 10).strew('pigeons', 6).strew('basket', 4).strew('cat', 3).strew('candles', 6).strew('vase', 6);
