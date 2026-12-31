@@ -54,6 +54,9 @@ const BOSS_SPRITES: Record<WaveBoss, string> = {
   trytytka: 'boss-trytytka-mask',
   izabela: 'boss-izabela',
   vladimir: 'boss-vladimir',
+  granny: 'boss-granny',
+  commander: 'boss-commander',
+  collector: 'boss-collector',
 };
 
 /**
@@ -198,6 +201,16 @@ export class FaleScene extends TeamScene<MatchView> {
       case 'soul':
         this.soul(event.x, event.y);
         return;
+      case 'robbed':
+        say(mine ? `Poborca zabrał ci ${event.brushes} Pędzli!` : `Poborca okradł: ${nick}`, 'bad', 'brush');
+        return;
+      case 'repaid':
+        if (mine) say(`Pędzle wracają: +${event.brushes}`, 'good', 'brush');
+        return;
+      case 'slammed':
+        this.ring(event.x, event.y, 40, 0xc9b8a0);
+        if (this.onScreen(event.x, event.y, 40)) this.cameras.main.shake(160, 0.006);
+        return;
       case 'placed':
         if (mine) say(event.kind === 'wreath' ? 'Wianek zawieszony' : 'Lampka zapalona', 'good');
         return;
@@ -237,6 +250,8 @@ export class FaleScene extends TeamScene<MatchView> {
         play('crack');
         return;
       case 'thrown':
+      case 'slammed':
+      case 'stamped':
         play('slam');
         return;
       case 'cleared':
@@ -465,6 +480,7 @@ export class FaleScene extends TeamScene<MatchView> {
     this.drawVampires(from.vampires, to.vampires, mix);
     this.drawFolders(latest.folders);
     this.drawEffects(latest);
+    this.drawThreats(from.threats, to.threats, mix);
     for (const [id, block] of this.blocks) block.setVisible(!latest.broken.includes(id));
     this.drawRevives(latest);
     this.drawStations(latest);
@@ -595,7 +611,10 @@ export class FaleScene extends TeamScene<MatchView> {
   /** A boss: the animation of its move, "!" before an attack, and its hits in a bar. */
   private drawBoss(vampire: VampireView, sprite: Phaser.GameObjects.Sprite, key: string, x: number, y: number): void {
     const move = vampire.move!;
-    const animation = this.animationOf(key, bossAnimations(move));
+    const names = bossAnimations(move);
+    // The Komendant without his armour.
+    const bare = vampire.boss === 'commander' && vampire.armour === 0 ? names.map((name) => `bare-${name}`) : [];
+    const animation = this.animationOf(key, [...bare, ...names]);
     if (animation) sprite.play(animation, true);
     this.warn(vampire.id, move, x, y - sprite.displayHeight - 2);
     const most = Math.max(this.bossHits.get(vampire.id) ?? 0, vampire.hits);

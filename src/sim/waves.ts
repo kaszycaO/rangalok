@@ -1,9 +1,11 @@
 import { WAVES, WAVE_SCALING } from '../config/gameplay.ts';
 import { ENTRY_ENEMIES, type EntryEnemy } from '../district/types.ts';
 
-/** Fale §6: the bosses in turn, from Fala 10 on. */
-export const WAVE_BOSSES = ['trytytkaMasked', 'trytytka', 'izabela', 'vladimir'] as const;
+/** Fale §6. `trytytka` is the Zamaskowana Wampirzyca with more attacks, from Fala 20. */
+export const WAVE_BOSSES = ['trytytkaMasked', 'trytytka', 'izabela', 'vladimir', 'granny', 'commander', 'collector'] as const;
 export type WaveBoss = (typeof WAVE_BOSSES)[number];
+/** Those a Fala bossa draws from: all before any comes again. */
+export const DRAWN_BOSSES = ['trytytkaMasked', 'izabela', 'vladimir', 'granny', 'commander', 'collector'] as const satisfies readonly WaveBoss[];
 
 /** One Fala as `public/waves/waves.json` describes it, for one player. Times in seconds. */
 export interface WaveDefinition {
@@ -15,8 +17,8 @@ export interface WaveDefinition {
   guaranteed?: Partial<Record<EntryEnemy, number>>;
   /** Wampirze Mamy; their Wampirki do not count. */
   mothers: number;
-  /** Every 10th Fala; then `count` is the escort. */
-  boss: WaveBoss | null;
+  /** Every 10th Fala; then `count` is the escort. `any`: drawn, see DRAWN_BOSSES. */
+  boss: WaveBoss | 'any' | null;
 }
 
 export interface WaveFile {
@@ -99,7 +101,7 @@ function checkWave(wave: unknown, path: string, number: number, errors: string[]
   if (!isCount(wave['mothers'])) errors.push(`${path}.mothers: oczekiwano liczby całkowitej ≥ 0`);
   const boss = wave['boss'];
   const bossWave = number % 10 === 0;
-  if (bossWave && !(WAVE_BOSSES as readonly unknown[]).includes(boss)) errors.push(`${path}.boss: Fala bossa potrzebuje jednego z: ${WAVE_BOSSES.join(', ')}`);
+  if (bossWave && boss !== 'any' && !(WAVE_BOSSES as readonly unknown[]).includes(boss)) errors.push(`${path}.boss: Fala bossa potrzebuje jednego z: any, ${WAVE_BOSSES.join(', ')}`);
   if (!bossWave && boss !== null) errors.push(`${path}.boss: boss tylko w co 10. Fali, tu null`);
 }
 
@@ -134,7 +136,7 @@ export function waveAt(definitions: readonly WaveDefinition[], n: number): WaveD
     wave: n,
     count: Math.ceil(base.count * WAVES.growth ** past),
     types,
-    boss: boss ? WAVE_BOSSES[(n / 10 - 1) % WAVE_BOSSES.length]! : null,
+    boss: boss ? 'any' : null,
   };
 }
 

@@ -4,6 +4,7 @@ import { isStomp, overlaps, type Box } from '../../core/box.ts';
 import { BreathController } from '../../core/breath.ts';
 import type { Land } from '../../land/types.ts';
 import { bodyBox } from '../body.ts';
+import { LASTING, moveThreats, threatBox } from '../bossAttacks.ts';
 import { DEFAULT_CLASS, statsOf, type ClassId } from '../classes.ts';
 import { DEFAULT_JUNK, MAX_LAG } from '../match.ts';
 import { PathField, segmentOf } from '../paths.ts';
@@ -17,8 +18,8 @@ import { finishStatue, stepGates } from './gates.ts';
 import { interact, placeChests, refresh } from './loot.ts';
 import { isMarket, openMarket, trade } from './market.ts';
 import { beginThrone, stepThrone } from './throne.ts';
-import { difficultyOf, heal, isStanding, nearestPlayer, pay, thresholdAt, waysOf, type Run, type RunCommand, type GateKind, type RunPhase, type Threat, type Traveller } from './state.ts';
-import { appear, areSpikesOut, breathe, stepAround, stepPuddles, stepShots, stepVanish, stompDamage, threatBox, useWeapon } from './weapons.ts';
+import { difficultyOf, heal, isStanding, nearestPlayer, pay, thresholdAt, waysOf, type Run, type RunCommand, type GateKind, type RunPhase, type Traveller } from './state.ts';
+import { appear, areSpikesOut, breathe, stepAround, stepPuddles, stepShots, stepVanish, stompDamage, useWeapon } from './weapons.ts';
 import { isAway, rob, stepWarden } from './wardens.ts';
 
 export interface RunOptions {
@@ -455,41 +456,8 @@ function throwFolder(run: Run, foe: Foe, to: { x: number; y: number }): void {
   run.events.push({ type: 'thrown', id: foe.id });
 }
 
-/** Balls of yarn roll and turn at walls, a shockwave runs along its ground, a stamp waits over its mark; the rest flies. */
 function stepThreats(run: Run): void {
-  const seconds = MATCH.stepMs / 1000;
-  const { grid } = run.ways;
-  const solid = (x: number, y: number): boolean => grid.isSolid(Math.floor(x / TILE), Math.floor(y / TILE));
-  run.threats = run.threats.filter((threat) => {
-    threat.left -= MATCH.stepMs;
-    if (threat.left <= 0) return false;
-    if (threat.kind === 'stamp') {
-      const before = threat.wait;
-      threat.wait = Math.max(0, threat.wait - MATCH.stepMs);
-      if (before > 0 && threat.wait === 0) run.events.push({ type: 'stamped', x: Math.round(threat.x), y: Math.round(threat.y + threat.height / 2) });
-      return true;
-    }
-    threat.velocityY += threat.gravity * seconds;
-    const x = threat.x + threat.velocityX * seconds;
-    const y = threat.y + threat.velocityY * seconds;
-    const half = threat.height / 2;
-    if (threat.kind === 'wave') {
-      threat.x = x;
-      return !solid(x, y) && solid(x, y + half + 4);
-    }
-    if (threat.kind === 'yarn') {
-      if (solid(x + (Math.sign(threat.velocityX) * threat.width) / 2, threat.y)) threat.velocityX *= -1;
-      else threat.x = x;
-      if (solid(threat.x, y + half)) {
-        threat.y = Math.floor((y + half) / TILE) * TILE - half;
-        threat.velocityY = 0;
-      } else threat.y = y;
-      return threat.y < grid.height + TILE;
-    }
-    threat.x = x;
-    threat.y = y;
-    return !solid(x, y + half) && y < grid.height + TILE;
-  });
+  run.threats = moveThreats(run.threats, run.ways.grid, MATCH.stepMs, ({ x, y, height }) => run.events.push({ type: 'stamped', x: Math.round(x), y: Math.round(y + height / 2) }));
 }
 
 function fight(run: Run): void {
@@ -526,9 +494,6 @@ function fight(run: Run): void {
     if (threat && hurt(run, player, index, null, threat.source) && !LASTING.has(threat.kind)) run.threats.splice(run.threats.indexOf(threat), 1);
   });
 }
-
-/** These go on after they have hit somebody. */
-const LASTING = new Set<Threat['kind']>(['wave', 'stamp', 'yarn']);
 
 function isLit(foe: Foe, box: Box): boolean {
   const spot = lightSpot(foe);

@@ -70,6 +70,12 @@ export interface WaveVampire {
   /** Wampirza Mama: until her next Wampirek. */
   spawnLeft: number;
   elite: Elite | null;
+  /** As many times as large as its body, which walks: where it is hit and bites, see vampireBox. */
+  size: number;
+  /** Poborca Barw: Pędzle of each player in his sack. */
+  stolen: number[];
+  /** A boss: until the next of a move that goes on, e.g. another ball of yarn. */
+  beatLeft: number;
   /** Inteligentny: jumping aside, which way, then out of breath, and how long it has waited out of reach of a breath. */
   dodgeLeft: number;
   dodgeSide: -1 | 1;
@@ -167,12 +173,21 @@ export function createVampire(id: number, type: WaveVampireType, x: number, y: n
     parent: null,
     spawnLeft: 0,
     elite: null,
+    size: 1,
+    stolen: [],
+    beatLeft: 0,
     dodgeLeft: 0,
     dodgeSide: 1,
     tiredLeft: 0,
     waited: 0,
     brain: null,
   };
+}
+
+/** Where it is hit and where it bites. */
+export function vampireBox({ body, size }: Pick<WaveVampire, 'body' | 'size'>): Box {
+  const width = body.width * size;
+  return { left: body.x - width / 2, right: body.x + width / 2, top: body.y - body.height * size, bottom: body.y };
 }
 
 /** Makes it elite: Pancerny gets armour, Szybki speed, Inteligentny its wits, see stepSmart (§5.7). */

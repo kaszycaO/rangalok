@@ -1,8 +1,9 @@
 /** Strażnicy Krain: who comes out of the Posąg and how each fights. Every attack comes after a gesture. */
 import { CHESTS, THRONE, WARDENS, WARDEN_RULES } from '../../config/expedition.ts';
-import { MATCH, TILE, WAVES, WAVE_TRAITS } from '../../config/gameplay.ts';
+import { MATCH, TILE, WAVES, WAVE_BOSS, WAVE_TRAITS } from '../../config/gameplay.ts';
 import { BOSS_PATTERNS, BossBrain, isWarning, patternOf, type Beat, type BossMove } from '../../core/bossBrain.ts';
 import { stepBody } from '../body.ts';
+import { arcTo, coinsFrom, leapAt, pullOf, shockwavesFrom, stampOn, stolenOf, yarnFrom, type ThreatKind, type Thrown } from '../bossAttacks.ts';
 import { diveDown, flyOver } from '../dive.ts';
 import { roll, rollItem, rollWeighted, shuffle } from '../random.ts';
 import type { Quality } from '../upgrades.ts';
@@ -13,7 +14,7 @@ import { drawLoot } from './finds.ts';
 import { createFoe, type Foe, type FoeType } from './foes.ts';
 import { dropLoot, tasteOf } from './loot.ts';
 import { hover } from './throne.ts';
-import { difficultyOf, isStanding, lapOf, lifeFactor, pay, priceNow, speedFactor, team, type Run, type Threat, type Traveller } from './state.ts';
+import { difficultyOf, isStanding, lapOf, lifeFactor, pay, priceNow, speedFactor, team, type Run, type Traveller } from './state.ts';
 
 export type WardenId = keyof typeof WARDENS;
 /** Those a Posąg may call; Rani Izabela waits in the Sala Tronowa. */
@@ -31,56 +32,17 @@ const LINES: Record<WardenId, readonly string[]> = {
   izabela: ['Następny w kolejce!', 'Brakuje pieczątki.', 'Czosnek? Jak prowincjonalnie.', 'Ten bazar będzie szary jak ja.'],
   vladimir: ['Uśmiech do kamery!', 'Raz, dwa, trzy — błysk!', 'Nie odwracajcie wzroku. Albo właśnie tak.'],
   masked: ['Pod maską nie widać, kto się śmieje.', 'Te kolory i tak będą moje!', 'Moje pędzle są szybsze!'],
-  granny: ['Kto mi depcze po wełnie?', 'Za moich czasów czosnek był grzeczniejszy.', 'Chodź, zrobię ci na drutach coś szarego.'],
-  commander: ['Dokumenty do kontroli!', 'Proszę się cofnąć. Bardzo.', 'Ten pancerz ma pieczątkę!'],
-  collector: ['Podatek od koloru!', 'Kwitka nie wydaję.', 'Pędzle? Dziękuję, zaksięgowane.'],
+  granny: WAVE_BOSS.lines.granny,
+  commander: WAVE_BOSS.lines.commander,
+  collector: WAVE_BOSS.lines.collector,
 };
 
 const PATTERNS: Record<Exclude<WardenId, 'izabela'>, readonly Beat[]> = {
   vladimir: BOSS_PATTERNS.vladimir,
   masked: patternOf(['scream', 'brushes', 'shield', 'burst'], 1.2),
-  granny: [
-    ['rest', 900],
-    ['rollWarning', 700],
-    ['roll', 1200],
-    ['rest', 1300],
-    ['callWarning', 800],
-    ['call', 300],
-    ['rest', 900],
-    ['shawlWarning', 450],
-    ['shawl', 2400],
-    ['rollWarning', 600],
-    ['roll', 1200],
-    ['rest', 1600],
-  ],
-  commander: [
-    ['rest', 1100],
-    ['leapWarning', 750],
-    ['leap', 1800],
-    ['slam', 450],
-    ['rest', 1000],
-    ['throwWarning', 700],
-    ['throw', 500],
-    ['rest', 900],
-    ['leapWarning', 650],
-    ['leap', 1800],
-    ['slam', 450],
-    ['rest', 1700],
-  ],
-  collector: [
-    ['rest', 1000],
-    ['sackWarning', 900],
-    ['sack', 1700],
-    ['rest', 1200],
-    ['stampWarning', 700],
-    ['stamp', 500],
-    ['stamp', 500],
-    ['stamp', 900],
-    ['rest', 1000],
-    ['coinsWarning', 700],
-    ['coins', 500],
-    ['rest', 1500],
-  ],
+  granny: BOSS_PATTERNS.granny,
+  commander: BOSS_PATTERNS.commander,
+  collector: BOSS_PATTERNS.collector,
 };
 
 export interface Warden {
@@ -183,30 +145,13 @@ export function hurtWithin(run: Run, foe: Foe, reach: number, keep: (player: Tra
   });
 }
 
-export function threaten(run: Run, foe: Foe, kind: Threat['kind'], from: { x: number; y: number }, velocity: { x: number; y: number }, more: Partial<Threat> = {}): void {
-  run.threats.push({
-    id: run.nextId++,
-    kind,
-    owner: foe.id,
-    source: foe.warden!.id,
-    x: from.x,
-    y: from.y,
-    velocityX: velocity.x,
-    velocityY: velocity.y,
-    gravity: WARDEN_RULES.gravity,
-    width: 10,
-    height: 10,
-    left: 5000,
-    wait: 0,
-    ...more,
-  });
+function threaten(run: Run, foe: Foe, ...thrown: Thrown[]): void {
+  for (const one of thrown) run.threats.push({ id: run.nextId++, owner: foe.id, source: foe.warden!.id, ...one });
 }
 
-/** Over an arc that ends where a player is; `spread` moves the end aside. */
-export function throwAt(run: Run, foe: Foe, kind: Threat['kind'], to: { x: number; y: number }, spread = 0): void {
-  const from = { x: foe.body.x, y: foe.body.y - foe.body.height * foe.size * 0.7 };
-  const { throwTime: time, gravity } = WARDEN_RULES;
-  threaten(run, foe, kind, from, { x: (to.x + spread - from.x) / time, y: (to.y - 13 - from.y) / time - (gravity * time) / 2 });
+/** At a player; `spread` moves the end of its arc aside. */
+export function throwAt(run: Run, foe: Foe, kind: ThreatKind, to: { x: number; y: number }, spread = 0): void {
+  threaten(run, foe, arcTo(kind, { x: foe.body.x, y: foe.body.y - foe.body.height * foe.size * 0.7 }, to, spread));
 }
 
 const seen = (run: Run, foe: Foe): Traveller[] =>
@@ -214,34 +159,17 @@ const seen = (run: Run, foe: Foe): Traveller[] =>
 
 /** A mark on the ground under each player it sees; the stamp falls there after a while. */
 export function stampAll(run: Run, foe: Foe): void {
-  const { wait, width, height } = WARDEN_RULES.stamp;
-  for (const { mover } of seen(run, foe)) {
-    const { body } = mover;
-    // Where she will be if she runs on: standing still is no way out either.
-    threaten(run, foe, 'stamp', { x: body.x + body.velocityX * 0.25, y: body.y - height / 2 }, { x: 0, y: 0 }, { gravity: 0, width, height, wait, left: wait + 160 });
-  }
+  threaten(run, foe, ...seen(run, foe).map(({ mover }) => stampOn(mover.body)));
 }
 
 export function shockwaves(run: Run, foe: Foe): void {
-  const { speed, life, width, height } = WARDEN_RULES.wave;
   run.events.push({ type: 'slammed', x: Math.round(foe.body.x), y: Math.round(foe.body.y) });
-  for (const side of [-1, 1]) {
-    threaten(run, foe, 'wave', { x: foe.body.x + side * 12, y: foe.body.y - height / 2 }, { x: side * speed, y: 0 }, { gravity: 0, width, height, left: life });
-  }
+  threaten(run, foe, ...shockwavesFrom(foe.body));
 }
 
 /** The nearest point of its ledge; anywhere for one without a ledge. */
 const onLedge = ({ warden }: Foe, to: { x: number; y: number }): { x: number; y: number } =>
   warden?.ledge ? { x: Math.max(warden.ledge.left, Math.min(warden.ledge.right, to.x)), y: warden.ledge.y } : to;
-
-/** Off the ground towards a player, down where she was. */
-export function leapAt(foe: Foe, to: { x: number; y: number } | null, { time, most }: { time: number; most: number }): void {
-  const { body } = foe;
-  const dx = to ? to.x - body.x : foe.facing * TILE * 4;
-  const dy = to ? Math.max(-7 * TILE, Math.min(8 * TILE, to.y - body.y)) : 0;
-  body.velocityX = Math.max(-most, Math.min(most, dx / time));
-  body.velocityY = dy / time - (body.gravity * time) / 2;
-}
 
 /** Helpers of a boss, on both its sides: they go with it and pay nothing. */
 export function call(run: Run, foe: Foe, type: FoeType, count: number, elite = false): void {
@@ -300,14 +228,9 @@ function begin(run: Run, foe: Foe, previous: BossMove): void {
     case 'stamp':
       stampAll(run, foe);
       break;
-    case 'coins': {
-      const { count, spread, up } = WARDEN_RULES.coins;
-      for (let at = 0; at < count; at++) {
-        const side = (at / (count - 1)) * 2 - 1;
-        threaten(run, foe, 'coin', { x: body.x, y: body.y - 24 }, { x: side * spread, y: -up * (1 - 0.35 * Math.abs(side)) });
-      }
+    case 'coins':
+      threaten(run, foe, ...coinsFrom(body));
       break;
-    }
     default:
       if (previous === 'fly' && diveDown(foe)) hurtWithin(run, foe, WARDEN_RULES.dive);
   }
@@ -320,16 +243,13 @@ function goOn(run: Run, foe: Foe): void {
   if (warden.brain.move === 'roll') {
     warden.beatLeft -= MATCH.stepMs;
     if (warden.beatLeft > 0) return;
-    const { speed, life, size, every } = WARDEN_RULES.yarn;
-    warden.beatLeft = every;
-    threaten(run, foe, 'yarn', { x: body.x + foe.facing * 14, y: body.y - size }, { x: foe.facing * speed * (0.85 + 0.3 * roll(run.dice)), y: -60 }, { width: size, height: size, left: life });
+    warden.beatLeft = WARDEN_RULES.yarn.every;
+    threaten(run, foe, yarnFrom(body, foe.facing, roll(run.dice)));
   }
   if (warden.brain.move === 'sack') {
-    const { reach, pull } = WARDEN_RULES.sack;
     for (const player of run.players) {
-      const { x, y } = player.mover.body;
-      if (!isStanding(player) || Math.hypot(x - body.x, y - body.y) > reach || Math.abs(x - body.x) < 4) continue;
-      player.arms.drift = Math.sign(body.x - x) * pull;
+      const pull = isStanding(player) ? pullOf(body, player.mover.body) : 0;
+      if (pull !== 0) player.arms.drift = pull;
     }
   }
 }
@@ -338,8 +258,7 @@ function goOn(run: Run, foe: Foe): void {
 export function rob(run: Run, foe: Foe, player: Traveller, index: number): void {
   if (player.invulnerableLeft > 0) return;
   player.invulnerableLeft = WAVES.invulnerable;
-  const { part, least } = WARDEN_RULES.sack;
-  const brushes = Math.min(player.brushes, Math.max(least, Math.round(player.brushes * part)));
+  const brushes = stolenOf(player.brushes);
   if (brushes === 0) return;
   player.brushes -= brushes;
   foe.warden!.stolen[index]! += brushes;

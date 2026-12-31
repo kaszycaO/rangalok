@@ -619,13 +619,13 @@ Miejsce w Krainie, z którego Interakcja wypuszcza Strażnika Krainy. Stoi na sz
 _Avoid_: Teleporter, ołtarz
 
 **Wampirza Prababcia**:
-Strażnik Krainy w bujanym fotelu, najstarsza z Wampirzych Mam.
+Strażnik Krainy w bujanym fotelu, najstarsza z Wampirzych Mam. Przychodzi też w Falach bossa.
 
 **Komendant Straży**:
-Ogromny Wampirzy strażnik, Strażnik Krainy; najpierw trzeba rozbić mu pancerz.
+Ogromny Wampirzy strażnik, Strażnik Krainy; najpierw trzeba rozbić mu pancerz. Przychodzi też w Falach bossa.
 
 **Poborca Barw**:
-Strażnik Krainy, urzędnik ściągający podatek z kolorów; zabiera graczom Pędzle, które wracają po jego pokonaniu.
+Strażnik Krainy, urzędnik ściągający podatek z kolorów; zabiera graczom Pędzle, które wracają po jego pokonaniu. Przychodzi też w Falach bossa.
 
 **Nocny targ**:
 Przystanek między Krainami, w którym czas stoi, a kupcy sprzedają za Pędzle; otwiera się tylko czasem.

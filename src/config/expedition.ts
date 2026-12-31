@@ -1,5 +1,5 @@
 /** Numbers of the Wyprawa (docs/Wyprawa-multiplayer.md). All of them are (balans). Speeds in px/s, times in ms. */
-import { TILE } from './gameplay.ts';
+import { BOSS_ATTACKS, TILE } from './gameplay.ts';
 
 /** The run itself. */
 export const EXPEDITION = {
@@ -262,15 +262,7 @@ export const WARDEN_RULES = {
   dash: 4,
   /** How far away a player may be to be aimed at. */
   sight: 40 * TILE,
-  throwTime: 0.9,
-  gravity: 520,
-  yarn: { speed: 120, life: 5000, size: 14, every: 380 },
-  wave: { speed: 185, life: 1000, width: 12, height: 14 },
-  leap: { time: 0.95, most: 260 },
-  sack: { reach: 10 * TILE, pull: 62, part: 0.2, least: 5 },
-  stamp: { wait: 950, width: 34, height: 44 },
-  coins: { count: 7, spread: 210, up: 230 },
-  called: 3,
+  ...BOSS_ATTACKS,
 } as const;
 
 /** Bramy. */

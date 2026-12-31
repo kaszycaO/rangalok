@@ -5,6 +5,7 @@
  */
 import { WARDENS } from '../../config/expedition.ts';
 import type { BossMove } from '../../core/bossBrain.ts';
+import type { ThreatView } from '../bossAttacks.ts';
 import type { ClassId } from '../classes.ts';
 import { characterData, type CharacterData, type PlayerState } from '../player.ts';
 import { isHidden, landingOf, lightSpot } from '../vampire.ts';
@@ -109,16 +110,6 @@ export interface FoeView {
   landing: { x: number; y: number } | null;
 }
 
-export interface ThreatView {
-  id: number;
-  kind: Threat['kind'];
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  /** A stamp that has not fallen yet: only its mark. */
-  waiting: boolean;
-}
 export interface ShotView {
   id: number;
   kind: Shot['kind'];

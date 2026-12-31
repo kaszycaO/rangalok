@@ -4,7 +4,7 @@ import { HEDGE_VAMPIRE, TILE } from '../config/gameplay';
 import type { SoundKey } from '../config/sounds';
 import { animationKey } from '../core/assets';
 import type { InputState } from '../core/input';
-import { TeamScene, type TeamSceneData } from '../fale/TeamScene';
+import { Pool, TeamScene, type TeamSceneData } from '../fale/TeamScene';
 import type { ToastKind } from '../fale/teamHud';
 import type { UiIcon } from '../fale/ui';
 import { bossAnimations, vampireAnimations, vampireSheet } from '../fale/vampireLooks';
@@ -16,7 +16,7 @@ import { chestPrice, dropAt, nearest } from '../sim/expedition/loot';
 import type { RunEvent } from '../sim/expedition/state';
 import { REIGN_NAMES } from '../sim/expedition/throne';
 import { WARDEN_NAMES, type WardenId } from '../sim/expedition/wardens';
-import type { FoeView, Received, RunView, ShotView, ThreatView, TravellerView } from '../sim/expedition/wire';
+import type { FoeView, Received, RunView, ShotView, TravellerView } from '../sim/expedition/wire';
 import type { ServerClock } from '../sim/interpolation';
 import { isBreathed, reaches } from '../sim/player';
 import { Predictor } from '../sim/prediction';
@@ -64,33 +64,9 @@ type Reach =
   | { kind: 'statue' }
   | { kind: 'stall'; npc: MarketNpc };
 
-/** Images used again from frame to frame, by what they show. */
-class Pool<T extends Phaser.GameObjects.Image> {
-  private readonly items = new Map<number, T>();
-  private readonly make: (id: number) => T;
-  constructor(make: (id: number) => T) {
-    this.make = make;
-  }
-  show<V extends { id: number }>(things: readonly V[], draw: (image: T, thing: V) => void): void {
-    const seen = new Set<number>();
-    for (const thing of things) {
-      seen.add(thing.id);
-      let image = this.items.get(thing.id);
-      if (!image) this.items.set(thing.id, (image = this.make(thing.id)));
-      draw(image, thing);
-    }
-    for (const [id, image] of this.items) {
-      if (seen.has(id)) continue;
-      image.destroy();
-      this.items.delete(id);
-    }
-  }
-}
-
 /** A Kraina of a Wyprawa as the server tells it; every Kraina starts the scene anew (docs/Wyprawa-multiplayer.md). */
 export class RunScene extends TeamScene<RunView> {
   private data_!: RunSceneData;
-  private threats!: Pool<Phaser.GameObjects.Sprite>;
   private shots!: Pool<Phaser.GameObjects.Image>;
   private chests!: Pool<Phaser.GameObjects.Image>;
   private drops!: Pool<Phaser.GameObjects.Image>;
@@ -118,7 +94,6 @@ export class RunScene extends TeamScene<RunView> {
   create(): void {
     const { land, first } = this.data_;
     this.prepare(land);
-    this.threats = new Pool(() => this.add.sprite(0, 0, 'run-bits').setDepth(3));
     this.shots = new Pool(() => this.add.image(0, 0, 'run-bits').setDepth(3));
     this.chests = new Pool(() => this.add.image(0, 0, 'run-chest').setOrigin(0.5, 1).setDepth(0.5));
     this.drops = new Pool(() => this.add.image(0, 0, 'run-loot').setOrigin(0.5, 1).setDepth(2.5));
@@ -350,12 +325,6 @@ export class RunScene extends TeamScene<RunView> {
         return;
       default:
     }
-  }
-
-  private ring(x: number, y: number, radius: number, color: number): void {
-    if (!this.onScreen(x, y, radius)) return;
-    const ring = this.add.circle(x, y, radius, color, 0.35).setStrokeStyle(2, color).setDepth(4).setScale(0.3);
-    this.tweens.add({ targets: ring, scale: 1, alpha: 0, duration: 320, ease: 'Quad.easeOut', onComplete: () => ring.destroy() });
   }
 
   private chain(points: readonly [number, number][]): void {
@@ -604,29 +573,6 @@ export class RunScene extends TeamScene<RunView> {
     const width = 20;
     this.bars.fillStyle(0x160a14, 0.85).fillRect(x - width / 2 - 1, y - 1, width + 2, 4);
     this.bars.fillStyle(0xff4f6d, 1).fillRect(x - width / 2, y, Math.max(1, width * part), 2);
-  }
-
-  private drawThreats(from: readonly ThreatView[], to: readonly ThreatView[], mix: Mix): void {
-    const earlier = new Map(from.map((threat) => [threat.id, threat]));
-    this.threats.show(to, (sprite, threat) => {
-      const before = earlier.get(threat.id) ?? threat;
-      const x = mix(before.x, threat.x);
-      const y = mix(before.y, threat.y);
-      sprite.setPosition(x, y);
-      const key = threat.kind === 'folder' ? 'folder' : threat.kind === 'brush' ? 'trytytka-brush' : threat.kind === 'stamp' ? 'run-stamp' : 'run-bits';
-      if (sprite.texture.key !== key) sprite.setTexture(key, 0);
-      if (threat.kind === 'folder') sprite.setRotation(this.time.now / 140);
-      else if (threat.kind === 'brush') sprite.play(animationKey(key, 'spin'), true);
-      else if (threat.kind === 'stamp') {
-        // Its mark on the ground, and the stamp over it until it falls.
-        const bottom = y + threat.height / 2;
-        this.effects.fillStyle(0xc2173f, threat.waiting ? 0.3 + 0.2 * Math.sin(this.time.now / 70) : 0.6).fillRect(x - threat.width / 2, bottom - 4, threat.width, 4);
-        sprite.setPosition(x, threat.waiting ? y - 46 : y).setAlpha(threat.waiting ? 0.75 : 1);
-      } else {
-        sprite.play(animationKey(key, threat.kind), true).setFlipX(threat.x < before.x);
-        if (threat.kind === 'yarn') sprite.setRotation(x / 8);
-      }
-    });
   }
 
   private drawShots(from: readonly ShotView[], to: readonly ShotView[], players: readonly TravellerView[], mix: Mix): void {

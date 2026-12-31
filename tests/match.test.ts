@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BREAK_PAUSE, BREATH, CLERK_VAMPIRE, DISCONNECT, ELITE, MATCH, SHOP, STOMP, TILE, UPGRADE_EFFECTS, WAVES, WAVE_BOSS, WAVE_MOTHER, WAVE_REWARDS, WAVE_TRAITS } from '../src/config/gameplay';
-import { BOSS_PATTERNS, BossBrain, type Beat } from '../src/core/bossBrain';
+import { BOSS_PATTERNS, BossBrain, type Beat, type BossMove } from '../src/core/bossBrain';
 import { gamblePrice, priceOf } from '../src/sim/shop';
 import { UPGRADES, type UpgradeId } from '../src/sim/upgrades';
 import { validateDistrict } from '../src/district/validate';
@@ -9,7 +9,7 @@ import { applyUpgrade, breathArea, createMatch, eliteShare, featsOf, stepMatch, 
 import { NO_INPUT, type PlayerInput } from '../src/sim/player';
 import { createDice, roll } from '../src/sim/random';
 import { viewOf } from '../src/sim/protocol';
-import { createVampire, isHidden, lightSpot, makeElite, type WaveVampireType } from '../src/sim/vampire';
+import { createVampire, isHidden, lightSpot, makeElite, type WaveVampire, type WaveVampireType } from '../src/sim/vampire';
 import { parseWaves, validateWaves, waveAt, waveSize, type WaveBoss, type WaveDefinition } from '../src/sim/waves';
 import { drawn } from './drawn';
 
@@ -73,8 +73,8 @@ describe('the Fale file', () => {
   it('describes Fale 1–20 correctly', () => {
     expect(validateWaves(WAVES_FILE)).toEqual([]);
     expect(DEFINITIONS).toHaveLength(20);
-    expect(DEFINITIONS[9]!.boss).toBe('trytytkaMasked');
-    expect(DEFINITIONS[19]!.boss).toBe('trytytka');
+    expect(DEFINITIONS[9]!.boss).toBe('any');
+    expect(DEFINITIONS[19]!.boss).toBe('any');
     expect(DEFINITIONS[11]!.types.specialVampire).toBeGreaterThan(0);
     expect(DEFINITIONS.map(({ mothers }) => mothers).slice(13, 19)).toEqual([1, 0, 1, 1, 2, 2]);
   });
@@ -89,19 +89,18 @@ describe('the Fale file', () => {
       'waves[0].types.zombie: nieznany typ wampira',
       'waves[1].wave: Fale idą po kolei od 1, tu powinna być 2',
       'waves[1].guaranteed: więcej niż count',
-      'waves[9].boss: Fala bossa potrzebuje jednego z: trytytkaMasked, trytytka, izabela, vladimir',
+      'waves[9].boss: Fala bossa potrzebuje jednego z: any, trytytkaMasked, trytytka, izabela, vladimir, granny, commander, collector',
     ]);
   });
 
-  it('grows past the last Fala written, with harder vampires and the next boss', () => {
+  it('grows past the last Fala written, with harder vampires and any boss', () => {
     // §5.7: from the last ordinary Fala written, 19.
     const after = waveAt(DEFINITIONS, 21);
     expect(after.count).toBe(Math.ceil(30 * 1.1 ** 2));
     expect(after.types.vampling).toBe(10 - 4);
     expect(after.boss).toBeNull();
-    expect(waveAt(DEFINITIONS, 30).boss).toBe('izabela');
-    expect(waveAt(DEFINITIONS, 40).boss).toBe('vladimir');
-    expect(waveAt(DEFINITIONS, 50).boss).toBe('trytytkaMasked');
+    expect(waveAt(DEFINITIONS, 30).boss).toBe('any');
+    expect(waveAt(DEFINITIONS, 50).boss).toBe('any');
   });
 
   it('takes the Fale of a Dzielnica in place of those with the same number', () => {
@@ -375,9 +374,29 @@ describe('a Mecz', () => {
     expect(match.queue[0]).toBe('boss');
     run(match, seconds(1000));
     const boss = match.vampires.find(({ type }) => type === 'boss')!;
-    expect(boss.hits).toBe(WAVE_BOSS.hits.trytytkaMasked);
-    expect(boss.boss).toBe('trytytkaMasked');
-    expect(boss.brain?.pattern.map(([move]) => move)).toContain('screamWarning');
+    expect(boss.boss).toBe(match.boss);
+    expect(viewOf(match).vampires.find(({ type }) => type === 'boss')!.hits).toBe(WAVE_BOSS.hits.early);
+  });
+
+  it('draws every boss before any comes again, tougher from Fala 20, when the Wampirzyca knows more', () => {
+    const match = newMatch();
+    run(match, seconds(WAVES.countdown) + 2);
+    const met: (WaveBoss | null)[] = [];
+    for (let wave = 10; wave <= 120; wave += 10) {
+      match.wave = wave - 1;
+      Object.assign(match, { phase: 'break', phaseLeft: 0, vampires: [], queue: [] });
+      run(match, 1);
+      met.push(match.boss);
+      match.players[0]!.invulnerableLeft = Infinity;
+      run(match, seconds(1000));
+      const cycle = Math.max(0, (wave - 20) / 10);
+      expect(viewOf(match).vampires.find(({ boss }) => boss)!.hits).toBe(wave < 20 ? 8 : Math.round(10 * (1 + 0.1 * cycle)));
+    }
+    const person = (boss: WaveBoss | null): WaveBoss | null => (boss === 'trytytka' ? 'trytytkaMasked' : boss);
+    expect(new Set(met.slice(0, 6).map(person)).size).toBe(6);
+    expect(new Set(met.slice(6).map(person)).size).toBe(6);
+    expect(person(met[5]!)).not.toBe(person(met[6]!));
+    expect(met.slice(1)).not.toContain('trytytkaMasked');
   });
 
   it('plays the same from the same seed and inputs', () => {
@@ -1377,6 +1396,112 @@ describe('Fale 11 and on (§5.4, §5.7, §6)', () => {
     }
   });
 
+  /** One of the bosses of the Wyprawa, come out in a Fala bossa beside her as in a match. */
+  function met(boss: WaveBoss, distance = 5 * TILE): { match: Match; player: MatchPlayer; one: WaveVampire } {
+    const match = newMatch();
+    run(match, seconds(WAVES.countdown) + 2);
+    Object.assign(match, { wave: 9, bossesLeft: [boss] });
+    run(match, 1, NO_INPUT, [{ player: 0, type: 'ready' }]);
+    match.queue = ['boss'];
+    run(match, seconds(1000));
+    const one = match.vampires.find((vampire) => vampire.boss === boss)!;
+    one.emergeLeft = 0;
+    const player = match.players[0]!;
+    Object.assign(player.mover.body, { x: at(20), y: FLOOR });
+    Object.assign(one.body, { x: at(20) + distance, y: FLOOR });
+    player.garlic = 0;
+    return { match, player, one };
+  }
+  function until(match: Match, one: WaveVampire, move: BossMove): MatchEvent[] {
+    const events: MatchEvent[] = [];
+    for (let step = 0; step < seconds(25_000) && one.brain!.move !== move; step++) {
+      match.players[0]!.hearts = 3;
+      events.push(...run(match, 1));
+    }
+    expect(one.brain!.move).toBe(move);
+    return events;
+  }
+
+  it.each(['granny', 'commander', 'collector'] as const)('%s goes through its whole pattern', (boss) => {
+    const { match, player, one } = met(boss);
+    const moves = new Set<BossMove>();
+    for (let step = 0; step < seconds(25_000); step++) {
+      player.hearts = 3;
+      run(match, 1);
+      moves.add(one.brain!.move);
+      expect(() => JSON.stringify(viewOf(match))).not.toThrow();
+    }
+    // Thrown onto its head she may hit it, so there may be more.
+    expect([...moves]).toEqual(expect.arrayContaining(BOSS_PATTERNS[boss].map(([move]) => move)));
+  });
+
+  it('the Prababcia rolls yarn, calls Nietoperki that go with her, and her shawl lets nothing through', () => {
+    const { match, player, one } = met('granny');
+    until(match, one, 'roll');
+    run(match, 1);
+    expect(match.threats.map(({ kind }) => kind)).toContain('yarn');
+    until(match, one, 'call');
+    expect(match.vampires.filter(({ parent, type }) => parent === one.id && type === 'batling')).toHaveLength(3);
+    until(match, one, 'shawl');
+    player.invulnerableLeft = Infinity;
+    player.garlic = 1;
+    Object.assign(player.mover.body, { x: one.body.x - 30, y: FLOOR });
+    player.mover.facing = 1;
+    player.breath.reset();
+    const { hits } = one;
+    run(match, 10, { ...NO_INPUT, breath: true });
+    expect(player.breath.active).toBe(true);
+    expect(one.hits).toBe(hits);
+  });
+
+  it('the Komendant loses his armour first, and comes down with two shockwaves', () => {
+    const { match, player, one } = met('commander');
+    expect(one.armour).toBe(2);
+    expect(one.hits).toBe(6);
+    until(match, one, 'slam');
+    expect(match.threats.filter(({ kind }) => kind === 'wave')).toHaveLength(2);
+    until(match, one, 'rest');
+    player.invulnerableLeft = Infinity;
+    player.garlic = 1;
+    Object.assign(player.mover.body, { x: one.body.x - 30, y: FLOOR });
+    player.mover.facing = 1;
+    player.breath.reset();
+    run(match, 1, { ...NO_INPUT, breath: true });
+    expect([one.armour, one.hits]).toEqual([1, 6]);
+  });
+
+  it('the Poborca pulls her, takes Pędzle in place of a heart, gives them back beaten, and his stamp can be left', () => {
+    const { match, player, one } = met('collector');
+    player.brushes = 100;
+    until(match, one, 'sack');
+    run(match, 2);
+    expect(player.drift).toBeGreaterThan(0);
+    Object.assign(player.mover.body, { x: one.body.x, y: one.body.y });
+    player.invulnerableLeft = 0;
+    const { hearts } = player;
+    const events = run(match, 2);
+    expect(events).toContainEqual({ type: 'robbed', player: 0, brushes: 20 });
+    expect([player.brushes, player.hearts]).toEqual([80, hearts]);
+    until(match, one, 'stamp');
+    expect(match.threats.find(({ kind }) => kind === 'stamp')!.wait).toBeGreaterThan(700);
+    one.hits = 1;
+    one.brain = new BossBrain([['rest', 10_000]]);
+    player.invulnerableLeft = Infinity;
+    player.garlic = 1;
+    match.threats = [];
+    Object.assign(player.mover.body, { x: one.body.x - 30, y: FLOOR });
+    player.mover.facing = 1;
+    player.breath.reset();
+    one.shakenLeft = 0;
+    const stolen = one.stolen[0]!;
+    const end = run(match, 3, { ...NO_INPUT, breath: true });
+    // Everything, however many times he got to her.
+    expect(end.find(({ type }) => type === 'repaid')).toMatchObject({ player: 0, brushes: stolen });
+    expect(stolen).toBeGreaterThanOrEqual(20);
+    // What was taken, and the pay for a boss.
+    expect(player.brushes).toBeGreaterThanOrEqual(100 + WAVE_REWARDS.boss[0]);
+  });
+
   it('lets Izabela call Wampirki that go with her, and lines and an Ognik duszy come with a boss', () => {
     const { match, id } = withBoss('izabela', 8 * TILE);
     match.players[0]!.invulnerableLeft = Infinity;
@@ -1404,7 +1529,7 @@ describe('Fale 11 and on (§5.4, §5.7, §6)', () => {
     run(match, 1, NO_INPUT, [{ player: 0, type: 'ready' }]);
     const events = run(match, seconds(1000));
     const line = events.find((event) => event.type === 'line');
-    expect(WAVE_BOSS.lines.trytytkaMasked as readonly string[]).toContain((line as Extract<MatchEvent, { type: 'line' }>).text);
+    expect(WAVE_BOSS.lines[match.boss!] as readonly string[]).toContain((line as Extract<MatchEvent, { type: 'line' }>).text);
   });
 });
 

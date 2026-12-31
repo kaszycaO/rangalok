@@ -74,4 +74,4 @@ export const clock = (ms: number): string => {
 /** Names of the bosses of a Fala bossa (§6). */
 /** Who hides under the mask is for the story to say. */
 export const ELITE_NAMES: Record<Elite, string> = { armoured: 'Pancerny', fast: 'Szybki', smart: 'Inteligentny', stubborn: 'Uparty' };
-export const BOSS_NAMES: Record<WaveBoss, string> = { trytytkaMasked: 'Zamaskowana Wampirzyca', trytytka: 'Zamaskowana Wampirzyca', izabela: 'Izabela', vladimir: 'Vladimir' };
+export const BOSS_NAMES: Record<WaveBoss, string> = { trytytkaMasked: 'Zamaskowana Wampirzyca', trytytka: 'Zamaskowana Wampirzyca', izabela: 'Izabela', vladimir: 'Vladimir', granny: 'Wampirza Prababcia', commander: 'Komendant Straży', collector: 'Poborca Barw' };

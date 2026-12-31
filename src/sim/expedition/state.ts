@@ -4,6 +4,7 @@ import { TILE } from '../../config/gameplay.ts';
 import { NavGraph, VAMPIRE_REACH, type Segment } from '../../district/navigation.ts';
 import type { Land } from '../../land/types.ts';
 import { landGrid } from '../../land/validate.ts';
+import type { Threat as BossThreat } from '../bossAttacks.ts';
 import type { ClassId } from '../classes.ts';
 import type { TileGrid } from '../grid.ts';
 import type { PathField } from '../paths.ts';
@@ -212,23 +213,7 @@ export interface Stock {
 }
 
 /** Something thrown by a vampire. */
-export interface Threat {
-  id: number;
-  kind: 'folder' | 'brush' | 'coin' | 'yarn' | 'wave' | 'stamp';
-  /** The vampire it goes with. */
-  owner: number;
-  source: RunHitSource;
-  x: number;
-  y: number;
-  velocityX: number;
-  velocityY: number;
-  gravity: number;
-  width: number;
-  height: number;
-  left: number;
-  /** A stamp: until it falls on its mark. */
-  wait: number;
-}
+export type Threat = BossThreat<RunHitSource>;
 
 /** On to the next Kraina, to the Nocny targ, or to Rani Izabela. */
 export type GateKind = 'onward' | 'market' | 'throne';

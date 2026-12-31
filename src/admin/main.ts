@@ -505,8 +505,8 @@ const SOURCE_NAMES: Record<HitSource, string> = {
   specialVampire: LABELS.specialVampire,
   mother: LABELS.vampireMother,
   ...BOSS_NAMES,
-  trytytkaMasked: `${BOSS_NAMES.trytytkaMasked} (Fala 10)`,
-  trytytka: `${BOSS_NAMES.trytytka} (Fala 20)`,
+  trytytkaMasked: `${BOSS_NAMES.trytytkaMasked} (przed Falą 20)`,
+  trytytka: `${BOSS_NAMES.trytytka} (od Fali 20)`,
   folder: 'Teczka Urzędnika',
   turpentine: LABELS.turpentine,
 };
@@ -578,6 +578,12 @@ function balanceTab(): HTMLElement[] {
       ['Przeciwnik', 'Trafienia', 'Powalenia', ...classes.map((id) => CLASS_NAMES[id])],
       report.sources.map(({ by, hits, downs, classes: rates }) => [create('strong', {}, SOURCE_NAMES[by] ?? by), String(hits), String(downs), ...classes.map((id) => decimal(rates[id] ?? 0))]),
       'Nikt jeszcze nikogo nie trafił.',
+    )),
+    heading('Bossowie', create('span', { className: 'muted' }, 'Zapisywani od 31.12.2026')),
+    card(null, table(
+      ['Kto', 'Walki', 'Pokonany', 'Walka trwa (s)', 'Powalenia na walkę'],
+      report.bosses.map(({ boss, fights, won, seconds, downs }) => [create('strong', {}, SOURCE_NAMES[boss]), String(fights), won === 0 ? '–' : `${won} (${Math.round((100 * won) / fights)}%)`, seconds === null ? '–' : decimal(seconds), decimal(downs)]),
+      'Nie ma jeszcze zapisanych walk.',
     )),
     heading('Fale', create('span', { className: 'muted' }, 'Gdzie kończą się Mecze')),
     card(null, table(

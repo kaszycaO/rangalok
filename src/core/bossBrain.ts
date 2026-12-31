@@ -33,7 +33,7 @@ export function patternOf(attacks: readonly MiniAttack[], pace = 1): Beat[] {
 }
 
 /** Always the same order, so that it can be learnt. */
-export const BOSS_PATTERNS: Record<'izabela' | 'vladimir' | 'trytytka' | 'ruti', readonly Beat[]> = {
+export const BOSS_PATTERNS: Record<'izabela' | 'vladimir' | 'trytytka' | 'ruti' | 'granny' | 'commander' | 'collector', readonly Beat[]> = {
   izabela: [
     ['rest', 900],
     ['throwWarning', 750],
@@ -71,6 +71,49 @@ export const BOSS_PATTERNS: Record<'izabela' | 'vladimir' | 'trytytka' | 'ruti',
     ['rest', 900],
     ['screamWarning', 700],
     ['scream', 600],
+  ],
+  // Of Fale and the Wyprawa only.
+  granny: [
+    ['rest', 900],
+    ['rollWarning', 700],
+    ['roll', 1200],
+    ['rest', 1300],
+    ['callWarning', 800],
+    ['call', 300],
+    ['rest', 900],
+    ['shawlWarning', 450],
+    ['shawl', 2400],
+    ['rollWarning', 600],
+    ['roll', 1200],
+    ['rest', 1600],
+  ],
+  commander: [
+    ['rest', 1100],
+    ['leapWarning', 750],
+    ['leap', 1800],
+    ['slam', 450],
+    ['rest', 1000],
+    ['throwWarning', 700],
+    ['throw', 500],
+    ['rest', 900],
+    ['leapWarning', 650],
+    ['leap', 1800],
+    ['slam', 450],
+    ['rest', 1700],
+  ],
+  collector: [
+    ['rest', 1000],
+    ['sackWarning', 900],
+    ['sack', 1700],
+    ['rest', 1200],
+    ['stampWarning', 700],
+    ['stamp', 500],
+    ['stamp', 500],
+    ['stamp', 900],
+    ['rest', 1000],
+    ['coinsWarning', 700],
+    ['coins', 500],
+    ['rest', 1500],
   ],
 };
 

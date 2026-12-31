@@ -173,6 +173,8 @@ export interface Character {
   cloveLeft: number;
   /** Only in a Wyprawa: in place of the Czosnek, the breath and the Ząbki of Fale. */
   arms?: Arms;
+  /** Pulled by the sack of the Poborca Barw in Fale, in px/s; in a Wyprawa it is in `arms`. */
+  drift?: number;
 }
 
 export interface CharacterEvents extends PlayerEvents {
@@ -244,6 +246,7 @@ export function stepCharacter(character: Character, input: PlayerInput, grid: Ti
     events.threw = true;
   }
   const moved = stepPlayer(character.mover, used, grid, deltaMs, { thrown: character.thrownLeft > 0 });
+  if (character.drift) shiftBody(character.mover.body, grid, (character.drift * deltaMs) / 1000);
   return { ...events, ...moved };
 }
 
@@ -262,11 +265,12 @@ export interface CharacterData {
   breath: Record<string, unknown>;
   thrownLeft: number;
   arms?: Arms;
+  drift?: number;
 }
 
 const copyArms = (arms: Arms): Arms => ({ ...arms, slots: [...arms.slots], waits: [...arms.waits], cooldowns: [...arms.cooldowns] });
 
-export function characterData({ mover, breath, thrownLeft, hasCloves, weapon, cloveLeft, arms }: Character): CharacterData {
+export function characterData({ mover, breath, thrownLeft, hasCloves, weapon, cloveLeft, arms, drift }: Character): CharacterData {
   return {
     body: { ...mover.body, blocked: { ...mover.body.blocked } },
     facing: mover.facing,
@@ -281,6 +285,7 @@ export function characterData({ mover, breath, thrownLeft, hasCloves, weapon, cl
     breath: { ...breath } as unknown as Record<string, unknown>,
     thrownLeft,
     ...(arms ? { arms: copyArms(arms) } : {}),
+    ...(drift ? { drift } : {}),
   };
 }
 
@@ -304,6 +309,7 @@ export function characterFrom(data: CharacterData, garlic: number, state: Player
     weapon: data.weapon,
     cloveLeft: data.cloveLeft,
     ...(data.arms ? { arms: copyArms(data.arms) } : {}),
+    ...(data.drift ? { drift: data.drift } : {}),
   };
 }
 

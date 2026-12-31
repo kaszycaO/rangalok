@@ -32,7 +32,7 @@ export const FALE_NUMBERS = [
   'TILE', 'HEROINE', 'BREATH', 'STOMP', 'VAMPIRE', 'BOSS', 'LIGHT_VAMPIRE', 'HEDGE_VAMPIRE', 'CLERK_VAMPIRE', 'GUARD_VAMPIRE',
   'DOUBLE_JUMP', 'MATCH', 'WAVE_VAMPIRE_JUMP', 'PLAYER_LIMITS', 'WAVES', 'WAVE_SCALING', 'WAVE_VAMPIRES', 'WAVE_TRAITS',
   'WAVE_REWARDS', 'SHOP', 'MEALS', 'BREAK_PAUSE', 'DISCONNECT', 'UPGRADE_EFFECTS', 'CLASS_STATS', 'CLASS_UNLOCKS', 'WAVE_MOTHER',
-  'ELITE', 'WAVE_BOSS',
+  'ELITE', 'BOSS_ATTACKS', 'WAVE_BOSS',
 ] as const satisfies readonly (keyof typeof gameplay)[];
 
 /** Follows from the numbers of the game themselves, so a change of any of them cannot be forgotten; its words do not count. */

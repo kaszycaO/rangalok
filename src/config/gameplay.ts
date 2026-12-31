@@ -502,10 +502,31 @@ export const ELITE = {
   },
 } as const;
 
+/** Attacks of bosses in Fale and of Strażnicy Krain alike (src/sim/bossAttacks.ts). (balans) */
+export const BOSS_ATTACKS = {
+  throwTime: 0.9,
+  gravity: 520,
+  yarn: { speed: 120, life: 5000, size: 14, every: 380 },
+  wave: { speed: 185, life: 1000, width: 12, height: 14 },
+  leap: { time: 0.95, most: 260 },
+  /** The Poborca Barw takes a `part` of her Pędzle in place of a heart, at least `least`. */
+  sack: { reach: 10 * TILE, pull: 62, part: 0.2, least: 5 },
+  stamp: { wait: 950, width: 34, height: 44 },
+  coins: { count: 7, spread: 210, up: 230 },
+  called: 3,
+} as const;
+
 /** Fale §6: the bosses of the Fale bossa, as in the story, without Scenki. (balans) */
 export const WAVE_BOSS = {
-  /** Hits before the multipliers of §5.6. */
-  hits: { trytytkaMasked: 8, trytytka: 10, izabela: 10, vladimir: 10 },
+  /** Hits before the multipliers of §5.6, whoever it is: fewer until Fala `from`. */
+  hits: { early: 8, full: 10, from: 20 },
+  /** A part of the Komendant's hits is his armour, which falls first. */
+  plate: 0.25,
+  /** As many times the size of a Wampir, and the walk of the other bosses; 1 when missing. */
+  size: { granny: 1.4, commander: 1.7, collector: 1.4 } as Readonly<Record<string, number>>,
+  pace: { granny: 0.55 } as Readonly<Record<string, number>>,
+  /** The most Nietoperki of the Prababcia at once. */
+  mostCalled: 6,
   /** How far their attacks reach, in px. */
   scream: 5 * TILE,
   burst: 2.5 * TILE,
@@ -523,6 +544,9 @@ export const WAVE_BOSS = {
     trytytka: ['Znowu wy? Tym razem was dogonię!', 'Wasze kolory pachną czosnkiem. Fuj.', 'Pędzle w dół, dzieci.'],
     izabela: ['Siostry, do mnie!', 'Ten bazar będzie szary jak ja.', 'Czosnek? Jak prowincjonalnie.'],
     vladimir: ['Uśmiech do kamery!', 'Raz, dwa, trzy — błysk!', 'Nie odwracajcie wzroku. Albo właśnie tak.'],
+    granny: ['Kto mi depcze po wełnie?', 'Za moich czasów czosnek był grzeczniejszy.', 'Chodź, zrobię ci na drutach coś szarego.'],
+    commander: ['Dokumenty do kontroli!', 'Proszę się cofnąć. Bardzo.', 'Ten pancerz ma pieczątkę!'],
+    collector: ['Podatek od koloru!', 'Kwitka nie wydaję.', 'Pędzle? Dziękuję, zaksięgowane.'],
   },
   lineChance: 0.35,
 } as const;

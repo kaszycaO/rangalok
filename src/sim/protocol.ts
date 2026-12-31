@@ -1,6 +1,7 @@
 import { parseLook, type Look } from './looks.ts';
 import { isHidden, landingOf, lightSpot, type Elite, type WaveVampireType } from './vampire.ts';
 import type { BossMove } from '../core/bossBrain.ts';
+import type { ThreatView } from './bossAttacks.ts';
 import type { WaveBoss } from './waves.ts';
 import type { Box } from '../core/box.ts';
 import { garlicCursed, huliaRefuses, lastVampire, mealsLeft, vampiresLeft, type HelperKind, type Match, type MatchEvent, type MatchPhase, type MatchPlayer, type PlayerState } from './match.ts';
@@ -201,6 +202,8 @@ export interface MatchView {
   players: PlayerView[];
   vampires: VampireView[];
   folders: { x: number; y: number }[];
+  /** What bosses throw. */
+  threats: ThreatView[];
   /** Stanowiska NPC in open Strefy: the NPC stand there in a Przerwa. */
   stations: { npc: StationNpc; x: number; y: number }[];
   /** Pauza of a Przerwa: who, and how long it has lasted. */
@@ -305,13 +308,15 @@ export function viewOf(match: Match): MatchView {
       light: lightOf(vampire),
       boss: vampire.boss,
       move: vampire.brain?.move ?? null,
-      hits: vampire.hits,
+      // The armour of a boss is a part of its hits.
+      hits: vampire.hits + (vampire.boss ? vampire.armour : 0),
       elite: vampire.elite,
       tired: vampire.tiredLeft > 0,
       shaken: vampire.shakenLeft > 0,
       landing: landingOf(vampire),
     })),
     folders: match.folders.map(({ x, y }) => ({ x: round(x), y: round(y) })),
+    threats: match.threats.map(({ id, kind, x, y, width, height, wait }) => ({ id, kind, x: round(x), y: round(y), width, height, waiting: wait > 0 })),
     stations: match.stations.filter(({ zone }) => zone !== null && match.open.has(zone)).map(({ npc, x, y }) => ({ npc, x, y })),
     pause: match.pause ? { ...match.pause } : null,
     cloves: match.cloves.map(({ x, y, mineLeft }) => ({ x: round(x), y: round(y), mine: mineLeft !== null })),

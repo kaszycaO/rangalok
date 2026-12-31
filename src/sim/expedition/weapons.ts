@@ -2,12 +2,13 @@ import { CLOUD, FIND_EFFECTS, RUN_BREATH, RUN_STOMP, WEAPONS } from '../../confi
 import { BREATH, MATCH, TILE, WAVES } from '../../config/gameplay.ts';
 import { boxAt, overlaps, touchesCircle, type Box } from '../../core/box.ts';
 import { bodyBox } from '../body.ts';
+import { SWEPT, threatBox } from '../bossAttacks.ts';
 import { MAX_LAG } from '../match.ts';
 import type { WeaponId } from '../player.ts';
 import { hurt, scare, strike, type Blow } from './combat.ts';
 import { WEAPON_FINDS } from './finds.ts';
 import { foeBox, isActive, type Foe } from './foes.ts';
-import { isStanding, type Puddle, type Run, type Shot, type Threat, type Traveller } from './state.ts';
+import { isStanding, type Puddle, type Run, type Shot, type Traveller } from './state.ts';
 
 const SHOT_SIZE = 8;
 const kindOf = (weapon: WeaponId): Blow['kind'] => (weapon === 'spikes' ? 'stomp' : WEAPON_FINDS[weapon].garlic ? 'garlic' : 'plain');
@@ -236,11 +237,6 @@ function seenBox(run: Run, foe: Foe, lag: number): Box {
   const past = run.history[run.history.length - 1 - Math.min(lag, MAX_LAG)];
   return past?.find(({ id }) => id === foe.id)?.box ?? foeBox(foe);
 }
-
-export const threatBox = ({ x, y, width, height }: Pick<Threat, 'x' | 'y' | 'width' | 'height'>): Box => boxAt(x, y + height / 2, width, height);
-
-/** What a breath sweeps away. */
-const SWEPT = new Set<Threat['kind']>(['folder', 'brush', 'coin']);
 
 export function breathe(run: Run, player: Traveller, index: number): void {
   const area = runBreathArea(run, player);

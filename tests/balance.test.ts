@@ -56,6 +56,21 @@ describe('the numbers for balance (§18)', () => {
     });
   });
 
+  it('keeps who came in a Fala bossa, how long the fight took and its Powalenia', () => {
+    const tally = new BalanceTally(1);
+    tally.add(9, [{ type: 'spawned', id: 4, vampire: 'vampling' }]);
+    tally.add(10, [{ type: 'spawned', id: 5, vampire: 'boss', boss: 'granny' }]);
+    for (let step = 0; step < 2000 / MATCH.stepMs; step++) tally.add(10, []);
+    tally.add(10, [{ type: 'hurt', player: 0, lost: 'heart', by: 'granny' }, { type: 'downed', player: 0 }]);
+    tally.add(10, [{ type: 'defeated', id: 5, by: 0, brushes: 20, points: 100 }]);
+    tally.add(20, [{ type: 'spawned', id: 9, vampire: 'boss', boss: 'collector' }]);
+    const made = createMatch({ district: drawn(['##########', '#........#', '#S.......#', '##########']), waves: WAVES, seed: 1, nicks: ['Lomdi'] });
+    made.wave = 20;
+    const { bosses } = tally.result(made, 19)!;
+    expect(bosses).toEqual([{ wave: 10, boss: 'granny', seconds: 2, downs: 1 }, { wave: 20, boss: 'collector', seconds: null, downs: 0 }]);
+    expect(balanceReport([{ ...match(20, [player('basic' as ClassId)]), bosses: bosses! }]).bosses).toContainEqual({ boss: 'granny', fights: 1, won: 1, seconds: 2, downs: 1 });
+  });
+
   it('tells the breaths that hit from those that missed', () => {
     const made = createMatch({ district: drawn(['####################', '#..................#', '#S.................#', '####################']), waves: WAVES, seed: 1, nicks: ['Lomdi'] });
     const one = made.players[0]!;
@@ -108,7 +123,7 @@ describe('the numbers for balance (§18)', () => {
     expect(report.waves.map(({ wave, reached, ended, hits }) => [wave, reached, ended, hits])).toEqual([
       [1, 2, 0, 2 / 3], [2, 2, 0, 1 / 3], [3, 2, 0, 0], [4, 2, 1, 3], [5, 1, 0, 0], [6, 1, 1, 2],
     ]);
-    expect(balanceReport([])).toEqual({ matches: 0, players: 0, classes: [], sources: [], waves: [] });
+    expect(balanceReport([])).toEqual({ bosses: [], matches: 0, players: 0, classes: [], sources: [], waves: [] });
   });
 
   it('keeps matches by the numbers of the game and the week only', () => {

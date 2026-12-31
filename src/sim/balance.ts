@@ -2,9 +2,11 @@
  * Numbers for balancing Fale (docs/Fale-multiplayer.md §18): the match server counts them during a Mecz, the admin
  * panel reads them. No account, nick or code is in them, only what was played and how it went.
  */
+import { MATCH } from '../config/gameplay.ts';
 import { CLASS_IDS, type ClassId } from './classes.ts';
 import type { HitSource, Match, MatchEvent } from './match.ts';
 import type { Owned } from './upgrades.ts';
+import type { WaveBoss } from './waves.ts';
 
 /** Hits of one source in one Fala: what they took, and how many of them ended in a Powalenie. */
 export interface BalanceHit {
@@ -41,6 +43,14 @@ export interface BalancePlayer {
   upgrades: Owned;
 }
 
+/** One Fala bossa: who came, how long the fight took, null when the team fell, and its Powalenia. */
+export interface BalanceBoss {
+  wave: number;
+  boss: WaveBoss;
+  seconds: number | null;
+  downs: number;
+}
+
 export interface BalanceMatch {
   district: string;
   /** The last Fala beaten, and the one they were in at the end. */
@@ -48,6 +58,8 @@ export interface BalanceMatch {
   reached: number;
   /** Played time, in whole minutes. */
   minutes: number;
+  /** Not in records from before 31.12.2026. */
+  bosses?: BalanceBoss[];
   /** In no order: their seats would tell who the host was. */
   players: BalancePlayer[];
 }
@@ -70,14 +82,18 @@ type Count = Pick<BalancePlayer, 'hits' | 'drained' | 'outs' | 'bought'>;
 /** Counts along a Mecz what its state does not keep. */
 export class BalanceTally {
   private readonly counts: Count[];
+  private readonly bosses: BalanceBoss[] = [];
+  /** The boss fought now, and for how long. */
+  private fight: { id: number; boss: BalanceBoss; time: number } | null = null;
 
   constructor(players: number) {
     this.counts = Array.from({ length: players }, () => ({ hits: [], drained: 0, outs: 0, bought: { garlic: 0, onion: 0, soup: 0 } }));
   }
 
-  /** The events of one step, in their order: a Powalenie comes right after the hit that made it. */
+  /** The events of one step, called for every step, in their order: a Powalenie comes right after the hit that made it. */
   add(wave: number, events: readonly MatchEvent[]): void {
     const last = new Map<number, BalanceHit>();
+    if (this.fight) this.fight.time += MATCH.stepMs;
     for (const event of events) {
       switch (event.type) {
         case 'hurt': {
@@ -92,8 +108,22 @@ export class BalanceTally {
         case 'downed': {
           const hit = last.get(event.player);
           if (hit) hit.downs++;
+          if (this.fight) this.fight.boss.downs++;
           break;
         }
+        case 'spawned': {
+          if (!event.boss) break;
+          // The same one again when it had been stuck.
+          let boss = this.bosses.find((one) => one.wave === wave);
+          if (!boss) this.bosses.push((boss = { wave, boss: event.boss, seconds: null, downs: 0 }));
+          this.fight = { id: event.id, boss, time: this.fight?.time ?? 0 };
+          break;
+        }
+        case 'defeated':
+          if (event.id !== this.fight?.id) break;
+          this.fight.boss.seconds = Math.round(this.fight.time / 1000);
+          this.fight = null;
+          break;
         case 'drained':
           this.counts[event.player]!.drained++;
           break;
@@ -116,6 +146,7 @@ export class BalanceTally {
       wave,
       reached: match.wave,
       minutes: Math.round(match.time / 60_000),
+      bosses: this.bosses,
       players: match.players.map(({ classId, left, downs, revives, kills, earned, gambles, earning, upgrades, aim }, index) => ({
         classId, left, downs, revives, kills, earned, gambles, meals: earning.meals, upgrades: { ...upgrades }, breaths: aim.breaths, breathHits: aim.hits, ...this.counts[index]!,
       })),
@@ -162,12 +193,23 @@ export interface WaveReport {
   downs: number;
 }
 
+export interface BossReport {
+  boss: WaveBoss;
+  fights: number;
+  won: number;
+  /** Of a fight won; null when none was. */
+  seconds: number | null;
+  /** Powalenia for one fight. */
+  downs: number;
+}
+
 export interface BalanceReport {
   matches: number;
   players: number;
   classes: ClassReport[];
   sources: SourceReport[];
   waves: WaveReport[];
+  bosses: BossReport[];
 }
 
 const sum = <T>(items: readonly T[], of: (item: T) => number): number => items.reduce((total, item) => total + of(item), 0);
@@ -203,7 +245,15 @@ export function balanceReport(matches: readonly BalanceMatch[]): BalanceReport {
     };
   });
 
+  const fought = matches.flatMap((match) => match.bosses ?? []);
+  const bosses = [...new Set(fought.map(({ boss }) => boss))].map((boss): BossReport => {
+    const own = fought.filter((one) => one.boss === boss);
+    const won = own.filter(({ seconds }) => seconds !== null);
+    return { boss, fights: own.length, won: won.length, seconds: won.length === 0 ? null : sum(won, ({ seconds }) => seconds!) / won.length, downs: sum(own, ({ downs }) => downs) / own.length };
+  });
+
   return {
+    bosses: bosses.sort((a, b) => b.fights - a.fights),
     matches: matches.length,
     players: played.length,
     classes: byClass.map(({ classId, players, waves: inAll }) => {

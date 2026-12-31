@@ -12,6 +12,7 @@ import { decorKey } from '../level/objects';
 import { framedCanvas, pictureInColor, pictureKey } from '../level/picture';
 import { isSolid, TERRAIN_FRAMES, terrainFrame } from '../level/terrain';
 import { backdropFrame, textureAt } from '../level/textures';
+import type { ThreatView } from '../sim/bossAttacks';
 import { accessoryOf, type ClassId } from '../sim/classes';
 import { SnapshotBuffer, type ServerClock } from '../sim/interpolation';
 import { DEFAULT_LOOK, type Look } from '../sim/looks';
@@ -105,6 +106,29 @@ interface Figure {
   ring: Phaser.GameObjects.Ellipse;
 }
 
+/** Images used again from frame to frame, by what they show. */
+export class Pool<T extends Phaser.GameObjects.Image> {
+  private readonly items = new Map<number, T>();
+  private readonly make: (id: number) => T;
+  constructor(make: (id: number) => T) {
+    this.make = make;
+  }
+  show<V extends { id: number }>(things: readonly V[], draw: (image: T, thing: V) => void): void {
+    const seen = new Set<number>();
+    for (const thing of things) {
+      seen.add(thing.id);
+      let image = this.items.get(thing.id);
+      if (!image) this.items.set(thing.id, (image = this.make(thing.id)));
+      draw(image, thing);
+    }
+    for (const [id, image] of this.items) {
+      if (seen.has(id)) continue;
+      image.destroy();
+      this.items.delete(id);
+    }
+  }
+}
+
 export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
   protected readonly controls: InputState;
   protected readonly touch: TouchControls;
@@ -133,6 +157,8 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
   protected watching: number | null = null;
   private lastDirection: -1 | 0 | 1 = 0;
   protected hud!: TeamHud;
+  /** What bosses throw. */
+  private threats!: Pool<Phaser.GameObjects.Sprite>;
   private markId = 0;
   protected readonly vampires = new Map<number, Phaser.GameObjects.Sprite>();
   /** Vampires the server has beaten: their sprites go out with paint, not in silence. */
@@ -180,6 +206,7 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
   }
 
   protected prepare(place: Place): void {
+    this.threats = new Pool(() => this.add.sprite(0, 0, 'run-bits').setDepth(3));
     keepLookSheets(this, this.team.welcome.looks);
     this.cameras.main.setBackgroundColor('#2b2235');
     this.drawPlace(place);
@@ -659,5 +686,36 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
     const lampY = y - LIGHT_VAMPIRE.lamp;
     this.beams.fillStyle(0xfff1a0, 0.22).fillTriangle(lampX, lampY, spotX - width / 2, y, spotX + width / 2, y);
     this.beams.fillStyle(0xfff6c0, 0.5).fillEllipse(spotX, y - 1, width, 6);
+  }
+
+  /** A ring that grows and fades: a blow on the ground, a wave of garlic. */
+  protected ring(x: number, y: number, radius: number, color: number): void {
+    if (!this.onScreen(x, y, radius)) return;
+    const ring = this.add.circle(x, y, radius, color, 0.35).setStrokeStyle(2, color).setDepth(4).setScale(0.3);
+    this.tweens.add({ targets: ring, scale: 1, alpha: 0, duration: 320, ease: 'Quad.easeOut', onComplete: () => ring.destroy() });
+  }
+
+  /** Teczki, brushes, coins, yarn, shockwaves and stamps with their marks. */
+  protected drawThreats(from: readonly ThreatView[], to: readonly ThreatView[], mix: (a: number, b: number) => number): void {
+    const earlier = new Map(from.map((threat) => [threat.id, threat]));
+    this.threats.show(to, (sprite, threat) => {
+      const before = earlier.get(threat.id) ?? threat;
+      const x = mix(before.x, threat.x);
+      const y = mix(before.y, threat.y);
+      sprite.setPosition(x, y);
+      const key = threat.kind === 'folder' ? 'folder' : threat.kind === 'brush' ? 'trytytka-brush' : threat.kind === 'stamp' ? 'run-stamp' : 'run-bits';
+      if (sprite.texture.key !== key) sprite.setTexture(key, 0);
+      if (threat.kind === 'folder') sprite.setRotation(this.time.now / 140);
+      else if (threat.kind === 'brush') sprite.play(animationKey(key, 'spin'), true);
+      else if (threat.kind === 'stamp') {
+        // Its mark on the ground, and the stamp over it until it falls.
+        const bottom = y + threat.height / 2;
+        this.effects.fillStyle(0xc2173f, threat.waiting ? 0.3 + 0.2 * Math.sin(this.time.now / 70) : 0.6).fillRect(x - threat.width / 2, bottom - 4, threat.width, 4);
+        sprite.setPosition(x, threat.waiting ? y - 46 : y).setAlpha(threat.waiting ? 0.75 : 1);
+      } else {
+        sprite.play(animationKey(key, threat.kind), true).setFlipX(threat.x < before.x);
+        if (threat.kind === 'yarn') sprite.setRotation(x / 8);
+      }
+    });
   }
 }

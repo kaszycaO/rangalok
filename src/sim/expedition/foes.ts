@@ -1,6 +1,5 @@
 import { FOES, RUN_ELITES } from '../../config/expedition.ts';
 import { WAVES } from '../../config/gameplay.ts';
-import type { Box } from '../../core/box.ts';
 import type { Dice } from '../random.ts';
 import { roll } from '../random.ts';
 import type { Warden } from './wardens.ts';
@@ -108,11 +107,7 @@ export function createFoe(dice: Dice, { id, type, x, y, life, speed, price, play
   };
 }
 
-/** Where it is hit and where it bites. */
-export function foeBox({ body, size }: Foe): Box {
-  const width = body.width * size;
-  return { left: body.x - width / 2, right: body.x + width / 2, top: body.y - body.height * size, bottom: body.y };
-}
+export { vampireBox as foeBox } from '../vampire.ts';
 
 /** It may be hit, and hurts by touch. */
 export const isActive = (foe: Foe): boolean => isAwake(foe) && foe.life > 0;

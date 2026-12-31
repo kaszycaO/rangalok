@@ -330,7 +330,7 @@ Przykładowy wpis:
 }
 ```
 
-Walidator: suma wag > 0, typy istnieją, `guaranteed` ≤ `count`, Fala bossa ma `boss`.
+Walidator: suma wag > 0, typy istnieją, `guaranteed` ≤ `count`, Fala bossa ma `boss`: `"any"` (losowany z puli, §6; tak mają Fale 10 i 20) albo jednego z imienia.
 
 ### 5.6 Skalowanie wg liczby graczy
 
@@ -362,9 +362,21 @@ Walidator: suma wag > 0, typy istnieją, `guaranteed` ≤ `count`, Fala bossa ma
 ## 6. Fale bossa
 
 - Co 10. Fala. Boss wchodzi do Areny bossa (jeśli jest) albo z najdalszego Punktu wejścia; ściany się nie zamykają.
-- Pula na start: **Zamaskowana Wampirzyca** (Fala 10, ataki mini-bossa z Rozdziału II §7), **Zamaskowana Wampirzyca** drugi raz, silniejsza (Fala 20; nadal w masce i bez imienia, żeby nie zdradzać fabuły), potem rotacja: Izabela (Fala 30), Vladimir (Fala 40), od nowa od pierwszej. Ataki i zapowiedzi gestem jak w fabule; Izabela i Vladimir potrzebują wersji ataków z Rozdziału I bez Scenek i bez wyborów. Lot Vladimira i nietoperz Wampirzycy z Fali 20 są widoczne: boss leci jako nietoperz nad najbliższym graczem, a 1,2 s przed nurkowaniem zaznacza na czerwono ziemię, na którą spadnie; rani tylko tego, kto na niej został.
-- Trafienia do pokonania = bazowe (fabuła) × mnożnik graczy (§5.6) × (1 + 0,1 × numer cyklu po Fali 20).
-- Boss wybiera cel jak zwykłe wampiry (najbliższy gracz po ścieżce), ale nie ucieka.
+- **Kto przychodzi:** boss jest losowany z sześciu i żaden nie wraca, dopóki drużyna nie spotkała wszystkich. Potem pula zaczyna się od nowa, ale nigdy tym samym bossem dwa razy z rzędu. Losowanie jest osobne w każdym Meczu.
+
+| Boss | Ataki |
+|---|---|
+| Zamaskowana Wampirzyca | jak mini-boss z Rozdziału II §7; od Fali 20 zna więcej ataków i lata jako nietoperz (nadal w masce i bez imienia, żeby nie zdradzać fabuły) |
+| Izabela | jak w Rozdziale I |
+| Vladimir | jak w Rozdziale I, z lotem jako nietoperz |
+| Wampirza Prababcia | toczy kłębki wełny, woła Nietoperki (najwyżej 6 naraz), osłania się szalem; chodzi wolno |
+| Komendant Straży | skok z falą uderzeniową na boki, rzut trzema Teczkami; 25% jego trafień to pancerz, który spada pierwszy |
+| Poborca Barw | wciąga graczy workiem, stempluje zaznaczone miejsca, sypie monetami; wciągnięty gracz traci 20% Pędzli (najmniej 5) zamiast serca, a po pokonaniu bossa Pędzle wracają do właścicieli |
+
+- Ostatni trzej przyszli z Wyprawy i mają te same ataki co tam (`src/sim/bossAttacks.ts`, liczby w `BOSS_ATTACKS`). Po trafieniu tylko się cofają, bez kontry.
+- Każdy atak zapowiada gest. Boss lecący jako nietoperz jest widoczny nad najbliższym graczem, a 1,2 s przed nurkowaniem zaznacza na czerwono ziemię, na którą spadnie; rani tylko tego, kto na niej został. Stempel też najpierw zaznacza miejsce.
+- **Trafienia do pokonania:** 8 w Fali 10, od Fali 20 10, tyle samo dla każdego bossa, × mnożnik graczy (§5.6) × (1 + 0,1 × numer cyklu po Fali 20). *(balans)*
+- Boss wybiera cel jak zwykłe wampiry (najbliższy gracz po ścieżce), ale nie ucieka przed zionięciem.
 - Bez Scenek i bez wyborów: tylko Dymki bossa (`lines`). Fale nie zmieniają Relacji ani fabuły.
 - Pokonanie: każdy żywy gracz +20 Pędzli, Punkty dla drużyny (§8). Ognik duszy (Rozdział II §15a).
 
@@ -853,6 +865,7 @@ Serwer meczów po każdym Meczu zapisuje anonimowe liczby. Ogląda je admin w pa
 
 - **O Meczu:** Dzielnica, liczba graczy, ostatnia pokonana Fala, Fala, w której Mecz się skończył, czas w minutach.
 - **O graczu:** Klasa, trafienia (w której Fali, kto trafił, czy zabrał Czosnek czy serce, czy skończyło się Powaleniem), Czosnki zabrane światłem Oświetleniowca, Powalenia, Wyłączenia, Wskrzeszenia, zabójstwa, oddechy w trakcie Fali i ile z nich trafiło, zdobyte Pędzle, kupione Czosnki, Cebule i Zupy, losowania u artysty, Ulepszenia na koniec, Fala wyjścia przed końcem.
+- **O bossie** (od 31.12.2026): kto przyszedł w której Fali, ile sekund trwała walka (puste, gdy drużyna przegrała) i ile było w niej Powaleń. Panel pokazuje to w tabeli „Bossowie”.
 - **Kto trafił:** typ wampira, boss z imienia, Teczka Urzędnika albo Terpentyna. Teczka rzucona przez bossa liczy się jako boss.
 
 - **Celność oddechu:** część oddechów, które choć jednemu wampirowi coś zrobiły: pokonały go, zraniły albo zbiły pancerz. Trafienie kilku naraz to dalej jeden celny oddech. Spłoszenie wampira, zdmuchnięcie Teczki i zionięcie na Służby specjalne bez „Przez maskę” to pudło. Oddechy w Przerwie, Ząbki i Chmura się nie liczą.
@@ -953,9 +966,3 @@ Uzgodnione i wykonane 2026-12-26 (protokół 12: strona i serwer meczów wychodz
 ## Do decyzji
 
 Brak otwartych spraw. Liczby oznaczone *(balans)* czekają na testy.
-
----
-
-## 20. Ustalone 31.12.2026, do zrobienia
-
-- **Sześciu bossów.** Od Fali 10 losuje się bez powtórek, dopóki nie wyczerpie się pula: Zamaskowana Wampirzyca, Izabela, Vladimir, Wampirza Prababcia, Komendant Straży, Poborca Barw. W Fali 10 każdy ma 8 trafień (bazowo), od Fali 20 10, potem jak w §6 *(balans)*.
