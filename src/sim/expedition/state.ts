@@ -125,11 +125,16 @@ export interface Traveller extends Character {
   greyLeft: number;
   /** The Brama she is ready to go through. */
   vote: number | null;
+  /** Life she has taken from vampires, by what; changes nothing in the game. */
+  dealt: Partial<Record<DealtBy, number>>;
   /** Vampires do not see her. */
   hidden: boolean;
   /** Frames of her last Pingi and emotki. */
   signals: number[];
 }
+
+/** What hurt a vampire, for the numbers of the balance: a Broń, her Kołki, Duch Dadi, or what goes on by itself after a blow. */
+export type DealtBy = WeaponId | 'stomp' | 'ghost' | 'reek' | 'bleed' | 'burn';
 
 export type RunHitSource = Exclude<WaveVampireType, 'boss'> | WardenId | 'folder' | 'fall' | 'stain';
 
@@ -242,6 +247,8 @@ export interface Shot {
   velocityY: number;
   gravity: number;
   left: number;
+  /** Of Duch Dadi, not of her hand. */
+  ghost?: true;
   /** Wider than others: the Ruchome kołki, with Duże stopy. */
   width?: number;
   /** How many it may still go through. */

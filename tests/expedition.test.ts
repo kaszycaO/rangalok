@@ -113,7 +113,7 @@ describe('Dziura', () => {
 });
 
 describe('Elitarne', () => {
-  const blow = { damage: 10, kind: 'garlic' } as const;
+  const blow = { damage: 10, kind: 'garlic', with: 'breath' } as const;
 
   it('Pancerny loses its armour first', () => {
     const run = started();

@@ -659,6 +659,7 @@ describe('the match server', () => {
     await other.next('welcome');
     const [broken, healthy] = [...matches.running.values()];
     // Any fault of the simulation.
+    matchOf(broken).wave = 1;
     matchOf(broken).players[0]!.mover = undefined as never;
     matches.step();
     expect(await host.next('aborted')).toEqual({ type: 'aborted' });
@@ -666,9 +667,32 @@ describe('the match server', () => {
     expect([...matches.running.values()]).toEqual([healthy]);
     expect(error).toHaveBeenCalledWith(expect.stringContaining('stopped by an error'), expect.objectContaining({ seed: broken!.seed }), expect.any(Error));
     expect(db.prepare('SELECT COUNT(*) AS count FROM fale_results').get()).toEqual({ count: 0 });
+    // Only the numbers for the balance, marked.
+    expect(createBalanceStore(db).read().matches).toMatchObject([{ stopped: 'error', reached: 1, players: [{}] }]);
     for (let step = 0; step < 3; step++) matches.step();
     expect(await other.next('snapshot')).toMatchObject({ type: 'snapshot' });
     error.mockRestore();
+  });
+
+  it('keeps the numbers of what was going on when the server goes down, once', async () => {
+    const host = await player('Lomdi');
+    host.say({ type: 'create', district: 'bazar', public: false });
+    await lobbyOf(host);
+    host.say({ type: 'start' });
+    await host.next('welcome');
+    const other = await player('Dadi');
+    other.say({ type: 'create', district: EXPEDITION_PLACE, public: false });
+    await lobbyOf(other);
+    other.say({ type: 'start' });
+    await other.next('welcome');
+    const [fale, expedition] = [...matches.running.values()];
+    Object.assign(matchOf(fale), { wave: 3, phase: 'wave' });
+    (expedition!.contest as ExpeditionContest).run.time = 60_000;
+    matches.close();
+    matches.close();
+    expect(createBalanceStore(db).read().matches).toMatchObject([{ stopped: 'restart', wave: 2, reached: 3 }]);
+    expect(createTallyStore(db).read().runs).toMatchObject([{ stopped: 'restart', won: false }]);
+    expect(db.prepare('SELECT (SELECT COUNT(*) FROM fale_results) + (SELECT COUNT(*) FROM run_results) AS count').get()).toEqual({ count: 0 });
   });
 
   it('answers a message it failed to handle with an error, and goes on', async () => {

@@ -38,7 +38,7 @@ const kill = (run: Run, boss: Foe): void => {
   boss.life = 0.5;
   for (let at = 0; at < seconds(20) && boss.life > 0; at++) {
     for (const player of run.players) player.hearts = player.maxHearts;
-    if (strike(run, boss, 0, { damage: 5, kind: 'plain' }) !== 'defeated') stepRun(run, run.players.map(() => NO_INPUT));
+    if (strike(run, boss, 0, { damage: 5, kind: 'plain', with: 'knife' }) !== 'defeated') stepRun(run, run.players.map(() => NO_INPUT));
   }
   stepRun(run, run.players.map(() => NO_INPUT));
 };
@@ -147,11 +147,11 @@ describe('Strażnicy Krain', () => {
     boss.emergeLeft = 0;
     const { plate } = boss.warden!;
     expect(plate).toBeGreaterThan(0);
-    strike(run, boss, 0, { damage: 20, kind: 'plain' });
+    strike(run, boss, 0, { damage: 20, kind: 'plain', with: 'knife' });
     expect(boss.life).toBe(boss.mostLife);
     boss.warden!.plate = 1;
-    strike(run, boss, 0, { damage: 20, kind: 'plain' });
-    strike(run, boss, 0, { damage: 20, kind: 'plain' });
+    strike(run, boss, 0, { damage: 20, kind: 'plain', with: 'knife' });
+    strike(run, boss, 0, { damage: 20, kind: 'plain', with: 'knife' });
     expect(boss.life).toBeCloseTo(boss.mostLife - 20);
   });
 
@@ -164,7 +164,7 @@ describe('Strażnicy Krain', () => {
   it('the shawl of the Prababcia lets nothing through', () => {
     const { run, boss } = woken('granny');
     until(run, boss, 'shawl');
-    expect(strike(run, boss, 0, { damage: 20, kind: 'plain' })).toBe('none');
+    expect(strike(run, boss, 0, { damage: 20, kind: 'plain', with: 'knife' })).toBe('none');
   });
 
   it('the Prababcia calls Nietoperki, which go with her', () => {
@@ -235,7 +235,7 @@ describe('Strażnicy Krain', () => {
     boss.warden!.brain = new BossBrain([['rest', 100]]);
     const hit = (): string => {
       boss.shakenLeft = 0;
-      return strike(run, boss, 0, { damage: 5, kind: 'plain' });
+      return strike(run, boss, 0, { damage: 5, kind: 'plain', with: 'knife' });
     };
     Object.assign(player.mover.body, away);
     play(run, seconds(2.8));

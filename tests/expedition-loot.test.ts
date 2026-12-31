@@ -141,7 +141,7 @@ describe('Znaleziska', () => {
     const run = started();
     give(run, 'thermos');
     run.players[0]!.hearts = 1;
-    for (let at = 0; at < FIND_EFFECTS.thermos.kills; at++) strike(run, foeAt(run, 'vampling', 300), 0, { damage: 99, kind: 'plain' });
+    for (let at = 0; at < FIND_EFFECTS.thermos.kills; at++) strike(run, foeAt(run, 'vampling', 300), 0, { damage: 99, kind: 'plain', with: 'knife' });
     expect(run.players[0]!.hearts).toBe(2);
   });
 
@@ -149,9 +149,9 @@ describe('Znaleziska', () => {
     const run = started();
     give(run, 'reek');
     const foe = foeAt(run, 'mother', 300);
-    strike(run, foe, 0, { damage: 1, kind: 'plain' });
+    strike(run, foe, 0, { damage: 1, kind: 'plain', with: 'knife' });
     expect(foe.reek).toBeNull();
-    strike(run, foe, 0, { damage: 1, kind: 'garlic' });
+    strike(run, foe, 0, { damage: 1, kind: 'garlic', with: 'breath' });
     const left = foe.life;
     play(run, seconds(4));
     expect(left - foe.life).toBeGreaterThan(FIND_EFFECTS.reek.perSecond * 2);
@@ -162,7 +162,7 @@ describe('Znaleziska', () => {
     const run = started();
     give(run, 'garland', 500);
     const foes = [300, 330, 360].map((dx) => foeAt(run, 'mother', dx));
-    strike(run, foes[0]!, 0, { damage: 10, kind: 'garlic' });
+    strike(run, foes[0]!, 0, { damage: 10, kind: 'garlic', with: 'breath' });
     expect(foes.every(({ life, mostLife }) => life < mostLife)).toBe(true);
     expect(run.events.filter(({ type }) => type === 'chain')).toHaveLength(1);
   });
@@ -182,9 +182,9 @@ describe('Znaleziska', () => {
   it('Przez maskę lets garlic work on Służby specjalne', () => {
     const run = started();
     const foe = foeAt(run, 'specialVampire', 300);
-    const blow = { damage: 5, kind: 'garlic' } as const;
+    const blow = { damage: 5, kind: 'garlic', with: 'breath' } as const;
     expect(strike(run, foe, 0, blow)).toBe('none');
-    expect(strike(run, foe, 0, { ...blow, kind: 'plain' })).toBe('hurt');
+    expect(strike(run, foe, 0, { ...blow, kind: 'plain', with: 'knife' })).toBe('hurt');
     give(run, 'mask');
     expect(strike(run, foe, 0, blow)).toBe('hurt');
   });
@@ -305,7 +305,7 @@ describe('Broń', () => {
   it('a Nóż makes them bleed, more with every blow', () => {
     const run = started();
     const foe = foeAt(run, 'mother', 300);
-    const blow = { damage: 1, kind: 'plain', bleeds: true } as const;
+    const blow = { damage: 1, kind: 'plain', with: 'knife', bleeds: true } as const;
     strike(run, foe, 0, blow);
     const once = foe.bleed!.perSecond;
     strike(run, foe, 0, blow);
@@ -349,7 +349,7 @@ describe('Klątwy', () => {
     openChest(run, 0, chest(run, 'small'));
     expect(run.foes).toHaveLength(1);
     const { brushes } = run.players[0]!;
-    strike(run, Object.assign(run.foes[0]!, { emergeLeft: 0 }), 0, { damage: 999, kind: 'plain' });
+    strike(run, Object.assign(run.foes[0]!, { emergeLeft: 0 }), 0, { damage: 999, kind: 'plain', with: 'knife' });
     expect(run.players[0]!.brushes).toBe(brushes);
   });
 });

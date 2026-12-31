@@ -5,14 +5,15 @@ import { createExpeditionStore, type ExpeditionStore, type RunTeamResult } from 
 import { createTallyStore, runNumbersVersion } from '../server/tally';
 import { achievement } from '../src/core/achievements';
 import { runFeats, type RunFeat } from '../src/sim/expedition/records';
-import { RunTally, tallyReport } from '../src/sim/expedition/tally';
-import { takeHeart } from '../src/sim/expedition/combat';
+import type { LootId } from '../src/sim/expedition/finds';
+import { RunTally, tallyReport, type TallyRun } from '../src/sim/expedition/tally';
+import { strike, takeHeart } from '../src/sim/expedition/combat';
 import { travel } from '../src/sim/expedition/run';
 import type { Run } from '../src/sim/expedition/state';
 import { createWarden } from '../src/sim/expedition/wardens';
 import { characterItem } from '../src/sim/looks';
 import { rewardLines, runAchievements, runRewards } from '../src/wyprawa/rewards';
-import { started as createTestRun } from './expedition-kit';
+import { foeAt, started as createTestRun } from './expedition-kit';
 
 const MINUTE = 60_000;
 let db: DatabaseSync;
@@ -181,13 +182,69 @@ describe('anonymous numbers for the balance', () => {
     const lifeLeft = Math.round((50 * commander.mostLife) / (granny.mostLife + commander.mostLife)) / 100;
     const made = tally.result(run);
     expect(made.fights).toEqual([
-      { wardens: ['vladimir'], land: made.path[0]!.land, completed: 0, minute: 2.5, after: 2.5, standing: 2, held: 1.5, seconds: 45, downs: 1, lifeLeft: 0 },
-      { wardens: ['granny', 'commander'], land: made.path[1]!.land, completed: 1, minute: 7, after: 1, standing: 2, held: 1.5, seconds: null, downs: 0, lifeLeft },
+      { wardens: ['vladimir'], land: made.path[0]!.land, completed: 0, minute: 2, after: 2.5, standing: 2, held: 1.5, seconds: 45, downs: 1, lifeLeft: 0 },
+      { wardens: ['granny', 'commander'], land: made.path[1]!.land, completed: 1, minute: 8, after: 1, standing: 2, held: 1.5, seconds: null, downs: 0, lifeLeft },
     ]);
+    // Each who stood there, with what she held, and how she did in it.
+    expect(made.players[0]!.sets).toMatchObject([
+      { fight: 0, things: { sharp: 2, breath: 1, knife: 1 }, downs: 0 },
+      { fight: 1, things: { sharp: 2, breath: 1, knife: 1 }, downs: 0 },
+    ]);
+    expect(made.players[1]!.sets).toMatchObject([{ fight: 0, things: { breath: 1 }, downs: 1 }, { fight: 1, downs: 0 }]);
     const report = tallyReport([made, { ...made, fights: undefined }]);
     expect(report.fights).toEqual([
       { wardens: 'vladimir', fights: 1, won: 1, after: 2.5, held: 1.5, seconds: 45, downs: 1, ended: 0, lifeLeft: null },
       { wardens: 'granny+commander', fights: 1, won: 0, after: 1, held: 1.5, seconds: 0, downs: 0, ended: 1, lifeLeft },
     ]);
+  });
+
+  it('counts what each player took from the vampires, by what, and in which fight', () => {
+    const run = createTestRun();
+    const tally = new RunTally(run);
+    const foe = foeAt(run, 'vampire', 60);
+    foe.life = foe.mostLife = 100;
+    strike(run, foe, 0, { damage: 30, kind: 'plain', with: 'knife' });
+    run.events = [{ type: 'woken', player: 0, wardens: ['vladimir'] }];
+    tally.add(run);
+    strike(run, foe, 0, { damage: 20, kind: 'plain', with: 'stake' });
+    // Only the life that was left counts.
+    strike(run, foe, 0, { damage: 500, kind: 'stomp', with: 'stomp' });
+    const [player] = tally.result(run).players;
+    expect(player).toMatchObject({ dealt: { knife: 30, stake: 20, stomp: 50 }, sets: [{ fight: 0, dealt: 70, kills: 1 }] });
+  });
+
+  it('rounds what the Ranking has exactly, so that a record does not lead to its nicks', () => {
+    const run = createTestRun();
+    Object.assign(run, { time: 12.4 * MINUTE, beaten: 187 });
+    run.players[0]!.kills = 143;
+    expect(new RunTally(run).result(run)).toMatchObject({ minutes: 12, beaten: 175, players: [{ kills: 150 }] });
+  });
+
+  it('puts a thing next to players without it only after as many Krainy, in a team as big', () => {
+    const base = new RunTally(createTestRun()).result(createTestRun());
+    /** One player alone, one fight. */
+    const fought = (completed: number, held: LootId[], won: boolean, downs = 0): TallyRun => ({
+      ...base,
+      fights: [{ wardens: ['vladimir'], land: 'x', completed, minute: 1, after: 1, standing: 1, held: held.length, seconds: won ? 30 : null, downs }],
+      players: [{ ...base.players[0]!, sets: [{ fight: 0, things: Object.fromEntries(held.map((id) => [id, 1])), hits: 1, downs, kills: 0, dealt: 100 }] }],
+    });
+    const runs = [
+      fought(0, ['sharp'], true), fought(0, ['sharp', 'far'], false, 1), fought(0, [], false, 1), fought(0, ['far'], false, 1),
+      // Far on everyone holds it: nobody to compare with.
+      fought(3, ['sharp', 'far'], true),
+      fought(3, ['sharp', 'far'], true),
+    ];
+    const { things, pairs } = tallyReport(runs);
+    expect(things.find(({ things: [id] }) => id === 'sharp')).toMatchObject({ fights: 4, compared: 2, with: { won: 0.5, downs: 0.5 }, without: { won: 0, downs: 1 } });
+    expect(pairs).toMatchObject([{ things: ['sharp', 'far'], fights: 3, compared: 1, with: { won: 0 } }]);
+    expect(pairs[0]!.without!.won).toBeCloseTo(1 / 3);
+  });
+
+  it('keeps one that was stopped, out of every average', () => {
+    const run = createTestRun();
+    run.time = 5 * MINUTE;
+    const made = new RunTally(run).result(run, 'restart');
+    expect(made.stopped).toBe('restart');
+    expect(tallyReport([made])).toMatchObject({ runs: 0, stopped: { error: 0, restart: 1 }, classes: [], lands: [] });
   });
 });

@@ -228,11 +228,13 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
 
   /**
    * A fault in one Mecz must not take the others down: it alone stops, without a result (its state may be wrong),
-   * and its players are back in the Poczekalnia. The seed and the step let a test play it again.
+   * and its players are back in the Poczekalnia. The seed and the step let a test play it again; the numbers for the
+   * balance are kept, marked as of one that was stopped.
    */
   const abort = (lobby: Lobby<Client>, error: unknown): void => {
     const game = running.get(lobby);
     console.error(`Fale: the Mecz ${lobby.code} stopped by an error`, game ? { seed: game.seed, frame: game.contest.frame, district: lobby.district } : { starting: true }, error);
+    game?.contest.stop('error');
     try {
       const told = new Set([...lobby.members.map(({ connection }) => connection), ...(game?.seats ?? []).map(({ client }) => client)]);
       for (const client of told) if (client) send(client.socket, { type: 'aborted' });
@@ -682,6 +684,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     status,
     close: () => {
       if (timer) clearInterval(timer);
+      for (const { contest } of running.values()) contest.stop('restart');
       for (const client of wss.clients) client.terminate();
       running.clear();
       server.close();

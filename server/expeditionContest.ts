@@ -3,7 +3,7 @@ import type { ClassId } from '../src/sim/classes.ts';
 import { EXPEDITION_PLACE, resultOf } from '../src/sim/expedition/result.ts';
 import { createRun, stepRun } from '../src/sim/expedition/run.ts';
 import type { Run, RunCommand, RunEvent } from '../src/sim/expedition/state.ts';
-import { RunTally } from '../src/sim/expedition/tally.ts';
+import { RunTally, type Stopped } from '../src/sim/expedition/tally.ts';
 import { RunSender, sharedOf } from '../src/sim/expedition/wire.ts';
 import type { PlayerInput } from '../src/sim/player.ts';
 import type { ServerMessage } from '../src/sim/protocol.ts';
@@ -32,6 +32,7 @@ export class ExpeditionContest implements Contest {
   private readonly options: ExpeditionOptions;
   /** For balancing the game, without a word of who played. */
   private readonly tally: RunTally;
+  private counted = false;
   private readonly seats: { sender: RunSender; events: RunEvent[] }[];
   private shared: { frame: number; parts: ReturnType<typeof sharedOf> } | null = null;
 
@@ -82,7 +83,7 @@ export class ExpeditionContest implements Contest {
   /** The Ranking and statistics take the result only from here, then everyone sees the summary. */
   finish(accounts: readonly SeatAccount[], tagOf: (account: number) => string | null): ServerMessage | null {
     const { run } = this;
-    const { store, tallies, numbers, now } = this.options;
+    const { store, now } = this.options;
     const summary = resultOf(run);
     try {
       const { completed, reached, won, time, beaten } = run;
@@ -91,13 +92,25 @@ export class ExpeditionContest implements Contest {
     } catch (error) {
       console.error('Wyprawa: the result was not saved', error);
     }
+    this.saveNumbers();
+    return { type: 'runResult', summary: { ...summary, players: summary.players.map((player, seat) => ({ ...player, tag: tagOf(accounts[seat]!.id) })) } };
+  }
+
+  stop(why: Stopped): void {
+    this.saveNumbers(why);
+  }
+
+  /** Once: a fault may come after the end too. */
+  private saveNumbers(stopped?: Stopped): void {
+    if (this.counted) return;
+    this.counted = true;
+    const { tallies, numbers, now } = this.options;
     try {
       // Someone who only looked in teaches nothing.
-      if (run.time >= 20_000) tallies.save(numbers, this.tally.result(run), now());
+      if (this.run.time >= 20_000) tallies.save(numbers, this.tally.result(this.run, stopped), now());
     } catch (error) {
       console.error('Wyprawa: the numbers for balance were not saved', error);
     }
-    return { type: 'runResult', summary: { ...summary, players: summary.players.map((player, seat) => ({ ...player, tag: tagOf(accounts[seat]!.id) })) } };
   }
 
   status(): ReturnType<Contest['status']> {

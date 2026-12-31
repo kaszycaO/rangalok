@@ -5,7 +5,7 @@ import { scareVampire } from '../vampire.ts';
 import { isActive, type Foe, type FoeType } from './foes.ts';
 import { reignFloor } from './throne.ts';
 import { isAway, isGuarded, isShielded, wardenBeaten } from './wardens.ts';
-import { difficultyOf, heal, isStanding, pay, type Run, type RunHitSource, type Traveller } from './state.ts';
+import { difficultyOf, heal, isStanding, pay, type DealtBy, type Run, type RunHitSource, type Traveller } from './state.ts';
 import { groundUnder } from './weapons.ts';
 
 /** A blow of a player to a vampire. */
@@ -13,6 +13,8 @@ export interface Blow {
   /** Before her powers. */
   damage: number;
   kind: 'garlic' | 'plain' | 'stomp';
+  /** For the numbers of the balance. */
+  with: DealtBy;
   /** Of a Nóż. */
   bleeds?: boolean;
   /** Fire: one more stack of Podpalenie. */
@@ -50,7 +52,7 @@ export function strike(run: Run, foe: Foe, by: number, blow: Blow): BlowResult {
   if (powers.chili > 0 && roll(run.dice) < powers.chili) damage *= 2;
   if (foe.warden !== null || foe.elites.length > 0) damage *= powers.slayer;
   const at = { x: foe.body.x, y: foe.body.y - foe.body.height / 2 };
-  const result = wound(run, foe, by, damage);
+  const result = wound(run, foe, by, damage, blow.with);
   if (result === 'hurt') leaveEffects(run, foe, by, blow);
   if (kind !== 'stomp' && !blow.leapt && powers.garland > 0 && roll(run.dice) < powers.garland) leapOn(run, foe, by, { ...blow, damage: blow.damage * FIND_EFFECTS.garland.damage }, at);
   return result;
@@ -132,15 +134,15 @@ function leapOn(run: Run, first: Foe, by: number, blow: Blow, from: { x: number;
 export function stepEffects(run: Run): void {
   const every = Math.round(500 / MATCH.stepMs);
   for (const foe of [...run.foes]) {
-    for (const effect of [foe.reek, foe.bleed]) {
+    for (const [effect, what] of [[foe.reek, 'reek'], [foe.bleed, 'bleed']] as const) {
       if (!effect) continue;
       effect.left -= MATCH.stepMs;
-      if ((run.frame + foe.id) % every === 0 && isActive(foe)) wound(run, foe, effect.by, effect.perSecond / 2);
+      if ((run.frame + foe.id) % every === 0 && isActive(foe)) wound(run, foe, effect.by, effect.perSecond / 2, what);
     }
     const { burn } = foe;
     if (burn) {
       burn.left -= MATCH.stepMs;
-      if ((run.frame + foe.id) % every === 0 && isActive(foe)) wound(run, foe, burn.by, (burn.stacks * BURN.perStack * run.players[burn.by]!.powers.damage) / 2);
+      if ((run.frame + foe.id) % every === 0 && isActive(foe)) wound(run, foe, burn.by, (burn.stacks * BURN.perStack * run.players[burn.by]!.powers.damage) / 2, 'burn');
       if (burn.left <= 0) foe.burn = null;
     }
     if (foe.reek && foe.reek.left <= 0) foe.reek = null;
@@ -148,20 +150,29 @@ export function stepEffects(run: Run): void {
   }
 }
 
+function count(run: Run, by: number, what: DealtBy, life: number): void {
+  const { dealt } = run.players[by]!;
+  if (life > 0) dealt[what] = (dealt[what] ?? 0) + life;
+}
+
 /** Damage as it is, after everything that changes it but a Szary near. */
-export function wound(run: Run, foe: Foe, by: number, damage: number): 'hurt' | 'defeated' {
+export function wound(run: Run, foe: Foe, by: number, damage: number, what: DealtBy): 'hurt' | 'defeated' {
   // Also what was already burning or bleeding.
   if (isShielded(foe)) return 'hurt';
   let left = damage * (greyed(run, foe) ? RUN_ELITES.grey.taken : 1);
   const { warden } = foe;
   if (warden && warden.plate > 0) {
     // The armour of the Komendant first; what goes through it is lost.
+    count(run, by, what, Math.min(left, warden.plate));
     warden.plate = Math.max(0, warden.plate - left);
     left = 0;
     if (warden.plate === 0) run.events.push({ type: 'armour', id: foe.id });
   }
   // Rani Izabela does not skip a phase.
+  const before = foe.life;
   foe.life = Math.max(warden?.id === 'izabela' ? reignFloor(foe) : -Infinity, foe.life - left);
+  // What a blow has over the life left is lost.
+  count(run, by, what, before - Math.max(0, foe.life));
   if (foe.life > 1e-6) return 'hurt';
   defeat(run, foe, by);
   return 'defeated';

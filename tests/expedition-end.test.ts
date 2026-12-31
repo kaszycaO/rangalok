@@ -120,8 +120,8 @@ describe('Rani Izabela', () => {
     for (let at = 0; at < seconds(120) && run.phase === 'play' && rani(run) && rani(run).warden!.phase < phase; at++) {
       const foe = rani(run);
       for (const helper of run.foes.filter(({ called }) => called)) helper.life = 0.1;
-      for (const helper of run.foes.filter(({ called }) => called)) strike(run, helper, 0, { damage: 9, kind: 'plain' });
-      strike(run, foe, 0, { damage: 60, kind: 'plain' });
+      for (const helper of run.foes.filter(({ called }) => called)) strike(run, helper, 0, { damage: 9, kind: 'plain', with: 'knife' });
+      strike(run, foe, 0, { damage: 60, kind: 'plain', with: 'knife' });
       keep(run);
       stepRun(run, run.players.map(() => NO_INPUT));
     }
@@ -142,7 +142,7 @@ describe('Rani Izabela', () => {
     const run = reigning();
     const foe = rani(run);
     foe.emergeLeft = 0;
-    strike(run, foe, 0, { damage: 1e6, kind: 'plain' });
+    strike(run, foe, 0, { damage: 1e6, kind: 'plain', with: 'knife' });
     expect(foe.life).toBeCloseTo(foe.mostLife * THRONE.phases[0]);
     run.players[0]!.hearts = 1;
     const events = play(run, 1);
@@ -160,7 +160,7 @@ describe('Rani Izabela', () => {
     const helpers = run.foes.filter(({ called }) => called);
     expect(helpers.length).toBeGreaterThanOrEqual(THRONE.hover.helpers);
     expect(helpers.every(({ elites }) => elites.length > 0)).toBe(true);
-    expect(strike(run, rani(run), 0, { damage: 5, kind: 'plain' })).toBe('none');
+    expect(strike(run, rani(run), 0, { damage: 5, kind: 'plain', with: 'knife' })).toBe('none');
     for (const helper of helpers) helper.life = 0;
     run.foes = run.foes.filter(({ called }) => !called);
     play(run, 2);

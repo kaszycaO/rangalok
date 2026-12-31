@@ -11,10 +11,10 @@ import { chapterLevelIds, type ChapterList } from '../level/types';
 import { balanceReport, type BalanceData } from '../sim/balance';
 import { CLASS_IDS, CLASS_NAMES } from '../sim/classes';
 import type { Presence } from '../sim/friends';
-import { lootOf } from '../sim/expedition/finds';
-import { tallyReport, type TallyData } from '../sim/expedition/tally';
+import { lootOf, type LootId } from '../sim/expedition/finds';
+import { PAIRS_FROM, tallyReport, type SetReport, type Stopped, type TallyData } from '../sim/expedition/tally';
 import { WARDEN_NAMES } from '../sim/expedition/wardens';
-import type { RunHitSource } from '../sim/expedition/state';
+import type { DealtBy, RunHitSource } from '../sim/expedition/state';
 import type { HitSource } from '../sim/match';
 import { STATUS_STALE, type MatchStatus, type SeatStatus, type ServerView } from '../sim/serverStatus';
 
@@ -564,7 +564,7 @@ function balanceTab(): HTMLElement[] {
   return [
     title,
     filters,
-    heading('Klasy', create('span', { className: 'muted' }, `Mecze: ${report.matches} · trafienia, powalenia i dalsze: średnio na jedną Falę gracza`)),
+    heading('Klasy', create('span', { className: 'muted' }, `Mecze: ${report.matches}${stoppedNote(report.stopped)} · trafienia, powalenia i dalsze: średnio na jedną Falę gracza`)),
     card(null, table(
       ['Klasa', 'Gry', 'Średnia Fala', 'Trafienia', 'Powalenia', 'Zabójstwa', 'Wskrzeszenia', 'Oddechy', 'Celność oddechu', 'Pędzle'],
       report.classes.map((one) => [
@@ -594,7 +594,33 @@ function balanceTab(): HTMLElement[] {
   ];
 }
 
+/** Mecze that did not come to their end count in no table. */
+const stoppedNote = ({ error, restart }: Record<Stopped, number>): string => (error + restart === 0 ? '' : ` · przerwane, poza tabelami: ${error + restart} (błąd gry: ${error}, restart serwera: ${restart})`);
+
 const RUN_SOURCE_NAMES: Partial<Record<RunHitSource, string>> = { ...SOURCE_NAMES, ...WARDEN_NAMES, folder: 'Teczka Urzędnika', fall: 'Dziura', stain: 'Wybuchowy: plama' };
+
+const DEALT_NAMES: Partial<Record<DealtBy, string>> = { stomp: 'Kołki w butach', ghost: 'Duch Dadi', reek: 'Zaczadzenie', bleed: 'Krwawienie', burn: 'Podpalenie' };
+/** Fewer fights compared than this say nothing yet. */
+const ENOUGH = 10;
+const PAIRS_SHOWN = 30;
+
+/** Things held in fights, each next to those without it. */
+function setTable(sets: readonly SetReport[]): HTMLElement {
+  const both = (one: SetReport, text: (rates: NonNullable<SetReport['with']>) => string): string => (one.with && one.without ? `${text(one.with)} / ${text(one.without)}` : '–');
+  return table(
+    ['Przedmiot', 'Walki', 'Porównane', 'Pokonany Strażnik: z / bez', 'Trafienia: z / bez', 'Powalenia: z / bez', 'Obrażenia: z / bez'],
+    sets.map((one) => [
+      create('strong', {}, one.things.map((id) => lootOf(id).name).join(' + ')),
+      String(one.fights),
+      one.compared < ENOUGH ? `${one.compared} (za mało)` : String(one.compared),
+      both(one, ({ won }) => `${Math.round(100 * won)}%`),
+      both(one, ({ hits }) => decimal(hits)),
+      both(one, ({ downs }) => decimal(downs)),
+      both(one, ({ dealt }) => String(Math.round(dealt))),
+    ]),
+    'Nie ma jeszcze zapisanych zestawów.',
+  );
+}
 
 /** The same for Wyprawy (docs/Wyprawa-multiplayer.md). */
 function talliesTab(): HTMLElement[] {
@@ -627,7 +653,7 @@ function talliesTab(): HTMLElement[] {
       field('Wersja liczb w grze', filterPicker('version', [...played.map(({ id, since, count }): [string, string] => [id, `od ${day(since)} · ${id} (Wyprawy: ${count})`]), ['', 'wszystkie wersje']], version)),
       field('Gracze', filterPicker('players', [['', 'dowolnie'], ['1', 'solo'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6']], tallyFilter.players)),
     )),
-    heading('Razem'),
+    heading('Razem', create('span', { className: 'muted' }, `Wyprawy: ${report.runs}${stoppedNote(report.stopped)}`)),
     card(null, table(
       ['Wyprawy', 'Pokonana Izabela', 'Średnio minut', 'Średnio Krain', 'Średnio pokonanych wampirów'],
       [[create('strong', {}, String(report.runs)), part(report.wins, report.runs), decimal(report.minutes), decimal(report.completed), decimal(report.beaten)]],
@@ -660,6 +686,16 @@ function talliesTab(): HTMLElement[] {
         one.lifeLeft === null ? '–' : `${Math.round(100 * one.lifeLeft)}%`,
       ]),
       'Nie ma jeszcze zapisanych walk.',
+    )),
+    heading('Przedmioty w walce ze Strażnikiem', create('span', { className: 'muted' }, `Gracz, który to miał, obok gracza bez tego: po tylu samo Krainach i w tak samo licznej drużynie. Poniżej ${ENOUGH} porównań to przypadek. Od 31.12.2026`)),
+    card(null, setTable(report.things)),
+    heading('Pary przedmiotów', create('span', { className: 'muted' }, `Oba naraz, najmniej ${PAIRS_FROM} walki; „bez” to gracze, którym brakowało choć jednego. ${PAIRS_SHOWN} najczęstszych, reszta w JSON`)),
+    card(null, setTable(report.pairs.slice(0, PAIRS_SHOWN))),
+    heading('Skąd obrażenia', create('span', { className: 'muted' }, 'Życie zabrane wampirom, od 31.12.2026')),
+    card(null, table(
+      ['Czym', 'Część wszystkich', 'Gracze', 'Na gracza, który tego używał'],
+      report.dealt.map(({ by, part: share, players, perPlayer }) => [create('strong', {}, DEALT_NAMES[by] ?? lootOf(by as LootId).name), `${Math.round(100 * share)}%`, String(players), String(Math.round(perPlayer))]),
+      'Nie ma jeszcze zapisanych obrażeń.',
     )),
     heading('Co biorą', create('span', { className: 'muted' }, 'Znaleziska i Broń podniesione z ziemi albo kupione')),
     card(null, table(

@@ -166,7 +166,7 @@ function hitWith(run: Run, shot: Shot): boolean {
   for (const foe of [...run.foes]) {
     if (!isActive(foe) || shot.hit.includes(foe.id) || !overlaps(foeBox(foe), box)) continue;
     shot.hit.push(foe.id);
-    strike(run, foe, shot.owner, { damage: shot.damage, kind: kindOf(shot.kind), bleeds: shot.kind === 'knife', push: Math.sign(shot.velocityX) * 0.6 });
+    strike(run, foe, shot.owner, { damage: shot.damage, kind: kindOf(shot.kind), with: shot.ghost ? 'ghost' : shot.kind, bleeds: shot.kind === 'knife', push: Math.sign(shot.velocityX) * 0.6 });
     if (--shot.pierce <= 0) return false;
   }
   return true;
@@ -178,7 +178,7 @@ function burst(run: Run, shot: Shot): void {
   run.events.push({ type: 'burst', x: Math.round(shot.x), y: Math.round(shot.y), radius: Math.round(reach) });
   for (const foe of [...run.foes]) {
     if (!isActive(foe) || !touchesCircle(foeBox(foe), shot.x, shot.y, reach)) continue;
-    strike(run, foe, shot.owner, { damage: shot.damage, kind: 'plain', push: Math.sign(foe.body.x - shot.x) });
+    strike(run, foe, shot.owner, { damage: shot.damage, kind: 'plain', with: 'bomb', push: Math.sign(foe.body.x - shot.x) });
   }
   run.puddles.push({ id: run.nextId++, kind: 'cloud', owner: shot.owner, damage: CLOUD.damage, x: shot.x, y: shot.y + reach * 0.6, width: reach * 2, height: reach * 1.4, left: WEAPONS.bomb.cloud, tickLeft: 0 });
 }
@@ -202,7 +202,7 @@ export function stepPuddles(run: Run): void {
     if (puddle.kind === 'cloud') for (const foe of inside) foe.slowLeft = 250;
     if (puddle.tickLeft > 0) continue;
     puddle.tickLeft = puddle.kind === 'cloud' ? CLOUD.every : WEAPONS.paste.every;
-    for (const foe of inside) strike(run, foe, puddle.owner, { damage: puddle.damage, kind: puddle.kind === 'cloud' ? 'plain' : 'garlic' });
+    for (const foe of inside) strike(run, foe, puddle.owner, { damage: puddle.damage, kind: puddle.kind === 'cloud' ? 'plain' : 'garlic', with: puddle.kind === 'cloud' ? 'bomb' : 'paste' });
   }
   run.puddles = run.puddles.filter(({ left }) => left > 0);
 }
@@ -247,7 +247,7 @@ export function breathe(run: Run, player: Traveller, index: number): void {
   const damage = (fire ? WEAPONS.torch.damage : RUN_BREATH.damage) * (player.goldenBreath ? FIND_EFFECTS.tooth.times : 1);
   for (const foe of [...run.foes]) {
     const seen = seenBox(run, foe, player.lag);
-    if (foe.breathed[index]! <= run.frame && overlaps(seen, area) && strike(run, foe, index, { damage, kind: fire ? 'plain' : 'garlic', burns: fire, push: player.mover.facing }) !== 'none') {
+    if (foe.breathed[index]! <= run.frame && overlaps(seen, area) && strike(run, foe, index, { damage, kind: fire ? 'plain' : 'garlic', with: fire ? 'torch' : 'breath', burns: fire, push: player.mover.facing }) !== 'none') {
       foe.breathed[index] = run.frame + RUN_BREATH.every / MATCH.stepMs;
     }
     if (foe.life > 0 && overlaps(seen, near)) scare(foe, player.mover.body.x);
@@ -265,7 +265,7 @@ export function stepAround(run: Run, player: Traveller, index: number): void {
     player.smokeLeft = Math.max(0, player.smokeLeft - MATCH.stepMs);
     if (Math.ceil(player.smokeLeft / every) !== before) {
       const hit = damage * (player.goldenSmoke ? FIND_EFFECTS.tooth.times : 1);
-      for (const foe of [...run.foes]) if (isActive(foe) && touchesCircle(foeBox(foe), x, y - 13, smokeReach(player))) strike(run, foe, index, { damage: hit, kind: 'plain' });
+      for (const foe of [...run.foes]) if (isActive(foe) && touchesCircle(foeBox(foe), x, y - 13, smokeReach(player))) strike(run, foe, index, { damage: hit, kind: 'plain', with: 'censer' });
     }
   }
   const ghosts = player.finds.ghost ?? 0;
@@ -280,7 +280,7 @@ export function stepAround(run: Run, player: Traveller, index: number): void {
   // Straight at it, through ledges as a ghost would.
   const distance = Math.hypot(target.body.x - from.x, middle(target) - from.y) || 1;
   const speed = 260;
-  run.shots.push({ id: run.nextId++, owner: index, kind: 'cloves', damage, ...from, velocityX: ((target.body.x - from.x) / distance) * speed, velocityY: ((middle(target) - from.y) / distance) * speed, gravity: 0, left: 900, pierce: 1, hit: [], back: false });
+  run.shots.push({ id: run.nextId++, owner: index, kind: 'cloves', ghost: true, damage, ...from, velocityX: ((target.body.x - from.x) / distance) * speed, velocityY: ((middle(target) - from.y) / distance) * speed, gravity: 0, left: 900, pierce: 1, hit: [], back: false });
 }
 
 export function appear(run: Run, player: Traveller, index: number): void {

@@ -123,7 +123,7 @@ describe('the numbers for balance (§18)', () => {
     expect(report.waves.map(({ wave, reached, ended, hits }) => [wave, reached, ended, hits])).toEqual([
       [1, 2, 0, 2 / 3], [2, 2, 0, 1 / 3], [3, 2, 0, 0], [4, 2, 1, 3], [5, 1, 0, 0], [6, 1, 1, 2],
     ]);
-    expect(balanceReport([])).toEqual({ bosses: [], matches: 0, players: 0, classes: [], sources: [], waves: [] });
+    expect(balanceReport([])).toEqual({ bosses: [], matches: 0, stopped: { error: 0, restart: 0 }, players: 0, classes: [], sources: [], waves: [] });
   });
 
   it('keeps matches by the numbers of the game and the week only', () => {

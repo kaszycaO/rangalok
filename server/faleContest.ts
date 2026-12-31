@@ -1,5 +1,6 @@
 import type { District } from '../src/district/types.ts';
 import { BalanceTally } from '../src/sim/balance.ts';
+import type { Stopped } from '../src/sim/expedition/tally.ts';
 import type { ClassId, EarnedClass } from '../src/sim/classes.ts';
 import { createMatch, earnedClasses, featsOf, stepMatch, type Match, type MatchCommand, type MatchEvent } from '../src/sim/match.ts';
 import { characterData, type PlayerInput } from '../src/sim/player.ts';
@@ -30,6 +31,7 @@ export class FaleContest implements Contest {
   private readonly options: FaleOptions;
   /** For balancing the game, without a word of who played (§18). */
   private readonly tally: BalanceTally;
+  private counted = false;
   /** Events each seat has not been sent. */
   private readonly events: MatchEvent[][];
   private result: Extract<MatchEvent, { type: 'over' }> | null = null;
@@ -91,7 +93,7 @@ export class FaleContest implements Contest {
   /** The Ranking and statistics take the result only from here (§14.1), then everyone sees the summary. */
   finish(accounts: readonly SeatAccount[], tagOf: (account: number) => string | null): ServerMessage | null {
     const { match, result: over } = this;
-    const { fale, balance, numbers, now, district } = this.options;
+    const { fale, now, district } = this.options;
     if (!over) return null;
     const earned = match.players.map(earnedClasses);
     const result: TeamResult = {
@@ -115,12 +117,7 @@ export class FaleContest implements Contest {
     } catch (error) {
       console.error('Fale: the result was not saved', error);
     }
-    try {
-      const numbersOf = this.tally.result(match, over.wave);
-      if (numbersOf) balance.save(numbers, numbersOf, now());
-    } catch (error) {
-      console.error('Fale: the numbers for balance were not saved', error);
-    }
+    this.saveNumbers(over.wave);
     const summary: MatchSummary = {
       wave: over.wave,
       time: over.time,
@@ -129,6 +126,25 @@ export class FaleContest implements Contest {
       players: match.players.map(({ nick, kills, revives, downs, earned: brushes, upgrades, left }, index) => ({ nick, kills, revives, downs, earned: brushes, best: bestUpgrade(upgrades), left, tag: tagOf(accounts[index]!.id), feats: featsOf(match, index, over.wave), classes: fresh[index]! })),
     };
     return { type: 'result', summary };
+  }
+
+  stop(why: Stopped): void {
+    const { phase, wave } = this.match;
+    // The Fala going on was not beaten.
+    this.saveNumbers(this.result?.wave ?? (phase === 'wave' ? wave - 1 : wave), why);
+  }
+
+  /** Once: a fault may come after the end too. */
+  private saveNumbers(wave: number, stopped?: Stopped): void {
+    if (this.counted) return;
+    this.counted = true;
+    const { balance, numbers, now } = this.options;
+    try {
+      const made = this.tally.result(this.match, wave, stopped);
+      if (made) balance.save(numbers, made, now());
+    } catch (error) {
+      console.error('Fale: the numbers for balance were not saved', error);
+    }
   }
 
   status(): ReturnType<Contest['status']> {

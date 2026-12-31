@@ -5,6 +5,7 @@
 import { MATCH } from '../config/gameplay.ts';
 import { CLASS_IDS, type ClassId } from './classes.ts';
 import type { HitSource, Match, MatchEvent } from './match.ts';
+import type { Stopped } from './expedition/tally.ts';
 import type { Owned } from './upgrades.ts';
 import type { WaveBoss } from './waves.ts';
 
@@ -52,6 +53,8 @@ export interface BalanceBoss {
 }
 
 export interface BalanceMatch {
+  /** Only in one that did not come to its end: `wave` is then what they had beaten until then. */
+  stopped?: Stopped;
   district: string;
   /** The last Fala beaten, and the one they were in at the end. */
   wave: number;
@@ -138,10 +141,11 @@ export class BalanceTally {
     }
   }
 
-  /** The whole match, once it is over; null when no Fala had begun, as there is nothing to learn from it. */
-  result(match: Match, wave: number): BalanceMatch | null {
+  /** The whole match, once it is over or `stopped`; null when no Fala had begun, as there is nothing to learn from it. */
+  result(match: Match, wave: number, stopped?: Stopped): BalanceMatch | null {
     if (match.wave === 0) return null;
     return {
+      ...(stopped ? { stopped } : {}),
       district: match.district.id,
       wave,
       reached: match.wave,
@@ -204,7 +208,9 @@ export interface BossReport {
 }
 
 export interface BalanceReport {
+  /** Those that came to their end; all below is of them only. */
   matches: number;
+  stopped: Record<Stopped, number>;
   players: number;
   classes: ClassReport[];
   sources: SourceReport[];
@@ -215,7 +221,8 @@ export interface BalanceReport {
 const sum = <T>(items: readonly T[], of: (item: T) => number): number => items.reduce((total, item) => total + of(item), 0);
 const hitsOf = (hits: readonly BalanceHit[]): number => sum(hits, ({ garlic, hearts }) => garlic + hearts);
 
-export function balanceReport(matches: readonly BalanceMatch[]): BalanceReport {
+export function balanceReport(all: readonly BalanceMatch[]): BalanceReport {
+  const matches = all.filter(({ stopped }) => !stopped);
   // How many Fale each player was in: more Fale mean more hits, so everything is counted for one Fala.
   const played = matches.flatMap((match) => match.players.map((player) => ({ ...player, beaten: match.wave, waves: player.left ?? match.reached })));
   const byClass = CLASS_IDS.map((classId) => {
@@ -255,6 +262,7 @@ export function balanceReport(matches: readonly BalanceMatch[]): BalanceReport {
   return {
     bosses: bosses.sort((a, b) => b.fights - a.fights),
     matches: matches.length,
+    stopped: { error: all.filter(({ stopped }) => stopped === 'error').length, restart: all.filter(({ stopped }) => stopped === 'restart').length },
     players: played.length,
     classes: byClass.map(({ classId, players, waves: inAll }) => {
       const stayed = players.filter(({ left }) => left === null);

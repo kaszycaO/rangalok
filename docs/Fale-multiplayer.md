@@ -881,6 +881,8 @@ Serwer meczów po każdym Meczu zapisuje anonimowe liczby. Ogląda je admin w pa
 
 Mecz, w którym nie zaczęła się żadna Fala, nie jest zapisywany.
 
+Mecz przerwany błędem gry albo restartem serwera (np. przy wdrożeniu) zapisuje się od 31.12.2026 z oznaczeniem powodu. Panel podaje liczbę takich Meczów, ale nie wlicza ich do tabel; do Rankingu i statystyk kont nie trafiają. Nagłe zabicie procesu dalej gubi trwające Mecze.
+
 ---
 
 ## 19. Pan Stanisław i Posiłki

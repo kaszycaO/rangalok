@@ -1,4 +1,5 @@
 /** A Mecz of either mode, as the match process runs it: Fale (faleContest.ts) or a Wyprawa (expeditionContest.ts). */
+import type { Stopped } from '../src/sim/expedition/tally.ts';
 import type { PlayerInput } from '../src/sim/player.ts';
 import type { MatchStatus, SeatStatus } from '../src/sim/serverStatus.ts';
 import type { Signal } from '../src/sim/signals.ts';
@@ -33,5 +34,7 @@ export interface Contest {
   snapshot(seat: number, ack: number): string;
   /** Saves the result, once it is over, and says what to tell the team. */
   finish(accounts: readonly SeatAccount[], tagOf: (account: number) => string | null): ServerMessage | null;
+  /** Ended before its end: only the anonymous numbers are saved, nothing for the Ranking or the accounts. */
+  stop(why: Stopped): void;
   status(): Pick<MatchStatus, 'phase' | 'wave' | 'points' | 'time' | 'land'> & { players: Omit<SeatStatus, 'connected' | 'ping'>[] };
 }

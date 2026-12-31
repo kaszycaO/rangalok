@@ -133,6 +133,7 @@ function createTraveller(nick: string, classId: ClassId): Traveller {
     stock: { cards: [], weapons: [], rerolls: 0, gambles: 0 },
     greyLeft: 0,
     vote: null,
+    dealt: {},
     hidden: false,
     signals: [],
   };
@@ -476,7 +477,7 @@ function fight(run: Run): void {
       for (const foe of stomped) {
         if (foe.stomped > run.frame) continue;
         foe.stomped = run.frame + RUN_STOMP.every / MATCH.stepMs;
-        strike(run, foe, index, { damage, kind: 'stomp' });
+        strike(run, foe, index, { damage, kind: 'stomp', with: 'stomp' });
       }
       bouncePlayer(player.mover, player.mover.held.jump ? STOMP.highBounceSpeed : STOMP.bounceSpeed);
       player.fallFrom = player.mover.body.y;

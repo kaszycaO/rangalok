@@ -55,7 +55,7 @@ describe('Ogłuszenie', () => {
   it('holds it still for a while, then it bites again', () => {
     const run = started();
     const foe = foeAt(run, 'vampire', 60, [], 40);
-    strike(run, foe, 0, { damage: 1, kind: 'stomp' });
+    strike(run, foe, 0, { damage: 1, kind: 'stomp', with: 'stomp' });
     const { x } = foe.body;
     play(run, seconds(RUN_STOMP.stun / 1000) - 2);
     expect(foe.body.x).toBe(x);
@@ -84,7 +84,7 @@ describe('Podpalenie', () => {
   it('counts its 3 s from the newest stack, burns harder with more, and has a most', () => {
     const burnt = (stacks: number): number => {
       const { run, foe } = torch();
-      for (let at = 0; at < stacks; at++) strike(run, foe, 0, { damage: 0, kind: 'plain', burns: true });
+      for (let at = 0; at < stacks; at++) strike(run, foe, 0, { damage: 0, kind: 'plain', with: 'knife', burns: true });
       play(run, seconds(BURN.time / 1000) + 1);
       expect(foe.burn).toBeNull();
       return foe.mostLife - foe.life;
@@ -106,7 +106,7 @@ describe('Podpalenie', () => {
     give(run, 'oil');
     const [first, second, third, far] = [300, 330, 360, 600].map((dx) => foeAt(run, 'mother', dx));
     second!.life = 1;
-    strike(run, first!, 0, { damage: 999, kind: 'plain' });
+    strike(run, first!, 0, { damage: 999, kind: 'plain', with: 'knife' });
     expect(second!.burn?.stacks).toBe(1);
     // Too far from the first one, near the second.
     expect(third!.burn).toBeNull();
@@ -222,7 +222,7 @@ describe('HeadCrasher', () => {
       const [first, left, right] = [300, 280, 320].map((dx) => foeAt(run, 'mother', dx));
       const [from, to] = [left!.body.x, right!.body.x];
       play(run, 1);
-      strike(run, first!, 0, { damage: 999, kind: 'stomp' });
+      strike(run, first!, 0, { damage: 999, kind: 'stomp', with: 'stomp' });
       expect(left!.body.x).toBeCloseTo(from - tiles * TILE);
       expect(right!.body.x).toBeCloseTo(to + tiles * TILE);
     }
@@ -239,7 +239,7 @@ describe('a push', () => {
     const edge: Edge = { from: 0, to: 0, kind: 'jump', takeoff: column, landing: column + 2, via: column + 1 };
     Object.assign(other, { edge, leap: 'across', leapLeft: 3000 });
     other.body.blocked.down = true;
-    strike(run, first, 0, { damage: 999, kind: 'stomp' });
+    strike(run, first, 0, { damage: 999, kind: 'stomp', with: 'stomp' });
     expect(other.edge).toBe(edge);
     expect(() => play(run, seconds(4))).not.toThrow();
   });
@@ -304,8 +304,8 @@ describe('the page', () => {
     run.players[0]!.arms.active = 1;
     run.players[0]!.coupons.epic = 2;
     const foe = foeAt(run, 'mother', 30);
-    strike(run, foe, 0, { damage: 1, kind: 'plain', burns: true });
-    strike(run, foe, 0, { damage: 1, kind: 'stomp' });
+    strike(run, foe, 0, { damage: 1, kind: 'plain', with: 'knife', burns: true });
+    strike(run, foe, 0, { damage: 1, kind: 'stomp', with: 'stomp' });
     const { view } = new RunReceiver(0, ['A']).read(JSON.parse(JSON.stringify(new RunSender(0).packet(run, sharedOf(run), 0, []))));
     expect(view.foes[0]).toMatchObject({ burning: 1, stunned: true, bleeding: false });
     expect(view.players[0]).toMatchObject({ state: 'standing', flaming: true, feet: 2 });
