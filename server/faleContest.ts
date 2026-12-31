@@ -6,6 +6,7 @@ import { createMatch, earnedClasses, featsOf, stepMatch, type Match, type MatchC
 import { characterData, type PlayerInput } from '../src/sim/player.ts';
 import { shopOf, viewOf, type ServerMessage } from '../src/sim/protocol.ts';
 import { bestUpgrade, type MatchSummary } from '../src/sim/ranking.ts';
+import { breadForWaves } from '../src/sim/skins.ts';
 import type { WaveDefinition } from '../src/sim/waves.ts';
 import type { BalanceStore } from './balance.ts';
 import type { Contest, SeatAccount, SeatCommand } from './contest.ts';
@@ -96,6 +97,7 @@ export class FaleContest implements Contest {
     const { fale, now, district } = this.options;
     if (!over) return null;
     const earned = match.players.map(earnedClasses);
+    const bread = match.players.map(({ left }) => breadForWaves(over.wave, left));
     const result: TeamResult = {
       district: district.id,
       players: accounts.length,
@@ -105,7 +107,7 @@ export class FaleContest implements Contest {
       at: now(),
       members: accounts.map((account, index) => {
         const { kills, revives, downs, upgrades } = match.players[index]!;
-        return { id: account.id, nick: account.nick, kills, revives, downs, upgrades, feats: featsOf(match, index, over.wave), classes: earned[index]! };
+        return { id: account.id, nick: account.nick, kills, revives, downs, upgrades, feats: featsOf(match, index, over.wave), classes: earned[index]!, bread: bread[index]! };
       }),
     };
     let standings: MatchSummary['standings'] = null;
@@ -123,7 +125,7 @@ export class FaleContest implements Contest {
       time: over.time,
       points: over.points,
       standings,
-      players: match.players.map(({ nick, kills, revives, downs, earned: brushes, upgrades, left }, index) => ({ nick, kills, revives, downs, earned: brushes, best: bestUpgrade(upgrades), left, tag: tagOf(accounts[index]!.id), feats: featsOf(match, index, over.wave), classes: fresh[index]! })),
+      players: match.players.map(({ nick, kills, revives, downs, earned: brushes, upgrades, left }, index) => ({ nick, kills, revives, downs, earned: brushes, best: bestUpgrade(upgrades), left, tag: tagOf(accounts[index]!.id), feats: featsOf(match, index, over.wave), classes: fresh[index]!, bread: standings ? bread[index]! : 0 })),
     };
     return { type: 'result', summary };
   }

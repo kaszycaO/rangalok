@@ -125,7 +125,7 @@ describe('Fale', () => {
     const client = new Client();
     expect((await client.send('GET', 'fale/ranking?district=bazar&players=1&table=wave')).status).toBe(401);
     const { id } = await client.join('Lomdi');
-    createFaleStore(db).save({ district: 'bazar', players: 1, wave: 7, time: 90_000, points: 500, at: 1, members: [{ id, nick: 'Lomdi', kills: 9, revives: 0, downs: 1, upgrades: { far: 1 }, feats: [], classes: [] }] });
+    createFaleStore(db).save({ district: 'bazar', players: 1, wave: 7, time: 90_000, points: 500, at: 1, members: [{ id, nick: 'Lomdi', kills: 9, revives: 0, downs: 1, upgrades: { far: 1 }, feats: [], classes: [], bread: 21 }] });
     const { body } = await client.send('GET', 'fale/ranking?district=bazar&players=1&table=wave');
     expect(body).toMatchObject({ top: [{ place: 1, nicks: ['Lomdi'], wave: 7 }], mine: { place: 1 } });
     expect((await client.send('GET', 'fale/ranking?district=bazar&players=6&table=wave')).status).toBe(200);
@@ -135,13 +135,36 @@ describe('Fale', () => {
   });
 });
 
+describe('the Sklep Multiplayer', () => {
+  it('sells and draws Skiny for the Kromki of the signed in, whatever her state says', async () => {
+    const client = new Client();
+    expect((await client.send('GET', 'skins')).status).toBe(401);
+    expect((await client.send('POST', 'skins/draw', {})).status).toBe(401);
+    const { id } = await client.join('Lomdi');
+    await client.send('PUT', 'state', { revision: 0, write: 'w', state: { skins: { bread: 9999 }, room: { owned: ['character-wiader'] } } });
+    expect((await client.send('GET', 'skins')).body).toEqual({ bread: 0, skins: [] });
+    expect(await client.send('POST', 'skins/buy', { id: 'eman' })).toEqual({ status: 400, body: { error: 'no-bread' } });
+    db.prepare('INSERT INTO skins (account_id, bread) VALUES (?, 360)').run(id);
+    expect((await client.send('POST', 'skins/buy', { id: 'eman' })).body).toEqual({ bread: 60, skins: ['eman'] });
+    expect(await client.send('POST', 'skins/buy', { id: 'eman' })).toEqual({ status: 400, body: { error: 'owned' } });
+    expect((await client.send('POST', 'skins/buy', { id: 7 })).status).toBe(400);
+    const { wallet, drawn } = (await client.send('POST', 'skins/draw', {})).body;
+    expect(wallet).toEqual({ bread: 0, skins: ['eman', drawn.skin] });
+    expect((await client.send('GET', 'skins')).body).toEqual(wallet);
+    // Two at the same moment for the Kromki of one.
+    db.prepare('UPDATE skins SET bread = 60').run();
+    const both = await Promise.all([1, 2].map(() => client.send('POST', 'skins/draw', {})));
+    expect(both.map(({ status }) => status).sort()).toEqual([200, 400]);
+  });
+});
+
 describe('the Wyprawa', () => {
   it('shows its Ranking and her statistics only to the signed in, and checks the question', async () => {
     const client = new Client();
     expect((await client.send('GET', 'wyprawa/ranking?players=1&table=farthest')).status).toBe(401);
     expect((await client.send('GET', 'wyprawa/stats')).status).toBe(401);
     const { id } = await client.join('Lomdi');
-    createExpeditionStore(db).save({ completed: 4, reached: 1_400_000, won: true, time: 1_500_000, beaten: 300, at: 1, members: [{ id, nick: 'Lomdi', kills: 300, revives: 0, downs: 1, left: null, feats: ['audience'] }] });
+    createExpeditionStore(db).save({ completed: 4, reached: 1_400_000, won: true, time: 1_500_000, beaten: 300, at: 1, members: [{ id, nick: 'Lomdi', kills: 300, revives: 0, downs: 1, left: null, feats: ['audience'], bread: 140 }] });
     expect((await client.send('GET', 'wyprawa/ranking?players=1&table=fastest')).body).toMatchObject({ top: [{ place: 1, nicks: ['Lomdi'], time: 1_500_000, beaten: 300 }], mine: { place: 1 } });
     expect((await client.send('GET', 'wyprawa/ranking?players=0&table=fastest')).status).toBe(400);
     expect((await client.send('GET', 'wyprawa/ranking?players=1&table=wave')).status).toBe(400);

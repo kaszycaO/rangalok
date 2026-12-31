@@ -491,6 +491,20 @@ Wspólny szkielet postaci w Falach, kolorowany strefami.
 Manekin z kolorami gracza albo gotowy sprite.
 _Avoid_: Awatar
 
+**Kromka chleba**:
+Waluta Multiplayera, którą konto dostaje za każdy zapisany Mecz i każdą Wyprawę zależnie od wyniku. Kupuje się za nią Skiny. Nie mylić z Pędzlami, które w Meczu przepadają.
+_Avoid_: Chlebek, moneta
+
+**Skin**:
+Gotowa Postać gracza zdobywana za Kromki chleba, o jakości rzadkiej, epickiej albo legendarnej. Zmienia tylko wygląd. Część Skinów jest wyłącznie w Losowaniu.
+_Avoid_: Skórka
+
+**Sklep Multiplayer**:
+Ekran, na którym za Kromki chleba kupuje się i losuje Skiny. Nie mylić ze Sklepem za Pędzle w Trybie fabularnym.
+
+**Losowanie**:
+Zakup przypadkowego Skina w Sklepie Multiplayer: najpierw jakość według jawnych szans, potem Skin tej jakości, którego konto nie ma. Nie mylić z Hazardem.
+
 **Klasa**:
 Zestaw zalet i wad gracza, liczony względem Podstawowej, wybierany w Poczekalni na cały Mecz i niezależny od Postaci gracza. Każda Klasa, nawet bez Ulepszeń, dojdzie wszędzie tam, gdzie Podstawowa.
 _Avoid_: Rola, profesja

@@ -294,7 +294,8 @@ describe('the match server', () => {
     expect(matches.running.size).toBe(0);
     // The server alone writes the result to the Ranking, and tells the team where it stands.
     const { summary } = await host.next('result');
-    expect(summary).toMatchObject({ wave: 0, standings: { wave: { place: 1 }, points: { place: 1 } }, players: [{ nick: 'Lomdi', kills: 4, best: null }] });
+    expect(summary).toMatchObject({ wave: 0, standings: { wave: { place: 1 }, points: { place: 1 } }, players: [{ nick: 'Lomdi', kills: 4, best: null, bread: 1 }] });
+    expect(db.prepare('SELECT bread FROM skins').all()).toEqual([{ bread: 1 }]);
     expect(db.prepare('SELECT district, players, nicks FROM fale_results').all()).toEqual([{ district: 'bazar', players: 1, nicks: '["Lomdi"]' }]);
     expect(db.prepare('SELECT matches, kills FROM fale_stats').all()).toEqual([{ matches: 1, kills: 4 }]);
   });
@@ -527,8 +528,15 @@ describe('the match server', () => {
     db.prepare("UPDATE accounts SET state = ? WHERE nick = 'Lomdi'").run(JSON.stringify({ room: { owned: ['character-hulia'] } }));
     host.say({ type: 'look', look: { kind: 'ready', id: 'hulia' } });
     expect((await lobbyOf(host, ({ members }) => members[0]!.look.kind === 'ready')).members[0]!.look).toEqual({ kind: 'ready', id: 'hulia' });
+    // A Skin counts only from the table of the servers, not from the state, which is hers to write (§20).
+    db.prepare("UPDATE accounts SET state = ? WHERE nick = 'Lomdi'").run(JSON.stringify({ room: { owned: ['character-wiader'] } }));
+    host.say({ type: 'look', look: { kind: 'ready', id: 'wiader' } });
+    expect(await host.next('error')).toEqual({ type: 'error', code: 'no-look' });
+    db.prepare(`INSERT INTO skins (account_id, owned) SELECT id, '["wiader"]' FROM accounts WHERE nick = 'Lomdi'`).run();
+    host.say({ type: 'look', look: { kind: 'ready', id: 'wiader' } });
+    expect((await lobbyOf(host, ({ members }) => members[0]!.look.kind === 'ready' && members[0]!.look.id === 'wiader')).members[0]!.nick).toBe('Lomdi');
     host.say({ type: 'start' });
-    expect((await host.next('welcome')).looks).toEqual([{ kind: 'ready', id: 'hulia' }]);
+    expect((await host.next('welcome')).looks).toEqual([{ kind: 'ready', id: 'wiader' }]);
   });
 
   it('lets her play a Klasa she has earned only, and shows it to everyone (§17.5)', async () => {

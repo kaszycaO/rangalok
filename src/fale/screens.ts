@@ -5,7 +5,8 @@ import { button, choice, dialog, icon } from '../ui/menu/kit';
 import { CLASS_NAMES, type ClassId } from '../sim/classes';
 import type { Look, ReadyId } from '../sim/looks';
 import { lookPreview } from './lookSheets';
-import { classIcon, PLAYER_COLORS, playerNumber, uiIcon } from './ui';
+import { slices } from '../sim/skins';
+import { classIcon, grouped, PLAYER_COLORS, playerNumber, uiIcon } from './ui';
 
 /** Dzielnice to choose from; Fale start with one (§0). Each has a picture, public/districts/<id>.png (tools/level-render.mjs). */
 export const DISTRICTS: readonly { id: string; name: string }[] = [
@@ -40,6 +41,9 @@ export function page(className: string, ...content: Node[]): HTMLElement {
   node.setAttribute('aria-labelledby', 'screen-title');
   return node;
 }
+
+/** How many Kromki chleba, with the icon. */
+export const breadCount = (count: number): HTMLElement => create('span', { className: 'mp-bread', title: 'Kromki chleba' }, uiIcon('bread'), create('b', {}, grouped(count)));
 
 export const gap = (): HTMLElement => create('span', { className: 'mp-gap', ariaHidden: 'true' });
 
@@ -76,6 +80,9 @@ export interface HomeSpec {
   classId: ClassId;
   /** Friends online now; null when it cannot be known. */
   online: Promise<number | null>;
+  /** Her Kromki chleba (§20); null when it cannot be known. */
+  bread: Promise<number | null>;
+  onShop: () => void;
   /** The best of the chosen mode, for a wide screen; null when it cannot be known. */
   top: { title: string; lines: Promise<TopLine[] | null> };
   onCreate: () => void;
@@ -194,11 +201,17 @@ export function homeView(spec: HomeSpec): HTMLElement {
   void spec.online.then((count) => {
     if (count !== null) friends.querySelector('span')!.textContent = `Znajomi · ${count} online`;
   });
+  const shop = button('Sklep', { icon: 'shop', className: 'mp-shop-button', onClick: spec.onShop });
+  void spec.bread.then((count) => {
+    if (count === null) return;
+    shop.append(breadCount(count));
+    shop.setAttribute('aria-label', `Sklep, masz ${slices(count)} chleba`);
+  });
   const start = button('Utwórz Poczekalnię', { kind: 'main', className: 'mp-create', onClick: spec.onCreate });
   start.dataset['focus'] = '';
   return page(
     'mp-home',
-    pageHead('Multiplayer', { label: 'Wróć', onClick: spec.onClose }, gap(), button('Ranking', { icon: 'trophy', className: 'fale-ranking-button', onClick: spec.onRanking }), friends),
+    pageHead('Multiplayer', { label: 'Wróć', onClick: spec.onClose }, gap(), shop, button('Ranking', { icon: 'trophy', className: 'fale-ranking-button', onClick: spec.onRanking }), friends),
     create('div', { className: 'mp-home-body' }, me, modes, top),
     ...(spec.message ? [create('p', { className: 'fale-message', role: 'alert' }, spec.message)] : []),
     create('footer', { className: 'mp-foot' }, codeField(spec.onJoin), gap(), button('Szybka gra', { className: 'mp-quick', onClick: spec.onQuick }), start),

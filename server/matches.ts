@@ -25,6 +25,7 @@ import { prepareFriends } from './friends.ts';
 import { readLands } from './lands.ts';
 import { characterItem, DEFAULT_LOOK, readyOf, type Look } from '../src/sim/looks.ts';
 import { signedIn } from './sessions.ts';
+import { createSkinStore } from './skins.ts';
 import { processStatus } from './status.ts';
 import type { MatchProcessStatus } from '../src/sim/serverStatus.ts';
 
@@ -134,6 +135,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
   const numbers = numbersVersion(waves);
   balance.begin(numbers, now());
   const store = createExpeditionStore(db);
+  const skins = createSkinStore(db);
   const tallies = createTallyStore(db);
   const runNumbers = runNumbersVersion();
   tallies.begin(runNumbers, now());
@@ -348,6 +350,8 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     if (unlock.kind === 'story') return true;
     // A Kamień milowy is proven by her own statistics too (§15.1).
     if (unlock.kind === 'milestone' && Math.max(0, ...Object.values(fale.stats(account).best)) >= unlock.wave) return true;
+    // The page cannot say she has it: the state is hers to write.
+    if (unlock.kind === 'bread') return skins.wallet(account).skins.includes(look.id);
     if (unlock.kind === 'wyprawa' && store.featsOf(account).includes(unlock.feat)) return true;
     const row = db.prepare('SELECT state FROM accounts WHERE id = ?').get(account) as { state: string } | undefined;
     try {

@@ -26,6 +26,8 @@ import { rankingView, summaryView, topLines } from './rankingScreens';
 import { creatorView } from './creatorScreen';
 import { classView } from './classScreen';
 import type { CharacterStore } from './characters';
+import { skinShopView } from './skinShop';
+import type { DrawnSkin, Wallet } from '../sim/skins';
 import type { ReadyId } from '../sim/looks';
 import type { Send } from '../account/api';
 import type { FaleStats, MatchSummary } from '../sim/ranking';
@@ -66,7 +68,7 @@ export interface FaleParts {
 }
 
 /** Windows and screens over the Poczekalnia: news of it must not close them under her finger. */
-const OVER_LOBBY = ['friends-invite', 'fale-class', 'fale-place', 'fale-creator'];
+const OVER_LOBBY = ['friends-invite', 'fale-class', 'fale-place', 'fale-creator', 'fale-shop-skins'];
 
 const LEFT: Record<Extract<ServerMessage, { type: 'left' }>['reason'], string | null> = {
   kicked: 'Host wyrzucił cię z Poczekalni.',
@@ -123,6 +125,8 @@ export class FaleMode {
   private looks: readonly Look[] = [];
   /** Klasy of her account (§17.4); null until the API has told. */
   private earned: readonly EarnedClass[] | null = null;
+  /** Her Kromki chleba and Skiny (§20), as the API last told; null until then. */
+  private wallet: Wallet | null = null;
   /** The NPC whose window is open, and what it showed, to redraw it only on a change. */
   private station: StationNpc | null = null;
   private shown = '';
@@ -349,6 +353,8 @@ export class FaleMode {
         classId: characters.characters.classId,
         nick: this.parts.nick,
         online: this.parts.friends.online(),
+        bread: this.loadWallet().then(({ bread }) => bread, () => null),
+        onShop: () => this.showSkinShop(),
         run: this.homeRun,
         // A phone has no room for it, and does not ask.
         top: {
@@ -466,7 +472,47 @@ export class FaleMode {
     });
   }
 
-  private showCreator(): void {
+  private async loadWallet(): Promise<Wallet> {
+    this.wallet = await this.parts.send<Wallet>('GET', 'skins');
+    return this.wallet;
+  }
+
+  /** The Sklep Multiplayer (§20). */
+  private showSkinShop(): void {
+    const { send, audio } = this.parts;
+    const close = (): void => this.show();
+    this.parts.screens.show({
+      id: 'fale-shop-skins',
+      title: 'Sklep',
+      backdrop: 'menu',
+      buttons: [],
+      onBack: close,
+      view: skinShopView({
+        load: () => this.loadWallet(),
+        buy: async (id) => (this.wallet = await send<Wallet>('POST', 'skins/buy', { id })),
+        draw: async () => {
+          const result = await send<{ wallet: Wallet; drawn: DrawnSkin }>('POST', 'skins/draw', {});
+          this.wallet = result.wallet;
+          return result;
+        },
+        onWear: (id) => this.showCreator(id),
+        onSound: (what) => audio.play(what === 'tick' ? 'button' : what === 'won' ? 'bloom' : 'page'),
+        onClose: close,
+      }),
+    });
+  }
+
+  /** The creator, with a Skin from the Sklep tried on. Her Skiny are asked for first, once. */
+  private showCreator(tryOn?: ReadyId): void {
+    if (this.wallet) return this.openCreator(tryOn);
+    const from = this.parts.screens.current;
+    const open = (): void => {
+      if (this.parts.screens.current === from) this.openCreator(tryOn);
+    };
+    void this.loadWallet().then(open, open);
+  }
+
+  private openCreator(tryOn?: ReadyId): void {
     const { characters, screens } = this.parts;
     screens.show({
       id: 'fale-creator',
@@ -476,7 +522,8 @@ export class FaleMode {
       onBack: () => this.show(),
       view: creatorView({
         characters: characters.characters,
-        unlocked: this.parts.unlocked(),
+        unlocked: new Set([...this.parts.unlocked(), ...(this.wallet?.skins ?? [])]),
+        ...(tryOn ? { tryOn } : {}),
         onSave: (changed) => {
           const saved = characters.save(changed);
           if (saved) this.sendLook();

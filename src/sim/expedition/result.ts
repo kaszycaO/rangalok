@@ -2,6 +2,7 @@
 import type { ClassId } from '../classes.ts';
 import type { WeaponId } from '../player.ts';
 import type { Standing } from '../ranking.ts';
+import { breadForRun } from '../skins.ts';
 import type { Curses, Finds } from './finds.ts';
 import { runFeats, type RunFeat } from './records.ts';
 import type { Run } from './state.ts';
@@ -30,6 +31,8 @@ export interface TravellerSummary {
   tag: string | null;
   /** What this Wyprawa proves for her, also what an earlier one has. */
   feats: RunFeat[];
+  /** Kromki chleba for this Wyprawa; 0 when it was not saved. */
+  bread: number;
 }
 
 export interface RunSummary {
@@ -69,6 +72,7 @@ export function resultOf(run: Run): RunSummary {
       left,
       tag: null,
       feats: runFeats(run, index),
+      bread: breadForRun(run, left),
     })),
   };
 }

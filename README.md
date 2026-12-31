@@ -28,7 +28,7 @@ Panel admina: `/garlic/admin/` (konta, zaproszenia, scenariusze testowe). Pierws
 
 Lokalnie: `npm run api`, w drugim terminalu `npm run dev`, kod z `npm run invite -- --admin`.
 
-Konto testowe z pełnym postępem gry (wszystkie Poziomy ukończone, wszystkie sceny obejrzane, pełna Kronika, Osiągnięcia i Pokój): `tools/full-progress.ts` składa stan z `public/levels` i fabuły, a `server/tester.ts` zakłada konto albo przywraca mu ten stan. Hasło dostajesz przy zakładaniu konta albo z `--password`. Uruchom to ponownie po zmianach w Poziomach lub fabule.
+Konto testowe z pełnym postępem gry (wszystkie Poziomy ukończone, wszystkie sceny obejrzane, pełna Kronika, Osiągnięcia i Pokój, do tego 5000 Kromek chleba): `tools/full-progress.ts` składa stan z `public/levels` i fabuły, a `server/tester.ts` zakłada konto albo przywraca mu ten stan. Hasło dostajesz przy zakładaniu konta albo z `--password`. Uruchom to ponownie po zmianach w Poziomach lub fabule.
 
 - lokalnie: `npm run tester -- [nick] [--password]`
 - na serwerze: `node tools/full-progress.ts | docker compose exec -T api node server/tester.ts tester`

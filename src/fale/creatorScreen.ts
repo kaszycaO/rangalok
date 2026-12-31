@@ -20,7 +20,11 @@ import {
 import { create } from '../ui/dom';
 import { button, choice, icon } from '../ui/menu/kit';
 import { lookPreview } from './lookSheets';
+import { SKIN_PRICES } from '../config/bread';
+import { skinOf, slices } from '../sim/skins';
+import { QUALITY_COLORS } from './hud';
 import { gap, page, pageHead } from './screens';
+import { SKIN_QUALITY_NAMES } from './skinShop';
 
 export interface CreatorSpec {
   characters: Characters;
@@ -28,15 +32,21 @@ export interface CreatorSpec {
   /** False when it could not be saved. */
   onSave: (characters: Characters) => boolean;
   onClose: () => void;
+  /** A Skin to try on at once: from the Sklep Multiplayer (§20). */
+  tryOn?: ReadyId;
 }
+
+/** Her own Manekin, a ready character, or a Skin. */
+type Tab = 'own' | 'ready' | 'skins';
+const tabOf = (look: Look): Tab => (look.kind === 'manekin' ? 'own' : skinOf(look.id) ? 'skins' : 'ready');
 
 /** How a ready character is got, and how she was once she is there. */
 const unlockText = (unlock: Unlock): string =>
-  unlock.kind === 'shop' ? `W Sklepie za ${unlock.price} Pędzli` : unlock.kind === 'milestone' ? `Za przetrwanie Fali ${unlock.wave} w Falach` : unlock.kind === 'wyprawa' ? unlock.how : 'Poznaj tę postać w fabule';
+  unlock.kind === 'bread' ? (unlock.drawOnly ? 'Tylko z losowania w Sklepie Multiplayer' : `W Sklepie Multiplayer za ${slices(SKIN_PRICES[unlock.quality])} chleba albo z losowania`) : unlock.kind === 'shop' ? `W Sklepie za ${unlock.price} Pędzli` : unlock.kind === 'milestone' ? `Za przetrwanie Fali ${unlock.wave} w Falach` : unlock.kind === 'wyprawa' ? unlock.how : 'Poznaj tę postać w fabule';
 const ownedText = (unlock: Unlock): string =>
-  unlock.kind === 'shop' ? 'Masz tę postać ze Sklepu' : unlock.kind === 'story' ? 'Masz tę postać z Trybu fabularnego' : `Masz tę postać: ${unlockText(unlock).replace(/^Za/, 'za')}`;
+  unlock.kind === 'bread' ? `${SKIN_QUALITY_NAMES[unlock.quality]} skin` : unlock.kind === 'shop' ? 'Masz tę postać ze Sklepu' : unlock.kind === 'story' ? 'Masz tę postać z Trybu fabularnego' : `Masz tę postać: ${unlockText(unlock).replace(/^Za/, 'za')}`;
 /** One line under a small picture. */
-const SHORT_NAMES: Partial<Record<ReadyId, string>> = { priest: 'O. Benoît', bazaarLomdi: 'Lomdi', trytytka: 'Wampirzyca', trytytkaBare: 'Trytytka', izabela: 'Izabela', collector: 'Poborca', commander: 'Komendant' };
+const SHORT_NAMES: Partial<Record<ReadyId, string>> = { priest: 'O. Benoît', bazaarLomdi: 'Lomdi', trytytka: 'Wampirzyca', trytytkaBare: 'Trytytka', izabela: 'Izabela', collector: 'Poborca', commander: 'Komendant', marian: 'Marian', portier: 'Portier', sroda: 'Środa', indyk: 'Indyk', naruciak: 'Naruciak', eman: 'Eman', chalwa: 'Czarodziejka', gerard: 'Gerard', elza: 'Elza', gandolf: 'Gandolf' };
 const SECRET = 'Tej postaci jeszcze nie znasz.';
 
 function swatch(color: string, label: string, onClick: () => void, chosen = false): HTMLButtonElement {
@@ -58,10 +68,11 @@ export function creatorView(spec: CreatorSpec): HTMLElement {
   /** Someone she has not got yet, tapped to see how to get her. */
   let peeked: ReadyId | null = null;
   /** What each project was in the other tab, so going back and forth loses nothing. */
-  const other: (Look | undefined)[] = [];
+  const other: Partial<Record<Tab, Look>>[] = [];
 
   const look = (): Look => designs[slot] ?? DEFAULT_LOOK;
-  let ready = look().kind === 'ready';
+  if (spec.tryOn) designs[slot] = { kind: 'ready', id: spec.tryOn };
+  let tab = tabOf(look());
   const change = (next: Look): void => {
     designs[slot] = next;
     message = '';
@@ -71,14 +82,13 @@ export function creatorView(spec: CreatorSpec): HTMLElement {
   const paint = (color: string): void => change({ kind: 'manekin', colors: { ...colorsOf(look()), [zone]: color } });
 
   /** The tab says what is played: her own Manekin, or a ready character once one is taken. */
-  const turn = (toReady: boolean): void => {
-    if (toReady === ready) return;
-    ready = toReady;
+  const turn = (to: Tab): void => {
+    if (to === tab) return;
+    tab = to;
     const current = look();
-    const kept = other[slot];
-    other[slot] = current;
-    if (toReady) change(kept?.kind === 'ready' ? kept : current);
-    else change(kept?.kind === 'manekin' ? kept : { kind: 'manekin', colors: colorsOf(current) });
+    const kept = (other[slot] ??= {});
+    kept[tabOf(current)] = current;
+    change(kept[to] ?? (to === 'own' ? { kind: 'manekin', colors: colorsOf(current) } : current));
   };
 
   const save = button('Zapisz', {
@@ -172,7 +182,8 @@ export function creatorView(spec: CreatorSpec): HTMLElement {
 
   const readyPanel = (): HTMLElement => {
     const current = look();
-    const known = READY_IDS.filter((id) => spec.unlocked.has(id) || !readyOf(id).secret);
+    const ids = READY_IDS.filter((id) => (skinOf(id) !== undefined) === (tab === 'skins'));
+    const known = ids.filter((id) => spec.unlocked.has(id) || !readyOf(id).secret);
     const cell = (id: ReadyId, hidden: boolean): HTMLElement => {
       const { name } = readyOf(id);
       const open = spec.unlocked.has(id);
@@ -183,6 +194,11 @@ export function creatorView(spec: CreatorSpec): HTMLElement {
         ...(hidden ? [icon('lock', 26)] : [lookPreview({ kind: 'ready', id }, { scale: 3, still: true }), ...(open ? [] : [icon('lock', 16)])]),
         create('b', {}, hidden ? '???' : SHORT_NAMES[id] ?? name),
       );
+      const skin = skinOf(id);
+      if (skin) {
+        node.classList.add('skin');
+        node.style.setProperty('--quality', QUALITY_COLORS[skin.quality]);
+      }
       node.setAttribute('aria-pressed', String(chosen));
       // It can be tapped, to read how to get her.
       node.setAttribute('aria-label', open ? name : `${hidden ? 'Tajemnicza postać' : name} – zablokowana`);
@@ -194,7 +210,7 @@ export function creatorView(spec: CreatorSpec): HTMLElement {
       });
       return node;
     };
-    return create('div', { className: 'creator-ready-grid' }, ...known.map((id) => cell(id, false)), ...READY_IDS.filter((id) => !known.includes(id)).map((id) => cell(id, true)));
+    return create('div', { className: 'creator-ready-grid' }, ...known.map((id) => cell(id, false)), ...ids.filter((id) => !known.includes(id)).map((id) => cell(id, true)));
   };
 
   const drawPreview = (): void => {
@@ -206,17 +222,17 @@ export function creatorView(spec: CreatorSpec): HTMLElement {
       ? create('p', { className: 'creator-note', role: 'status' }, message)
       : peeked !== null
         ? create('p', { className: 'creator-note locked', role: 'status' }, hidden ? SECRET : unlockText(readyOf(peeked).unlock))
-        : create('p', { className: 'creator-note' }, character ? ownedText(character.unlock) : ready ? 'Wybierz gotową postać.' : 'Twoja własna postać');
+        : create('p', { className: 'creator-note' }, character ? ownedText(character.unlock) : tab === 'skins' ? 'Wybierz skin.' : tab === 'ready' ? 'Wybierz gotową postać.' : 'Twoja własna postać');
     preview.replaceChildren(
       create('div', { className: `mp-stage${peeked === null ? '' : ' locked'}` }, hidden ? icon('lock', 48) : lookPreview(shown, { scale: 5 })),
       create('b', { className: 'mp-nick' }, hidden ? '???' : character ? character.name : `Projekt ${slot + 1}`),
       note,
-      ...(ready ? [] : [button('Losuj', { icon: 'reroll', onClick: () => change(randomLook([...PALETTE.map(({ color }) => color), ...shades])) })]),
+      ...(tab !== 'own' ? [] : [button('Losuj', { icon: 'reroll', onClick: () => change(randomLook([...PALETTE.map(({ color }) => color), ...shades])) })]),
     );
   };
 
   const render = (): void => {
-    tabs.replaceChildren(choice([{ id: 'own', label: 'Własna' }, { id: 'ready', label: 'Gotowe' }] as const, ready ? 'ready' : 'own', (id) => turn(id === 'ready'), { label: 'Rodzaj postaci', className: 'mp-switch' }));
+    tabs.replaceChildren(choice([{ id: 'own', label: 'Własna' }, { id: 'ready', label: 'Gotowe' }, { id: 'skins', label: 'Skiny' }] as const, tab, turn, { label: 'Rodzaj postaci', className: 'mp-switch' }));
     slots.replaceChildren(
       create('span', {}, 'Projekt'),
       choice(
@@ -225,7 +241,7 @@ export function creatorView(spec: CreatorSpec): HTMLElement {
         (id) => {
           slot = Number(id);
           while (designs.length <= slot) designs.push(DEFAULT_LOOK);
-          ready = look().kind === 'ready';
+          tab = tabOf(look());
           message = '';
           peeked = null;
           render();
@@ -236,7 +252,7 @@ export function creatorView(spec: CreatorSpec): HTMLElement {
     drawPreview();
     // The place in the list stays where it was.
     const { scrollTop } = panel;
-    panel.replaceChildren(...(ready ? [readyPanel()] : ownPanel()));
+    panel.replaceChildren(...(tab === 'own' ? ownPanel() : [readyPanel()]));
     panel.scrollTop = scrollTop;
   };
   render();

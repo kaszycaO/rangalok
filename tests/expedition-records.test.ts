@@ -38,7 +38,7 @@ const result = (nicks: string[], completed: number, minutes: number, extra: Part
     time: (minutes + 1) * MINUTE,
     beaten: 100,
     at: at++,
-    members: nicks.map((nick) => ({ id: ids[nick]!, nick, kills: 10, revives: 1, downs: 2, left, feats })),
+    members: nicks.map((nick) => ({ id: ids[nick]!, nick, kills: 10, revives: 1, downs: 2, left, feats, bread: 0 })),
     ...rest,
   };
 };

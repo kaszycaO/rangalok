@@ -85,7 +85,7 @@ Poczekalnia ─► Odliczanie 3 s ─► Przerwa 0 (krótka, 10 s, NPC dostępni
   - mieszanie liczone w przestrzeni OKLab (miesza się naturalniej niż RGB, bez szarego „błota” w środku),
   - do 8 własnych odcieni na paletce; zapisane z projektem postaci jako zwykłe kolory RGB,
   - nie ma dowolnego koła kolorów: każdy odcień da się wymieszać z palety, więc postacie pasują do świata.
-- Kreator: osobny ekran z zakładkami **„Własna”** (strefy, paleta, mieszanie, „Losuj”) i **„Gotowe”** (§2.2). Podgląd postaci jest zawsze widoczny po lewej, Projekt 1–3 i „Zapisz” w nagłówku.
+- Kreator: osobny ekran z zakładkami **„Własna”** (strefy, paleta, mieszanie, „Losuj”), **„Gotowe”** (§2.2) i **„Skiny”** (§20). Podgląd postaci jest zawsze widoczny po lewej, Projekt 1–3 i „Zapisz” w nagłówku.
 - Konto przechowuje do **3 projektów** postaci. W Poczekalni gracz wybiera, którą gra.
 
 ### 2.2 Gotowe sprite'y
@@ -944,6 +944,46 @@ Uzgodnione i wykonane 2026-12-26 (protokół 12: strona i serwer meczów wychodz
 ### 19.5 Odrzucone
 
 - **Nóż do czosnku dla Medyka.** W Falach prawie każdy wampir ma jedno trafienie, więc nóż z Wyprawy byłby dużo mocniejszy od oddechu, a około 40% kart Sovereigna nie działałoby na Medyka. Medyk zostaje bez zmian.
+
+---
+
+## 20. Kromki chleba i Skiny
+
+Dodane 2026-12-31 (protokół 15, tabela `skins`). Obowiązuje w Falach i w Wyprawie. Liczby są w `src/config/bread.ts` *(balans)*.
+
+### 20.1 Zarabianie
+
+| Tryb | Za co | Kromki |
+|---|---|---|
+| Fale | każda przetrwana Fala | 3 |
+| Fale | Fala bossa (co 10.) dodatkowo | 10 |
+| Wyprawa | ukończona Kraina | 20 |
+| Wyprawa | każde 10 pokonanych wampirów drużyny, najwyżej 20 Kromek | 1 |
+| Wyprawa | zwycięstwo | 40 |
+
+- Przykłady: Fala 10 daje 40, Fala 20 daje 80, wygrana Wyprawa 140.
+- Kto został do końca, dostaje co najmniej 1. Kto wyszedł, ma tylko Fale do tej, w której wyszedł, albo Krainy ukończone razem z drużyną.
+- Kromki zapisuje serwer meczów w jednej transakcji z wynikiem. Mecz przerwany błędem albo niezapisany ich nie daje.
+
+### 20.2 Skiny
+
+| Jakość | Cena | W Sklepie | Tylko z Losowania |
+|---|---|---|---|
+| Rzadki | 120 | Marian Hydraulik, Harry Portier, Środa Adamska, Indyk Jones | Naruciak Uzumakaron |
+| Epicki | 300 | Eman Hunter, Czarodziejka z Chałwy | Gerard z Rybii, Elza z Lodówki |
+| Legendarny | 800 | Lord Wiader | Son Czosnku, Gandolf Kolorowy |
+
+Skin zmienia tylko wygląd. Arkusze rysuje `tools/skins.mjs` na 12 klatkach Manekina, więc Akcesoria Klas pasują bez zmian. Nowy Skin to wpis w `READY` (`src/sim/looks.ts`) i rysunek w tym narzędziu.
+
+### 20.3 Losowanie
+
+- Kosztuje 60. Szanse są pokazane na ekranie: rzadki 70%, epicki 24%, legendarny 6%.
+- Losuje się jakość, potem Skin tej jakości, którego konto nie ma, także z tych do kupienia. Gdy konto ma już wszystkie tej jakości, wraca 30 Kromek.
+- Kto ma wszystkie Skiny, nie może losować.
+
+### 20.4 Bezpieczeństwo
+
+Kromki i Skiny są w osobnej tabeli, a nie w stanie konta, bo stan zapisuje strona. Kupno i Losowanie liczy API (`GET /api/skins`, `POST /api/skins/buy`, `POST /api/skins/draw`), a serwer meczów sprawdza w tej tabeli, czy konto może grać danym Skinem. Konto testowe (`server/tester.ts`) dostaje dopełnienie do 5000 Kromek.
 
 ---
 

@@ -14,6 +14,7 @@ import {
 import { EARNED_CLASSES, parseEarned, type EarnedClass } from '../src/sim/classes.ts';
 import { isUpgradeId, UPGRADES, type Owned } from '../src/sim/upgrades.ts';
 import { transaction } from './db.ts';
+import { createSkinStore } from './skins.ts';
 
 export const FALE_SCHEMA = `
 CREATE TABLE IF NOT EXISTS fale_results (
@@ -51,6 +52,8 @@ export interface TeamMember {
   feats: FaleFeat[];
   /** Klasy this match gives her (§17.4). */
   classes: EarnedClass[];
+  /** Kromki chleba this match gives her (§20). */
+  bread: number;
 }
 
 export interface TeamResult {
@@ -106,6 +109,7 @@ const entryOf = (row: Row, place: number): RankingEntry => ({
 
 export function createFaleStore(db: DatabaseSync) {
   db.exec(FALE_SCHEMA);
+  const skins = createSkinStore(db);
   // Columns added after the table first shipped.
   const have = new Set((db.prepare('PRAGMA table_info(fale_stats)').all() as { name: string }[]).map(({ name }) => name));
   if (!have.has('feats')) db.exec("ALTER TABLE fale_stats ADD COLUMN feats TEXT NOT NULL DEFAULT '[]'");
@@ -163,6 +167,7 @@ export function createFaleStore(db: DatabaseSync) {
              ON CONFLICT (account_id) DO UPDATE SET matches = matches + 1, kills = kills + excluded.kills, revives = revives + excluded.revives,
                downs = downs + excluded.downs, best = excluded.best, upgrades = excluded.upgrades, feats = excluded.feats, classes = excluded.classes, sieges = sieges + excluded.sieges`,
           ).run(member.id, member.kills, member.revives, member.downs, JSON.stringify(best), JSON.stringify(upgrades), JSON.stringify(feats), JSON.stringify(classes), siege);
+          skins.add(member.id, member.bread);
         }
         return standings;
       });

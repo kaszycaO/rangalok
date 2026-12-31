@@ -5,7 +5,7 @@
 //
 //   node tools/fale-sheets.mjs [--preview file.png]
 import { readFileSync, writeFileSync } from 'node:fs';
-import { READY_IDS } from '../src/sim/looks.ts';
+import { READY_IDS as ALL_IDS } from '../src/sim/looks.ts';
 import { decode, draw, encode, fill, image } from './png.mjs';
 
 const ASSETS = new URL('../public/assets/', import.meta.url);
@@ -39,6 +39,8 @@ const SOURCES = {
   collector: { file: 'boss-collector', size: 64, half: true, wide: true },
   commander: { file: 'boss-commander', size: 64, half: true, wide: true },
 };
+/** The skins have sheets of their own already: tools/skins.mjs. */
+const READY_IDS = ALL_IDS.filter((id) => id in SOURCES);
 
 const at = (img, x, y) => (x < 0 || y < 0 || x >= img.width || y >= img.height ? [0, 0, 0, 0] : [...img.data.subarray((y * img.width + x) * 4, (y * img.width + x) * 4 + 4)]);
 const put = (img, x, y, color) => {

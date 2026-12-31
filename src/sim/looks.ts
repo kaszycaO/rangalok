@@ -2,6 +2,7 @@
 
 import type { RunFeat } from './expedition/records.ts';
 import { DEFAULT_CLASS, isClassId, type ClassId } from './classes.ts';
+import type { Quality } from './upgrades.ts';
 
 /** Zones of the Manekin, in the order of its zone mask (§2.1). */
 export const ZONES = ['skin', 'hair', 'eyes', 'top', 'bottom', 'shoes', 'extra'] as const;
@@ -32,7 +33,10 @@ export type Colors = Record<Zone, string>;
 export type Look = { kind: 'manekin'; colors: Colors } | { kind: 'ready'; id: ReadyId };
 
 /** How a ready character is earned (§2.2). */
-export type Unlock = { kind: 'story'; speaker: string } | { kind: 'shop'; price: number } | { kind: 'milestone'; wave: number; after?: string } | { kind: 'wyprawa'; feat: RunFeat; how: string };
+export type Unlock = { kind: 'story'; speaker: string } | { kind: 'shop'; price: number } | { kind: 'milestone'; wave: number; after?: string } | { kind: 'wyprawa'; feat: RunFeat; how: string } | { kind: 'bread'; quality: SkinQuality; drawOnly?: true };
+
+/** Of a Skin (§20). */
+export type SkinQuality = Exclude<Quality, 'common'>;
 
 export interface ReadyCharacter {
   name: string;
@@ -49,7 +53,7 @@ const colors = (skin: string, hair: string, eyes: string, top: string, bottom: s
 
 /**
  * The ready characters. Each has a sheet `readySheet(id)` on the Manekin's frames, made from her sprite of the story
- * by tools/fale-sheets.mjs (§2.2); the colours are those of the Manekin that starts from her.
+ * by tools/fale-sheets.mjs (§2.2), or drawn by tools/skins.mjs for a Skin; the colours are those of the Manekin that starts from her.
  */
 export const READY = {
   dadi: { name: 'Dadi', colors: colors('#c98f66', '#e8e4ea', '#3a2418', '#e8d9a8', '#8a5a9a', '#6a4028', '#ffc233'), unlock: { kind: 'story', speaker: 'dadi' } },
@@ -72,6 +76,19 @@ export const READY = {
   // The Wyprawa (docs/Wyprawa-multiplayer.md).
   collector: { name: 'Poborca Barw', colors: colors('#c9c3d6', '#4a4a5a', '#ffc233', '#4a4a5a', '#2a2a3a', '#1b0b1e', '#ffc233'), unlock: { kind: 'wyprawa', feat: 'taxman', how: 'Za pokonanie Poborcy Barw w Wyprawie' } },
   commander: { name: 'Komendant Straży', colors: colors('#c9c3d6', '#1b0b1e', '#d3122f', '#8a8fa8', '#4a4f6a', '#2a2a3a', '#d3122f'), unlock: { kind: 'wyprawa', feat: 'audience', how: 'Za pokonanie Rani Izabeli w Wyprawie' } },
+  // Skiny for Kromki chleba (§20), winks at pop culture.
+  marian: { name: 'Marian Hydraulik', colors: colors('#f0b98d', '#5a2f1a', '#2a5fc8', '#d8232f', '#2a5fc8', '#6e3b1c', '#ffd23f'), unlock: { kind: 'bread', quality: 'rare' } },
+  portier: { name: 'Harry Portier', colors: colors('#f0c8a4', '#2a1e1e', '#3f9a4a', '#2a2438', '#3a3a4a', '#1b0b1e', '#c9302f'), unlock: { kind: 'bread', quality: 'rare' } },
+  sroda: { name: 'Środa Adamska', colors: colors('#e8e0ea', '#1e1824', '#2a2030', '#241e2c', '#241e2c', '#1b0b1e', '#ffffff'), unlock: { kind: 'bread', quality: 'rare' } },
+  indyk: { name: 'Indyk Jones', colors: colors('#d9a074', '#5a3a22', '#3a2418', '#8a5a34', '#9a8258', '#4a2c1a', '#ffc233'), unlock: { kind: 'bread', quality: 'rare' } },
+  naruciak: { name: 'Naruciak Uzumakaron', colors: colors('#f2bd8c', '#ffd23f', '#2f7fd8', '#f58a1f', '#f58a1f', '#2a5fc8', '#2a2f4a'), unlock: { kind: 'bread', quality: 'rare', drawOnly: true } },
+  eman: { name: 'Eman Hunter', colors: colors('#edbb92', '#4a2c1a', '#2fa38a', '#b98a55', '#f0ece0', '#6e3b1c', '#3f8a4a'), unlock: { kind: 'bread', quality: 'epic' } },
+  chalwa: { name: 'Czarodziejka z Chałwy', colors: colors('#f8d2b0', '#ffd84a', '#2f6fd8', '#ffffff', '#2a5fc8', '#d8233f', '#e2304a'), unlock: { kind: 'bread', quality: 'epic' } },
+  gerard: { name: 'Gerard z Rybii', colors: colors('#dcb08c', '#eceaf0', '#e8a21a', '#4a3a30', '#3a2c26', '#2a1c18', '#c9c3d6'), unlock: { kind: 'bread', quality: 'epic', drawOnly: true } },
+  elza: { name: 'Elza z Lodówki', colors: colors('#fbdcc4', '#f4e4a4', '#2f7fd8', '#58b8e8', '#58b8e8', '#bfe8f8', '#ffffff'), unlock: { kind: 'bread', quality: 'epic', drawOnly: true } },
+  son: { name: 'Son Czosnku', colors: colors('#f2bd8c', '#ffd52e', '#1fa89a', '#f5801f', '#f5801f', '#2a4fb8', '#2a4fb8'), unlock: { kind: 'bread', quality: 'legendary', drawOnly: true } },
+  wiader: { name: 'Lord Wiader', colors: colors('#4a4a58', '#2a2a36', '#ff3030', '#2a2a36', '#1e1e28', '#14141c', '#8a8fa8'), unlock: { kind: 'bread', quality: 'legendary' } },
+  gandolf: { name: 'Gandolf Kolorowy', colors: colors('#edc4a0', '#f4f0f4', '#3a6ac8', '#8a8a9a', '#8a8a9a', '#5a3a22', '#c69cff'), unlock: { kind: 'bread', quality: 'legendary', drawOnly: true } },
 } satisfies Record<string, ReadyCharacter>;
 export type ReadyId = keyof typeof READY;
 export const READY_IDS = Object.keys(READY) as ReadyId[];

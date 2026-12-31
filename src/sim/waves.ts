@@ -7,6 +7,8 @@ export type WaveBoss = (typeof WAVE_BOSSES)[number];
 /** Those a Fala bossa draws from: all before any comes again. */
 export const DRAWN_BOSSES = ['trytytkaMasked', 'izabela', 'vladimir', 'granny', 'commander', 'collector'] as const satisfies readonly WaveBoss[];
 
+export const isBossWave = (wave: number): boolean => wave % 10 === 0;
+
 /** One Fala as `public/waves/waves.json` describes it, for one player. Times in seconds. */
 export interface WaveDefinition {
   wave: number;
@@ -100,7 +102,7 @@ function checkWave(wave: unknown, path: string, number: number, errors: string[]
   }
   if (!isCount(wave['mothers'])) errors.push(`${path}.mothers: oczekiwano liczby całkowitej ≥ 0`);
   const boss = wave['boss'];
-  const bossWave = number % 10 === 0;
+  const bossWave = isBossWave(number);
   if (bossWave && boss !== 'any' && !(WAVE_BOSSES as readonly unknown[]).includes(boss)) errors.push(`${path}.boss: Fala bossa potrzebuje jednego z: any, ${WAVE_BOSSES.join(', ')}`);
   if (!bossWave && boss !== null) errors.push(`${path}.boss: boss tylko w co 10. Fali, tu null`);
 }
@@ -119,7 +121,7 @@ const HARDER: EntryEnemy[] = ['guardVampire', 'specialVampire', 'vampire'];
 export function waveAt(definitions: readonly WaveDefinition[], n: number): WaveDefinition {
   const written = definitions.find((wave) => wave.wave === n);
   if (written) return written;
-  const boss = n % 10 === 0;
+  const boss = isBossWave(n);
   const earlier = definitions.filter((wave) => wave.wave < n);
   const base = [...earlier].reverse().find((wave) => (wave.boss !== null) === boss) ?? earlier.at(-1) ?? definitions[0]!;
   const past = n - base.wave;

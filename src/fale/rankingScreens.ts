@@ -13,6 +13,7 @@ import { DISTRICTS, gap, modeSwitch, page, pageHead, type TopLine } from './scre
 import { lookPreview } from './lookSheets';
 import { classMark, grouped, PLAYER_COLORS, playerNumber, uiIcon } from './ui';
 import { READY_IDS, readyOf } from '../sim/looks';
+import { slices } from '../sim/skins';
 import type { Look } from '../sim/looks';
 
 
@@ -82,16 +83,20 @@ function rewardsPlate(wave: number, mine: PlayerSummary | undefined): HTMLElemen
     'div',
     { className: 'fale-rewards fale-plate' },
     create('span', { className: 'fale-caption' }, 'NAGRODY Z MECZU'),
+    ...breadReward(mine),
     ...items,
     create('span', { className: 'fale-reward-note' }, 'Pędzle meczu przepadają. Nagrody zostają na koncie, a te już zdobyte nie wracają drugi raz.'),
   );
 }
 
-export function rewardItem(kind: 'milestone' | 'feat', caption: string, title: string, hint?: string): HTMLElement {
+/** Kromki chleba of this match (§20); nothing until the server has saved it. */
+export const breadReward = (mine: { bread: number } | undefined): HTMLElement[] => (mine && mine.bread > 0 ? [rewardItem('bread', 'KROMKI CHLEBA', `+${slices(mine.bread)}`, 'Na skiny w Sklepie Multiplayer.')] : []);
+
+export function rewardItem(kind: 'milestone' | 'feat' | 'bread', caption: string, title: string, hint?: string): HTMLElement {
   return create(
     'div',
     { className: `fale-reward ${kind}` },
-    uiIcon(kind === 'milestone' ? 'gem' : 'check', { scale: 3 }),
+    uiIcon(kind === 'milestone' ? 'gem' : kind === 'bread' ? 'bread' : 'check', { scale: 3 }),
     create('span', {}, create('small', {}, caption), create('b', {}, title), ...(hint ? [create('span', {}, hint)] : [])),
   );
 }
@@ -158,7 +163,7 @@ export function endCard(spec: EndCard): HTMLElement {
 /** §1.1: what the team reached and where it stands, then everyone's numbers, as on the canvas. */
 export function summaryView(spec: SummarySpec): HTMLElement {
   const { summary } = spec;
-  const players = summary?.players ?? spec.nicks.map((nick) => ({ nick, kills: 0, revives: 0, downs: 0, earned: 0, best: null, left: null, tag: null, feats: [], classes: [] }));
+  const players = summary?.players ?? spec.nicks.map((nick) => ({ nick, kills: 0, revives: 0, downs: 0, earned: 0, best: null, left: null, tag: null, feats: [], classes: [], bread: 0 }));
   const count = players.length;
   const title = create(
     'div',

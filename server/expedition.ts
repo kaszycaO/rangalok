@@ -6,6 +6,7 @@ import type { RunTable } from '../src/sim/expedition/result.ts';
 import { RANKING_SIZE, type Standing } from '../src/sim/ranking.ts';
 import { transaction } from './db.ts';
 import { teamKey } from './fale.ts';
+import { createSkinStore } from './skins.ts';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS run_results (
@@ -44,6 +45,8 @@ export interface RunMember {
   /** Krainy completed when she left for good, null when she stayed. */
   left: number | null;
   feats: RunFeat[];
+  /** Kromki chleba it gives her. */
+  bread: number;
 }
 
 export interface RunTeamResult {
@@ -92,6 +95,7 @@ const bestOf = (table: RunTable): string => `
 
 export function createExpeditionStore(db: DatabaseSync) {
   db.exec(SCHEMA);
+  const skins = createSkinStore(db);
   const one = <T>(sql: string, ...values: SQLInputValue[]): T | undefined => db.prepare(sql).get(...values) as T | undefined;
 
   const entryOf = (table: RunTable, row: Row, place: number): RunEntry => ({
@@ -135,7 +139,7 @@ export function createExpeditionStore(db: DatabaseSync) {
         db.prepare(
           'INSERT INTO run_results (players, completed, reached, won, time, beaten, nicks, team_key, season, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         ).run(members.length, completed, reached, won ? 1 : 0, time, beaten, JSON.stringify(members.map(({ nick }) => nick)), key, RUN_SEASON, at);
-        for (const { id, kills, revives, downs, left, feats } of members) {
+        for (const { id, kills, revives, downs, left, feats, bread } of members) {
           const victory = won && left === null;
           db.prepare(
             `INSERT INTO run_stats (account_id, runs, wins, kills, revives, downs, farthest, fastest, feats) VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?)
@@ -143,6 +147,7 @@ export function createExpeditionStore(db: DatabaseSync) {
                downs = downs + excluded.downs, farthest = max(farthest, excluded.farthest),
                fastest = min(coalesce(fastest, excluded.fastest), coalesce(excluded.fastest, fastest)), feats = excluded.feats`,
           ).run(id, victory ? 1 : 0, kills, revives, downs, left ?? completed, victory && completed === EXPEDITION.stages ? time : null, JSON.stringify([...new Set([...featsOf(id), ...feats])]));
+          skins.add(id, bread);
         }
         return standings;
       });

@@ -57,6 +57,8 @@ export interface PlayerSummary {
   feats: FaleFeat[];
   /** Klasy this match has given her account for the first time (§17.4). */
   classes: EarnedClass[];
+  /** Kromki chleba for this match (§20); 0 when it was not saved. */
+  bread: number;
 }
 
 /** What one match proves for the Osiągnięcia of Fale (§15.2); the Fala reached and revives are counted apart. */

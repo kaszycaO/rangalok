@@ -2,7 +2,7 @@
 import { MARKET } from '../config/expedition';
 import type { Tie } from '../sim/friends';
 import type { MarketNpc } from '../land/types';
-import { awardsOf, endCard, rewardItem, shortStanding } from '../fale/rankingScreens';
+import { awardsOf, breadReward, endCard, rewardItem, shortStanding } from '../fale/rankingScreens';
 import { brushIcon, card, NPC_NAMES, smallWindow, windowOf, type CardSpec } from '../fale/shopScreens';
 import { heartCount, uiIcon } from '../fale/ui';
 import { QUALITY_COLORS } from '../fale/hud';
@@ -253,7 +253,7 @@ const lands = (count: number): string => `${count} ${count === 1 ? 'Kraina' : co
 /** The end of a Wyprawa: what the team reached, then everyone's numbers and finds. */
 export function runSummaryView(spec: RunSummarySpec): HTMLElement {
   const { summary, won } = spec;
-  const players: readonly TravellerSummary[] = summary?.players ?? spec.nicks.map((nick) => ({ nick, classId: DEFAULT_CLASS, kills: 0, revives: 0, downs: 0, earned: 0, weapons: [], finds: {}, curses: {}, left: null, tag: null, feats: [] }));
+  const players: readonly TravellerSummary[] = summary?.players ?? spec.nicks.map((nick) => ({ nick, classId: DEFAULT_CLASS, kills: 0, revives: 0, downs: 0, earned: 0, weapons: [], finds: {}, curses: {}, left: null, tag: null, feats: [], bread: 0 }));
   const count = players.length;
   const title = create(
     'div',
@@ -291,6 +291,7 @@ export function runSummaryView(spec: RunSummarySpec): HTMLElement {
     ),
   );
   const earned = rewardLines(players[spec.you]?.feats ?? []);
+  const bread = breadReward(players[spec.you]);
   const rewards = create(
     'div',
     { className: 'fale-rewards fale-plate run-rewards' },
@@ -298,9 +299,10 @@ export function runSummaryView(spec: RunSummarySpec): HTMLElement {
     create(
       'div',
       { className: 'run-reward-list' },
+      ...bread,
       ...(earned.length > 0
         ? earned.map(({ kind, caption, title, hint }) => rewardItem(kind, caption, title, hint))
-        : [create('p', { className: 'fale-reward-none' }, summary ? 'Tym razem bez nagród.' : '…')]),
+        : bread.length > 0 ? [] : [create('p', { className: 'fale-reward-none' }, summary ? 'Tym razem bez nagród.' : '…')]),
     ),
     create('span', { className: 'fale-reward-note' }, 'Znaleziska i Pędzle przepadają. Nagrody zostają na koncie, a te już zdobyte nie wracają drugi raz.'),
   );

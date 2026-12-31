@@ -183,12 +183,44 @@
 #screen.laid-out .creator-character .look-preview ~ svg { position: absolute; right: 5px; top: 5px; color: var(--yellow); }
 #screen.laid-out .creator-character > svg:first-child { margin: auto; color: var(--muted); }
 
+/* A Skin by its quality (§20). */
+#screen.laid-out .creator-character.skin { border-bottom: 5px solid var(--quality); }
+
+/* ---- Sklep Multiplayer (§20) ---- */
+#screen.laid-out .mp-bread { display: inline-flex; align-items: center; gap: 6px; color: var(--yellow); white-space: nowrap; }
+#screen.laid-out .ui-main .mp-bread { color: inherit; }
+#screen.laid-out .mp-shop-balance { display: flex; align-items: center; gap: 8px; height: 52px; box-sizing: border-box; padding: 0 16px; font-size: 24px; background: var(--ink); border: 3px solid var(--ink-dark); }
+#screen.laid-out .mp-draw .mp-stage { border-bottom-color: var(--quality, var(--yellow)); }
+#screen.laid-out .mp-draw .mp-stage.fresh { animation: mp-draw-won 0.5s steps(4); }
+#screen.laid-out .mp-draw .mp-stage.spinning .look-preview { filter: brightness(0) invert(0.33); }
+@keyframes mp-draw-won { from { background: var(--quality); } }
+#screen.laid-out .mp-draw-secret { align-self: center; font-size: 120px; line-height: 1; font-weight: 700; color: var(--f-dark-hi); }
+#screen.laid-out .creator-note.bad { color: #ff8fa3; }
+#screen.laid-out .mp-odds { width: 100%; margin: auto 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 17px; }
+#screen.laid-out .mp-odds li { display: flex; justify-content: space-between; color: var(--quality); }
+#screen.laid-out .mp-draw > .mp-draw-button { margin-top: 0; flex: none; min-height: 52px; font-size: 20px; }
+#screen.laid-out .mp-skins { min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px; padding: 4px; }
+#screen.laid-out .mp-skins > * { flex: none; }
+#screen.laid-out .mp-skins-quality { display: flex; align-items: baseline; gap: 12px; font-size: 24px; line-height: 1; color: var(--quality); }
+#screen.laid-out .mp-skins-quality small { font-size: 16px; font-weight: 400; color: var(--muted-2); }
+#screen.laid-out .mp-skins-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 0 0 8px; padding: 0; list-style: none; }
+#screen.laid-out .mp-skin { min-width: 0; display: flex; flex-direction: column; background: var(--ink); border: 3px solid var(--ink-dark); border-bottom: 5px solid var(--quality); }
+#screen.laid-out .mp-skin.shown { box-shadow: 0 0 0 3px var(--yellow); }
+#screen.laid-out .mp-skin-look { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 6px 8px; font-size: 17px; line-height: 1.1; }
+#screen.laid-out .mp-skin-look:hover { background: var(--dark); }
+#screen.laid-out .mp-skin-look .look-preview { width: 96px; height: 96px; }
+#screen.laid-out .mp-skin-look b { min-height: 2.2em; display: flex; align-items: center; text-align: center; font-weight: 600; }
+#screen.laid-out .mp-skin > :last-child { margin: 0 8px 8px; min-height: 44px; box-sizing: border-box; justify-content: center; padding: 0 6px; gap: 8px; font-size: 17px; }
+#screen.laid-out .mp-skin.mine > button:last-child { color: var(--f-mint); }
+#screen.laid-out .mp-draw-only { display: flex; align-items: center; font-size: 15px; color: var(--muted-2); }
+
 /* A desktop window or a tablet that is not wide: the short Ranking goes, its button comes back. */
 @media (max-width: 1150px) {
   #screen.laid-out .mp-home-body { grid-template-columns: 200px minmax(0, 1fr); }
   #screen.laid-out .mp-top { display: none; }
   #screen.laid-out .fale-ranking-button { display: inline-flex; }
   #screen.laid-out .mp-foot .wide, #screen.laid-out .mp-seats { display: none; }
+  #screen.laid-out .mp-skins-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   #screen.laid-out .mp-foot .narrow { display: inline-flex; }
 }
 @media (min-height: 501px) and (max-width: 1150px) {
@@ -294,6 +326,21 @@
   #screen.laid-out .creator-ready-grid { gap: 8px; }
   #screen.laid-out .creator-character { height: 98px; gap: 4px; padding: 2px 2px 5px; font-size: 15px; }
   #screen.laid-out .creator-character .look-preview { width: 64px; height: 64px; }
+
+  #screen.laid-out .mp-shop-balance { height: 44px; font-size: 20px; }
+  #screen.laid-out .creator-preview.mp-draw .mp-stage { flex: 0 0 102px; }
+  #screen.laid-out .creator-preview.mp-draw .mp-stage .look-preview { width: 96px; height: 96px; }
+  #screen.laid-out .creator-preview.mp-draw { gap: 6px; }
+  #screen.laid-out .mp-draw-secret { font-size: 72px; }
+  #screen.laid-out .mp-odds { flex-direction: row; justify-content: space-between; font-size: 13px; }
+  #screen.laid-out .mp-odds li { flex-direction: column; align-items: center; }
+  #screen.laid-out .mp-draw > .mp-draw-button { min-height: 44px; padding: 0 6px; font-size: 16px; }
+  #screen.laid-out .mp-skins-grid { gap: 8px; }
+  #screen.laid-out .mp-skins-quality { font-size: 20px; }
+  #screen.laid-out .mp-skin-look { gap: 4px; padding: 6px 4px 4px; font-size: 14px; }
+  #screen.laid-out .mp-skin-look .look-preview { width: 64px; height: 64px; }
+  #screen.laid-out .mp-skin > :last-child { margin: 0 6px 6px; font-size: 15px; }
+  #screen.laid-out .mp-draw-only { font-size: 13px; }
 }
 @media (max-height: 375px) {
   #screen.laid-out .creator-character { font-size: 13px; }

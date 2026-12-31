@@ -140,6 +140,7 @@ Te same co w Falach, wybierane w Poczekalni; odblokowuje się je tylko w Falach.
 
 ## Ranking, nagrody i dane
 
+- **Kromki chleba** na Skiny: 20 za Krainę, do 20 za wampiry i 40 za zwycięstwo (docs/Fale-multiplayer.md §20).
 - **Ranking** osobny od Fal, podzielony według liczby graczy, z dwiema tabelami: „Najszybciej do Izabeli” (czas zwycięstwa w pierwszej Pętli) i „Najdalsza podróż” (liczba ukończonych Krain, remis: krótszy czas; także po porażce). Przy wyniku zapisuje się też liczba pokonanych wampirów.
 - **Osiągnięcia:** Pierwsza podróż (ukończ pierwszą Krainę), Audiencja u Rani (pokonaj Izabelę), Bez paszportu (pokonaj ją solo), Jeszcze jedna rundka (ukończ drugą Pętlę), Zwrot podatku (pokonaj Poborcę Barw, zanim komukolwiek zabierze Pędzle), Z klątwą na ty (pokonaj Izabelę z 3 Klątwami), Ekspresem (pokonaj ją w mniej niż 25 minut), Kolekcjoner (20 przedmiotów naraz).
 - **Postacie gracza:** Poborca Barw za pierwsze pokonanie go; Komendant Straży za pokonanie Izabeli (postać Izabeli odblokowuje już fabuła).

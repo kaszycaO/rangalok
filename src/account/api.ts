@@ -23,6 +23,10 @@ const MESSAGES: Record<string, string> = {
   blocked: 'To konto jest zablokowane.',
   'too-many': 'Za dużo prób. Poczekaj kwadrans.',
   'signed-out': 'Zaloguj się ponownie.',
+  'no-bread': 'Masz za mało Kromek chleba.',
+  owned: 'Ten skin już masz.',
+  'all-owned': 'Masz już wszystkie skiny.',
+  'draw-only': 'Ten skin można tylko wylosować.',
   offline: 'Brak połączenia z serwerem.',
 };
 

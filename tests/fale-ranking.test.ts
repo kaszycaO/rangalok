@@ -8,7 +8,7 @@ let db: DatabaseSync;
 let store: FaleStore;
 const ids: Record<string, number> = {};
 
-const member = (nick: string, extra: Partial<TeamMember> = {}): TeamMember => ({ id: ids[nick]!, nick, kills: 1, revives: 0, downs: 0, upgrades: {}, feats: [], classes: [], ...extra });
+const member = (nick: string, extra: Partial<TeamMember> = {}): TeamMember => ({ id: ids[nick]!, nick, kills: 1, revives: 0, downs: 0, upgrades: {}, feats: [], classes: [], bread: 0, ...extra });
 const result = (nicks: string[], wave: number, time: number, points: number, extra: Partial<TeamResult> = {}): TeamResult => ({
   district: 'bazar',
   players: nicks.length,

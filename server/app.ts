@@ -14,6 +14,7 @@ import { Limiter } from './limiter.ts';
 import { OWN_ID, ownSpecOf, type OwnKind } from './ownAssets.ts';
 import { checkPassword, hashPassword, hashToken, newToken, randomCode } from './secrets.ts';
 import { COOKIE, cookieOf } from './sessions.ts';
+import { createSkinStore, SkinError } from './skins.ts';
 import { prepareStatus, processStatus, readMatchStatus } from './status.ts';
 import { ONLINE_TIME } from '../src/sim/friends.ts';
 import { LOBBY_SIZE } from '../src/sim/protocol.ts';
@@ -140,6 +141,7 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
   const expedition = createExpeditionStore(db);
   const tallies = createTallyStore(db);
   const friends = createFriendStore(db);
+  const skins = createSkinStore(db);
   prepareStatus(db);
 
   const idIn = (body: Body, key = 'id'): number => {
@@ -156,6 +158,18 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
       return (await action(id, body)) ?? {};
     } catch (error) {
       if (error instanceof FriendError) throw new HttpError(400, error.code);
+      throw error;
+    }
+  };
+
+  /** The Sklep Multiplayer (§20): refusals come back as 400 with their own words. */
+  const skinDeal = async (request: IncomingMessage, deal: (me: number, body: Body) => unknown): Promise<unknown> => {
+    const { id } = accountOf(request);
+    const body = await readBody(request);
+    try {
+      return deal(id, body);
+    } catch (error) {
+      if (error instanceof SkinError) throw new HttpError(400, error.code);
       throw error;
     }
   };
@@ -426,6 +440,12 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
         return runRanking(request);
       case 'GET /api/wyprawa/stats':
         return expedition.stats(accountOf(request).id);
+      case 'GET /api/skins':
+        return skins.wallet(accountOf(request).id);
+      case 'POST /api/skins/buy':
+        return skinDeal(request, (me, body) => skins.buy(me, text(body, 'id', 40)));
+      case 'POST /api/skins/draw':
+        return skinDeal(request, (me) => skins.draw(me));
       case 'GET /api/friends':
         return friendship(request, (me) => friends.list(me));
       case 'POST /api/friends':
