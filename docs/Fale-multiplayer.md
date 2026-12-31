@@ -980,6 +980,7 @@ Skin zmienia tylko wygląd. Arkusze rysuje `tools/skins.mjs` na 12 klatkach Mane
 
 - Kosztuje 60. Szanse są pokazane na ekranie: emotka 75%, Skin rzadki 17%, epicki 6%, legendarny 2%.
 - Losuje się rodzaj, potem emotkę albo Skin tej jakości, których konto nie ma (Skiny także z tych do kupienia). Gdy konto ma już wszystkie z tego rodzaju, wraca 30 Kromek.
+- Wynik pokazuje taśma jak w Losie z płótna (§7.9, `src/fale/reel.ts`), 4,5 s z przyciskiem „Pomiń”. Obrazki na niej są losowane według prawdziwych szans.
 - Emotek nie można kupić. Ikony rysuje `tools/emotes.mjs`; nowa emotka to wpis w `EXTRA_EMOTES` (`src/sim/signals.ts`) i rysunek w tym narzędziu.
 - Kto ma wszystkie Skiny i emotki, nie może losować.
 

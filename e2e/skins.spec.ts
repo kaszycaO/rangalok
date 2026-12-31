@@ -43,9 +43,13 @@ test('she buys a Skin for Kromki chleba, draws something new, sets her wheel and
   await expect(page.locator('.mp-shop-balance')).toHaveText('70');
 
   await page.getByRole('button', { name: 'Losuj za 60 Kromek chleba' }).click();
+  await expect(page.locator('.fs-reel')).toBeVisible();
+  await page.getByRole('button', { name: 'Pomiń' }).click();
   await expect(page.locator('.mp-draw .creator-note')).toContainText(/Nowy skin|Nowa emotka/, { timeout: 15_000 });
   await expect(page.locator('.mp-shop-balance')).toHaveText('10');
   await expect(page.getByRole('button', { name: /^Losuj za/ })).toBeDisabled();
+  await page.getByRole('button', { name: 'Wróć do listy' }).click();
+  await page.getByRole('tab', { name: 'Skiny' }).click();
   const skins = await page.locator('.mp-skin.mine').count();
   await page.getByRole('tab', { name: 'Emotki' }).click();
   // With the Emotka she had: two new things in all.

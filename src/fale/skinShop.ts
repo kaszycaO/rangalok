@@ -2,11 +2,12 @@
 import { DRAW } from '../config/bread';
 import type { ReadyId, SkinQuality } from '../sim/looks';
 import { EMOTES, EXTRA_EMOTE_IDS, type ExtraEmoteId } from '../sim/signals';
-import { hasAll, PRIZES, SKIN_QUALITIES, skinOf, SKINS, slices, type Drawn, type Prize, type Skin, type Wallet } from '../sim/skins';
+import { drawPrize, hasAll, PRIZES, SKIN_QUALITIES, skinOf, SKINS, slices, type Drawn, type Prize, type Skin, type Wallet } from '../sim/skins';
 import { create } from '../ui/dom';
 import { button, choice, icon } from '../ui/menu/kit';
 import { QUALITY_COLORS } from './hud';
 import { lookPreview } from './lookSheets';
+import { REEL, reelOffset, reelTile, reelView } from './reel';
 import { breadCount, gap, page, pageHead } from './screens';
 import { emoteIcon, uiIcon } from './ui';
 
@@ -29,25 +30,38 @@ export interface SkinShopSpec {
   onClose: () => void;
 }
 
-/** Pictures that go by before a draw stops, and how long each stays: slower and slower, in ms. */
-const SPIN = { pictures: 16, first: 50, slower: 12 } as const;
-
 /** What stands in the frame: a Skin or an Emotka. */
 type Thing = { skin: Skin } | { emote: ExtraEmoteId };
 const prizeOf = (thing: Thing): Prize => ('skin' in thing ? thing.skin.quality : 'emote');
 const nameOf = (thing: Thing): string => ('skin' in thing ? thing.skin.name : EMOTES[thing.emote]);
-const pictureOf = (thing: Thing, still = false): HTMLElement => ('skin' in thing ? lookPreview({ kind: 'ready', id: thing.skin.id }, { scale: 5, still }) : uiIcon(emoteIcon(thing.emote), { scale: 12, className: 'mp-emote-big' }));
-const anyOf = <T>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)]!;
+const pictureOf = (thing: Thing): HTMLElement => ('skin' in thing ? lookPreview({ kind: 'ready', id: thing.skin.id }, { scale: 5 }) : uiIcon(emoteIcon(thing.emote), { scale: 12, className: 'mp-emote-big' }));
+const thingOf = ({ skin, emote }: Drawn): Thing | null => {
+  const found = skinOf(skin);
+  return found ? { skin: found } : emote ? { emote } : null;
+};
+
+/** On the reel: what was drawn, or the Kromki that come back. */
+function tileOf(drawn: Drawn): HTMLElement {
+  const thing = thingOf(drawn);
+  if (!thing) return reelTile(uiIcon('bread', { scale: 4 }), slices(drawn.back), 'common', true);
+  return 'skin' in thing
+    ? reelTile(lookPreview({ kind: 'ready', id: thing.skin.id }, { scale: 2, still: true }), thing.skin.name, thing.skin.quality)
+    : reelTile(uiIcon(emoteIcon(thing.emote), { scale: 4 }), EMOTES[thing.emote], 'common');
+}
+/** For the show, by the true odds: the server has drawn already. */
+const anyDrawn = (): Drawn => drawPrize({ skins: [], emotes: [] }, Math.random);
 
 /** The Sklep over the whole page: the draw at the left, every Skin by its quality or every Emotka at the right. */
 export function skinShopView(spec: SkinShopSpec): HTMLElement {
   let wallet: Wallet | null = null;
-  /** Waiting for the server, or the pictures of a draw are going by. */
+  /** Waiting for the server, or the reel of a draw is rolling. */
   let busy = false;
   let message: { text: string; bad: boolean } | null = null;
   /** In the frame at the left: tapped in the list, or just got. */
   let shown: { thing: Thing; fresh: boolean } | null = null;
   let tab: 'skins' | 'emotes' = 'skins';
+  /** In the place of the list: the reel of her last draw, until she goes back to the list. */
+  let reel: HTMLElement | null = null;
   /** The price she has tapped once: the second tap buys. */
   let asking: ReadyId | null = null;
 
@@ -88,29 +102,58 @@ export function skinShopView(spec: SkinShopSpec): HTMLElement {
       spec.onSound('won');
     });
 
-  const spin = async (): Promise<void> => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const stage = machine.querySelector('.mp-stage');
-    for (let picture = 0; picture < SPIN.pictures && stage?.isConnected; picture++) {
-      const thing: Thing = picture % 2 === 0 ? { emote: anyOf(EXTRA_EMOTE_IDS) } : { skin: anyOf(SKINS) };
-      colour(stage as HTMLElement, prizeOf(thing)).classList.add('spinning');
-      stage.replaceChildren(pictureOf(thing, true));
-      spec.onSound('tick');
-      await new Promise((resolve) => setTimeout(resolve, SPIN.first + SPIN.slower * picture));
-    }
+  /** The reel as at the Uliczny artysta (§7.9); done when it has stopped on what she got, or she has skipped it. */
+  const roll = (drawn: Drawn): Promise<void> =>
+    new Promise((resolve) => {
+      const tiles = Array.from({ length: REEL.count }, (_, at) => tileOf(at === REEL.stop ? drawn : anyDrawn()));
+      tiles[REEL.stop]!.classList.add('hit');
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const timer = setTimeout(resolve, still ? 0 : REEL.time);
+      const rolling = reelView({
+        tiles,
+        offset: reelOffset(),
+        at: performance.now() - (still ? REEL.time : 0),
+        note: 'Co wypadnie z chlebaka?',
+        onTick: () => spec.onSound('tick'),
+        onSkip: () => {
+          clearTimeout(timer);
+          for (const animation of rolling.getAnimations({ subtree: true })) animation.finish();
+          resolve();
+        },
+      });
+      reel = rolling;
+      render();
+    });
+
+  /** Under the reel that has stopped: what to do with what she got. */
+  const reelStopped = (thing: Thing | null): void => {
+    const back = button('Wróć do listy', {
+      onClick: () => {
+        reel = null;
+        if (thing) tab = 'skin' in thing ? 'skins' : 'emotes';
+        render();
+      },
+    });
+    const use = !thing ? [] : 'skin' in thing ? [button('Załóż', { icon: 'check', label: `Załóż: ${nameOf(thing)}`, onClick: () => spec.onWear(thing.skin.id) })] : [button('Ustaw koło', { onClick: spec.onWheel })];
+    reel?.classList.add('stopped');
+    reel?.querySelector('.fs-reel-foot')?.replaceChildren(back, ...use);
   };
 
   const draw = (): Promise<void> =>
     deal(async () => {
+      shown = null;
       const { wallet: after, drawn } = await spec.draw();
-      await spin();
+      // Paid at once; what she got shows when the reel stops.
+      if (wallet) wallet = { ...wallet, bread: wallet.bread - DRAW.price };
+      await roll(drawn);
       wallet = after;
-      const skin = skinOf(drawn.skin);
-      const thing: Thing | null = skin ? { skin } : drawn.emote ? { emote: drawn.emote } : null;
+      const thing = thingOf(drawn);
       shown = thing && { thing, fresh: true };
       if (thing) say('skin' in thing ? `Nowy skin: ${nameOf(thing)}!` : `Nowa emotka: „${nameOf(thing)}”`);
       else say(`${drawn.prize === 'emote' ? 'Wszystkie emotki' : `Wszystkie skiny „${SKIN_QUALITY_NAMES[drawn.prize]}”`} już masz. Wraca ${slices(drawn.back)}.`);
-      spec.onSound(thing ? 'won' : 'nothing');
+      reelStopped(thing);
+      // She may have left the Sklep meanwhile.
+      if (list.isConnected) spec.onSound(thing ? 'won' : 'nothing');
     });
 
   const owns = (id: ReadyId): boolean => wallet?.skins.includes(id) ?? false;
@@ -197,6 +240,9 @@ export function skinShopView(spec: SkinShopSpec): HTMLElement {
   const render = (): void => {
     tabs.replaceChildren(
       choice([{ id: 'skins', label: 'Skiny' }, { id: 'emotes', label: 'Emotki' }] as const, tab, (id) => {
+        // The reel rolls to its end.
+        if (busy) return;
+        reel = null;
         tab = id;
         asking = null;
         list.scrollTop = 0;
@@ -206,6 +252,12 @@ export function skinShopView(spec: SkinShopSpec): HTMLElement {
     balance.replaceChildren(...(wallet ? [breadCount(wallet.bread)] : [uiIcon('bread'), '…']));
     balance.setAttribute('aria-label', wallet ? `Masz ${slices(wallet.bread)} chleba` : 'Liczę Kromki chleba');
     drawMachine();
+    list.classList.toggle('drawing', reel !== null);
+    if (reel) {
+      // Put in once: moved, it would roll from the start.
+      if (list.firstChild !== reel) list.replaceChildren(reel);
+      return;
+    }
     // The place in the list stays where it was.
     const { scrollTop } = list;
     list.replaceChildren(

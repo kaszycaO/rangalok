@@ -8,6 +8,7 @@ import { MEALS, SHOP } from '../config/gameplay';
 import { create } from '../ui/dom';
 import { button, icon } from '../ui/menu/kit';
 import type { ScreenSpec } from '../ui/screens';
+import { REEL, reelOffset, reelTile, reelView } from './reel';
 import { clock, uiIcon, type UiIcon } from './ui';
 
 /**
@@ -147,9 +148,6 @@ export function windowOf(npc: Seller, brushes: number, left: number | null, clos
   return create('div', { className: 'ui-shade fale-shade' }, section);
 }
 
-/** The reel of a Los z płótna or a Posiłek: canvases or dishes roll under the marker, slow down and stop on what she got. */
-export const REEL = { time: 4500, tile: 112, count: 46, stop: 39 } as const;
-
 interface ReelTile {
   icon: UiIcon;
   name: string;
@@ -164,7 +162,6 @@ export interface Drawn {
   /** performance.now() when it came: the reel rolls for REEL.time from then. */
   at: number;
   tiles: ReelTile[];
-  /** Where in its tile the marker stops, in px from the middle: never quite the same. */
   offset: number;
 }
 
@@ -211,48 +208,18 @@ export function drawnOf(event: Drawn['event']): Drawn {
     const beside = meal ? mealTile(anyMeal(), 'legendary') : grand.length > 0 ? upgradeTile(grand[Math.floor(Math.random() * grand.length)]!) : null;
     if (beside) tiles[REEL.stop + (Math.random() < 0.5 ? 1 : -1)] = beside;
   }
-  return { event, fresh: true, at: performance.now(), tiles, offset: (Math.random() * 2 - 1) * REEL.tile * 0.36 };
+  return { event, fresh: true, at: performance.now(), tiles, offset: reelOffset() };
 }
 
-/** The reel while it rolls; it goes on from where it is now even when the window is drawn again. */
-function reelView(drawn: Drawn, onTick: () => void, onSkip: () => void): HTMLElement {
-  const tiles = drawn.tiles.map(({ icon: art, name, rarity, blank }) =>
-    create('div', { className: `fs-reel-tile ${rarity}${blank ? ' blank' : ''}` }, create('span', { className: 'fs-reel-art' }, uiIcon(art, { scale: 4 })), create('span', { className: 'fs-reel-name' }, name)),
-  );
-  const strip = create('div', { className: 'fs-reel-strip' }, ...tiles);
-  strip.style.setProperty('--tile', `${REEL.tile}px`);
-  const reel = create('div', { className: 'fs-reel' }, strip, create('i', { className: 'fs-reel-marker' }));
-  reel.setAttribute('aria-hidden', 'true');
-  const skip = button('Pomiń', { onClick: onSkip, className: 'fs-reel-skip' });
-  const wrap = create('div', { className: 'fs-reel-wrap' }, reel, create('div', { className: 'fs-reel-foot' }, create('span', { className: 'fs-note' }, drawn.event.type === 'meal' ? 'Pan Stanisław podnosi pokrywkę…' : 'Artysta zdejmuje chustę…'), skip));
-  wrap.setAttribute('role', 'status');
-  wrap.setAttribute('aria-label', 'Losowanie');
-  requestAnimationFrame(() => {
-    if (!strip.isConnected) return;
-    const middle = reel.clientWidth / 2;
-    const end = -(REEL.stop * REEL.tile + REEL.tile / 2 + drawn.offset - middle);
-    const start = middle - REEL.tile * 1.5;
-    const roll = strip.animate([{ transform: `translateX(${start}px)` }, { transform: `translateX(${end}px)` }], {
-      duration: REEL.time,
-      easing: 'cubic-bezier(0.08, 0.75, 0.16, 1)',
-      fill: 'forwards',
-    });
-    roll.currentTime = Math.min(REEL.time, performance.now() - drawn.at);
-    // A tick for each canvas that passes the marker.
-    let passed = -1;
-    const tick = (): void => {
-      if (!strip.isConnected || roll.playState === 'finished') return;
-      const progress = roll.effect?.getComputedTiming().progress ?? 0;
-      const x = start + (end - start) * progress;
-      const under = Math.floor((middle - x) / REEL.tile);
-      if (passed >= 0 && under !== passed) onTick();
-      passed = under;
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
+const drawnReel = ({ event, tiles, offset, at }: Drawn, { onTick, onSkip }: ReelHooks): HTMLElement =>
+  reelView({
+    tiles: tiles.map(({ icon: art, name, rarity, blank }) => reelTile(uiIcon(art, { scale: 4 }), name, rarity, blank)),
+    offset,
+    at,
+    note: event.type === 'meal' ? 'Pan Stanisław podnosi pokrywkę…' : 'Artysta zdejmuje chustę…',
+    onTick,
+    onSkip,
   });
-  return wrap;
-}
 
 /** The canvas taken off: what was under the cloth, on a card beside the Los (§7.9). */
 function drawnCard({ event, fresh }: Drawn, me: PlayerView): HTMLElement {
@@ -451,7 +418,7 @@ export function shopScreen(npc: StationNpc, shop: ShopView, me: PlayerView, left
   const shown = cards.map((spec) => card(spec, me.brushes));
   const rolling = drawn !== null && reel !== null && spinning(drawn);
   if (drawn && !rolling) shown.push(drawnCard(drawn, me));
-  const grid = rolling ? create('div', { className: 'fs-cards count-1' }, reelView(drawn, reel.onTick, reel.onSkip)) : create('div', { className: `fs-cards count-${shown.length}` }, ...shown);
+  const grid = rolling ? create('div', { className: 'fs-cards count-1' }, drawnReel(drawn, reel)) : create('div', { className: `fs-cards count-${shown.length}` }, ...shown);
   return { id: 'fale-shop', title: NPC_NAMES[npc], backdrop: 'dim', buttons: [], onBack: close, view: windowOf(npc, me.brushes, left, close, grid, footer, extra, huliaNo?.line) };
 }
 

@@ -192,7 +192,13 @@
 #screen.laid-out .mp-shop-balance { display: flex; align-items: center; gap: 8px; height: 52px; box-sizing: border-box; padding: 0 16px; font-size: 24px; background: var(--ink); border: 3px solid var(--ink-dark); }
 #screen.laid-out .mp-draw .mp-stage { border-bottom-color: var(--quality, var(--yellow)); }
 #screen.laid-out .mp-draw .mp-stage.fresh { animation: mp-draw-won 0.5s steps(4); }
-#screen.laid-out .mp-draw .mp-stage.spinning :is(.look-preview, .mp-emote-big) { filter: brightness(0) invert(0.33); }
+/* The reel of a draw in the place of the list. */
+#screen.laid-out .mp-skins.drawing { justify-content: center; }
+#screen.laid-out .mp-skins .fs-reel-art .look-preview { width: 64px; height: 64px; align-self: flex-end; }
+#screen.laid-out .mp-skins .fs-reel-wrap.stopped .fs-reel-tile:not(.hit) { opacity: 0.35; }
+#screen.laid-out .mp-skins .fs-reel-wrap.stopped .fs-reel-tile.hit .fs-reel-art { box-shadow: 0 0 0 3px var(--rarity); animation: mp-reel-hit 0.6s steps(4) 2; }
+@keyframes mp-reel-hit { 50% { background-color: var(--rarity); } }
+#screen.laid-out .mp-skins .fs-reel-foot button { min-height: 44px; }
 @keyframes mp-draw-won { from { background: var(--quality); } }
 #screen.laid-out .mp-draw-secret { align-self: center; font-size: 120px; line-height: 1; font-weight: 700; color: var(--f-dark-hi); }
 #screen.laid-out .creator-note.bad { color: #ff8fa3; }
