@@ -235,9 +235,9 @@ export const WARDENS = {
 
 export const WARDEN_RULES = {
   /** Less life in the first Krainy, by how many are completed, as a part: she has found little yet. Not for Rani Izabela. */
-  ease: [0.55, 0.8] as readonly number[],
+  ease: [0.4, 0.7] as readonly number[],
   /** More life for every player after the first. */
-  perPlayer: 0.55,
+  perPlayer: 0.3,
   /** Two at once, from the second Pętla: how often, and how much life each has then. */
   pair: 0.35,
   pairLife: 0.7,

@@ -641,7 +641,7 @@ function talliesTab(): HTMLElement[] {
     )),
     heading('Walki ze Strażnikami', create('span', { className: 'muted' }, 'Kiedy budzą Posąg, z czym idą i jak to się kończy; zapisywane od 25.12.2026')),
     card(null, table(
-      ['Kto', 'Walki', 'Pokonany', 'Posąg po (min w Krainie)', 'Przedmioty na gracza', 'Walka trwa (s)', 'Powalenia na walkę', 'Tu się skończyło'],
+      ['Kto', 'Walki', 'Pokonany', 'Posąg po (min w Krainie)', 'Przedmioty na gracza', 'Walka trwa (s)', 'Powalenia na walkę', 'Tu się skończyło', 'Życie Strażnika po przegranej'],
       report.fights.map((one) => [
         create('strong', {}, one.wardens.split('+').map((id) => WARDEN_NAMES[id as keyof typeof WARDEN_NAMES] ?? id).join(' + ')),
         String(one.fights),
@@ -651,6 +651,7 @@ function talliesTab(): HTMLElement[] {
         one.won === 0 ? '–' : decimal(one.seconds),
         decimal(one.downs),
         part(one.ended, one.fights),
+        one.lifeLeft === null ? '–' : `${Math.round(100 * one.lifeLeft)}%`,
       ]),
       'Nie ma jeszcze zapisanych walk.',
     )),

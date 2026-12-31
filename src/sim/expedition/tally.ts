@@ -43,6 +43,8 @@ export interface TallyFight {
   seconds: number | null;
   /** Powalenia during it. */
   downs: number;
+  /** The part of their life left at the end, 0–1; 0 when beaten. Missing in the fights saved before 2026-12-31. */
+  lifeLeft?: number;
 }
 
 export interface TallyRun {
@@ -79,12 +81,14 @@ const tenth = (value: number): number => Math.round(value * 10) / 10;
 export const heldBy = (player: Traveller): number =>
   Object.values(player.finds).reduce<number>((sum, count) => sum + (count ?? 0), 0) + player.arms.slots.filter((slot) => slot !== null && slot !== 'breath').length;
 
+const wardensOf = (run: Run): Run['foes'] => run.foes.filter(({ warden }) => warden !== null);
+
 export class RunTally {
   private readonly counts: Pick<TallyPlayer, 'outs' | 'opened' | 'hits' | 'fell' | 'taken'>[];
   private readonly path: TallyRun['path'];
   private readonly fights: TallyFight[] = [];
   /** The fight going on: when it began, in ms, and how many of its Strażnicy are still up. */
-  private fight: { record: TallyFight; at: number; up: number } | null = null;
+  private fight: { record: TallyFight; at: number; up: number; life: number } | null = null;
 
   constructor(run: Run) {
     this.counts = run.players.map(() => ({ outs: 0, opened: 0, hits: {}, fell: [], taken: {} }));
@@ -106,7 +110,7 @@ export class RunTally {
       downs: 0,
     };
     this.fights.push(record);
-    this.fight = { record, at: run.time, up: wardens.length };
+    this.fight = { record, at: run.time, up: wardens.length, life: wardensOf(run).reduce((sum, { mostLife }) => sum + mostLife, 0) };
   }
 
   /** The events of one step, in their order: a Powalenie comes right after the hit that made it. */
@@ -117,6 +121,7 @@ export class RunTally {
       else if (event.type === 'reign' && event.phase === 0) this.begin(run, ['izabela']);
       else if (event.type === 'beaten' && this.fight && --this.fight.up <= 0) {
         this.fight.record.seconds = Math.round((run.time - this.fight.at) / 1000);
+        this.fight.record.lifeLeft = 0;
         this.fight = null;
       }
       if (event.type === 'downed' && this.fight) this.fight.record.downs++;
@@ -140,6 +145,10 @@ export class RunTally {
   }
 
   result(run: Run): TallyRun {
+    if (this.fight && this.fight.life > 0) {
+      const left = wardensOf(run).reduce((sum, { life }) => sum + Math.max(0, life), 0);
+      this.fight.record.lifeLeft = Math.round((100 * left) / this.fight.life) / 100;
+    }
     return {
       won: run.won,
       completed: run.completed,
@@ -166,8 +175,8 @@ export interface TallyReport {
   sources: { by: RunHitSource; hits: number; downs: number }[];
   loot: { loot: LootId; taken: number; perRun: number }[];
   classes: { classId: ClassId; players: number; kills: number; downs: number; revives: number; completed: number }[];
-  /** By who came, e.g. "vladimir" or "granny+commander": averages over their fights; `seconds` only over those won. */
-  fights: { wardens: string; fights: number; won: number; after: number; held: number; seconds: number; downs: number; ended: number }[];
+  /** By who came, e.g. "vladimir" or "granny+commander": averages over their fights; `seconds` only over those won, `lifeLeft` over those lost that kept it. */
+  fights: { wardens: string; fights: number; won: number; after: number; held: number; seconds: number; downs: number; ended: number; lifeLeft: number | null }[];
 }
 
 const sum = <T>(items: readonly T[], of: (item: T) => number): number => items.reduce((total, item) => total + of(item), 0);
@@ -221,6 +230,7 @@ function fightsOf(runs: readonly TallyRun[]): TallyReport['fights'] {
     .map((wardens) => {
       const own = all.filter((fight) => fight.wardens.join('+') === wardens);
       const won = own.filter(({ seconds }) => seconds !== null);
+      const lost = own.filter(({ seconds, lifeLeft }) => seconds === null && lifeLeft !== undefined);
       return {
         wardens,
         fights: own.length,
@@ -230,6 +240,7 @@ function fightsOf(runs: readonly TallyRun[]): TallyReport['fights'] {
         seconds: each(sum(won, ({ seconds }) => seconds!), won.length),
         downs: each(sum(own, ({ downs }) => downs), own.length),
         ended: own.filter(({ ended }) => ended).length,
+        lifeLeft: lost.length === 0 ? null : each(sum(lost, ({ lifeLeft }) => lifeLeft!), lost.length),
       };
     })
     .sort((a, b) => b.fights - a.fights);

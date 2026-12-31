@@ -9,6 +9,7 @@ import { RunTally, tallyReport } from '../src/sim/expedition/tally';
 import { takeHeart } from '../src/sim/expedition/combat';
 import { travel } from '../src/sim/expedition/run';
 import type { Run } from '../src/sim/expedition/state';
+import { createWarden } from '../src/sim/expedition/wardens';
 import { characterItem } from '../src/sim/looks';
 import { rewardLines, runAchievements, runRewards } from '../src/wyprawa/rewards';
 import { started as createTestRun } from './expedition-kit';
@@ -172,17 +173,21 @@ describe('anonymous numbers for the balance', () => {
     run.time = 6 * MINUTE;
     step(() => travel(run));
     run.time = 7 * MINUTE;
+    const [granny, commander] = [createWarden(run, 'granny', 200, 200, [['rest', 100]]), createWarden(run, 'commander', 300, 200, [['rest', 100]])];
     step(() => run.events.push({ type: 'woken', player: 1, wardens: ['granny', 'commander'] }));
+    run.foes = run.foes.filter((foe) => foe !== granny);
     step(() => run.events.push({ type: 'beaten', warden: 'granny', by: 0 }));
+    commander.life = commander.mostLife / 2;
+    const lifeLeft = Math.round((50 * commander.mostLife) / (granny.mostLife + commander.mostLife)) / 100;
     const made = tally.result(run);
     expect(made.fights).toEqual([
-      { wardens: ['vladimir'], land: made.path[0]!.land, completed: 0, minute: 2.5, after: 2.5, standing: 2, held: 1.5, seconds: 45, downs: 1 },
-      { wardens: ['granny', 'commander'], land: made.path[1]!.land, completed: 1, minute: 7, after: 1, standing: 2, held: 1.5, seconds: null, downs: 0 },
+      { wardens: ['vladimir'], land: made.path[0]!.land, completed: 0, minute: 2.5, after: 2.5, standing: 2, held: 1.5, seconds: 45, downs: 1, lifeLeft: 0 },
+      { wardens: ['granny', 'commander'], land: made.path[1]!.land, completed: 1, minute: 7, after: 1, standing: 2, held: 1.5, seconds: null, downs: 0, lifeLeft },
     ]);
     const report = tallyReport([made, { ...made, fights: undefined }]);
     expect(report.fights).toEqual([
-      { wardens: 'vladimir', fights: 1, won: 1, after: 2.5, held: 1.5, seconds: 45, downs: 1, ended: 0 },
-      { wardens: 'granny+commander', fights: 1, won: 0, after: 1, held: 1.5, seconds: 0, downs: 0, ended: 1 },
+      { wardens: 'vladimir', fights: 1, won: 1, after: 2.5, held: 1.5, seconds: 45, downs: 1, ended: 0, lifeLeft: null },
+      { wardens: 'granny+commander', fights: 1, won: 0, after: 1, held: 1.5, seconds: 0, downs: 0, ended: 1, lifeLeft },
     ]);
   });
 });

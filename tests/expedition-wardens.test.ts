@@ -111,7 +111,8 @@ describe('Posąg', () => {
 
 describe('Strażnicy Krain', () => {
   it('live longer against more players', () => {
-    expect(woken('granny', 4).boss.mostLife).toBeGreaterThan(woken('granny').boss.mostLife * 2);
+    // Life is a whole number: within a few of it.
+    expect(Math.abs(woken('granny', 4).boss.mostLife - woken('granny').boss.mostLife * (1 + 3 * WARDEN_RULES.perPlayer))).toBeLessThanOrEqual(3);
   });
 
   it('have less life in the first Krainy, and all of it from the third', () => {
