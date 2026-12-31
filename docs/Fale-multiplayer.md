@@ -953,3 +953,13 @@ Uzgodnione i wykonane 2026-12-26 (protokół 12: strona i serwer meczów wychodz
 ## Do decyzji
 
 Brak otwartych spraw. Liczby oznaczone *(balans)* czekają na testy.
+
+---
+
+## 20. Ustalone 31.12.2026, do zrobienia
+
+- **Elitarne od Fali 20** (zamiast 25): 10% wampirów, co 5 Fal o 5 punktów procentowych więcej, najwyżej 40% *(balans)*. Napis z nazwą nad głową i osobny kolor każdego rodzaju:
+  - *Pancerny*: pierwsze trafienie zdejmuje pancerz,
+  - *Szybki*: +50% prędkości (było +25%),
+  - *Inteligentny* (zamiast Upartego): odsuwa się, gdy gracz spada mu na głowę, trzyma się poza zasięgiem oddechu i rusza, gdy oddech się odnawia. Po uniku odpoczywa 3 s i to widać; wtedy każdy cios trafia.
+- **Sześciu bossów.** Od Fali 10 losuje się bez powtórek, dopóki nie wyczerpie się pula: Zamaskowana Wampirzyca, Izabela, Vladimir, Wampirza Prababcia, Komendant Straży, Poborca Barw. W Fali 10 każdy ma 8 trafień (bazowo), od Fali 20 10, potem jak w §6 *(balans)*.

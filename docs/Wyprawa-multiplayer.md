@@ -168,3 +168,11 @@ Gałąź `multiplayer-new`, osobny commit na etap.
 5. Ekrany i sterowanie: Poczekalnia, HUD, telefon, podsumowanie.
 6. Osiem Krain i Sala Tronowa.
 7. Ranking, Osiągnięcia, dane do balansu, pomiar sieci i test całości.
+
+## Ustalone 31.12.2026, do zrobienia
+
+- **Bez Dziur.** Dziury w Krainach zasypuje zwykły grunt. Rzeka w Ghatach to płytka woda: chodzi się po jej dnie bez utraty serc i bez spowolnienia, wampiry też. Walidator odrzuca Krainę z Dziurą.
+- **Miejsca na Posąg.** 3–4 w Krainie, każde na półce płaskiej na co najmniej 30 kafli. Sprawdza to walidator.
+- **Strażnik nie schodzi z półki Posągu**, także skokiem, szarżą i lotem.
+- **Osłona.** Gdy przez 3 s nikt nie stoi na jego półce, nie da się go zranić, aż ktoś wróci. Życia nie odzyskuje.
+- Elitarne w Wyprawie bez zmian.

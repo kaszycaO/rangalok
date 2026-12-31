@@ -23,7 +23,7 @@ Stała część Poziomu ułożona na siatce: ziemia i platformy.
 _Avoid_: Kafelki, podłoże
 
 **Dziura**:
-Brak Terenu w ziemi; wpadnięcie w nią zabija Bohaterkę. W Wyprawie zabiera tylko serce i cofa gracza na ostatnie bezpieczne miejsce.
+Brak Terenu w ziemi; wpadnięcie w nią zabija Bohaterkę. Są tylko w Poziomach: Dzielnice i Krainy nie mają Dziur.
 _Avoid_: Przepaść, pit
 
 **Portal**:
@@ -530,7 +530,7 @@ _Avoid_: Boost
 Znacznik gracza w świecie Fal („Tutaj!”, „Pomocy!”…) widoczny dla drużyny; obok niego emotki nad postacią.
 
 **Elitarny**:
-Wampir z nazwanym modyfikatorem, który go wzmacnia, i z kolorową obwódką; daje więcej Pędzli. W Falach od 25. Fali: Pancerny, Szybki albo Uparty. W Wyprawie kupuje go Zarządca, a modyfikatorów jest więcej.
+Wampir z nazwanym modyfikatorem, który go wzmacnia, i z kolorową obwódką; daje więcej Pędzli. Nazwa modyfikatora jest nad jego głową, a każdy modyfikator ma własny kolor. W Falach od 20. Fali: Pancerny, Szybki albo Inteligentny. W Wyprawie kupuje go Zarządca, a modyfikatorów jest więcej.
 
 **Poczekalnia**:
 Miejsce zbierania drużyny przed Meczem, z kodem.
@@ -615,7 +615,7 @@ Niewidoczny przeciwnik drużyny w Wyprawie: z czasem dostaje punkty i kupuje za 
 _Avoid_: Reżyser, director, spawner
 
 **Posąg**:
-Miejsce w Krainie, z którego Interakcja wypuszcza Strażnika Krainy.
+Miejsce w Krainie, z którego Interakcja wypuszcza Strażnika Krainy. Stoi na szerokiej, płaskiej półce, z której Strażnik nie schodzi; gdy nikogo na niej nie ma, Strażnik się osłania i nie da się go zranić.
 _Avoid_: Teleporter, ołtarz
 
 **Wampirza Prababcia**:
