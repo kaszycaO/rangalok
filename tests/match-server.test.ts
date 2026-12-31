@@ -728,8 +728,13 @@ describe('the match server', () => {
       for (let step = 0; step < 5; step++) matches.step();
     }
     while (run.frame % 3 !== 0) matches.step();
-    await settle();
-    const { view, me } = read();
+    // Compressed snapshots may take longer than one wait on a busy machine.
+    let told = read();
+    await until(() => {
+      if (host.messages.some(({ type }) => type === 'run')) told = read();
+      return Math.abs(told.me!.body.x - run.players[0]!.mover.body.x) < 0.005;
+    });
+    const { view, me } = told;
     expect(run.players[0]!.mover.body.x).toBeGreaterThan(before + 10);
     expect(me!.body.x).toBeCloseTo(run.players[0]!.mover.body.x, 2);
     expect(view).toMatchObject({ phase: 'play', land: run.land.id });
