@@ -1,18 +1,19 @@
 /** Kromki chleba (docs/Fale-multiplayer.md §20): what a match gives, what skins cost and the odds of a draw. *(balans)* */
 import type { SkinQuality } from '../sim/looks.ts';
+import type { Prize } from '../sim/skins.ts';
 
 export const BREAD = {
   fale: {
     /** For every Fala beaten, and more for a Fala bossa. */
-    wave: 3,
+    wave: 1,
     boss: 10,
   },
   run: {
-    land: 20,
+    land: 10,
     /** A Kromka for so many vampires of the team, up to the most. */
-    vampires: 10,
-    mostVampires: 20,
-    victory: 40,
+    vampires: 20,
+    mostVampires: 10,
+    victory: 20,
   },
   /** For who stayed to the end, however short the match. */
   least: 1,
@@ -22,8 +23,8 @@ export const SKIN_PRICES: Record<SkinQuality, number> = { rare: 120, epic: 300, 
 
 export const DRAW = {
   price: 60,
-  /** Back when she has every skin of the quality drawn. */
+  /** Back when she has every Emotka, or every Skin of the quality drawn. */
   back: 30,
-  /** In percent. */
-  odds: { rare: 70, epic: 24, legendary: 6 } satisfies Record<SkinQuality, number>,
+  /** In percent: an Emotka, or a Skin of a quality. */
+  odds: { emote: 75, rare: 17, epic: 6, legendary: 2 } satisfies Record<Prize, number>,
 } as const;

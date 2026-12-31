@@ -539,6 +539,19 @@ describe('the match server', () => {
     expect((await host.next('welcome')).looks).toEqual([{ kind: 'ready', id: 'wiader' }]);
   });
 
+  it('shows an Emotka from the draw only when her account has it (§20)', async () => {
+    const host = await player('Lomdi');
+    db.prepare(`INSERT INTO skins (account_id, emotes) SELECT id, '["fire"]' FROM accounts WHERE nick = 'Lomdi'`).run();
+    host.say({ type: 'create', district: 'bazar', public: false });
+    await lobbyOf(host);
+    host.say({ type: 'start' });
+    await host.next('welcome');
+    const seat = [...matches.running.values()][0]!.seats[0]!;
+    for (const id of ['love', 'fire', 'wave'] as const) host.say({ type: 'signal', kind: 'emote', id });
+    await until(() => seat.commands.length === 2);
+    expect(seat.commands).toMatchObject([{ id: 'fire' }, { id: 'wave' }]);
+  });
+
   it('lets her play a Klasa she has earned only, and shows it to everyone (§17.5)', async () => {
     const host = await player('Lomdi');
     const friend = await player('Hulia');

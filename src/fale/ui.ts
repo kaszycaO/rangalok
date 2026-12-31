@@ -3,7 +3,7 @@ import { CLASS_NAMES, DEFAULT_CLASS, type ClassId } from '../sim/classes';
 import type { Elite } from '../sim/vampire';
 import type { WaveBoss } from '../sim/waves';
 import { create } from '../ui/dom';
-import type { EmoteId, PingId, Signal } from '../sim/signals';
+import { EXTRA_EMOTE_IDS, isExtraEmote, type EmoteId, type ExtraEmoteId, type PingId, type Signal } from '../sim/signals';
 
 /** Player colours 1–6: never alone, always with the number (§2.3). */
 export const PLAYER_COLORS = ['#FDB51E', '#FF4F8B', '#8FE0B0', '#FF8A3D', '#6CC4FF', '#C69CFF'] as const;
@@ -15,6 +15,7 @@ export const UI_ICONS = [
   'hello', 'dance', 'thanks', 'oops', 'red', 'blue', 'crown', 'hourglass',
   'class-basic', 'class-medic', 'class-tank', 'class-gambler', 'class-garlicFan', 'class-foodie',
   'meal-broth', 'meal-fishBalls', 'meal-cutlet', 'meal-dumplings', 'meal-goulash', 'meal-chicken',
+  ...EXTRA_EMOTE_IDS.map((id): `emote-${ExtraEmoteId}` => `emote-${id}`),
 ] as const;
 export type UiIcon = (typeof UI_ICONS)[number];
 export const uiIconUrl = (name: UiIcon): string => `assets/ui/${name}.png`;
@@ -62,8 +63,9 @@ export function hearts(full: number, most: number, scale = 2): HTMLElement {
 }
 
 export const PING_ICONS: Record<PingId, UiIcon> = { here: 'pin', help: 'help', vampire: 'vampire', shop: 'bag', ready: 'check' };
-export const EMOTE_ICONS: Record<EmoteId, UiIcon> = { wave: 'hello', dance: 'dance', thanks: 'thanks', oops: 'oops' };
-export const signalIcon = (signal: Signal): UiIcon => (signal.kind === 'ping' ? PING_ICONS[signal.id] : EMOTE_ICONS[signal.id]);
+const FREE_EMOTE_ICONS: Record<Exclude<EmoteId, ExtraEmoteId>, UiIcon> = { wave: 'hello', dance: 'dance', thanks: 'thanks', oops: 'oops' };
+export const emoteIcon = (id: EmoteId): UiIcon => (isExtraEmote(id) ? `emote-${id}` : FREE_EMOTE_ICONS[id]);
+export const signalIcon = (signal: Signal): UiIcon => (signal.kind === 'ping' ? PING_ICONS[signal.id] : emoteIcon(signal.id));
 
 /** 1 234 → "1 234": thin groups like on the mockups. */
 export const grouped = (value: number): string => String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');

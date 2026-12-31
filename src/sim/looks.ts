@@ -2,6 +2,7 @@
 
 import type { RunFeat } from './expedition/records.ts';
 import { DEFAULT_CLASS, isClassId, type ClassId } from './classes.ts';
+import { parseWheel, type EmoteId } from './signals.ts';
 import type { Quality } from './upgrades.ts';
 
 /** Zones of the Manekin, in the order of its zone mask (§2.1). */
@@ -89,6 +90,18 @@ export const READY = {
   son: { name: 'Son Czosnku', colors: colors('#f2bd8c', '#ffd52e', '#1fa89a', '#f5801f', '#f5801f', '#2a4fb8', '#2a4fb8'), unlock: { kind: 'bread', quality: 'legendary', drawOnly: true } },
   wiader: { name: 'Lord Wiader', colors: colors('#4a4a58', '#2a2a36', '#ff3030', '#2a2a36', '#1e1e28', '#14141c', '#8a8fa8'), unlock: { kind: 'bread', quality: 'legendary' } },
   gandolf: { name: 'Gandolf Kolorowy', colors: colors('#edc4a0', '#f4f0f4', '#3a6ac8', '#8a8a9a', '#8a8a9a', '#5a3a22', '#c69cff'), unlock: { kind: 'bread', quality: 'legendary', drawOnly: true } },
+  homar: { name: 'Homar Simson', colors: colors('#ffcf2e', '#2a2030', '#2a2030', '#f4f1ea', '#3f78c8', '#5a5868', '#ff7fb0'), unlock: { kind: 'bread', quality: 'rare' } },
+  milionek: { name: 'Milionek', colors: colors('#ffd83a', '#2a2636', '#8a5a2a', '#3a66b0', '#3a66b0', '#2a2636', '#9aa2b4'), unlock: { kind: 'bread', quality: 'rare' } },
+  janusz: { name: 'Janusz Brawo', colors: colors('#f0b888', '#ffd640', '#2a2836', '#2a2836', '#3f6ab8', '#3a2a2a', '#5ad0c0'), unlock: { kind: 'bread', quality: 'rare' } },
+  lysajtama: { name: 'Łysajtama', colors: colors('#f8d0a8', '#f8d0a8', '#4a3a30', '#ffd23a', '#ffd23a', '#d8283a', '#f4f1ea'), unlock: { kind: 'bread', quality: 'rare', drawOnly: true } },
+  bufet: { name: 'Monki D. Bufet', colors: colors('#f2bc8c', '#2a1e28', '#2a1a18', '#d8262f', '#3a66b0', '#a8703c', '#ffd23a'), unlock: { kind: 'bread', quality: 'epic' } },
+  bob: { name: 'Kanciasty Bób', colors: colors('#ffe04a', '#ffe04a', '#3a9ae8', '#f4f1ea', '#a8643a', '#2a2030', '#d3202f'), unlock: { kind: 'bread', quality: 'epic' } },
+  bzyk: { name: 'Bzyk Astralny', colors: colors('#f0bc94', '#7a4ac8', '#3a7ad8', '#e8ecf6', '#e8ecf6', '#5a48b8', '#6ac83a'), unlock: { kind: 'bread', quality: 'epic' } },
+  tandyr: { name: 'Tandyr Komoda', colors: colors('#f0c09a', '#7a2430', '#a8324a', '#2fa07a', '#2a2a38', '#e8e4da', '#a86a3a'), unlock: { kind: 'bread', quality: 'epic', drawOnly: true } },
+  wegeta: { name: 'Książę Wegeta', colors: colors('#f0bc90', '#2a2030', '#2a2030', '#f4f1ea', '#2f4ab8', '#f4f1ea', '#e8b03a'), unlock: { kind: 'bread', quality: 'epic', drawOnly: true } },
+  ogrek: { name: 'Ogrek Kiszony', colors: colors('#8abf3a', '#5a3a24', '#7a4a1a', '#e8dcb8', '#a8803c', '#5a3a24', '#7a5030'), unlock: { kind: 'bread', quality: 'legendary' } },
+  pikaczosnek: { name: 'Pikaczosnek', colors: colors('#ffd92e', '#ffd92e', '#6a3a20', '#ffd92e', '#ffd92e', '#a8602a', '#e8402a'), unlock: { kind: 'bread', quality: 'legendary', drawOnly: true } },
+  totolotek: { name: 'Totolotek', colors: colors('#6f7488', '#6f7488', '#1b0b1e', '#ece4d0', '#6f7488', '#6f7488', '#5ab04a'), unlock: { kind: 'bread', quality: 'legendary', drawOnly: true } },
 } satisfies Record<string, ReadyCharacter>;
 export type ReadyId = keyof typeof READY;
 export const READY_IDS = Object.keys(READY) as ReadyId[];
@@ -126,12 +139,14 @@ export interface Characters {
   shades: string[];
   /** The Klasa she last chose (§17.5); the match server lets her play an earned one only. */
   classId: ClassId;
+  /** Emotki in her wheel, keys 6–9 (§9). */
+  wheel: EmoteId[];
 }
 export const DESIGNS = 3;
 export const SHADES = 8;
 
 export function parseCharacters(text: string | null): Characters {
-  const characters: Characters = { designs: [DEFAULT_LOOK], chosen: 0, shades: [], classId: DEFAULT_CLASS };
+  const characters: Characters = { designs: [DEFAULT_LOOK], chosen: 0, shades: [], classId: DEFAULT_CLASS, wheel: parseWheel(null) };
   let value: unknown;
   try {
     value = JSON.parse(text ?? 'null');
@@ -146,6 +161,7 @@ export function parseCharacters(text: string | null): Characters {
   const chosen = value['chosen'];
   if (Number.isSafeInteger(chosen) && (chosen as number) >= 0 && (chosen as number) < characters.designs.length) characters.chosen = chosen as number;
   if (isClassId(value['classId'])) characters.classId = value['classId'];
+  characters.wheel = parseWheel(value['wheel']);
   if (Array.isArray(value['shades'])) characters.shades = [...new Set(value['shades'].filter(isColor))].slice(0, SHADES);
   return characters;
 }

@@ -537,7 +537,8 @@ Barwy w Falach są **kupowane w meczu**, niezależnie od postępu w fabule.
 - **Podbicie:** gracz spadający na głowę innego gracza odbija się jak od wampira (wysokość jak przy Kołkach), bez obrażeń i bez Kołków. Poza tym gracze się przenikają. Podbicie **nie** odnawia ładunków Zrywu i Podskoku (inaczej łatwo wejść tam, gdzie wampiry nie sięgną).
 - **Pingi i emotki:** koło wyboru (klawisz / przycisk pada / przycisk dotykowy):
   - pingi z markerem w świecie i na krawędzi ekranu: „Tutaj!”, „Pomocy!”, „Wampir!”, „Idę do sklepu”, „Gotowe”,
-  - emotki postaci (animacja Manekina + dymek z ikoną): machanie, taniec, „Dzięki!”, „Ups”.
+  - emotki (dymek z ikoną nad postacią): cztery ma każdy („Cześć!”, „Taniec”, „Dzięki!”, „Ups”), 20 kolejnych jest tylko w Losowaniu (§20).
+  - Pingi są stałe (klawisze 1–5), a emotki na klawisze 6–9 gracz wybiera w Postaci, w zakładce Emotki. Wybór zapisuje się z Postacią. Emotkę, której konto nie ma, zastępuje w kole jedna z czterech podstawowych, a serwer meczów ją pomija.
 - Limit: 3 pingi / 5 s na gracza (anty-spam). W Ustawieniach: „Wycisz pingi graczy”.
 
 ---
@@ -947,7 +948,7 @@ Uzgodnione i wykonane 2026-12-26 (protokół 12: strona i serwer meczów wychodz
 
 ---
 
-## 20. Kromki chleba i Skiny
+## 20. Kromki chleba, Skiny i emotki
 
 Dodane 2026-12-31 (protokół 15, tabela `skins`). Obowiązuje w Falach i w Wyprawie. Liczby są w `src/config/bread.ts` *(balans)*.
 
@@ -955,13 +956,13 @@ Dodane 2026-12-31 (protokół 15, tabela `skins`). Obowiązuje w Falach i w Wypr
 
 | Tryb | Za co | Kromki |
 |---|---|---|
-| Fale | każda przetrwana Fala | 3 |
+| Fale | każda przetrwana Fala | 1 |
 | Fale | Fala bossa (co 10.) dodatkowo | 10 |
-| Wyprawa | ukończona Kraina | 20 |
-| Wyprawa | każde 10 pokonanych wampirów drużyny, najwyżej 20 Kromek | 1 |
-| Wyprawa | zwycięstwo | 40 |
+| Wyprawa | ukończona Kraina | 10 |
+| Wyprawa | każde 20 pokonanych wampirów drużyny, najwyżej 10 Kromek | 1 |
+| Wyprawa | zwycięstwo | 20 |
 
-- Przykłady: Fala 10 daje 40, Fala 20 daje 80, wygrana Wyprawa 140.
+- Przykłady: Fala 10 daje 20, Fala 20 daje 40, wygrana Wyprawa 70.
 - Kto został do końca, dostaje co najmniej 1. Kto wyszedł, ma tylko Fale do tej, w której wyszedł, albo Krainy ukończone razem z drużyną.
 - Kromki zapisuje serwer meczów w jednej transakcji z wynikiem. Mecz przerwany błędem albo niezapisany ich nie daje.
 
@@ -969,21 +970,22 @@ Dodane 2026-12-31 (protokół 15, tabela `skins`). Obowiązuje w Falach i w Wypr
 
 | Jakość | Cena | W Sklepie | Tylko z Losowania |
 |---|---|---|---|
-| Rzadki | 120 | Marian Hydraulik, Harry Portier, Środa Adamska, Indyk Jones | Naruciak Uzumakaron |
-| Epicki | 300 | Eman Hunter, Czarodziejka z Chałwy | Gerard z Rybii, Elza z Lodówki |
-| Legendarny | 800 | Lord Wiader | Son Czosnku, Gandolf Kolorowy |
+| Rzadki | 120 | Marian Hydraulik, Harry Portier, Środa Adamska, Indyk Jones, Homar Simson, Milionek, Janusz Brawo | Naruciak Uzumakaron, Łysajtama |
+| Epicki | 300 | Eman Hunter, Czarodziejka z Chałwy, Monki D. Bufet, Kanciasty Bób, Bzyk Astralny | Gerard z Rybii, Elza z Lodówki, Tandyr Komoda, Książę Wegeta |
+| Legendarny | 800 | Lord Wiader, Ogrek Kiszony | Son Czosnku, Gandolf Kolorowy, Pikaczosnek, Totolotek |
 
 Skin zmienia tylko wygląd. Arkusze rysuje `tools/skins.mjs` na 12 klatkach Manekina, więc Akcesoria Klas pasują bez zmian. Nowy Skin to wpis w `READY` (`src/sim/looks.ts`) i rysunek w tym narzędziu.
 
 ### 20.3 Losowanie
 
-- Kosztuje 60. Szanse są pokazane na ekranie: rzadki 70%, epicki 24%, legendarny 6%.
-- Losuje się jakość, potem Skin tej jakości, którego konto nie ma, także z tych do kupienia. Gdy konto ma już wszystkie tej jakości, wraca 30 Kromek.
-- Kto ma wszystkie Skiny, nie może losować.
+- Kosztuje 60. Szanse są pokazane na ekranie: emotka 75%, Skin rzadki 17%, epicki 6%, legendarny 2%.
+- Losuje się rodzaj, potem emotkę albo Skin tej jakości, których konto nie ma (Skiny także z tych do kupienia). Gdy konto ma już wszystkie z tego rodzaju, wraca 30 Kromek.
+- Emotek nie można kupić. Ikony rysuje `tools/emotes.mjs`; nowa emotka to wpis w `EXTRA_EMOTES` (`src/sim/signals.ts`) i rysunek w tym narzędziu.
+- Kto ma wszystkie Skiny i emotki, nie może losować.
 
 ### 20.4 Bezpieczeństwo
 
-Kromki i Skiny są w osobnej tabeli, a nie w stanie konta, bo stan zapisuje strona. Kupno i Losowanie liczy API (`GET /api/skins`, `POST /api/skins/buy`, `POST /api/skins/draw`), a serwer meczów sprawdza w tej tabeli, czy konto może grać danym Skinem. Konto testowe (`server/tester.ts`) dostaje dopełnienie do 5000 Kromek.
+Kromki, Skiny i emotki są w osobnej tabeli, a nie w stanie konta, bo stan zapisuje strona. Kupno i Losowanie liczy API (`GET /api/skins`, `POST /api/skins/buy`, `POST /api/skins/draw`), a serwer meczów sprawdza w tej tabeli, czy konto może grać danym Skinem i pokazać daną emotkę. Konto testowe (`server/tester.ts`) dostaje dopełnienie do 5000 Kromek.
 
 ---
 

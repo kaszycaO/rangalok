@@ -492,7 +492,7 @@ Manekin z kolorami gracza albo gotowy sprite.
 _Avoid_: Awatar
 
 **Kromka chleba**:
-Waluta Multiplayera, którą konto dostaje za każdy zapisany Mecz i każdą Wyprawę zależnie od wyniku. Kupuje się za nią Skiny. Nie mylić z Pędzlami, które w Meczu przepadają.
+Waluta Multiplayera, którą konto dostaje za każdy zapisany Mecz i każdą Wyprawę zależnie od wyniku. Kupuje się za nią Skiny i płaci za Losowanie. Nie mylić z Pędzlami, które w Meczu przepadają.
 _Avoid_: Chlebek, moneta
 
 **Skin**:
@@ -500,10 +500,10 @@ Gotowa Postać gracza zdobywana za Kromki chleba, o jakości rzadkiej, epickiej 
 _Avoid_: Skórka
 
 **Sklep Multiplayer**:
-Ekran, na którym za Kromki chleba kupuje się i losuje Skiny. Nie mylić ze Sklepem za Pędzle w Trybie fabularnym.
+Ekran, na którym za Kromki chleba kupuje się Skiny oraz losuje Skiny i Emotki. Nie mylić ze Sklepem za Pędzle w Trybie fabularnym.
 
 **Losowanie**:
-Zakup przypadkowego Skina w Sklepie Multiplayer: najpierw jakość według jawnych szans, potem Skin tej jakości, którego konto nie ma. Nie mylić z Hazardem.
+Zakup przypadkowej Emotki albo przypadkowego Skina w Sklepie Multiplayer: najpierw rodzaj według jawnych szans, potem coś z niego, czego konto nie ma. Nie mylić z Hazardem.
 
 **Klasa**:
 Zestaw zalet i wad gracza, liczony względem Podstawowej, wybierany w Poczekalni na cały Mecz i niezależny od Postaci gracza. Każda Klasa, nawet bez Ulepszeń, dojdzie wszędzie tam, gdzie Podstawowa.
@@ -541,7 +541,10 @@ Odbicie gracza od głowy innego gracza, jak od wampira, bez obrażeń i bez odno
 _Avoid_: Boost
 
 **Ping**:
-Znacznik gracza w świecie Fal („Tutaj!”, „Pomocy!”…) widoczny dla drużyny; obok niego emotki nad postacią.
+Znacznik gracza w świecie Fal („Tutaj!”, „Pomocy!”…) widoczny dla drużyny. Pięć Pingów jest stałych.
+
+**Emotka**:
+Dymek z ikoną nad postacią gracza („Cześć!”, „Haha!”…). Cztery ma każdy, resztę daje tylko Losowanie. Gracz wybiera cztery do koła obok Pingów. Nie mylić z Pingiem, który wskazuje miejsce.
 
 **Elitarny**:
 Wampir z nazwanym modyfikatorem, który go wzmacnia, i z kolorową obwódką; daje więcej Pędzli. Nazwa modyfikatora jest nad jego głową, a każdy modyfikator ma własny kolor. W Falach od 20. Fali: Pancerny, Szybki albo Inteligentny. W Wyprawie kupuje go Zarządca, a modyfikatorów jest więcej.

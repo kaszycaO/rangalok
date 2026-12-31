@@ -27,7 +27,8 @@ import { creatorView } from './creatorScreen';
 import { classView } from './classScreen';
 import type { CharacterStore } from './characters';
 import { skinShopView } from './skinShop';
-import type { DrawnSkin, Wallet } from '../sim/skins';
+import { playableWheel } from '../sim/signals';
+import type { Drawn as DrawnPrize, Wallet } from '../sim/skins';
 import type { ReadyId } from '../sim/looks';
 import type { Send } from '../account/api';
 import type { FaleStats, MatchSummary } from '../sim/ranking';
@@ -474,7 +475,13 @@ export class FaleMode {
 
   private async loadWallet(): Promise<Wallet> {
     this.wallet = await this.parts.send<Wallet>('GET', 'skins');
+    this.fillWheel();
     return this.wallet;
+  }
+
+  /** The Emotki she has picked, of those she has (§9). */
+  private fillWheel(): void {
+    this.wheel.setEmotes(playableWheel(this.parts.characters.characters.wheel, this.wallet?.emotes ?? []));
   }
 
   /** The Sklep Multiplayer (§20). */
@@ -491,28 +498,29 @@ export class FaleMode {
         load: () => this.loadWallet(),
         buy: async (id) => (this.wallet = await send<Wallet>('POST', 'skins/buy', { id })),
         draw: async () => {
-          const result = await send<{ wallet: Wallet; drawn: DrawnSkin }>('POST', 'skins/draw', {});
+          const result = await send<{ wallet: Wallet; drawn: DrawnPrize }>('POST', 'skins/draw', {});
           this.wallet = result.wallet;
           return result;
         },
         onWear: (id) => this.showCreator(id),
+        onWheel: () => this.showCreator('emotes'),
         onSound: (what) => audio.play(what === 'tick' ? 'button' : what === 'won' ? 'bloom' : 'page'),
         onClose: close,
       }),
     });
   }
 
-  /** The creator, with a Skin from the Sklep tried on. Her Skiny are asked for first, once. */
-  private showCreator(tryOn?: ReadyId): void {
-    if (this.wallet) return this.openCreator(tryOn);
+  /** The creator, with a Skin from the Sklep tried on, or at the Emotki of the wheel. Her Skiny are asked for first, once. */
+  private showCreator(at?: ReadyId | 'emotes'): void {
+    if (this.wallet) return this.openCreator(at);
     const from = this.parts.screens.current;
     const open = (): void => {
-      if (this.parts.screens.current === from) this.openCreator(tryOn);
+      if (this.parts.screens.current === from) this.openCreator(at);
     };
     void this.loadWallet().then(open, open);
   }
 
-  private openCreator(tryOn?: ReadyId): void {
+  private openCreator(at?: ReadyId | 'emotes'): void {
     const { characters, screens } = this.parts;
     screens.show({
       id: 'fale-creator',
@@ -523,10 +531,14 @@ export class FaleMode {
       view: creatorView({
         characters: characters.characters,
         unlocked: new Set([...this.parts.unlocked(), ...(this.wallet?.skins ?? [])]),
-        ...(tryOn ? { tryOn } : {}),
+        emotes: this.wallet?.emotes ?? [],
+        ...(at ? { at } : {}),
         onSave: (changed) => {
           const saved = characters.save(changed);
-          if (saved) this.sendLook();
+          if (saved) {
+            this.sendLook();
+            this.fillWheel();
+          }
           return saved;
         },
         onClose: () => this.show(),

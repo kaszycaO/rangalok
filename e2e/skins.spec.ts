@@ -11,13 +11,13 @@ async function giveBread(nick: string, bread: number): Promise<void> {
   const { DatabaseSync } = await import('node:sqlite');
   const db = new DatabaseSync(API_ENV.DB_PATH, { timeout: 5000 });
   try {
-    db.prepare('INSERT INTO skins (account_id, bread) SELECT id, ? FROM accounts WHERE nick = ?').run(bread, nick);
+    db.prepare(`INSERT INTO skins (account_id, bread, emotes) SELECT id, ?, '["fire"]' FROM accounts WHERE nick = ?`).run(bread, nick);
   } finally {
     db.close();
   }
 }
 
-test('she buys a Skin for Kromki chleba, draws another and wears the first (§20)', async ({ browser }) => {
+test('she buys a Skin for Kromki chleba, draws something new, sets her wheel and wears the Skin (§20)', async ({ browser }) => {
   const page = await (await browser.newContext()).newPage();
   await page.goto('/');
   await page.locator('#screen').getByRole('button', { name: 'Mam zaproszenie' }).click();
@@ -42,11 +42,27 @@ test('she buys a Skin for Kromki chleba, draws another and wears the first (§20
   await expect(page.locator('.mp-draw')).toContainText('Masz nowy skin: Eman Hunter!');
   await expect(page.locator('.mp-shop-balance')).toHaveText('70');
 
-  await page.getByRole('button', { name: 'Losuj skin za 60 Kromek chleba' }).click();
-  await expect(page.locator('.mp-draw .creator-note')).toContainText('Nowy skin', { timeout: 15_000 });
+  await page.getByRole('button', { name: 'Losuj za 60 Kromek chleba' }).click();
+  await expect(page.locator('.mp-draw .creator-note')).toContainText(/Nowy skin|Nowa emotka/, { timeout: 15_000 });
   await expect(page.locator('.mp-shop-balance')).toHaveText('10');
-  await expect(page.locator('.mp-skin.mine')).toHaveCount(2);
-  await expect(page.getByRole('button', { name: /^Losuj skin/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /^Losuj za/ })).toBeDisabled();
+  const skins = await page.locator('.mp-skin.mine').count();
+  await page.getByRole('tab', { name: 'Emotki' }).click();
+  // With the Emotka she had: two new things in all.
+  expect(skins + (await page.locator('.mp-emote.mine').count())).toBe(3);
+
+  await page.getByRole('button', { name: 'Ustaw koło' }).click();
+  await expect(page.getByRole('radio', { name: 'Miejsce 6: Cześć!' })).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('button', { name: 'Ogień!', exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'Miejsce 6: Ogień!' })).toBeVisible();
+  // One already in the wheel changes places.
+  await page.getByRole('radio', { name: 'Miejsce 9: Ups' }).click();
+  await page.getByRole('button', { name: /^Taniec/ }).click();
+  await expect(page.getByRole('radio', { name: 'Miejsce 7: Ups' })).toBeVisible();
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.locator('.creator-note')).toContainText('Emotki są w kole');
+  await page.locator('#screen').getByRole('button', { name: 'Wróć' }).click();
+  await page.locator('#screen').getByRole('button', { name: /^Sklep, masz 10/ }).click();
 
   await page.getByRole('button', { name: 'Załóż: Eman Hunter' }).click();
   await expect(screen(page, 'fale-creator')).toBeVisible();
@@ -61,4 +77,11 @@ test('she buys a Skin for Kromki chleba, draws another and wears the first (§20
   await expect(screen(page, 'fale-lobby')).toBeVisible();
   await page.waitForTimeout(500);
   await expect(page.locator('#screen .fale-message')).toHaveCount(0);
+
+  // In the Mecz her Emotka is on the key 6.
+  await page.locator('#screen .fale-start').click();
+  await expect(page.locator('#screen')).toBeHidden({ timeout: 20_000 });
+  await page.waitForTimeout(1000);
+  await page.keyboard.press('6');
+  await expect(page.locator('.fh-emote .fale-icon')).toHaveAttribute('src', /emote-fire/);
 });

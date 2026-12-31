@@ -26,6 +26,7 @@ import { readLands } from './lands.ts';
 import { characterItem, DEFAULT_LOOK, readyOf, type Look } from '../src/sim/looks.ts';
 import { signedIn } from './sessions.ts';
 import { createSkinStore } from './skins.ts';
+import { isExtraEmote, type ExtraEmoteId } from '../src/sim/signals.ts';
 import { processStatus } from './status.ts';
 import type { MatchProcessStatus } from '../src/sim/serverStatus.ts';
 
@@ -73,6 +74,8 @@ interface Seat {
   look: Look;
   inputs: InputQueue;
   commands: SeatCommand[];
+  /** Emotki of her account beyond those of everybody (§20). */
+  emotes: readonly ExtraEmoteId[];
   /** Round trip, smoothed, in ms. */
   rtt: number;
 }
@@ -194,6 +197,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
       account: connection.account,
       look,
       inputs: new InputQueue(),
+      emotes: skins.wallet(connection.account.id).emotes,
       commands: isMinimised(connection) ? [{ type: 'away', keep: DISCONNECT.minimised }] : [],
       rtt: 0,
     }));
@@ -576,6 +580,9 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
         if (message.type === 'input') {
           const { direction, jump, dash, breath, interact, vanish, swap } = message;
           seat.inputs.push(message.frame, { direction, jump, dash, breath, interact, vanish: vanish ?? false, swap: swap ?? false });
+        } else if (message.type === 'signal' && isExtraEmote(message.id) && !seat.emotes.includes(message.id)) {
+          // Not hers: nobody sees it.
+          return;
         } else if (message.type !== 'pong') {
           seat.commands.push(message as SeatCommand);
         } else {

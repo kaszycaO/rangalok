@@ -1,4 +1,4 @@
-/** The creator of Postać gracza (docs/Fale-multiplayer.md §2.1): three projects, zones, the palette and its paletka. */
+/** The creator of Postać gracza (docs/Fale-multiplayer.md §2.1): three projects, zones, the palette and its paletka; the Emotki of the wheel (§9). */
 import { PALETTE } from '../paint/drawing';
 import {
   colorsOf,
@@ -17,14 +17,16 @@ import {
   type Unlock,
   type Zone,
 } from '../sim/looks';
+import { DEFAULT_WHEEL, EMOTE_IDS, EMOTES, isExtraEmote, PINGS, playableWheel, type EmoteId, type ExtraEmoteId } from '../sim/signals';
 import { create } from '../ui/dom';
 import { button, choice, icon } from '../ui/menu/kit';
 import { lookPreview } from './lookSheets';
 import { SKIN_PRICES } from '../config/bread';
-import { skinOf, slices } from '../sim/skins';
+import { SKIN_QUALITIES, skinOf, SKINS, slices } from '../sim/skins';
 import { QUALITY_COLORS } from './hud';
 import { gap, page, pageHead } from './screens';
 import { SKIN_QUALITY_NAMES } from './skinShop';
+import { emoteIcon, uiIcon } from './ui';
 
 export interface CreatorSpec {
   characters: Characters;
@@ -32,8 +34,10 @@ export interface CreatorSpec {
   /** False when it could not be saved. */
   onSave: (characters: Characters) => boolean;
   onClose: () => void;
-  /** A Skin to try on at once: from the Sklep Multiplayer (§20). */
-  tryOn?: ReadyId;
+  /** Emotki of her account beyond those of everybody (§20). */
+  emotes: readonly ExtraEmoteId[];
+  /** From the Sklep Multiplayer (§20): a Skin to try on at once, or the tab of the Emotki. */
+  at?: ReadyId | 'emotes';
 }
 
 /** Her own Manekin, a ready character, or a Skin. */
@@ -46,7 +50,9 @@ const unlockText = (unlock: Unlock): string =>
 const ownedText = (unlock: Unlock): string =>
   unlock.kind === 'bread' ? `${SKIN_QUALITY_NAMES[unlock.quality]} skin` : unlock.kind === 'shop' ? 'Masz tę postać ze Sklepu' : unlock.kind === 'story' ? 'Masz tę postać z Trybu fabularnego' : `Masz tę postać: ${unlockText(unlock).replace(/^Za/, 'za')}`;
 /** One line under a small picture. */
-const SHORT_NAMES: Partial<Record<ReadyId, string>> = { priest: 'O. Benoît', bazaarLomdi: 'Lomdi', trytytka: 'Wampirzyca', trytytkaBare: 'Trytytka', izabela: 'Izabela', collector: 'Poborca', commander: 'Komendant', marian: 'Marian', portier: 'Portier', sroda: 'Środa', indyk: 'Indyk', naruciak: 'Naruciak', eman: 'Eman', chalwa: 'Czarodziejka', gerard: 'Gerard', elza: 'Elza', gandolf: 'Gandolf' };
+const SHORT_NAMES: Partial<Record<ReadyId, string>> = { priest: 'O. Benoît', bazaarLomdi: 'Lomdi', trytytka: 'Wampirzyca', trytytkaBare: 'Trytytka', izabela: 'Izabela', collector: 'Poborca', commander: 'Komendant', marian: 'Marian', portier: 'Portier', sroda: 'Środa', indyk: 'Indyk', naruciak: 'Naruciak', eman: 'Eman', chalwa: 'Czarodziejka', gerard: 'Gerard', elza: 'Elza', gandolf: 'Gandolf', homar: 'Homar', janusz: 'Janusz', bufet: 'Bufet', bob: 'Bób', bzyk: 'Bzyk', tandyr: 'Tandyr', wegeta: 'Wegeta', ogrek: 'Ogrek' };
+/** The key of the first Emotka in the wheel: the Pingi are before. */
+const FIRST_KEY = Object.keys(PINGS).length + 1;
 const SECRET = 'Tej postaci jeszcze nie znasz.';
 
 function swatch(color: string, label: string, onClick: () => void, chosen = false): HTMLButtonElement {
@@ -70,9 +76,15 @@ export function creatorView(spec: CreatorSpec): HTMLElement {
   /** What each project was in the other tab, so going back and forth loses nothing. */
   const other: Partial<Record<Tab, Look>>[] = [];
 
+  /** Her Emotki, once she has changed them; the place in the wheel she fills, and one she has not got, tapped to see how to get it. */
+  let wheel: EmoteId[] | null = null;
+  let place = 0;
+  let wanted: ExtraEmoteId | null = null;
+  const wheelNow = (): EmoteId[] => wheel ?? playableWheel(spec.characters.wheel, spec.emotes);
+
   const look = (): Look => designs[slot] ?? DEFAULT_LOOK;
-  if (spec.tryOn) designs[slot] = { kind: 'ready', id: spec.tryOn };
-  let tab = tabOf(look());
+  if (spec.at && spec.at !== 'emotes') designs[slot] = { kind: 'ready', id: spec.at };
+  let tab: Tab | 'emotes' = spec.at === 'emotes' ? 'emotes' : tabOf(look());
   const change = (next: Look): void => {
     designs[slot] = next;
     message = '';
@@ -82,9 +94,15 @@ export function creatorView(spec: CreatorSpec): HTMLElement {
   const paint = (color: string): void => change({ kind: 'manekin', colors: { ...colorsOf(look()), [zone]: color } });
 
   /** The tab says what is played: her own Manekin, or a ready character once one is taken. */
-  const turn = (to: Tab): void => {
+  const turn = (to: Tab | 'emotes'): void => {
     if (to === tab) return;
     tab = to;
+    wanted = null;
+    if (to === 'emotes') {
+      message = '';
+      peeked = null;
+      return render();
+    }
     const current = look();
     const kept = (other[slot] ??= {});
     kept[tabOf(current)] = current;
@@ -95,9 +113,10 @@ export function creatorView(spec: CreatorSpec): HTMLElement {
     kind: 'main',
     className: 'creator-save',
     onClick: () => {
-      const saved = spec.onSave({ ...spec.characters, designs, chosen: slot, shades });
+      const saved = spec.onSave({ ...spec.characters, designs, chosen: slot, shades, wheel: wheel ?? spec.characters.wheel });
       peeked = null;
-      message = saved ? 'Zapisane. Tą postacią zagrasz.' : 'Nie udało się zapisać.';
+      wanted = null;
+      message = saved ? (tab === 'emotes' ? 'Zapisane. Emotki są w kole.' : 'Zapisane. Tą postacią zagrasz.') : 'Nie udało się zapisać.';
       render();
     },
   });
@@ -182,7 +201,8 @@ export function creatorView(spec: CreatorSpec): HTMLElement {
 
   const readyPanel = (): HTMLElement => {
     const current = look();
-    const ids = READY_IDS.filter((id) => (skinOf(id) !== undefined) === (tab === 'skins'));
+    // Skiny from the rare to the legendary, as in the Sklep.
+    const ids = tab === 'skins' ? SKIN_QUALITIES.flatMap((quality) => SKINS.filter((skin) => skin.quality === quality).map(({ id }) => id)) : READY_IDS.filter((id) => !skinOf(id));
     const known = ids.filter((id) => spec.unlocked.has(id) || !readyOf(id).secret);
     const cell = (id: ReadyId, hidden: boolean): HTMLElement => {
       const { name } = readyOf(id);
@@ -213,7 +233,67 @@ export function creatorView(spec: CreatorSpec): HTMLElement {
     return create('div', { className: 'creator-ready-grid' }, ...known.map((id) => cell(id, false)), ...ids.filter((id) => !known.includes(id)).map((id) => cell(id, true)));
   };
 
+  const emotePanel = (): HTMLElement[] => {
+    const chosen = wheelNow();
+    const cell = (id: EmoteId, className: string, on: boolean, onClick: () => void, ...more: Element[]): HTMLButtonElement => {
+      const node = create('button', { type: 'button', className: `mp-emote ${className}${on ? ' chosen' : ''}` }, uiIcon(emoteIcon(id), { scale: 4 }), create('b', {}, EMOTES[id]), ...more);
+      node.addEventListener('click', onClick);
+      return node;
+    };
+    const places = chosen.map((id, index) => {
+      const node = cell(id, 'mine', index === place, () => {
+        place = index;
+        message = '';
+        wanted = null;
+        render();
+      }, create('span', { className: 'mp-emote-key' }, String(FIRST_KEY + index)));
+      node.setAttribute('role', 'radio');
+      node.setAttribute('aria-checked', String(index === place));
+      node.setAttribute('aria-label', `Miejsce ${FIRST_KEY + index}: ${EMOTES[id]}`);
+      return node;
+    });
+    const row = create('div', { className: 'mp-emotes places' }, ...places);
+    row.setAttribute('role', 'radiogroup');
+    row.setAttribute('aria-label', 'Miejsca w kole');
+    const cells = EMOTE_IDS.map((id) => {
+      const open = !isExtraEmote(id) || spec.emotes.includes(id);
+      const at = chosen.indexOf(id);
+      const node = cell(id, open ? 'mine' : 'locked', wanted === id, () => {
+        message = '';
+        wanted = null;
+        if (isExtraEmote(id) && !open) wanted = id;
+        else {
+          // Already in the wheel, it changes places with the one here.
+          const next = [...chosen];
+          if (at >= 0) next[at] = chosen[place]!;
+          next[place] = id;
+          wheel = next;
+        }
+        render();
+      }, ...(open ? (at >= 0 ? [create('span', { className: 'mp-emote-key' }, String(FIRST_KEY + at))] : []) : [icon('lock', 16)]));
+      node.setAttribute('aria-label', `${EMOTES[id]}${open ? (at >= 0 ? ` – w kole, miejsce ${FIRST_KEY + at}` : '') : ' – zablokowana'}`);
+      return node;
+    });
+    return [
+      create('span', { className: 'fale-caption' }, `TWOJE KOŁO · KLAWISZE ${FIRST_KEY}–${FIRST_KEY + DEFAULT_WHEEL.length - 1}`),
+      row,
+      create('span', { className: 'fale-caption' }, `EMOTKI · ${EMOTE_IDS.filter((id) => !isExtraEmote(id) || spec.emotes.includes(id)).length} Z ${EMOTE_IDS.length}`),
+      create('div', { className: 'mp-emotes' }, ...cells),
+    ];
+  };
+
+  /** Her Postać says the Emotka, as the others will see it. */
+  const drawEmote = (): void => {
+    const id = wanted ?? wheelNow()[place]!;
+    preview.replaceChildren(
+      create('div', { className: 'mp-stage' }, lookPreview(look(), { scale: 5 }), create('span', { className: 'mp-emote-bubble' }, uiIcon(emoteIcon(id), { scale: 3 }))),
+      create('b', { className: 'mp-nick' }, EMOTES[id]),
+      create('p', { className: `creator-note${wanted && !message ? ' locked' : ''}`, role: 'status' }, message || (wanted ? 'Tylko z losowania w Sklepie Multiplayer' : `Klawisz ${FIRST_KEY + place}. Wybierz emotkę na to miejsce.`)),
+    );
+  };
+
   const drawPreview = (): void => {
+    if (tab === 'emotes') return drawEmote();
     const current = look();
     const hidden = peeked !== null && Boolean(readyOf(peeked).secret);
     const shown = peeked === null ? current : ({ kind: 'ready', id: peeked } as const);
@@ -232,7 +312,7 @@ export function creatorView(spec: CreatorSpec): HTMLElement {
   };
 
   const render = (): void => {
-    tabs.replaceChildren(choice([{ id: 'own', label: 'Własna' }, { id: 'ready', label: 'Gotowe' }, { id: 'skins', label: 'Skiny' }] as const, tab, turn, { label: 'Rodzaj postaci', className: 'mp-switch' }));
+    tabs.replaceChildren(choice([{ id: 'own', label: 'Własna' }, { id: 'ready', label: 'Gotowe' }, { id: 'skins', label: 'Skiny' }, { id: 'emotes', label: 'Emotki' }] as const, tab, turn, { label: 'Rodzaj postaci', className: 'mp-switch' }));
     slots.replaceChildren(
       create('span', {}, 'Projekt'),
       choice(
@@ -241,7 +321,7 @@ export function creatorView(spec: CreatorSpec): HTMLElement {
         (id) => {
           slot = Number(id);
           while (designs.length <= slot) designs.push(DEFAULT_LOOK);
-          tab = tabOf(look());
+          if (tab !== 'emotes') tab = tabOf(look());
           message = '';
           peeked = null;
           render();
@@ -252,7 +332,7 @@ export function creatorView(spec: CreatorSpec): HTMLElement {
     drawPreview();
     // The place in the list stays where it was.
     const { scrollTop } = panel;
-    panel.replaceChildren(...(tab === 'own' ? ownPanel() : [readyPanel()]));
+    panel.replaceChildren(...(tab === 'own' ? ownPanel() : tab === 'emotes' ? emotePanel() : [readyPanel()]));
     panel.scrollTop = scrollTop;
   };
   render();

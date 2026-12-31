@@ -5,30 +5,28 @@
  */
 import { WAVES } from '../config/gameplay';
 import { keyLabel } from '../core/keys';
-import { EMOTES, PINGS, type Signal } from '../sim/signals';
+import { DEFAULT_WHEEL, PINGS, signalText, type EmoteId, type Signal } from '../sim/signals';
 import { create } from '../ui/dom';
 import { signalIcon, uiIcon } from './ui';
 import { ARC_ROOM, arcs } from './wheelArcs';
 
-/** In the order of the keys 1–9. */
-export const SIGNALS: Signal[] = [
+/** In the order of the keys 1–9: the Pingi are always the same, the Emotki are those she has picked. */
+const signalsWith = (emotes: readonly EmoteId[]): Signal[] => [
   ...(Object.keys(PINGS) as (keyof typeof PINGS)[]).map((id): Signal => ({ kind: 'ping', id })),
-  ...(Object.keys(EMOTES) as (keyof typeof EMOTES)[]).map((id): Signal => ({ kind: 'emote', id })),
+  ...emotes.map((id): Signal => ({ kind: 'emote', id })),
 ];
 
-const SHORT: Record<string, string> = { here: 'Tutaj', help: 'Pomocy', vampire: 'Wampir', shop: 'Sklep', ready: 'Gotowe', wave: 'Cześć', dance: 'Taniec', thanks: 'Dzięki', oops: 'Ups' };
+const SHORT: Record<string, string> = { here: 'Tutaj', help: 'Pomocy', vampire: 'Wampir', shop: 'Sklep', ready: 'Gotowe', chai: 'Czaj', bat: 'Nietoper', idea: 'Pomysł' };
 const HINTS: Record<string, string> = {
   here: 'Znacznik tam, gdzie stoisz.',
   help: 'Strzałka do ciebie u wszystkich.',
   vampire: 'Znacznik na najbliższym wampirze.',
   shop: 'Ikona nad twoją postacią.',
   ready: 'W Przerwie: daj znać, że możesz ruszać.',
-  wave: 'Postać macha.',
-  dance: 'Postać tańczy.',
-  thanks: 'Serduszko w dymku.',
-  oops: 'Postać łapie się za głowę.',
 };
-const label = (signal: Signal): string => (signal.kind === 'ping' ? PINGS[signal.id] : EMOTES[signal.id]);
+const EMOTE_HINT = 'Dymek nad twoją postacią.';
+/** Under an icon, without the exclamation mark. */
+const shortOf = (signal: Signal): string => SHORT[signal.id] ?? signalText(signal).replace(/[!?…]+$/, '');
 
 /** A tap of the key shorter than this leaves the wheel open. */
 const TAP = 250;
@@ -39,7 +37,9 @@ export class SignalWheel {
   readonly root: HTMLElement;
   private readonly send: (signal: Signal) => void;
   private readonly say: (text: string) => void;
-  private readonly items: HTMLButtonElement[];
+  private signals: Signal[] = [];
+  private items: HTMLButtonElement[] = [];
+  private readonly ring = create('div', { className: 'fw-ring' });
   private readonly info: HTMLElement;
   private readonly charges: HTMLElement;
   private readonly help: HTMLElement;
@@ -56,15 +56,6 @@ export class SignalWheel {
   constructor(send: (signal: Signal) => void, say: (text: string) => void) {
     this.send = send;
     this.say = say;
-    this.items = SIGNALS.map((signal, index) => {
-      const node = create('button', { type: 'button', className: `fw-item ${signal.kind}` }, create('span', { className: 'fw-number' }, String(index + 1)), uiIcon(signalIcon(signal), { scale: 3 }), create('span', { className: 'fw-short' }, SHORT[signal.id] ?? label(signal)));
-      node.setAttribute('aria-label', `${index + 1}: ${label(signal)}`);
-      node.setAttribute('role', 'menuitem');
-      node.addEventListener('pointerenter', () => this.choose(index));
-      node.addEventListener('focus', () => this.choose(index));
-      node.addEventListener('click', () => this.fire(index));
-      return node;
-    });
     this.info = create('div', { className: 'fw-info fale-plate' });
     this.charges = create('span', { className: 'fw-charges' });
     this.help = create('div', { className: 'fw-help fale-plate' });
@@ -72,7 +63,7 @@ export class SignalWheel {
       'div',
       { className: 'fale-wheel', hidden: true },
       create('div', { className: 'fw-back' }),
-      create('div', { className: 'fw-ring' }, ...this.items),
+      this.ring,
       this.info,
       this.help,
     );
@@ -92,6 +83,24 @@ export class SignalWheel {
     const controls = document.getElementById('controls');
     if (controls) controls.after(this.root);
     else document.body.append(this.root);
+    this.setEmotes(DEFAULT_WHEEL);
+  }
+
+  /** Puts her Emotki on the keys 6–9 (§9). */
+  setEmotes(emotes: readonly EmoteId[]): void {
+    this.close();
+    this.chosen = null;
+    this.signals = signalsWith(emotes);
+    this.items = this.signals.map((signal, index) => {
+      const node = create('button', { type: 'button', className: `fw-item ${signal.kind}` }, create('span', { className: 'fw-number' }, String(index + 1)), uiIcon(signalIcon(signal), { scale: 3 }), create('span', { className: 'fw-short' }, shortOf(signal)));
+      node.setAttribute('aria-label', `${index + 1}: ${signalText(signal)}`);
+      node.setAttribute('role', 'menuitem');
+      node.addEventListener('pointerenter', () => this.choose(index));
+      node.addEventListener('focus', () => this.choose(index));
+      node.addEventListener('click', () => this.fire(index));
+      return node;
+    });
+    this.ring.replaceChildren(...this.items);
   }
 
   get isOpen(): boolean {
@@ -129,7 +138,7 @@ export class SignalWheel {
 
   /** 1–9: at once, open or not. */
   fire(index: number): void {
-    const signal = SIGNALS[index];
+    const signal = this.signals[index];
     if (!signal) return;
     const now = performance.now();
     this.times = this.times.filter((time) => now - time < WAVES.signals.within);
@@ -157,7 +166,7 @@ export class SignalWheel {
     if (at) {
       // Inner arc Pingi, outer arc emotki, opening to the left of the thumb.
       // The arcs must fit, so the middle stays a little off the top and bottom.
-      const { scale, pings, emotes } = arcs(Object.keys(PINGS).length, Object.keys(EMOTES).length, height);
+      const { scale, pings, emotes } = arcs(Object.keys(PINGS).length, this.signals.length - Object.keys(PINGS).length, height);
       const room = ARC_ROOM * scale;
       const middle = { x: Math.min(at.x, width - 40), y: Math.max(room, Math.min(height - room, at.y)) };
       this.center = middle;
@@ -172,8 +181,8 @@ export class SignalWheel {
     this.root.style.setProperty('--cx', `${this.center.x}px`);
     this.root.style.setProperty('--cy', `${this.center.y}px`);
     this.root.style.setProperty('--r', `${radius}px`);
-    SIGNALS.forEach((_, index) => {
-      const angle = (index * 2 * Math.PI) / SIGNALS.length;
+    this.signals.forEach((_, index) => {
+      const angle = (index * 2 * Math.PI) / this.signals.length;
       this.place(index, this.center.x + radius * Math.sin(angle), this.center.y - radius * Math.cos(angle));
     });
   }
@@ -208,18 +217,18 @@ export class SignalWheel {
   private choose(index: number, user = true): void {
     if (user) this.moved = true;
     this.chosen = index;
-    const signal = SIGNALS[index]!;
+    const signal = this.signals[index]!;
     this.items.forEach((item, at) => item.classList.toggle('on', at === index));
-    const angle = (index * 360) / SIGNALS.length;
+    const angle = (index * 360) / this.signals.length;
     this.root.style.setProperty('--turn', `${angle - 20}deg`);
     this.info.replaceChildren(
       create('span', { className: `fw-info-icon ${signal.kind}` }, uiIcon(signalIcon(signal), { scale: 4 })),
       create(
         'span',
         { className: 'fw-info-text' },
-        create('small', { className: signal.kind }, signal.kind === 'ping' ? 'PING · WIDAĆ NA MAPIE' : 'EMOTKA · ANIMACJA POSTACI'),
-        create('b', {}, label(signal)),
-        create('span', {}, HINTS[signal.id] ?? ''),
+        create('small', { className: signal.kind }, signal.kind === 'ping' ? 'PING · WIDAĆ NA MAPIE' : 'EMOTKA · WYBIERASZ JE W POSTACI'),
+        create('b', {}, signalText(signal)),
+        create('span', {}, HINTS[signal.id] ?? EMOTE_HINT),
       ),
     );
     this.drawCharges();
@@ -239,7 +248,7 @@ export class SignalWheel {
         ? [create('span', {}, 'Przytrzymaj, przesuń kciuk, ', create('b', {}, 'puść = wyślij'))]
         : [
             create('span', { className: 'fw-legend' }, create('b', { className: 'ping' }, 'PINGI · 1–5'), ' znacznik w świecie'),
-            create('span', { className: 'fw-legend' }, create('b', { className: 'emote' }, 'EMOTKI · 6–9'), ' animacja postaci'),
+            create('span', { className: 'fw-legend' }, create('b', { className: 'emote' }, 'EMOTKI · 6–9'), ' dymek nad postacią'),
             create('span', {}, create('span', { className: 'fale-key' }, keyLabel('wheel')), ' przytrzymaj i wskaż myszą · 1–9 od razu'),
           ]),
       create('span', { className: 'fw-charge-row' }, 'Pingi', this.charges),

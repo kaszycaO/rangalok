@@ -192,7 +192,7 @@
 #screen.laid-out .mp-shop-balance { display: flex; align-items: center; gap: 8px; height: 52px; box-sizing: border-box; padding: 0 16px; font-size: 24px; background: var(--ink); border: 3px solid var(--ink-dark); }
 #screen.laid-out .mp-draw .mp-stage { border-bottom-color: var(--quality, var(--yellow)); }
 #screen.laid-out .mp-draw .mp-stage.fresh { animation: mp-draw-won 0.5s steps(4); }
-#screen.laid-out .mp-draw .mp-stage.spinning .look-preview { filter: brightness(0) invert(0.33); }
+#screen.laid-out .mp-draw .mp-stage.spinning :is(.look-preview, .mp-emote-big) { filter: brightness(0) invert(0.33); }
 @keyframes mp-draw-won { from { background: var(--quality); } }
 #screen.laid-out .mp-draw-secret { align-self: center; font-size: 120px; line-height: 1; font-weight: 700; color: var(--f-dark-hi); }
 #screen.laid-out .creator-note.bad { color: #ff8fa3; }
@@ -212,6 +212,22 @@
 #screen.laid-out .mp-skin-look b { min-height: 2.2em; display: flex; align-items: center; text-align: center; font-weight: 600; }
 #screen.laid-out .mp-skin > :last-child { margin: 0 8px 8px; min-height: 44px; box-sizing: border-box; justify-content: center; padding: 0 6px; gap: 8px; font-size: 17px; }
 #screen.laid-out .mp-skin.mine > button:last-child { color: var(--f-mint); }
+/* An Emotka: in the Sklep, and in the creator on its place in the wheel (§9). */
+#screen.laid-out .mp-skins-quality button { min-height: 44px; font-size: 17px; }
+#screen.laid-out .mp-emotes { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+#screen.laid-out .mp-emotes.places { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#screen.laid-out .mp-emote { position: relative; min-width: 0; height: 100px; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; padding: 6px 4px; background: var(--ink); border: 3px solid var(--ink-dark); font-size: 16px; line-height: 1.1; }
+#screen.laid-out .mp-emote:hover { background: var(--dark); }
+#screen.laid-out .mp-emote b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+#screen.laid-out .mp-emote.chosen { background: #4a2a48; box-shadow: 0 0 0 3px var(--yellow); }
+#screen.laid-out .mp-emote.locked { color: var(--muted-2); }
+#screen.laid-out .mp-emote.locked .fale-icon { filter: grayscale(1); opacity: 0.55; }
+#screen.laid-out .mp-emote > svg { position: absolute; right: 5px; top: 5px; color: var(--yellow); }
+#screen.laid-out .mp-emote.mine > svg { color: var(--f-mint); }
+#screen.laid-out .mp-emote-key { position: absolute; left: 0; top: 0; min-width: 22px; padding: 3px 0; text-align: center; font-size: 15px; line-height: 1; font-weight: 700; color: var(--ink-dark); background: var(--yellow); }
+#screen.laid-out .mp-stage .mp-emote-big { align-self: center; }
+#screen.laid-out .creator-preview .mp-stage:has(.mp-emote-bubble) { position: relative; }
+#screen.laid-out .mp-emote-bubble { position: absolute; right: 10px; top: 10px; padding: 6px; background: var(--light); border: 3px solid var(--yellow); }
 #screen.laid-out .mp-draw-only { display: flex; align-items: center; font-size: 15px; color: var(--muted-2); }
 
 /* A desktop window or a tablet that is not wide: the short Ranking goes, its button comes back. */
@@ -332,8 +348,13 @@
   #screen.laid-out .creator-preview.mp-draw .mp-stage .look-preview { width: 96px; height: 96px; }
   #screen.laid-out .creator-preview.mp-draw { gap: 6px; }
   #screen.laid-out .mp-draw-secret { font-size: 72px; }
-  #screen.laid-out .mp-odds { flex-direction: row; justify-content: space-between; font-size: 13px; }
-  #screen.laid-out .mp-odds li { flex-direction: column; align-items: center; }
+  #screen.laid-out .mp-odds { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; font-size: 13px; line-height: 1.15; }
+  #screen.laid-out .creator-preview .mp-stage:has(.mp-emote-bubble) .look-preview { width: 96px; height: 96px; margin-right: 40px; }
+  #screen.laid-out .mp-emotes { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+  #screen.laid-out .mp-emote { height: 72px; padding: 4px 2px; font-size: 14px; }
+  #screen.laid-out .mp-emote .fale-icon { --scale: 3 !important; }
+  #screen.laid-out .mp-stage .mp-emote-big { --scale: 7 !important; }
+  #screen.laid-out .mp-emote-key { min-width: 18px; padding: 2px 0; font-size: 13px; }
   #screen.laid-out .mp-draw > .mp-draw-button { min-height: 44px; padding: 0 6px; font-size: 16px; }
   #screen.laid-out .mp-skins-grid { gap: 8px; }
   #screen.laid-out .mp-skins-quality { font-size: 20px; }

@@ -15,7 +15,7 @@ export class CharacterStore {
   }
 
   get characters(): Characters {
-    return { designs: [...this.data.designs], chosen: this.data.chosen, shades: [...this.data.shades], classId: this.data.classId };
+    return { designs: [...this.data.designs], chosen: this.data.chosen, shades: [...this.data.shades], classId: this.data.classId, wheel: [...this.data.wheel] };
   }
 
   /** The look she plays in Fale. */

@@ -142,14 +142,15 @@ describe('the Sklep Multiplayer', () => {
     expect((await client.send('POST', 'skins/draw', {})).status).toBe(401);
     const { id } = await client.join('Lomdi');
     await client.send('PUT', 'state', { revision: 0, write: 'w', state: { skins: { bread: 9999 }, room: { owned: ['character-wiader'] } } });
-    expect((await client.send('GET', 'skins')).body).toEqual({ bread: 0, skins: [] });
+    expect((await client.send('GET', 'skins')).body).toEqual({ bread: 0, skins: [], emotes: [] });
     expect(await client.send('POST', 'skins/buy', { id: 'eman' })).toEqual({ status: 400, body: { error: 'no-bread' } });
     db.prepare('INSERT INTO skins (account_id, bread) VALUES (?, 360)').run(id);
-    expect((await client.send('POST', 'skins/buy', { id: 'eman' })).body).toEqual({ bread: 60, skins: ['eman'] });
+    expect((await client.send('POST', 'skins/buy', { id: 'eman' })).body).toEqual({ bread: 60, skins: ['eman'], emotes: [] });
     expect(await client.send('POST', 'skins/buy', { id: 'eman' })).toEqual({ status: 400, body: { error: 'owned' } });
     expect((await client.send('POST', 'skins/buy', { id: 7 })).status).toBe(400);
     const { wallet, drawn } = (await client.send('POST', 'skins/draw', {})).body;
-    expect(wallet).toEqual({ bread: 0, skins: ['eman', drawn.skin] });
+    expect(wallet).toEqual({ bread: 0, skins: ['eman', ...(drawn.skin ? [drawn.skin] : [])], emotes: drawn.emote ? [drawn.emote] : [] });
+    expect(drawn.skin ?? drawn.emote).toBeTruthy();
     expect((await client.send('GET', 'skins')).body).toEqual(wallet);
     // Two at the same moment for the Kromki of one.
     db.prepare('UPDATE skins SET bread = 60').run();

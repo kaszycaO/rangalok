@@ -25,7 +25,7 @@ const MESSAGES: Record<string, string> = {
   'signed-out': 'Zaloguj się ponownie.',
   'no-bread': 'Masz za mało Kromek chleba.',
   owned: 'Ten skin już masz.',
-  'all-owned': 'Masz już wszystkie skiny.',
+  'all-owned': 'Masz już wszystkie skiny i emotki.',
   'draw-only': 'Ten skin można tylko wylosować.',
   offline: 'Brak połączenia z serwerem.',
 };

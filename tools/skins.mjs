@@ -155,6 +155,21 @@ function face(f, pose, skin, { eye = '#3a2418', brow = '#2a1420', mouth = '#a848
   else f.rect(mouth, 16, 14 + y, 3, 1);
 }
 
+/** Big round eyes, white all round: of those drawn after a cartoon. */
+function roundEyes(f, pose, places, { iris, size = 4 }) {
+  for (const [x, top] of places) {
+    const row = top + pose.bob;
+    f.rect('#ffffff', x, row, size, size);
+    f.rect('#d8d4e4', x, row + size - 1, size, 1);
+    if (pose.face === 'down') {
+      f.rows(['k.k', '.k.', 'k.k'], { k: INK }, x + Math.floor((size - 3) / 2), row + Math.floor((size - 3) / 2));
+      continue;
+    }
+    f.rect(iris, x + size - 2, row + 1, 2, 2);
+    if (iris !== INK) f.set(x + size - 1, row + 2, INK);
+  }
+}
+
 /** A cape from the shoulders, flying with `sway`. */
 function cape(f, pose, [light, plain, dark, darkest], { long = 27, wide = 0 } = {}) {
   const y = pose.bob;
@@ -645,6 +660,452 @@ const SKINS = {
       }
     };
   },
+  // ---- Rzadkie, druga partia ----
+  homar(f, pose) {
+    const y = pose.bob;
+    const [skin, white, blue, muzzle] = [ramp('#ffcf2e', 0.4, 0.24), GLOVE, ramp('#3f78c8'), ramp('#c9a062')];
+    backArm(f, pose, [white[0], white[2], white[2], white[3]], skin);
+    legs(f, pose, blue, ramp('#5a5868'));
+    f.block(white, 9, 16 + y, 14, 7);
+    f.rect(white[2], 9, 21 + y, 13, 1);
+    f.block(blue, 9, 22 + y, 13, 3);
+    f.rows([
+      '....ssssss...',
+      '..ssLLLLsss..',
+      '.ssLLsssssss.',
+      '.sssssssssss.',
+      'dssssssssssss',
+      'dssssssssssss',
+      'dssssssssssss',
+      'dssssssssssss',
+      'dssssssssssss',
+      'dssssbbbbbbb.',
+      '.dssbbbbbbbbb',
+      '.dssbbbbbbbbb',
+      '..dsBbbbbbbb.',
+      '...ddBBBBB...',
+    ], { s: skin[1], L: skin[0], d: skin[2], b: muzzle[1], B: muzzle[2] }, 10, 2 + y);
+    // Two hairs on the top, the zigzag over the ear.
+    pose.after = () => f.rows(['.kkk.kkk.', 'k...k...k', 'k...k...k'], { k: INK }, 11, -1 + y);
+    f.rows(['k.k', '.k.'], { k: INK }, 10, 8 + y);
+    f.rows(['ls', 'ds'], { l: skin[0], s: skin[1], d: skin[2] }, 10, 10 + y);
+    roundEyes(f, pose, [[14, 6], [19, 6]], { iris: INK });
+    f.rows(['Lss', 'dss'], { L: skin[0], s: skin[1], d: skin[2] }, 19, 10 + y);
+    if (pose.face === 'breath') f.rect('#5a1420', 16, 13 + y, 5, 2);
+    else f.rect('#6a4020', 15, 13 + y, 6, 1);
+    const [hx, hy] = frontArm(f, pose, [white[0], pose.arm === 'rest' ? white[1] : skin[1], white[2], white[3]], skin);
+    // A doughnut; with garlic icing.
+    f.rows(['.pp.', 'pwpp', 'pkkp', '.oo.'], { p: '#ff7fb0', w: '#ffffff', k: '#6a3048', o: '#d99a4a' }, hx, hy - 3);
+  },
+  milionek(f, pose) {
+    const y = pose.bob;
+    const [skin, blue, black, steel] = [ramp('#ffd83a', 0.45, 0.26), ramp('#3a66b0'), ramp('#2a2636', 0.3), ramp('#9aa2b4')];
+    backArm(f, pose, skin, black);
+    legs(f, pose, blue, black);
+    // One capsule, head and all.
+    for (let row = 3; row < 26; row++) {
+      const inset = row === 3 ? 4 : row === 4 ? 2 : row === 5 ? 1 : 0;
+      const [x, w] = [9 + inset, 14 - inset * 2];
+      f.rect(skin[1], x, row + y, w, 1);
+      f.rect(skin[2], x, row + y, 2, 1);
+      f.set(x + w - 2, row + y, skin[0]);
+    }
+    f.rect(skin[0], 14, 4 + y, 4, 1);
+    // A few hairs, thin: after the outline.
+    pose.after = () => f.rows(['k..k..k', '.k.k.k.', '.k.k.k.'], { k: INK }, 12, -1 + y);
+    f.rect(INK, 9, 10 + y, 14, 2);
+    for (const x of [11, 17]) {
+      f.rows(['.ssss.', 'sSwwss', 'swwwws', 'swwwws', 'ssww5s', '.ssss.'], { s: steel[1], S: steel[0], w: '#ffffff', 5: steel[2] }, x, 8 + y);
+      if (pose.face === 'down') f.rows(['k.k', '.k.', 'k.k'], { k: INK }, x + 2, 9 + y);
+      else f.rows(['bb', 'bk'], { b: '#8a5a2a', k: INK }, x + 3, 10 + y);
+    }
+    if (pose.face === 'breath') f.rows(['kkkkk', 'krrk.'], { k: '#5a1420', r: '#e0506a' }, 14, 16 + y);
+    else f.rows(['k....k', '.kkkk.'], { k: '#6a4020' }, 14, 16 + y);
+    f.block(blue, 9, 21 + y, 14, 5);
+    f.rect(blue[1], 12, 19 + y, 8, 3), f.rect(blue[0], 18, 19 + y, 1, 5);
+    f.rect(blue[2], 9, 19 + y, 3, 1), f.rect(blue[1], 20, 19 + y, 3, 1);
+    garlic(f, 15, 21 + y);
+    frontArm(f, pose, skin, black);
+  },
+  janusz(f, pose) {
+    const y = pose.bob;
+    const [black, blue, skin, hair] = [ramp('#2a2836', 0.24), ramp('#3f6ab8'), ramp('#f0b888'), ramp('#ffd640', 0.5, 0.28)];
+    backArm(f, pose, skin, skin);
+    legs(f, pose, blue, ramp('#3a2a2a'));
+    // All shoulders, no waist.
+    f.block(black, 8, 16 + y, 15, 4), f.block(black, 10, 19 + y, 12, 4);
+    f.block(blue, 11, 23 + y, 10, 3), f.rect('#2a1a18', 11, 22 + y, 10, 1), f.set(16, 22 + y, '#ffc933');
+    f.rect(skin[1], 14, 16 + y, 5, 1), f.set(16, 17 + y, skin[1]);
+    face(f, pose, skin, { brow: hair[2], mouth: '#a8485a' });
+    f.rect(skin[1], 13, 15 + y, 8, 1), f.set(17, 15 + y, skin[2]);
+    if (pose.face !== 'down') f.rows(['kkkkkkkkkk', 'kkwkk.kwkk', '.kkkk.kkk.'], { k: '#16101c', w: '#8a94c0' }, 13, 9 + y);
+    f.rows([
+      '.....HHHHHHh....',
+      '...hHHHHHHHHhh..',
+      '..hhHHHhhHHHHhh.',
+      '.jhhHHhhhhHHHhh.',
+      '.jhhhhhhhhhhhhh.',
+      '.jjhhhhjhhhhhhj.',
+      '..jhhhjjhhhhjj..',
+      '..jhhj..........',
+      '..jhh...........',
+      '...jh...........',
+    ], { h: hair[1], H: hair[0], j: hair[2] }, 8, -1 + y);
+    const [hx, hy] = frontArm(f, pose, skin, skin);
+    // A comb for the hair.
+    f.rows(['kkkk', 'k.k.'], { k: '#5ad0c0' }, hx + 1, hy - 1);
+  },
+  lysajtama(f, pose) {
+    const y = pose.bob;
+    const [suit, red, skin, white] = [ramp('#ffd23a', 0.4, 0.28), ramp('#d8283a'), ramp('#f8d0a8', 0.5, 0.22), GLOVE];
+    cape(f, pose, white, { long: 28, wide: 1 });
+    backArm(f, pose, suit, red);
+    legs(f, pose, suit, red, { boots: 3 });
+    f.block(suit, 10, 16 + y, 12, 9);
+    f.rect(suit[2], 16, 17 + y, 1, 5);
+    f.rect('#2a1a18', 10, 22 + y, 12, 2), f.rect('#ffe9a0', 15, 22 + y, 3, 2);
+    f.rect(white[1], 10, 16 + y, 3, 2), f.rect(white[0], 19, 16 + y, 3, 2), f.set(12, 18 + y, '#5a5868'), f.set(20, 18 + y, '#5a5868');
+    // An egg with a face, and what shines on it.
+    f.rows([
+      '....ssssss....',
+      '..sslllllsss..',
+      '.sslwwllsssss.',
+      '.sslwllssssss.',
+      'dsslllsssssss.',
+      'dssssssssssss.',
+    ], { s: skin[1], l: skin[0], w: '#ffffff', d: skin[2] }, 10, 1 + y);
+    face(f, pose, skin, { eye: '#4a3a30', brow: '#4a3430', mouth: '#a86a5a' });
+    f.rect(skin[1], 13, 6 + y, 8, 1);
+    f.glow(22, 1 + y, '#ffffff', 255);
+    pose.after = () => {
+      if (pose.frame % 4 > 1) return;
+      const [x, row] = [15, 3 + y];
+      f.set(x, row, '#ffffff');
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) f.set(x + dx, row + dy, '#fff8d8');
+    };
+    frontArm(f, pose, suit, red);
+  },
+  // ---- Epickie, druga partia ----
+  bufet(f, pose) {
+    const y = pose.bob;
+    const [red, blue, skin, straw, hair] = [ramp('#d8262f'), ramp('#3a66b0'), ramp('#f2bc8c'), ramp('#f0c860', 0.45, 0.28), ramp('#2a1e28', 0.24)];
+    backArm(f, pose, red, skin);
+    legs(f, pose, skin, ramp('#a8703c'));
+    // Shorts with a white hem, the sash, the vest open on the chest.
+    for (const [[dx, dy], x] of [[pose.left, 12], [pose.right, 17]]) f.block(blue, x + dx, 22, 4, 4 + Math.min(0, dy)), f.rect('#eef4ff', x + dx, 26 + Math.min(0, dy), 4, 1);
+    f.block(skin, 11, 16 + y, 10, 7);
+    f.block(red, 9, 16 + y, 5, 7), f.block(red, 18, 16 + y, 4, 7);
+    f.rows(['x.x', '.x.', 'x.x'], { x: '#b0584a' }, 15, 18 + y);
+    f.set(14, 18 + y, '#ffd84a'), f.set(14, 21 + y, '#ffd84a');
+    f.rect('#ffd23a', 10, 22 + y, 12, 2), f.rect('#c98f2a', 10, 23 + y, 12, 1);
+    f.rect('#ffd23a', 9 - Math.max(0, pose.sway), 23 + y, 2, 4);
+    face(f, pose, skin, { eye: '#2a1a18', brow: hair[1], mouth: '#a83a4a' });
+    if (pose.face !== 'down') f.rows(['kkk'], { k: '#a85a4a' }, 14, 12 + y);
+    // A grin from ear to ear.
+    if (pose.face !== 'breath') f.rows(['kwwwwk', '.kkkk.'], { k: '#6a2430', w: '#ffffff' }, 15, 13 + y);
+    f.rows(['hh.........h', 'hhj.........', 'hj..........', '.h..........', 'hh..........'], { h: hair[1], j: hair[2] }, 10, 7 + y);
+    f.rows([
+      '......LLLLLL......',
+      '.....LLssLLss.....',
+      '....ssLLssLLss....',
+      '....ssssssssss....',
+      '....rrRRrrrrrr....',
+      'LLssrrrrrrrrrrssLL',
+      '.ddssssssssssssdd.',
+      '....DDDDDDDDDD....',
+    ], { s: straw[1], L: straw[0], d: straw[2], D: hair[2], r: red[1], R: red[0] }, 7, 0 + y);
+    const [hx, hy] = frontArm(f, pose, skin, skin);
+    // Meat on the bone, from the buffet.
+    f.rows(['.mM.', 'mmmM', 'mmmm', '.ww.'], { m: '#a85a34', M: '#d98a54', w: '#fff8e6' }, hx, hy - 4);
+  },
+  bob(f, pose) {
+    const y = pose.bob;
+    const [sponge, brown, white] = [ramp('#ffe04a', 0.5, 0.24), ramp('#a8643a'), GLOVE];
+    const hole = '#c9a82a';
+    // Thin arms and legs: a line and a hand.
+    const back = pose.back === 'ahead' ? [24, 19] : pose.back === 'behind' ? [4, 20] : [5, 21];
+    f.rect(sponge[2], Math.min(back[0], 7) + (pose.back === 'ahead' ? 17 : 0), back[1] - 2 + y, 3, 1), f.rect(sponge[2], back[0], back[1] - 1 + y, 2, 2);
+    for (const [[dx, dy], x, behind] of [[pose.left, 12, true], [pose.right, 18, false]]) {
+      const shift = Math.round(dx * 0.7);
+      f.rect(sponge[behind ? 2 : 1], x + shift, 25, 2, 5 + dy);
+      f.rect(white[1], x + shift, 27 + dy, 2, 2), f.set(x + shift, 27 + dy, '#e0485a'), f.set(x + shift + 1, 27 + dy, '#4a8ae0');
+      if (pose.stakes) f.rect('#d9b07a', x + shift, 29, 2, 3);
+      f.rect('#2a2030', x + shift - 1, 29 + dy, 5, 2), f.set(x + shift + 2, 29 + dy, '#8a8898');
+    }
+    f.block(sponge, 7, 3 + y, 18, 18);
+    for (const [x, row] of [[7, 3], [24, 3], [12, 3], [18, 3], [7, 12], [24, 9], [24, 16]]) f.img.data.fill(0, ((row + y) * F + x) * 4, ((row + y) * F + x) * 4 + 4);
+    for (const [x, row, size] of [[9, 5, 2], [21, 4, 2], [9, 15, 2], [21, 17, 2], [15, 4, 1], [8, 10, 1], [11, 18, 1], [23, 13, 1]]) f.rect(hole, x, row + y, size, size);
+    f.block(white, 7, 20 + y, 18, 3), f.block(brown, 7, 22 + y, 18, 4);
+    for (const x of [9, 13, 17, 21]) f.rect(INK, x, 23 + y, 2, 1);
+    f.rows(['wr.w', '.rR.', '.rr.', '..r.'].map((row) => row), { w: '#ffffff', r: '#d3202f', R: '#ff6a5a' }, 15, 20 + y);
+    roundEyes(f, pose, [[11, 6], [17, 6]], { iris: '#3a9ae8', size: 5 });
+    for (const x of [11, 13, 15, 17, 19, 21]) if (pose.face !== 'down') f.set(x, 5 + y, INK);
+    f.rows(['ss', 's.'], { s: sponge[0] }, 16, 11 + y), f.set(17, 12 + y, hole);
+    f.set(10, 13 + y, '#f0946a'), f.set(23, 13 + y, '#f0946a');
+    if (pose.face === 'breath') f.rows(['kkkkkkk', '.kkrrk.'], { k: '#5a1420', r: '#e0506a' }, 13, 14 + y);
+    else f.rows(['k........k', '.kkkkkkkk.', '...ww.ww..', '...ww.ww..'], { k: '#7a3a20', w: '#ffffff' }, 12, 14 + y);
+    const front = { rest: [25, 21], behind: [22, 22], ahead: [27, 18], up: [27, 11] }[pose.arm];
+    f.rect(sponge[1], 24, (pose.arm === 'up' ? 14 : front[1] - 2) + y, 3, 1);
+    if (pose.arm === 'up') f.rect(sponge[1], 27, 12 + y, 1, 3);
+    f.rect(sponge[1], front[0], front[1] - 1 + y, 2, 2), f.set(front[0] + 1, front[1] - 1 + y, sponge[0]);
+  },
+  bzyk(f, pose) {
+    const y = pose.bob;
+    const [white, green, violet, skin] = [ramp('#e8ecf6', 0.5, 0.24), ramp('#6ac83a'), ramp('#7a4ac8'), ramp('#f0bc94')];
+    // The wings, folded a little further back when she runs.
+    const s = Math.max(0, pose.sway);
+    f.rows(['wwwwwww', 'rrwwwww', '.vvrrww', '...vvvv'], { w: white[1], r: '#e0304a', v: violet[1] }, 2 - s + 1, 16 + y);
+    backArm(f, pose, white, white);
+    legs(f, pose, white, ramp('#5a48b8'), { boots: 1 });
+    f.block(white, 10, 16 + y, 12, 9);
+    f.block(green, 11, 16 + y, 10, 4);
+    f.rect(violet[1], 11, 23 + y, 10, 1), f.rect(INK, 10, 21 + y, 12, 1);
+    // Three buttons, and the badge.
+    f.set(12, 18 + y, '#ff4a5a'), f.set(13, 18 + y, '#4da3ff'), f.set(14, 18 + y, '#ffd23a');
+    f.rows(['bbb', 'gyb'], { b: '#2f56c0', g: '#e0304a', y: '#ffd23a' }, 17, 17 + y);
+    face(f, pose, skin, { eye: '#3a7ad8', brow: '#6a4a30', ear: false, stern: true });
+    // The chin of a hero.
+    f.rect(skin[1], 13, 15 + y, 8, 1), f.rows(['d.d', '.d.'], { d: skin[2] }, 17, 14 + y);
+    f.rows([
+      '....vvVVVvv....',
+      '..vvVVVvvvvvv..',
+      '.vvVVvvvvvvvvv.',
+      '.vvVvvvvvvvvvv.',
+      '.dvvvvvvvvvvvv.',
+      '.dvvvddddddvvv.',
+      '.dvv.........v.',
+      '.dvv.........v.',
+      '.dv............',
+      '.dv............',
+      '.dv............',
+      '.dv............',
+      '.dvv...........',
+      '..dvv..........',
+    ], { v: violet[1], V: violet[0], d: violet[2] }, 8, 1 + y);
+    f.rows(['gggggggggggggg', '.GGGGGGGGGGGG.'], { g: green[0], G: green[2] }, 9, 15 + y);
+    frontArm(f, pose, white, white);
+    // The dome: only its edge and a gleam.
+    pose.after = () => {
+      for (let a = 0; a < 40; a++) {
+        const angle = Math.PI + (a / 39) * Math.PI;
+        f.glow(Math.round(16 + Math.cos(angle) * 11), Math.round(12 + y + Math.sin(angle) * 12), '#c8f0ff', 170);
+      }
+      for (const row of [12, 13, 14]) f.glow(5, row + y, '#c8f0ff', 130), f.glow(27, row + y, '#c8f0ff', 170);
+      f.glow(25, 5 + y, '#ffffff', 255), f.glow(26, 7 + y, '#ffffff', 255);
+    };
+  },
+  tandyr(f, pose) {
+    const y = pose.bob;
+    const [green, dark, skin, hair, wood] = [ramp('#2fa07a'), ramp('#2a2a38', 0.24), ramp('#f0c09a'), ramp('#7a2430', 0.34), ramp('#a86a3a')];
+    // The chest of drawers on his back.
+    f.block(wood, 2, 13 + y, 8, 12), f.rect(wood[0], 2, 13 + y, 8, 1);
+    for (const row of [16, 20]) f.rect(wood[3], 3, row + y, 6, 1);
+    for (const row of [15, 18, 22]) f.set(5, row + y, '#ffc933'), f.set(6, row + y, '#ffc933');
+    backArm(f, pose, green, skin);
+    legs(f, pose, dark, ramp('#e8e4da', 0.4), { boots: 2 });
+    f.block(dark, 11, 16 + y, 10, 9);
+    f.rect('#fff8e6', 13, 22 + y, 8, 2);
+    // The haori in squares of green and black, open in the front.
+    for (let row = 0; row < 11; row++) for (const [from, to] of [[8, 13], [19, 23]]) for (let x = from; x < to; x++) {
+      const even = (Math.floor(x / 2) + Math.floor(row / 2)) % 2 === 0;
+      f.set(x - (row > 6 ? Math.max(0, pose.sway - 1) : 0), 16 + row + y, even ? (x > 20 ? green[0] : green[1]) : '#1d1a26');
+    }
+    face(f, pose, skin, { eye: '#a8324a', brow: hair[2], mouth: '#a8485a' });
+    // The earrings of a dealt card.
+    f.rows(['w', 'r', 'w', 'k'], { w: '#fff8e6', r: '#e0304a', k: '#4a4a5a' }, 10, 13 + y);
+    f.rows([
+      '.....hhHhhh.....',
+      '...hhHHHhHHhh...',
+      '..hhHHhhhHHHhh..',
+      '.hhHHhhjhhHHhhh.',
+      '.hhhhhjhhhhhhhh.',
+      'jhhhhj.jhhjhhhh.',
+      'jhhj.....h..jhh.',
+      '.jhj.........hh.',
+      'jhh...........j.',
+      '.jh.............',
+      'jh..............',
+    ], { h: hair[1], H: hair[0], j: hair[2] }, 8, 0 + y);
+    if (pose.face !== 'down') f.rows(['xx.', 'xXx', '.x.'], { x: '#b0342a', X: '#e0604a' }, 14, 5 + y);
+    const [hx, hy] = frontArm(f, pose, green, skin);
+    // The black blade, a wave of water along it.
+    f.set(hx + 1, hy - 1, '#ffc933'), f.set(hx + 2, hy - 1, '#ffc933');
+    for (let k = 0; k < 6; k++) f.set(hx + 2 + Math.floor(k / 3), hy - 2 - k, k % 2 ? '#3a3a50' : '#5a5c78');
+    pose.after = () => {
+      for (let k = 0; k < 7; k++) f.glow(hx + 4 + ((k + pose.frame) % 3 === 0 ? 1 : 0), hy - 2 - k, k % 3 === pose.frame % 3 ? '#ffffff' : '#4ab4f0', 210);
+    };
+  },
+  wegeta(f, pose) {
+    const y = pose.bob;
+    const [blue, white, gold, skin, hair] = [ramp('#2f4ab8'), GLOVE, ramp('#e8b03a'), ramp('#f0bc90'), ramp('#2a2030', 0.24)];
+    backArm(f, pose, blue, white);
+    legs(f, pose, blue, white, { boots: 3 });
+    f.block(blue, 10, 16 + y, 12, 9);
+    // The armour: broad shoulders and bands over the belly.
+    f.block(white, 11, 16 + y, 10, 6);
+    f.block(gold, 7, 16 + y, 5, 3), f.block(gold, 20, 16 + y, 5, 3);
+    f.rect(white[0], 7, 16 + y, 5, 1), f.rect(white[0], 20, 16 + y, 5, 1);
+    for (const row of [20, 22]) f.rect(gold[1], 12, row + y, 8, 1);
+    f.rect(gold[2], 12, 23 + y, 8, 1), f.rect(gold[1], 11, 24 + y, 3, 3), f.rect(gold[1], 18, 24 + y, 3, 3);
+    face(f, pose, skin, { eye: '#2a2030', brow: hair[1], stern: true });
+    f.rows([
+      '.........hh......',
+      '........hHh......',
+      '....h..hHHh..h...',
+      '...hh.hHHhh.hh...',
+      '...hHhhHHhhhHhh..',
+      '..hhHHhHHhHhHHh..',
+      '..hhHHhhHHhhHHh..',
+      '..jhhHhhHhhhHhh..',
+      '..jhhj.hhh..jhh..',
+      '..jhj...h....jh..',
+      '...j..........j..',
+    ], { h: hair[1], H: hair[0], j: hair[2] }, 8, -1 + y);
+    // The scouter, and the pack of seasoning in his fist.
+    if (pose.face !== 'down') f.rows(['ggg', 'gGg', 'ggg'], { g: '#4ad07a', G: '#d0ffd8' }, 19, 9 + y), f.rect('#e8ecf6', 10, 10 + y, 2, 3);
+    const [hx, hy] = frontArm(f, pose, blue, white);
+    f.rows(['bbb', 'yby', 'bgb', 'bbb'], { b: '#2f6ae0', y: '#ffd23a', g: '#6ad07a' }, hx + 1, hy - 4);
+  },
+  // ---- Legendarne, druga partia ----
+  ogrek(f, pose) {
+    const y = pose.bob;
+    const [green, cream, vest, plaid] = [ramp('#8abf3a', 0.36, 0.28), ramp('#e8dcb8', 0.4, 0.2), ramp('#7a5030'), ramp('#a8803c')];
+    backArm(f, pose, cream, green);
+    legs(f, pose, plaid, ramp('#5a3a24'));
+    f.block(cream, 8, 16 + y, 15, 9);
+    f.block(vest, 8, 16 + y, 5, 9), f.block(vest, 19, 16 + y, 4, 9);
+    f.rows(['.k.', 'k.k', '.k.', 'k.k'], { k: vest[2] }, 15, 17 + y);
+    f.rect('#3a2418', 9, 23 + y, 14, 2), f.rect('#c9a24a', 15, 23 + y, 3, 2);
+    // Ears like trumpets.
+    f.rows(['gG.', 'dgG', '.gg', '..g'], { g: green[1], G: green[0], d: green[3] }, 7, 1 + y);
+    f.rows(['.Gg', 'Ggd', 'gg.', 'g..'], { g: green[1], G: green[0], d: green[3] }, 22, 1 + y);
+    f.rows([
+      '....gGGGGgg...',
+      '..ggGGGGGggg..',
+      '.dggGGGGggggg.',
+      '.dgggggggggGg.',
+      '.dgggggggggGg.',
+      'ddggggggggggg.',
+      'dgggggggggggg.',
+      'dgggggggggggg.',
+      'dggggggggggggg',
+      'dggggggggggggg',
+      'ddgggggggggggg',
+      '.dgggggggggggg',
+      '.ddggggggggggg',
+      '..dddggggggdd.',
+    ], { g: green[1], G: green[0], d: green[2] }, 9, 2 + y);
+    if (pose.face === 'down') for (const x of [13, 19]) f.rows(['k.k', '.k.', 'k.k'], { k: INK }, x, 7 + y);
+    else for (const x of [13, 19]) {
+      f.rect(green[3], x, 6 + y, 4, 1);
+      f.rect('#ffffff', x, 8 + y, 3, 2), f.rect('#7a4a1a', x + 1, 8 + y, 2, 2), f.set(x + 2, 9 + y, INK);
+      f.rect(green[2], x, 7 + y, 4, 1);
+    }
+    // The nose, the grin, one tooth.
+    f.rows(['.GG.', 'gggg', 'd..d'], { G: green[0], g: green[1], d: green[3] }, 16, 9 + y);
+    f.set(17, 11 + y, green[2]), f.set(18, 11 + y, green[2]);
+    if (pose.face === 'breath') f.rows(['kkkkkkk', 'krrrrk.'], { k: '#4a1a20', r: '#c0485a' }, 14, 13 + y);
+    else f.rows(['k.......k', '.kkwkkkk.'], { k: '#4a5a1a', w: '#fff8e6' }, 13, 12 + y);
+    const [hx, hy] = frontArm(f, pose, cream, green);
+    // A pickled cucumber.
+    f.rows(['.cC', 'ccC', 'dcc', 'cc.', 'dc.'], { c: '#4a8a2a', C: '#9ad05a', d: '#2f6420' }, hx, hy - 5);
+    // Fireflies of the bog.
+    pose.after = () => {
+      for (const [x, row, phase] of [[3, 8, 0], [28, 5, 1], [2, 22, 2], [29, 24, 0], [5, 15, 1]]) {
+        const at = row - ((pose.frame + phase) % 3);
+        if ((pose.frame + phase) % 4 === 3) continue;
+        f.glow(x, at, '#f8ff9a', 255);
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) f.glow(x + dx, at + dy, '#b8e04a', 130);
+      }
+    };
+  },
+  pikaczosnek(f, pose) {
+    const y = pose.bob;
+    const [skin, brown] = [ramp('#ffd92e', 0.5, 0.26), ramp('#a8602a')];
+    const s = Math.max(0, pose.sway);
+    // The tail, a bolt.
+    f.rows(['..yyYY', '.yyyY.', 'yyyY..', '..yyY.', '.yyy..', '...yy.', '..bb..', '...bb.'], { y: skin[1], Y: skin[0], b: brown[1] }, 2 - Math.min(1, s), 13 + y);
+    backArm(f, pose, skin, skin);
+    legs(f, pose, skin, skin);
+    // A body like a bulb of garlic.
+    f.rows([
+      '..yyyyyyyyyy..',
+      '.dyyywwwwyyYy.',
+      'dyyywwwwwwyYyy',
+      'dyyywwvwwwyyYy',
+      'dyyywwvwwwyyyy',
+      'dyyywwvwvwyyyy',
+      'dyyyywvwvyyyyy',
+      '.dyyyywwyyyyy.',
+      '..dddyyyyddd..',
+    ], { y: skin[1], Y: skin[0], d: skin[2], w: '#fff8e6', v: '#d8b0d0' }, 9, 16 + y);
+    // The ears: one up, one flying behind.
+    f.rows(['.kk..', '.kkk.', '.yyk.', '.yyY.', '..yyY', '..yyY', '...yy'], { k: INK, y: skin[1], Y: skin[0] }, 8 - Math.min(1, s), -1 + y + s);
+    f.rows(['..kk', '.kkk', '.kyy', 'yyY.', 'yyY.', 'yY..', 'yy..'], { k: INK, y: skin[1], Y: skin[0] }, 20, -1 + y);
+    f.rows([
+      '....yYYYYyy....',
+      '..yyYYYYyyyyy..',
+      '.dyyyyyyyyyyyy.',
+      '.dyyyyyyyyyyyy.',
+      'dyyyyyyyyyyyyyy',
+      'dyyyyyyyyyyyyyy',
+      'dyyyyyyyyyyyyyy',
+      'dyyyyyyyyyyyyyy',
+      'ddyyyyyyyyyyyyy',
+      '.ddyyyyyyyyyyy.',
+      '..dddyyyyyydd..',
+    ], { y: skin[1], Y: skin[0], d: skin[2] }, 9, 5 + y);
+    if (pose.face === 'down') for (const x of [12, 19]) f.rows(['k.k', '.k.', 'k.k'], { k: INK }, x, 8 + y);
+    else for (const x of [12, 19]) f.rows(['kwk', 'kkk', 'kbk', '.k.'], { k: INK, w: '#ffffff', b: '#6a3a20' }, x, 8 + y);
+    f.rows(['.rr', 'rrR', 'rrr'], { r: '#e8402a', R: '#ff8a6a' }, 10, 12 + y), f.rows(['rr.', 'Rrr', 'rr.'], { r: '#e8402a', R: '#ff8a6a' }, 21, 12 + y);
+    f.set(17, 11 + y, INK);
+    if (pose.face === 'breath') f.rows(['kkkk', '.rr.'], { k: '#5a1420', r: '#e0506a' }, 15, 13 + y);
+    else f.rows(['k.k.k', '.k.k.'], { k: '#7a3a20' }, 15, 12 + y);
+    frontArm(f, pose, skin, skin);
+    // Lightning, elsewhere in every frame.
+    pose.after = () => {
+      const bolts = [[[27, 4], [26, 5], [27, 6], [26, 7], [25, 8]], [[3, 6], [4, 7], [3, 8], [4, 9], [5, 10]], [[28, 20], [27, 21], [28, 22], [27, 23]], [[3, 24], [4, 25], [3, 26], [4, 27]], [[28, 12], [27, 13], [28, 14], [27, 15]]];
+      for (const at of [pose.frame % 5, (pose.frame + 2) % 5]) for (const [x, row] of bolts[at]) {
+        f.glow(x, row, '#ffffff', 255);
+        for (const dx of [-1, 1]) f.glow(x + dx, row, '#ffe94a', 190);
+      }
+    };
+  },
+  totolotek(f, pose) {
+    const y = pose.bob;
+    const [fur, belly] = [ramp('#6f7488', 0.32, 0.3), ramp('#ece4d0', 0.4, 0.18)];
+    backArm(f, pose, fur, fur);
+    legs(f, pose, fur, fur);
+    // One great pear of fur.
+    const widths = [6, 8, 10, 11, 12, 12, 13, 13, 14, 14, 15, 16, 17, 18, 18, 19, 19, 19, 19, 18, 18, 16, 13];
+    widths.forEach((w, at) => {
+      const [x, row] = [16 - Math.floor(w / 2), 5 + at + y];
+      if (row > 28) return;
+      f.rect(fur[1], x, row, w, 1), f.rect(fur[2], x, row, 2, 1), f.set(x + w - 2, row, fur[0]);
+    });
+    f.rows(['.gG.', '.gG.', 'dggG', 'dggg', '.ggg'], { g: fur[1], G: fur[0], d: fur[2] }, 10, 1 + y);
+    f.rows(['.gG.', '.gG.', 'dggG', 'dggg', 'ggg.'], { g: fur[1], G: fur[0], d: fur[2] }, 19, 1 + y);
+    [8, 11, 12, 13, 13, 13, 13, 12, 10, 7].forEach((w, at) => f.rect(at > 8 ? belly[2] : belly[1], 17 - Math.floor(w / 2), 17 + at + y, w, 1));
+    f.rows(['.g...g...g.', 'g.g.g.g.g.g', '...........', '...g...g...', '..g.g.g.g..'], { g: fur[2] }, 12, 18 + y);
+    if (pose.face === 'down') for (const x of [11, 19]) f.rows(['k.k', '.k.', 'k.k'], { k: '#f4f4fa' }, x, 9 + y);
+    else for (const x of [11, 19]) f.rows(['.ww.', 'wwww', 'wkkw', '.ww.'], { w: '#ffffff', k: INK }, x, 8 + y);
+    f.rows(['kkkk', '.kk.'], { k: INK }, 15, 10 + y);
+    if (pose.face === 'breath') f.rows(['kwwwwwwk', 'kkrrrrkk', '.kkkkkk.'], { k: '#3a1420', w: '#ffffff', r: '#e0506a' }, 13, 13 + y);
+    else f.rows(['kwkwkwkwk', '.kkkkkkk.'], { k: '#2a2030', w: '#ffffff' }, 12, 13 + y);
+    // A leaf against the rain.
+    f.rows(['...lL..', '.lllLLl', 'llldlll', '...d...'], { l: '#5ab04a', L: '#a0e07a', d: '#2f6a30' }, 13, 1 + y);
+    frontArm(f, pose, fur, fur);
+    // Whiskers, and the balls of the lottery that go round it.
+    pose.after = () => {
+      for (const [x, row] of [[7, 11], [6, 13], [24, 11], [25, 13]]) f.rect(INK, x - 1, row + y, 3, 1);
+      ['#ffd23a', '#ff4f6d', '#4da3ff', '#6ad07a'].forEach((color, at) => {
+        const angle = ((at + pose.frame / 3) / 4) * Math.PI * 2;
+        const [x, row] = [Math.round(15 + Math.cos(angle) * 14), Math.round(11 + Math.sin(angle) * 9)];
+        for (const [dx, dy, c] of [[0, 0, '#ffffff'], [1, 0, color], [0, 1, color], [1, 1, mix(color, INK, 0.3)]]) f.glow(x + dx, row + dy, c, 255);
+        for (const [dx, dy] of [[-1, 0], [-1, 1], [2, 0], [2, 1], [0, -1], [1, -1], [0, 2], [1, 2]]) f.glow(x + dx, row + dy, color, 90);
+      });
+    };
+  },
 };
 /** Drawn, not the light round it. */
 const solid = (f, x, y) => x >= 0 && y >= 0 && x < F && y < F && f.img.data[(y * F + x) * 4 + 3] === 255;
@@ -669,16 +1130,15 @@ const { animations } = JSON.parse(text).spritesheets.manekin;
 const sheets = Object.entries(SKINS).map(([id, paint]) => [id, sheetOf(paint)]);
 const preview = process.argv.indexOf('--preview');
 if (preview > 0) {
-  const half = Math.ceil(sheets.length / 2);
   const all = image(12 * 34, sheets.length * 34);
   fill(all, '#6a5a80');
   sheets.forEach(([, sheet], row) => { for (let frame = 0; frame < 12; frame++) draw(all, sheet, frame * 34, row * 34, frame * F, 0, F, F); });
-  for (const [part, from] of [[1, 0], [2, half]]) {
-    const big = image(all.width * 4, half * 34 * 4);
-    draw(big, all, 0, 0, 0, from * 34, all.width, half * 34, 4);
-    writeFileSync(process.argv[preview + 1].replace('.png', `-${part}.png`), encode(big));
+  for (let from = 0; from < sheets.length; from += 6) {
+    const big = image(all.width * 4, 6 * 34 * 4);
+    draw(big, all, 0, 0, 0, from * 34, all.width, 6 * 34, 4);
+    writeFileSync(process.argv[preview + 1].replace('.png', `-${from / 6 + 1}.png`), encode(big));
   }
-} 
+}
 if (!process.argv.includes('--dry')) {
   for (const [id, sheet] of sheets) {
     writeFileSync(new URL(`sprites/fale-${id}.png`, ASSETS), encode(sheet));

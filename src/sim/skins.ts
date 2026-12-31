@@ -1,6 +1,7 @@
 /** Skiny and Kromki chleba (docs/Fale-multiplayer.md §20): shared by the servers and the page. The server alone counts and draws. */
 import { BREAD, DRAW, SKIN_PRICES } from '../config/bread.ts';
 import { READY_IDS, readyOf, type ReadyId, type SkinQuality } from './looks.ts';
+import { EXTRA_EMOTE_IDS, type ExtraEmoteId } from './signals.ts';
 import { isBossWave } from './waves.ts';
 
 export const SKIN_QUALITIES: readonly SkinQuality[] = ['rare', 'epic', 'legendary'];
@@ -22,23 +23,32 @@ export const skinOf = (id: unknown): Skin | undefined => SKINS.find((skin) => sk
 export interface Wallet {
   bread: number;
   skins: ReadyId[];
+  /** Emotki beyond those everybody has. */
+  emotes: ExtraEmoteId[];
 }
 
-/** What came out of a draw: a new skin, or `back` Kromki when she has every one of that quality. */
-export interface DrawnSkin {
-  quality: SkinQuality;
+/** What a draw may hold: an Emotka, or a Skin of a quality. */
+export type Prize = 'emote' | SkinQuality;
+export const PRIZES: readonly Prize[] = ['emote', ...SKIN_QUALITIES];
+
+/** What came out of a draw: something new, or `back` Kromki when she has all of that kind. */
+export interface Drawn {
+  prize: Prize;
   skin: ReadyId | null;
+  emote: ExtraEmoteId | null;
   back: number;
 }
 
-/** One draw: first the quality by its odds, then a skin of it that she has not got. `random` gives 0 up to 1. */
-export function drawSkin(owned: readonly ReadyId[], random: () => number): DrawnSkin {
-  const all = SKIN_QUALITIES.reduce((sum, quality) => sum + DRAW.odds[quality], 0);
-  let left = random() * all;
-  const quality = SKIN_QUALITIES.find((one) => (left -= DRAW.odds[one]) < 0) ?? SKIN_QUALITIES[0]!;
-  const missing = SKINS.filter((skin) => skin.quality === quality && !owned.includes(skin.id));
-  const skin = missing[Math.floor(random() * missing.length)]?.id ?? null;
-  return { quality, skin, back: skin === null ? DRAW.back : 0 };
+export const hasAll = ({ skins, emotes }: Pick<Wallet, 'skins' | 'emotes'>): boolean => SKINS.every(({ id }) => skins.includes(id)) && EXTRA_EMOTE_IDS.every((id) => emotes.includes(id));
+
+/** One draw: first what kind by its odds, then one of it that she has not got. `random` gives 0 up to 1. */
+export function drawPrize(owned: Pick<Wallet, 'skins' | 'emotes'>, random: () => number): Drawn {
+  let left = random() * PRIZES.reduce((sum, prize) => sum + DRAW.odds[prize], 0);
+  const prize = PRIZES.find((one) => (left -= DRAW.odds[one]) < 0) ?? PRIZES[0]!;
+  const one = <T>(missing: readonly T[]): T | null => missing[Math.floor(random() * missing.length)] ?? null;
+  const emote = prize === 'emote' ? one(EXTRA_EMOTE_IDS.filter((id) => !owned.emotes.includes(id))) : null;
+  const skin = prize === 'emote' ? null : (one(SKINS.filter(({ id, quality }) => quality === prize && !owned.skins.includes(id)))?.id ?? null);
+  return { prize, skin, emote, back: skin === null && emote === null ? DRAW.back : 0 };
 }
 
 /** For a Mecz of Fale: `wave` is the last Fala beaten, `left` the one she left in. */
