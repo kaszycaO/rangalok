@@ -60,7 +60,7 @@ Poczekalnia ─► Odliczanie 3 s ─► Przerwa 0 (krótka, 10 s, NPC dostępni
 - **Przerwa:** pojawiają się NPC, gracze kupują. Na początku Przerwy:
   - powaleni wstają z 1 sercem,
   - wyłączeni wracają na Punkt startu z pełnymi sercami, bez Czosnku i bez Cebuli, z zachowanymi Pędzlami i ulepszeniami,
-  - każdy żywy gracz dostaje +1 serce (do maksimum).
+  - każdy żywy gracz dostaje +1 serce (do maksimum); po Fali bossa wszyscy, także powaleni, mają pełne serca.
 - **Koniec meczu:** w chwili, gdy żaden gracz nie stoi na nogach (każdy jest powalony bez Cebuli, wyłączony albo nieobecny po rozłączeniu, §11.4). Kamera pokazuje Dzielnicę, która gaśnie do szarości (zgodnie z motywem gry), potem Podsumowanie.
 
 ### 1.1 Podsumowanie
@@ -121,7 +121,7 @@ Poczekalnia ─► Odliczanie 3 s ─► Przerwa 0 (krótka, 10 s, NPC dostępni
   - trafienie przy Czosnku zabiera Czosnek zamiast serca,
   - po trafieniu ok. 1 s nietykalności (miganie), jak w fabule.
 - Terpentyna (jeśli jest w Dzielnicy) rani jak w fabule.
-- **Leczenie serc:** +1 na początku Przerwy i **Zupa cebulowa** u Hulii (12 Pędzli, +1 serce); poza tym ulepszenia wsparcia (§7.5) i Lampka diya (§7.6).
+- **Leczenie serc:** +1 na początku Przerwy (po Fali bossa pełne serca) i **Zupa cebulowa** u Hulii (12 Pędzli, +1 serce); poza tym ulepszenia wsparcia (§7.5) i Lampka diya (§7.6).
 
 ### 3.2 Powalenie
 
@@ -379,7 +379,7 @@ Wszyscy NPC są odporni na wampiry (fabularnie: nie mają koloru do wyssania alb
 | NPC | Sprzedaje | Interfejs |
 |---|---|---|
 | **Dadi** | Czosnek | Interakcja = od razu kup (jeśli stać i jest miejsce). |
-| **Hulia** | Cebula (30), Zupa cebulowa (12) | Małe okno z 2 pozycjami. Dymki „Mysza!”. |
+| **Hulia** | Cebula (20), Zupa cebulowa (12) | Małe okno z 2 pozycjami. Dymki „Mysza!”. |
 | **Sovereign** (Sprzedawca ulepszeń) | 3 losowe ulepszenia na gracza + stała oferta Czerwieni I (§4.3) | Okno z trzema kartami, „Kup”, „Przelosuj (N)”. |
 | **Uliczny artysta** (Sadak Kalakaar) | **Hazard**: losowanie ulepszenia | Okno „Los z płótna”: płacisz, płótno się odsłania. |
 | **Pan Stanisław** | **Posiłki** na 1–5 Fal | Okno jak u artysty, zawsze z wynikiem; Hulia się obraża (§19). |
@@ -515,7 +515,7 @@ Barwy w Falach są **kupowane w meczu**, niezależnie od postępu w fabule.
 
 - „Zabójca” = gracz, którego atak zadał ostatnie trafienie. Bez asyst w pierwszej wersji.
 - Pędzle meczu **zerują się po meczu** i nie trafiają do fabuły ani na konto.
-- Ceny *(balans)*: Czosnek 8, Cebula 30, Zupa cebulowa 12.
+- Ceny *(balans)*: Czosnek 8, Cebula 20, Zupa cebulowa 12.
 
 ---
 

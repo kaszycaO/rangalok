@@ -339,6 +339,21 @@ describe('a Mecz', () => {
     expect(player.brushes).toBe(6);
   });
 
+  it('gives everyone all the hearts back after a Fala bossa, the fallen and the gone too', () => {
+    const match = newMatch(7, ['Lomdi', 'Chotu', 'Dadi']);
+    run(match, seconds(WAVES.countdown) + 2);
+    run(match, 1, NO_INPUT, [0, 1, 2].map((player) => ({ player, type: 'ready' as const })));
+    match.wave = 10;
+    match.players[0]!.hearts = 1;
+    Object.assign(match.players[1]!, { state: 'downed', hearts: 0 });
+    Object.assign(match.players[2]!, { state: 'out', hearts: 0 });
+    match.queue = [];
+    match.vampires = [];
+    run(match, 1);
+    expect(match.phase).toBe('break');
+    for (const { state, hearts, maxHearts } of match.players) expect([state, hearts]).toEqual(['standing', maxHearts]);
+  });
+
   it('breaks Szare bloki with the Zryw and opens the Strefa behind them', () => {
     const match = quiet(newMatch());
     const player = match.players[0]!;

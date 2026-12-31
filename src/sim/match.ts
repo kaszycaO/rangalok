@@ -475,13 +475,16 @@ function startWave(match: Match): void {
   setPhase(match, 'wave', 0);
 }
 
-/** Przerwa: the fallen stand up, the gone come back to their Punkt startu, everyone gets a heart. (§1) */
-function startBreak(match: Match, length: number): void {
+/**
+ * Przerwa: the fallen stand up, the gone come back to their Punkt startu, everyone gets a heart. (§1) `healed`: after a
+ * Fala bossa everyone has all her hearts back, the fallen too.
+ */
+function startBreak(match: Match, length: number, healed = false): void {
   match.players.forEach((player, index) => {
     player.ready = false;
     if (player.left !== null) return;
     if (player.state === 'downed') {
-      standUp(player, 1);
+      standUp(player, healed ? player.maxHearts : 1);
       match.events.push({ type: 'up', player: index });
     } else if (player.state === 'out') {
       player.state = 'standing';
@@ -492,7 +495,7 @@ function startBreak(match: Match, length: number): void {
       refreshStats(player);
       match.events.push({ type: 'up', player: index });
     } else {
-      player.hearts = Math.min(player.maxHearts, player.hearts + 1);
+      player.hearts = healed ? player.maxHearts : Math.min(player.maxHearts, player.hearts + 1);
     }
     player.pausedBreak = false;
     player.shop.rerolls = 0;
@@ -1460,7 +1463,7 @@ function endWave(match: Match): void {
   }
   match.players.forEach(digestMeals);
   match.events.push({ type: 'cleared', wave: match.wave, points, flawless });
-  startBreak(match, WAVES.break);
+  startBreak(match, WAVES.break, waveAt(match.definitions, match.wave).boss !== null);
 }
 
 /** The Stanowisko of this NPC she stands at, in an open Strefa. */

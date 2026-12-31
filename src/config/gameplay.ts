@@ -391,7 +391,7 @@ export const WAVE_REWARDS = {
 /** Fale §7–§8: the shop of a Przerwa, in Pędzle. (balans) */
 export const SHOP = {
   garlic: 8,
-  onion: 30,
+  onion: 20,
   soup: 12,
   /** Czerwień I, always offered outside the three: without the Zryw no Strefa opens (§4.3). */
   red: 40,
