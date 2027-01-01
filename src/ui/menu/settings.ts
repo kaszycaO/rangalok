@@ -174,8 +174,10 @@ export function settingsView(spec: SettingsSpec): HTMLElement {
       pane.replaceChildren(
         create('p', { className: 'section' }, 'TRYB RZECZYWISTY'),
         switcher(settings, 'replayScenes', 'Powtarzaj wszystkie Scenki', onChange, 'Za każdym razem, gdy grasz Poziom. Scenki Bossa wracają zawsze.'),
-        create('p', { className: 'section' }, 'FALE'),
+        create('p', { className: 'section' }, 'MULTIPLAYER'),
         switcher(settings, 'mutePings', 'Wycisz pingi graczy', onChange, 'Pingi i emotki innych graczy nie pojawiają się.'),
+        switcher(settings, 'foldMates', 'Zwiń listę drużyny', onChange, 'Same numery graczy. Kto padnie, nadal ma odliczanie.'),
+        switcher(settings, 'muteFinds', 'Ukryj cudze Znaleziska', onChange, 'W Wyprawie widzisz tylko to, co podnosisz ty.'),
         // For reports of bugs.
         create('p', { className: 'build' }, `Wersja ${spec.build}`),
       );

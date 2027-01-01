@@ -83,7 +83,7 @@ export interface TeamSceneData {
   connection: FaleConnection;
   welcome: { you: number; nicks: readonly string[]; looks: readonly Look[] };
   /** Read every frame: the settings may change in the pause. */
-  settings: { mutePings: boolean };
+  settings: { mutePings: boolean; muteFinds: boolean };
   playSound: (key: SoundKey) => void;
 }
 

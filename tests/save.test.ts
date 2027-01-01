@@ -127,6 +127,11 @@ describe('settings', () => {
     for (const bad of [null, '{', 'null', '5']) expect(parseSettings(bad)).toEqual(DEFAULT_SETTINGS);
   });
 
+  it('keeps the switches of Multiplayer, off at first', () => {
+    expect(parseSettings(null)).toMatchObject({ foldMates: false, muteFinds: false });
+    expect(parseSettings('{"foldMates":true,"muteFinds":true}')).toMatchObject({ foldMates: true, muteFinds: true });
+  });
+
   it('steps within the range', () => {
     expect([stepSetting('music', 95, 1), stepSetting('music', 0, -1), stepSetting('buttonSize', 100, 1)]).toEqual([100, 0, 110]);
   });

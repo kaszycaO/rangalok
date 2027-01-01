@@ -94,6 +94,7 @@ function applySettings(): void {
   applyScale(settings.uiSize);
   audio.setVolumes(settings);
   audio.setMuteHidden(settings.muteHidden);
+  classList.toggle('mates-folded', settings.foldMates);
 }
 
 function onSettingsChange(): void {

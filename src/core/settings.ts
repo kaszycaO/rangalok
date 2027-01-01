@@ -15,6 +15,10 @@ export interface Settings {
   replayScenes: boolean;
   /** Fale: Pingi and emotki of the other players are not shown (§9). */
   mutePings: boolean;
+  /** Multiplayer: friends in the corner are only their numbers, and the seconds of who has fallen. */
+  foldMates: boolean;
+  /** Wyprawa: no news of what the others have picked up. */
+  muteFinds: boolean;
   /** Ustawienia → Obraz: null follows the system (prefers-reduced-motion). */
   shake: boolean | null;
   fewFlashes: boolean | null;
@@ -42,7 +46,7 @@ export const SETTING_RANGES = {
 } as const satisfies Partial<Record<keyof Settings, Range>>;
 
 export type RangeSetting = keyof typeof SETTING_RANGES;
-export type ToggleSetting = 'leftHanded' | 'vibration' | 'replayScenes' | 'mutePings' | 'muteHidden';
+export type ToggleSetting = 'leftHanded' | 'vibration' | 'replayScenes' | 'mutePings' | 'foldMates' | 'muteFinds' | 'muteHidden';
 
 export const DEFAULT_SETTINGS: Settings = {
   music: 70,
@@ -54,6 +58,8 @@ export const DEFAULT_SETTINGS: Settings = {
   vibration: true,
   replayScenes: false,
   mutePings: false,
+  foldMates: false,
+  muteFinds: false,
   shake: null,
   fewFlashes: null,
   uiSize: 100,
@@ -84,7 +90,7 @@ export function parseSettings(text: string | null): Settings {
     const { min, max } = SETTING_RANGES[key];
     if (typeof value === 'number' && value >= min && value <= max) settings[key] = value;
   }
-  for (const key of ['leftHanded', 'vibration', 'replayScenes', 'mutePings', 'muteHidden', 'shake', 'fewFlashes'] as const) {
+  for (const key of ['leftHanded', 'vibration', 'replayScenes', 'mutePings', 'foldMates', 'muteFinds', 'muteHidden', 'shake', 'fewFlashes'] as const) {
     const value = stored[key];
     if (typeof value === 'boolean') settings[key] = value;
   }

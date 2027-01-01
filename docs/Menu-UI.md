@@ -105,6 +105,7 @@ Każdy ekran ma powrót do menu (przycisk „Menu”/„←” albo „✕” w 
 
 - Okno z zakładkami w pionie (w grze tylko to, co gra już umie):
   - **Dźwięk**: Muzyka, Efekty (suwaki), Wycisz w tle.
+  - **Gra**, część Multiplayer: Wycisz pingi graczy, Zwiń listę drużyny (same numery współgraczy, powalony z odliczaniem), Ukryj cudze Znaleziska (Wyprawa).
   - **Obraz**: Pełny ekran (gdzie przeglądarka pozwala), Wielkość interfejsu (80–150 %, komputer i tablet), Drgania ekranu, Ogranicz błyski (oba domyślnie jak w systemie).
   - **Sterowanie**: klawisze każdej akcji do zmiany (na komputerze: klik na klawisz go zdejmuje, „+” czeka na nowy i zabiera go innej akcji; najwyżej 3 na akcję, żadna nie zostaje bez klawisza; Esc i P to Pauza, 1–9 to pingi – tych nie można zająć), Rozmiar i Widoczność przycisków, Strzałki po prawej, Wibracje.
 - Stopka: „Przywróć domyślne”, „Gotowe”. Wersja gry na końcu zakładki **Gra**.

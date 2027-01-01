@@ -194,7 +194,7 @@ export class RunScene extends TeamScene<RunView> {
       case 'taken': {
         const { name, short } = lootOf(event.loot);
         if (mine) this.hud.found(event.loot, event.curse);
-        else this.hud.picked(`${nick}: ${name}`, 'plain', 'bag', false);
+        else if (!this.data_.settings.muteFinds) this.hud.picked(`${nick}: ${name}`, 'plain', 'bag', false);
         if (mine && event.curse) this.hud.picked(`Klątwa: ${CURSES[event.curse].name}`, 'bad', undefined, true);
         else if (mine) this.hud.picked(`${name}: ${short}`, 'good', undefined, true);
         return;

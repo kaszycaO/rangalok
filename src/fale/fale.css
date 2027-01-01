@@ -137,6 +137,11 @@
   font-size: var(--t-xs); white-space: nowrap; animation: fale-pop 0.35s steps(4);
 }
 .fh-mate .fh-ready { margin-left: 4px; }
+/* Ustawienia → Gra → Zwiń listę drużyny: numbers only; a tap on a phone still shows the rest for a moment. */
+:root.mates-folded .fh-mates { flex-direction: row; flex-wrap: wrap; gap: 5px; max-width: min(262px, 26 * var(--vw)); }
+:root.mates-folded .fh-mate { width: auto; padding: 3px; }
+:root.mates-folded .fh-mates:not(.named) .fh-mate :is(.fh-nick, .fale-class-icon, .fh-mate-said, .fh-drain) { display: none; }
+:root.mates-folded .fh-mates:not(.named) .fh-mate.well :is(.fale-hearts, .fh-heart-count, .fh-mate-text) { display: none; }
 .fh-mate .fale-hearts .fale-icon { --scale: 2 !important; }
 .fh-mate .fale-hearts:has(> :nth-child(5)) .fale-icon { --scale: 1 !important; }
 /* Centred without a transform: the Gotowe bar inside is fixed to the screen on a phone. */
