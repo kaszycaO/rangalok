@@ -7,7 +7,7 @@
 - **#informacje**: status strony, kont i Multiplayera, sprawdzany co minutę, a do tego liczba osób z otwartą grą, otwarte publiczne Poczekalnie z kodami i trwające Mecze. Bot czyta to z bazy gry.
 - **#alarmy** (tylko administratorzy): powiadomienie, gdy część gry przestanie działać i gdy wróci.
 - **#zgłoś-błąd**: przycisk z formularzem. Zgłoszenia z wersją gry trafiają na **#błędy** (tylko administratorzy), bez powiadomienia.
-- **#rekordy**: nowy rekord Fal (najwyższa Fala w Dzielnicy przy tej liczbie graczy, przy remisie krótszy czas) i każde zwycięstwo nad Rani Izabelą. Pierwszy wynik w Dzielnicy nie jest jeszcze rekordem.
+- **#rekordy**: nowy rekord Fal (najwyższa Fala w Dzielnicy przy tej liczbie graczy, przy remisie krótszy czas), nowy rekord Wyprawy (najwięcej ukończonych Krain przy tej liczbie graczy, przy remisie szybciej, jak w Rankingu) i każde zwycięstwo nad Rani Izabelą. Pierwszy wynik w Dzielnicy jest rekordem od Fali 5. Gdy bot nie działał, a rekord padł kilka razy, ogłasza tylko ostatni.
 - **#patchnotesy**: nowe wpisy z https://reeja.store/garlic/patchnotes.json, sprawdzane co 5 minut.
 
 Nazwy kanałów i ról są w `layout.json`. Bot startuje dopiero, gdy wszystkie istnieją, więc po dodaniu nowych uruchom `npm run plan` i `npm run apply`.

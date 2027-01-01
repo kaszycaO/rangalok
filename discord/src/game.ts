@@ -30,8 +30,19 @@ export interface FaleRecord {
   nicks: string[];
   wave: number;
   time: number;
-  /** The best one until then. */
-  before: { wave: number; time: number };
+  /** The best one until then; null for the first result there. */
+  before: { wave: number; time: number } | null;
+}
+
+/** The most Krainy of a Wyprawa, as the Ranking has it: of two with as many, the one that got there sooner. */
+export interface RunRecord {
+  id: number;
+  players: number;
+  nicks: string[];
+  completed: number;
+  /** When the last of these Krainy was done. */
+  reached: number;
+  before: { completed: number; reached: number } | null;
 }
 
 export interface Victory {
@@ -54,9 +65,23 @@ export interface Seen {
 export interface Game {
   playing: () => Playing;
   last: () => Seen;
-  /** Results better than every earlier one of the same Dzielnica and number of players. The first result there beats nobody. */
+  /**
+   * Results better than every earlier one of the same Dzielnica and number of players; the first one there from Fala
+   * FIRST_RECORD. Of several since `after` only the last, the best.
+   */
   records: (after: number) => FaleRecord[];
+  /** The same for the Krainy of a Wyprawa; one that was won is among the victories. */
+  runRecords: (after: number) => RunRecord[];
   victories: (after: number) => Victory[];
+}
+
+/** A first result in a Dzielnica below this Fala is no record. */
+const FIRST_RECORD = 5;
+
+/** Only the last of each group, in their order. */
+function lastOfEach<T>(items: T[], group: (item: T) => string): T[] {
+  const last = new Map(items.map((item) => [group(item), item]));
+  return items.filter((item) => last.get(group(item)) === item);
 }
 
 const names = new Map<string, string>();
@@ -109,11 +134,21 @@ export function openGame(path: string, now: () => number = Date.now): Game {
     last: () => ({ fale: lastOf('fale_results'), runs: lastOf('run_results') }),
     records: (after) => {
       const rows = db.prepare('SELECT id, district, players, wave, time, nicks, balance FROM fale_results WHERE id > ? ORDER BY id').all(after) as { id: number; district: string; players: number; wave: number; time: number; nicks: string; balance: number }[];
-      return rows.flatMap(({ id, district, players, wave, time, nicks, balance }) => {
+      const found = rows.flatMap(({ id, district, players, wave, time, nicks, balance }): FaleRecord[] => {
         const before = db.prepare('SELECT wave, time FROM fale_results WHERE district = ? AND players = ? AND balance = ? AND id < ? ORDER BY wave DESC, time LIMIT 1').get(district, players, balance, id) as { wave: number; time: number } | undefined;
-        if (!before || wave < before.wave || (wave === before.wave && time >= before.time) || wave === 0) return [];
-        return [{ id, place: districtName(district), players, nicks: JSON.parse(nicks) as string[], wave, time, before: { ...before } }];
+        if (before ? wave < before.wave || (wave === before.wave && time >= before.time) || wave === 0 : wave < FIRST_RECORD) return [];
+        return [{ id, place: districtName(district), players, nicks: JSON.parse(nicks) as string[], wave, time, before: before ? { ...before } : null }];
       });
+      return lastOfEach(found, ({ place, players }) => `${place} ${players}`);
+    },
+    runRecords: (after) => {
+      const rows = db.prepare('SELECT id, players, completed, reached, won, nicks, season FROM run_results WHERE completed > 0 AND id > ? ORDER BY id').all(after) as { id: number; players: number; completed: number; reached: number; won: number; nicks: string; season: number }[];
+      const found = rows.flatMap(({ id, players, completed, reached, won, nicks, season }) => {
+        const before = db.prepare('SELECT completed, reached FROM run_results WHERE completed > 0 AND players = ? AND season = ? AND id < ? ORDER BY completed DESC, reached LIMIT 1').get(players, season, id) as { completed: number; reached: number } | undefined;
+        if (before && (completed < before.completed || (completed === before.completed && reached >= before.reached))) return [];
+        return [{ won, record: { id, players, nicks: JSON.parse(nicks) as string[], completed, reached, before: before ? { ...before } : null } }];
+      });
+      return lastOfEach(found, ({ record }) => String(record.players)).filter(({ won }) => won === 0).map(({ record }) => record);
     },
     victories: (after) => {
       const rows = db.prepare('SELECT id, players, time, nicks, season, completed FROM run_results WHERE won = 1 AND id > ? ORDER BY id').all(after) as { id: number; players: number; time: number; nicks: string; season: number; completed: number }[];

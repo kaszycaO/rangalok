@@ -83,7 +83,7 @@ test('a long list still fits in the embed', () => {
 const fale = (wave: number, time: number, nicks = ['Ola', 'E*la'], players = 2): unknown =>
   db.prepare("INSERT INTO fale_results (district, players, wave, time, points, nicks, team_key, balance, created_at) VALUES ('haweli', ?, ?, ?, 0, ?, ',1,', 1, 1)").run(players, wave, time, JSON.stringify(nicks));
 const run = (won: number, time: number): unknown =>
-  db.prepare("INSERT INTO run_results (players, completed, reached, won, time, beaten, nicks, team_key, season, created_at) VALUES (1, 9, 1, ?, ?, 0, '[\"Ola\"]', ',1,', 1, 1)").run(won, time);
+  db.prepare("INSERT INTO run_results (players, completed, reached, won, time, beaten, nicks, team_key, season, created_at) VALUES (1, ?, 1, ?, ?, 0, '[\"Ola\"]', ',1,', 1, 1)").run(won * 9, won, time);
 const texts = (): string[] => posted.map(({ embeds }) => JSON.stringify(embeds));
 
 test('records: old results are not announced, then only better ones, each once', async () => {
@@ -95,17 +95,41 @@ test('records: old results are not announced, then only better ones, each once',
   fale(3, 1000, ['Ola'], 1);
   await announce(game, state, post);
   assert.equal(posted.length, 0);
+  // Beaten again before the bot looked: only the last one is told.
   fale(5, 50_000);
   fale(7, 90_000);
+  // The first result of a team this big, far enough.
+  fale(6, 70_000, ['Ola', 'E*la', 'Iza'], 3);
   fail = true;
   await assert.rejects(announce(game, state, post));
   fail = false;
   await announce(game, new State(statePath), post);
   await announce(game, new State(statePath), post);
   assert.equal(posted.length, 2);
-  assert.match(texts()[1]!, /Haweli, 2 osoby.*Fala 7 w 1:30\. Poprzedni rekord: Fala 5 w 0:50/);
+  assert.match(texts()[1]!, /Haweli, 3 osoby.*Fala 6 w 1:10\. To pierwszy rekord/);
+  assert.match(texts()[0]!, /Haweli, 2 osoby.*Fala 7 w 1:30\. Poprzedni rekord: Fala 5 w 0:50/);
   // A nick is never formatting.
   assert.ok(texts()[0]!.includes('E\\\\*la'));
+});
+
+test('a Wyprawa: the most Krainy, of as many the sooner', async () => {
+  const krainy = (completed: number, reached: number, players = 3): unknown =>
+    db.prepare("INSERT INTO run_results (players, completed, reached, won, time, beaten, nicks, team_key, season, created_at) VALUES (?, ?, ?, 0, 999999, 0, '[\"Ola\"]', ',1,', 1, 1)").run(players, completed, reached);
+  krainy(1, 200_000);
+  await announce(game, state, post);
+  krainy(0, 0, 2);
+  krainy(1, 210_000);
+  await announce(game, state, post);
+  assert.equal(posted.length, 0);
+  krainy(1, 190_000);
+  krainy(2, 360_000);
+  krainy(1, 100_000);
+  krainy(1, 250_000, 1);
+  await announce(game, state, post);
+  await announce(game, state, post);
+  assert.equal(posted.length, 2);
+  assert.match(texts()[0]!, /3 osoby.*2 Krainy w 6:00\. Poprzedni rekord: 1 Kraina w 3:10/);
+  assert.match(texts()[1]!, /1 osoba.*1 Kraina w 4:10\. To pierwszy rekord/);
 });
 
 test('Izabela: every victory, the first one apart', async () => {
