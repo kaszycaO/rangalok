@@ -1,5 +1,22 @@
 [
   {
+    "id": "2027-01-01-wyglad",
+    "date": "2027-01-01",
+    "title": "Czytelniejsza gra i nowe ustawienia",
+    "notes": [
+      "Multiplayer: nazwy graczy, duże napisy i przyciski na telefonie nie zasłaniają już walki",
+      "Multiplayer: elitarne wampiry mają kolorowy obrys i ikonę, więc od razu widać, z kim walczysz",
+      "Multiplayer: każde Ulepszenie ma własną ikonę",
+      "Multiplayer: strzałki przy krawędzi ekranu nie chowają się pod przyciskami i licznikami",
+      "Multiplayer: skiny, których jeszcze nie masz, widać w kolorze, a Sklep mówi, ile Kromek ci brakuje",
+      "Fale: Nocny targ ma wreszcie nocne niebo i światła",
+      "Ustawienia → Obraz: wielkość interfejsu na komputerze i tablecie, drgania ekranu i ograniczenie błysków",
+      "Ustawienia → Dźwięk: wybierasz, czy gra ma milknąć w tle",
+      "Telefon: czytelniejsza lista Klas, a przyciski na ekranie możesz też zmniejszyć",
+      "Gra pokazuje postęp wczytywania i pobiera na starcie dużo mniej plików"
+    ]
+  },
+  {
     "id": "2027-01-01-lista-gier",
     "date": "2027-01-01",
     "title": "Lista gier i dołączanie w trakcie",
