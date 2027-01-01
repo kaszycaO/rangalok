@@ -16,7 +16,7 @@ import { FOE_TYPES, RUN_ELITE_IDS, type Foe, type FoeType, type RunElite } from 
 import { votesOf } from './gates.ts';
 import { costOf, isMarket } from './market.ts';
 import { PatchReader, PatchWriter, RowReader, RowWriter, type Patch, type Row } from './rows.ts';
-import { CURSE_IDS } from './finds.ts';
+import { copiesOf, CURSE_IDS } from './finds.ts';
 import { isStanding, type Coupons, type GateKind, type Offer, type Puddle, type Run, type RunEvent, type RunPhase, type Shot, type Statue, type Threat, type Traveller } from './state.ts';
 import { isShielded, type WardenId } from './wardens.ts';
 
@@ -276,7 +276,7 @@ export function sharedOf(run: Run): Omit<Slow, 'mine' | 'market'> {
       left: player.left,
       breath: Math.round(exhaleReach(player) * 100) / 100,
       smoke: Math.round(smokeReach(player)),
-      ghosts: player.finds.ghost ?? 0,
+      ghosts: copiesOf(player.finds, 'ghost'),
       feet: player.powers.feet,
     })),
     chests: run.chests.map((chest) => ({ ...chest })),

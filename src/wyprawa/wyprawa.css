@@ -62,9 +62,11 @@
 #screen.laid-out .run-coupon { display: inline-flex; align-items: center; gap: 6px; padding: 3px 7px; background: rgb(22 10 20 / 0.85); border: 2px solid var(--quality); color: #ffebc9; font-size: 13px; white-space: nowrap; }
 #screen.laid-out .run-coupon.none { opacity: 0.45; }
 #screen.laid-out .fs-buy.coupon { margin-top: 8px; }
-#screen.laid-out .run-swaps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-height: 52vh; overflow-y: auto; padding: 4px; }
-#screen.laid-out .run-swap { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 7px 10px; background: rgb(22 10 20 / 0.85); border: 2px solid var(--quality); color: #ffebc9; font: inherit; text-align: left; cursor: pointer; }
+#screen.laid-out .run-swaps { display: flex; flex-direction: column; gap: 8px; overscroll-behavior: contain; max-height: 52vh; overflow-y: auto; padding: 4px; }
+#screen.laid-out .run-swap { flex: none; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 7px 10px; background: rgb(22 10 20 / 0.85); border: 2px solid var(--quality); color: #ffebc9; font: inherit; text-align: left; cursor: pointer; }
 #screen.laid-out .run-swap:hover { background: #3a2338; }
+#screen.laid-out .run-swap[aria-pressed='true'] { background: #4a2a48; box-shadow: 0 0 0 3px var(--f-yellow); }
+#screen.laid-out .run-give { flex: none; margin-left: auto; min-height: 48px; }
 #screen.laid-out .run-swap:focus-visible { outline: 3px solid var(--f-light); outline-offset: 1px; }
 #screen.laid-out .run-swap > span:nth-child(2) { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 #screen.laid-out .run-swap b { color: var(--quality); font-size: 15px; }
@@ -82,9 +84,6 @@
   .run-drop, .run-gate { font-size: 13px; }
   .run-drop.here { font-size: 14px; padding: 4px 8px; }
   #screen.laid-out .run-finds { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 700px) {
-  #screen.laid-out .run-swaps { grid-template-columns: minmax(0, 1fr); }
 }
 @media (any-pointer: coarse) {
   .run-hud .run-drop .fale-key { display: none; }

@@ -6,7 +6,7 @@ import { SWEPT, threatBox } from '../bossAttacks.ts';
 import { MAX_LAG } from '../match.ts';
 import type { WeaponId } from '../player.ts';
 import { hurt, scare, strike, type Blow } from './combat.ts';
-import { WEAPON_FINDS } from './finds.ts';
+import { copiesOf, WEAPON_FINDS } from './finds.ts';
 import { foeBox, isActive, type Foe } from './foes.ts';
 import { isStanding, type Puddle, type Run, type Shot, type Traveller } from './state.ts';
 
@@ -268,7 +268,7 @@ export function stepAround(run: Run, player: Traveller, index: number): void {
       for (const foe of [...run.foes]) if (isActive(foe) && touchesCircle(foeBox(foe), x, y - 13, smokeReach(player))) strike(run, foe, index, { damage: hit, kind: 'plain', with: 'censer' });
     }
   }
-  const ghosts = player.finds.ghost ?? 0;
+  const ghosts = copiesOf(player.finds, 'ghost');
   if (ghosts === 0) return;
   player.ghostLeft -= MATCH.stepMs;
   if (player.ghostLeft > 0) return;
@@ -292,7 +292,7 @@ export function appear(run: Run, player: Traveller, index: number): void {
 /** Zniknięcie: untouchable for its time, unseen until she attacks. */
 export function stepVanish(run: Run, player: Traveller, index: number, pressed: boolean): void {
   const { time, cooldown, less } = FIND_EFFECTS.vanish;
-  const copies = player.finds.vanish ?? 0;
+  const copies = copiesOf(player.finds, 'vanish');
   if (player.vanishLeft > 0) {
     player.vanishLeft = Math.max(0, player.vanishLeft - MATCH.stepMs);
     if (player.vanishLeft > 0) return;

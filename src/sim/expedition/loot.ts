@@ -5,7 +5,7 @@ import { isBreathed, type Arms } from '../player.ts';
 import { rollBetween, rollItem, roll, shuffle } from '../random.ts';
 import type { Quality } from '../upgrades.ts';
 import { spawnFoe } from './director.ts';
-import { CURSE_IDS, drawLoot, drawQuality, fading, isHeld, isWeapon, WEAPON_FINDS, type LootChestKind, type CurseId, type FindId, type Finds, type LootId, type Taste } from './finds.ts';
+import { copiesOf, CURSE_IDS, drawLoot, drawQuality, fading, isHeld, isWeapon, WEAPON_FINDS, type LootChestKind, type CurseId, type FindId, type Finds, type LootId, type Taste } from './finds.ts';
 import { besideGates, vote } from './gates.ts';
 import { wakeStatue } from './wardens.ts';
 import { difficultyOf, isStanding, pay, priceNow, team, type Chest, type Drop, type Run, type Traveller } from './state.ts';
@@ -20,7 +20,7 @@ const speedWith = (player: Pick<Traveller, 'classId'>, feet: number): number =>
 /** Numbers that follow from her Klasa and what she has: at the start and after each change. */
 export function refresh(player: Traveller): void {
   const { mover, breath, arms, powers, finds, curses } = player;
-  const count = (id: FindId): number => finds[id] ?? 0;
+  const count = (id: FindId): number => copiesOf(finds, id);
   const stats = statsOf(player.classId);
   const rules = rulesOf(player);
   mover.canDash = true;
@@ -31,7 +31,7 @@ export function refresh(player: Traveller): void {
   powers.garlic = 1;
   powers.plain = rules.plain ?? 1;
   powers.stomp = 1 + FIND_EFFECTS.soles * count('soles');
-  powers.reach = 1 + fading(count('far'), FIND_EFFECTS.far);
+  powers.reach = (1 + fading(count('far'), FIND_EFFECTS.far)) * (1 + (rules.reach ?? 0));
   powers.breathReach = 1 + (rules.breathReach ?? 0);
   powers.reviveRate = stats.reviveRate + FIND_EFFECTS.hands * count('hands');
   powers.regen = (1 + FIND_EFFECTS.socks * count('socks')) * CURSE_EFFECTS.cold ** (curses.cold ?? 0);
@@ -45,7 +45,7 @@ export function refresh(player: Traveller): void {
   powers.series = count('series');
   powers.longer = 1 + FIND_EFFECTS.series.longer * count('series');
   powers.tooth = count('tooth') > 0 ? Math.max(FIND_EFFECTS.tooth.fewest, FIND_EFFECTS.tooth.every - count('tooth') + 1) : 0;
-  powers.dear = (1 + CURSE_EFFECTS.dear * (curses.dear ?? 0)) * (1 + (rules.chests ?? 0));
+  powers.dear = (1 + CURSE_EFFECTS.dear * (curses.dear ?? 0)) * (1 + (rules.chests ?? 0)) * (1 - fading(count('haggle'), FIND_EFFECTS.haggle));
   powers.feet = 1 + FIND_EFFECTS.bigfeet * count('bigfeet');
   powers.oil = count('oil') > 0 ? FIND_EFFECTS.oil.reach + FIND_EFFECTS.oil.more * (count('oil') - 1) : 0;
   const { perTile, push, morePush } = FIND_EFFECTS.crasher;
@@ -64,9 +64,10 @@ export function refresh(player: Traveller): void {
   }) as [number, number];
 }
 
-export function tasteOf(player: Traveller): Taste {
+/** What she may still find; `alone` in a Wyprawa with nobody else. */
+export function tasteOf(player: Traveller, alone = false): Taste {
   const limit = HEROINE.runSpeed * PLAYER_LIMITS.runFactor;
-  return { finds: player.finds, weapons: player.arms.slots, onions: player.onions, fastest: player.mover.runSpeed >= limit - 1e-6 };
+  return { alone, finds: player.finds, weapons: player.arms.slots, onions: player.onions, fastest: player.mover.runSpeed >= limit - 1e-6 };
 }
 
 export const chestPrice = ({ price }: Pick<Chest, 'price'>, dear: number): number => Math.round(price * dear);
@@ -149,7 +150,7 @@ export function openChest(run: Run, index: number, chest: Chest): void {
   const quality: Quality = drawQuality(run.dice, chest.kind, rulesOf(player).luck);
   const curse = chest.kind === 'cursed' ? rollItem(run.dice, CURSE_IDS)! : null;
   const side = chest.x < player.mover.body.x ? -1 : 1;
-  dropLoot(run, drawLoot(run.dice, quality, tasteOf(player)), chest.x + side * TILE * 1.25, chest.y, curse);
+  dropLoot(run, drawLoot(run.dice, quality, tasteOf(player, team(run) === 1)), chest.x + side * TILE * 1.25, chest.y, curse);
   for (let at = 0; at < (player.curses.debt ?? 0); at++) spawnFoe(run, 'vampire', { x: chest.x, y: chest.y }, [], 0).called = true;
 }
 
@@ -161,7 +162,8 @@ export function slotFor({ slots, active }: Pick<Arms, 'slots' | 'active'>): 0 | 
 }
 
 /** Whether Safed takes it from her: not the Ruchome kołki, which stay for good, nor the last Broń she can use. */
-export function canGive({ finds, slots }: { finds: Finds; slots: Arms['slots'] }, loot: LootId): boolean {
+export function canGive({ finds, slots, onions }: { finds: Finds; slots: Arms['slots']; onions: number }, loot: LootId): boolean {
+  if (loot === 'onion') return onions > 0;
   if (!isHeld(loot)) return (finds[loot] ?? 0) > 0;
   return isWeapon(loot) && slots.includes(loot) && (Boolean(finds.crasher) || slots.some((slot) => slot !== null && slot !== loot && isWeapon(slot)));
 }
@@ -175,10 +177,13 @@ export function takeLoot(player: Traveller, loot: LootId): void {
     arms.slots[slot] = null;
     arms.waits[slot] = 0;
     if (arms.slots[arms.active] === null) arms.active = arms.active === 0 ? 1 : 0;
+  } else if (loot === 'onion') {
+    player.onions--;
   } else {
+    const working = copiesOf(finds, loot);
     finds[loot] = finds[loot]! - 1;
     if (finds[loot] === 0) delete finds[loot];
-    if (loot === 'heart') {
+    if (loot === 'heart' && copiesOf(finds, loot) < working) {
       player.maxHearts = Math.max(1, player.maxHearts - 1);
       player.hearts = Math.min(player.hearts, player.maxHearts);
     }
@@ -202,8 +207,9 @@ export function giveLoot(run: Run, index: number, loot: LootId, curse: CurseId |
     if (player.onions > 0) return false;
     player.onions++;
   } else {
+    const working = copiesOf(player.finds, loot);
     player.finds[loot] = (player.finds[loot] ?? 0) + 1;
-    if (loot === 'heart') {
+    if (loot === 'heart' && copiesOf(player.finds, loot) > working) {
       player.maxHearts++;
       player.hearts++;
     }

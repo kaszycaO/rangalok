@@ -1,8 +1,10 @@
 import { ARMOUR_SAFE, BLEED, BURN, DIFFICULTY, DIRECTOR, EXPEDITION, FIND_EFFECTS, FOES, RUN_ELITES, RUN_STOMP, WARDENS } from '../../config/expedition.ts';
 import { HEDGE_VAMPIRE, MATCH, TILE, WAVES, WAVE_VAMPIRES } from '../../config/gameplay.ts';
+import { touchesCircle } from '../../core/box.ts';
 import { roll } from '../random.ts';
 import { scareVampire } from '../vampire.ts';
-import { isActive, type Foe, type FoeType } from './foes.ts';
+import { foeBox, isActive, type Foe, type FoeType } from './foes.ts';
+import { copiesOf } from './finds.ts';
 import { reignFloor } from './throne.ts';
 import { isAway, isGuarded, isShielded, wardenBeaten } from './wardens.ts';
 import { difficultyOf, heal, isStanding, pay, type DealtBy, type Run, type RunHitSource, type Traveller } from './state.ts';
@@ -33,6 +35,33 @@ function greyed(run: Run, foe: Foe): boolean {
   return run.foes.some((other) => other !== foe && other.elites.includes('grey') && isActive(other) && Math.hypot(other.body.x - foe.body.x, other.body.y - foe.body.y) <= reach);
 }
 
+/** A friend of hers on her feet, this near. */
+const isNear = ({ mover: { body } }: Traveller, { mover: { body: other } }: Traveller, reach: number): boolean => Math.hypot(body.x - other.x, body.y - other.y) <= reach;
+export const friendsNear = (run: Run, player: Traveller, reach: number): Traveller[] => run.players.filter((other) => other !== player && isStanding(other) && isNear(player, other, reach));
+
+/** Of her team only she is left on her feet, with somebody fallen or out. */
+export const isLast = (run: Run, player: Traveller): boolean =>
+  run.players.some(({ left, state }) => left === null && state !== 'standing') && run.players.every((other) => other === player || !isStanding(other));
+
+/** How many times as hard her Broń and Kołki hit this vampire now: what her Znaleziska, and those of her friends, make of where she stands. */
+export function situation(run: Run, foe: Foe, by: number): number {
+  const player = run.players[by]!;
+  const { finds, mover: { body } } = player;
+  const { courage, amok, opener, inspire, oath, lastScene } = FIND_EFFECTS;
+  let times = 1;
+  const brave = copiesOf(finds, 'courage');
+  if (brave > 0 && touchesCircle(foeBox(foe), body.x, body.y - body.height / 2, courage.reach + Math.floor(brave / courage.every) * courage.more)) times *= 1 + courage.damage * brave;
+  times *= 1 + amok * copiesOf(finds, 'amok') * Math.floor(player.maxHearts - player.hearts);
+  const whole = foe.life >= foe.mostLife && (!foe.warden || foe.warden.plate >= foe.warden.mostPlate);
+  if (whole) times *= 1 + opener * copiesOf(finds, 'opener');
+  const inspired = copiesOf(finds, 'inspire');
+  if (inspired > 0) times *= 1 + Math.min(inspire.friends, friendsNear(run, player, inspire.reach).length) * ((1 + inspire.damage) ** inspired - 1);
+  times *= (1 + oath.damage) ** Math.max(0, ...friendsNear(run, player, oath.reach).map((friend) => copiesOf(friend.finds, 'oath')));
+  const last = copiesOf(finds, 'lastScene');
+  if (last > 0 && isLast(run, player)) times *= 1 + lastScene.damage * last;
+  return times;
+}
+
 export function strike(run: Run, foe: Foe, by: number, blow: Blow): BlowResult {
   if (!isActive(foe) || foe.shakenLeft > 0 || isAway(foe) || isGuarded(foe)) return 'none';
   const { kind } = blow;
@@ -51,6 +80,7 @@ export function strike(run: Run, foe: Foe, by: number, blow: Blow): BlowResult {
   let damage = blow.damage * (kind === 'stomp' ? powers.stomp : powers.damage * (kind === 'garlic' ? powers.garlic : powers.plain));
   if (powers.chili > 0 && roll(run.dice) < powers.chili) damage *= 2;
   if (foe.warden !== null || foe.elites.length > 0) damage *= powers.slayer;
+  damage *= situation(run, foe, by);
   const at = { x: foe.body.x, y: foe.body.y - foe.body.height / 2 };
   const result = wound(run, foe, by, damage, blow.with);
   if (result === 'hurt') leaveEffects(run, foe, by, blow);
@@ -58,14 +88,14 @@ export function strike(run: Run, foe: Foe, by: number, blow: Blow): BlowResult {
   return result;
 }
 
-/** By her Kołki: still and harmless, long enough to get off its head. A Strażnik only does not hurt by touch. */
-function stun(foe: Foe): void {
+/** Still and harmless; by her Kołki long enough to get off its head. A Strażnik only does not hurt by touch. */
+function stun(foe: Foe, time: number = RUN_STOMP.stun): void {
   if (foe.warden !== null) {
-    foe.stunLeft = RUN_STOMP.wardenStun;
+    foe.stunLeft = Math.max(foe.stunLeft, RUN_STOMP.wardenStun);
     return;
   }
-  foe.stunLeft = RUN_STOMP.stun;
-  foe.restLeft = Math.max(foe.restLeft, RUN_STOMP.stun);
+  foe.stunLeft = Math.max(foe.stunLeft, time);
+  foe.restLeft = Math.max(foe.restLeft, time);
   foe.warningLeft = 0;
   foe.gather = null;
 }
@@ -108,7 +138,7 @@ function pushFoe(run: Run, foe: Foe, distance: number): void {
 
 /** Łańcuszek lampek: on to the nearest vampires, one after another, one more with every two copies. */
 function leapOn(run: Run, first: Foe, by: number, blow: Blow, from: { x: number; y: number }): void {
-  const count = 1 + Math.ceil((run.players[by]!.finds.garland ?? 0) / 2);
+  const count = 1 + Math.ceil(copiesOf(run.players[by]!.finds, 'garland') / 2);
   const points: [number, number][] = [[from.x, from.y]];
   const hit = new Set([first.id]);
   for (let at = 0; at < count; at++) {
@@ -137,7 +167,7 @@ export function stepEffects(run: Run): void {
     for (const [effect, what] of [[foe.reek, 'reek'], [foe.bleed, 'bleed']] as const) {
       if (!effect) continue;
       effect.left -= MATCH.stepMs;
-      if ((run.frame + foe.id) % every === 0 && isActive(foe)) wound(run, foe, effect.by, effect.perSecond / 2, what);
+      if ((run.frame + foe.id) % every === 0 && isActive(foe)) wound(run, foe, effect.by, (effect.perSecond * (what === 'bleed' ? run.players[effect.by]!.powers.damage : 1)) / 2, what);
     }
     const { burn } = foe;
     if (burn) {
@@ -213,12 +243,19 @@ export function defeat(run: Run, foe: Foe, by: number | null): void {
 }
 
 /** What her Znaleziska do to those near a vampire she has just beaten. */
-function afterKill(run: Run, { body, size }: Foe, { powers }: Traveller, by: number): void {
+function afterKill(run: Run, { body, size }: Foe, player: Traveller, by: number): void {
+  const { powers } = player;
   const [x, y] = [body.x, body.y - (body.height * size) / 2];
   const near = (reach: number): Foe[] => run.foes.filter((foe) => isActive(foe) && Math.hypot(foe.body.x - x, foe.body.y - foe.body.height / 2 - y) <= reach);
   if (powers.oil > 0) {
     for (const foe of near(powers.oil)) if (!isAway(foe) && !isGuarded(foe)) ignite(foe, by);
     run.events.push({ type: 'fire', x: Math.round(x), y: Math.round(y), radius: Math.round(powers.oil) });
+  }
+  const encore = copiesOf(player.finds, 'finale');
+  if (encore > 0 && ++player.encore >= FIND_EFFECTS.finale.every[encore - 1]!) {
+    player.encore = 0;
+    for (const foe of near(FIND_EFFECTS.finale.reach)) if (!isAway(foe)) stun(foe, FIND_EFFECTS.finale.stun);
+    run.events.push({ type: 'finale', x: Math.round(x), y: Math.round(y), radius: FIND_EFFECTS.finale.reach });
   }
   if (powers.shove === 0) return;
   const { reach } = FIND_EFFECTS.crasher;
@@ -229,7 +266,7 @@ function afterKill(run: Run, { body, size }: Foe, { powers }: Traveller, by: num
 function countKill(run: Run, index: number): void {
   const player = run.players[index]!;
   player.kills++;
-  const copies = player.finds.thermos ?? 0;
+  const copies = copiesOf(player.finds, 'thermos');
   if (copies === 0 || !isStanding(player) || player.hearts >= player.maxHearts) return;
   const { kills, less } = FIND_EFFECTS.thermos;
   if (++player.warmth < Math.ceil(kills / (1 + less * (copies - 1)))) return;
@@ -245,7 +282,7 @@ export function hurt(run: Run, player: Traveller, index: number, by: Foe | null,
   if (player.state !== 'standing' || player.invulnerableLeft > 0) return false;
   if (player.powers.plunge > 0 && isFalling(player)) return false;
   player.invulnerableLeft = WAVES.invulnerable;
-  const shields = player.finds.shield ?? 0;
+  const shields = copiesOf(player.finds, 'shield');
   if (shields > 0 && player.shieldLeft === 0) {
     player.shieldLeft = FIND_EFFECTS.shield.cooldown / (1 + FIND_EFFECTS.shield.less * (shields - 1));
     run.events.push({ type: 'blocked', player: index });
@@ -278,7 +315,7 @@ export function hurt(run: Run, player: Traveller, index: number, by: Foe | null,
 }
 
 /** Hits her Czosnkowy pancerz takes yet in this Kraina. */
-export const plateLeft = ({ finds, plateUsed }: Pick<Traveller, 'finds' | 'plateUsed'>): number => Math.max(0, (finds.plate ?? 0) * FIND_EFFECTS.plate - plateUsed);
+export const plateLeft = ({ finds, plateUsed }: Pick<Traveller, 'finds' | 'plateUsed'>): number => Math.max(0, copiesOf(finds, 'plate') * FIND_EFFECTS.plate - plateUsed);
 
 /** Hearts a hit takes; a fall as much as a Strażnik. */
 export const heartsOf = (source: RunHitSource): number => (source === 'fall' || Object.hasOwn(WARDENS, source) ? EXPEDITION.hit.warden : EXPEDITION.hit.vampire);

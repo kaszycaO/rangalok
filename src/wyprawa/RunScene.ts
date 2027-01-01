@@ -148,11 +148,11 @@ export class RunScene extends TeamScene<RunView> {
         return;
       }
       case 'taken': {
-        const { name, text } = lootOf(event.loot);
+        const { name, short } = lootOf(event.loot);
         if (mine) this.hud.found(event.loot, event.curse);
         else say(`${nick}: ${name}`, 'plain', 'bag');
         if (mine && event.curse) say(`Klątwa: ${CURSES[event.curse].name}`, 'bad');
-        else if (mine) say(`${name}: ${text}`, 'good');
+        else if (mine) say(`${name}: ${short}`, 'good');
         return;
       }
       case 'opened':
@@ -217,6 +217,9 @@ export class RunScene extends TeamScene<RunView> {
       case 'fire':
         this.ring(event.x, event.y, event.radius, 0xff5a1f);
         return;
+      case 'finale':
+        this.ring(event.x, event.y, event.radius, 0xff4f8b);
+        return;
       case 'shoved':
         this.ring(event.x, event.y, event.radius, 0xffe08a);
         return;
@@ -247,6 +250,9 @@ export class RunScene extends TeamScene<RunView> {
         return;
       case 'thrown':
       case 'burst':
+      case 'finale':
+        play('bloom');
+        return;
       case 'shoved':
       case 'slammed':
       case 'stamped':

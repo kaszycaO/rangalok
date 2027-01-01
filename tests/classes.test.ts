@@ -335,7 +335,7 @@ describe('the window of Klasy (§17.5)', () => {
   it('tells for a Wyprawa what holds there', () => {
     const texts = (id: ClassId) => runTraits(id).map(({ good, text }) => `${good ? '+' : '-'} ${text}`);
     expect(texts('basic')).toEqual([]);
-    expect(texts('medic')).toEqual(['+ Na start Nóż do czosnku zamiast oddechu', '+ Tempo wskrzeszania ×2', '+ +25% prędkości', '- Twoja Broń zadaje −25% obrażeń']);
+    expect(texts('medic')).toEqual(['+ Na start Nóż do czosnku zamiast oddechu', '+ Tempo wskrzeszania ×2', '+ +25% prędkości', '- Twoja Broń zadaje −25% obrażeń', '- Twoja Broń ma −25% zasięgu']);
     expect(texts('tank')).toEqual(['+ Serca: 5 zamiast 3', '- −30% prędkości']);
     expect(texts('gambler')).toEqual(['+ Na start dodatkowo losowa Broń', '+ 15% szans na lepszą jakość ze Skrzynki', '+ −50% ceny losu u artysty', '- +15% ceny Skrzynek', '- +25% ceny kart u Sovereigna']);
     expect(texts('garlicFan')).toEqual([

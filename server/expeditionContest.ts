@@ -1,5 +1,6 @@
 import type { Land } from '../src/land/types.ts';
 import type { ClassId } from '../src/sim/classes.ts';
+import type { LootId } from '../src/sim/expedition/finds.ts';
 import { EXPEDITION_PLACE, resultOf } from '../src/sim/expedition/result.ts';
 import { createRun, stepRun } from '../src/sim/expedition/run.ts';
 import type { Run, RunCommand, RunEvent } from '../src/sim/expedition/state.ts';
@@ -22,6 +23,8 @@ export interface ExpeditionOptions {
   /** The version of the numbers it is played with. */
   numbers: string;
   now: () => number;
+  /** She has this for the first time in this Wyprawa. */
+  collect?: (seat: number, loot: LootId) => void;
 }
 
 const COMMANDS = new Set<string>(['away', 'back', 'quit', 'signal', 'trade'] satisfies RunCommand['type'][]);
@@ -33,6 +36,8 @@ export class ExpeditionContest implements Contest {
   /** For balancing the game, without a word of who played. */
   private readonly tally: RunTally;
   private counted = false;
+  /** What each has had in this Wyprawa, told once. */
+  private readonly had: Set<LootId>[];
   private readonly seats: { sender: RunSender; events: RunEvent[] }[];
   private shared: { frame: number; parts: ReturnType<typeof sharedOf> } | null = null;
 
@@ -41,6 +46,11 @@ export class ExpeditionContest implements Contest {
     this.run = createRun(options);
     this.tally = new RunTally(this.run);
     this.seats = options.nicks.map((_, seat) => ({ sender: new RunSender(seat), events: [] }));
+    this.had = this.run.players.map(() => new Set());
+    this.run.players.forEach(({ arms, onions }, seat) => {
+      for (const weapon of arms.slots) if (weapon) this.collect(seat, weapon);
+      if (onions > 0) this.collect(seat, 'onion');
+    });
   }
 
   get frame(): number {
@@ -64,7 +74,17 @@ export class ExpeditionContest implements Contest {
     stepRun(run, inputs, commands.filter(({ type }) => COMMANDS.has(type)) as RunCommand[]);
     for (const { events } of this.seats) events.push(...run.events);
     this.tally.add(run);
+    for (const event of run.events) {
+      if (event.type === 'taken') this.collect(event.player, event.loot);
+      else if (event.type === 'bought' && event.deal === 'onion') this.collect(event.player, 'onion');
+    }
     return run.events.flatMap((event) => (event.type === 'gone' ? [event.player] : []));
+  }
+
+  private collect(seat: number, loot: LootId): void {
+    if (this.had[seat]!.has(loot)) return;
+    this.had[seat]!.add(loot);
+    this.options.collect?.(seat, loot);
   }
 
   welcome(seat: number): { district: string; land: string } {

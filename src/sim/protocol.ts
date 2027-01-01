@@ -19,7 +19,7 @@ import { DEALS, type Trade } from './expedition/state.ts';
 import type { RunPacket } from './expedition/wire.ts';
 
 /** Raised whenever a message changes; a client of another version is told to update (Fale §11.5). */
-export const PROTOCOL_VERSION = 15;
+export const PROTOCOL_VERSION = 16;
 
 /** Players in a Poczekalnia and a Mecz. */
 export const LOBBY_SIZE = 6;

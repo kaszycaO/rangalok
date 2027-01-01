@@ -60,6 +60,7 @@ export const runTraits = (id: ClassId): ClassTrait[] => gainsFirst((add) => {
   if (rules.reek) add(1, 'Czosnkowa Broń zostawia słabe Zaczadzenie');
   const plain = (rules.plain ?? 1) - 1;
   add(plain, `Każda inna Broń zadaje ${percent(plain)} obrażeń`);
+  add(rules.reach ?? 0, `Twoja Broń ma ${percent(rules.reach ?? 0)} zasięgu`);
   add(rules.breathReach ?? 0, `${percent(rules.breathReach ?? 0)} zasięgu oddechu`);
   if (rules.luck) add(1, `${Math.round(rules.luck * 100)}% szans na lepszą jakość ze Skrzynki`);
   add(-(rules.chests ?? 0), `${percent(rules.chests ?? 0)} ceny Skrzynek`);

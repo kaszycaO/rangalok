@@ -7,7 +7,7 @@ import { QUALITIES, type Quality } from '../upgrades.ts';
 import { CURSE_IDS, drawLoot, isHeld, isWeapon, LOOT_IDS, lootOf, WEAPON_IDS, type LootId } from './finds.ts';
 import { openGates } from './gates.ts';
 import { canGive, giveLoot, refresh, rulesOf, takeLoot, tasteOf } from './loot.ts';
-import { difficultyOf, isStanding, priceNow, type Coupons, type Deal, type GateKind, type Offer, type Run, type Trade, type Traveller } from './state.ts';
+import { difficultyOf, isStanding, priceNow, team, type Coupons, type Deal, type GateKind, type Offer, type Run, type Trade, type Traveller } from './state.ts';
 
 export const isMarket = (run: Pick<Run, 'land'>): boolean => run.land.stage === 'market';
 
@@ -26,7 +26,7 @@ const offer = (run: Run, player: Traveller, loot: LootId): Offer => ({
 function dealCards(run: Run, player: Traveller): void {
   const taken: LootId[] = [];
   for (let tries = 0; taken.length < MARKET.cards && tries < 60; tries++) {
-    const loot = drawLoot(run.dice, rollWeighted<Quality>(run.dice, MARKET.odds) ?? 'common', tasteOf(player));
+    const loot = drawLoot(run.dice, rollWeighted<Quality>(run.dice, MARKET.odds) ?? 'common', tasteOf(player, team(run) === 1));
     // Every Broń is Dadi's, a Cebula is Hulia's.
     if (!isWeapon(loot) && loot !== 'onion' && !taken.includes(loot)) taken.push(loot);
   }
@@ -74,7 +74,7 @@ export function costOf(run: Run, player: Traveller, { deal, at }: Trade): number
     }
     case 'swap': {
       const loot = LOOT_IDS[at];
-      return loot && canGive({ finds: player.finds, slots: player.arms.slots }, loot) ? 0 : null;
+      return loot && canGive({ finds: player.finds, slots: player.arms.slots, onions: player.onions }, loot) ? 0 : null;
     }
   }
 }
@@ -155,7 +155,7 @@ function gamble(run: Run, index: number, price: number): void {
   if (outcome === 'junk') name = rollItem(run.dice, run.junk) ?? null;
   else if (outcome !== 'blank') {
     // Never a Broń, which would throw the one in her hand away.
-    for (let tries = 0; tries < 20 && (loot === null || isHeld(loot)); tries++) loot = drawLoot(run.dice, outcome, tasteOf(player));
+    for (let tries = 0; tries < 20 && (loot === null || isHeld(loot)); tries++) loot = drawLoot(run.dice, outcome, tasteOf(player, team(run) === 1));
     if (loot === null || isHeld(loot) || !giveLoot(run, index, loot)) loot = null;
   }
   run.events.push({ type: 'gambled', player: index, price, loot, name });

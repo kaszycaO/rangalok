@@ -103,19 +103,19 @@ describe('Skrzynki', () => {
 });
 
 describe('Znaleziska', () => {
-  it('all have a name, a text and something to do; every quality has one without a limit', () => {
+  it('there are enough of every quality', () => {
     for (const quality of ['common', 'rare', 'epic', 'legendary'] as const) {
-      expect(FIND_IDS.some((id) => FINDS[id].quality === quality && !('most' in FINDS[id]))).toBe(true);
+      expect(FIND_IDS.filter((id) => FINDS[id].quality === quality).length).toBeGreaterThanOrEqual(6);
     }
-    expect(FIND_IDS).toHaveLength(28);
+    expect(FIND_IDS).toHaveLength(39);
     expect(WEAPON_IDS).toHaveLength(9);
   });
 
-  it('add up without a limit, but the speed and the jumps stop where the Krainy allow', () => {
+  it('add up to their most, and the speed and the jumps stop where the Krainy allow', () => {
     const run = started();
     const player = run.players[0]!;
     give(run, 'sharp', 30);
-    expect(player.powers.damage).toBeCloseTo(1 + 30 * FIND_EFFECTS.sharp);
+    expect(player.powers.damage).toBeCloseTo(1 + 10 * FIND_EFFECTS.sharp);
     give(run, 'feet', 50);
     give(run, 'leap', 9);
     expect(player.mover.runSpeed).toBeCloseTo(HEROINE.runSpeed * PLAYER_LIMITS.runFactor);

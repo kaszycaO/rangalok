@@ -1,5 +1,5 @@
-import { CLOUD, DIRECTOR, EXPEDITION, RUN_STOMP } from '../../config/expedition.ts';
-import { BOSS, BREATH, CLERK_VAMPIRE, DISCONNECT, HEROINE, MATCH, STOMP, TILE, WAVES, WAVE_MOTHER, WAVE_VAMPIRES } from '../../config/gameplay.ts';
+import { CLOUD, DIRECTOR, EXPEDITION, FIND_EFFECTS, RUN_MOTHER, RUN_STOMP } from '../../config/expedition.ts';
+import { BOSS, BREATH, CLERK_VAMPIRE, DISCONNECT, HEROINE, MATCH, STOMP, TILE, WAVES, WAVE_VAMPIRES } from '../../config/gameplay.ts';
 import { isStomp, overlaps, type Box } from '../../core/box.ts';
 import { BreathController } from '../../core/breath.ts';
 import type { Land } from '../../land/types.ts';
@@ -11,17 +11,17 @@ import { PathField, segmentOf } from '../paths.ts';
 import { bounceOffHeads, bouncePlayer, createPlayer, NO_INPUT, reaches, stepCharacter, type PlayerInput } from '../player.ts';
 import { createDice, rollBetween, rollItem } from '../random.ts';
 import { lightSpot, stepVampire, type Chase } from '../vampire.ts';
-import { hurt, loseHearts, removeFoe, standUp, stepEffects, strike } from './combat.ts';
+import { friendsNear, hurt, ignite, isLast, loseHearts, removeFoe, standUp, stepEffects, strike } from './combat.ts';
 import { createDirector, spawnFoe, stepDirector, isFull } from './director.ts';
 import { foeBox, isActive, type Foe, type FoeType } from './foes.ts';
 import { finishStatue, stepGates } from './gates.ts';
-import { drawStartingWeapon } from './finds.ts';
+import { copiesOf, drawStartingWeapon } from './finds.ts';
 import { interact, placeChests, refresh, rulesOf } from './loot.ts';
 import { isMarket, openMarket, trade } from './market.ts';
 import { beginThrone, stepThrone } from './throne.ts';
 import { difficultyOf, heal, isStanding, nearestPlayer, pay, thresholdAt, waysOf, type Run, type RunCommand, type GateKind, type RunPhase, type Traveller } from './state.ts';
 import { appear, areSpikesOut, breathe, stepAround, stepPuddles, stepShots, stepVanish, stompDamage, useWeapon } from './weapons.ts';
-import { isAway, rob, stepWarden } from './wardens.ts';
+import { isAway, isGuarded, rob, stepWarden } from './wardens.ts';
 
 export interface RunOptions {
   lands: readonly Land[];
@@ -125,6 +125,8 @@ function createTraveller(dice: Run['dice'], nick: string, classId: ClassId): Tra
     goldenSmoke: false,
     smokeLeft: 0,
     warmth: 0,
+    encore: 0,
+    scorched: [],
     shieldLeft: 0,
     plateUsed: 0,
     fallFrom: 0,
@@ -308,7 +310,10 @@ function stepPlayers(run: Run, inputs: readonly PlayerInput[]): void {
     catchFall(run, player, index);
     if (player.state !== 'standing') return;
     if (moved.jumped) run.events.push({ type: 'jump', player: index, air: moved.jumped === 'air' });
-    if (moved.dashed) run.events.push({ type: 'dash', player: index });
+    if (moved.dashed) {
+      player.scorched = [];
+      run.events.push({ type: 'dash', player: index });
+    }
     if (moved.used) useWeapon(run, player, index, moved.used);
     if (moved.used || moved.dashed) appear(run, player, index);
     stepAround(run, player, index);
@@ -317,7 +322,9 @@ function stepPlayers(run: Run, inputs: readonly PlayerInput[]): void {
     if (isMarket(run)) return;
     if (player.hearts >= player.maxHearts) player.regenLeft = EXPEDITION.regen;
     else {
-      player.regenLeft -= MATCH.stepMs * player.powers.regen;
+      const { blanket } = FIND_EFFECTS;
+      const warm = Math.max(0, ...friendsNear(run, player, blanket.reach).map((friend) => copiesOf(friend.finds, 'blanket')));
+      player.regenLeft -= MATCH.stepMs * player.powers.regen * (1 + blanket.regen * warm);
       if (player.regenLeft <= 0) {
         player.regenLeft = EXPEDITION.regen;
         heal(run, index, 1);
@@ -352,10 +359,16 @@ function stepRevives(run: Run): void {
       fallen.revive = 0;
       return;
     }
-    const rates = helpers.map((at) => run.players[at]!.powers.reviveRate).sort((a, b) => b - a);
+    const rateOf = (player: Traveller): number => player.powers.reviveRate * (isLast(run, player) ? 1 + FIND_EFFECTS.lastScene.revive * copiesOf(player.finds, 'lastScene') : 1);
+    const rates = helpers.map((at) => rateOf(run.players[at]!)).sort((a, b) => b - a);
     fallen.revive += (MATCH.stepMs / WAVES.revive) * (rates[0]! + 0.5 * rates.slice(1).reduce((sum, rate) => sum + rate, 0));
     if (fallen.revive < 1 - 1e-9) return;
     standUp(fallen, 1);
+    const angels = Math.max(...helpers.map((at) => copiesOf(run.players[at]!.finds, 'guardian')));
+    if (angels > 0) {
+      const { time, more } = FIND_EFFECTS.guardian;
+      for (const safe of [fallen, ...helpers.map((at) => run.players[at]!)]) safe.invulnerableLeft = Math.max(safe.invulnerableLeft, time + more * (angels - 1));
+    }
     for (const at of helpers) {
       pay(run.players[at]!, EXPEDITION.revivePay);
       run.players[at]!.revives++;
@@ -392,8 +405,8 @@ function stepMother(run: Run, mother: Foe): void {
   if (!isActive(mother)) return;
   mother.spawnLeft -= MATCH.stepMs;
   if (mother.spawnLeft > 0) return;
-  mother.spawnLeft = rollBetween(run.dice, WAVE_MOTHER.spawnEvery);
-  if (isFull(run) || run.foes.filter(({ parent }) => parent === mother.id).length >= WAVE_MOTHER.most) return;
+  mother.spawnLeft = rollBetween(run.dice, RUN_MOTHER.spawnEvery);
+  if (isFull(run) || run.foes.filter(({ parent }) => parent === mother.id).length >= RUN_MOTHER.most) return;
   spawnFoe(run, 'vampling', { x: mother.body.x, y: mother.body.y }, [], 0).parent = mother.id;
 }
 
@@ -490,12 +503,25 @@ function fight(run: Run): void {
     if (run.foes.some((foe) => foe.type === 'lightVampire' && isLit(foe, box))) {
       player.arms.blockedLeft = EXPEDITION.lightBlock;
     }
-    const biter = run.foes.find((foe) => isActive(foe) && foe.stunLeft === 0 && !isAway(foe) && overlaps(foeBox(foe), box));
+    const trail = player.mover.dash.active ? scorch(run, player, index, box) : false;
+    const biter = run.foes.find((foe) => isActive(foe) && foe.stunLeft === 0 && !(trail && foe.warden === null) && !isAway(foe) && overlaps(foeBox(foe), box));
     if (biter?.warden?.brain.move === 'sack') rob(run, biter, player, index);
     else if (biter) hurt(run, player, index, biter, biter.warden?.id ?? (biter.type as FoeType));
     const threat = run.threats.find((one) => one.wait === 0 && overlaps(threatBox(one), box));
     if (threat && hurt(run, player, index, null, threat.source) && !LASTING.has(threat.kind)) run.threats.splice(run.threats.indexOf(threat), 1);
   });
+}
+
+/** Ognisty ślad: a Zryw sets every vampire on the way on fire, once; false without it. */
+function scorch(run: Run, player: Traveller, index: number, box: Box): boolean {
+  const copies = copiesOf(player.finds, 'trail');
+  if (copies === 0) return false;
+  for (const foe of run.foes) {
+    if (!isActive(foe) || isAway(foe) || isGuarded(foe) || player.scorched.includes(foe.id) || !overlaps(foeBox(foe), box)) continue;
+    player.scorched.push(foe.id);
+    for (let stack = 0; stack < copies * FIND_EFFECTS.trail; stack++) ignite(foe, index);
+  }
+  return true;
 }
 
 function isLit(foe: Foe, box: Box): boolean {

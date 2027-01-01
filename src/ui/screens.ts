@@ -42,6 +42,15 @@ export class Screens {
   constructor(root: HTMLElement) {
     this.root = root;
     root.addEventListener('keydown', (event) => this.onKey(event));
+    // A button of the touch controls opens a window under the finger still on it. Lifted, it would press whatever lies there:
+    // only a press that began in a window counts in it. A click of the keyboard or a script has no `detail`.
+    let began = false;
+    window.addEventListener('pointerdown', ({ target }) => void (began = target instanceof Node && root.contains(target)), true);
+    root.addEventListener('click', (event) => {
+      if (event.detail === 0 || began) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, true);
     // A tapped tab that is drawn anew takes the focus away with it: the keys then go to the page, and still belong to the screen.
     document.addEventListener('keydown', (event) => {
       if (event.target === document.body && this.spec && !this.spec.guarded) this.onKey(event);

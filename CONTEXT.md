@@ -513,7 +513,7 @@ _Avoid_: Rola, profesja
 Klasa bez zalet i wad, punkt odniesienia dla pozostałych.
 
 **Medyk**:
-Klasa, która szybciej wskrzesza i biega, ale ma krótki i rzadki Czosnkowy oddech, a w Wyprawie każda Broń jest u niej słabsza.
+Klasa, która szybciej wskrzesza i biega, ale ma krótki i rzadki Czosnkowy oddech, a w Wyprawie każda Broń jest u niej słabsza i sięga bliżej.
 
 **Tank**:
 Klasa z dodatkowymi sercami, ale powolna. Nie mylić z Wampirzym strażnikiem.
@@ -591,8 +591,24 @@ Silny przeciwnik, którego wypuszcza Posąg. Nie mylić z Wampirzym strażnikiem
 _Avoid_: Boss (ten jest na końcu Rozdziału)
 
 **Znalezisko**:
-To, co wypada ze Skrzynki albo co sprzedają kupcy Nocnego targu; wzmacnia gracza do końca Meczu, a takie same się kumulują.
+To, co wypada ze Skrzynki albo co sprzedają kupcy Nocnego targu; wzmacnia gracza do końca Meczu. Takie same się kumulują: Równo, Lawinowo albo Coraz słabiej, aż do swojego maksimum; nadmiar przyjmuje Safed.
 _Avoid_: Ulepszenie (to zakup w Falach), item, przedmiot
+
+**Równo**:
+Sposób kumulowania się Znaleziska, w którym każda sztuka dodaje tyle samo.
+_Avoid_: Liniowo
+
+**Lawinowo**:
+Sposób kumulowania się Znaleziska, w którym każda sztuka mnoży to, co dały poprzednie.
+_Avoid_: Multiplikatywnie
+
+**Coraz słabiej**:
+Sposób kumulowania się Znaleziska, w którym każda sztuka daje mniej niż poprzednia.
+_Avoid_: Malejąco
+
+**Kolekcja**:
+Ekran Multiplayera ze wszystkimi Znaleziskami i każdą Broń; pełny opis pokazuje się dopiero, gdy konto miało daną rzecz w Wyprawie.
+_Avoid_: Galeria (to Poziom i Kraina), Kronika (to Tryb fabularny)
 
 **Broń**:
 Sposób ataku trzymany w jednym z dwóch miejsc gracza, np. Czosnkowy oddech albo Kołek osikowy. W tekstach zawsze w formie „Broń”.
@@ -613,7 +629,7 @@ Efekt ognia: wampir traci życie tym szybciej, im więcej ma Podpaleń; wszystki
 _Avoid_: Płonięcie, burn
 
 **Ogłuszenie**:
-Chwila po skoku na głowę, w której wampir stoi i nie rani.
+Chwila, w której wampir stoi i nie rani, np. po skoku na głowę.
 _Avoid_: Stun
 
 **Ruchome kołki**:

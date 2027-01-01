@@ -8,6 +8,7 @@ import type { District } from '../src/district/types.ts';
 import { validateDistrict } from '../src/district/validate.ts';
 import { InputQueue } from '../src/sim/inputs.ts';
 import { MAX_LAG } from '../src/sim/match.ts';
+import type { LootId } from '../src/sim/expedition/finds.ts';
 import { MATCH_PATH, parseClientMessage, PROTOCOL_VERSION, type ClientMessage, type ServerMessage } from '../src/sim/protocol.ts';
 import { classIn, DEFAULT_CLASS, type ClassId } from '../src/sim/classes.ts';
 import { EXPEDITION_PLACE } from '../src/sim/expedition/result.ts';
@@ -25,6 +26,7 @@ import { prepareFriends } from './friends.ts';
 import { readLands } from './lands.ts';
 import { characterItem, DEFAULT_LOOK, readyOf, type Look } from '../src/sim/looks.ts';
 import { signedIn } from './sessions.ts';
+import { createCollectionStore } from './collection.ts';
 import { createSkinStore } from './skins.ts';
 import { isExtraEmote, type ExtraEmoteId } from '../src/sim/signals.ts';
 import { processStatus } from './status.ts';
@@ -139,6 +141,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
   balance.begin(numbers, now());
   const store = createExpeditionStore(db);
   const skins = createSkinStore(db);
+  const collection = createCollectionStore(db);
   const tallies = createTallyStore(db);
   const runNumbers = runNumbersVersion();
   tallies.begin(runNumbers, now());
@@ -184,12 +187,24 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     if (client) send(client.socket, { type: 'welcome', you, ...contest.welcome(you), stepMs: MATCH.stepMs, nicks: [...contest.nicks], looks: seats.map(({ look }) => look) });
   };
 
+  /** What the players of this Wyprawa pick up goes to their Kolekcja at once, so nothing that ends it early takes it away. */
+  const collector = (lobby: Lobby<Client>): ((seat: number, loot: LootId) => void) => {
+    const accounts = lobby.members.map(({ connection }) => connection.account.id);
+    return (seat, loot) => {
+      try {
+        collection.add(accounts[seat]!, loot);
+      } catch (error) {
+        console.error('Wyprawa: a find was not added to the Kolekcja', error);
+      }
+    };
+  };
+
   const begin = (lobby: Lobby<Client>): void => {
     const seed = randomInt(2 ** 31);
     const options = { seed, nicks: lobby.members.map(({ nick }) => nick), classes: lobby.members.map(({ classId }) => classIn(classId, lobby.district === EXPEDITION_PLACE)), ...(junk ? { junk } : {}) };
     const contest =
       lobby.district === EXPEDITION_PLACE
-        ? new ExpeditionContest({ ...options, lands: [...lands.values()], store, tallies, numbers: runNumbers, now })
+        ? new ExpeditionContest({ ...options, lands: [...lands.values()], store, tallies, numbers: runNumbers, now, collect: collector(lobby) })
         : new FaleContest({ ...options, district: districtOf(lobby.district)!, waves, fale, balance, numbers, now });
     const seats = lobby.members.map(({ connection, look }): Seat => ({
       // A phone that has put the game away starts absent, and may have no line at all.

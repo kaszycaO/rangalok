@@ -107,6 +107,10 @@ export interface Traveller extends Character {
   smokeLeft: number;
   /** Kills since the last heart of the Termofor. */
   warmth: number;
+  /** Kills since the last Bollywoodzki finał. */
+  encore: number;
+  /** Ognisty ślad: vampires this Zryw has set on fire already. */
+  scorched: number[];
   /** Osłona z wianka: until it is whole again; 0 is ready. */
   shieldLeft: number;
   /** Czosnkowy pancerz: hits it has taken in this Kraina. */
@@ -165,7 +169,8 @@ export type RunEvent =
   /** Czosnkowy pancerz took one. */
   | { type: 'plated'; player: number }
   /** Rozgrzany olej of a beaten vampire; a kill of a HeadCrasher that pushes the others away. */
-  | { type: 'fire' | 'shoved'; x: number; y: number; radius: number }
+  /** Bollywoodzki finał: those around are stunned. */
+  | { type: 'fire' | 'shoved' | 'finale'; x: number; y: number; radius: number }
   | { type: 'burst'; x: number; y: number; radius: number }
   /** Łańcuszek lampek: from the first to the last, in order. */
   | { type: 'chain'; points: [number, number][] }

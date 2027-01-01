@@ -1,5 +1,5 @@
-import { DIRECTOR, FOES, RUN_ELITES } from '../../config/expedition.ts';
-import { MATCH, TILE, WAVE_MOTHER } from '../../config/gameplay.ts';
+import { DIRECTOR, FOES, RUN_ELITES, RUN_MOTHER } from '../../config/expedition.ts';
+import { MATCH, TILE } from '../../config/gameplay.ts';
 import { SPECIAL_ENEMIES } from '../../land/types.ts';
 import { roll, rollBetween, rollItem, shuffle } from '../random.ts';
 import { createFoe, FOE_TYPES, RUN_ELITE_IDS, type Foe, type FoeType, type RunElite } from './foes.ts';
@@ -82,7 +82,7 @@ export function spawnFoe(run: Run, type: FoeType, { x, y }: GroundPoint, elites:
     players: run.players.length,
     elites,
   });
-  if (type === 'mother') foe.spawnLeft = rollBetween(run.dice, WAVE_MOTHER.spawnEvery);
+  if (type === 'mother') foe.spawnLeft = rollBetween(run.dice, RUN_MOTHER.spawnEvery);
   run.foes.push(foe);
   run.events.push({ type: 'spawned', id: foe.id, foe: type });
   return foe;

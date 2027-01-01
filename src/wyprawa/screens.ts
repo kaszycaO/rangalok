@@ -8,7 +8,7 @@ import { heartCount, uiIcon } from '../fale/ui';
 import { QUALITY_COLORS } from '../fale/hud';
 import type { ClassId } from '../sim/classes';
 import { DEFAULT_CLASS } from '../sim/classes';
-import { CURSE_IDS, CURSES, FIND_IDS, isHeld, LOOT_IDS, lootOf, WEAPON_FINDS, type LootId } from '../sim/expedition/finds';
+import { copiesOf, CURSE_IDS, CURSES, FIND_IDS, isHeld, LOOT_IDS, lootOf, scaleText, WEAPON_FINDS, type LootId } from '../sim/expedition/finds';
 import { canGive, slotFor } from '../sim/expedition/loot';
 import { couponFor } from '../sim/expedition/market';
 import type { RunSummary, TravellerSummary } from '../sim/expedition/result';
@@ -56,26 +56,42 @@ function couponChips(coupons: Coupons): HTMLElement {
   return node;
 }
 
-/** What Safed would take: each a button that turns one of it into a Kupon of its quality. */
-function swapList(mine: MineView, arms: Arms | null, trade: (trade: Trade) => void): HTMLElement {
+/** What Safed would take, one under another: a tap chooses, and only „Oddaj” gives it away. */
+function swapList(mine: MineView, arms: Arms | null, trade: (trade: Trade) => void): { list: HTMLElement; give: HTMLButtonElement } {
+  const give = button('Wybierz, co oddajesz', { kind: 'main', className: 'run-give', disabled: true });
+  let chosen: number | null = null;
+  give.addEventListener('click', () => {
+    if (chosen === null) return;
+    const at = chosen;
+    // One tap, one thing: the next one is chosen anew.
+    chosen = null;
+    give.disabled = true;
+    trade({ deal: 'swap', at });
+  });
   const rows = LOOT_IDS.flatMap((id, at) => {
-    if (!canGive({ finds: mine.finds, slots: arms?.slots ?? [null, null] }, id)) return [];
-    const { name, quality, text } = lootOf(id);
+    if (!canGive({ finds: mine.finds, slots: arms?.slots ?? [null, null], onions: mine.onions }, id)) return [];
+    const { name, quality, short } = lootOf(id);
     const count = isHeld(id) ? 1 : (mine.finds[id] ?? 1);
+    const spare = isHeld(id) || id === 'onion' ? 0 : count - copiesOf(mine.finds, id);
     const row = create(
       'button',
       { type: 'button', className: 'run-swap' },
       lootIcon(id, 2),
-      create('span', {}, create('b', {}, count > 1 ? `${name} ×${count}` : name), create('small', {}, text)),
+      create('span', {}, create('b', {}, count > 1 ? `${name} ×${count}` : name), create('small', {}, spare > 0 ? `${short} · nadmiar: ${spare}` : short)),
       create('span', { className: 'run-swap-for' }, `Kupon: ${COUPON_NAMES[quality]}`),
     );
     row.style.setProperty('--quality', QUALITY_COLORS[quality]);
-    row.setAttribute('aria-label', `Oddaj: ${name}. Dostaniesz Kupon: ${COUPON_NAMES[quality]}`);
-    row.addEventListener('click', () => trade({ deal: 'swap', at }));
+    row.setAttribute('aria-pressed', 'false');
+    row.addEventListener('click', () => {
+      chosen = at;
+      for (const other of rows) other.setAttribute('aria-pressed', String(other === row));
+      give.disabled = false;
+      (give.querySelector('span') ?? give).textContent = `Oddaj: ${name}`;
+    });
     return [row];
   });
   rows[0]?.setAttribute('data-focus', '');
-  return create('div', { className: 'run-swaps' }, ...(rows.length > 0 ? rows : [create('p', { className: 'fale-reward-none' }, 'Nie masz nic, co Safed mogłaby wziąć.')]));
+  return { list: create('div', { className: 'run-swaps' }, ...(rows.length > 0 ? rows : [create('p', { className: 'fale-reward-none' }, 'Nie masz nic, co Safed mogłaby wziąć.')])), give };
 }
 
 /** The window of a stall (docs/Wyprawa-multiplayer.md, Nocny targ). */
@@ -84,7 +100,7 @@ export function marketScreen({ npc, market, mine, me, arms, drawn, trade, close 
   let extra: HTMLElement | null = null;
   const loot = ({ loot: id, price }: Offer, more: Partial<CardSpec> & Pick<CardSpec, 'onBuy'>): CardSpec => {
     const { name, quality, text } = lootOf(id);
-    return { rarity: quality, icon: lootIcon(id, 4), name, text, price, label: `${name} · ${price} Pędzli`, ...more };
+    return { rarity: quality, icon: lootIcon(id, 4), name, text: `${text} ${scaleText(id)}`.trim(), price, label: `${name} · ${price} Pędzli`, ...more };
   };
   // With both places full the one a new Broń replaces falls to the ground, where a friend may take it.
   const replaced = arms ? arms.slots[slotFor(arms)] : null;
@@ -169,8 +185,9 @@ export function marketScreen({ npc, market, mine, me, arms, drawn, trade, close 
   }
   const nodes = cards.map((spec) => card(spec, mine.brushes));
   if (npc === 'artist' && drawn) nodes.push(drawnCard(drawn));
-  const grid = npc === 'safed' ? swapList(mine, arms, trade) : create('div', { className: `fs-cards count-${Math.min(4, nodes.length)}` }, ...nodes);
-  const footer = create('footer', { className: 'fs-foot' }, create('span', { className: 'fs-note' }, npc === 'safed' ? 'Oddajesz 1 sztukę, dostajesz 1 Kupon tej samej jakości. Sovereign przyjmie go za kartę tej jakości albo gorszej.' : npc === 'sovereign' || npc === 'dadi' ? 'Oferta jest tylko twoja. Czas stoi, wybierz spokojnie.' : 'Czas stoi, a wampiry tu nie wchodzą.'));
+  const swaps = npc === 'safed' ? swapList(mine, arms, trade) : null;
+  const grid = swaps ? swaps.list : create('div', { className: `fs-cards count-${Math.min(4, nodes.length)}` }, ...nodes);
+  const footer = create('footer', { className: 'fs-foot' }, create('span', { className: 'fs-note' }, npc === 'safed' ? 'Oddajesz 1 sztukę, dostajesz 1 Kupon tej samej jakości. Sovereign przyjmie go za kartę tej jakości albo gorszej.' : npc === 'sovereign' || npc === 'dadi' ? 'Oferta jest tylko twoja. Czas stoi, wybierz spokojnie.' : 'Czas stoi, a wampiry tu nie wchodzą.'), ...(swaps ? [swaps.give] : []));
   return { id: 'run-market', title: NPC_NAMES[npc], backdrop: 'dim', buttons: [], onBack: close, view: windowOf(npc, mine.brushes, null, close, grid, footer, extra) };
 }
 
@@ -190,7 +207,7 @@ function drawnCard({ loot, name }: Gambled): HTMLElement {
     { className: `fs-card drawn ${found?.quality ?? (name ? 'goods' : 'common')} fresh` },
     create('div', { className: 'fs-card-head' }, create('span', {}, 'TWÓJ LOS')),
     create('div', { className: 'fs-card-art' }, loot ? lootIcon(loot, 4) : uiIcon(name ? 'gem' : 'oops', { scale: 5 })),
-    create('div', { className: 'fs-card-body' }, create('span', { className: 'fs-card-name' }, create('b', {}, title)), create('span', { className: 'fs-card-text' }, found?.text ?? (name ? 'Ładne. Do niczego.' : 'Pod chustą nic. Może następnym razem.'))),
+    create('div', { className: 'fs-card-body' }, create('span', { className: 'fs-card-name' }, create('b', {}, title)), create('span', { className: 'fs-card-text' }, found?.short ?? (name ? 'Ładne. Do niczego.' : 'Pod chustą nic. Może następnym razem.'))),
     create('div', { className: 'fs-card-foot' }, create('span', { className: 'fs-drawn-verdict' }, found ? 'Działa od razu!' : 'Nic tym razem')),
   );
   node.setAttribute('role', 'status');
@@ -207,7 +224,7 @@ export interface RunMenuSpec {
 
 /** Over the game, which goes on: what she has found, back, or out for good. */
 export function runMenuScreen({ where, mine, onBack, onQuit }: RunMenuSpec): ScreenSpec {
-  const rows = mine ? findRows(mine) : [];
+  const rows = mine ? findRows(mine, true) : [];
   const back = button('Wróć do gry', { kind: 'main', className: 'fs-wide', onClick: onBack });
   back.dataset['focus'] = '';
   const quit = button('Opuść Wyprawę', { icon: 'logout', className: 'fs-wide fs-quit', onClick: onQuit });

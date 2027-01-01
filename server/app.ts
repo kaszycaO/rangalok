@@ -14,6 +14,7 @@ import { Limiter } from './limiter.ts';
 import { OWN_ID, ownSpecOf, type OwnKind } from './ownAssets.ts';
 import { checkPassword, hashPassword, hashToken, newToken, randomCode } from './secrets.ts';
 import { COOKIE, cookieOf } from './sessions.ts';
+import { createCollectionStore } from './collection.ts';
 import { createSkinStore, SkinError } from './skins.ts';
 import { prepareStatus, processStatus, readMatchStatus } from './status.ts';
 import { ONLINE_TIME } from '../src/sim/friends.ts';
@@ -142,6 +143,7 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
   const tallies = createTallyStore(db);
   const friends = createFriendStore(db);
   const skins = createSkinStore(db);
+  const collection = createCollectionStore(db);
   prepareStatus(db);
 
   const idIn = (body: Body, key = 'id'): number => {
@@ -440,6 +442,8 @@ export function createApp(db: DatabaseSync, { cookiePath, secure }: AppOptions):
         return runRanking(request);
       case 'GET /api/wyprawa/stats':
         return expedition.stats(accountOf(request).id);
+      case 'GET /api/wyprawa/collection':
+        return { found: collection.of(accountOf(request).id) };
       case 'GET /api/skins':
         return skins.wallet(accountOf(request).id);
       case 'POST /api/skins/buy':

@@ -63,8 +63,8 @@ export const FOES = {
 /** Zarządca: buys vampires with points he gets all the time. */
 export const DIRECTOR = {
   /** Points a second at difficulty 1 for one player, then more with both. */
-  income: 1.05,
-  perDifficulty: 0.75,
+  income: 1.7,
+  perDifficulty: 0.05,
   perPlayer: 0.45,
   /** On entering a Kraina. */
   opening: 10,
@@ -94,6 +94,9 @@ export const DIRECTOR = {
   /** Pędzle for its killer, a part of its price. */
   pay: 0.32,
 } as const;
+
+/** Wampirza Mama: calmer than in Fale, where the limit of the vampires is another one. */
+export const RUN_MOTHER = { spawnEvery: [5000, 9000] as [number, number], most: 2 } as const;
 
 /** Elitarne: what each modifier changes. */
 export const RUN_ELITES = {
@@ -195,11 +198,33 @@ export const FIND_EFFECTS = {
   plate: 1,
   /** Duże stopy: Kołki this much wider, as a part of the plain ones. */
   bigfeet: 1,
+  /** Odwaga: to vampires this near, a tile farther with every 4th copy. */
+  courage: { damage: 0.2, reach: 3 * TILE, every: 4, more: TILE },
+  /** Amok: for every whole heart she lacks. */
+  amok: 0.15,
+  /** Masz mój miecz: for friends this near; each copy multiplies. Of several players the strongest works. */
+  oath: { damage: 0.1, reach: 10 * TILE },
+  /** Inspiracja: for each friend this near, at most `friends` of them; each copy multiplies. */
+  inspire: { damage: 0.15, reach: 10 * TILE, friends: 3 },
+  /** Targowanie: Skrzynki cheaper. */
+  haggle: { most: 0.3, half: 4 },
+  /** Pierwsze wrażenie: to a vampire with its whole life. */
+  opener: 0.3,
+  /** Ognisty ślad: stacks of Podpalenie for a Zryw through a vampire. */
+  trail: 2,
+  /** Wspólny koc: hearts of friends this near come back faster. Of several players the strongest works. */
+  blanket: { regen: 0.25, reach: 10 * TILE },
+  /** Anioł stróż: ms nothing hurts either of them after a Wskrzeszenie. */
+  guardian: { time: 3000, more: 1000 },
+  /** Bollywoodzki finał: every n-th beaten vampire, by the copies, stuns those around it. */
+  finale: { every: [5, 3, 2], stun: 2000, reach: 10 * TILE },
+  /** Ostatnia scena: while only she stands. */
+  lastScene: { damage: 0.5, revive: 0.5 },
   /** HeadCrasher: damage of the Kołki for every tile fallen; how far a kill pushes those within `reach`. */
   crasher: { perTile: 0.3, push: 2 * TILE, morePush: TILE, reach: 5 * TILE },
 } as const;
 
-/** Nóż: every blow adds this, up to `most` a second. */
+/** Nóż: every blow adds this, up to `most` a second; more or less as her damage goes. */
 export const BLEED = { perSecond: 4, most: 20, time: 3500 } as const;
 
 /** Podpalenie: damage a second of one stack, the most stacks, and how long all of them last after the newest. */
@@ -224,6 +249,8 @@ export interface RunClassRules {
   cards?: number;
   draw?: number;
   garlicCooldown?: number;
+  /** Of every Broń. */
+  reach?: number;
   breathReach?: number;
   plain?: number;
   reek?: number;
@@ -232,7 +259,7 @@ export interface RunClassRules {
 /** Klasy in a Wyprawa, on top of the run, jump, hearts and Wskrzeszanie they have in Fale. */
 export const RUN_CLASSES = {
   basic: {},
-  medic: { starts: ['knife', null], damage: 0.75 },
+  medic: { starts: ['knife', null], damage: 0.75, reach: -0.25 },
   tank: {},
   gambler: { starts: ['breath', 'random'], luck: 0.15, chests: 0.15, cards: 0.25, draw: -0.5 },
   garlicFan: { starts: ['breath', 'cloves'], garlicCooldown: 2 / 3, breathReach: -0.25, plain: 0.75, reek: 1.5 },

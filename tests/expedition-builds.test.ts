@@ -162,7 +162,7 @@ describe('Kołki', () => {
     arms.active = 1;
     give(run, 'knife');
     expect(arms.slots).toEqual(['knife', 'spikes']);
-    expect(canGive({ finds: {}, slots: arms.slots }, 'spikes')).toBe(false);
+    expect(canGive({ finds: {}, slots: arms.slots, onions: 0 }, 'spikes')).toBe(false);
   });
 
   it('Duże stopy hit what plain ones miss', () => {

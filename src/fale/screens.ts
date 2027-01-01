@@ -83,6 +83,7 @@ export interface HomeSpec {
   /** Her Kromki chleba (§20); null when it cannot be known. */
   bread: Promise<number | null>;
   onShop: () => void;
+  onCollection: () => void;
   /** The best of the chosen mode, for a wide screen; null when it cannot be known. */
   top: { title: string; lines: Promise<TopLine[] | null> };
   onCreate: () => void;
@@ -211,7 +212,7 @@ export function homeView(spec: HomeSpec): HTMLElement {
   start.dataset['focus'] = '';
   return page(
     'mp-home',
-    pageHead('Multiplayer', { label: 'Wróć', onClick: spec.onClose }, gap(), shop, button('Ranking', { icon: 'trophy', className: 'fale-ranking-button', onClick: spec.onRanking }), friends),
+    pageHead('Multiplayer', { label: 'Wróć', onClick: spec.onClose }, gap(), shop, button('Kolekcja', { icon: 'book', className: 'mp-collection-button', onClick: spec.onCollection }), button('Ranking', { icon: 'trophy', className: 'fale-ranking-button', onClick: spec.onRanking }), friends),
     create('div', { className: 'mp-home-body' }, me, modes, top),
     ...(spec.message ? [create('p', { className: 'fale-message', role: 'alert' }, spec.message)] : []),
     create('footer', { className: 'mp-foot' }, codeField(spec.onJoin), gap(), button('Szybka gra', { className: 'mp-quick', onClick: spec.onQuick }), start),

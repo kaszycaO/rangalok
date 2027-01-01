@@ -27,7 +27,9 @@ import { rankingView, summaryView, topLines } from './rankingScreens';
 import { creatorView } from './creatorScreen';
 import { classView } from './classScreen';
 import type { CharacterStore } from './characters';
+import { collectionView } from './collectionScreen';
 import { skinShopView } from './skinShop';
+import type { LootId } from '../sim/expedition/finds';
 import { playableWheel } from '../sim/signals';
 import type { Drawn as DrawnPrize, Wallet } from '../sim/skins';
 import type { ReadyId } from '../sim/looks';
@@ -70,7 +72,7 @@ export interface FaleParts {
 }
 
 /** Windows and screens over the Poczekalnia: news of it must not close them under her finger. */
-const OVER_LOBBY = ['friends-invite', 'fale-class', 'fale-place', 'fale-creator', 'fale-shop-skins'];
+const OVER_LOBBY = ['friends-invite', 'fale-class', 'fale-place', 'fale-creator', 'fale-shop-skins', 'fale-collection'];
 
 const LEFT: Record<Extract<ServerMessage, { type: 'left' }>['reason'], string | null> = {
   kicked: 'Host wyrzucił cię z Poczekalni.',
@@ -357,6 +359,7 @@ export class FaleMode {
         online: this.parts.friends.online(),
         bread: this.loadWallet().then(({ bread }) => bread, () => null),
         onShop: () => this.showSkinShop(),
+        onCollection: () => this.showCollection(),
         run: this.homeRun,
         // A phone has no room for it, and does not ask.
         top: {
@@ -483,6 +486,19 @@ export class FaleMode {
   /** The Emotki she has picked, of those she has (§9). */
   private fillWheel(): void {
     this.wheel.setEmotes(playableWheel(this.parts.characters.characters.wheel, this.wallet?.emotes ?? []));
+  }
+
+  /** Every Znalezisko she has had in a Wyprawa. */
+  private showCollection(): void {
+    const close = (): void => this.show();
+    this.parts.screens.show({
+      id: 'fale-collection',
+      title: 'Kolekcja',
+      backdrop: 'menu',
+      buttons: [],
+      onBack: close,
+      view: collectionView({ load: async () => (await this.parts.send<{ found: LootId[] }>('GET', 'wyprawa/collection')).found, onClose: close }),
+    });
   }
 
   /** The Sklep Multiplayer (§20). */

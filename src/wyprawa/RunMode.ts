@@ -188,6 +188,7 @@ export class RunMode {
     if (key === this.shown) return;
     const buttons = (): HTMLButtonElement[] => [...document.querySelectorAll<HTMLButtonElement>('#screen button')];
     const focused = this.shown === '' ? -1 : buttons().indexOf(document.activeElement as HTMLButtonElement);
+    const scrolled = this.shown === '' ? 0 : (document.querySelector('#screen .run-swaps')?.scrollTop ?? 0);
     this.shown = key;
     this.parts.fale.screens.show(
       marketScreen({
@@ -202,6 +203,8 @@ export class RunMode {
       }),
     );
     if (focused >= 0) buttons()[focused]?.focus({ preventScroll: true });
+    const list = document.querySelector('#screen .run-swaps');
+    if (list) list.scrollTop = scrolled;
   }
 
   showMenu(quit: () => void): void {

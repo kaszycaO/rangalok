@@ -232,6 +232,13 @@
 #screen.laid-out .mp-emote.mine > svg { color: var(--f-mint); }
 #screen.laid-out .mp-emote-key { position: absolute; left: 0; top: 0; min-width: 22px; padding: 3px 0; text-align: center; font-size: 15px; line-height: 1; font-weight: 700; color: var(--ink-dark); background: var(--yellow); }
 #screen.laid-out .mp-stage .mp-emote-big { align-self: center; }
+#screen.laid-out .mp-find { border-bottom-color: var(--quality); }
+#screen.laid-out .mp-find.locked .run-loot, #screen.laid-out .mp-stage.unfound .run-loot { filter: grayscale(1) brightness(0.55); }
+#screen.laid-out .mp-collected .mp-stage .run-loot { align-self: center; }
+#screen.laid-out .mp-collected-quality { color: var(--quality); font-size: 17px; }
+#screen.laid-out .mp-collected-text { display: flex; flex-direction: column; gap: 8px; width: 100%; font-size: 17px; line-height: 1.3; }
+#screen.laid-out .mp-collected-text p { margin: 0; }
+#screen.laid-out .mp-collected-text p:not(:first-child) { color: var(--muted-2); }
 #screen.laid-out .creator-preview .mp-stage:has(.mp-emote-bubble) { position: relative; }
 #screen.laid-out .mp-emote-bubble { position: absolute; right: 10px; top: 10px; padding: 6px; background: var(--light); border: 3px solid var(--yellow); }
 #screen.laid-out .mp-draw-only { display: flex; align-items: center; font-size: 15px; color: var(--muted-2); }

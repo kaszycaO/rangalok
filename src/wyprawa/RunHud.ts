@@ -9,7 +9,7 @@ import { actionSlot, divider, drawMateRows, drawState, Part, replay, TeamHud, ty
 import { classMark, clock, heartCount, hearts, playerNumber, uiIcon } from '../fale/ui';
 import { CURSE_COLOR, QUALITY_COLORS } from '../fale/hud';
 import type { Land, MarketNpc } from '../land/types';
-import { CURSE_IDS, CURSES, FIND_IDS, FINDS, lootOf, WEAPON_FINDS, type ChestKind, type CurseId, type LootId } from '../sim/expedition/finds';
+import { copiesOf, CURSE_IDS, CURSES, FIND_IDS, FINDS, lootOf, scaleText, WEAPON_FINDS, type ChestKind, type CurseId, type LootId } from '../sim/expedition/finds';
 import type { GateKind } from '../sim/expedition/state';
 import { REIGN_NAMES } from '../sim/expedition/throne';
 import { WARDEN_NAMES } from '../sim/expedition/wardens';
@@ -44,15 +44,15 @@ const THRESHOLD_COLORS = ['#8FE0B0', '#CDB8C7', '#FF8A3D', '#FF4F6D'] as const;
 export const GATE_NAMES: Record<GateKind, string> = { onward: 'Dalej w drogę', market: 'Nocny targ', throne: 'Sala Tronowa' };
 const CHEST_NAMES: Record<ChestKind, string> = { small: 'Mała Skrzynka', large: 'Duża Skrzynka', cursed: 'Przeklęta Skrzynka', deposit: 'Depozyt' };
 
-/** What she has, as rows with what each does; also in the menu over the game. */
-export function findRows(mine: MineView): HTMLElement[] {
+/** What she has, as rows with what each does in short; `full` in the menu over the game, with how it adds up. */
+export function findRows(mine: MineView, full = false): HTMLElement[] {
   const row = (id: LootId | 'curse', name: string, count: number, text: string, color: string): HTMLElement => {
     const node = create('div', { className: 'run-find' }, lootIcon(id, 2), create('span', {}, create('b', {}, count > 1 ? `${name} ×${count}` : name), create('small', {}, text)));
     node.style.setProperty('--quality', color);
     return node;
   };
   return [
-    ...FIND_IDS.flatMap((id) => (mine.finds[id] ? [row(id, FINDS[id].name, mine.finds[id], FINDS[id].text, QUALITY_COLORS[FINDS[id].quality])] : [])),
+    ...FIND_IDS.flatMap((id) => (mine.finds[id] ? [row(id, FINDS[id].name, mine.finds[id], `${full ? `${FINDS[id].text} ${scaleText(id)}` : FINDS[id].short}${mine.finds[id] > copiesOf(mine.finds, id) ? ` Nadmiar weźmie Safed.` : ''}`, QUALITY_COLORS[FINDS[id].quality])] : [])),
     ...CURSE_IDS.flatMap((id) => (mine.curses[id] ? [row('curse', CURSES[id].name, mine.curses[id], CURSES[id].text, CURSE_COLOR)] : [])),
   ];
 }
@@ -312,12 +312,12 @@ export function chestLabel(kind: ChestKind, price: number, here: boolean, enough
 
 /** Always with its name: whoever wants it takes it. */
 export function dropLabel(loot: LootId, curse: CurseId | null, here: boolean): HTMLElement {
-  const { name, quality, text } = lootOf(loot);
+  const { name, quality, short } = lootOf(loot);
   const title = create('b', {}, name);
   title.style.color = QUALITY_COLORS[quality];
   const node = create('div', { className: `run-drop${here ? ' here' : ''}` }, create('span', { className: 'run-drop-name' }, ...(here ? [create('span', { className: 'fale-key' }, keyLabel('interact'))] : []), title));
   if (curse) node.append(create('span', { className: 'run-cursed' }, `+ ${CURSES[curse].name}`));
-  if (here) node.append(create('small', {}, text), ...(curse ? [create('small', { className: 'run-cursed' }, CURSES[curse].text)] : []));
+  if (here) node.append(create('small', {}, short), ...(curse ? [create('small', { className: 'run-cursed' }, CURSES[curse].text)] : []));
   return node;
 }
 
