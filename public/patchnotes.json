@@ -1,5 +1,18 @@
 [
   {
+    "id": "2027-01-01-lista-gier",
+    "date": "2027-01-01",
+    "title": "Lista gier i dołączanie w trakcie",
+    "notes": [
+      "Multiplayer: nowa Lista gier, a na niej wszystkie publiczne Poczekalnie i trwające publiczne gry",
+      "Multiplayer: do publicznej gry wejdziesz także w trakcie. W Falach w najbliższej Przerwie, w Wyprawie od razu obok drużyny",
+      "Multiplayer: gdy dołączasz w trakcie, dostajesz na start Pędzle albo Znaleziska warte połowy średniej drużyny",
+      "Multiplayer: Kromki, Osiągnięcia i Klasy dostajesz za te Fale i Krainy, w których grasz",
+      "Multiplayer: jeśli wyjdziesz z publicznej gry, możesz do niej wrócić na swoje miejsce",
+      "Discord: gdy szukasz ekipy, bot od razu otwiera publiczną Poczekalnię i podaje link. Pusta zamyka się po 5 minutach"
+    ]
+  },
+  {
     "id": "2027-01-01-szermierz",
     "date": "2027-01-01",
     "title": "Wyprawa: Szermierz, 11 przedmiotów i Kolekcja",
