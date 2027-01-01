@@ -4,7 +4,7 @@
  */
 import { CLASS_IDS, type ClassId } from '../classes.ts';
 import { LOOT_IDS, type Curses, type LootId } from './finds.ts';
-import { rulesOf } from './loot.ts';
+import { heldBy } from './loot.ts';
 import { isStanding, type DealtBy, type Run, type RunHitSource, type Traveller } from './state.ts';
 import type { WardenId } from './wardens.ts';
 
@@ -12,6 +12,8 @@ export interface TallyPlayer {
   classId: ClassId;
   /** Krainy completed when she left for good, null when she stayed. */
   left: number | null;
+  /** Krainy completed before she came; missing when she was there from the start. */
+  joined?: number;
   kills: number;
   revives: number;
   downs: number;
@@ -111,10 +113,6 @@ const rounded = (value: number, to: number): number => Math.round(value / to) * 
 const minuteOf = (run: Run): number => rounded(run.time / 60_000, ROUNDED.minutes);
 const tenth = (value: number): number => Math.round(value * 10) / 10;
 
-/** Znaleziska, and every Broń besides the breath and the one her Klasa starts with. */
-export const heldBy = (player: Traveller): number =>
-  Object.values(player.finds).reduce<number>((sum, count) => sum + (count ?? 0), 0) + player.arms.slots.filter((slot) => slot !== null && slot !== 'breath' && !rulesOf(player).starts?.includes(slot)).length;
-
 export function thingsOf({ finds, arms, onions }: Traveller): Things {
   const things: Things = { ...finds };
   for (const slot of arms.slots) if (slot !== null) things[slot] = 1;
@@ -127,8 +125,8 @@ const dealtBy = ({ dealt }: Traveller): number => Object.values(dealt).reduce((s
 const wardensOf = (run: Run): Run['foes'] => run.foes.filter(({ warden }) => warden !== null);
 
 export class RunTally {
-  private readonly counts: Pick<TallyPlayer, 'outs' | 'opened' | 'hits' | 'fell' | 'taken'>[];
-  private readonly sets: TallySet[][];
+  private readonly counts: Pick<TallyPlayer, 'outs' | 'opened' | 'hits' | 'fell' | 'taken'>[] = [];
+  private readonly sets: TallySet[][] = [];
   /** When this Kraina was entered, in ms. */
   private entered = 0;
   private readonly path: TallyRun['path'];
@@ -137,9 +135,16 @@ export class RunTally {
   private fight: { record: TallyFight; at: number; up: number; life: number; sets: { player: number; set: TallySet; kills: number; dealt: number }[] } | null = null;
 
   constructor(run: Run) {
-    this.counts = run.players.map(() => ({ outs: 0, opened: 0, hits: {}, fell: [], taken: {} }));
-    this.sets = run.players.map(() => []);
+    this.seat(run);
     this.path = [{ land: run.land.id, minute: 0 }];
+  }
+
+  /** A place for everyone, also for those who have come since. */
+  private seat(run: Run): void {
+    while (this.counts.length < run.players.length) {
+      this.counts.push({ outs: 0, opened: 0, hits: {}, fell: [], taken: {} });
+      this.sets.push([]);
+    }
   }
 
   private begin(run: Run, wardens: WardenId[]): void {
@@ -183,6 +188,7 @@ export class RunTally {
 
   /** The events of one step, in their order: a Powalenie comes right after the hit that made it. */
   add(run: Run): void {
+    this.seat(run);
     const last = new Map<number, RunHitSource>();
     for (const event of run.events) {
       if (event.type === 'woken') this.begin(run, event.wardens);
@@ -219,6 +225,7 @@ export class RunTally {
 
   /** `stopped`: before its end, so nothing here says how the team would have done. */
   result(run: Run, stopped?: Stopped): TallyRun {
+    this.seat(run);
     this.count(run);
     if (this.fight && this.fight.life > 0) {
       const left = wardensOf(run).reduce((sum, { life }) => sum + Math.max(0, life), 0);
@@ -233,14 +240,16 @@ export class RunTally {
       beaten: rounded(run.beaten, ROUNDED.vampires),
       path: this.path,
       fights: this.fights,
-      players: run.players.map((player, index) => {
-        const { classId, left, kills, revives, downs, earned, curses, dealt } = player;
-        return {
+      players: run.players.flatMap((player, index) => {
+        if (!player.entered) return [];
+        const { classId, left, joined, kills, revives, downs, earned, curses, dealt } = player;
+        return [{
+          ...(joined > 0 ? { joined } : {}),
           classId, left, kills: rounded(kills, ROUNDED.vampires), revives, downs, earned, curses: { ...curses }, ...this.counts[index]!,
           sets: this.sets[index]!,
           held: thingsOf(player),
           dealt: Object.fromEntries(Object.entries(dealt).map(([by, life]) => [by, Math.round(life)])),
-        };
+        }];
       }),
     };
   }
@@ -367,7 +376,7 @@ function dealtOf(players: readonly TallyPlayer[]): TallyReport['dealt'] {
 
 export function tallyReport(all: readonly TallyRun[]): TallyReport {
   const runs = all.filter(({ stopped }) => !stopped);
-  const players = runs.flatMap((run) => run.players.map((player) => ({ ...player, completed: player.left ?? run.completed })));
+  const players = runs.flatMap((run) => run.players.map((player) => ({ ...player, completed: (player.left ?? run.completed) - (player.joined ?? 0) })));
   const fell = players.flatMap((player) => player.fell);
   const lands = [...new Set(runs.flatMap(({ path }) => path.map(({ land }) => land)))];
   const sources = [...new Set(players.flatMap(({ hits }) => Object.keys(hits) as RunHitSource[]))];

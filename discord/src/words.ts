@@ -16,4 +16,12 @@ const LINES = 8;
 /** At most a few lines: a field of an embed holds 1024 characters. */
 export const list = (lines: string[]): string => [...lines.slice(0, LINES), ...(lines.length > LINES ? [`…i ${lines.length - LINES} więcej`] : [])].join('\n');
 
-export const lobbyLine = ({ code, place, members }: { code: string; place: string; members: number }): string => `${place}: ${people(members)}, kod **${code}**`;
+export interface LobbyLine {
+  code: string;
+  place: string;
+  members: number;
+  /** When an empty one closes, in ms. */
+  closesAt?: number | null;
+}
+export const lobbyLine = ({ code, place, members, closesAt }: LobbyLine): string =>
+  `${place}: ${members === 0 ? 'pusta' : people(members)}${closesAt ? `, zamknie się <t:${Math.floor(closesAt / 1000)}:R>` : ''}, kod **${code}**`;

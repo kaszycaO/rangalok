@@ -226,6 +226,10 @@ export class FaleScene extends TeamScene<MatchView> {
       case 'gone':
         if (!mine) say(`${nick} opuszcza mecz`, 'plain');
         return;
+      case 'joined':
+        if (!mine) say(`${nick} dołącza do gry!`, 'good');
+        else if (event.brushes > 0) say(`Grasz! Pędzle na start: ${event.brushes}`, 'good', 'brush');
+        return;
       default:
     }
   }

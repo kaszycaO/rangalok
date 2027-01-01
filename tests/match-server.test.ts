@@ -19,7 +19,8 @@ import { EXPEDITION_PLACE } from '../src/sim/expedition/result';
 import { RunReceiver } from '../src/sim/expedition/wire';
 import { NO_INPUT } from '../src/sim/player';
 import { MATCH_PATH, packInput, PROTOCOL_VERSION, type LobbyView, type ServerMessage } from '../src/sim/protocol';
-import { QUICK_START } from '../server/lobbies';
+import { KEPT_EMPTY, QUICK_START } from '../server/lobbies';
+import { createLobbyRequests } from '../server/lobbyRequests';
 import { drawn } from './drawn';
 
 const BAZAR = [
@@ -190,6 +191,90 @@ describe('the match server', () => {
     const late = await player('Hulia');
     late.say({ type: 'join', code });
     expect(await late.next('error')).toEqual({ type: 'error', code: 'started' });
+  });
+
+  it('lets somebody into a public game that goes on, and pays her only for what she played (§12.3)', async () => {
+    const host = await player('Lomdi');
+    host.say({ type: 'create', district: 'bazar', public: true });
+    const { code } = await lobbyOf(host);
+    host.say({ type: 'start' });
+    await host.next('welcome');
+    for (let step = 0; step < 200; step++) matches.step();
+    const game = [...matches.running.values()][0]!;
+    const match = matchOf(game);
+    Object.assign(match, { wave: 4, phaseLeft: 0 });
+    matches.step();
+    expect(match.phase).toBe('wave');
+    match.spawnLeft = Infinity;
+
+    const late = await player('Hulia');
+    late.say({ type: 'games' });
+    expect((await late.next('games')).games).toEqual([{ code, district: 'bazar', nicks: ['Lomdi'], playing: true, wave: 5, closesIn: null }]);
+    late.say({ type: 'join', code });
+    expect(await late.next('welcome')).toMatchObject({ you: 1, nicks: ['Lomdi', 'Hulia'] });
+    expect(await host.next('team')).toMatchObject({ nicks: ['Lomdi', 'Hulia'], looks: [{}, {}] });
+    expect((await late.next('snapshot')).view.players[1]).toMatchObject({ nick: 'Hulia', arriving: true, state: 'out' });
+    Object.assign(match, { queue: [], vampires: [] });
+    for (let step = 0; step < 3; step++) matches.step();
+    expect(match.players[1]).toMatchObject({ state: 'standing', joined: 5 });
+
+    // One more comes, and it ends before she has come in.
+    Object.assign(match, { phaseLeft: 0 });
+    matches.step();
+    match.spawnLeft = Infinity;
+    const last = await player('Safed');
+    last.say({ type: 'join', code });
+    await last.next('welcome');
+    for (const one of match.players) one.state = 'out';
+    matches.step();
+    const { summary } = await last.next('result');
+    expect(summary).toMatchObject({ wave: 5, crew: 2, players: [{ bread: 5 }, { bread: 1 }, { waited: true, bread: 0 }] });
+    expect(db.prepare('SELECT players, nicks FROM fale_results').all()).toEqual([{ players: 2, nicks: '["Lomdi","Hulia"]' }]);
+    expect(db.prepare('SELECT best FROM fale_stats ORDER BY account_id').all()).toEqual([{ best: '{"2":5}' }, { best: '{"2":0}' }]);
+    expect(await lobbyOf(last, ({ playing }) => !playing)).toMatchObject({ members: [{ nick: 'Lomdi' }, { nick: 'Hulia' }, { nick: 'Safed' }] });
+  });
+
+  it('takes one who left for good back to her own seat in a Wyprawa (§12.3)', async () => {
+    const host = await player('Lomdi');
+    host.say({ type: 'create', district: EXPEDITION_PLACE, public: true });
+    const { code } = await lobbyOf(host);
+    host.say({ type: 'start' });
+    await host.next('welcome');
+    const friend = await player('Dadi');
+    friend.say({ type: 'join', code });
+    expect(await friend.next('welcome')).toMatchObject({ you: 1, district: EXPEDITION_PLACE });
+    for (let step = 0; step < 300; step++) matches.step();
+    const { run } = [...matches.running.values()][0]!.contest as ExpeditionContest;
+    expect(run.players[1]).toMatchObject({ nick: 'Dadi', state: 'standing' });
+    friend.say({ type: 'leave' });
+    await friend.next('left');
+    matches.step();
+    expect(run.players[1]!.left).toBe(0);
+    friend.say({ type: 'join', code });
+    expect(await friend.next('welcome')).toMatchObject({ you: 1, nicks: ['Lomdi', 'Dadi'] });
+    matches.step();
+    expect(run.players).toHaveLength(2);
+    expect(run.players[1]).toMatchObject({ left: null, state: 'standing' });
+  });
+
+  it('opens a Poczekalnia the bot asks for, and the first one in is its host (§12.3)', async () => {
+    const requests = createLobbyRequests(db, () => time);
+    const [id, wrong] = [requests.ask('bazar'), requests.ask('nowhere')];
+    for (let step = 0; step < 60; step++) matches.step();
+    const code = requests.answerTo(id)!;
+    expect(code).toMatch(/^[A-HJKMNP-Z2-9]{6}$/);
+    expect(requests.answerTo(wrong)).toBeNull();
+    expect(matches.status().lobbies).toMatchObject([{ code, public: true, members: [], closesAt: KEPT_EMPTY }]);
+    const guest = await player('Lomdi');
+    guest.say({ type: 'games' });
+    expect((await guest.next('games')).games).toMatchObject([{ code, nicks: [], playing: false, closesIn: KEPT_EMPTY }]);
+    guest.say({ type: 'join', code });
+    expect(await lobbyOf(guest)).toMatchObject({ host: 0, you: 0, public: true });
+    guest.say({ type: 'leave' });
+    await guest.next('left');
+    time += KEPT_EMPTY;
+    for (let step = 0; step < 60; step++) matches.step();
+    expect(matches.status().lobbies).toEqual([]);
   });
 
   it('tells the admin panel its Poczekalnie and Mecze', async () => {

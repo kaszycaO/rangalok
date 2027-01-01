@@ -1,5 +1,5 @@
 import { CLOUD, DIRECTOR, EXPEDITION, FIND_EFFECTS, RUN_MOTHER, RUN_STOMP } from '../../config/expedition.ts';
-import { BOSS, BREATH, CLERK_VAMPIRE, DISCONNECT, HEROINE, MATCH, STOMP, TILE, WAVES, WAVE_VAMPIRES } from '../../config/gameplay.ts';
+import { BOSS, BREATH, CLERK_VAMPIRE, DISCONNECT, HEROINE, LATE, MATCH, STOMP, TILE, WAVES, WAVE_VAMPIRES } from '../../config/gameplay.ts';
 import { isStomp, overlaps, type Box } from '../../core/box.ts';
 import { BreathController } from '../../core/breath.ts';
 import type { Land } from '../../land/types.ts';
@@ -8,6 +8,7 @@ import { LASTING, moveThreats, threatBox } from '../bossAttacks.ts';
 import { DEFAULT_CLASS, statsOf, type ClassId } from '../classes.ts';
 import { DEFAULT_JUNK, MAX_LAG } from '../match.ts';
 import { PathField, segmentOf } from '../paths.ts';
+import { fromStart, settle, waiting } from '../stays.ts';
 import { bounceOffHeads, bouncePlayer, createPlayer, isGuarding, NO_INPUT, reaches, stepCharacter, type PlayerInput } from '../player.ts';
 import { createDice, rollBetween, rollItem } from '../random.ts';
 import { lightSpot, stepVampire, type Chase } from '../vampire.ts';
@@ -15,11 +16,11 @@ import { friendsNear, hurt, ignite, isLast, loseHearts, removeFoe, parry, standU
 import { createDirector, spawnFoe, stepDirector, isFull } from './director.ts';
 import { foeBox, isActive, type Foe, type FoeType } from './foes.ts';
 import { finishStatue, stepGates } from './gates.ts';
-import { copiesOf, drawStartingWeapon } from './finds.ts';
-import { interact, placeChests, refresh, rulesOf } from './loot.ts';
-import { isMarket, openMarket, trade } from './market.ts';
+import { copiesOf, drawFind, drawQuality, drawStartingWeapon } from './finds.ts';
+import { giveLoot, heldBy, interact, placeChests, refresh, rulesOf, tasteOf } from './loot.ts';
+import { isMarket, openMarket, openStalls, trade } from './market.ts';
 import { beginThrone, stepThrone } from './throne.ts';
-import { difficultyOf, heal, isStanding, nearestPlayer, pay, thresholdAt, waysOf, type Run, type RunCommand, type GateKind, type RunPhase, type Traveller } from './state.ts';
+import { difficultyOf, heal, isStanding, nearestPlayer, pay, team, thresholdAt, waysOf, type Run, type RunCommand, type GateKind, type RunPhase, type Traveller } from './state.ts';
 import { appear, areSpikesOut, breathe, stepAround, stepPuddles, stepShots, stepVanish, stompDamage, useWeapon } from './weapons.ts';
 import { isAway, isGuarded, rob, stepWarden } from './wardens.ts';
 
@@ -73,6 +74,7 @@ export function createRun({ lands, seed, nicks, classes = [], first, junk = DEFA
     fieldNext: 0,
     history: [],
     beaten: 0,
+    crew: nicks.length,
     events: [],
   };
   if (nicks.length === 1) run.players[0]!.onions = 1;
@@ -115,7 +117,10 @@ function createTraveller(dice: Run['dice'], nick: string, classId: ClassId): Tra
     onions: 0,
     onionLeft: 0,
     awayLeft: 0,
-    left: null,
+    ...fromStart(),
+    fallen: false,
+    beatenBefore: 0,
+    metBefore: 0,
     previousBottom: 0,
     safeX: 0,
     safeY: 0,
@@ -154,6 +159,18 @@ function drawLand(dice: Run['dice'], lands: readonly Land[], completed: number):
   return rollItem(dice, fitting.length > 0 ? fitting : lands.filter(({ stage: at }) => typeof at === 'number'));
 }
 
+/** On the ground at a place, with nothing going on. */
+function putAt(player: Traveller, x: number, y: number): void {
+  const { held } = player.mover;
+  player.mover = createPlayer(x, y);
+  // A button held through the Brama is not pressed again.
+  player.mover.held = held;
+  Object.assign(player, { previousBottom: y, fallFrom: y, safeX: x, safeY: y, thrownLeft: 0, reviving: null, revive: 0, smokeLeft: 0, cut: null, vanishLeft: 0, hidden: false, vote: null });
+  player.arms.drift = 0;
+  player.breath.reset();
+  refresh(player);
+}
+
 /** Everybody into a Kraina, at one of its starts; what was in the last one is gone. */
 function enter(run: Run, land: Land): void {
   run.land = land;
@@ -173,14 +190,9 @@ function enter(run: Run, land: Land): void {
   const start = rollItem(run.dice, land.objects.filter(({ type }) => type === 'start'))!;
   run.players.forEach((player, index) => {
     const x = start.x + (index - (run.players.length - 1) / 2) * 12;
-    const { held } = player.mover;
-    player.mover = createPlayer(x, start.y);
-    // A button held through the Brama is not pressed again.
-    player.mover.held = held;
-    Object.assign(player, { previousBottom: start.y, fallFrom: start.y, plateUsed: 0, safeX: x, safeY: start.y, thrownLeft: 0, reviving: null, revive: 0, smokeLeft: 0, cut: null, vanishLeft: 0, hidden: false, vote: null });
-    player.arms.drift = 0;
-    player.breath.reset();
-    refresh(player);
+    putAt(player, x, start.y);
+    player.plateUsed = 0;
+    player.fallen = false;
     if (player.left !== null) return;
     if (player.state !== 'standing') {
       standUp(player, Math.ceil(player.maxHearts / 2));
@@ -215,6 +227,12 @@ function setPhase(run: Run, phase: RunPhase): void {
 
 function presence(run: Run, index: number, what: 'away' | 'back' | 'quit', keep: number = DISCONNECT.back): void {
   const player = run.players[index]!;
+  if (player.arriving) {
+    // Nobody misses her yet: only whether she will come in.
+    if (what === 'quit') leave(run, index);
+    else player.awayLeft = what === 'away' ? player.awayLeft || keep : 0;
+    return;
+  }
   if (player.left !== null) return;
   if (what === 'quit') leave(run, index);
   else if (what === 'away' && player.awayLeft === 0) {
@@ -231,8 +249,69 @@ function presence(run: Run, index: number, what: 'away' | 'back' | 'quit', keep:
 
 function leave(run: Run, index: number): void {
   const player = run.players[index]!;
-  Object.assign(player, { left: run.completed, state: 'out', awayLeft: 0, brushes: 0, reviving: null, revive: 0, onionLeft: 0 });
+  if (player.arriving) {
+    Object.assign(player, { arriving: false, awayLeft: 0 });
+    run.events.push({ type: 'gone', player: index });
+    return;
+  }
+  Object.assign(player, { left: run.completed, fallen: player.state !== 'standing', state: 'out', awayLeft: 0, brushes: 0, reviving: null, revive: 0, onionLeft: 0 });
   run.events.push({ type: 'gone', player: index });
+}
+
+/** Where the team is: at one of them on her feet, else at any, else at a start. */
+function besideTeam(run: Run): { x: number; y: number } {
+  const here = run.players.filter(({ left }) => left === null);
+  const mate = here.find(isStanding) ?? here[0];
+  if (mate) return { x: mate.safeX, y: mate.safeY };
+  const { x, y } = run.land.objects.find(({ type }) => type === 'start')!;
+  return { x, y };
+}
+
+/** One more player for a Wyprawa that goes on: she is with the team from the next step. Her place is the last of `players`. */
+export function admit(run: Run, nick: string, classId: ClassId): void {
+  const player = Object.assign(createTraveller(run.dice, nick, classId), waiting(run.completed), { state: 'out' as const });
+  const { x, y } = besideTeam(run);
+  putAt(player, x, y);
+  run.players.push(player);
+  run.fields.push(null);
+}
+
+/** One who had left for good comes back to her place, with what she had; one who left fallen waits for the next Kraina. */
+export function readmit(run: Run, index: number): void {
+  const player = run.players[index]!;
+  if (player.left === null) return;
+  player.arriving = true;
+  player.awayLeft = 0;
+}
+
+/** Beside the team, with Znaleziska up to a part of what the others hold on average. */
+function arrive(run: Run, index: number): void {
+  const player = run.players[index]!;
+  const mates = run.players.filter(({ left }) => left === null);
+  const { x, y } = besideTeam(run);
+  if (settle(player, run.completed)) {
+    player.beatenBefore = run.beaten;
+    player.metBefore = run.met.length;
+    if (isMarket(run)) openStalls(run, player);
+  }
+  player.state = 'standing';
+  player.hearts = player.hearts > 0 ? player.hearts : Math.ceil(player.maxHearts / 2);
+  putAt(player, x, y);
+  player.invulnerableLeft = WAVES.upInvulnerable;
+  const wanted = mates.length === 0 ? 0 : Math.round((LATE.share * mates.reduce((sum, mate) => sum + heldBy(mate), 0)) / mates.length);
+  let given = 0;
+  // Given, not picked up: nothing is said of each of them.
+  const { events } = run;
+  run.events = [];
+  for (let left = wanted - heldBy(player); left > 0; left--) {
+    const find = drawFind(run.dice, drawQuality(run.dice, 'small', rulesOf(player).luck), tasteOf(player, team(run) === 1));
+    if (find === null) break;
+    giveLoot(run, index, find);
+    given++;
+  }
+  run.events = events;
+  run.crew = Math.max(run.crew, mates.length + 1);
+  run.events.push({ type: 'joined', player: index, finds: given });
 }
 
 function signal(run: Run, index: number, given: Extract<RunCommand, { type: 'signal' }>): void {
@@ -548,6 +627,9 @@ export function stepRun(run: Run, inputs: readonly PlayerInput[], commands: read
     if (player.awayLeft === 0) return;
     player.awayLeft = Math.max(0, player.awayLeft - MATCH.stepMs);
     if (player.awayLeft === 0) leave(run, index);
+  });
+  run.players.forEach((player, index) => {
+    if (player.arriving && player.awayLeft === 0 && !player.fallen) arrive(run, index);
   });
   // Everyone disconnected at once: the Kraina waits for them.
   if (run.players.every(({ left, awayLeft }) => left !== null || awayLeft > 0) && run.players.some(({ awayLeft }) => awayLeft > 0)) return;

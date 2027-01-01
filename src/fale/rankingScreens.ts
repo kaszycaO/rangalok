@@ -15,6 +15,7 @@ import { classMark, grouped, PLAYER_COLORS, playerNumber, uiIcon } from './ui';
 import { READY_IDS, readyOf } from '../sim/looks';
 import { slices } from '../sim/skins';
 import type { Look } from '../sim/looks';
+import { LOBBY_SIZE } from '../sim/protocol';
 
 
 export interface SummarySpec {
@@ -163,8 +164,8 @@ export function endCard(spec: EndCard): HTMLElement {
 /** §1.1: what the team reached and where it stands, then everyone's numbers, as on the canvas. */
 export function summaryView(spec: SummarySpec): HTMLElement {
   const { summary } = spec;
-  const players = summary?.players ?? spec.nicks.map((nick) => ({ nick, kills: 0, revives: 0, downs: 0, earned: 0, best: null, left: null, tag: null, feats: [], classes: [], bread: 0 }));
-  const count = players.length;
+  const players: readonly PlayerSummary[] = summary?.players ?? spec.nicks.map((nick) => ({ nick, kills: 0, revives: 0, downs: 0, earned: 0, best: null, left: null, tag: null, feats: [], classes: [], bread: 0 }));
+  const count = summary?.crew ?? players.length;
   const title = create(
     'div',
     { className: 'fale-end-title' },
@@ -195,8 +196,8 @@ export function summaryView(spec: SummarySpec): HTMLElement {
     ),
   );
   const awards = awardsOf(players);
-  const cards = players.map((player, index) =>
-    endCard({
+  const cards = players.flatMap((player, index) =>
+    player.waited ? [] : endCard({
       index,
       nick: player.nick,
       classId: spec.classes[index] ?? DEFAULT_CLASS,
@@ -223,7 +224,7 @@ export function summaryView(spec: SummarySpec): HTMLElement {
     'section',
     { className: 'fale-end-screen' },
     create('header', { className: 'fale-end-top' }, title, points, ranking),
-    create('div', { className: `fale-end-grid players-${count}` }, ...cards, rewardsPlate(spec.wave, players[spec.you])),
+    create('div', { className: `fale-end-grid players-${Math.min(cards.length, LOBBY_SIZE)}` }, ...cards, rewardsPlate(spec.wave, players[spec.you])),
     create('div', { className: 'fale-end-actions' }, button('Menu', { onClick: spec.onMenu }), again),
   );
   view.setAttribute('aria-labelledby', 'screen-title');

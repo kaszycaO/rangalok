@@ -243,6 +243,10 @@ export class RunScene extends TeamScene<RunView> {
       case 'gone':
         if (!mine) say(`${nick} opuszcza Wyprawę`, 'plain');
         return;
+      case 'joined':
+        if (!mine) say(`${nick} dołącza do Wyprawy!`, 'good');
+        else if (event.finds > 0) say(`Grasz! Znaleziska na start: ${event.finds}`, 'good');
+        return;
       case 'burst':
         this.ring(event.x, event.y, event.radius, 0xffa53d);
         return;

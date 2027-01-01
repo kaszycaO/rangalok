@@ -11,6 +11,7 @@ import type { PathField } from '../paths.ts';
 import type { Arms, Character, WeaponId } from '../player.ts';
 import type { Dice } from '../random.ts';
 import type { Signal } from '../signals.ts';
+import type { Stays } from '../stays.ts';
 import type { Quality } from '../upgrades.ts';
 import type { Box } from '../../core/box.ts';
 import type { WaveVampireType } from '../vampire.ts';
@@ -64,7 +65,7 @@ export interface Powers {
 export type Coupons = Record<Quality, number>;
 
 /** A player of a Wyprawa. */
-export interface Traveller extends Character {
+export interface Traveller extends Character, Stays {
   arms: Arms;
   nick: string;
   classId: ClassId;
@@ -92,8 +93,11 @@ export interface Traveller extends Character {
   onionLeft: number;
   /** Disconnected: the time she has left to come back. */
   awayLeft: number;
-  /** Krainy completed when she left for good; null while she plays. */
-  left: number | null;
+  /** Fallen or Wyłączona as she left this Kraina for good: back only in the next one. */
+  fallen: boolean;
+  /** Beaten vampires of the team and Strażnicy when she came, the last time she did. */
+  beatenBefore: number;
+  metBefore: number;
   /** Feet at the bottom of the previous step, for stomps. */
   previousBottom: number;
   /** Where a fall out of the Kraina puts her back. */
@@ -197,6 +201,8 @@ export type RunEvent =
   | { type: 'jump'; player: number; air: boolean }
   | { type: 'used'; player: number; weapon: WeaponId }
   | ({ type: 'signal'; player: number; x: number; y: number } & Signal)
+  /** She has come into a Wyprawa that goes on, with this many Znaleziska given to her. */
+  | { type: 'joined'; player: number; finds: number }
   | { type: 'over'; won: boolean };
 
 export type RunCommand =
@@ -378,6 +384,8 @@ export interface Run {
   history: { id: number; box: Box }[][];
   /** Beaten vampires of the whole team. */
   beaten: number;
+  /** The most players at once so far. */
+  crew: number;
   events: RunEvent[];
 }
 

@@ -32,6 +32,7 @@ import { FaleMode } from './fale/mode';
 import { CharacterStore, unlockedCharacters } from './fale/characters';
 import { Friends } from './friends/friends';
 import { faleAchievements, faleRewards } from './fale/rewards';
+import { LOBBY_PARAM } from './sim/protocol';
 import { faleStatsRows, runStatsRows } from './fale/rankingScreens';
 import { runAchievements, runRewards } from './wyprawa/rewards';
 import type { RunStats } from './sim/expedition/records';
@@ -312,7 +313,16 @@ async function onAssetsReady(): Promise<void> {
   cloud.onConnected = () => {
     if (cloud.outdated && screens.current === 'menu') location.reload();
   };
-  void app.start(testLevelId);
+  // A link from Discord leads straight into a Poczekalnia. Out of the address, so a reload does not go there again.
+  const address = new URL(location.href);
+  const code = address.searchParams.get(LOBBY_PARAM);
+  if (code !== null) {
+    address.searchParams.delete(LOBBY_PARAM);
+    history.replaceState(history.state, '', address);
+  }
+  void app.start(testLevelId).then(() => {
+    if (code !== null && testLevelId === null) app.joinFale(code.slice(0, 12));
+  });
 }
 
 function resize(): void {

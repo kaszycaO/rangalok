@@ -5,6 +5,7 @@ import { openDatabase } from '../../server/db.ts';
 import { createExpeditionStore } from '../../server/expedition.ts';
 import { createFaleStore } from '../../server/fale.ts';
 import { prepareFriends } from '../../server/friends.ts';
+import { createLobbyRequests } from '../../server/lobbyRequests.ts';
 import { prepareStatus, readMatchStatus } from '../../server/status.ts';
 import { EXPEDITION } from '../../src/config/expedition.ts';
 import { EXPEDITION_PLACE } from '../../src/sim/expedition/result.ts';
@@ -18,7 +19,7 @@ export interface Playing {
   /** Accounts with the game open. */
   online: number;
   /** Public Poczekalnie with a free place. */
-  lobbies: { code: string; mode: Mode; place: string; members: number }[];
+  lobbies: { code: string; mode: Mode; place: string; members: number; closesAt?: number }[];
   /** `code`: null when the Poczekalnia is private. */
   matches: { code: string | null; mode: Mode; place: string; players: number; at: string }[];
 }
@@ -64,6 +65,8 @@ export interface Seen {
 
 export interface Game {
   playing: () => Playing;
+  /** Asks the match server for a public Poczekalnia to wait in; null when it does not answer in time. */
+  openLobby: (mode: Mode) => Promise<{ code: string; place: string } | null>;
   last: () => Seen;
   /**
    * Results better than every earlier one of the same Dzielnica and number of players; the first one there from Fala
@@ -74,6 +77,11 @@ export interface Game {
   runRecords: (after: number) => RunRecord[];
   victories: (after: number) => Victory[];
 }
+
+/** Of a Poczekalnia opened for Fale; its host may choose another. */
+const FIRST_DISTRICT = 'bazar';
+/** The match server looks for requests every second. */
+const ANSWER = { every: 250, tries: 16 } as const;
 
 /** A first result in a Dzielnica below this Fala is no record. */
 const FIRST_RECORD = 5;
@@ -108,6 +116,7 @@ export function openGame(path: string, now: () => number = Date.now): Game {
   prepareFriends(db);
   createFaleStore(db);
   createExpeditionStore(db);
+  const requests = createLobbyRequests(db, now);
   const lastOf = (table: 'fale_results' | 'run_results'): number => (db.prepare(`SELECT coalesce(max(id), 0) AS id FROM ${table}`).get() as { id: number }).id;
 
   return {
@@ -119,7 +128,7 @@ export function openGame(path: string, now: () => number = Date.now): Game {
         online,
         lobbies: match.status.lobbies
           .filter((lobby) => lobby.public && lobby.members.length < LOBBY_SIZE)
-          .map(({ code, district, members }) => ({ code, mode: modeOf(district), place: placeOf(district), members: members.length })),
+          .map(({ code, district, members, closesAt }) => ({ code, mode: modeOf(district), place: placeOf(district), members: members.length, ...(closesAt ? { closesAt } : {}) })),
         matches: match.status.matches
           .filter(({ phase }) => phase !== 'over')
           .map(({ code, public: open, district, wave, land, players }) => ({
@@ -130,6 +139,17 @@ export function openGame(path: string, now: () => number = Date.now): Game {
             at: district === EXPEDITION_PLACE ? `Kraina ${wave}${land ? ` (${land})` : ''}` : `Fala ${wave}`,
           })),
       };
+    },
+    openLobby: async (mode) => {
+      const district = mode === 'wyprawa' ? EXPEDITION_PLACE : FIRST_DISTRICT;
+      const id = requests.ask(district);
+      for (let tries = 0; tries < ANSWER.tries; tries++) {
+        await new Promise((resolve) => setTimeout(resolve, ANSWER.every));
+        const code = requests.answerTo(id);
+        // An open one it chose may be in another Dzielnica: the next look at the server says so.
+        if (code !== null) return { code, place: placeOf(district) };
+      }
+      return null;
     },
     last: () => ({ fale: lastOf('fale_results'), runs: lastOf('run_results') }),
     records: (after) => {

@@ -59,6 +59,8 @@ export interface PlayerSummary {
   classes: EarnedClass[];
   /** Kromki chleba for this match (§20); 0 when it was not saved. */
   bread: number;
+  /** She only waited to come in, and it ended: nothing of it is hers. */
+  waited?: true;
 }
 
 /** What one match proves for the Osiągnięcia of Fale (§15.2); the Fala reached and revives are counted apart. */
@@ -70,6 +72,8 @@ export interface MatchSummary {
   points: number;
   /** Null when the result was not saved (e.g. the database failed). */
   standings: Record<RankingTable, Standing> | null;
+  /** The most players at once. */
+  crew: number;
   players: PlayerSummary[];
 }
 

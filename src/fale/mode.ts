@@ -13,7 +13,7 @@ import type { Screens } from '../ui/screens';
 import type { TouchControls } from '../ui/touchControls';
 import { FaleConnection, type FaleMessage } from './connection';
 import type { FaleSceneData } from './FaleScene';
-import { DISTRICTS, districtName, homeView, LOBBY_ERRORS, lobbyView, placesView } from './screens';
+import { DISTRICTS, districtName, gamesView, homeView, LOBBY_ERRORS, lobbyView, placesView } from './screens';
 import { FaleHud } from './hud';
 import { SignalWheel } from './wheel';
 import type { TeamHud } from './teamHud';
@@ -74,6 +74,9 @@ export interface FaleParts {
 /** Windows and screens over the Poczekalnia: news of it must not close them under her finger. */
 const OVER_LOBBY = ['friends-invite', 'fale-class', 'fale-place', 'fale-creator', 'fale-shop-skins', 'fale-collection'];
 
+/** The list of public games is asked for this often, in ms. */
+const GAMES_EVERY = 3000;
+
 const LEFT: Record<Extract<ServerMessage, { type: 'left' }>['reason'], string | null> = {
   kicked: 'Host wyrzucił cię z Poczekalni.',
   elsewhere: 'Fale są otwarte w innej karcie.',
@@ -100,6 +103,10 @@ export class FaleMode {
   private reconnecting = false;
   /** Counts the ways back to the server, so one given up stops by itself. */
   private turn = 0;
+  /** What `team` changes: the scene reads her figure and nick from it. */
+  private welcome: Extract<ServerMessage, { type: 'welcome' }> | null = null;
+  /** The list of public games, while it is on screen. */
+  private games: ReturnType<typeof gamesView> | null = null;
   /** Asked of the server and not answered yet: a line lost meanwhile asks again. */
   private asked: ClientMessage | null = null;
   /** `asked` is the Poczekalnia she was in, not a code she typed. */
@@ -261,6 +268,15 @@ export class FaleMode {
         else void this.startMatch(message);
         this.watch();
         return;
+      case 'team':
+        this.nicks = message.nicks;
+        this.looks = message.looks;
+        if (this.welcome) Object.assign(this.welcome, { nicks: message.nicks, looks: message.looks });
+        this.run.team(message.nicks, message.looks);
+        return;
+      case 'games':
+        if (this.parts.screens.current === 'fale-games') this.games?.update(message.games);
+        return;
       case 'snapshot':
         this.view = message.view;
         this.shop = message.shop;
@@ -374,6 +390,7 @@ export class FaleMode {
         onCreate: () => this.ask({ type: 'create', district: this.homeRun ? EXPEDITION_PLACE : this.homeDistrict, public: false }),
         onJoin: (code) => this.ask({ type: 'join', code }),
         onQuick: () => this.ask({ type: 'quick', district: this.homeRun ? EXPEDITION_PLACE : this.homeDistrict }),
+        onGames: () => this.showGames(),
         onRanking: () => this.showRanking(),
         onCharacter: () => this.showCreator(),
         onFriends: () => this.parts.friends.show(() => this.show()),
@@ -456,6 +473,27 @@ export class FaleMode {
   }
 
   /** Where to play, over the Poczekalnia of a phone. */
+  /** The public games (§12.3), asked for anew while the list is on screen. */
+  private showGames(): void {
+    const close = (): void => this.show();
+    const games = gamesView({
+      onJoin: (code) => this.ask({ type: 'join', code }),
+      onCreate: () => this.ask({ type: 'create', district: this.homeRun ? EXPEDITION_PLACE : this.homeDistrict, public: true }),
+      onBack: close,
+    });
+    this.games = games;
+    this.parts.screens.show({ id: 'fale-games', title: 'Lista gier', backdrop: 'menu', buttons: [], onBack: close, view: games.view });
+    const ask = (): void => {
+      if (this.games !== games || this.parts.screens.current !== 'fale-games') {
+        clearInterval(timer);
+        return;
+      }
+      if (this.connection.connected && !document.hidden) this.connection.send({ type: 'games' });
+    };
+    const timer = setInterval(ask, GAMES_EVERY);
+    ask();
+  }
+
   private showPlaces(): void {
     const { lobby } = this;
     if (!lobby) return;
@@ -697,6 +735,7 @@ export class FaleMode {
     this.playing = true;
     this.over = null;
     this.summary = null;
+    this.welcome = welcome;
     this.nicks = welcome.nicks;
     this.looks = welcome.looks;
     this.you = welcome.you;

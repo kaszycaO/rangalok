@@ -4,8 +4,9 @@ import type { ClassId, EarnedClass } from '../classes.ts';
 import type { WeaponId } from '../player.ts';
 import type { Standing } from '../ranking.ts';
 import { breadForRun } from '../skins.ts';
+import { playedOf } from '../stays.ts';
 import type { Curses, Finds } from './finds.ts';
-import { runFeats, type RunFeat } from './records.ts';
+import { runFeats, wonWith, type RunFeat } from './records.ts';
 import type { Run, Traveller } from './state.ts';
 import type { WardenId } from './wardens.ts';
 
@@ -30,6 +31,8 @@ export interface TravellerSummary {
   left: number | null;
   /** `Nick#1234`, to add her as a friend. */
   tag: string | null;
+  /** She only waited to come in, and it ended: nothing of it is hers. */
+  waited?: true;
   /** What this Wyprawa proves for her, also what an earlier one has. */
   feats: RunFeat[];
   /** Klasy it gives her for good; the server leaves those she had. */
@@ -49,6 +52,8 @@ export interface RunSummary {
   met: WardenId[];
   /** Null in a table it does not belong to, or when it was not saved. */
   standings: Record<RunTable, Standing | null> | null;
+  /** The most players at once. */
+  crew: number;
   players: TravellerSummary[];
 }
 
@@ -65,7 +70,10 @@ export function resultOf(run: Run): RunSummary {
     land: run.land.id,
     met: [...new Set(run.met)],
     standings: null,
-    players: run.players.map(({ nick, classId, kills, revives, downs, earned, arms, finds, curses, left, spiked }, index) => ({
+    crew: run.crew,
+    players: run.players.map((player, index): TravellerSummary => {
+      const { nick, classId, kills, revives, downs, earned, arms, finds, curses, left, spiked, entered, beatenBefore } = player;
+      return {
       nick,
       classId,
       kills,
@@ -79,7 +87,9 @@ export function resultOf(run: Run): RunSummary {
       tag: null,
       feats: runFeats(run, index),
       classes: classesEarned({ spiked }),
-      bread: breadForRun(run, left),
-    })),
+      bread: entered ? breadForRun({ completed: run.completed, beaten: run.beaten - beatenBefore, won: wonWith(run, player) }, left, playedOf(player, run.completed).length) : 0,
+      ...(entered ? {} : { waited: true as const }),
+      };
+    }),
   };
 }

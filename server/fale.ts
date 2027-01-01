@@ -54,6 +54,8 @@ export interface TeamMember {
   classes: EarnedClass[];
   /** Kromki chleba this match gives her (§20). */
   bread: number;
+  /** Fale beaten with her, when she was not there for all of them: her own record goes by it. */
+  waves?: number;
 }
 
 export interface TeamResult {
@@ -162,10 +164,11 @@ export function createFaleStore(db: DatabaseSync) {
           const old = one<{ best: string; upgrades: string; feats: string }>('SELECT best, upgrades, feats FROM fale_stats WHERE account_id = ?', member.id);
           const feats = [...new Set([...(JSON.parse(old?.feats ?? '[]') as FaleFeat[]), ...member.feats])];
           const classes = [...new Set([...earnedOf(member.id), ...member.classes])];
-          const siege = result.wave >= SIEGE_WAVE ? 1 : 0;
+          const waves = member.waves ?? result.wave;
+          const siege = waves >= SIEGE_WAVE ? 1 : 0;
           const best = JSON.parse(old?.best ?? '{}') as Record<string, number>;
           const players = String(result.players);
-          best[players] = Math.max(best[players] ?? 0, result.wave);
+          best[players] = Math.max(best[players] ?? 0, waves);
           const upgrades = JSON.parse(old?.upgrades ?? '{}') as Record<string, number>;
           for (const [id, level] of Object.entries(member.upgrades)) upgrades[id] = (upgrades[id] ?? 0) + (level ?? 0);
           db.prepare(

@@ -2,6 +2,7 @@
 import { BREAD, DRAW, SKIN_PRICES } from '../config/bread.ts';
 import { READY_IDS, readyOf, type ReadyId, type SkinQuality } from './looks.ts';
 import { EXTRA_EMOTE_IDS, type ExtraEmoteId } from './signals.ts';
+import { playedOf } from './stays.ts';
 import { isBossWave } from './waves.ts';
 
 export const SKIN_QUALITIES: readonly SkinQuality[] = ['rare', 'epic', 'legendary'];
@@ -51,18 +52,17 @@ export function drawPrize(owned: Pick<Wallet, 'skins' | 'emotes'>, random: () =>
   return { prize, skin, emote, back: skin === null && emote === null ? DRAW.back : 0 };
 }
 
-/** For a Mecz of Fale: `wave` is the last Fala beaten, `left` the one she left in. */
-export function breadForWaves(wave: number, left: number | null): number {
-  let bread = 0;
-  for (let beaten = 1; beaten <= Math.min(wave, left ?? wave); beaten++) bread += BREAD.fale.wave + (isBossWave(beaten) ? BREAD.fale.boss : 0);
+/** For a Mecz of Fale: `wave` is the last Fala beaten, `left` the one she left in, `played` those beaten with her. */
+export function breadForWaves(wave: number, left: number | null, played: readonly number[] = playedOf({ joined: 0, left, before: [] }, wave)): number {
+  const bread = played.reduce((sum, beaten) => sum + BREAD.fale.wave + (isBossWave(beaten) ? BREAD.fale.boss : 0), 0);
   return left === null ? Math.max(BREAD.least, bread) : bread;
 }
 
-/** For a Wyprawa: who left has only the Krainy completed with her. */
-export function breadForRun({ completed, beaten, won }: { completed: number; beaten: number; won: boolean }, left: number | null): number {
+/** For a Wyprawa: `completed`, `beaten` and `won` with her; who left has only the Krainy. */
+export function breadForRun({ completed, beaten, won }: { completed: number; beaten: number; won: boolean }, left: number | null, lands = left ?? completed): number {
   const { land, vampires, mostVampires, victory } = BREAD.run;
-  if (left !== null) return left * land;
-  return Math.max(BREAD.least, completed * land + Math.min(mostVampires, Math.floor(beaten / vampires)) + (won ? victory : 0));
+  if (left !== null) return lands * land;
+  return Math.max(BREAD.least, lands * land + Math.min(mostVampires, Math.floor(beaten / vampires)) + (won ? victory : 0));
 }
 
 /** "1 Kromka", "3 Kromki", "60 Kromek". */

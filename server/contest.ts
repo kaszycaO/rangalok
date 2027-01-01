@@ -1,4 +1,5 @@
 /** A Mecz of either mode, as the match process runs it: Fale (faleContest.ts) or a Wyprawa (expeditionContest.ts). */
+import type { ClassId } from '../src/sim/classes.ts';
 import type { Stopped } from '../src/sim/expedition/tally.ts';
 import type { PlayerInput } from '../src/sim/player.ts';
 import type { MatchStatus, SeatStatus } from '../src/sim/serverStatus.ts';
@@ -23,8 +24,12 @@ export interface Contest {
   readonly frame: number;
   readonly over: boolean;
   readonly nicks: readonly string[];
-  /** Gone for good. */
+  /** Gone for good; not one who waits to come in. */
   hasLeft(seat: number): boolean;
+  /** One more player comes into it, in the next seat. */
+  admit(nick: string, classId: ClassId): void;
+  /** One gone for good comes back to her seat. */
+  readmit(seat: number): void;
   setLag(seat: number, steps: number): void;
   /** One step; the seats that have gone for good in it. A command of the other mode does nothing. */
   step(inputs: readonly PlayerInput[], commands: readonly (SeatCommand & { player: number })[]): number[];

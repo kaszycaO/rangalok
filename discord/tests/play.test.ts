@@ -6,6 +6,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { beforeEach, test } from 'node:test';
 import type { ButtonInteraction, MessageCreateOptions, ModalSubmitInteraction } from 'discord.js';
 import { openDatabase } from '../../server/db.ts';
+import { createLobbyRequests } from '../../server/lobbyRequests.ts';
 import { writeMatchStatus } from '../../server/status.ts';
 import type { MatchProcessStatus } from '../../src/sim/serverStatus.ts';
 import { Alarm } from '../src/alarm.ts';
@@ -172,10 +173,10 @@ const live = (lobbies: object[], matches: object[] = []): void => writeMatchStat
 
 /** A channel of calls, and the clock. */
 function calling() {
-  const seen = { time: NOW, said: [] as string[], edits: [] as string[], editError: null as unknown };
+  const seen = { time: NOW, opened: null as { code: string; place: string } | null, said: [] as string[], edits: [] as string[], editError: null as unknown };
   const make = (from = state): Team =>
     new Team({
-      role: '5', gameUrl: 'https://game', state: from, playing: game.playing, now: () => seen.time,
+      role: '5', gameUrl: 'https://game', state: from, playing: game.playing, openLobby: async () => seen.opened, now: () => seen.time,
       post: async (message) => { await post(message); return { id: `m${posted.length}` }; },
       edit: async (_, message) => { if (seen.editError) throw seen.editError; assert.deepEqual(message.allowedMentions, { parse: [] }); seen.edits.push(message.content); },
     });
@@ -202,6 +203,35 @@ test('a call for a team: one in a while, also over a restart, and a failed one d
   assert.equal(posted.length, 2);
 });
 
+test('a call opens a Poczekalnia, says its code at once and when it closes', async () => {
+  const { seen, make, press } = calling();
+  const team = make();
+  seen.opened = { code: 'NEWONE', place: 'Wyprawa' };
+  live([]);
+  await press(team, 'team:wyprawa');
+  // The match server has not told of it yet.
+  assert.match(String(posted[0]!.content), /Wyprawa: pusta, kod \*\*NEWONE\*\*, \[dołącz\]\(https:\/\/game\/\?poczekalnia=NEWONE\)/);
+  assert.match(seen.said.at(-1)!, /Poczekalnia już czeka.*NEWONE/);
+  live([{ ...lobby('NEWONE', 0, true, 'wyprawa'), closesAt: NOW + 300_000 }]);
+  await team.refresh();
+  assert.match(seen.edits.at(-1)!, /pusta, zamknie się <t:1800000300:R>, kod \*\*NEWONE/);
+  // One who plays alone may be joined.
+  live([], [mecz('NEWONE', 1, 'wyprawa')]);
+  await team.refresh();
+  assert.match(seen.edits.at(-1)!, /Gra już trwa: Wyprawa, 1 osoba, \[dołącz\]/);
+  live([]);
+  seen.time += 60_000;
+  await team.refresh();
+  assert.match(seen.edits.at(-1)!, /Nie ma jeszcze otwartej Poczekalni/);
+});
+
+test('the game answers the bot through the database, or not at all', async () => {
+  const requests = createLobbyRequests(db, () => NOW);
+  const asked = game.openLobby('wyprawa');
+  requests.serve((district) => (district === 'wyprawa' ? 'ABCDEF' : null));
+  assert.deepEqual(await asked, { code: 'ABCDEF', place: 'Wyprawa' });
+});
+
 test('a call shows codes: only public ones of its mode, then the team that plays, and none when it is over', async () => {
   const { seen, make, press } = calling();
   let team = make();
@@ -224,7 +254,7 @@ test('a call shows codes: only public ones of its mode, then the team that plays
   live([], [mecz('ABCDEF', 3), mecz('OTHERS', 2)]);
   team = make(new State(statePath));
   await team.refresh();
-  assert.match(seen.edits.at(-1)!, /✅ Ekipa już gra: Fale · Haweli, 3 osoby$/);
+  assert.match(seen.edits.at(-1)!, /✅ Ekipa już gra: Fale · Haweli, 3 osoby, \[dołącz\]\(https:\/\/game\/\?poczekalnia=ABCDEF\)$/);
 
   live([lobby('ABCDEF', 3)]);
   seen.time += CALL_LASTS;

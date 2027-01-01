@@ -1,4 +1,4 @@
-import { LOBBY_SIZE, showCode, type LobbyView } from '../sim/protocol';
+import { LOBBY_SIZE, showCode, type LobbyView, type PublicGame } from '../sim/protocol';
 import { EXPEDITION_PLACE } from '../sim/expedition/result';
 import { create } from '../ui/dom';
 import { button, choice, dialog, icon } from '../ui/menu/kit';
@@ -89,6 +89,8 @@ export interface HomeSpec {
   onCreate: () => void;
   onJoin: (code: string) => void;
   onQuick: () => void;
+  /** The list of public games (§12.3). */
+  onGames: () => void;
   onRanking: () => void;
   onCharacter: () => void;
   onFriends: () => void;
@@ -215,8 +217,62 @@ export function homeView(spec: HomeSpec): HTMLElement {
     pageHead('Multiplayer', { label: 'Wróć', onClick: spec.onClose }, gap(), shop, button('Kolekcja', { icon: 'book', className: 'mp-collection-button', onClick: spec.onCollection }), button('Ranking', { icon: 'trophy', className: 'fale-ranking-button', onClick: spec.onRanking }), friends),
     create('div', { className: 'mp-home-body' }, me, modes, top),
     ...(spec.message ? [create('p', { className: 'fale-message', role: 'alert' }, spec.message)] : []),
-    create('footer', { className: 'mp-foot' }, codeField(spec.onJoin), gap(), button('Szybka gra', { className: 'mp-quick', onClick: spec.onQuick }), start),
+    create('footer', { className: 'mp-foot' }, codeField(spec.onJoin), gap(), button('Lista gier', { className: 'mp-list', onClick: spec.onGames }), button('Szybka gra', { className: 'mp-quick', onClick: spec.onQuick }), start),
   );
+}
+
+/** Where a public game stands, for its row in the list. */
+function gameState({ playing, wave, district, closesIn }: PublicGame): string {
+  if (playing) return district === EXPEDITION_PLACE ? `Gra trwa · ${wave}. Kraina` : wave === 0 ? 'Gra zaraz się zacznie' : `Gra trwa · Fala ${wave}`;
+  return closesIn === null ? 'Czeka na graczy' : `Pusta · zamknie się za ${Math.max(1, Math.ceil(closesIn / 60_000))} min`;
+}
+
+/** The list of public games (§12.3). `update` shows what the server last said; until then it is being read. */
+export function gamesView({ onJoin, onCreate, onBack }: { onJoin: (code: string) => void; onCreate: () => void; onBack: () => void }): { view: HTMLElement; update: (games: readonly PublicGame[]) => void } {
+  const list = create('div', { className: 'mp-games-list' }, create('p', { className: 'faint' }, 'Wczytuję listę…'));
+  let shown = '';
+  const row = (game: PublicGame): HTMLElement => {
+    const { code, district, nicks, playing } = game;
+    const picture = create('span', { className: 'mp-game-picture' });
+    picture.style.backgroundImage = pictureOf(district);
+    const full = nicks.length >= LOBBY_SIZE;
+    const join = button(full ? 'Pełna' : 'Dołącz', { kind: playing || full ? 'dark' : 'main', label: full ? 'Pełna' : `Dołącz: ${placeTitle(district)}, kod ${showCode(code)}`, disabled: full, onClick: () => onJoin(code) });
+    join.dataset['code'] = code;
+    return create(
+      'li',
+      { className: `mp-card mp-game${playing ? ' playing' : ''}` },
+      picture,
+      create(
+        'span',
+        { className: 'mp-game-text' },
+        create('b', {}, placeTitle(district)),
+        create('span', { className: 'mp-game-state' }, gameState(game)),
+        create('span', { className: 'mp-game-nicks' }, nicks.length === 0 ? 'Nikogo jeszcze nie ma' : nicks.join(', ')),
+      ),
+      create('span', { className: 'mp-game-count' }, `${nicks.length}/${LOBBY_SIZE}`),
+      join,
+    );
+  };
+  const update = (games: readonly PublicGame[]): void => {
+    const key = JSON.stringify(games.map((game) => [game.code, game.nicks, gameState(game), game.district]));
+    if (key === shown) return;
+    shown = key;
+    // The list changes by itself: what she was about to press must stay under her finger and her key.
+    const chosen = document.activeElement instanceof HTMLElement ? document.activeElement.dataset['code'] : undefined;
+    list.replaceChildren(
+      games.length === 0
+        ? create('p', { className: 'faint' }, 'Nie ma teraz żadnej publicznej gry. Załóż swoją, a inni zobaczą ją tutaj.')
+        : create('ol', {}, ...games.map(row)),
+    );
+    if (chosen) list.querySelector<HTMLElement>(`[data-code="${chosen}"]`)?.focus();
+  };
+  const view = page(
+    'mp-games',
+    pageHead('Lista gier', { label: 'Wróć', onClick: onBack }),
+    list,
+    create('footer', { className: 'mp-foot' }, create('p', { className: 'mp-games-note' }, 'Do trwających Fal wchodzisz w najbliższej Przerwie, a do Wyprawy od razu.'), gap(), button('Utwórz publiczną Poczekalnię', { className: 'mp-create', onClick: onCreate })),
+  );
+  return { view, update };
 }
 
 export interface LobbySpec {
@@ -399,7 +455,7 @@ export function lobbyView(spec: LobbySpec): HTMLElement {
 export const LOBBY_ERRORS: Record<string, string> = {
   'no-lobby': 'Nie ma Poczekalni z takim kodem.',
   full: 'Ta Poczekalnia jest pełna.',
-  started: 'Ta drużyna już gra. Dołączyć można tylko przed startem.',
+  started: 'Ta drużyna już gra. W trakcie można dołączyć tylko do gry publicznej.',
   'not-host': 'Tylko host może to zrobić.',
   'not-ready': 'Nie wszyscy są gotowi.',
   'no-district': 'Serwer nie ma tej mapy.',

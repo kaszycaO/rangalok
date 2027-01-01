@@ -230,7 +230,7 @@ export class FaleHud extends TeamHud {
             ? { text: 'Cebula: zaraz wstajesz', bar: null, kind: 'good' }
             : { text: `POWALONA · ${Math.ceil(me.downedLeft / 1000)} s`, bar: me.downedLeft / WAVES.downed, kind: 'bad', hint: 'Czekaj na wskrzeszenie' }
           : me.state === 'out'
-            ? { text: 'Wyłączona do następnej Przerwy', bar: null, kind: 'plain', hint: watching ? `Oglądasz: ${watching.nick} · ${keyLabel('left')} ${keyLabel('right')} zmienia` : '' }
+            ? { text: me.arriving ? 'Wchodzisz do gry w następnej Przerwie' : 'Wyłączona do następnej Przerwy', bar: null, kind: 'plain', hint: watching ? `Oglądasz: ${watching.nick} · ${keyLabel('left')} ${keyLabel('right')} zmienia` : '' }
             : null;
     drawState(this.meState, state);
   }
@@ -242,7 +242,7 @@ export class FaleHud extends TeamHud {
       const where = view.phase === 'break' ? frame.near[index] : null;
       const status =
         player.left !== null
-          ? { text: 'poza meczem', kind: 'gone' }
+          ? { text: player.arriving ? 'dołącza w Przerwie' : 'poza meczem', kind: 'gone' }
           : player.away > 0
             ? { text: `poza grą · ${Math.ceil(player.away / 1000)} s`, kind: 'gone' }
             : player.state === 'downed'

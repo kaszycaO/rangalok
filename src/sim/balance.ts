@@ -22,6 +22,8 @@ export interface BalancePlayer {
   classId: ClassId;
   /** The Fala she left the match in for good, null when she stayed. */
   left: number | null;
+  /** Fale beaten before she came; missing when she was there from the start. */
+  joined?: number;
   hits: BalanceHit[];
   /** Czosnki an Oświetleniowiec's light took: not a hit. */
   drained: number;
@@ -84,13 +86,18 @@ type Count = Pick<BalancePlayer, 'hits' | 'drained' | 'outs' | 'bought'>;
 
 /** Counts along a Mecz what its state does not keep. */
 export class BalanceTally {
-  private readonly counts: Count[];
+  private readonly counts: Count[] = [];
   private readonly bosses: BalanceBoss[] = [];
   /** The boss fought now, and for how long. */
   private fight: { id: number; boss: BalanceBoss; time: number } | null = null;
 
   constructor(players: number) {
-    this.counts = Array.from({ length: players }, () => ({ hits: [], drained: 0, outs: 0, bought: { garlic: 0, onion: 0, soup: 0 } }));
+    for (let at = 0; at < players; at++) this.join();
+  }
+
+  /** One more player has come. */
+  join(): void {
+    this.counts.push({ hits: [], drained: 0, outs: 0, bought: { garlic: 0, onion: 0, soup: 0 } });
   }
 
   /** The events of one step, called for every step, in their order: a Powalenie comes right after the hit that made it. */
@@ -151,9 +158,10 @@ export class BalanceTally {
       reached: match.wave,
       minutes: Math.round(match.time / 60_000),
       bosses: this.bosses,
-      players: match.players.map(({ classId, left, downs, revives, kills, earned, gambles, earning, upgrades, aim }, index) => ({
+      players: match.players.flatMap(({ classId, left, joined, entered, downs, revives, kills, earned, gambles, earning, upgrades, aim }, index) => (!entered ? [] : [{
+        ...(joined > 0 ? { joined } : {}),
         classId, left, downs, revives, kills, earned, gambles, meals: earning.meals, upgrades: { ...upgrades }, breaths: aim.breaths, breathHits: aim.hits, ...this.counts[index]!,
-      })),
+      }])),
     };
   }
 }
@@ -224,7 +232,7 @@ const hitsOf = (hits: readonly BalanceHit[]): number => sum(hits, ({ garlic, hea
 export function balanceReport(all: readonly BalanceMatch[]): BalanceReport {
   const matches = all.filter(({ stopped }) => !stopped);
   // How many Fale each player was in: more Fale mean more hits, so everything is counted for one Fala.
-  const played = matches.flatMap((match) => match.players.map((player) => ({ ...player, beaten: match.wave, waves: player.left ?? match.reached })));
+  const played = matches.flatMap((match) => match.players.map((player) => ({ ...player, beaten: match.wave, from: player.joined ?? 0, waves: (player.left ?? match.reached) - (player.joined ?? 0) })));
   const byClass = CLASS_IDS.map((classId) => {
     const players = played.filter((player) => player.classId === classId);
     return { classId, players, waves: sum(players, ({ waves }) => waves) };
@@ -242,7 +250,7 @@ export function balanceReport(all: readonly BalanceMatch[]): BalanceReport {
   const waves = Array.from({ length: most }, (_, index): WaveReport => {
     const wave = index + 1;
     const own = hits.filter((hit) => hit.wave === wave);
-    const players = played.filter((player) => player.waves >= wave).length;
+    const players = played.filter(({ from, waves }) => from < wave && from + waves >= wave).length;
     return {
       wave,
       reached: matches.filter(({ reached }) => reached >= wave).length,

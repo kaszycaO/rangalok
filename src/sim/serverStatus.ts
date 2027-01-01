@@ -24,6 +24,8 @@ export interface LobbyStatus {
   members: { nick: string; ready: boolean }[];
   /** A public one starting by itself, in ms. */
   startsIn: number | null;
+  /** An empty one closes then (epoch ms), if nobody comes; missing from a server older than 2027-01-02. */
+  closesAt?: number | null;
 }
 
 export interface SeatStatus {

@@ -1,11 +1,13 @@
 import type { Land } from '../src/land/types.ts';
 import type { ClassId } from '../src/sim/classes.ts';
 import type { LootId } from '../src/sim/expedition/finds.ts';
+import { wonWith } from '../src/sim/expedition/records.ts';
 import { EXPEDITION_PLACE, resultOf } from '../src/sim/expedition/result.ts';
-import { createRun, stepRun } from '../src/sim/expedition/run.ts';
+import { admit, createRun, readmit, stepRun } from '../src/sim/expedition/run.ts';
 import type { Run, RunCommand, RunEvent } from '../src/sim/expedition/state.ts';
-import { RunTally, type Stopped } from '../src/sim/expedition/tally.ts';
+import { RunTally, thingsOf, type Stopped } from '../src/sim/expedition/tally.ts';
 import { RunSender, sharedOf } from '../src/sim/expedition/wire.ts';
+import { isWhole, playedOf } from '../src/sim/stays.ts';
 import type { PlayerInput } from '../src/sim/player.ts';
 import type { ServerMessage } from '../src/sim/protocol.ts';
 import type { Contest, SeatAccount, SeatCommand } from './contest.ts';
@@ -47,10 +49,12 @@ export class ExpeditionContest implements Contest {
     this.tally = new RunTally(this.run);
     this.seats = options.nicks.map((_, seat) => ({ sender: new RunSender(seat), events: [] }));
     this.had = this.run.players.map(() => new Set());
-    this.run.players.forEach(({ arms, onions }, seat) => {
-      for (const weapon of arms.slots) if (weapon) this.collect(seat, weapon);
-      if (onions > 0) this.collect(seat, 'onion');
-    });
+    this.run.players.forEach((_, seat) => this.collectAll(seat));
+  }
+
+  /** Everything she has now. */
+  private collectAll(seat: number): void {
+    for (const loot of Object.keys(thingsOf(this.run.players[seat]!)) as LootId[]) this.collect(seat, loot);
   }
 
   get frame(): number {
@@ -63,7 +67,18 @@ export class ExpeditionContest implements Contest {
     return this.run.players.map(({ nick }) => nick);
   }
   hasLeft(seat: number): boolean {
-    return this.run.players[seat]!.left !== null;
+    const { left, arriving } = this.run.players[seat]!;
+    return left !== null && !arriving;
+  }
+  admit(nick: string, classId: ClassId): void {
+    admit(this.run, nick, classId);
+    this.seats.push({ sender: new RunSender(this.seats.length), events: [] });
+    this.had.push(new Set());
+    this.shared = null;
+  }
+  readmit(seat: number): void {
+    readmit(this.run, seat);
+    this.shared = null;
   }
   setLag(seat: number, steps: number): void {
     this.run.players[seat]!.lag = steps;
@@ -76,6 +91,7 @@ export class ExpeditionContest implements Contest {
     this.tally.add(run);
     for (const event of run.events) {
       if (event.type === 'taken') this.collect(event.player, event.loot);
+      else if (event.type === 'joined') this.collectAll(event.player);
       else if (event.type === 'bought' && event.deal === 'onion') this.collect(event.player, 'onion');
     }
     return run.events.flatMap((event) => (event.type === 'gone' ? [event.player] : []));
@@ -107,9 +123,13 @@ export class ExpeditionContest implements Contest {
     const summary = resultOf(run);
     try {
       const { completed, reached, won, time, beaten } = run;
-      const members = summary.players.map(({ kills, revives, downs, left, feats, classes, bread }, seat) => ({ ...accounts[seat]!, kills, revives, downs, left, feats, classes, bread }));
+      const members = summary.players.flatMap(({ kills, revives, downs, left, feats, classes, bread, waited }, seat) => {
+        const player = run.players[seat]!;
+        const late = isWhole(player) ? {} : { late: { lands: playedOf(player, completed).length, won: wonWith(run, player) } };
+        return waited ? [] : [{ ...accounts[seat]!, kills, revives, downs, left, feats, classes, bread, ...late }];
+      });
       const had = accounts.map(({ id }) => store.classesOf(id));
-      summary.standings = store.save({ completed, reached, won, time, beaten, members, at: now() });
+      summary.standings = store.save({ players: run.crew, completed, reached, won, time, beaten, members, at: now() });
       // Only what is new to her.
       summary.players.forEach((player, seat) => (player.classes = player.classes.filter((id) => !had[seat]!.includes(id))));
     } catch (error) {

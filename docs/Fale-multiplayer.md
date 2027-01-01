@@ -34,7 +34,7 @@ Wszystkie decyzje są rozstrzygnięte (v0.6). Liczby oznaczone *(balans)* to pro
 | NPC | Tylko w Przerwie: Dadi (Czosnek), Hulia (Cebula i Zupa cebulowa), Sovereign – Sprzedawca ulepszeń (losowa trójka + przelosowanie), Uliczny artysta (Hazard: taniej, ale może wypaść nic albo coś bezużytecznego), Pan Stanisław (Posiłki na kilka Fal, §19). |
 | Przerwa | 30 s albo wcześniej, gdy wszyscy wcisną „Gotowe”. |
 | Sieć | Backend symuluje cały mecz (autorytatywny serwer), klient przewiduje własny ruch. |
-| Poczekalnia | Kod, host wybiera Dzielnicę, powrót po rozłączeniu, publiczne wyszukiwanie gry. Bez dołączania w trakcie meczu. |
+| Poczekalnia | Kod, host wybiera Dzielnicę, powrót po rozłączeniu, publiczne wyszukiwanie gry. Od 1.01.2027 lista publicznych gier i dołączanie do nich także w trakcie meczu (§12.3). |
 | Ranking | Dwie tabele: Fala (remis: czas) i Punkty. Podział wg Dzielnicy i liczby graczy (1–6). |
 | Znajomi | Nick z numerem (`Lomdi#4821`) albo „Dodaj” po meczu; status: offline / w menu / w grze; zaproszenia do Poczekalni. |
 | Gracze między sobą | Bez friendly fire. Skok koledze na głowę = podbicie. Emotki i pingi, bez czatu tekstowego. |
@@ -633,7 +633,7 @@ Barwy w Falach są **kupowane w meczu**, niezależnie od postępu w fabule.
 - Widok: 6 miejsc z postaciami graczy, nickami i Klasami; puste miejsce to „Zaproś”. Naciśnięcie własnej postaci otwiera kreator, „Klasa” wybór Klasy (§17), a potem „Gotowe”. Host ma „Start”, aktywny, gdy wszyscy gotowi (albo gdy jest sam).
 - Host wychodzi → hostem zostaje najdłużej obecny gracz.
 - Host może wyrzucić gracza (przed startem).
-- **Bez dołączania w trakcie meczu.** W trakcie meczu Poczekalnia jest zamknięta. Po meczu „Zagraj ponownie” wraca do tej samej Poczekalni.
+- **W trakcie meczu** do prywatnej Poczekalni nikt nie wejdzie, a do publicznej tak (§12.3). Po meczu „Zagraj ponownie” wraca do tej samej Poczekalni.
 
 ### 12.2 Szybka gra (publiczne wyszukiwanie)
 
@@ -642,6 +642,19 @@ Barwy w Falach są **kupowane w meczu**, niezależnie od postępu w fabule.
 - Publiczne mecze liczą się do Rankingu tak samo.
 
 ---
+
+### 12.3 Lista gier i dołączanie w trakcie
+
+Ustalenia z 1.01.2027, wspólne dla Fal i Wyprawy.
+
+- **Lista gier** (przycisk na ekranie „Multiplayer”) pokazuje publiczne Poczekalnie i trwające publiczne gry: miejsce, skład, Falę albo Krainę. Odświeża się co 3 s. Z listy albo kodem można wejść wszędzie tam, gdzie jest wolne miejsce. Szybka gra nadal wybiera tylko Poczekalnie przed startem.
+- **Poczekalnia od bota:** gdy ktoś woła o ekipę na Discordzie, serwer otwiera pustą publiczną Poczekalnię, a bot podaje jej kod i link (`?poczekalnia=K7Q3MX`). Jeśli jest już otwarta publiczna Poczekalnia tego trybu z wolnym miejscem, bot podaje jej kod. Hostem zostaje pierwsza osoba, która wejdzie.
+- **5 minut:** pusta Poczekalnia od bota zamyka się po 5 minutach. Gdy ktoś wejdzie, czas przestaje płynąć, a gdy wyjdzie ostatnia osoba, liczy się od nowa. Zmieniona na prywatną znika od razu, gdy opustoszeje, tak samo jak założona przez gracza.
+- **Wejście w trakcie:** w Falach w najbliższej Przerwie (do tego czasu gracz ogląda mecz; Przerwa potrwa wtedy jeszcze co najmniej 15 s), w Wyprawie od razu obok drużyny, z chwilą nietykalności. Kto tylko czekał na wejście, nie podtrzymuje przegranej gry i nie trafia do wyniku.
+- **Wyrównanie** *(balans)*: połowa średniej drużyny. W Falach Pędzle warte połowy średnio zarobionych, w Wyprawie losowe Znaleziska do połowy średniej liczby. Liczby są w `LATE` (`src/config/gameplay.ts`).
+- **Powrót:** kto wyszedł na dobre, może wrócić na swoje miejsce ze swoimi statystykami. W Falach traci Ulepszenia i dostaje wyrównanie, w Wyprawie zachowuje Znaleziska. Kto wyszedł z Wyprawy powalony, wraca dopiero w następnej Krainie.
+- **Wynik** liczy się w Rankingu dla największej liczby graczy, którzy grali naraz. Kromki, Osiągnięcia i Klasy gracz dostaje tylko za Fale i Krainy, w których grał.
+- W trakcie gry nie da się nikogo wyrzucić. Kto chce grać tylko ze znajomymi, zakłada prywatną Poczekalnię.
 
 ## 13. Znajomi
 

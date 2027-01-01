@@ -568,6 +568,14 @@ Inne konto dodane przez nick z numerem.
 Nagroda konta za pierwsze przetrwanie danej Fali w Falach: Postać gracza, Obraz z puli Oblężenie albo Wystrój Pokoju.
 _Avoid_: Milestone
 
+**Lista gier**:
+Spis publicznych Poczekalni i trwających publicznych gier, do których można dołączyć.
+_Avoid_: Przeglądarka serwerów, lista lobby
+
+**Wyrównanie**:
+To, co dostaje gracz dołączający w trakcie gry, żeby dogonić drużynę: Pędzle w Falach, Znaleziska w Wyprawie.
+_Avoid_: Prezent, bonus startowy
+
 **Szybka gra**:
 Dołączenie do najpełniejszej publicznej Poczekalni z wolnym miejscem albo utworzenie nowej; startuje sama po 10 s, gdy wszyscy są gotowi.
 _Avoid_: Matchmaking

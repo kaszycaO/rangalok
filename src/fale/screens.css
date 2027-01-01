@@ -70,6 +70,20 @@
 #screen.laid-out .fale-code-cells:focus-within .fale-code-cell { border-color: var(--yellow); }
 #screen.laid-out .mp-create { font-size: 24px; padding: 0 26px; }
 #screen.laid-out .mp-quick { font-size: 20px; }
+/* ---- The list of public games ---- */
+#screen.laid-out .mp-games-list { flex: 1; min-height: 0; overflow-y: auto; }
+#screen.laid-out .mp-games-list ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+#screen.laid-out .mp-games-list > p { text-align: center; margin: 40px 0; font-size: 20px; }
+#screen.laid-out .mp-game { display: flex; align-items: center; gap: 16px; padding: 8px 12px 8px 8px; text-align: left; }
+#screen.laid-out .mp-game-picture { width: 120px; height: 62px; flex: none; background: center / cover; image-rendering: pixelated; }
+#screen.laid-out .mp-game-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#screen.laid-out .mp-game-text b { font-size: 21px; }
+#screen.laid-out .mp-game-state { color: var(--f-mint); font-size: 16px; }
+#screen.laid-out .mp-game.playing .mp-game-state { color: var(--yellow); }
+#screen.laid-out .mp-game-nicks { color: var(--muted); font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#screen.laid-out .mp-game-count { font-size: 24px; flex: none; }
+#screen.laid-out .mp-game button { height: 48px; min-width: 110px; justify-content: center; flex: none; }
+#screen.laid-out .mp-games-note { margin: 0; color: var(--muted); font-size: 16px; text-align: left; }
 
 /* ---- Poczekalnia ---- */
 #screen.laid-out .mp-seats { font-size: 18px; color: var(--muted-2); white-space: nowrap; }
@@ -267,6 +281,32 @@
   #screen.laid-out .mp-shop-button > span:not([class]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   #screen.laid-out .mp-home .mp-head > .mp-gap { margin-left: -10px; }
 }
+/* The foot has the code and three buttons: first the words before the code give way, then the cells get narrower. */
+#screen.laid-out .mp-home > .mp-foot { container: mp-foot / inline-size; }
+@container mp-foot (max-width: 1060px) {
+  @media (min-height: 501px) {
+    #screen.laid-out .mp-home .fale-code-line label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  }
+}
+@container mp-foot (max-width: 950px) {
+  #screen.laid-out .mp-home .mp-foot button { padding: 0 11px; font-size: 16px; }
+  #screen.laid-out .mp-home .mp-foot > .mp-create { font-size: 18px; }
+}
+@container mp-foot (max-width: 720px) {
+  #screen.laid-out .mp-home .mp-foot :is(.fale-code-line, .mp-gap) { gap: 6px; }
+  #screen.laid-out .mp-home .mp-foot > .mp-gap { margin: 0 -8px; }
+  #screen.laid-out .mp-home .mp-foot button, #screen.laid-out .mp-home .mp-foot > .mp-create { padding: 0 7px; font-size: 15px; }
+  #screen.laid-out .mp-home .fale-code-line label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #screen.laid-out .mp-home .fale-code-line .fale-code-cell { width: 25px; }
+}
+/* The narrowest phones: „Dołącz” comes in the place of the list when there is a code. */
+@container mp-foot (max-width: 600px) {
+  #screen.laid-out .mp-home .fale-code-line button:disabled, #screen.laid-out .mp-home .fale-code-line:has(button:enabled) ~ .mp-list { display: none; }
+}
+@container mp-head (max-width: 560px) {
+  #screen.laid-out .mp-home .mp-head .ui-title { font-size: 17px; }
+  #screen.laid-out .mp-home .mp-head button { padding: 0 9px; }
+}
 @media (min-height: 501px) and (max-width: 1150px) {
   #screen.laid-out .fale-places { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #screen.laid-out .fale-place { height: 210px; grid-template-rows: auto 90px minmax(0, 1fr); }
@@ -315,6 +355,11 @@
   #screen.laid-out .fale-code-cell.caret::after { width: 3px; height: 20px; }
   #screen.laid-out .fale-code-line button { height: 44px; min-height: 44px; padding: 0 12px; font-size: 16px; }
   #screen.laid-out .mp-foot > .mp-create { font-size: 18px; }
+  #screen.laid-out .mp-games { gap: 10px; }
+  #screen.laid-out .mp-game { gap: 12px; padding: 5px 10px 5px 5px; }
+  #screen.laid-out .mp-game-picture { width: 84px; height: 54px; }
+  #screen.laid-out .mp-game-text b { font-size: 18px; line-height: 1.1; }
+  #screen.laid-out .mp-game-state, #screen.laid-out .mp-game-nicks, #screen.laid-out .mp-games-note { font-size: 14px; line-height: 1.15; }
 
   #screen.laid-out .mp-lobby { gap: 12px; }
   #screen.laid-out .mp-seats, #screen.laid-out .mp-lobby-maps { display: none; }

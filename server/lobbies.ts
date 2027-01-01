@@ -8,6 +8,8 @@ export const CODE_LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export const CODE_LENGTH = 6;
 /** Szybka gra: a public Poczekalnia of two or more, all ready, starts by itself after this long (§12.2). */
 export const QUICK_START = 10_000;
+/** An empty Poczekalnia opened for a call for a team waits this long for somebody, each time it is empty (§12.3). */
+export const KEPT_EMPTY = 5 * 60_000;
 
 export interface Member<C> {
   id: number;
@@ -29,11 +31,16 @@ export interface Lobby<C> {
   /** In the order they came: the first is the host, and the next one when the host goes. */
   members: Member<C>[];
   playing: boolean;
+  /** Opened by the server for a call for a team: empty, it stays for a while. */
+  kept: boolean;
+  /** When it closes if nobody comes, by `now`; null with somebody in it, or while its game goes on. */
+  closesAt: number | null;
   /** When a public one starts by itself, by `now`. */
   startsAt: number | null;
 }
 
-export type Result<C> = { lobby: Lobby<C> } | { error: LobbyError };
+/** `entered`: into a game that goes on. */
+export type Result<C> = { lobby: Lobby<C>; entered?: boolean } | { error: LobbyError };
 
 /**
  * Poczekalnie of the match process (§12): codes, members, the host, readiness and Szybka gra. Nothing here knows
@@ -67,10 +74,29 @@ export class Lobbies<C> {
 
   create(member: Omit<Member<C>, 'ready'>, district: string, open: boolean): Lobby<C> {
     this.leave(member.id);
-    const lobby: Lobby<C> = { code: this.newCode(), public: open, district, members: [], playing: false, startsAt: null };
-    this.byCode.set(lobby.code, lobby);
+    const lobby = this.make(district, open);
     this.add(lobby, member);
     return lobby;
+  }
+
+  private make(district: string, open: boolean, kept = false): Lobby<C> {
+    const lobby: Lobby<C> = { code: this.newCode(), public: open, district, members: [], playing: false, kept, closesAt: kept ? this.now() + KEPT_EMPTY : null, startsAt: null };
+    this.byCode.set(lobby.code, lobby);
+    return lobby;
+  }
+
+  /** For a call for a team: a public Poczekalnia to wait in, one already open if there is one, else a new empty one. */
+  openFor(district: string): Lobby<C> {
+    const open = this.waitingFor(district);
+    if (!open) return this.make(district, true, true);
+    // Called again: the time counts anew.
+    if (open.closesAt !== null) open.closesAt = this.now() + KEPT_EMPTY;
+    return open;
+  }
+
+  /** Nobody has come in time: they are gone. */
+  closeEmpty(): void {
+    for (const lobby of [...this.byCode.values()]) if (lobby.closesAt !== null && lobby.closesAt <= this.now()) this.byCode.delete(lobby.code);
   }
 
   join(member: Omit<Member<C>, 'ready'>, typed: string): Result<C> {
@@ -81,11 +107,12 @@ export class Lobbies<C> {
       Object.assign(lobby.members.find(({ id }) => id === member.id)!, { connection: member.connection, look: member.look, classId: member.classId });
       return { lobby };
     }
-    if (lobby.playing) return { error: 'started' };
+    // Into a game that goes on only when it is public, and there is somebody in it.
+    if (lobby.playing && (!lobby.public || lobby.members.length === 0)) return { error: 'started' };
     if (lobby.members.length >= LOBBY_SIZE) return { error: 'full' };
     this.leave(member.id);
     this.add(lobby, member);
-    return { lobby };
+    return { lobby, entered: lobby.playing };
   }
 
   /**
@@ -94,15 +121,21 @@ export class Lobbies<C> {
    */
   quick(member: Omit<Member<C>, 'ready'>, district: string): Lobby<C> {
     this.leave(member.id);
-    const open = [...this.byCode.values()]
-      .filter((lobby) => lobby.public && !lobby.playing && (lobby.district === EXPEDITION_PLACE) === (district === EXPEDITION_PLACE) && lobby.members.length < LOBBY_SIZE)
-      .sort((a, b) => Number(b.district === district) - Number(a.district === district) || b.members.length - a.members.length)[0];
+    const open = this.waitingFor(district);
     if (!open) return this.create(member, district, true);
     this.add(open, member);
     return open;
   }
 
+  /** The best public Poczekalnia to send somebody to: one with people first, then the same Dzielnica, then the fullest. */
+  private waitingFor(district: string): Lobby<C> | undefined {
+    return [...this.byCode.values()]
+      .filter((lobby) => lobby.public && !lobby.playing && (lobby.district === EXPEDITION_PLACE) === (district === EXPEDITION_PLACE) && lobby.members.length < LOBBY_SIZE)
+      .sort((a, b) => Number(b.members.length > 0) - Number(a.members.length > 0) || Number(b.district === district) - Number(a.district === district) || b.members.length - a.members.length)[0];
+  }
+
   private add(lobby: Lobby<C>, member: Omit<Member<C>, 'ready'>): void {
+    lobby.closesAt = null;
     lobby.members.push({ ...member, ready: false });
     this.byAccount.set(member.id, lobby);
     this.schedule(lobby);
@@ -117,15 +150,22 @@ export class Lobbies<C> {
     return lobby;
   }
 
-  /** Out of its Poczekalnia; the next one in becomes the host, and an empty one is gone. */
+  /** Out of its Poczekalnia; the next one in becomes the host. An empty one is gone, or waits when it is kept and public. */
   leave(account: number): Lobby<C> | null {
     const lobby = this.byAccount.get(account);
     if (!lobby) return null;
     this.byAccount.delete(account);
     lobby.members = lobby.members.filter(({ id }) => id !== account);
-    if (lobby.members.length === 0) this.byCode.delete(lobby.code);
-    else this.schedule(lobby);
+    this.schedule(lobby);
+    if (lobby.members.length === 0) this.emptied(lobby);
     return lobby;
+  }
+
+  private emptied(lobby: Lobby<C>): void {
+    if (this.byCode.get(lobby.code) !== lobby) return;
+    if (!lobby.kept || !lobby.public) this.byCode.delete(lobby.code);
+    // Its game ends in the next step; only then the time begins.
+    else lobby.closesAt = lobby.playing ? null : this.now() + KEPT_EMPTY;
   }
 
   kick(host: number, player: number): Result<C> & { kicked?: Member<C> } {
@@ -212,6 +252,7 @@ export class Lobbies<C> {
     lobby.playing = false;
     for (const member of lobby.members) member.ready = false;
     this.schedule(lobby);
+    if (lobby.members.length === 0) this.emptied(lobby);
   }
 
   /** The time a public Poczekalnia starts by itself: two or more, all ready. */

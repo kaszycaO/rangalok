@@ -71,6 +71,12 @@ export class RunMode {
     for (const id of LAND_IDS) void this.landOf(id).catch(() => undefined);
   }
 
+  /** Somebody has come into it: her figure and nick are made from these. */
+  team(nicks: string[], looks: Welcome['looks']): void {
+    if (this.welcome) Object.assign(this.welcome, { nicks, looks });
+    if (this.receiver) this.receiver.nicks = nicks;
+  }
+
   stop(): void {
     this.welcome = null;
     this.receiver = null;

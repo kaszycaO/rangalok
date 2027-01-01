@@ -9,11 +9,12 @@ import { validateDistrict } from '../src/district/validate.ts';
 import { InputQueue } from '../src/sim/inputs.ts';
 import { MAX_LAG } from '../src/sim/match.ts';
 import type { LootId } from '../src/sim/expedition/finds.ts';
-import { MATCH_PATH, parseClientMessage, PROTOCOL_VERSION, type ClientMessage, type ServerMessage } from '../src/sim/protocol.ts';
+import { MATCH_PATH, parseClientMessage, PROTOCOL_VERSION, type ClientMessage, type PublicGame, type ServerMessage } from '../src/sim/protocol.ts';
 import { classIn, DEFAULT_CLASS, type ClassId } from '../src/sim/classes.ts';
 import { EXPEDITION_PLACE } from '../src/sim/expedition/result.ts';
 import { parseWaves, type WaveDefinition } from '../src/sim/waves.ts';
 import { Lobbies, type Lobby } from './lobbies.ts';
+import { createLobbyRequests } from './lobbyRequests.ts';
 import { createBalanceStore, numbersVersion } from './balance.ts';
 import type { Contest, SeatCommand } from './contest.ts';
 import { ExpeditionContest } from './expeditionContest.ts';
@@ -86,6 +87,8 @@ interface Running {
   lobby: Lobby<Client>;
   contest: Contest;
   seats: Seat[];
+  /** By seat, for the Kolekcja. */
+  accounts: number[];
   startedAt: number;
   /** With the inputs it replays the match: logged when it fails. */
   seed: number;
@@ -118,6 +121,8 @@ const PING_EVERY = 60;
 const SESSIONS_EVERY = 60 * 60;
 /** Steps between two pings to those in no Poczekalnia: nginx cuts a line that is silent for a minute. */
 const IDLE_PING_EVERY = 60 * 20;
+/** Games in the list at most. */
+const MOST_GAMES = 50;
 
 const send = (socket: WebSocket, message: ServerMessage): void => {
   if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(message));
@@ -143,6 +148,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
   const skins = createSkinStore(db);
   const collection = createCollectionStore(db);
   const tallies = createTallyStore(db);
+  const requests = createLobbyRequests(db, now);
   const runNumbers = runNumbersVersion();
   tallies.begin(runNumbers, now());
   prepareFriends(db);
@@ -188,8 +194,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
   };
 
   /** What the players of this Wyprawa pick up goes to their Kolekcja at once, so nothing that ends it early takes it away. */
-  const collector = (lobby: Lobby<Client>): ((seat: number, loot: LootId) => void) => {
-    const accounts = lobby.members.map(({ connection }) => connection.account.id);
+  const collector = (accounts: readonly number[]): ((seat: number, loot: LootId) => void) => {
     return (seat, loot) => {
       try {
         collection.add(accounts[seat]!, loot);
@@ -201,10 +206,11 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
 
   const begin = (lobby: Lobby<Client>): void => {
     const seed = randomInt(2 ** 31);
+    const accounts = lobby.members.map(({ id }) => id);
     const options = { seed, nicks: lobby.members.map(({ nick }) => nick), classes: lobby.members.map(({ classId }) => classIn(classId, lobby.district === EXPEDITION_PLACE)), ...(junk ? { junk } : {}) };
     const contest =
       lobby.district === EXPEDITION_PLACE
-        ? new ExpeditionContest({ ...options, lands: [...lands.values()], store, tallies, numbers: runNumbers, now, collect: collector(lobby) })
+        ? new ExpeditionContest({ ...options, lands: [...lands.values()], store, tallies, numbers: runNumbers, now, collect: collector(accounts) })
         : new FaleContest({ ...options, district: districtOf(lobby.district)!, waves, fale, balance, numbers, now });
     const seats = lobby.members.map(({ connection, look }): Seat => ({
       // A phone that has put the game away starts absent, and may have no line at all.
@@ -216,11 +222,39 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
       commands: isMinimised(connection) ? [{ type: 'away', keep: DISCONNECT.minimised }] : [],
       rtt: 0,
     }));
-    const game: Running = { lobby, contest, seats, startedAt: now(), seed };
+    const game: Running = { lobby, contest, seats, accounts, startedAt: now(), seed };
     for (const { client } of seats) if (client) client.heardAt = now();
     running.set(lobby, game);
     tell(lobby);
     seats.forEach((_, you) => welcome(game, you));
+    snapshot(game);
+  };
+
+  /**
+   * Into a game that goes on (§12.3): a seat of her own, or the one she had left for good. She comes onto the map
+   * when the game lets her, with the next Przerwa of Fale or at once in a Wyprawa.
+   */
+  const enter = (game: Running, client: Client): void => {
+    const { lobby, contest, seats, accounts } = game;
+    const { account } = client;
+    const away: SeatCommand[] = isMinimised(client) ? [{ type: 'away', keep: DISCONNECT.minimised }] : [];
+    let index = accounts.indexOf(account.id);
+    client.heardAt = now();
+    if (index < 0) {
+      index = seats.length;
+      contest.admit(account.nick, classIn(client.classId, lobby.district === EXPEDITION_PLACE));
+      accounts.push(account.id);
+      seats.push({ client, account, look: client.look, inputs: new InputQueue(), commands: away, emotes: skins.wallet(account.id).emotes, rtt: 0 });
+      const looks = seats.map(({ look }) => look);
+      for (const seat of seats) if (seat.client && seat.client !== client) send(seat.client.socket, { type: 'team', nicks: [...contest.nicks], looks });
+    } else {
+      const seat = seats[index]!;
+      // Gone only now, the game has not heard of it yet: then she has simply not left.
+      const left = contest.hasLeft(index);
+      if (left) contest.readmit(index);
+      Object.assign(seat, { client, inputs: new InputQueue(), commands: [...(left ? [] : [{ type: 'back' }]), ...away], rtt: 0 });
+    }
+    welcome(game, index);
     snapshot(game);
   };
 
@@ -342,7 +376,11 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
       for (const lobby of lobbies.all) if (!lobby.playing) for (const { connection } of lobby.members) send(connection.socket, { type: 'ping', time: now() });
     }
     if (lobbyFrame % IDLE_PING_EVERY === 0) for (const client of clients) if (client.greeted && !lobbies.of(client.account.id)) send(client.socket, { type: 'ping', time: now() });
-    if (lobbyFrame % PING_EVERY === 0) clearMinimised();
+    if (lobbyFrame % PING_EVERY === 0) {
+      clearMinimised();
+      lobbies.closeEmpty();
+      serveRequests();
+    }
     if (lobbyFrame % SESSIONS_EVERY === 0) checkSessions();
     for (const game of [...running.values()]) {
       try {
@@ -485,6 +523,30 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
     leave(old);
   };
 
+  /** For the list (§12.3): first those still waiting, the fullest first. */
+  const publicGames = (): PublicGame[] =>
+    [...lobbies.all]
+      .filter((lobby) => lobby.public && !(lobby.playing && lobby.members.length === 0))
+      .sort((a, b) => Number(a.playing) - Number(b.playing) || b.members.length - a.members.length)
+      .slice(0, MOST_GAMES)
+      .map((lobby) => ({
+        code: lobby.code,
+        district: lobby.district,
+        nicks: lobby.members.map(({ nick }) => nick),
+        playing: lobby.playing,
+        wave: running.get(lobby)?.contest.status().wave ?? 0,
+        closesIn: lobby.closesAt === null ? null : Math.max(0, lobby.closesAt - now()),
+      }));
+
+  /** Poczekalnie the bot has asked for since the last time. */
+  const serveRequests = (): void => {
+    try {
+      requests.serve((district) => (isPlace(district) ? lobbies.openFor(district).code : null));
+    } catch (error) {
+      console.error('Fale: the requests for a Poczekalnia were not read', error);
+    }
+  };
+
   const lobbyMessage = (client: Client, message: Exclude<ClientMessage, { type: 'hello' | 'input' | 'pong' | 'minimised' | SeatCommand['type'] }>): void => {
     const { account } = client;
     const member = { id: account.id, nick: account.nick, tag: tagOf(account.id), look: client.look, classId: client.classId, connection: client };
@@ -505,9 +567,20 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
         const result = lobbies.join(member, message.code);
         if ('error' in result) return error(result.error);
         if (before && before !== result.lobby) tell(before);
+        // Out of another game for good, when she came straight from it.
+        const place = seatOf(client);
+        if (place && place.game.lobby !== result.lobby) {
+          place.seat.client = null;
+          place.seat.commands = [{ type: 'quit' }];
+        }
         tell(result.lobby);
+        const game = result.entered ? running.get(result.lobby) : undefined;
+        if (game) enter(game, client);
         return;
       }
+      case 'games':
+        send(client.socket, { type: 'games', games: publicGames() });
+        return;
       case 'lobbyReady': {
         const lobby = lobbies.setReady(account.id, message.ready);
         if (lobby) tell(lobby);
@@ -673,6 +746,7 @@ export function createMatchServer(db: DatabaseSync, { publicDir, snapshotEvery =
         district: lobby.district,
         members: lobby.members.map(({ nick, ready }) => ({ nick, ready })),
         startsIn: lobby.startsAt === null ? null : Math.max(0, lobby.startsAt - now()),
+        closesAt: lobby.closesAt,
       })),
     matches: [...running.values()].map(({ lobby, contest, seats, startedAt }) => {
       const { players, ...rest } = contest.status();

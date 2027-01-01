@@ -87,7 +87,7 @@ async function start(guild: Guild, client: Client): Promise<void> {
     giveRole: async (userId) => (await guild.members.fetch(userId)).roles.add(playerRole),
     post: (message) => asked.send(message),
   });
-  const team = new Team({ role: teamRole, gameUrl: GAME_URL, state, playing: game.playing, post: (message) => calls.send(message), edit: (id, message) => calls.messages.edit(id, message) });
+  const team = new Team({ role: teamRole, gameUrl: GAME_URL, state, playing: game.playing, openLobby: game.openLobby, post: (message) => calls.send(message), edit: (id, message) => calls.messages.edit(id, message) });
   const monitor = new Monitor(GAME_URL);
   const bugReports = new Bugs({ build: () => monitor.build, post: (message) => reports.send(message) });
   client.on(Events.InteractionCreate, (interaction) => {

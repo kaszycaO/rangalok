@@ -19,7 +19,7 @@ import { DEALS, type Trade } from './expedition/state.ts';
 import type { RunPacket } from './expedition/wire.ts';
 
 /** Raised whenever a message changes; a client of another version is told to update (Fale §11.5). */
-export const PROTOCOL_VERSION = 17;
+export const PROTOCOL_VERSION = 18;
 
 /** Players in a Poczekalnia and a Mecz. */
 export const LOBBY_SIZE = 6;
@@ -33,6 +33,8 @@ export type ClientMessage =
   | { type: 'create'; district: string; public: boolean }
   | { type: 'join'; code: string }
   | { type: 'quick'; district: string }
+  /** The public games now, answered with `games` (§12.3). */
+  | { type: 'games' }
   | { type: 'lobbyReady'; ready: boolean }
   /** The host's. */
   | { type: 'settings'; district?: string; public?: boolean }
@@ -90,6 +92,18 @@ export interface LobbyView {
   startsIn: number | null;
 }
 
+/** A public Poczekalnia, or a game of one that goes on, as anybody may see it in the list (§12.3). */
+export interface PublicGame {
+  code: string;
+  district: string;
+  nicks: string[];
+  playing: boolean;
+  /** Of a game: the Fala or the number of the Kraina they are in. */
+  wave: number;
+  /** An empty Poczekalnia closes this many ms from now; null with somebody in it. */
+  closesIn: number | null;
+}
+
 export type LobbyError = 'no-lobby' | 'full' | 'started' | 'not-host' | 'not-ready' | 'no-district' | 'no-look' | 'no-class';
 
 export interface PlayerView {
@@ -114,6 +128,8 @@ export interface PlayerView {
   away: number;
   /** The Fala she left the match in, for good. */
   left: number | null;
+  /** Waits to come in with the next Przerwa; `left` is set until then. */
+  arriving: boolean;
   ready: boolean;
   onions: number;
   /** Down with a Cebula: she will stand up by herself. */
@@ -221,6 +237,9 @@ export type ServerMessage =
   | { type: 'left'; reason: 'kicked' | 'elsewhere' | 'left' }
   /** `land`: of a Wyprawa, the Kraina they are in. */
   | { type: 'welcome'; you: number; district: string; land?: string; stepMs: number; nicks: string[]; looks: Look[] }
+  /** Somebody has come into the game: the players as in `welcome`, old ones in their places. */
+  | { type: 'team'; nicks: string[]; looks: Look[] }
+  | { type: 'games'; games: PublicGame[] }
   /** `ack`: the last input frame of this player the server has used; `me`: her own character, to predict from. */
   | { type: 'snapshot'; ack: number; view: MatchView; events: MatchEvent[]; me: CharacterData | null; shop: ShopView | null }
   /** The same of a Wyprawa. */
@@ -234,6 +253,9 @@ export type ServerMessage =
   | { type: 'aborted' }
   /** `server-error`: a fault of the server while it handled her message. */
   | { type: 'error'; code: 'bad-message' | 'server-error' | LobbyError };
+
+/** In the address of the game: the code of a Poczekalnia to go into. */
+export const LOBBY_PARAM = 'poczekalnia';
 
 /** K7Q3MX → K7Q-3MX. */
 export const showCode = (code: string): string => `${code.slice(0, 3)}-${code.slice(3)}`;
@@ -278,6 +300,7 @@ export function viewOf(match: Match): MatchView {
       downedLeft: Math.max(0, Math.round(player.downedLeft)),
       away: player.awayLeft,
       left: player.left,
+      arriving: player.arriving,
       ready: player.ready,
       onions: player.onions,
       rising: player.onionLeft > 0,
@@ -406,6 +429,7 @@ export function parseClientMessage(text: string): ClientMessage | null {
       return typeof message['on'] === 'boolean' ? { type: 'minimised', on: message['on'] } : null;
     case 'start':
     case 'leave':
+    case 'games':
       return { type: message['type'] };
     case 'look': {
       const look = parseLook(message['look']);

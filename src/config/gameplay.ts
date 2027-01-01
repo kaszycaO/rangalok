@@ -434,6 +434,11 @@ export const BREAK_PAUSE = { othersAfter: 15_000, longest: 120_000 } as const;
  * `minimised`: a phone that has put the game away freezes the page; her place, in a Mecz or a Poczekalnia, is kept this
  * long. `wake`: back on screen, the page gives the old line this long to speak before it opens a new one.
  */
+/**
+ * Coming into a public game that goes on (Fale §12.3): `share` of what the others have on average, and at least this much
+ * of the Przerwa for the shops, in ms. (balans)
+ */
+export const LATE = { share: 0.5, breakLeast: 15_000 } as const;
 export const DISCONNECT = { back: 60_000, safe: 1000, silent: 10_000, quiet: 4000, minimised: 180_000, wake: 1500 } as const;
 
 /** Fale §7.3–7.8: what each level of an Ulepszenie does. (balans) */

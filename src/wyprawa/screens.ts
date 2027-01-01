@@ -1,4 +1,5 @@
 /** The windows of a Wyprawa: the stalls of the Nocny targ, the menu over the game, the summary. */
+import { LOBBY_SIZE } from '../sim/protocol';
 import { MARKET } from '../config/expedition';
 import type { Tie } from '../sim/friends';
 import type { MarketNpc } from '../land/types';
@@ -271,7 +272,7 @@ const lands = (count: number): string => `${count} ${count === 1 ? 'Kraina' : co
 export function runSummaryView(spec: RunSummarySpec): HTMLElement {
   const { summary, won } = spec;
   const players: readonly TravellerSummary[] = summary?.players ?? spec.nicks.map((nick) => ({ nick, classId: DEFAULT_CLASS, kills: 0, revives: 0, downs: 0, earned: 0, weapons: [], finds: {}, curses: {}, left: null, tag: null, feats: [], classes: [], bread: 0 }));
-  const count = players.length;
+  const count = summary?.crew ?? players.length;
   const title = create(
     'div',
     { className: 'fale-end-title' },
@@ -324,7 +325,8 @@ export function runSummaryView(spec: RunSummarySpec): HTMLElement {
     create('span', { className: 'fale-reward-note' }, 'Znaleziska i Pędzle przepadają. Nagrody zostają na koncie, a te już zdobyte nie wracają drugi raz.'),
   );
   const awards = awardsOf(players);
-  const cards = players.map((player, index) => {
+  const cards = players.flatMap((player, index) => {
+    if (player.waited) return [];
     const has: LootId[] = [...player.weapons, ...FIND_IDS.filter((id) => player.finds[id])];
     const bag = create('div', { className: 'run-end-bag' }, ...has.map((id) => {
       const number = isHeld(id) ? 1 : (player.finds[id] ?? 1);
@@ -359,7 +361,7 @@ export function runSummaryView(spec: RunSummarySpec): HTMLElement {
     'section',
     { className: 'fale-end-screen run-end-screen' },
     create('header', { className: 'fale-end-top' }, title, beaten, ranking),
-    create('div', { className: `fale-end-grid players-${count}` }, ...cards, rewards),
+    create('div', { className: `fale-end-grid players-${Math.min(cards.length, LOBBY_SIZE)}` }, ...cards, rewards),
     create('div', { className: 'fale-end-actions' }, button('Menu', { onClick: spec.onMenu }), again),
   );
   view.setAttribute('aria-labelledby', 'screen-title');

@@ -1,5 +1,5 @@
 import type { FaleFeat } from './ranking.ts';
-import { BOSS, BOSS_ATTACKS, BREAK_PAUSE, BREATH, CLASS_UNLOCKS, CLERK_VAMPIRE, DISCONNECT, ELITE, HEROINE, MATCH, MEALS, SHOP, STOMP, TILE, UPGRADE_EFFECTS, WAVES, WAVE_BOSS, WAVE_MOTHER, WAVE_REWARDS, WAVE_TRAITS, WAVE_VAMPIRES } from '../config/gameplay.ts';
+import { BOSS, BOSS_ATTACKS, BREAK_PAUSE, BREATH, CLASS_UNLOCKS, CLERK_VAMPIRE, DISCONNECT, ELITE, HEROINE, LATE, MATCH, MEALS, SHOP, STOMP, TILE, UPGRADE_EFFECTS, WAVES, WAVE_BOSS, WAVE_MOTHER, WAVE_REWARDS, WAVE_TRAITS, WAVE_VAMPIRES } from '../config/gameplay.ts';
 import { BOSS_PATTERNS, BossBrain, isWarning, patternOf, type Beat, type BossMove } from '../core/bossBrain.ts';
 import type { StationNpc } from '../district/types.ts';
 import { breathCooldownOf, breathReach, DEFAULT_CLASS, jumpSpeedOf, runSpeedOf, statsOf, type ClassId, type EarnedClass } from './classes.ts';
@@ -9,7 +9,7 @@ import { cardName, isCurse, levelOf, UPGRADE_IDS, UPGRADES, type Owned, type Qua
 import { BreathController } from '../core/breath.ts';
 import { boxAt, isStomp, overlaps, type Box } from '../core/box.ts';
 import { NavGraph, VAMPIRE_REACH } from '../district/navigation.ts';
-import { DISTRICT_OBJECTS, type District, type EntryObject } from '../district/types.ts';
+import { DISTRICT_OBJECTS, type District, type DistrictObject, type EntryObject } from '../district/types.ts';
 import { blockTile, districtGrid, greyBlocks, ZoneLayout } from '../district/zones.ts';
 import { AirField } from './air.ts';
 import { coinsFrom, LASTING, leapAt, moveThreats, pullOf, shockwavesFrom, stampOn, stolenOf, SWEPT, threatBox, yarnFrom, type Threat, type Thrown } from './bossAttacks.ts';
@@ -19,6 +19,7 @@ import type { TileGrid } from './grid.ts';
 import { PathField, segmentOf } from './paths.ts';
 import { bounceOffHeads, bouncePlayer, createPlayer, NO_INPUT, reaches, stepCharacter, type Character, type PlayerInput, type PlayerState } from './player.ts';
 import type { Signal } from './signals.ts';
+import { fromStart, isWhole, settle, waiting, type Stays } from './stays.ts';
 import { createDice, roll, rollBetween, rollWeighted, shuffle, type Dice } from './random.ts';
 import { createVampire, dodge, ELITES, hitVampire, isAwake, isFlier, lightSpot, makeElite, scareVampire, stepVampire, vampireBox, type Chase, type HitResult, type WaveVampire, type WaveVampireType } from './vampire.ts';
 import { DRAWN_BOSSES, mergeWaves, waveAt, waveSize, type WaveBoss, type WaveDefinition, type WaveSize } from './waves.ts';
@@ -26,7 +27,7 @@ import { DRAWN_BOSSES, mergeWaves, waveAt, waveSize, type WaveBoss, type WaveDef
 export type MatchPhase = 'countdown' | 'break' | 'wave' | 'over';
 export type { PlayerState };
 
-export interface MatchPlayer extends Character {
+export interface MatchPlayer extends Character, Stays {
   nick: string;
   /** Her Klasa, for the whole match (§17). */
   classId: ClassId;
@@ -51,8 +52,8 @@ export interface MatchPlayer extends Character {
   onionLeft: number;
   /** Disconnected: the time she has left to come back, 0 while she is here (§11.4). */
   awayLeft: number;
-  /** The Fala in which she left the match for good; null while she plays. */
-  left: number | null;
+  /** Pędzle she was given for coming late; not among those `earned`. */
+  gift: number;
   /** What Osiągnięcia of Fale look for (§15.2). */
   feats: { blanks: number; onionUps: number; legendary: boolean; ghostRevive: boolean; cursed15: boolean };
   /** What earns a Klasa (§17.4), with `revives`. */
@@ -127,6 +128,8 @@ export type MatchEvent =
   | { type: 'up'; player: number }
   /** Disconnected, back, or gone for good (§11.4). */
   | { type: 'away' | 'back' | 'gone'; player: number }
+  /** She has come into a game that goes on. */
+  | { type: 'joined'; player: number; brushes: number }
   | { type: 'onion'; player: number }
   | { type: 'revived'; player: number; by: number[] }
   | { type: 'boost'; player: number }
@@ -255,6 +258,8 @@ export interface Match {
   /** The Fala going on, or the last one, in a Przerwa. */
   wave: number;
   size: WaveSize | null;
+  /** The most players at once so far: the Fale and the Ranking go by it. */
+  crew: number;
   /** Vampires of the Fala still to come out. */
   queue: WaveVampireType[];
   spawnLeft: number;
@@ -319,74 +324,78 @@ export interface MatchOptions {
   junk?: readonly string[];
 }
 
+const startsOf = (district: District): DistrictObject[] => district.objects.filter(({ type }) => type === 'start').sort((a, b) => a.x - b.x);
+const startOf = (starts: readonly DistrictObject[], index: number): DistrictObject => starts[index % starts.length]!;
+
+function createMatchPlayer(nick: string, classId: ClassId, { x, y }: { x: number; y: number }): MatchPlayer {
+  const { hearts } = statsOf(classId);
+  const player: MatchPlayer = {
+    nick,
+    classId,
+    mover: createPlayer(x, y),
+    state: 'standing',
+    hearts,
+    maxHearts: hearts,
+    garlic: WAVES.garlic,
+    maxGarlic: 1,
+    breath: new BreathController(),
+    invulnerableLeft: 0,
+    lag: 0,
+    thrownLeft: 0,
+    downedLeft: 0,
+    ready: false,
+    brushes: 0,
+    earned: 0,
+    kills: 0,
+    downs: 0,
+    revives: 0,
+    onions: 0,
+    onionLeft: 0,
+    awayLeft: 0,
+    ...fromStart(),
+    gift: 0,
+    feats: { blanks: 0, onionUps: 0, legendary: false, ghostRevive: false, cursed15: false },
+    earning: { hits: 0, duds: 0, garlicBought: 0, meals: 0 },
+    aim: { breaths: 0, hits: 0, now: 'off' },
+    revive: 0,
+    reviving: null,
+    reviveBlocked: false,
+    reviveRate: 1,
+    signals: [],
+    upgrades: {},
+    shop: emptyShop(),
+    gambles: 0,
+    junk: [],
+    meals: {},
+    mealsDrawn: 0,
+    offendedUntil: -1,
+    noGarlicUntil: 0,
+    pausedBreak: false,
+    hasCloves: false,
+    weapon: 'breath',
+    cloveLeft: 0,
+    vanishLeft: 0,
+    vanishCooldown: 0,
+    hidden: false,
+    helper: null,
+    airborne: false,
+    shoutLeft: 0,
+    lastBreath: null,
+    previousBottom: y,
+    drainedLeft: 0,
+    startX: x,
+    startY: y,
+  };
+  refreshStats(player);
+  return player;
+}
+
 export function createMatch({ district, waves, seed, nicks, classes = [], junk = DEFAULT_JUNK }: MatchOptions): Match {
   const layout = new ZoneLayout(district);
   const broken = new Set<string>();
   const grid = districtGrid(district, broken);
-  const starts = district.objects.filter(({ type }) => type === 'start').sort((a, b) => a.x - b.x);
-  const players = nicks.map((nick, index): MatchPlayer => {
-    const { x, y } = starts[index % starts.length]!;
-    const classId = classes[index] ?? DEFAULT_CLASS;
-    const { hearts } = statsOf(classId);
-    const player: MatchPlayer = {
-      nick,
-      classId,
-      mover: createPlayer(x, y),
-      state: 'standing',
-      hearts,
-      maxHearts: hearts,
-      garlic: WAVES.garlic,
-      maxGarlic: 1,
-      breath: new BreathController(),
-      invulnerableLeft: 0,
-      lag: 0,
-      thrownLeft: 0,
-      downedLeft: 0,
-      ready: false,
-      brushes: 0,
-      earned: 0,
-      kills: 0,
-      downs: 0,
-      revives: 0,
-      onions: 0,
-      onionLeft: 0,
-      awayLeft: 0,
-      left: null,
-      feats: { blanks: 0, onionUps: 0, legendary: false, ghostRevive: false, cursed15: false },
-      earning: { hits: 0, duds: 0, garlicBought: 0, meals: 0 },
-      aim: { breaths: 0, hits: 0, now: 'off' },
-      revive: 0,
-      reviving: null,
-      reviveBlocked: false,
-      reviveRate: 1,
-      signals: [],
-      upgrades: {},
-      shop: emptyShop(),
-      gambles: 0,
-      junk: [],
-      meals: {},
-      mealsDrawn: 0,
-      offendedUntil: -1,
-      noGarlicUntil: 0,
-      pausedBreak: false,
-      hasCloves: false,
-      weapon: 'breath',
-      cloveLeft: 0,
-      vanishLeft: 0,
-      vanishCooldown: 0,
-      hidden: false,
-      helper: null,
-      airborne: false,
-      shoutLeft: 0,
-      lastBreath: null,
-      previousBottom: y,
-      drainedLeft: 0,
-      startX: x,
-      startY: y,
-    };
-    refreshStats(player);
-    return player;
-  });
+  const starts = startsOf(district);
+  const players = nicks.map((nick, index) => createMatchPlayer(nick, classes[index] ?? DEFAULT_CLASS, startOf(starts, index)));
   const { width, height } = DISTRICT_OBJECTS.turpentine;
   return {
     district,
@@ -398,6 +407,7 @@ export function createMatch({ district, waves, seed, nicks, classes = [], junk =
     phaseLeft: WAVES.countdown,
     wave: 0,
     size: null,
+    crew: players.length,
     queue: [],
     spawnLeft: 0,
     broken,
@@ -491,7 +501,7 @@ function drawBoss(match: Match, written: WaveBoss | 'any'): WaveBoss {
 function startWave(match: Match): void {
   match.wave++;
   const wave = waveAt(match.definitions, match.wave);
-  match.size = waveSize(wave, match.players.length);
+  match.size = waveSize(wave, match.crew);
   if (wave.boss !== null) match.boss = drawBoss(match, wave.boss);
   match.queue = roster(match, wave, match.size);
   match.spawnLeft = WAVES.emerge;
@@ -971,15 +981,16 @@ export function earnedClasses(player: MatchPlayer): EarnedClass[] {
 /** Osiągnięcia of Fale proven by a player's match that ended with `wave` beaten (§15.2). */
 export function featsOf(match: Match, index: number, wave: number): FaleFeat[] {
   const { feats } = match.players[index]!;
+  const whole = isWhole(match.players[index]!);
   const proven: [FaleFeat, boolean][] = [
     ['legendary', feats.legendary],
     ['ghostRevive', feats.ghostRevive],
     ['blanks', feats.blanks >= 3],
     ['onions', feats.onionUps >= 5],
     ['cursed', feats.cursed15],
-    ['fullTeam', match.players.length >= 4 && wave >= 10 && (match.firstOut === null || match.firstOut > 10)],
-    ['allZones', match.allOpened !== null && match.allOpened < 10],
-    ['closedZones', wave >= 15 && (match.firstOpened === null || match.firstOpened > 15)],
+    ['fullTeam', whole && match.players.filter(isWhole).length >= 4 && wave >= 10 && (match.firstOut === null || match.firstOut > 10)],
+    ['allZones', whole && match.allOpened !== null && match.allOpened < 10],
+    ['closedZones', whole && wave >= 15 && (match.firstOpened === null || match.firstOpened > 15)],
   ];
   return proven.flatMap(([feat, yes]) => (yes ? [feat] : []));
 }
@@ -987,7 +998,14 @@ export function featsOf(match: Match, index: number, wave: number): FaleFeat[] {
 /** §11.4: a socket closed, opened again, or a player who left the match for good. */
 function presence(match: Match, index: number, what: 'away' | 'back' | 'quit', keep: number = DISCONNECT.back): void {
   const player = match.players[index]!;
-  if (player.left !== null || match.phase === 'over') return;
+  if (match.phase === 'over') return;
+  if (player.arriving) {
+    // Nobody misses her yet: only whether she will come in.
+    if (what === 'quit') leave(match, index);
+    else player.awayLeft = what === 'away' ? player.awayLeft || keep : 0;
+    return;
+  }
+  if (player.left !== null) return;
   if (what === 'quit') {
     leave(match, index);
   } else if (what === 'away' && player.awayLeft === 0) {
@@ -1005,6 +1023,12 @@ function presence(match: Match, index: number, what: 'away' | 'back' | 'quit', k
 /** Gone for good: her Pędzle and Ulepszenia with her (§11.4). */
 function leave(match: Match, index: number): void {
   const player = match.players[index]!;
+  if (player.arriving) {
+    player.arriving = false;
+    player.awayLeft = 0;
+    match.events.push({ type: 'gone', player: index });
+    return;
+  }
   player.left = match.wave;
   player.state = 'out';
   player.awayLeft = 0;
@@ -1017,6 +1041,41 @@ function leave(match: Match, index: number): void {
   player.ready = true;
   refreshStats(player);
   match.events.push({ type: 'gone', player: index });
+}
+
+/** One more player for a match that goes on: she watches until the Przerwa. Her place is the last of `players`. */
+export function admit(match: Match, nick: string, classId: ClassId): void {
+  const player = createMatchPlayer(nick, classId, startOf(startsOf(match.district), match.players.length));
+  match.players.push(Object.assign(player, waiting(match.wave), { state: 'out' as const, garlic: 0 }));
+  match.fields.push(null);
+}
+
+/** One who had left for good comes back to her place, also from the next Przerwa. */
+export function readmit(match: Match, index: number): void {
+  const player = match.players[index]!;
+  if (player.left === null) return;
+  player.arriving = true;
+  player.awayLeft = 0;
+}
+
+/** Into the Przerwa, or the countdown before the first one, with a part of what the others have earned. */
+function arrive(match: Match, index: number): void {
+  const player = match.players[index]!;
+  const mates = match.players.filter(({ left }) => left === null);
+  const first = !player.entered;
+  settle(player, match.wave);
+  player.gift = mates.length === 0 ? 0 : Math.round((LATE.share * mates.reduce((sum, { earned, gift }) => sum + earned + gift, 0)) / mates.length);
+  Object.assign(player, { state: 'standing', brushes: player.gift, garlic: WAVES.garlic, invulnerableLeft: DISCONNECT.safe, ready: false, previousBottom: player.startY });
+  player.mover = createPlayer(player.startX, player.startY);
+  refreshStats(player);
+  player.hearts = player.maxHearts;
+  if (match.phase === 'break') {
+    deal(match.dice, player.upgrades, player.shop, match.wave, player.classId);
+    // Only the first time, so that nobody holds the team up by going in and out.
+    if (first) match.phaseLeft = Math.max(match.phaseLeft, LATE.breakLeast);
+  }
+  match.crew = Math.max(match.crew, mates.length + 1);
+  match.events.push({ type: 'joined', player: index, brushes: player.gift });
 }
 
 /** The disconnected have a minute to come back, a minimised phone longer. */
@@ -1786,6 +1845,11 @@ export function stepMatch(match: Match, inputs: readonly PlayerInput[], commands
     return;
   }
   stepAway(match);
+  if (match.phase === 'countdown' || match.phase === 'break') {
+    match.players.forEach((player, index) => {
+      if (player.arriving && player.awayLeft === 0) arrive(match, index);
+    });
+  }
   // Everyone disconnected at once: the Dzielnica waits for them (§11.4).
   if (match.players.every((player) => player.left !== null || player.awayLeft > 0) && match.players.some((player) => player.awayLeft > 0)) return;
   if (match.phase !== 'countdown') match.time += MATCH.stepMs;

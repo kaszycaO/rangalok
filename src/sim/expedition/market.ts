@@ -33,14 +33,17 @@ function dealCards(run: Run, player: Traveller): void {
   player.stock.cards = taken.map((loot) => offer(run, player, loot));
 }
 
+/** What the stalls have for her. */
+export function openStalls(run: Run, player: Traveller): void {
+  player.stock = { cards: [], weapons: [], rerolls: 0, gambles: 0 };
+  dealCards(run, player);
+  const weapons = shuffle(run.dice, WEAPON_IDS.filter((id) => !player.arms.slots.includes(id)));
+  player.stock.weapons = weapons.slice(0, MARKET.weapons).map((loot) => offer(run, player, loot));
+}
+
 /** The stalls of everybody, each with offers of her own, and the Bramy onward. */
 export function openMarket(run: Run): void {
-  for (const player of run.players) {
-    player.stock = { cards: [], weapons: [], rerolls: 0, gambles: 0 };
-    dealCards(run, player);
-    const weapons = shuffle(run.dice, WEAPON_IDS.filter((id) => !player.arms.slots.includes(id)));
-    player.stock.weapons = weapons.slice(0, MARKET.weapons).map((loot) => offer(run, player, loot));
-  }
+  for (const player of run.players) openStalls(run, player);
   const kinds: GateKind[] = run.completed > 0 && run.completed % EXPEDITION.stages === 0 ? ['onward', 'throne'] : ['onward'];
   const places = run.land.objects.filter(({ type }) => type === 'gate');
   openGates(run, kinds, (_, at) => ({ x: places[at % places.length]!.x, y: places[at % places.length]!.y }));

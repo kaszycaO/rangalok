@@ -1,6 +1,7 @@
 /** What is kept of Wyprawy (docs/Wyprawa-multiplayer.md, Ranking): the Ranking, her statistics, what a Wyprawa proves. Shared by the servers and the page. */
 import { EXPEDITION } from '../../config/expedition.ts';
 import type { RunTable } from './result.ts';
+import { isWhole, playedOf } from '../stays.ts';
 import type { Run } from './state.ts';
 
 /** Changed with the balance of the Wyprawa: a new season of its Ranking. */
@@ -16,21 +17,26 @@ export type RunFeat = (typeof RUN_FEATS)[number];
 
 const total = (counts: Partial<Record<string, number>>): number => Object.values(counts).reduce<number>((sum, count) => sum + (count ?? 0), 0);
 
-/** Who left for good takes only what she had walked through. */
+/** Won with her: there at the end, and through at least one Kraina if she came late. */
+export const wonWith = (run: Pick<Run, 'won' | 'completed'>, player: Run['players'][number]): boolean =>
+  run.won && player.left === null && (isWhole(player) || playedOf(player, run.completed).length > 0);
+
+/** Who left for good, or came late, takes only what she had walked through. */
 export function runFeats(run: Pick<Run, 'players' | 'completed' | 'won' | 'time' | 'met' | 'robbed'>, index: number): RunFeat[] {
-  const { left, finds, curses } = run.players[index]!;
-  const stayed = left === null;
-  const completed = left ?? run.completed;
-  const won = stayed && run.won;
-  const taxman = stayed && run.met.includes('collector');
+  const player = run.players[index]!;
+  const { left, finds, curses } = player;
+  const whole = isWhole(player);
+  const completed = playedOf(player, run.completed).length;
+  const won = wonWith(run, player);
+  const taxman = left === null && run.met.slice(player.metBefore).includes('collector');
   const proven: Record<RunFeat, boolean> = {
     firstLand: completed >= 1,
     audience: won,
-    solo: won && run.players.length === 1,
+    solo: won && whole && run.players.length === 1,
     secondLap: completed >= 2 * EXPEDITION.stages,
     taxReturn: taxman && !run.robbed,
     cursed: won && total(curses) >= CURSED,
-    express: won && run.time < EXPRESS,
+    express: won && whole && run.time < EXPRESS,
     collection: total(finds) >= COLLECTION,
     taxman,
   };

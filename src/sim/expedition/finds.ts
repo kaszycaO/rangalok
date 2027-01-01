@@ -197,6 +197,13 @@ export function drawLoot(dice: Dice, quality: Quality, taste: Taste): LootId {
   return rollItem(dice, pool) ?? 'sharp';
 }
 
+/** A Znalezisko to have at once, neither a Broń nor a Cebula; null when she has all she may. */
+export function drawFind(dice: Dice, quality: Quality, taste: Taste): FindId | null {
+  const fitting = (one?: Quality): FindId[] => FIND_IDS.filter((id) => id !== 'onion' && (one === undefined || lootOf(id).quality === one) && wants(taste, id));
+  const own = fitting(quality);
+  return rollItem(dice, own.length > 0 ? own : fitting()) ?? null;
+}
+
 /** The random Broń a Klasa starts with. */
 export function drawStartingWeapon(dice: Dice): Weapon {
   const quality = rollWeighted<Quality>(dice, STARTING_WEAPON) ?? 'rare';

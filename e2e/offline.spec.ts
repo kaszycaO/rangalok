@@ -50,5 +50,5 @@ test('the story is played without the server; only Multiplayer needs it', async 
   await page.locator('#screen').getByRole('button', { name: 'Menu' }).tap();
   await expect(screen(page, 'menu')).toBeVisible();
   await fromMenu(page, 'Multiplayer');
-  await expect(page.locator('#screen')).toContainText('Nie udało się połączyć z serwerem meczów.');
+  await expect(page.locator('#screen')).toContainText('Brak połączenia z serwerem meczów. Próbuję dalej…');
 });

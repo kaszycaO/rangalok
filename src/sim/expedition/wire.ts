@@ -63,6 +63,8 @@ export interface TravellerView {
   downedLeft: number;
   away: number;
   left: number | null;
+  /** Waits to come in with the next Kraina; `left` is set until then. */
+  arriving: boolean;
   rising: boolean;
   revive: number;
   reviving: boolean;
@@ -185,7 +187,7 @@ interface Slow {
   land: { id: string; completed: number };
   phase: { phase: RunPhase; threshold: number; left: number };
   clock: [seconds: number, beaten: number];
-  team: { classId: ClassId; hearts: number; maxHearts: number; away: number; left: number | null; breath: number; smoke: number; ghosts: number; feet: number }[];
+  team: { classId: ClassId; hearts: number; maxHearts: number; away: number; left: number | null; arriving: boolean; breath: number; smoke: number; ghosts: number; feet: number }[];
   chests: ChestView[];
   drops: DropView[];
   gates: { all: GateView[]; voters: number; left: number | null };
@@ -279,6 +281,7 @@ export function sharedOf(run: Run): Omit<Slow, 'mine' | 'market'> {
       maxHearts: player.maxHearts,
       away: Math.ceil(player.awayLeft / 1000),
       left: player.left,
+      arriving: player.arriving,
       breath: Math.round(exhaleReach(player) * 100) / 100,
       smoke: Math.round(smokeReach(player)),
       ghosts: copiesOf(player.finds, 'ghost'),
@@ -434,6 +437,7 @@ function travellerView(row: Row, slow: Slow['team'][number], nick: string, vanis
     downedLeft: downed * 250,
     away: slow.away * 1000,
     left: slow.left,
+    arriving: slow.arriving,
     rising: bit(on, 9),
     revive: revive / 100,
     reviving: bit(on, 7),
@@ -496,7 +500,8 @@ export class RunReceiver {
   private slow: Partial<Slow> = {};
   private readonly me = new PatchReader<CharacterData>();
   private last: CharacterData | null = null;
-  private readonly nicks: readonly string[];
+  /** Changed when somebody comes into the Wyprawa. */
+  nicks: readonly string[];
   private readonly index: number;
 
   constructor(index: number, nicks: readonly string[]) {

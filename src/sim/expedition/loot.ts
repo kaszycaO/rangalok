@@ -17,6 +17,10 @@ export const rulesOf = (player: Pick<Traveller, 'classId'>): RunClassRules => RU
 const speedWith = (player: Pick<Traveller, 'classId'>, feet: number): number =>
   HEROINE.runSpeed * Math.min(PLAYER_LIMITS.runFactor, 1 + statsOf(player.classId).run + FIND_EFFECTS.feet * feet);
 
+/** Znaleziska, and every Broń besides the breath and the one her Klasa starts with. */
+export const heldBy = (player: Traveller): number =>
+  Object.values(player.finds).reduce<number>((sum, count) => sum + (count ?? 0), 0) + player.arms.slots.filter((slot) => slot !== null && slot !== 'breath' && !rulesOf(player).starts?.includes(slot)).length;
+
 /** Numbers that follow from her Klasa and what she has: at the start and after each change. */
 export function refresh(player: Traveller): void {
   const { mover, breath, arms, powers, finds, curses } = player;

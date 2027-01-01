@@ -2,11 +2,12 @@ import type { District } from '../src/district/types.ts';
 import { BalanceTally } from '../src/sim/balance.ts';
 import type { Stopped } from '../src/sim/expedition/tally.ts';
 import type { ClassId, EarnedClass } from '../src/sim/classes.ts';
-import { createMatch, earnedClasses, featsOf, stepMatch, type Match, type MatchCommand, type MatchEvent } from '../src/sim/match.ts';
+import { admit, createMatch, earnedClasses, featsOf, readmit, stepMatch, type Match, type MatchCommand, type MatchEvent } from '../src/sim/match.ts';
 import { characterData, type PlayerInput } from '../src/sim/player.ts';
 import { shopOf, viewOf, type ServerMessage } from '../src/sim/protocol.ts';
 import { bestUpgrade, type MatchSummary } from '../src/sim/ranking.ts';
 import { breadForWaves } from '../src/sim/skins.ts';
+import { isWhole, playedOf } from '../src/sim/stays.ts';
 import type { WaveDefinition } from '../src/sim/waves.ts';
 import type { BalanceStore } from './balance.ts';
 import type { Contest, SeatAccount, SeatCommand } from './contest.ts';
@@ -54,10 +55,21 @@ export class FaleContest implements Contest {
     return this.match.phase === 'over';
   }
   get nicks(): readonly string[] {
-    return this.options.nicks;
+    return this.match.players.map(({ nick }) => nick);
   }
   hasLeft(seat: number): boolean {
-    return this.match.players[seat]!.left !== null;
+    const { left, arriving } = this.match.players[seat]!;
+    return left !== null && !arriving;
+  }
+  admit(nick: string, classId: ClassId): void {
+    admit(this.match, nick, classId);
+    this.tally.join();
+    this.events.push([]);
+    this.view = null;
+  }
+  readmit(seat: number): void {
+    readmit(this.match, seat);
+    this.view = null;
   }
   setLag(seat: number, steps: number): void {
     this.match.players[seat]!.lag = steps;
@@ -97,17 +109,20 @@ export class FaleContest implements Contest {
     const { fale, now, district } = this.options;
     if (!over) return null;
     const earned = match.players.map(earnedClasses);
-    const bread = match.players.map(({ left }) => breadForWaves(over.wave, left));
+    const played = match.players.map((player) => playedOf(player, over.wave));
+    const bread = match.players.map(({ left, entered }, index) => (entered ? breadForWaves(over.wave, left, played[index]) : 0));
     const result: TeamResult = {
       district: district.id,
-      players: accounts.length,
+      players: match.crew,
       wave: over.wave,
       time: over.time,
       points: over.points,
       at: now(),
-      members: accounts.map((account, index) => {
-        const { kills, revives, downs, upgrades } = match.players[index]!;
-        return { id: account.id, nick: account.nick, kills, revives, downs, upgrades, feats: featsOf(match, index, over.wave), classes: earned[index]!, bread: bread[index]! };
+      members: accounts.flatMap((account, index) => {
+        const player = match.players[index]!;
+        if (!player.entered) return [];
+        const { kills, revives, downs, upgrades } = player;
+        return [{ id: account.id, nick: account.nick, kills, revives, downs, upgrades, feats: featsOf(match, index, over.wave), classes: earned[index]!, bread: bread[index]!, ...(isWhole(player) ? {} : { waves: played[index]!.length }) }];
       }),
     };
     let standings: MatchSummary['standings'] = null;
@@ -125,7 +140,8 @@ export class FaleContest implements Contest {
       time: over.time,
       points: over.points,
       standings,
-      players: match.players.map(({ nick, kills, revives, downs, earned: brushes, upgrades, left }, index) => ({ nick, kills, revives, downs, earned: brushes, best: bestUpgrade(upgrades), left, tag: tagOf(accounts[index]!.id), feats: featsOf(match, index, over.wave), classes: fresh[index]!, bread: standings ? bread[index]! : 0 })),
+      crew: match.crew,
+      players: match.players.map(({ nick, entered, kills, revives, downs, earned: brushes, upgrades, left }, index) => ({ nick, kills, revives, downs, earned: brushes, best: bestUpgrade(upgrades), left, tag: tagOf(accounts[index]!.id), feats: featsOf(match, index, over.wave), classes: fresh[index]!, bread: standings ? bread[index]! : 0, ...(entered ? {} : { waited: true as const }) })),
     };
     return { type: 'result', summary };
   }

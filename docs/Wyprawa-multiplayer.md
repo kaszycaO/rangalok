@@ -183,6 +183,10 @@ Krainy są ok. 7 razy większe od Bazaru, a wampirów i pocisków jest więcej, 
 
 Wyprawa wysyła więc tyle co Fale, ok. 15 MB na godzinę, a każda paczka mieści się w jednym segmencie TCP (ok. 1,4 KB). Najdłuższy pojedynczy krok w tych pomiarach trwał 12–19 ms (budżet kroku to 16,7 ms). W Falach boty tylko chodzą, więc to górna granica liczby wampirów, a nie zwykły mecz.
 
+## Dołączanie w trakcie
+
+Od 1.01.2027 do publicznej Wyprawy można wejść także po starcie, z Listy gier, kodem albo z linku bota. Gracz pojawia się od razu obok drużyny, z losowymi Znaleziskami do połowy średniej drużyny. Wszystkie zasady są w `Fale-multiplayer.md` §12.3.
+
 ## Kolejność prac
 
 Gałąź `multiplayer-new`, osobny commit na etap.

@@ -168,7 +168,7 @@ export class RunHud extends TeamHud {
           ? me.rising
             ? { text: 'Cebula: zaraz wstajesz', bar: null, kind: 'good' }
             : { text: `POWALONA · ${Math.ceil(me.downedLeft / 1000)} s`, bar: me.downedLeft / WAVES.downed, kind: 'bad', hint: 'Czekaj na wskrzeszenie' }
-          : { text: 'Wracasz w następnej Krainie', bar: null, kind: 'plain', hint: friend ? `Oglądasz: ${friend.nick} · ${keyLabel('left')} ${keyLabel('right')} zmienia` : '' },
+          : { text: me.arriving ? 'Wchodzisz do gry w następnej Krainie' : 'Wracasz w następnej Krainie', bar: null, kind: 'plain', hint: friend ? `Oglądasz: ${friend.nick} · ${keyLabel('left')} ${keyLabel('right')} zmienia` : '' },
     );
   }
 
@@ -177,7 +177,7 @@ export class RunHud extends TeamHud {
       if (index === you) return [];
       const status =
         player.left !== null
-          ? { text: 'poza Wyprawą', kind: 'gone' }
+          ? { text: player.arriving ? 'dołącza w następnej Krainie' : 'poza Wyprawą', kind: 'gone' }
           : player.away > 0
             ? { text: `poza grą · ${Math.ceil(player.away / 1000)} s`, kind: 'gone' }
             : player.state === 'downed'

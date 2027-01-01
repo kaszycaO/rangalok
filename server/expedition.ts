@@ -50,9 +50,13 @@ export interface RunMember {
   classes: EarnedClass[];
   /** Kromki chleba it gives her. */
   bread: number;
+  /** When she was not there for all of it: the Krainy completed with her, and whether the victory is hers too. */
+  late?: { lands: number; won: boolean };
 }
 
 export interface RunTeamResult {
+  /** The most players at once; as many as the members when left out. */
+  players?: number;
   completed: number;
   /** The time when the last Kraina was completed, in ms. */
   reached: number;
@@ -121,7 +125,7 @@ export function createExpeditionStore(db: DatabaseSync) {
          (SELECT COUNT(*) FROM other AS x, this AS y WHERE ${TABLES[table].better}) AS better,
          (SELECT COUNT(*) FROM this AS x, other AS y WHERE ${TABLES[table].better}) AS worse,
          (SELECT COUNT(*) FROM other) AS others`,
-      result.members.length, RUN_SEASON, key, result.completed, result.reached, result.time,
+      result.players ?? result.members.length, RUN_SEASON, key, result.completed, result.reached, result.time,
     )!;
     const place = counts.better + 1;
     return { place: place <= RANKING_SIZE ? place : null, betterThan: counts.others === 0 ? 100 : Math.round((100 * counts.worse) / counts.others) };
@@ -143,15 +147,15 @@ export function createExpeditionStore(db: DatabaseSync) {
         const standings = { fastest: standing('fastest', result, key), farthest: standing('farthest', result, key) };
         db.prepare(
           'INSERT INTO run_results (players, completed, reached, won, time, beaten, nicks, team_key, season, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        ).run(members.length, completed, reached, won ? 1 : 0, time, beaten, JSON.stringify(members.map(({ nick }) => nick)), key, RUN_SEASON, at);
-        for (const { id, kills, revives, downs, left, feats, classes, bread } of members) {
-          const victory = won && left === null;
+        ).run(result.players ?? members.length, completed, reached, won ? 1 : 0, time, beaten, JSON.stringify(members.map(({ nick }) => nick)), key, RUN_SEASON, at);
+        for (const { id, kills, revives, downs, left, feats, classes, bread, late } of members) {
+          const victory = late ? late.won : won && left === null;
           db.prepare(
             `INSERT INTO run_stats (account_id, runs, wins, kills, revives, downs, farthest, fastest, feats) VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?)
              ON CONFLICT (account_id) DO UPDATE SET runs = runs + 1, wins = wins + excluded.wins, kills = kills + excluded.kills, revives = revives + excluded.revives,
                downs = downs + excluded.downs, farthest = max(farthest, excluded.farthest),
                fastest = min(coalesce(fastest, excluded.fastest), coalesce(excluded.fastest, fastest)), feats = excluded.feats`,
-          ).run(id, victory ? 1 : 0, kills, revives, downs, left ?? completed, victory && completed === EXPEDITION.stages ? time : null, JSON.stringify([...new Set([...featsOf(id), ...feats])]));
+          ).run(id, victory ? 1 : 0, kills, revives, downs, late?.lands ?? left ?? completed, !late && victory && completed === EXPEDITION.stages ? time : null, JSON.stringify([...new Set([...featsOf(id), ...feats])]));
           fale.grant(id, classes);
           skins.add(id, bread);
         }
