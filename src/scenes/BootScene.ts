@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { animationKey, backgroundTexture, maskSource, maskTexture, zonesTexture, type AssetManifest } from '../core/assets';
+import { unpack } from '../core/pack';
 import { MaskedSheet } from './maskedSheet';
 
 /** Loads everything listed in public/assets/manifest.json and registers its animations. */
@@ -26,20 +27,47 @@ export class BootScene extends Phaser.Scene {
     });
     this.load.setPath('assets/');
     this.load.json('asset-manifest', 'manifest.json');
-    this.load.once('filecomplete-json-asset-manifest', (_key: string, _type: string, manifest: AssetManifest) => {
-      for (const [key, { file, frameWidth, frameHeight, mask, zones }] of Object.entries(manifest.spritesheets)) {
-        if (zones) this.load.image(zonesTexture(key), zones);
-        if (mask) {
-          this.load.image(maskSource(key), file);
-          this.load.image(maskTexture(key), mask);
-        } else {
-          this.load.spritesheet(key, file, { frameWidth, frameHeight });
-        }
-      }
-      for (const [key, { layers }] of Object.entries(manifest.backgrounds)) {
-        layers.forEach(({ file }, index) => this.load.image(backgroundTexture(key, index), file));
-      }
+    this.load.binary('pictures', 'pictures.pack');
+    // The list and the pack of the pictures, in whichever order; without the pack they come one by one.
+    let waiting = 2;
+    const arrived = (): void => {
+      if (--waiting === 0) this.loadPictures();
+    };
+    this.load.once('filecomplete-json-asset-manifest', arrived);
+    this.load.once('filecomplete-binary-pictures', arrived);
+    this.load.on('loaderror', ({ key }: { key: string }) => {
+      if (key === 'pictures') arrived();
     });
+  }
+
+  private loadPictures(): void {
+    const manifest = this.cache.json.get('asset-manifest') as AssetManifest;
+    const data = this.cache.binary.get('pictures') as ArrayBuffer | undefined;
+    const files = data ? unpack(data) : null;
+    this.cache.binary.remove('pictures');
+    // They are in memory already: the default way would ask for each of them once more before it decodes it.
+    if (files) this.load.imageLoadType = 'HTMLImageElement';
+    const made: string[] = [];
+    const at = (file: string): string => {
+      const bytes = files?.get(file);
+      if (!bytes) return file;
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
+      made.push(url);
+      return url;
+    };
+    this.load.once('complete', () => made.forEach((url) => URL.revokeObjectURL(url)));
+    for (const [key, { file, frameWidth, frameHeight, mask, zones }] of Object.entries(manifest.spritesheets)) {
+      if (zones) this.load.image(zonesTexture(key), at(zones));
+      if (mask) {
+        this.load.image(maskSource(key), at(file));
+        this.load.image(maskTexture(key), at(mask));
+      } else {
+        this.load.spritesheet(key, at(file), { frameWidth, frameHeight });
+      }
+    }
+    for (const [key, { layers }] of Object.entries(manifest.backgrounds)) {
+      layers.forEach(({ file }, index) => this.load.image(backgroundTexture(key, index), at(file)));
+    }
   }
 
   create(): void {

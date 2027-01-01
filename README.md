@@ -55,7 +55,7 @@ Fabuła działa bez serwera, a połączenia wymagają tylko Multiplayer, logowan
 
 ## Podmiana grafik
 
-Podmień plik PNG w `public/assets/sprites/`. Jeśli zmienia się rozmiar lub liczba klatek, popraw wpis w `public/assets/manifest.json`. Postacie mają klatki 32×32, Teren i drobne obiekty 16×16. Animacja o nazwie `loop` ożywia dowolny obiekt.
+Podmień plik PNG w `public/assets/sprites/` (przy budowaniu gry wszystkie trafiają do jednego pliku `assets/pictures.pack`, więc potrzebne jest nowe wydanie). Jeśli zmienia się rozmiar lub liczba klatek, popraw wpis w `public/assets/manifest.json`. Postacie mają klatki 32×32, Teren i drobne obiekty 16×16. Animacja o nazwie `loop` ożywia dowolny obiekt.
 
 `terrain.png` ma 16 kafelków, po jednym na zestaw odsłoniętych krawędzi. Numer klatki to suma: 1 góra, 2 prawo, 4 dół, 8 lewo.
 

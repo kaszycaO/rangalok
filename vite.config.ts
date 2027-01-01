@@ -2,6 +2,8 @@ import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vitest/config';
+import type { AssetManifest } from './src/core/assets.ts';
+import { pack, picturesOf } from './src/core/pack.ts';
 
 const git = (command: string): string => execSync(`git ${command}`, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
 
@@ -24,6 +26,16 @@ const versionFile = (): Plugin => ({
   apply: 'build',
   generateBundle() {
     this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ build: BUILD }) });
+  },
+});
+
+/** Every picture of the board in one file: see src/core/pack.ts. */
+const picturePack = (): Plugin => ({
+  name: 'picture-pack',
+  apply: 'build',
+  generateBundle() {
+    const manifest = JSON.parse(readFileSync('public/assets/manifest.json', 'utf8')) as AssetManifest;
+    this.emitFile({ type: 'asset', fileName: 'assets/pictures.pack', source: pack(new Map(picturesOf(manifest).map((file) => [file, readFileSync(`public/assets/${file}`)]))) });
   },
 });
 
@@ -54,14 +66,17 @@ export default defineConfig({
   base: './',
   // tools/deploy.sh test sets STORAGE_PREFIX, so the test build does not share saves with the game on the same site.
   define: { __BUILD__: JSON.stringify(BUILD), __STORAGE_PREFIX__: JSON.stringify(process.env.STORAGE_PREFIX ?? '') },
-  plugins: [versionFile(), offlineFiles()],
+  plugins: [versionFile(), picturePack(), offlineFiles()],
   // `npm run api` in another terminal, and `npm run match` for Fale.
   server: { proxy: { '/api/match': { target: 'ws://127.0.0.1:8092', ws: true }, '/api': 'http://127.0.0.1:8090' } },
   // Started by the end-to-end tests.
   preview: { proxy: { '/api/match': { target: 'ws://127.0.0.1:4181', ws: true }, '/api': 'http://127.0.0.1:4180' } },
   build: {
     chunkSizeWarningLimit: 1800,
-    rolldownOptions: { input: { game: 'index.html', editor: 'editor/index.html', admin: 'admin/index.html' } },
+    rolldownOptions: { input: { game: 'index.html', editor: 'editor/index.html', admin: 'admin/index.html' },
+      // The engine seldom changes: a new version of the game does not bring it again.
+      output: { codeSplitting: { groups: [{ name: 'phaser', test: /node_modules[\\/]phaser/ }] } },
+    },
   },
   test: { include: ['tests/**/*.test.ts'] },
 });
