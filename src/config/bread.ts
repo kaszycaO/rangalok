@@ -5,7 +5,7 @@ import type { Prize } from '../sim/skins.ts';
 export const BREAD = {
   fale: {
     /** For every Fala beaten, and more for a Fala bossa. */
-    wave: 3,
+    wave: 5,
     boss: 15,
   },
   run: {
@@ -26,5 +26,5 @@ export const DRAW = {
   /** Back when she has every Emotka, or every Skin of the quality drawn. */
   back: 30,
   /** In percent: an Emotka, or a Skin of a quality. */
-  odds: { emote: 75, rare: 17, epic: 6, legendary: 2 } satisfies Record<Prize, number>,
+  odds: { emote: 70, rare: 20, epic: 8, legendary: 2 } satisfies Record<Prize, number>,
 } as const;

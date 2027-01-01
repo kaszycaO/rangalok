@@ -971,13 +971,13 @@ Dodane 2026-12-31 (protokół 15, tabela `skins`). Obowiązuje w Falach i w Wypr
 
 | Tryb | Za co | Kromki |
 |---|---|---|
-| Fale | każda przetrwana Fala | 3 |
+| Fale | każda przetrwana Fala | 5 |
 | Fale | Fala bossa (co 10.) dodatkowo | 15 |
 | Wyprawa | ukończona Kraina | 10 |
 | Wyprawa | każde 20 pokonanych wampirów drużyny, najwyżej 10 Kromek | 1 |
 | Wyprawa | zwycięstwo | 20 |
 
-- Przykłady: Fala 6 daje 18, Fala 10 daje 45, Fala 20 daje 90, wygrana Wyprawa 70. Podniesione 2027-01-01 (było 1 i 10): mecz Fal dawał ok. 0,7 Kromki na minutę, a Wyprawa ok. 3.
+- Przykłady: Fala 6 daje 30, Fala 10 daje 65, Fala 20 daje 130, wygrana Wyprawa 70. Podniesione 2027-01-01 (było 1 i 10): mecz Fal dawał ok. 0,7 Kromki na minutę, a Wyprawa ok. 3.
 - Kto został do końca, dostaje co najmniej 1. Kto wyszedł, ma tylko Fale do tej, w której wyszedł, albo Krainy ukończone razem z drużyną.
 - Kromki zapisuje serwer meczów w jednej transakcji z wynikiem. Mecz przerwany błędem albo niezapisany ich nie daje.
 
@@ -993,7 +993,7 @@ Skin zmienia tylko wygląd. Arkusze rysuje `tools/skins.mjs` na 12 klatkach Mane
 
 ### 20.3 Losowanie
 
-- Kosztuje 60. Szanse są pokazane na ekranie: emotka 75%, Skin rzadki 17%, epicki 6%, legendarny 2%.
+- Kosztuje 60. Szanse są pokazane na ekranie: emotka 70%, Skin rzadki 20%, epicki 8%, legendarny 2%.
 - Losuje się rodzaj, potem emotkę albo Skin tej jakości, których konto nie ma (Skiny także z tych do kupienia). Gdy konto ma już wszystkie z tego rodzaju, wraca 30 Kromek.
 - Wynik pokazuje taśma jak w Losie z płótna (§7.9, `src/fale/reel.ts`), 4,5 s z przyciskiem „Pomiń”. Obrazki na niej są losowane według prawdziwych szans.
 - Emotek nie można kupić. Ikony rysuje `tools/emotes.mjs`; nowa emotka to wpis w `EXTRA_EMOTES` (`src/sim/signals.ts`) i rysunek w tym narzędziu.
