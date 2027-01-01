@@ -36,6 +36,9 @@ import type { ReadyId } from '../sim/looks';
 import type { Send } from '../account/api';
 import type { FaleStats, MatchSummary } from '../sim/ranking';
 import { bestWave } from './rewards';
+import type { Award } from '../ui/awards';
+import { create } from '../ui/dom';
+import { icon } from '../ui/menu/kit';
 
 export interface FaleParts {
   game: Phaser.Game;
@@ -98,6 +101,7 @@ export class FaleMode {
   private over: Extract<MatchEvent, { type: 'over' }> | null = null;
   /** The server's summary of the match that is over, when it has come. */
   private summary: MatchSummary | null = null;
+  private awarded: Award[] = [];
   private nicks: string[] = [];
   /** The line is gone in a Mecz: trying to get back within the minute (§11.4). */
   private reconnecting = false;
@@ -168,6 +172,7 @@ export class FaleMode {
         this.show();
       },
       leave: () => this.quit(),
+      onSummary: () => this.showAwarded(),
     });
     this.wheel = new SignalWheel(
       (signal) => this.connection.send({ type: 'signal', ...signal } as Parameters<FaleConnection['send']>[0]),
@@ -218,6 +223,30 @@ export class FaleMode {
 
   private get shownHud(): TeamHud {
     return this.inRun ? this.run.hud : this.hud;
+  }
+
+  /** News of an Osiągnięcie or a reward in a match: among its news while it goes on, among the rewards of its summary after. */
+  award(award: Award): boolean {
+    if (!this.playing) return false;
+    if (this.finished) {
+      this.awarded.push(award);
+      this.showAwarded();
+    } else (this.inRun ? this.run.hud : this.hud).toast(`${award.label}: ${award.title}`, 'info');
+    return true;
+  }
+
+  /** What came after the match, added to the rewards on its summary; also called when the summary is drawn anew. */
+  showAwarded(): void {
+    const list = document.querySelector('#screen .run-reward-list, #screen .fale-rewards');
+    if (!list) return;
+    list.querySelector('.fale-reward-none')?.remove();
+    for (const old of list.querySelectorAll('.awarded')) old.remove();
+    const note = list.querySelector('.fale-reward-note');
+    for (const { label, title } of this.awarded) {
+      const node = create('div', { className: 'fale-reward awarded' }, icon('trophy', 24), create('span', {}, create('small', {}, label.toUpperCase()), create('b', {}, title)));
+      if (note) note.before(node);
+      else list.append(node);
+    }
   }
 
   /** The Mecz or the Wyprawa is over: its summary is up, or about to be. */
@@ -735,6 +764,7 @@ export class FaleMode {
     this.playing = true;
     this.over = null;
     this.summary = null;
+    this.awarded = [];
     this.welcome = welcome;
     this.nicks = welcome.nicks;
     this.looks = welcome.looks;
@@ -889,6 +919,7 @@ export class FaleMode {
   private startRun(welcome: Extract<ServerMessage, { type: 'welcome' }>): void {
     this.playing = true;
     this.inRun = true;
+    this.awarded = [];
     this.over = null;
     this.run.start(welcome);
     this.showGame();
@@ -1031,6 +1062,7 @@ export class FaleMode {
       onBack: again,
       view: summaryView({ ...result, nicks: this.nicks, looks: this.looks, classes: this.view?.players.map(({ classId }) => classId) ?? [], district: this.districtTitle, summary: this.summary, you: this.you, onAgain: again, onMenu: () => this.quit(), onFriend: (tag) => this.parts.friends.add(tag), ties: this.parts.friends.ties() }),
     });
+    this.showAwarded();
   }
 
   /** Over the game, which goes on (§10): back to it, or out of the match. */

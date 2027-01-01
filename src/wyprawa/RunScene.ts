@@ -186,7 +186,11 @@ export class RunScene extends TeamScene<RunView> {
         if (mine) say(REFUSED[event.reason], 'bad');
         return;
       case 'woken':
-        this.hud.shout('POSĄG SIĘ BUDZI', event.wardens.map((id) => WARDEN_NAMES[id]).join(' i '));
+        {
+          const names = event.wardens.map((id) => WARDEN_NAMES[id]);
+          if (names.length > 1) this.hud.shout('POSĄG SIĘ BUDZI', names.length === 2 ? 'Dwoje Strażników' : `Strażnicy: ${names.length}`, names.join(' i '));
+          else this.hud.shout('POSĄG SIĘ BUDZI', names[0] ?? '');
+        }
         return;
       case 'beaten':
         say(`${WARDEN_NAMES[event.warden]}: po walce!`, 'good', 'crown');
@@ -531,7 +535,7 @@ export class RunScene extends TeamScene<RunView> {
         ghosts.push({ id: index * 10 + ghost, x: x + side * (18 + ghost * 14), y: y - 38 + Math.sin(this.time.now / 300 + ghost) * 3, flip: sprite.flipX });
       }
     });
-    this.swords.show(swords, (image, { x, y, left, angle, long }) => image.setPosition(x, y).setScale(long, left ? -1 : 1).setRotation(left ? Math.PI - angle : angle));
+    this.swords.show(swords, (image, { id, x, y, left, angle, long }) => image.setDepth(id === this.you ? 2.45 : 2.1).setPosition(x, y).setScale(long, left ? -1 : 1).setRotation(left ? Math.PI - angle : angle));
     this.ghosts.show(ghosts, (image, { x, y, flip }) => image.setPosition(x, y).setFlipX(flip));
   }
 
@@ -592,7 +596,7 @@ export class RunScene extends TeamScene<RunView> {
       this.drawTroubles(foe, x, y, height);
       if (foe.elites.length > 0 && this.onScreen(x, y, 24)) {
         const at = this.toScreen(x, y - height - 8);
-        this.hud.tag(`elite-${foe.id}`, at.x, at.y, foe.elites.join(), () => eliteLabel(foe.elites.map((id) => RUN_ELITE_NAMES[id]).join(' · ')));
+        this.hud.tag(`elite-${foe.id}`, at.x, at.y, foe.elites.join(), () => eliteLabel(foe.elites.map((id) => RUN_ELITE_NAMES[id]).join(' · ')), 'foe');
         if (foe.elites.includes('grey')) this.effects.lineStyle(1, 0xc8c8c8, 0.5).strokeCircle(x, y - height / 2, RUN_ELITES.grey.reach);
       }
       if (foe.shielded && this.onScreen(x, y, 24)) {

@@ -360,8 +360,12 @@ export function runSummaryView(spec: RunSummarySpec): HTMLElement {
   const view = create(
     'section',
     { className: 'fale-end-screen run-end-screen' },
-    create('header', { className: 'fale-end-top' }, title, beaten, ranking),
-    create('div', { className: `fale-end-grid players-${Math.min(cards.length, LOBBY_SIZE)}` }, ...cards, rewards),
+    create(
+      'div',
+      { className: 'fale-end-scroll' },
+      create('header', { className: 'fale-end-top' }, title, beaten, ranking),
+      create('div', { className: `fale-end-grid players-${Math.min(cards.length, LOBBY_SIZE)}` }, ...cards, rewards),
+    ),
     create('div', { className: 'fale-end-actions' }, button('Menu', { onClick: spec.onMenu }), again),
   );
   view.setAttribute('aria-labelledby', 'screen-title');

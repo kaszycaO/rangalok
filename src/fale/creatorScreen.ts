@@ -302,11 +302,14 @@ export function creatorView(spec: CreatorSpec): HTMLElement {
       ? create('p', { className: 'creator-note', role: 'status' }, message)
       : peeked !== null
         ? create('p', { className: 'creator-note locked', role: 'status' }, hidden ? SECRET : unlockText(readyOf(peeked).unlock))
-        : create('p', { className: 'creator-note' }, character ? ownedText(character.unlock) : tab === 'skins' ? 'Wybierz skin.' : tab === 'ready' ? 'Wybierz gotową postać.' : 'Twoja własna postać');
+        : character || tab !== 'own'
+          ? create('p', { className: 'creator-note' }, character ? ownedText(character.unlock) : tab === 'skins' ? 'Wybierz skin.' : 'Wybierz gotową postać.')
+          : null;
     preview.replaceChildren(
       create('div', { className: `mp-stage${peeked === null ? '' : ' locked'}` }, hidden ? icon('lock', 48) : lookPreview(shown, { scale: 5 })),
       create('b', { className: 'mp-nick' }, hidden ? '???' : character ? character.name : `Projekt ${slot + 1}`),
-      note,
+      slots,
+      ...(note ? [note] : []),
       ...(tab !== 'own' ? [] : [button('Losuj', { icon: 'reroll', onClick: () => change(randomLook([...PALETTE.map(({ color }) => color), ...shades])) })]),
     );
   };
@@ -336,5 +339,5 @@ export function creatorView(spec: CreatorSpec): HTMLElement {
     panel.scrollTop = scrollTop;
   };
   render();
-  return page('mp-creator', pageHead('Postać', { label: 'Wróć', onClick: spec.onClose }, tabs, gap(), slots, save), create('div', { className: 'creator-body' }, preview, panel));
+  return page('mp-creator', pageHead('Postać', { label: 'Wróć', onClick: spec.onClose }, tabs, gap(), save), create('div', { className: 'creator-body' }, preview, panel));
 }

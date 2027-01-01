@@ -12,8 +12,17 @@
     <link rel="icon" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" href="./icons/icon-180.png" />
     <title>Rangalok</title>
+    <style>
+      /* Here and not in the style sheet: it is drawn before anything else has come. */
+      #loading { position: fixed; z-index: 30; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: #1e1024; color: #ffebc9; font: 18px/1.2 'Jersey 10', monospace; text-align: center; }
+      #loading b { font-size: clamp(52px, 12vmin, 96px); font-weight: 400; line-height: 1; color: #ff4f8b; text-shadow: 0 5px 0 #8a1846; }
+      #loading .bar { width: min(60vw, 320px); height: 16px; background: #3a2338; border: 3px solid #160a14; box-shadow: 0 0 0 3px #4a2d47; }
+      #loading .bar i { display: block; width: 100%; height: 100%; background: #fdb51e; transform: scaleX(var(--part, 0.04)); transform-origin: 0 0; }
+      #loading p { margin: 0; }
+    </style>
   </head>
   <body>
+    <div id="loading" role="status"><b>Rangalok</b><div class="bar" aria-hidden="true"><i></i></div><p>Wczytuję grę…</p></div>
     <div id="game"></div>
     <canvas id="room" aria-hidden="true"></canvas>
     <div id="hud" hidden>
@@ -54,7 +63,7 @@
       </div>
     </div>
     <div id="award" role="status" hidden></div>
-    <div id="rotate">
+    <div id="rotate" role="status">
       <div>
         <p>Obróć telefon, żeby zagrać</p>
         <button hidden>Obróć ekran</button>

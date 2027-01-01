@@ -157,9 +157,9 @@
 #screen.laid-out .fale-you { color: var(--muted-2); }
 
 /* ---- Postać (docs/Fale-multiplayer.md §2.1) ---- */
-#screen.laid-out .creator-slots { display: flex; align-items: center; gap: 10px; font-size: 17px; color: var(--muted-2); }
+#screen.laid-out .creator-slots { flex: none; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 17px; color: var(--muted-2); }
 #screen.laid-out .creator-slots .mp-switch button { min-width: 44px; padding: 0; }
-#screen.laid-out .creator-save { height: 52px; padding: 0 30px; }
+#screen.laid-out .creator-save { flex: none; height: 52px; padding: 0 30px; }
 #screen.laid-out .creator-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 20px; }
 #screen.laid-out .creator-preview { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 14px; min-height: 0; overflow-y: auto; }
 #screen.laid-out .creator-preview .mp-stage { height: 220px; }
@@ -400,13 +400,16 @@
   #screen.laid-out .fale-entries thead th { height: 32px; font-size: 15px; }
   #screen.laid-out .fale-ranking-list .faint { font-size: 16px; padding: 10px 12px; }
 
-  #screen.laid-out .creator-slots { font-size: 15px; gap: 8px; }
-  #screen.laid-out .creator-slots .mp-switch button { min-width: 38px; padding: 0; }
+  /* „Projekt 2” above says it already. */
+  #screen.laid-out .creator-slots > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #screen.laid-out .creator-slots .mp-switch button { min-width: 44px; padding: 0; }
   #screen.laid-out .mp-head .creator-save { padding: 0 22px; font-size: 18px; }
   #screen.laid-out .creator-body { grid-template-columns: 190px minmax(0, 1fr); gap: 12px; }
   #screen.laid-out .creator-preview { gap: 8px; padding: 10px; }
-  #screen.laid-out .creator-preview .mp-stage { flex: 0 1 172px; height: auto; min-height: 90px; overflow: hidden; border-bottom-width: 5px; }
-  #screen.laid-out .creator-preview .mp-stage .look-preview { width: 160px; height: 160px; }
+  #screen.laid-out .creator-preview .mp-stage { flex: none; height: 133px; overflow: hidden; border-bottom-width: 5px; }
+  #screen.laid-out .creator-preview .mp-stage .look-preview { width: 128px; height: 128px; }
+  /* What she reads takes the place of the name. */
+  #screen.laid-out .creator-preview:has(.creator-slots + [role='status']) .mp-nick { display: none; }
   #screen.laid-out .creator-preview > button { height: 44px; min-height: 44px; flex: none; }
   #screen.laid-out .creator-note { font-size: 15px; line-height: 1.2; }
   #screen.laid-out .creator-panel { gap: 12px; }
@@ -445,12 +448,21 @@
   #screen.laid-out .mp-skin > :last-child { margin: 0 6px 6px; font-size: 15px; }
   #screen.laid-out .mp-draw-only { font-size: 13px; }
 }
+/* Narrow phones: three parts of the outfit in a row, so their names fit. */
+@media (max-height: 500px) and (max-width: 740px) {
+  #screen.laid-out .creator-zones { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #screen.laid-out .creator-body { grid-template-columns: 168px minmax(0, 1fr); }
+  #screen.laid-out .mp-creator .mp-head { gap: 8px; }
+  #screen.laid-out .mp-creator .mp-head .ui-title { font-size: 24px; margin: 0; }
+  #screen.laid-out .mp-creator .mp-head .mp-switch button { padding: 0 8px; }
+  #screen.laid-out .mp-head .creator-save { padding: 0 14px; }
+}
 @media (max-height: 375px) {
   #screen.laid-out .creator-character { font-size: 13px; }
   #screen.laid-out .fale-place-stage .look-preview { width: 64px; height: 64px; }
   #screen.laid-out .mp-me .mp-stage { flex-basis: 72px; }
   #screen.laid-out .mp-me .mp-stage .look-preview { width: 64px; height: 64px; }
-  #screen.laid-out .creator-preview .mp-stage { flex-basis: 135px; }
-  #screen.laid-out .creator-preview .mp-stage .look-preview { width: 128px; height: 128px; }
+  #screen.laid-out .creator-preview .mp-stage { height: 101px; }
+  #screen.laid-out .creator-preview .mp-stage .look-preview { width: 96px; height: 96px; }
 }
 @media (prefers-reduced-motion: reduce) { #screen.laid-out .fale-code-cell.caret::after { animation: none; } }

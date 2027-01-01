@@ -52,6 +52,7 @@ import { showRoom } from './ui/roomScreen';
 import { createHud } from './ui/hud';
 import { bindKeyboard } from './ui/keyboard';
 import { Screens } from './ui/screens';
+import { loadingScreen } from './ui/loading';
 import { createTouchControls } from './ui/touchControls';
 
 const element = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -99,6 +100,7 @@ function onSettingsChange(): void {
 }
 
 applySettings();
+const loading = loadingScreen(element('loading'), element('screen'));
 const input = new InputState();
 const touch = createTouchControls(element('controls'), input);
 bindKeyboard(input);
@@ -111,7 +113,7 @@ const initial = viewport();
 const gameScene = new GameScene(input, touch);
 const faleScene = new FaleScene(input, touch);
 const runScene = new RunScene(input, touch);
-const bootScene = new BootScene(() => void onAssetsReady());
+const bootScene = new BootScene(() => void onAssetsReady(), (part) => loading.progress(part));
 const storyLoading = loadStory();
 const send = createApi('api/');
 
@@ -211,6 +213,7 @@ async function onAssetsReady(): Promise<void> {
     onResult: () => void claimFale(),
     audio: { play: (key) => audio.play(key), music: (theme) => audio.playMusic(theme), musicLevel: (level, seconds) => audio.setMusicLevel(level, seconds) },
   });
+  awards.instead = (award) => fale.award(award);
   const watch = new UpdateWatch(__BUILD__, () => fetchBuild(), () => app.onUpdate());
   const app = new App({
     game,
@@ -321,6 +324,7 @@ async function onAssetsReady(): Promise<void> {
     history.replaceState(history.state, '', address);
   }
   void app.start(testLevelId).then(() => {
+    loading.done();
     if (code !== null && testLevelId === null) app.joinFale(code.slice(0, 12));
   });
 }

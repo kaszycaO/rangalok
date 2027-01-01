@@ -5,10 +5,12 @@ import { MaskedSheet } from './maskedSheet';
 /** Loads everything listed in public/assets/manifest.json and registers its animations. */
 export class BootScene extends Phaser.Scene {
   private readonly onReady: () => void;
+  private readonly onProgress: (part: number) => void;
   private readonly masked: MaskedSheet[] = [];
 
-  constructor(onReady: () => void) {
+  constructor(onReady: () => void, onProgress: (part: number) => void = () => undefined) {
     super('boot');
+    this.onProgress = onProgress;
     this.onReady = onReady;
   }
 
@@ -18,6 +20,10 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload(): void {
+    // The list itself comes first and alone: the bar starts with the pictures on it.
+    this.load.on('progress', (part: number) => {
+      if (this.load.totalToLoad > 1) this.onProgress(part);
+    });
     this.load.setPath('assets/');
     this.load.json('asset-manifest', 'manifest.json');
     this.load.once('filecomplete-json-asset-manifest', (_key: string, _type: string, manifest: AssetManifest) => {

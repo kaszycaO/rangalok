@@ -166,7 +166,10 @@ body:has(.fale-hud:not([hidden])) #fullscreen { right: max(10px, env(safe-area-i
 .fh-button { position: relative; width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; padding: 0; }
 .fh-button:active { translate: 0 2px; }
 .fh-key { position: absolute; right: -6px; bottom: -8px; }
-.fh-count { position: absolute; left: 50%; top: 22%; translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.fh-tag.small .fale-hearts, .fh-tag.small .fale-tag > :not(.fale-number) { display: none; }
+.fh-tag.small .fale-tag { padding: 0; }
+/* Under the plates of the Fala and of the Strażnicy, never over them. */
+.fh-count { margin-top: clamp(0px, 9vh - 30px, 110px); display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
 .fh-count:empty { display: none; }
 .fh-kicker { padding: 6px 16px; font-size: 18px; font-weight: 700; letter-spacing: 0.14em; color: var(--f-pink); animation: fale-slide 0.4s steps(4); }
 .fh-big {
@@ -174,6 +177,7 @@ body:has(.fale-hud:not([hidden])) #fullscreen { right: max(10px, env(safe-area-i
   text-shadow: 5px 0 0 var(--f-ink), -5px 0 0 var(--f-ink), 0 -5px 0 var(--f-ink), 0 5px 0 var(--f-ink), 5px 5px 0 var(--f-ink), -5px 5px 0 var(--f-ink), 5px -5px 0 var(--f-ink), -5px -5px 0 var(--f-ink), 0 12px 0 #8a4a0a;
 }
 .fh-big.wave { font-size: 96px; color: var(--f-pink); text-shadow: 4px 0 0 var(--f-ink), -4px 0 0 var(--f-ink), 0 -4px 0 var(--f-ink), 0 4px 0 var(--f-ink), 4px 4px 0 var(--f-ink), -4px 4px 0 var(--f-ink), 4px -4px 0 var(--f-ink), -4px -4px 0 var(--f-ink), 0 10px 0 #8a1846; }
+.fh-names { padding: 6px 16px; font-size: 20px; }
 .fh-count-segments { display: flex; gap: 6px; }
 .fh-count-segments span { width: 54px; height: 12px; background: var(--f-dark); border: 3px solid var(--f-ink-dark); }
 .fh-count-segments span.on { background: var(--f-yellow); }
@@ -508,10 +512,13 @@ body:has(.fale-hud:not([hidden])) #fullscreen { right: max(10px, env(safe-area-i
 
 /* ---- Podsumowanie: the end of a match ---- */
 #screen.laid-out .fale-end-screen {
-  position: absolute; inset: 0; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; box-sizing: border-box;
+  position: absolute; inset: 0; display: flex; flex-direction: column; gap: 16px; box-sizing: border-box;
   padding: max(22px, var(--safe-top)) max(24px, var(--safe-right)) max(18px, var(--safe-bottom)) max(24px, var(--safe-left));
-  background: rgb(22 10 20 / 0.55); color: var(--f-light);
+  background: rgb(22 10 20 / 0.72); color: var(--f-light);
 }
+/* The buttons stay under what scrolls, never over it; the HUD of the match is done. */
+#screen.laid-out .fale-end-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 4px; margin: -4px; }
+body:has(#screen:is([data-screen='fale-summary'], [data-screen='run-summary']):not([hidden])) .fale-hud { display: none; }
 #screen.laid-out .fale-end-top { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
 #screen.laid-out .fale-end-title { display: flex; flex-direction: column; gap: 4px; margin-right: auto; }
 #screen.laid-out .fale-end-kicker { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; color: #ff8fa3; }
@@ -556,7 +563,7 @@ body:has(.fale-hud:not([hidden])) #fullscreen { right: max(10px, env(safe-area-i
 #screen.laid-out .fale-reward span span { font-size: 13px; color: var(--f-muted); }
 #screen.laid-out .fale-reward-none { margin: 0; font-size: 15px; color: var(--f-muted-2); }
 #screen.laid-out .fale-reward-note { margin-top: auto; font-size: 13px; line-height: 1.35; color: var(--f-faint); }
-#screen.laid-out .fale-end-actions { display: flex; justify-content: flex-end; gap: 14px; margin-top: auto; }
+#screen.laid-out .fale-end-actions { display: flex; flex: none; justify-content: flex-end; gap: 14px; }
 #screen.laid-out .fale-end-actions button { height: 56px; padding: 0 24px; font-size: 20px; }
 @keyframes fale-shine { 0%, 100% { box-shadow: 0 0 0 0 var(--f-yellow); } 50% { box-shadow: 0 0 0 4px var(--f-yellow); } }
 @media (prefers-reduced-motion: reduce) { #screen.laid-out .fale-reward.milestone { animation: none; } }
@@ -580,7 +587,7 @@ body:has(.fale-hud:not([hidden])) #fullscreen { right: max(10px, env(safe-area-i
 @media (max-height: 500px) {
   #screen.laid-out .fale-end-head { flex-wrap: wrap; row-gap: 4px; }
   #screen.laid-out .fale-end-head .fale-place-tag { display: none; }
-  #screen.laid-out .fale-end-actions { position: sticky; bottom: calc(-1 * max(10px, var(--safe-bottom))); padding: 8px 0 max(10px, var(--safe-bottom)); margin-bottom: calc(-1 * max(10px, var(--safe-bottom))); background: linear-gradient(transparent, rgb(22 10 20 / 0.95) 30%); }
+  #screen.laid-out .fale-end-scroll { gap: 10px; }
 }
 
 /* ---- Phone sideways (canvas "Zasady telefonu"): the HUD in one line at the top, 24 px from the edges, smaller
@@ -604,6 +611,13 @@ body:has(.fale-hud:not([hidden])) #fullscreen { right: max(10px, env(safe-area-i
   .fh-mate .fale-hearts .fale-icon { --scale: 1 !important; }
   .fh-mate.bad .fh-drain { margin-left: 0; }
   .fh-center { gap: 5px; }
+  /* One line in the upper part: the fight goes on under it. */
+  .fh-kicker { padding: 3px 10px; font-size: 14px; }
+  .fh-big { font-size: 76px; }
+  .fh-big.wave { font-size: 38px; white-space: nowrap; text-shadow: 3px 0 0 var(--f-ink), -3px 0 0 var(--f-ink), 0 -3px 0 var(--f-ink), 0 3px 0 var(--f-ink), 3px 3px 0 var(--f-ink), -3px 3px 0 var(--f-ink), 3px -3px 0 var(--f-ink), -3px -3px 0 var(--f-ink), 0 6px 0 #8a1846; }
+  .fh-names { padding: 2px 10px; font-size: 15px; }
+  .fh-tip { margin-top: 2px; padding: 4px 10px; font-size: 14px; }
+  .fh-count { gap: 4px; margin-top: 4px; }
   .fh-phase-plate { min-width: 156px; padding: 4px 10px 6px; gap: 4px; }
   .fh-phase-plate.break { width: 176px; }
   .fh-phase-row { gap: 6px; }

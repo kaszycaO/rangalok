@@ -43,7 +43,7 @@ export function playerNumber(index: number, size: 's' | 'm' | 'l' = 'm'): HTMLEl
 
 /** A small label: number, Klasa and nick on the player's colour. */
 export function playerTag(index: number, nick: string, classId: ClassId = DEFAULT_CLASS): HTMLElement {
-  const node = create('span', { className: 'fale-tag' }, playerNumber(index, 's'), ...classMark(classId, 1), nick);
+  const node = create('span', { className: 'fale-tag' }, playerNumber(index, 's'), ...classMark(classId, 1), create('span', {}, nick));
   node.style.setProperty('--player', playerColor(index));
   return node;
 }

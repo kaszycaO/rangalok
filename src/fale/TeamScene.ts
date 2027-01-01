@@ -35,6 +35,10 @@ export const FONT = { fontFamily: '"Jersey 10"', fontSize: '16px', color: '#ffff
 const LINE_GAP = 24;
 /** At most this many steps of her own in one drawn frame, after a stall. */
 const MOST_STEPS = 5;
+/** On a touch screen the view goes on past the edges of the map, so the buttons never cover who stands there: tiles drawn there, and the room in CSS px. */
+const PAST = matchMedia('(any-pointer: coarse)').matches ? { columns: 16, rows: 6, side: 170, bottom: 56 } : null;
+/** Her own sprite is in front of the others, and theirs in front of the NPCs. */
+const DEPTH = { mine: 2.4, others: 2 } as const;
 /** The backdrop is darker than the terrain, as in a Poziom. */
 const BACKDROP_TINT = 0xcfc6d2;
 
@@ -142,6 +146,9 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
   /** The theme's layers behind the ground, when it has a theme. */
   private background: Background | null = null;
   private rows = 0;
+  private columns = 0;
+  /** The width of the view the camera was bound for. */
+  private boundFor = 0;
   protected beams!: Phaser.GameObjects.Graphics;
   /** Bars of Wskrzeszenie, over the players. */
   protected bars!: Phaser.GameObjects.Graphics;
@@ -224,7 +231,16 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
 
   /** As a Poziom is drawn (see AreaWorld): its theme's background, backdrop, textured terrain and decor; never in colour. */
   private drawPlace(place: Place): void {
-    const { terrain, theme, skin, backdrop } = place;
+    const { theme } = place;
+    const past = (rows: readonly string[]): string[] => {
+      if (!PAST) return [...rows];
+      const wide = rows.map((row) => row[0]!.repeat(PAST.columns) + row + row.at(-1)!.repeat(PAST.columns));
+      return [...wide, ...Array.from({ length: PAST.rows }, () => wide.at(-1)!)];
+    };
+    const terrain = past(place.terrain);
+    const skin = place.skin && past(place.skin);
+    const backdrop = place.backdrop && past(place.backdrop);
+    const left = PAST ? -PAST.columns * TILE : 0;
     const textures = place.textures ?? [];
     const manifest = this.cache.json.get('asset-manifest') as AssetManifest;
     const themed = (key: string): string => (this.textures.exists(`${key}-${theme}`) ? `${key}-${theme}` : key);
@@ -232,7 +248,7 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
     const makeMap = (sheets: readonly string[], rows: readonly string[], tile: (column: number, row: number) => number): Phaser.Tilemaps.TilemapLayer => {
       const map = this.make.tilemap({ data: rows.map((row, r) => Array.from(row, (_, c) => tile(c, r))), tileWidth: TILE, tileHeight: TILE });
       sheets.forEach((sheet, index) => map.addTilesetImage(`${index}`, sheet, TILE, TILE, 0, 0, index * TERRAIN_FRAMES));
-      return map.createLayer(0, map.tilesets, 0, 0) as Phaser.Tilemaps.TilemapLayer;
+      return map.createLayer(0, map.tilesets, left, 0) as Phaser.Tilemaps.TilemapLayer;
     };
 
     if (theme !== undefined) {
@@ -249,9 +265,9 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
       layer.setDepth(-0.8).forEachTile((tile) => (tile.tint = BACKDROP_TINT));
     }
     makeMap([themed('terrain'), ...textures.map(sheetOf)], terrain, (c, r) => {
-      if (!isSolid(place, c, r)) return -1;
+      if (!isSolid({ terrain }, c, r)) return -1;
       const id = textureAt(skin, textures, c, r);
-      return (id === null ? 0 : textures.indexOf(id) + 1) * TERRAIN_FRAMES + terrainFrame(place, c, r);
+      return (id === null ? 0 : textures.indexOf(id) + 1) * TERRAIN_FRAMES + terrainFrame({ terrain }, c, r);
     });
     for (const object of place.objects) {
       if (object.type !== 'decor') continue;
@@ -260,8 +276,18 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
       if (this.anims.exists(alive)) decor.play(alive);
       if ('image' in object && object.image) this.hangPicture(decor, object.image, pictureInColor(object.decorId, false));
     }
-    this.rows = terrain.length;
-    this.cameras.main.setBounds(0, 0, terrain[0]!.length * TILE, terrain.length * TILE);
+    this.rows = place.terrain.length;
+    this.columns = place.terrain[0]!.length;
+    this.boundCamera();
+  }
+
+  /** The view keeps to the map; on a touch screen with room past it for the buttons. */
+  private boundCamera(): void {
+    const scale = PAST ? parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--button-scale')) || 1 : 0;
+    const side = PAST ? Math.min(PAST.columns * TILE, Math.round((PAST.side * scale) / this.scale.zoom)) : 0;
+    const bottom = PAST ? Math.min(PAST.rows * TILE, Math.round((PAST.bottom * scale) / this.scale.zoom)) : 0;
+    this.cameras.main.setBounds(-side, 0, this.columns * TILE + 2 * side, this.rows * TILE + bottom);
+    this.boundFor = this.scale.width;
   }
 
   protected moveBackground(): void {
@@ -475,11 +501,12 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
     const color = Phaser.Display.Color.HexStringToColor(PLAYER_COLORS[index % PLAYER_COLORS.length]!).color;
     const sheet = this.figures[index]?.sheet ?? lookSheet(this, this.team.welcome.looks[index] ?? DEFAULT_LOOK);
     const accessory = accessoryOf(classId);
+    const depth = index === this.you ? DEPTH.mine : DEPTH.others;
     return (this.figures[index] ??= {
       sheet,
       ring: this.add.ellipse(0, 0, 18, 5).setStrokeStyle(2, color).setDepth(1.9),
-      sprite: this.add.sprite(0, 0, sheet).setOrigin(0.5, 1).setDepth(2),
-      accessory: accessory === null ? null : this.add.sprite(0, 0, accessory, 0).setOrigin(0.5, 1).setDepth(2),
+      sprite: this.add.sprite(0, 0, sheet).setOrigin(0.5, 1).setDepth(depth),
+      accessory: accessory === null ? null : this.add.sprite(0, 0, accessory, 0).setOrigin(0.5, 1).setDepth(depth),
       cloud: this.add.sprite(0, 0, 'breath').setOrigin(0, 0.5).setDepth(3).play(animationKey('breath', 'loop')),
     });
   }
@@ -507,8 +534,24 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
       if (!this.onScreen(x, y, 16)) return;
       const at = this.toScreen(x, y - 34);
       const key = JSON.stringify([player.nick, player.hearts, player.maxHearts, player.state, player.rising, Math.ceil(player.downedLeft / 1000), Math.ceil(player.away / 1000)]);
-      this.hud.tag(`player-${index}`, at.x, at.y, key, () => playerLabel(index, player));
+      this.hud.tag(`player-${index}`, at.x, at.y, key, () => playerLabel(index, player), 'player');
     });
+    this.drawOwnSign(view);
+  }
+
+  /** In a crowd a small arrow in her colour says which one she is. */
+  private drawOwnSign(view: TeamView): void {
+    const me = this.figures[this.you]?.sprite;
+    if (!me?.visible) return;
+    const crowd = view.players.some((_, index) => {
+      const other = this.figures[index]?.sprite;
+      return index !== this.you && other?.visible && Math.abs(other.x - me.x) < 30 && Math.abs(other.y - me.y) < 40;
+    });
+    if (!crowd) return;
+    const color = Phaser.Display.Color.HexStringToColor(playerColor(this.you)).color;
+    const top = me.y - 42;
+    [9, 9, 7, 5, 3].forEach((width, row) => this.bars.fillStyle(0x160a14, 1).fillRect(me.x - (width >> 1) - 1, top - 1 + row, width + 1, 1));
+    [7, 7, 5, 3, 1].forEach((width, row) => this.bars.fillStyle(color, 1).fillRect(me.x - (width >> 1) - 0.5, top + row, width, 1));
   }
 
   /** The camera on her, or, while she is out, on a friend she picks with ← → (§3.2). */
@@ -516,6 +559,7 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
     const me = view.players[this.you];
     const figure = this.figures[this.you];
     if (!me || !figure) return;
+    if (this.boundFor !== this.scale.width) this.boundCamera();
     if (me.state !== 'out') {
       this.watching = null;
       this.cameras.main.centerOn(figure.sprite.x, figure.sprite.y - 40);

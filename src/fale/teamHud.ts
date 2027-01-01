@@ -12,6 +12,26 @@ export interface TeamActions {
   onMenu: () => void;
 }
 
+/** What gives way when tags meet: names of players and of Elitarne; the rest stays where it is. */
+export type Yielding = 'player' | 'foe';
+
+interface Tag {
+  node: HTMLElement;
+  key: string;
+  seen: boolean;
+  x: number;
+  y: number;
+  /** Its size when whole, in CSS px; 0 until it is measured. */
+  width: number;
+  height: number;
+  yields: Yielding | null;
+  /** In a crowd only the number of a player is left. */
+  small: boolean;
+}
+
+/** Players this close together, in CSS px, show only their numbers; they get the rest back a little further apart. */
+const CROWD = { players: 2, apart: 10, width: 24, height: 22 } as const;
+
 export type ToastKind = 'good' | 'bad' | 'info' | 'plain';
 
 const TOAST_TIME = 2800;
@@ -143,10 +163,10 @@ export abstract class TeamHud {
   protected readonly wheelButton: HTMLButtonElement;
   protected readonly menuButton: HTMLButtonElement;
   /** Tags over the world by key, placed every frame; those not placed go. */
-  private readonly tags = new Map<string, { node: HTMLElement; key: string; seen: boolean }>();
+  private readonly tags = new Map<string, Tag>();
   /** By player, set by the scene in every frame. */
   signals: ReadonlyMap<number, Signalled> = new Map();
-  private announce: { kicker: string; text: string; left: number } | null = null;
+  private announce: { kicker: string; text: string; names: string; left: number } | null = null;
 
   constructor(actions: TeamActions) {
     this.wheelButton = create('button', { type: 'button', className: 'fh-button fh-wheel fale-plate' }, uiIcon('pin'), keyBadge('wheel'));
@@ -188,10 +208,10 @@ export abstract class TeamHud {
   protected drawShout(delta: number): void {
     if (this.announce) {
       this.announce.left -= delta;
-      const { kicker, text } = this.announce;
+      const { kicker, text, names } = this.announce;
       if (this.announce.left <= 0) this.announce = null;
       else {
-        this.count.draw(`shout-${kicker}-${text}`, () => [create('span', { className: 'fh-kicker fale-plate' }, kicker), create('span', { className: 'fh-big wave' }, text)]);
+        this.count.draw(`shout-${kicker}-${text}`, () => [create('span', { className: 'fh-kicker fale-plate' }, kicker), create('span', { className: 'fh-big wave' }, text), ...(names ? [create('span', { className: 'fh-names fale-plate' }, names)] : [])]);
         return;
       }
     }
@@ -206,9 +226,9 @@ export abstract class TeamHud {
     setTimeout(() => node.remove(), TOAST_TIME);
   }
 
-  /** Big words in the middle for a moment: a new Fala. */
-  shout(kicker: string, text: string): void {
-    this.announce = { kicker, text, left: 1800 };
+  /** Big words for a moment: a new Fala; `names` under them when there is more than one to name. */
+  shout(kicker: string, text: string, names = ''): void {
+    this.announce = { kicker, text, names, left: 1800 };
   }
 
   /** A Dymek over the world, looking like that of the story. */
@@ -224,11 +244,11 @@ export abstract class TeamHud {
     for (const tag of this.tags.values()) tag.seen = false;
   }
 
-  /** A tag at a place on the screen, in CSS px; built again only when `key` changes. */
-  tag(id: string, x: number, y: number, key: string, build: () => HTMLElement): void {
+  /** A tag at a place on the screen, in CSS px; built again only when `key` changes. One that yields makes room for the others. */
+  tag(id: string, x: number, y: number, key: string, build: () => HTMLElement, yields: Yielding | null = null): void {
     let tag = this.tags.get(id);
     if (!tag) {
-      tag = { node: create('div', { className: 'fh-tag' }), key: '', seen: true };
+      tag = { node: create('div', { className: 'fh-tag' }), key: '', seen: true, x, y, width: 0, height: 0, yields, small: false };
       this.world.append(tag.node);
       this.tags.set(id, tag);
     }
@@ -236,8 +256,10 @@ export abstract class TeamHud {
     if (tag.key !== key) {
       tag.key = key;
       tag.node.replaceChildren(build());
+      tag.width = 0;
     }
-    tag.node.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+    tag.x = Math.round(x);
+    tag.y = Math.round(y);
   }
 
   endWorld(): void {
@@ -246,6 +268,48 @@ export abstract class TeamHud {
       tag.node.remove();
       this.tags.delete(id);
     }
+    this.settle();
+  }
+
+  /** Puts every tag in its place: names that would lie over each other go one above the other, in a crowd only numbers stay. */
+  private settle(): void {
+    const tags = [...this.tags.values()];
+    const yielding = tags.filter(({ yields }) => yields !== null);
+    for (const tag of yielding.length > 0 ? tags : []) {
+      if (tag.width > 0) continue;
+      tag.node.classList.remove('small');
+      const inside = tag.node.firstElementChild as HTMLElement | null;
+      tag.width = inside?.offsetWidth ?? 0;
+      tag.height = inside?.offsetHeight ?? 0;
+      tag.node.classList.toggle('small', tag.small);
+    }
+    const meet = (a: Tag, b: Tag, apart: number): boolean => Math.abs(a.x - b.x) < (a.width + b.width) / 2 + apart && Math.abs(a.y - b.y) < (a.height + b.height) / 2 + apart;
+    const players = yielding.filter(({ yields }) => yields === 'player');
+    for (const tag of players) {
+      const small = players.filter((other) => other !== tag && meet(tag, other, tag.small ? CROWD.apart : 0)).length >= CROWD.players;
+      if (small === tag.small) continue;
+      tag.small = small;
+      tag.node.classList.toggle('small', small);
+    }
+    const placed: { left: number; right: number; top: number; bottom: number }[] = [];
+    const put = (tag: Tag): void => {
+      const width = tag.small ? CROWD.width : tag.width;
+      const height = tag.small ? CROWD.height : tag.height;
+      const [left, right] = [tag.x - width / 2, tag.x + width / 2];
+      let y = tag.y;
+      if (tag.yields !== null) {
+        for (let tries = 0; tries < 12; tries++) {
+          const under = placed.find((box) => left < box.right && right > box.left && y - height < box.bottom && y > box.top);
+          if (!under) break;
+          y = under.top - 2;
+        }
+      }
+      placed.push({ left, right, top: y - height, bottom: y });
+      tag.node.style.transform = `translate(${tag.x}px, ${Math.round(y)}px)`;
+    };
+    for (const tag of tags) if (tag.yields === null) put(tag);
+    for (const tag of players) put(tag);
+    for (const tag of yielding) if (tag.yields === 'foe') put(tag);
   }
 }
 

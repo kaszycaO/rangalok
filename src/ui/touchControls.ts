@@ -37,7 +37,8 @@ const PLAIN_INTERACT: InteractLook = { label: 'Interakcja', icon: 'hello' };
 /** DOM buttons over the canvas: they follow safe areas and stay sharp at any zoom. */
 export function createTouchControls(root: HTMLElement, input: InputState): TouchControls {
   const supported = matchMedia('(any-pointer: coarse)').matches;
-  root.hidden = !supported;
+  // Until a game starts there is nothing to steer.
+  root.hidden = true;
   const dpad = root.querySelector<HTMLElement>('#dpad')!;
   const interact = root.querySelector<HTMLButtonElement>('[data-action="interact"]')!;
   const breath = root.querySelector<HTMLButtonElement>('[data-action="breath"]')!;

@@ -19,6 +19,8 @@ export interface RunModeParts {
   fale: FaleParts;
   connection: FaleConnection;
   hud: TeamActions;
+  /** Its summary has just been drawn. */
+  onSummary: () => void;
   /** From the summary: back to the Poczekalnia, or out to the main menu. */
   again: () => void;
   leave: () => void;
@@ -266,5 +268,6 @@ export class RunMode {
         onMenu: this.parts.leave,
       }),
     });
+    this.parts.onSummary();
   }
 }

@@ -99,9 +99,8 @@ export class FaleHud extends TeamHud {
     this.root.append(
       this.world,
       create('div', { className: 'fh-left' }, this.me.node, this.ups, this.meState.node, this.mates.node),
-      create('div', { className: 'fh-center' }, this.phase.node, this.breakBar.node, this.toasts),
+      create('div', { className: 'fh-center' }, this.phase.node, this.breakBar.node, this.toasts, this.count.node),
       create('div', { className: 'fh-right' }, this.points.node, this.wheelButton, this.menuButton),
-      this.count.node,
       this.gear.node,
     );
     this.attach();

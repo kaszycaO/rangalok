@@ -454,7 +454,7 @@ export class FaleScene extends TeamScene<MatchView> {
       const key = `${station.npc}-${station.x}-${station.y}`;
       let sprite = this.stationSprites.get(key);
       if (!sprite) {
-        sprite = this.add.sprite(station.x, station.y, `npc-${station.npc}`, 0).setOrigin(0.5, 1).setDepth(2);
+        sprite = this.add.sprite(station.x, station.y, `npc-${station.npc}`, 0).setOrigin(0.5, 1).setDepth(0.9);
         if (this.anims.exists(animationKey(`npc-${station.npc}`, 'idle'))) sprite.play(animationKey(`npc-${station.npc}`, 'idle'));
         this.stationSprites.set(key, sprite);
       }
@@ -464,6 +464,8 @@ export class FaleScene extends TeamScene<MatchView> {
       const here = near === station.npc;
       // At a Stanowisko only its prompt: the names of the next ones would cover it.
       if ((near && !here) || hook) continue;
+      // In a Fala the fight matters more than who stands where.
+      if (view.phase === 'wave' && !here) continue;
       const at = this.toScreen(station.x, station.y - sprite.displayHeight - 4);
       const price = this.data_.garlicPrice();
       this.hud.tag(`station-${key}`, at.x, at.y, `${here}-${price}`, () => stationLabel(station.npc, here, price));
@@ -597,7 +599,7 @@ export class FaleScene extends TeamScene<MatchView> {
         }
         if (this.onScreen(x, y, 24) && !vampire.emerging) {
           const at = this.toScreen(x, y - height - 4);
-          this.hud.tag(`elite-${vampire.id}`, at.x, at.y, `${elite}-${tired}`, () => eliteName(elite, tired));
+          this.hud.tag(`elite-${vampire.id}`, at.x, at.y, `${elite}-${tired}`, () => eliteName(elite, tired), 'foe');
         }
       }
       if (vampire.move) {
