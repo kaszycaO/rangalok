@@ -1,4 +1,5 @@
 import { copyKeys, DEFAULT_KEYS, parseKeys, type KeyBindings } from './keys';
+import { parseLayout, type TouchLayout } from './touchLayout';
 
 export interface Settings {
   /** Percentages. */
@@ -7,6 +8,8 @@ export interface Settings {
   buttonSize: number;
   buttonOpacity: number;
   leftHanded: boolean;
+  /** Buttons on the screen she has moved (Ustawienia → Sterowanie → Rozłożenie przycisków). */
+  layout: TouchLayout;
   vibration: boolean;
   /** Real mode: after a death every scene plays again, not only those of the bosses. Choices are still remembered. */
   replayScenes: boolean;
@@ -39,6 +42,7 @@ export const DEFAULT_SETTINGS: Settings = {
   buttonSize: 100,
   buttonOpacity: 80,
   leftHanded: false,
+  layout: {},
   vibration: true,
   replayScenes: false,
   mutePings: false,
@@ -46,7 +50,7 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 /** The defaults, with keys of their own to change. */
-export const defaultSettings = (): Settings => ({ ...DEFAULT_SETTINGS, keys: copyKeys(DEFAULT_KEYS) });
+export const defaultSettings = (): Settings => ({ ...DEFAULT_SETTINGS, layout: {}, keys: copyKeys(DEFAULT_KEYS) });
 
 export const stepSetting = (key: RangeSetting, value: number, direction: -1 | 1): number => {
   const { min, max, step } = SETTING_RANGES[key];
@@ -72,6 +76,7 @@ export function parseSettings(text: string | null): Settings {
     const value = stored[key];
     if (typeof value === 'boolean') settings[key] = value;
   }
+  settings.layout = parseLayout(stored.layout);
   settings.keys = parseKeys(stored.keys);
   return settings;
 }

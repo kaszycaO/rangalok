@@ -270,6 +270,11 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
     this.background.update(camera, camera.clampX(camera.scrollX), this.rows * TILE - camera.height - camera.clampY(camera.scrollY));
   }
 
+  /** The button of the attack in this step, as the game is to take it. */
+  protected attackPressed(pressed: boolean): boolean {
+    return pressed;
+  }
+
   /** Her buttons, one input every step of the server: played here at once and sent (§11.1). */
   protected stepInputs(delta: number, frozen: boolean, onStep?: (moved: CharacterEvents) => void): void {
     const input = this.controls;
@@ -281,7 +286,7 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
         direction: input.direction,
         jump: input.consume('jump') || input.isHeld('jump'),
         dash: input.consume('dash') || input.isHeld('dash'),
-        breath: input.consume('breath') || input.isHeld('breath'),
+        breath: this.attackPressed(input.consume('breath') || input.isHeld('breath')),
         interact: input.isHeld('interact'),
         vanish: input.consume('vanish') || input.isHeld('vanish'),
         swap: input.consume('swap') || input.isHeld('swap'),

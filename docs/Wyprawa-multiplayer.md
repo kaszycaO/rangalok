@@ -52,6 +52,8 @@ Drużyna 1–6 graczy online przechodzi kolejne Krainy w duchu Risk of Rain: tru
 | Dezodorant z zapalniczką | zionie ogniem jak oddech, nakłada Podpalenie | nie |
 | Miecz dwuręczny (od 1.01.2027) | cięcie co 0,6 s: 8 obrażeń wszystkim przed graczem do 2 pól; ma własny przycisk Blok *(balans)* | nie |
 
+**Cięcie** trwa 0,13 s i przez cały ten czas rani każdego, kogo dotknie ostrze, raz na cięcie. Liczy się też miejsce, w którym wampira widać na ekranie gracza, a nie tylko to, gdzie jest już na serwerze. Stuknięcie do 0,25 s za wcześnie albo w trakcie Bloku nie przepada: cięcie rusza, gdy tylko może. Miecz jest rysowany przed graczem i nie zasłania go.
+
 **Blok** działa tylko z Mieczem w ręce: przycisk na telefonie (widoczny tylko wtedy) albo klawisz F, który można zmienić w Ustawieniach. Trwa 0,4 s, a potem odnawia się 4 s; Szybkie płuca tego nie skracają. Zasady *(balans)*:
 
 - Zatrzymuje z każdej strony dotyk wampirów i pociski: teczki, pędzle, monety i kłębki. Nie zatrzymuje ataków zaznaczonych na ziemi, fal po lądowaniu, ataków na obszar wokół Strażnika, plam ani Szarości Izabeli.

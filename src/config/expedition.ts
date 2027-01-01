@@ -162,7 +162,8 @@ export const WEAPONS = {
   /** Breathed like garlic, but it is fire: every blow adds a stack of Podpalenie. */
   torch: { damage: 4, cooldown: 2200 },
   /** Miecz dwuręczny: one cut of everything in front of her, from her body to `reach` ahead. */
-  sword: { damage: 8, cooldown: 600, reach: 2 * TILE, height: 32 },
+  /** `swing`: how long the blade goes down, and hurts whoever it meets, each once in a cut. */
+  sword: { damage: 8, cooldown: 600, reach: 2 * TILE, height: 40, swing: 130 },
   /** Ruchome kołki: her Kołki shot down; until they are back she has none. Nothing changes this wait. */
   spikes: { damage: RUN_STOMP.damage, cooldown: 3000, speed: 420, gravity: 300, life: 1200, width: 12, height: 14 },
 } as const;

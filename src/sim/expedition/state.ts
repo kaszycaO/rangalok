@@ -105,6 +105,8 @@ export interface Traveller extends Character {
   attacks: number;
   goldenBreath: boolean;
   goldenSmoke: boolean;
+  /** The Miecz on its way down: how long yet, how many times as hard, and whom it has met already. */
+  cut: { left: number; times: number; hit: number[] } | null;
   /** Kadzidło: how long it smokes yet, also when she holds another Broń. */
   smokeLeft: number;
   /** Kills since the last heart of the Termofor. */

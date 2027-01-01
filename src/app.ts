@@ -31,7 +31,7 @@ import { chaptersView, levelsView, type Backdrop, type ChapterCard, type LevelCa
 import { MODE_LABELS, newGameView } from './ui/menu/newGame';
 import { chronicleView, type BookEntry, type ChoiceEntry, type ChronicleTab, type RecipeEntry, type RelationEntry, type SceneEntry } from './ui/menu/chronicle';
 import { accountView } from './ui/menu/account';
-import { settingsView } from './ui/menu/settings';
+import { settingsView, type SettingsSpec } from './ui/menu/settings';
 import { button, dialog } from './ui/menu/kit';
 import { choiceCharacters, RECIPE_ITEMS, type Line, type Step, type Story, type StoryScene, type Recipe } from './story/types';
 import type { Dialogue, DialogueRequest } from './ui/dialogue';
@@ -67,6 +67,8 @@ export interface AppParts {
   store: SaveStore;
   settings: Settings;
   onSettingsChange: () => void;
+  /** Lets her move the buttons on the screen; null without a touch screen. */
+  arrange: SettingsSpec['arrange'];
   showRoom: (back: () => void, onShop: (() => void) | null) => void;
   showShop: (save: SaveData, back: () => void, colors: boolean) => void;
   room: RoomStore;
@@ -1319,7 +1321,7 @@ export class App {
       backdrop: this.backdrop,
       buttons: [],
       onBack: back,
-      view: settingsView({ settings, onChange: onSettingsChange, build: describeBuild(__BUILD__), fullscreen, onClose: back, statusVisible: this.parts.friends.statusVisible }),
+      view: settingsView({ settings, onChange: onSettingsChange, build: describeBuild(__BUILD__), fullscreen, onClose: back, arrange: this.parts.arrange, statusVisible: this.parts.friends.statusVisible }),
     });
   }
 

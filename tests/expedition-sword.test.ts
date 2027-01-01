@@ -57,6 +57,42 @@ describe('Miecz dwuręczny', () => {
     expect(run.players[0]!.dealt.sword).toBeCloseTo(2 * WEAPONS.sword.damage);
   });
 
+  it('hurts whoever meets the blade on its way down, once in a cut, and nobody after it', () => {
+    for (const [after, hit] of [[4, true], [seconds(WEAPONS.sword.swing / 1000) + 2, false]] as const) {
+      const run = found();
+      const foe = sturdy(run, 120);
+      const near = sturdy(run, 20);
+      play(run, 1, { breath: true });
+      play(run, after - 1);
+      foe.body.x = run.players[0]!.mover.body.x + 25;
+      play(run, 5);
+      expect(foe.mostLife - foe.life).toBeCloseTo(hit ? WEAPONS.sword.damage : 0);
+      expect(near.mostLife - near.life).toBeCloseTo(WEAPONS.sword.damage);
+    }
+  });
+
+  it('hits a vampire where her page still shows it, and stops with the Blok or the Zmień', () => {
+    for (const lag of [0, 2]) {
+      const run = found();
+      run.players[0]!.lag = lag;
+      const foe = sturdy(run, 30);
+      play(run, 12);
+      foe.body.x += 40;
+      play(run, 4);
+      play(run, 1, { breath: true });
+      expect(foe.life < foe.mostLife).toBe(lag > 0);
+    }
+    for (const input of [{ block: true }, { swap: true }]) {
+      const run = found();
+      const foe = sturdy(run, 120);
+      play(run, 1, { breath: true });
+      play(run, 1, input);
+      foe.body.x = run.players[0]!.mover.body.x + 25;
+      play(run, 3);
+      expect(foe.life).toBe(foe.mostLife);
+    }
+  });
+
   it('held down cuts every 0.6 s', () => {
     const run = found();
     sturdy(run, 20);

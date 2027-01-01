@@ -1,5 +1,6 @@
 import { assignKey, copyKeys, DEFAULT_KEYS, KEY_ACTION_NAMES, KEY_ACTIONS, keyName, KEYS_PER_ACTION, removeKey, RESERVED_KEYS, type KeyAction } from '../../core/keys';
 import { defaultSettings, SETTING_RANGES, type RangeSetting, type Settings, type ToggleSetting } from '../../core/settings';
+import { mirrored, type TouchLayout } from '../../core/touchLayout';
 import { create } from '../dom';
 import { button, choice, dialog, labelled, toggle } from './kit';
 
@@ -112,6 +113,8 @@ export interface SettingsSpec {
   fullscreen: { on: () => boolean; toggle: () => void } | null;
   onClose: () => void;
   tab?: Tab;
+  /** Opens the buttons of the touch screen to be moved; `onDone` gets null when nothing is to change. Null without a touch screen. */
+  arrange: ((layout: TouchLayout, onDone: (layout: TouchLayout | null) => void) => void) | null;
   /** Whether friends see her status (§13): kept on the server. Null without one. */
   statusVisible: { get: () => Promise<boolean>; set: (visible: boolean) => Promise<void> } | null;
 }
@@ -178,8 +181,28 @@ export function settingsView(spec: SettingsSpec): HTMLElement {
         create('p', { className: 'section' }, 'PRZYCISKI NA EKRANIE'),
         slider(settings, 'buttonSize', 'Rozmiar przycisków', onChange),
         slider(settings, 'buttonOpacity', 'Widoczność przycisków', onChange),
-        switcher(settings, 'leftHanded', 'Strzałki po prawej', onChange, 'Dla leworęcznych: skok i oddech po lewej.'),
+        switcher(settings, 'leftHanded', 'Strzałki po prawej', () => {
+          // What she has moved goes over to the other side too.
+          settings.layout = mirrored(settings.layout);
+          onChange();
+        }, 'Dla leworęcznych: skok i oddech po lewej.'),
       ];
+      const { arrange } = spec;
+      if (arrange) {
+        const open = button(Object.keys(settings.layout).length > 0 ? 'Zmień' : 'Ułóż', {
+          label: 'Ułóż przyciski na ekranie',
+          onClick: () => arrange(settings.layout, (layout) => {
+            if (layout) {
+              settings.layout = layout;
+              onChange();
+            }
+            render();
+            pane.querySelector<HTMLElement>('.set-layout button')?.focus({ preventScroll: true });
+          }),
+        });
+        const row = create('div', { className: 'set set-layout' }, labelled('Rozłożenie przycisków', 'Przeciągnij każdy przycisk tam, gdzie ci wygodnie.'), open);
+        touch.splice(1, 0, row);
+      }
       if (typeof navigator.vibrate === 'function') touch.push(switcher(settings, 'vibration', 'Wibracje', onChange, 'Przy trafieniu.'));
       pane.replaceChildren(...keyboard, ...touch);
     }

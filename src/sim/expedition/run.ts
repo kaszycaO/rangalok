@@ -127,6 +127,7 @@ function createTraveller(dice: Run['dice'], nick: string, classId: ClassId): Tra
     smokeLeft: 0,
     warmth: 0,
     encore: 0,
+    cut: null,
     scorched: [],
     shieldLeft: 0,
     plateUsed: 0,
@@ -176,7 +177,7 @@ function enter(run: Run, land: Land): void {
     player.mover = createPlayer(x, start.y);
     // A button held through the Brama is not pressed again.
     player.mover.held = held;
-    Object.assign(player, { previousBottom: start.y, fallFrom: start.y, plateUsed: 0, safeX: x, safeY: start.y, thrownLeft: 0, reviving: null, revive: 0, smokeLeft: 0, vanishLeft: 0, hidden: false, vote: null });
+    Object.assign(player, { previousBottom: start.y, fallFrom: start.y, plateUsed: 0, safeX: x, safeY: start.y, thrownLeft: 0, reviving: null, revive: 0, smokeLeft: 0, cut: null, vanishLeft: 0, hidden: false, vote: null });
     player.arms.drift = 0;
     player.breath.reset();
     refresh(player);

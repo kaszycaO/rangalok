@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
 import { MARKET, RUN_ELITES, WEAPONS } from '../config/expedition';
-import { HEDGE_VAMPIRE, TILE } from '../config/gameplay';
+import { HEDGE_VAMPIRE, MATCH, TILE } from '../config/gameplay';
 import type { SoundKey } from '../config/sounds';
 import { animationKey } from '../core/assets';
 import type { InputState } from '../core/input';
+import { LateTap } from '../core/lateTap';
 import { Pool, TeamScene, type TeamSceneData } from '../fale/TeamScene';
 import type { ToastKind } from '../fale/teamHud';
 import type { UiIcon } from '../fale/ui';
@@ -52,8 +53,11 @@ const STATUE_FRAMES = { idle: 0, awake: 1, beaten: 2 } as const;
 const SHOT_FRAMES: Record<Exclude<ShotView['kind'], 'cloves'>, number> = { knife: 6, stake: 7, boomerang: 8, bomb: 9, spikes: 11 };
 const QUALITY_TINTS = { common: 0xb9a6b4, rare: 0x4da3ff, epic: 0xff4f8b, legendary: 0xfdb51e } as const;
 const CURSED = 0xa98bff;
-/** A cut of the Miecz as it is drawn: ms of the swing and until the blade is back on her shoulder, and its turns, from the shoulder down. */
-const SWING = { time: 130, rest: 260, from: -2.1, to: 0.6, blade: 36 } as const;
+/**
+ * A cut of the Miecz as it is drawn: ms of the swing and until the blade is up again, its turns, from above down, and
+ * where the hands are. All of it before her, `ahead` of her middle, so the blade never covers her.
+ */
+const SWING = { time: WEAPONS.sword.swing, rest: 260, held: -0.95, from: -1.5, to: 0.7, blade: 36, ahead: 12, up: 12 } as const;
 
 type Mix = (a: number, b: number) => number;
 
@@ -93,6 +97,8 @@ export class RunScene extends TeamScene<RunView> {
   /** The Miecz in the hands of whoever holds it, and when each last cut, by the clock of the scene. */
   private swords!: Pool<Phaser.GameObjects.Image>;
   private readonly cuts = new Map<number, number>();
+  /** A tap of the Miecz a little too early, or in a Blok, cuts as soon as it can. */
+  private readonly lateCut = new LateTap(250);
   protected declare hud: RunHud;
 
   constructor(input: InputState, touch: TouchControls) {
@@ -378,13 +384,22 @@ export class RunScene extends TeamScene<RunView> {
     if (this.controls.consume('interact') && reach?.kind === 'stall') this.data_.openStall(reach.npc);
     this.stepInputs(delta, view.phase !== 'play', (moved) => {
       if (moved.used && !isBreathed(moved.used)) this.playEffect(moved.used === 'censer' ? 'breath' : 'crunch');
-      if (moved.used === 'sword') this.cuts.set(this.you, this.time.now);
+      if (moved.used === 'sword') {
+        this.cuts.set(this.you, this.time.now);
+        this.lateCut.clear();
+      }
       if (moved.swapped || moved.guarded) this.playEffect('button');
     });
     this.predictor.settle(delta);
     this.showButtons(view, reach);
     this.draw(view, reach, delta);
     this.moveBackground();
+  }
+
+  protected override attackPressed(pressed: boolean): boolean {
+    const arms = this.predictor.character?.arms;
+    const waiting = arms !== undefined && arms.slots[arms.active] === 'sword' && (arms.waits[arms.active] > 0 || isGuarding(arms));
+    return this.lateCut.step(pressed, waiting, MATCH.stepMs);
   }
 
   /** What Interakcja does here and now. */
@@ -516,7 +531,7 @@ export class RunScene extends TeamScene<RunView> {
     this.ghosts.show(ghosts, (image, { x, y, flip }) => image.setPosition(x, y).setFlipX(flip));
   }
 
-  /** On her shoulder, in a cut with the arc it leaves, or held upright before her in a Blok. */
+  /** Held out before her, in a cut with the arc it leaves, or upright in a Blok. */
   private swordLook(id: number, { x, y, flipX }: Phaser.GameObjects.Sprite, reach: number, guarding: boolean): SwordLook {
     const side = flipX ? -1 : 1;
     const turned = (angle: number): number => (flipX ? Math.PI - angle : angle);
@@ -524,19 +539,19 @@ export class RunScene extends TeamScene<RunView> {
       const pulse = 0.75 + 0.25 * Math.sin(this.time.now / 40);
       this.effects.fillStyle(0xffffff, 0.3).fillCircle(x, y - 14, 19);
       this.effects.lineStyle(2, 0xffffff, pulse).strokeCircle(x, y - 14, 19);
-      return { id, x: x + side * 12, y: y - 5, left: flipX, angle: -Math.PI / 2, long: 0.8 };
+      return { id, x: x + side * 14, y: y - 5, left: flipX, angle: -Math.PI / 2, long: 0.8 };
     }
-    const hand = { x: x + side * 8, y: y - 13 };
+    const hand = { x: x + side * SWING.ahead, y: y - SWING.up };
     const since = this.time.now - (this.cuts.get(id) ?? -Infinity);
-    if (since >= SWING.rest) return { id, ...hand, left: flipX, angle: SWING.from, long: 0.8 };
+    if (since >= SWING.rest) return { id, ...hand, left: flipX, angle: SWING.held, long: 0.7 };
     const part = Math.min(1, since / SWING.time);
     const angle = SWING.from + (SWING.to - SWING.from) * part;
-    // As far as it cuts: from her front to the point.
-    const far = WEAPONS.sword.reach * reach - 2;
+    // As far as it cuts: 6 before her middle and the whole reach, see ahead() in weapons.ts.
+    const far = 6 + WEAPONS.sword.reach * reach - SWING.ahead;
     const fade = 1 - Math.max(0, since - SWING.time) / (SWING.rest - SWING.time);
     for (const [back, alpha] of [[0, 0.5], [5, 0.3], [10, 0.15]] as const) {
       this.effects.lineStyle(4, 0xfff1d6, alpha * fade).beginPath();
-      this.effects.arc(hand.x, hand.y, Math.max(8, far - back), turned(SWING.from + 0.5), turned(angle), flipX).strokePath();
+      this.effects.arc(hand.x, hand.y, Math.max(8, far - back), turned(SWING.from), turned(angle), flipX).strokePath();
     }
     return { id, ...hand, left: flipX, angle, long: far / SWING.blade };
   }

@@ -119,6 +119,10 @@ Na końcu Poziomu (nie Pilota) gra zapala do trzech lampek diya: Pędzle (wszyst
 
 Rekordy (najwięcej lampek w jednej grze, najlepszy czas) należą do konta (`garlic-girl:records`) i są na kartach Poziomów. Logika: `src/core/summary.ts`, ekran: `src/ui/summary.ts`.
 
+## Przyciski na ekranie
+
+Ustawienia → Sterowanie → „Rozłożenie przycisków” (tylko na ekranie dotykowym) pozwala przeciągnąć każdy przycisk w dowolne miejsce, także te, których gracz jeszcze nie ma, a na telefonie również przycisk pingów. Nachodzące na siebie przyciski są czerwone. Układ zapisuje się w Ustawieniach na tym urządzeniu jako środek przycisku w częściach ekranu (`src/core/touchLayout.ts`, `src/ui/arrange.ts`); „Strzałki po prawej” odbija go na drugą stronę. Nowy przycisk w `index.html` potrzebuje `data-place` i wpisu w `TOUCH_PLACES`.
+
 ## Zryw i Szare bloki
 
 Po ukończeniu Rozdziału I Lomdi ma Zryw: krótki doskok przed siebie, na ziemi i raz w powietrzu (odnawia go lądowanie albo Kołki). Należy do Zapisu (`dash`): nowa gra i Game over w Trybie Rzeczywistym go zabierają, Klasyczny nie. W teście z edytora Zryw jest zawsze, żeby dało się sprawdzić sekrety. Liczby: `HEROINE.dash` w `src/config/gameplay.ts`, zasady: `src/core/dash.ts`.

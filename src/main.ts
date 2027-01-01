@@ -41,6 +41,7 @@ import { loadStory } from './story/load';
 import { SpeechBubble } from './ui/bubble';
 import { SmallBubbles } from './ui/lines';
 import { Dialogue } from './ui/dialogue';
+import { applyLayout, arrangeButtons } from './ui/arrange';
 import { blockBrowserGestures, fullscreenSwitch, getStorage, setupFullscreen, setupRotateButton } from './ui/browser';
 import { achievement, Achievements } from './core/achievements';
 import { Records } from './core/summary';
@@ -80,6 +81,9 @@ function applySettings(): void {
   style.setProperty('--button-scale', String(settings.buttonSize / 100));
   style.setProperty('--button-opacity', String(settings.buttonOpacity / 100));
   classList.toggle('left-handed', settings.leftHanded);
+  // Interakcja would reach the button of the Pingi above it.
+  classList.toggle('big-buttons', settings.buttonSize >= 120);
+  applyLayout(element('controls'), settings.layout);
   setCurrentKeys(settings.keys);
   audio.setVolumes(settings);
 }
@@ -230,6 +234,7 @@ async function onAssetsReady(): Promise<void> {
     store,
     settings,
     onSettingsChange,
+    arrange: matchMedia('(any-pointer: coarse)').matches ? (layout, onDone) => arrangeButtons(element('controls'), layout, onDone) : null,
     showRoom: (back, onShop) => showRoom({ screens, store: room, view: roomView, onShop }, back),
     showShop: (save, back, colors) =>
       showShop({ screens, room, view: roomView, save, write: (data) => store.write(data), onBought: () => roomView.show(room.room), colors }, back),

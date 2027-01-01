@@ -622,6 +622,14 @@ body:has(.fale-hud:not([hidden])) #fullscreen { right: max(10px, env(safe-area-i
   .fh-button { width: 44px; height: 44px; }
   .fh-right { gap: 6px; }
   .fh-wheel { position: fixed; right: var(--hud-right); bottom: calc(max(24px, env(safe-area-inset-bottom)) + 184px); }
+  /* Between Interakcja and Zryw, which large buttons bring up to where it was. */
+  .big-buttons .fh-wheel { right: calc(var(--hud-right) + 80px * var(--button-scale, 1)); bottom: calc(max(24px, env(safe-area-inset-bottom)) + 140px * var(--button-scale, 1)); }
+  /* Moved by the player, as the other buttons (style.css). */
+  .wheel-placed .fale-hud .fh-wheel {
+    right: auto; bottom: auto;
+    left: clamp(max(6px, env(safe-area-inset-left)), calc(var(--wheel-x) * 100vw - 22px), calc(100vw - 44px - max(6px, env(safe-area-inset-right))));
+    top: clamp(max(6px, env(safe-area-inset-top)), calc(var(--wheel-y) * 100dvh - 22px), calc(100dvh - 44px - max(6px, env(safe-area-inset-bottom))));
+  }
   .fale-hud[data-phase='break'] .fh-points { display: none; }
   .fale-hud .fh-break { position: fixed; top: var(--hud-top); right: calc(var(--hud-right) + 50px); padding: 0; gap: 6px; background: none; border: 0; box-shadow: none; }
   body:has(#fullscreen:not([hidden])) .fale-hud .fh-break { right: calc(var(--hud-right) + 108px); }

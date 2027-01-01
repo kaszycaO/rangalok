@@ -1,16 +1,18 @@
 import { CLOUD, FIND_EFFECTS, RUN_BREATH, RUN_STOMP, WEAPONS } from '../../config/expedition.ts';
-import { BREATH, MATCH, TILE, WAVES } from '../../config/gameplay.ts';
+import { BREATH, HEROINE, MATCH, TILE, WAVES } from '../../config/gameplay.ts';
 import { boxAt, overlaps, touchesCircle, type Box } from '../../core/box.ts';
 import { bodyBox } from '../body.ts';
 import { SWEPT, threatBox } from '../bossAttacks.ts';
 import { MAX_LAG } from '../match.ts';
-import type { WeaponId } from '../player.ts';
+import { isGuarding, type WeaponId } from '../player.ts';
 import { hurt, scare, strike, type Blow } from './combat.ts';
 import { copiesOf, WEAPON_FINDS } from './finds.ts';
 import { foeBox, isActive, type Foe } from './foes.ts';
 import { isStanding, type Puddle, type Run, type Shot, type Traveller } from './state.ts';
 
 const SHOT_SIZE = 8;
+/** Steps a page holds the vampires back at least. */
+const HELD_BACK = Math.round(70 / MATCH.stepMs);
 const kindOf = (weapon: WeaponId): Blow['kind'] => (weapon === 'spikes' ? 'stomp' : WEAPON_FINDS[weapon].garlic ? 'garlic' : 'plain');
 const middle = ({ body }: Foe): number => body.y - body.height / 2;
 
@@ -45,7 +47,7 @@ export function useWeapon(run: Run, player: Traveller, index: number, weapon: We
       player.goldenBreath = golden;
       return;
     case 'sword':
-      cut(run, player, index, times * (1 + FIND_EFFECTS.series.extra * powers.series));
+      player.cut = { left: WEAPONS.sword.swing, times: times * (1 + FIND_EFFECTS.series.extra * powers.series), hit: [] };
       return;
     case 'censer':
       player.goldenSmoke = golden;
@@ -236,17 +238,34 @@ function ahead(run: Pick<Run, 'ways'>, { mover: { body, facing } }: Pick<Travell
 export const runBreathArea = (run: Pick<Run, 'ways'>, player: Pick<Traveller, 'breath' | 'mover' | 'powers' | 'arms'>): Box | null =>
   player.breath.active ? ahead(run, player, BREATH.reach * exhaleReach(player), BREATH.height) : null;
 
-/** Everything from her own body to the point of the Miecz, at once. */
-function cut(run: Run, player: Traveller, index: number, times: number): void {
+/** A step of a cut: everything from her own body to the point of the Miecz, each vampire once while the blade goes down. */
+function stepCut(run: Run, player: Traveller, index: number): void {
+  const { cut, arms, powers, mover: { body, facing } } = player;
+  if (!cut) return;
   const { damage, reach, height } = WEAPONS.sword;
-  const { body, facing } = player.mover;
-  const area = ahead(run, player, reach * player.powers.reach, height);
-  // One right on her stands partly behind the blade.
-  if (facing > 0) area.left = body.x;
-  else area.right = body.x;
-  for (const foe of [...run.foes]) {
-    if (isActive(foe) && overlaps(seenBox(run, foe, player.lag), area)) strike(run, foe, index, { damage: damage * times, kind: 'plain', with: 'sword', push: facing });
+  if (cut.left <= 0 || !holdsSword(player) || arms.blockedLeft > 0 || arms.disarmed || isGuarding(arms)) {
+    player.cut = null;
+    return;
   }
+  cut.left -= MATCH.stepMs;
+  const area = ahead(run, player, reach * powers.reach, height);
+  // One right on her stands partly behind the blade.
+  if (facing > 0) area.left = body.x - HEROINE.body.width / 2;
+  else area.right = body.x + HEROINE.body.width / 2;
+  for (const foe of [...run.foes]) {
+    if (cut.hit.includes(foe.id) || !isActive(foe) || !shownBoxes(run, foe, player.lag).some((box) => overlaps(box, area))) continue;
+    if (strike(run, foe, index, { damage: damage * cut.times, kind: 'plain', with: 'sword', push: facing }) !== 'none') cut.hit.push(foe.id);
+  }
+}
+
+/**
+ * Where her page may show this vampire as she cuts: from now back to the whole way there and back, and the time
+ * it holds the vampires back to draw them evenly (ServerClock). A blade is down too briefly for seenBox alone.
+ */
+function shownBoxes(run: Run, foe: Foe, lag: number): Box[] {
+  const boxes = [foeBox(foe)];
+  if (lag > 0) for (const past of run.history.slice(-1 - Math.min(MAX_LAG, lag * 2 + HELD_BACK))) boxes.push(...past.filter(({ id }) => id === foe.id).map(({ box }) => box));
+  return boxes;
 }
 
 /** Where a player `lag` steps behind saw this vampire. */
@@ -276,6 +295,7 @@ export const smokeReach = ({ powers }: Pick<Traveller, 'powers'>): number => WEA
 
 /** Kadzidło and Duch Dadi: what goes on around her by itself. */
 export function stepAround(run: Run, player: Traveller, index: number): void {
+  stepCut(run, player, index);
   const { x, y } = player.mover.body;
   if (player.smokeLeft > 0) {
     const { every, damage } = WEAPONS.censer;

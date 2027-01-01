@@ -88,7 +88,13 @@ test('the Szermierz: chosen for a Wyprawa, a Miecz in her hand, and a Blok the o
   await expect(block).toBeVisible();
   await expect(friend.locator('#actions [data-action="block"]')).toBeHidden();
   // Over no other button, whichever of them she has.
-  for (const left of [false, true]) {
+  const wheel = async () => (await page.locator('#run-hud .fh-wheel').boundingBox())!;
+  for (const [left, size] of [[false, 1], [true, 1], [false, 1.2], [false, 1.5]] as const) {
+    await page.evaluate((scale) => {
+      document.documentElement.style.setProperty('--button-scale', String(scale));
+      document.documentElement.classList.toggle('big-buttons', scale >= 1.2);
+    }, size);
+    const ping = await wheel();
     const boxes = await page.locator('#actions .button').evaluateAll((buttons, leftHanded) => {
       document.documentElement.classList.toggle('left-handed', leftHanded);
       const hidden = buttons.map((button) => (button as HTMLElement).hidden);
@@ -100,11 +106,18 @@ test('the Szermierz: chosen for a Wyprawa, a Miecz in her hand, and a Blok the o
     }, left);
     const width = await page.evaluate(() => innerWidth);
     // On the side of that hand.
-    expect(boxes.every((box) => (left ? box.right < width / 2 : box.left > width / 2))).toBe(true);
+    if (size === 1) expect(boxes.every((box) => (left ? box.right < width / 2 : box.left > width / 2))).toBe(true);
+    boxes.push({ left: ping.x, right: ping.x + ping.width, top: ping.y, bottom: ping.y + ping.height });
+    // And apart enough for a thumb.
+    const gap = 8;
     boxes.forEach((one, at) => {
-      for (const other of boxes.slice(at + 1)) expect(one.right <= other.left || other.right <= one.left || one.bottom <= other.top || other.bottom <= one.top).toBe(true);
+      for (const other of boxes.slice(at + 1)) expect(one.right + gap <= other.left || other.right + gap <= one.left || one.bottom + gap <= other.top || other.bottom + gap <= one.top, `${size} ${left}: ${JSON.stringify([one, other])}`).toBe(true);
     });
   }
+  await page.evaluate(() => {
+    document.documentElement.style.setProperty('--button-scale', '1');
+    document.documentElement.classList.remove('big-buttons');
+  });
 
   const seen = friend.waitForFunction(() => (window as unknown as Game).garlicGirl.game.scene.getScene('wyprawa').snapshots.latest?.players[0]?.guarding, undefined, { polling: 30 });
   await block.tap();

@@ -33,13 +33,24 @@ html, body {
 /* Generous invisible border: thumbs drift off the drawn buttons. */
 #dpad::before { content: ''; position: absolute; inset: -50px -30px -20px -60px; }
 .left-handed #dpad::before { inset: -50px -60px -20px -30px; }
+/* Moved by the player (src/ui/arrange.ts): its middle as a part of the screen, never over the edge. */
+#controls #dpad.placed { --w: calc(148px * var(--u)); --t: calc(70px * var(--u)); }
+#controls #actions .button.placed { --w: calc(var(--s) * var(--u) * 1px); --t: calc(var(--h, var(--s)) * var(--u) * 1px); }
+#controls .arrange-wheel.placed { --w: 44px; --t: 44px; }
+#controls :is(#dpad, #actions .button, .arrange-wheel).placed {
+  position: fixed; right: auto; bottom: auto;
+  left: clamp(max(6px, env(safe-area-inset-left)), calc(var(--x) * 100vw - var(--w) / 2), calc(100vw - var(--w) - max(6px, env(safe-area-inset-right))));
+  top: clamp(max(6px, env(safe-area-inset-top)), calc(var(--y) * 100dvh - var(--t) / 2), calc(100dvh - var(--t) - max(6px, env(safe-area-inset-bottom))));
+}
+/* Something else may lie right beside it now. */
+#controls #dpad.placed::before { inset: -14px; }
 [data-action='jump'] { --r: 0; --b: 0; --s: 76; }
 [data-action='breath'] { --r: 88; --b: 0; --s: 64; }
 [data-action='interact'] { --r: 4; --b: 96; --s: 64; }
 [data-action='dash'] { --r: 90; --b: 80; --s: 52; }
-[data-action='vanish'] { --r: 156; --b: 56; --s: 52; }
+[data-action='vanish'] { --r: 162; --b: 58; --s: 52; }
 [data-action='swap'] { --r: 162; --b: 0; --s: 48; --h: 46; }
-[data-action='block'] { --r: 146; --b: 112; --s: 54; }
+[data-action='block'] { --r: 158; --b: 122; --s: 54; }
 .button {
   position: relative; padding: 0; overflow: hidden;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
@@ -70,6 +81,26 @@ html, body {
 [data-action='interact'].context { border-color: #fdb51e; }
 [data-action='interact'].revive { border-color: #8fe0b0; }
 [data-action='interact'] .hold { position: absolute; left: 0; right: 0; bottom: 0; height: var(--hold, 0%); background: rgb(143 224 176 / 0.55); }
+/* Ustawienia → Sterowanie → Rozłożenie przycisków: every button, also those she has not got yet. */
+.arrange { position: fixed; z-index: 20; inset: 0; background: #2b2235; background-image: linear-gradient(rgb(255 235 201 / 0.06) 2px, transparent 2px), linear-gradient(90deg, rgb(255 235 201 / 0.06) 2px, transparent 2px); background-size: 32px 32px; }
+.arrange-bar { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 50%; translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 10px; font-family: var(--pixel-font); }
+.arrange-bar p { margin: 0; font-size: 20px; white-space: nowrap; }
+.arrange-bar p.bad { color: #ff8fa3; }
+.arrange-row { display: flex; gap: 12px; }
+.arrange-row button { min-height: 44px; padding: 0 16px; font: 20px/1 var(--pixel-font); color: #ffebc9; background: #3a2338; border: 3px solid #160a14; box-shadow: 0 3px 0 #160a14; touch-action: manipulation; }
+.arrange-row .ui-main { color: #2a1426; background: #fdb51e; }
+#controls.arranging { display: block !important; z-index: 21; }
+#controls.arranging .button[hidden] { display: flex !important; }
+#controls.arranging .button { opacity: max(0.6, var(--button-opacity, 0.8)); }
+#controls.arranging .arrange-wheel { position: absolute; pointer-events: auto; width: 44px; height: 44px; }
+#controls.arranging .arrange-wheel .icon { height: 22px; }
+#controls.arranging #dpad.clash .button, #controls.arranging .button.clash { border-color: #ff4f6d; box-shadow: 0 0 0 3px #ff4f6d; }
+#controls.arranging #dpad.dragged .button, #controls.arranging .button.dragged { opacity: 1; border-color: #ffebc9; }
+#controls.arranging #dpad::before { display: none; }
+/* The same place as .fh-wheel in fale.css; on a large screen it is up in the HUD and stays there. */
+#controls .arrange-wheel:not(.placed) { right: max(24px, env(safe-area-inset-right)); bottom: calc(max(24px, env(safe-area-inset-bottom)) + 184px); }
+.big-buttons #controls .arrange-wheel:not(.placed) { right: calc(max(24px, env(safe-area-inset-right)) + 80px * var(--button-scale, 1)); bottom: calc(max(24px, env(safe-area-inset-bottom)) + 140px * var(--button-scale, 1)); }
+@media (min-height: 501px) { #controls .arrange-wheel { display: none; } }
 #hud {
   position: fixed; top: max(10px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left));
   display: flex; align-items: center; gap: 14px; padding: 6px 12px; font-size: 18px;
