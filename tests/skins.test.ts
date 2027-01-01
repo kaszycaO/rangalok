@@ -20,9 +20,9 @@ const numbers = (...values: number[]) => () => values.shift()!;
 
 describe('Kromki chleba for a match (§20)', () => {
   it('grow with the Fale beaten, more for a Fala bossa', () => {
-    expect([0, 1, 9, 10, 20].map((wave) => breadForWaves(wave, null))).toEqual([1, 1, 9, 20, 40]);
+    expect([0, 1, 9, 10, 20].map((wave) => breadForWaves(wave, null))).toEqual([1, 3, 27, 45, 90]);
     // Who left has the Fale up to the one she left in, and nothing for only looking in.
-    expect(breadForWaves(20, 5)).toBe(5);
+    expect(breadForWaves(20, 5)).toBe(15);
     expect(breadForWaves(0, 1)).toBe(0);
   });
 

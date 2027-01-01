@@ -5,8 +5,8 @@ import type { Prize } from '../sim/skins.ts';
 export const BREAD = {
   fale: {
     /** For every Fala beaten, and more for a Fala bossa. */
-    wave: 1,
-    boss: 10,
+    wave: 3,
+    boss: 15,
   },
   run: {
     land: 10,

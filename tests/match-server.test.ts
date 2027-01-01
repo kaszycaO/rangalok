@@ -228,7 +228,7 @@ describe('the match server', () => {
     for (const one of match.players) one.state = 'out';
     matches.step();
     const { summary } = await last.next('result');
-    expect(summary).toMatchObject({ wave: 5, crew: 2, players: [{ bread: 5 }, { bread: 1 }, { waited: true, bread: 0 }] });
+    expect(summary).toMatchObject({ wave: 5, crew: 2, players: [{ bread: 15 }, { bread: 1 }, { waited: true, bread: 0 }] });
     expect(db.prepare('SELECT players, nicks FROM fale_results').all()).toEqual([{ players: 2, nicks: '["Lomdi","Hulia"]' }]);
     expect(db.prepare('SELECT best FROM fale_stats ORDER BY account_id').all()).toEqual([{ best: '{"2":5}' }, { best: '{"2":0}' }]);
     expect(await lobbyOf(last, ({ playing }) => !playing)).toMatchObject({ members: [{ nick: 'Lomdi' }, { nick: 'Hulia' }, { nick: 'Safed' }] });
