@@ -96,6 +96,22 @@ describe('Skiny (§20)', () => {
     expect(store.draw(me).drawn.emote).not.toBeNull();
   });
 
+  it('never give the same thing twice, down to the last one', () => {
+    let seed = 7;
+    const store = createSkinStore(db, () => (seed = (seed * 48271) % 2147483647) / 2147483647);
+    const all = SKINS.length + EXTRA_EMOTE_IDS.length;
+    const got: string[] = [];
+    while (got.length < all) {
+      store.add(me, DRAW.price);
+      const { skin, emote, back } = store.draw(me).drawn;
+      if (skin ?? emote) got.push(`${skin ? 'skin' : 'emote'} ${skin ?? emote}`);
+      else expect(back).toBe(DRAW.back);
+    }
+    expect(new Set(got).size).toBe(all);
+    store.add(me, DRAW.price);
+    expect(() => store.draw(me)).toThrow('all-owned');
+  });
+
   it('keep the Kromki of a table made before the Emotki', () => {
     db.exec('CREATE TABLE skins (account_id INTEGER PRIMARY KEY, bread INTEGER NOT NULL DEFAULT 0, owned TEXT NOT NULL DEFAULT \'[]\')');
     db.prepare("INSERT INTO skins VALUES (?, 7, '[\"eman\"]')").run(me);
