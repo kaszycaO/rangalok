@@ -36,6 +36,11 @@
   .mp-me > button { width: 100%; margin-top: auto; }
   .mp-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; min-height: 0; }
   .mp-tile { min-width: 0; min-height: 0; display: flex; flex-direction: column; text-align: left; background: var(--ink); border: 3px solid var(--ink-dark); }
+  /* The pictures of both modes end at one height, whichever text is longer. */
+  @supports (grid-template-rows: subgrid) {
+    .mp-tiles { grid-template-rows: minmax(0, 1fr) auto; row-gap: 0; }
+    .mp-tile { display: grid; grid-row: span 2; grid-template-rows: subgrid; }
+  }
   .mp-tile:hover { background: #34192f; }
   .mp-tile[aria-checked='true'] { box-shadow: 0 0 0 4px var(--yellow); }
   .mp-tile-art { position: relative; flex: 1 1 340px; width: 100%; min-height: 60px; overflow: hidden; background: var(--ink-dark); }
@@ -400,7 +405,7 @@
     .mp-nick { font-size: var(--t-m); }
     .mp-facts { gap: 2px; font-size: var(--t-xs); line-height: 1.2; }
     .mp-me > button { height: 44px; min-height: 44px; padding: 0 6px; font-size: var(--t-s); }
-    .mp-tiles { gap: 12px; }
+    .mp-tiles { column-gap: 12px; }
     .mp-tile-art { flex: 1 1 68px; min-height: 68px; }
     .mp-tile-picture { background-size: 576px auto; }
     .mp-tile-people .look-preview { width: 64px; height: 64px; }
