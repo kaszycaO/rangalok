@@ -107,11 +107,14 @@ export class ExpeditionContest implements Contest {
     const summary = resultOf(run);
     try {
       const { completed, reached, won, time, beaten } = run;
-      const members = summary.players.map(({ kills, revives, downs, left, feats, bread }, seat) => ({ ...accounts[seat]!, kills, revives, downs, left, feats, bread }));
+      const members = summary.players.map(({ kills, revives, downs, left, feats, classes, bread }, seat) => ({ ...accounts[seat]!, kills, revives, downs, left, feats, classes, bread }));
+      const had = accounts.map(({ id }) => store.classesOf(id));
       summary.standings = store.save({ completed, reached, won, time, beaten, members, at: now() });
+      // Only what is new to her.
+      summary.players.forEach((player, seat) => (player.classes = player.classes.filter((id) => !had[seat]!.includes(id))));
     } catch (error) {
       console.error('Wyprawa: the result was not saved', error);
-      for (const player of summary.players) player.bread = 0;
+      for (const player of summary.players) Object.assign(player, { bread: 0, classes: [] });
     }
     this.saveNumbers();
     return { type: 'runResult', summary: { ...summary, players: summary.players.map((player, seat) => ({ ...player, tag: tagOf(accounts[seat]!.id) })) } };

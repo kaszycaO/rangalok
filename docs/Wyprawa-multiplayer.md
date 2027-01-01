@@ -50,6 +50,14 @@ Drużyna 1–6 graczy online przechodzi kolejne Krainy w duchu Risk of Rain: tru
 | Kołek osikowy | rzut na wprost, przebija do 3 wampirów w linii | nie |
 | Nóż do czosnku | rzut, nakłada Krwawienie | nie |
 | Dezodorant z zapalniczką | zionie ogniem jak oddech, nakłada Podpalenie | nie |
+| Miecz dwuręczny (od 1.01.2027) | cięcie co 0,6 s: 8 obrażeń wszystkim przed graczem do 2 pól; ma własny przycisk Blok *(balans)* | nie |
+
+**Blok** działa tylko z Mieczem w ręce: przycisk na telefonie (widoczny tylko wtedy) albo klawisz F, który można zmienić w Ustawieniach. Trwa 0,4 s, a potem odnawia się 4 s; Szybkie płuca tego nie skracają. Zasady *(balans)*:
+
+- Zatrzymuje z każdej strony dotyk wampirów i pociski: teczki, pędzle, monety i kłębki. Nie zatrzymuje ataków zaznaczonych na ziemi, fal po lądowaniu, ataków na obszar wokół Strażnika, plam ani Szarości Izabeli.
+- Wampir, który dotknął albo rzucił, jest ogłuszony na 0,9 s, jak po Kołkach. Strażnik Krainy tylko przez 0,5 s nie rani dotykiem.
+- W czasie Bloku nie można ciąć. Zmiana na drugą Broń kończy Blok. W świetle Oświetleniowca i z HeadCrasherem Blok nie działa.
+- Widzi go cała drużyna: miecz pionowo przed graczem i jasna tarcza.
 
 ## Strażnicy Krain
 
@@ -103,9 +111,9 @@ Podstawowe wampiry (Wampirek, Wampir, Wampirza Mama, Nietoperek, Wampirzy straż
 
 - **Zwykłe:** Ostry czosnek\* (+obrażenia), Dalej (zasięg), Szybkie płuca\* (krótsze odnowienie), Lekkie stopy (bieg), Grube podeszwy\* (mocniejsze Kołki), Ciepłe skarpety\* (szybsza regeneracja), Łowczyni (więcej Pędzli), Szczypta chili\* (szansa na podwójne obrażenia), Rozgrzany olej\* (pokonany wampir wybucha i podpala sąsiadów, także łańcuchowo), Czosnkowy pancerz\* (1 trafienie na Krainę, odnawia go Brama), Odwaga\* (+20% obrażeń wampirom do 3 pól, co czwarta sztuka +1 pole), Targowanie\* (tańsze Skrzynki), Pierwsze wrażenie\* (+30% obrażeń wampirom z pełnym życiem).
 - **Rzadkie:** Zaczadzenie\*, Sprężyna (skok), Mocne serce (+1 serce), Termofor\* (serce co ileś zabójstw), Odrzut, Szybkie ręce (Wskrzeszanie), Pogromca\* (+obrażenia bossom i Elitarnym), Cebula, Ruchome kołki\* (w powietrzu wystrzeliwują Kołki w dół; wracają po 3 s, do tego czasu skok na wampira nie działa), Amok\* (+15% obrażeń za każde pełne brakujące serce), Ognisty ślad\* (Zryw przez wampira nakłada 2 Podpalenia i nie boli), Masz mój miecz\* (sojusznicy do 10 pól: +10% obrażeń, Lawinowo; od kilku graczy tylko najsilniejszy), Wspólny koc\* (sojusznikom do 10 pól serca wracają o 25% szybciej; tylko najsilniejszy).
-- **Epickie:** Podskok radości, Duże stopy\* (szersze pole Kołków), Zniknięcie, Osłona z wianka\* (blokuje trafienie i się odnawia), Seria (dodatkowy pocisk albo drugie zionięcie), Łańcuszek lampek\* (trafienie przeskakuje na kolejne wampiry), Inspiracja\* (+15% obrażeń za każdego sojusznika do 10 pól, Lawinowo, liczy się najwyżej 3), Anioł stróż\* (po Wskrzeszeniu obie osoby są nietykalne przez 3 s).
+- **Epickie:** Podskok radości, Duże stopy\* (szersze pole Kołków), Zniknięcie, Osłona z wianka\* (blokuje trafienie i się odnawia), Seria (dodatkowy pocisk albo drugie zionięcie, a dla Miecza +60% obrażeń), Łańcuszek lampek\* (trafienie przeskakuje na kolejne wampiry), Inspiracja\* (+15% obrażeń za każdego sojusznika do 10 pól, Lawinowo, liczy się najwyżej 3), Anioł stróż\* (po Wskrzeszeniu obie osoby są nietykalne przez 3 s).
 - **Legendarne:** Przez maskę (czosnkowa Broń działa na Służby specjalne), Złoty ząbek\* (co piąty atak zadaje potrójne obrażenia), Duch Dadi\* (towarzyszka, która sama rzuca czosnkiem), HeadCrasher™\* (żadna Broń nie działa, a Skrzynki jej nie dają; spadając, nie dostaje się obrażeń; Kołki ranią każdego wampira, tym mocniej, im wyższy upadek; pokonany wampir odpycha inne o 2 pola), Bollywoodzki finał\* (co 5., z drugim co 3., z trzecim co 2. pokonany wampir ogłusza wszystkie do 10 pól na 2 s), Ostatnia scena\* (gdy stoi tylko ten gracz: +50% obrażeń i szybsze Wskrzeszanie).
-- **Broń:** Rzadka: Ząbki czosnku, Pasta czosnkowa, Dezodorant z zapalniczką. Epicka: Nóż do czosnku (od 1.01.2027), Kołek osikowy, Cebulowa bomba, Wianek-bumerang, Kadzidło.
+- **Broń:** Rzadka: Ząbki czosnku, Pasta czosnkowa, Dezodorant z zapalniczką. Epicka: Nóż do czosnku (od 1.01.2027), Kołek osikowy, Cebulowa bomba, Wianek-bumerang, Kadzidło, Miecz dwuręczny (od 1.01.2027).
 
 Opisy w grze podają dokładne liczby i biorą je z `src/config/expedition.ts`, więc zmiana balansu zmienia też opis.
 
@@ -131,7 +139,7 @@ Klątwa jest przyczepiona do przedmiotu i widoczna przed podniesieniem; dostaje 
 
 ## Klasy
 
-Te same co w Falach, wybierane w Poczekalni; odblokowuje się je tylko w Falach. Zasady w tym trybie *(balans)*:
+Te same co w Falach, bez Łasucha, a od 1.01.2027 także Szermierz, którym gra się tylko w Wyprawie. Wybiera się je w Poczekalni. Klasy z Fal odblokowuje się w Falach, a Szermierza w Wyprawie: trzeba pokonać Kołkami 30 wampirów w jednej Wyprawie. Liczą się też Ruchome kołki i Wampirki od Mamy, a Wyprawa nie musi być wygrana. Nową Klasę pokazuje podsumowanie Wyprawy. Kto wybrał Klasę z innego trybu, gra Podstawową. Zasady w tym trybie *(balans)*:
 
 | Klasa | Zaleta | Wada |
 |---|---|---|
@@ -140,6 +148,7 @@ Te same co w Falach, wybierane w Poczekalni; odblokowuje się je tylko w Falach.
 | Tank | 5 serc zamiast 3 | bieg −30% |
 | Hazardzista | zaczyna z oddechem, a druga Broń jest losowa (75% rzadka, 25% epicka), każda skrzynka ma 15% szans na jakość o stopień wyższą, los u artysty −50% | skrzynki droższe o 15%, karty Sovereigna o 25% |
 | Fanatyk czosnku | zaczyna z oddechem i Ząbkami czosnku, czosnkowa Broń odnawia się o 1/3 szybciej i od startu nakłada słabe Zaczadzenie | zasięg oddechu −25%, skok −15%, każda inna Broń −25% obrażeń |
+| Szermierz | zaczyna z Mieczem dwuręcznym zamiast oddechu, 4 serca zamiast 3 | −50% obrażeń wampirom oddalonym o 4 pola lub więcej |
 
 ## Ranking, nagrody i dane
 

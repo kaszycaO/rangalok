@@ -7,7 +7,7 @@ export const LOOT_FRAMES = [
   'vanish', 'shield', 'series', 'garland', 'mask', 'tooth', 'ghost',
   'breath', 'cloves', 'knife', 'paste', 'stake', 'bomb', 'boomerang', 'censer', 'curse',
   'oil', 'plate', 'bigfeet', 'crasher', 'torch', 'spikes',
-  'courage', 'haggle', 'opener', 'amok', 'trail', 'oath', 'blanket', 'inspire', 'guardian', 'finale', 'lastScene',
+  'courage', 'haggle', 'opener', 'amok', 'trail', 'oath', 'blanket', 'inspire', 'guardian', 'finale', 'lastScene', 'sword',
 ] as const satisfies readonly (LootId | 'curse')[];
 
 export const lootFrame = (id: LootId | 'curse'): number => (LOOT_FRAMES as readonly string[]).indexOf(id);

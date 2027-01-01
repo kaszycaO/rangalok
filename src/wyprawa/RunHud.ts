@@ -14,7 +14,7 @@ import type { GateKind } from '../sim/expedition/state';
 import { REIGN_NAMES } from '../sim/expedition/throne';
 import { WARDEN_NAMES } from '../sim/expedition/wardens';
 import type { MineView, RunView, TravellerView } from '../sim/expedition/wire';
-import type { Arms, WeaponId } from '../sim/player';
+import { isGuarding, type Arms, type WeaponId } from '../sim/player';
 import { create } from '../ui/dom';
 import { icon } from '../ui/menu/kit';
 import { lootIcon } from './lootIcons';
@@ -264,7 +264,11 @@ export class RunHud extends TeamHud {
       shade.style.height = `${Math.round(Math.min(1, arms.waits[at]! / Math.max(1, arms.cooldowns[at]!)) * 100)}%`;
     });
     const owned = (mine.finds.vanish ?? 0) > 0;
-    this.vanish.draw(JSON.stringify([owned, mine.vanish, mine.vanishWait, canDash, keyLabel('vanish'), keyLabel('dash')]), () => [
+    const blocks = held === 'sword';
+    const guarding = isGuarding(arms);
+    const blockWait = blocks && !guarding ? Math.ceil(arms.guardWait / 1000) : 0;
+    this.vanish.draw(JSON.stringify([owned, mine.vanish, mine.vanishWait, canDash, blocks, guarding, blockWait, stopped, keyLabel('vanish'), keyLabel('dash'), keyLabel('block')]), () => [
+      ...(blocks ? [actionSlot('Blok', 'block', uiIcon('block', { scale: 4 }), stopped ? 'empty' : guarding ? 'chosen' : blockWait > 0 ? 'wait' : 'plain', blockWait > 0 ? String(blockWait) : '')] : []),
       actionSlot('Zryw', 'dash', uiIcon('red', { scale: 4 }), canDash ? 'red' : 'wait'),
       ...(owned
         ? [actionSlot('Zniknięcie', 'vanish', lootIcon('vanish', 3), mine.vanish > 0 ? 'active' : mine.vanishWait > 0 ? 'wait' : 'blue', mine.vanish > 0 ? `${mine.vanish} s` : mine.vanishWait > 0 ? String(mine.vanishWait) : '')]

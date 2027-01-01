@@ -8,10 +8,10 @@ import { LASTING, moveThreats, threatBox } from '../bossAttacks.ts';
 import { DEFAULT_CLASS, statsOf, type ClassId } from '../classes.ts';
 import { DEFAULT_JUNK, MAX_LAG } from '../match.ts';
 import { PathField, segmentOf } from '../paths.ts';
-import { bounceOffHeads, bouncePlayer, createPlayer, NO_INPUT, reaches, stepCharacter, type PlayerInput } from '../player.ts';
+import { bounceOffHeads, bouncePlayer, createPlayer, isGuarding, NO_INPUT, reaches, stepCharacter, type PlayerInput } from '../player.ts';
 import { createDice, rollBetween, rollItem } from '../random.ts';
 import { lightSpot, stepVampire, type Chase } from '../vampire.ts';
-import { friendsNear, hurt, ignite, isLast, loseHearts, removeFoe, standUp, stepEffects, strike } from './combat.ts';
+import { friendsNear, hurt, ignite, isLast, loseHearts, removeFoe, parry, standUp, stepEffects, strike } from './combat.ts';
 import { createDirector, spawnFoe, stepDirector, isFull } from './director.ts';
 import { foeBox, isActive, type Foe, type FoeType } from './foes.ts';
 import { finishStatue, stepGates } from './gates.ts';
@@ -95,7 +95,7 @@ function createTraveller(dice: Run['dice'], nick: string, classId: ClassId): Tra
     hasCloves: false,
     weapon: 'breath',
     cloveLeft: 0,
-    arms: { slots: [first, second === 'random' ? drawStartingWeapon(dice) : second], active: 0, waits: [0, 0], cooldowns: [0, 0], blockedLeft: 0, disarmed: false, drift: 0 },
+    arms: { slots: [first, second === 'random' ? drawStartingWeapon(dice) : second], active: 0, waits: [0, 0], cooldowns: [0, 0], blockedLeft: 0, disarmed: false, drift: 0, guardLeft: 0, guardWait: 0 },
     powers: { damage: 1, garlic: 1, plain: 1, stomp: 1, reach: 1, breathReach: 1, reviveRate: 1, regen: 1, pay: 1, chili: 0, garland: 0, push: 0, reek: 0, slayer: 1, mask: false, series: 0, longer: 1, tooth: 0, dear: 1, pull: 1, feet: 1, oil: 0, plunge: 0, shove: 0 },
     hearts,
     maxHearts: hearts,
@@ -109,6 +109,7 @@ function createTraveller(dice: Run['dice'], nick: string, classId: ClassId): Tra
     brushes: 0,
     earned: 0,
     kills: 0,
+    spiked: 0,
     downs: 0,
     revives: 0,
     onions: 0,
@@ -504,6 +505,7 @@ function fight(run: Run): void {
       player.arms.blockedLeft = EXPEDITION.lightBlock;
     }
     const trail = player.mover.dash.active ? scorch(run, player, index, box) : false;
+    if (isGuarding(player.arms)) parry(run, index, box);
     const biter = run.foes.find((foe) => isActive(foe) && foe.stunLeft === 0 && !(trail && foe.warden === null) && !isAway(foe) && overlaps(foeBox(foe), box));
     if (biter?.warden?.brain.move === 'sack') rob(run, biter, player, index);
     else if (biter) hurt(run, player, index, biter, biter.warden?.id ?? (biter.type as FoeType));

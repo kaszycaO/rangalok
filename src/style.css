@@ -39,6 +39,7 @@ html, body {
 [data-action='dash'] { --r: 90; --b: 80; --s: 52; }
 [data-action='vanish'] { --r: 156; --b: 56; --s: 52; }
 [data-action='swap'] { --r: 162; --b: 0; --s: 48; --h: 46; }
+[data-action='block'] { --r: 146; --b: 112; --s: 54; }
 .button {
   position: relative; padding: 0; overflow: hidden;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
@@ -59,7 +60,11 @@ html, body {
 [data-action='breath']::after { content: ''; position: absolute; inset: 0; background: conic-gradient(rgb(22 10 20 / 0.72) var(--cooldown, 0deg), transparent 0); }
 [data-action='dash'] { border-color: #ff4f6d; }
 [data-action='vanish'] { border-color: #4da3ff; }
-[data-action='vanish'] .wait:not(:empty) { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(22 10 20 / 0.6); color: #4da3ff; font-size: calc(22px * var(--u)); text-shadow: 2px 2px 0 #160a14; }
+[data-action='block'] { border-color: #ffe08a; }
+[data-action='block'] .icon { height: calc(22px * var(--u)); }
+[data-action='block'] .label { font-size: calc(14px * var(--u)); }
+[data-action='block'] .wait { --wait: #ffe08a; }
+.button .wait:not(:empty) { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(22 10 20 / 0.6); color: var(--wait, #4da3ff); font-size: calc(22px * var(--u)); text-shadow: 2px 2px 0 #160a14; }
 [data-action='swap'] svg { width: calc(18px * var(--u)); height: calc(18px * var(--u)); }
 [data-action='swap'] .label { font-size: calc(14px * var(--u)); }
 [data-action='interact'].context { border-color: #fdb51e; }

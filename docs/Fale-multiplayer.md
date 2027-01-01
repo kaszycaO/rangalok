@@ -838,6 +838,7 @@ Podstawowa jest dostępna od razu. Pozostałe odblokowuje się raz na konto, spe
 | Hazardzista | as w ręce |
 | Fanatyk czosnku | wianek czosnku na szyi |
 | Łasuch | śliniak i widelec |
+| Szermierz (tylko Wyprawa) | kapelusz z piórem |
 
 - Nakładka na sprite: osobny arkusz na Klasę z tymi samymi 12 klatkami 32×32 co Manekin. Pasuje do Manekina i gotowych sprite'ów i nie zależy od kolorów gracza.
 - Nakładka robi to samo co postać: odwraca się z nią, szarzeje przy Powaleniu i blednie przy Zniknięciu.

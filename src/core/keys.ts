@@ -4,7 +4,7 @@ import type { Action } from './input';
 /** What a key can do: the game's actions, walking, and the wheel of Pingi in Fale. */
 export type KeyAction = 'left' | 'right' | Action | 'wheel';
 
-export const KEY_ACTIONS: readonly KeyAction[] = ['left', 'right', 'jump', 'breath', 'interact', 'dash', 'vanish', 'swap', 'wheel'];
+export const KEY_ACTIONS: readonly KeyAction[] = ['left', 'right', 'jump', 'breath', 'interact', 'dash', 'vanish', 'swap', 'block', 'wheel'];
 
 export const KEY_ACTION_NAMES: Record<KeyAction, string> = {
   left: 'W lewo',
@@ -15,6 +15,7 @@ export const KEY_ACTION_NAMES: Record<KeyAction, string> = {
   dash: 'Zryw',
   vanish: 'Błękit',
   swap: 'Zmień atak',
+  block: 'Blok mieczem (Wyprawa)',
   wheel: 'Pingi (Fale)',
 };
 
@@ -32,6 +33,7 @@ export const DEFAULT_KEYS: KeyBindings = {
   dash: ['KeyC', 'ShiftLeft', 'ShiftRight'],
   vanish: ['KeyV'],
   swap: ['KeyR'],
+  block: ['KeyF'],
   wheel: ['KeyQ'],
 };
 

@@ -7,10 +7,10 @@ import { WARDENS } from '../../config/expedition.ts';
 import type { BossMove } from '../../core/bossBrain.ts';
 import type { ThreatView } from '../bossAttacks.ts';
 import type { ClassId } from '../classes.ts';
-import { characterData, type CharacterData, type PlayerState } from '../player.ts';
+import { characterData, isGuarding, type CharacterData, type PlayerState } from '../player.ts';
 import { isHidden, landingOf, lightSpot } from '../vampire.ts';
 import { plateLeft } from './combat.ts';
-import { exhaleReach, holdsTorch, smokeReach } from './weapons.ts';
+import { exhaleReach, holdsSword, holdsTorch, smokeReach } from './weapons.ts';
 import type { ChestKind, CurseId, Curses, Finds, LootId } from './finds.ts';
 import { FOE_TYPES, RUN_ELITE_IDS, type Foe, type FoeType, type RunElite } from './foes.ts';
 import { votesOf } from './gates.ts';
@@ -39,6 +39,8 @@ const FIELDS = { players: 5, foes: 14, threats: 6, shots: 4, puddles: 5 } as con
 type Table = keyof typeof FIELDS;
 const TABLES = Object.keys(FIELDS) as Table[];
 
+/** The state of a player stands over her 15 flags. */
+const STATE = 2 ** 15;
 const flags = (...on: boolean[]): number => on.reduce((sum, one, at) => sum + (one ? 2 ** at : 0), 0);
 const bit = (value: number, at: number): boolean => Math.floor(value / 2 ** at) % 2 === 1;
 
@@ -66,7 +68,7 @@ export interface TravellerView {
   reviving: boolean;
   vanished: boolean;
   vanishLeft: number;
-  /** How far her breath and her smoke reach, for drawing them. */
+  /** How far her breath, or the Miecz in her hand, and her smoke reach, for drawing them. */
   breathReach: number;
   smoke: number;
   smoking: boolean;
@@ -74,6 +76,9 @@ export interface TravellerView {
   shielded: boolean;
   /** Her breath is fire. */
   flaming: boolean;
+  /** The Miecz is in her hand, and it is a Blok now. */
+  sword: boolean;
+  guarding: boolean;
   /** How many times as large her feet are. */
   feet: number;
 }
@@ -229,7 +234,7 @@ const travellerRow = (player: Traveller): Row => {
   return [
     Math.round(body.x),
     Math.round(body.y),
-    flags(facing > 0, body.blocked.down, dash.active, player.breath.active, player.invulnerableLeft > 0, Math.abs(body.velocityX) > 5, body.velocityY < 0, player.reviving !== null, player.hidden, player.onionLeft > 0, player.smokeLeft > 0, (player.finds.shield ?? 0) > 0 && player.shieldLeft === 0, holdsTorch(player)) + 8192 * STATES.indexOf(player.state),
+    flags(facing > 0, body.blocked.down, dash.active, player.breath.active, player.invulnerableLeft > 0, Math.abs(body.velocityX) > 5, body.velocityY < 0, player.reviving !== null, player.hidden, player.onionLeft > 0, player.smokeLeft > 0, (player.finds.shield ?? 0) > 0 && player.shieldLeft === 0, holdsTorch(player), holdsSword(player), isGuarding(player.arms)) + STATE * STATES.indexOf(player.state),
     Math.max(0, Math.ceil(player.downedLeft / 250)),
     Math.round(player.revive * 100),
   ];
@@ -400,6 +405,7 @@ export class RunSender {
         return !mine && near(eyes, run.players[event.player]!.mover.body);
       case 'boost':
       case 'stomp':
+      case 'parried':
         return mine || near(eyes, run.players[event.player]!.mover.body);
       default:
         return true;
@@ -413,7 +419,7 @@ function travellerView(row: Row, slow: Slow['team'][number], nick: string, vanis
   return {
     nick,
     classId: slow.classId,
-    state: STATES[Math.floor(on / 8192)]!,
+    state: STATES[Math.floor(on / STATE)]!,
     x,
     y,
     velocityX: bit(on, 5) ? facing * 100 : 0,
@@ -439,6 +445,8 @@ function travellerView(row: Row, slow: Slow['team'][number], nick: string, vanis
     ghosts: slow.ghosts,
     shielded: bit(on, 11),
     flaming: bit(on, 12),
+    sword: bit(on, 13),
+    guarding: bit(on, 14),
     feet: slow.feet,
   };
 }

@@ -19,7 +19,7 @@ import { DEALS, type Trade } from './expedition/state.ts';
 import type { RunPacket } from './expedition/wire.ts';
 
 /** Raised whenever a message changes; a client of another version is told to update (Fale §11.5). */
-export const PROTOCOL_VERSION = 16;
+export const PROTOCOL_VERSION = 17;
 
 /** Players in a Poczekalnia and a Mecz. */
 export const LOBBY_SIZE = 6;
@@ -346,7 +346,7 @@ export function shopOf(match: Match, player: MatchPlayer): ShopView {
  * An input as it goes: its frame and one number for the buttons. 60 a second go up from a phone, whose line up is
  * the narrow one.
  */
-const BUTTONS = ['jump', 'dash', 'breath', 'interact', 'vanish', 'swap'] as const satisfies readonly (keyof PlayerInput)[];
+const BUTTONS = ['jump', 'dash', 'breath', 'interact', 'vanish', 'swap', 'block'] as const satisfies readonly (keyof PlayerInput)[];
 export type PackedInput = [frame: number, buttons: number];
 
 export const packInput = (frame: number, input: PlayerInput): PackedInput => [frame, input.direction + 1 + BUTTONS.reduce((sum, button, at) => sum + (input[button] ? 4 << at : 0), 0)];
@@ -434,8 +434,8 @@ export function parseClientMessage(text: string): ClientMessage | null {
     case 'pong':
       return typeof message['time'] === 'number' ? { type: 'pong', time: message['time'] } : null;
     case 'input': {
-      const { frame, direction, jump, dash, breath, interact, vanish = false, swap = false } = message;
-      const buttons = [jump, dash, breath, interact, vanish, swap];
+      const { frame, direction, jump, dash, breath, interact, vanish = false, swap = false, block = false } = message;
+      const buttons = [jump, dash, breath, interact, vanish, swap, block];
       if (!Number.isSafeInteger(frame) || !isDirection(direction) || !buttons.every((button) => typeof button === 'boolean')) return null;
       return {
         type: 'input',
@@ -447,6 +447,7 @@ export function parseClientMessage(text: string): ClientMessage | null {
         interact: interact as boolean,
         vanish: vanish as boolean,
         swap: swap as boolean,
+        block: block as boolean,
       };
     }
     case 'ready':

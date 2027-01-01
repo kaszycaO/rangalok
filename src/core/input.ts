@@ -1,4 +1,4 @@
-export type Action = 'jump' | 'breath' | 'interact' | 'dash' | 'vanish' | 'swap';
+export type Action = 'jump' | 'breath' | 'interact' | 'dash' | 'vanish' | 'swap' | 'block';
 export type Source = string;
 
 /**

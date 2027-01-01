@@ -28,11 +28,13 @@ export interface ClassStats {
 export type ClassId = keyof typeof CLASS_STATS;
 export const DEFAULT_CLASS = 'basic' satisfies ClassId;
 export const CLASS_IDS = Object.keys(CLASS_STATS) as ClassId[];
-export const CLASS_NAMES: Record<ClassId, string> = { basic: 'Podstawowa', medic: 'Medyk', tank: 'Tank', gambler: 'Hazardzista', garlicFan: 'Fanatyk czosnku', foodie: 'Łasuch' };
+export const CLASS_NAMES: Record<ClassId, string> = { basic: 'Podstawowa', medic: 'Medyk', tank: 'Tank', gambler: 'Hazardzista', garlicFan: 'Fanatyk czosnku', foodie: 'Łasuch', fencer: 'Szermierz' };
 
 /** Klasy that make no sense in a Wyprawa: there she plays the Podstawowa instead (§19.3). */
 export const FALE_ONLY: readonly ClassId[] = ['foodie'];
-export const classIn = (id: ClassId, expedition: boolean): ClassId => (expedition && FALE_ONLY.includes(id) ? DEFAULT_CLASS : id);
+/** And the other way round: its Miecz is a Broń of the Wyprawa. */
+export const EXPEDITION_ONLY: readonly ClassId[] = ['fencer'];
+export const classIn = (id: ClassId, expedition: boolean): ClassId => ((expedition ? FALE_ONLY : EXPEDITION_ONLY).includes(id) ? DEFAULT_CLASS : id);
 
 /** The sheet of her Akcesorium, on the frames of the Manekin (§17.6); the Podstawowa has none. */
 export const accessoryOf = (id: ClassId): string | null => (id === DEFAULT_CLASS ? null : `accessory-${id}`);
@@ -42,13 +44,14 @@ export const isClassId = (id: unknown): id is ClassId => typeof id === 'string' 
 /** Klasy to be earned: everyone has the Podstawowa. */
 export type EarnedClass = keyof typeof CLASS_UNLOCKS;
 export const EARNED_CLASSES = Object.keys(CLASS_UNLOCKS) as EarnedClass[];
-/** What gives each for good, in one Mecz (§17.4). */
+/** What gives each for good, in one Mecz (§17.4) or one Wyprawa. */
 export const UNLOCK_HINTS: Record<EarnedClass, string> = {
   medic: `Wskrześ innych graczy ${CLASS_UNLOCKS.medic} razy w jednym Meczu.`,
   tank: `Przyjmij ${CLASS_UNLOCKS.tank} trafień w jednym Meczu. Te w Czosnek też się liczą.`,
   gambler: `Wylosuj ${CLASS_UNLOCKS.gambler} razy w jednym Meczu puste płótno albo coś bezużytecznego.`,
   garlicFan: `Kup u Dadi ${CLASS_UNLOCKS.garlicFan} Czosnków w jednym Meczu.`,
   foodie: `Kup u Pana Stanisława ${CLASS_UNLOCKS.foodie} Posiłki w jednym Meczu.`,
+  fencer: `Pokonaj Kołkami ${CLASS_UNLOCKS.fencer} wampirów w jednej Wyprawie.`,
 };
 const isEarnedClass = (id: unknown): id is EarnedClass => typeof id === 'string' && Object.hasOwn(CLASS_UNLOCKS, id);
 

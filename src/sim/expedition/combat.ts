@@ -1,10 +1,12 @@
 import { ARMOUR_SAFE, BLEED, BURN, DIFFICULTY, DIRECTOR, EXPEDITION, FIND_EFFECTS, FOES, RUN_ELITES, RUN_STOMP, WARDENS } from '../../config/expedition.ts';
 import { HEDGE_VAMPIRE, MATCH, TILE, WAVES, WAVE_VAMPIRES } from '../../config/gameplay.ts';
-import { touchesCircle } from '../../core/box.ts';
+import { overlaps, touchesCircle, type Box } from '../../core/box.ts';
+import { threatBox, type ThreatKind } from '../bossAttacks.ts';
 import { roll } from '../random.ts';
 import { scareVampire } from '../vampire.ts';
 import { foeBox, isActive, type Foe, type FoeType } from './foes.ts';
 import { copiesOf } from './finds.ts';
+import { rulesOf } from './loot.ts';
 import { reignFloor } from './throne.ts';
 import { isAway, isGuarded, isShielded, wardenBeaten } from './wardens.ts';
 import { difficultyOf, heal, isStanding, pay, type DealtBy, type Run, type RunHitSource, type Traveller } from './state.ts';
@@ -43,7 +45,7 @@ export const friendsNear = (run: Run, player: Traveller, reach: number): Travell
 export const isLast = (run: Run, player: Traveller): boolean =>
   run.players.some(({ left, state }) => left === null && state !== 'standing') && run.players.every((other) => other === player || !isStanding(other));
 
-/** How many times as hard her Broń and Kołki hit this vampire now: what her Znaleziska, and those of her friends, make of where she stands. */
+/** How many times as hard her Broń and Kołki hit this vampire now: what her Klasa and Znaleziska, and those of her friends, make of where she stands. */
 export function situation(run: Run, foe: Foe, by: number): number {
   const player = run.players[by]!;
   const { finds, mover: { body } } = player;
@@ -59,6 +61,8 @@ export function situation(run: Run, foe: Foe, by: number): number {
   times *= (1 + oath.damage) ** Math.max(0, ...friendsNear(run, player, oath.reach).map((friend) => copiesOf(friend.finds, 'oath')));
   const last = copiesOf(finds, 'lastScene');
   if (last > 0 && isLast(run, player)) times *= 1 + lastScene.damage * last;
+  const { far } = rulesOf(player);
+  if (far && !touchesCircle(foeBox(foe), body.x, body.y - body.height / 2, far.from)) times *= far.damage;
   return times;
 }
 
@@ -204,6 +208,7 @@ export function wound(run: Run, foe: Foe, by: number, damage: number, what: Deal
   // What a blow has over the life left is lost.
   count(run, by, what, before - Math.max(0, foe.life));
   if (foe.life > 1e-6) return 'hurt';
+  if (what === 'stomp' || what === 'spikes') run.players[by]!.spiked++;
   defeat(run, foe, by);
   return 'defeated';
 }
@@ -276,6 +281,19 @@ function countKill(run: Run, index: number): void {
 
 /** On her way down, whether from a jump or off a ledge. */
 const isFalling = ({ mover: { body } }: Traveller): boolean => body.velocityY > 0 && !body.blocked.down;
+
+/** What flies or rolls at her. Not the stamp marked on the ground, nor the wave that runs along it: those she jumps over. */
+const PROJECTILES: ReadonlySet<ThreatKind> = new Set<ThreatKind>(['folder', 'brush', 'coin', 'yarn']);
+
+/** Blok: what touches her or flies at her does nothing, and whoever it came from is stunned as by Kołki. Attacks around a Strażnik, and the ground, still hurt. */
+export function parry(run: Run, index: number, box: Box): void {
+  const touching = run.foes.filter((foe) => isActive(foe) && foe.stunLeft === 0 && !isAway(foe) && overlaps(foeBox(foe), box));
+  const flying = run.threats.filter((threat) => threat.wait === 0 && PROJECTILES.has(threat.kind) && overlaps(threatBox(threat), box));
+  if (touching.length === 0 && flying.length === 0) return;
+  run.threats = run.threats.filter((threat) => !flying.includes(threat));
+  for (const foe of run.foes) if (isActive(foe) && (touching.includes(foe) || flying.some(({ owner }) => owner === foe.id))) stun(foe);
+  run.events.push({ type: 'parried', player: index });
+}
 
 /** Takes half a heart, or a whole one when a Strażnik Krainy hits her; `by` throws her back. */
 export function hurt(run: Run, player: Traveller, index: number, by: Foe | null, source: RunHitSource): boolean {

@@ -83,6 +83,8 @@ export interface Traveller extends Character {
   brushes: number;
   earned: number;
   kills: number;
+  /** Of them with her Kołki, the Ruchome ones too. */
+  spiked: number;
   downs: number;
   revives: number;
   onions: number;
@@ -166,6 +168,8 @@ export type RunEvent =
   | { type: 'reign'; phase: number }
   /** Osłona z wianka took a hit. */
   | { type: 'blocked' | 'vanished' | 'appeared'; player: number }
+  /** Her Miecz stopped a touch or something thrown. */
+  | { type: 'parried'; player: number }
   /** Czosnkowy pancerz took one. */
   | { type: 'plated'; player: number }
   /** Rozgrzany olej of a beaten vampire; a kill of a HeadCrasher that pushes the others away. */
@@ -244,7 +248,7 @@ export interface Statue {
 export interface Shot {
   id: number;
   owner: number;
-  kind: Exclude<WeaponId, 'breath' | 'paste' | 'censer' | 'torch'>;
+  kind: Exclude<WeaponId, 'breath' | 'paste' | 'censer' | 'torch' | 'sword'>;
   damage: number;
   x: number;
   y: number;

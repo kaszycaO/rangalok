@@ -161,9 +161,14 @@ export const WEAPONS = {
   censer: { damage: 6, cooldown: 4500, radius: 44, life: 5000, every: 500 },
   /** Breathed like garlic, but it is fire: every blow adds a stack of Podpalenie. */
   torch: { damage: 4, cooldown: 2200 },
+  /** Miecz dwuręczny: one cut of everything in front of her, from her body to `reach` ahead. */
+  sword: { damage: 8, cooldown: 600, reach: 2 * TILE, height: 32 },
   /** Ruchome kołki: her Kołki shot down; until they are back she has none. Nothing changes this wait. */
   spikes: { damage: RUN_STOMP.damage, cooldown: 3000, speed: 420, gravity: 300, life: 1200, width: 12, height: 14 },
 } as const;
+
+/** Blok of the Miecz: how long it stops touch and projectiles, and how long it waits from its end. Nothing changes this wait. */
+export const BLOCK = { time: 400, cooldown: 4000 } as const;
 
 /** The cloud of a bomb: vampires in it are this slow, and it hurts a little. */
 export const CLOUD = { slow: 0.45, damage: 3, every: 500 } as const;
@@ -254,6 +259,8 @@ export interface RunClassRules {
   breathReach?: number;
   plain?: number;
   reek?: number;
+  /** To vampires this far from her or farther, in px, her blows take this part. */
+  far?: { from: number; damage: number };
 }
 
 /** Klasy in a Wyprawa, on top of the run, jump, hearts and Wskrzeszanie they have in Fale. */
@@ -265,6 +272,8 @@ export const RUN_CLASSES = {
   garlicFan: { starts: ['breath', 'cloves'], garlicCooldown: 2 / 3, breathReach: -0.25, plain: 0.75, reek: 1.5 },
   /** Only in Fale (`FALE_ONLY`): nobody cooks here. */
   foodie: {},
+  /** Only here (`EXPEDITION_ONLY`). */
+  fencer: { starts: ['sword', null], far: { from: 4 * TILE, damage: 0.5 } },
 } as const satisfies Record<string, RunClassRules>;
 
 /** The random Broń of the Hazardzista: how often of each quality. */

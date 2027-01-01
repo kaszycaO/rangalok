@@ -5,8 +5,8 @@ export interface TouchControls {
   setInteractVisible(visible: boolean): void;
   /** Only once she has the dash. */
   setDashVisible(visible: boolean): void;
-  /** Buttons of Fale: Błękit and Zmień, once bought. */
-  setActionVisible(action: 'vanish' | 'swap', visible: boolean): void;
+  /** Buttons of the Multiplayer: Błękit and Zmień, once bought, and Blok, with the Miecz in her hand. */
+  setActionVisible(action: 'vanish' | 'swap' | 'block', visible: boolean): void;
   /** cooldown: 1 right after a breath, 0 when ready. */
   setBreath(available: boolean, cooldown: number): void;
   /** The picture of the attack in her hand; null for the Czosnek. */
@@ -17,6 +17,8 @@ export interface TouchControls {
   setSwapLabel(text: string): void;
   /** Seconds until Błękit is back, or null when it is ready. */
   setVanishWait(seconds: number | null): void;
+  /** The same of the Blok. */
+  setBlockWait(seconds: number | null): void;
   /** Drops every active touch, e.g. when the game pauses. */
   reset(): void;
 }
@@ -42,6 +44,11 @@ export function createTouchControls(root: HTMLElement, input: InputState): Touch
   const dash = root.querySelector<HTMLButtonElement>('[data-action="dash"]')!;
   const swapLabel = root.querySelector<HTMLElement>('[data-action="swap"] .label')!;
   const vanishWait = root.querySelector<HTMLElement>('[data-action="vanish"] .wait')!;
+  const blockWait = root.querySelector<HTMLElement>('[data-action="block"] .wait')!;
+  const showWait = (node: HTMLElement, seconds: number | null): void => {
+    const text = seconds === null ? '' : String(Math.ceil(seconds));
+    if (node.textContent !== text) node.textContent = text;
+  };
   let interactLook = '';
   let attackIcon: string | null = null;
   const releases = new Set<() => void>();
@@ -163,10 +170,8 @@ export function createTouchControls(root: HTMLElement, input: InputState): Touch
     setSwapLabel(text) {
       if (swapLabel.textContent !== text) swapLabel.textContent = text;
     },
-    setVanishWait(seconds) {
-      const text = seconds === null ? '' : String(Math.ceil(seconds));
-      if (vanishWait.textContent !== text) vanishWait.textContent = text;
-    },
+    setVanishWait: (seconds) => showWait(vanishWait, seconds),
+    setBlockWait: (seconds) => showWait(blockWait, seconds),
     reset() {
       for (const release of releases) release();
     },

@@ -942,10 +942,12 @@ export class FaleMode {
     touch.setVisible(false);
     touch.setActionVisible('swap', false);
     touch.setActionVisible('vanish', false);
+    touch.setActionVisible('block', false);
     touch.setInteractLook(null);
     touch.setAttackIcon(null);
     touch.setSwapLabel('Zmień');
     touch.setVanishWait(null);
+    touch.setBlockWait(null);
     pauseButton.hidden = true;
     this.hud.setVisible(false);
     this.wheel.close();

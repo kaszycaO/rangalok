@@ -1,6 +1,7 @@
 /** The window of Klasy over the Poczekalnia (docs/Fale-multiplayer.md §17.5): what each gives and takes, and how to earn it. */
 import { RUN_CLASSES, type RunClassRules } from '../config/expedition';
-import { CLASS_IDS, CLASS_NAMES, DEFAULT_CLASS, FALE_ONLY, statsOf, UNLOCK_HINTS, type ClassId, type EarnedClass } from '../sim/classes';
+import { TILE } from '../config/gameplay';
+import { CLASS_IDS, classIn, CLASS_NAMES, DEFAULT_CLASS, EXPEDITION_ONLY, FALE_ONLY, statsOf, UNLOCK_HINTS, type ClassId, type EarnedClass } from '../sim/classes';
 import { WEAPON_FINDS } from '../sim/expedition/finds';
 import { create } from '../ui/dom';
 import { dialog, icon } from '../ui/menu/kit';
@@ -61,6 +62,7 @@ export const runTraits = (id: ClassId): ClassTrait[] => gainsFirst((add) => {
   const plain = (rules.plain ?? 1) - 1;
   add(plain, `Każda inna Broń zadaje ${percent(plain)} obrażeń`);
   add(rules.reach ?? 0, `Twoja Broń ma ${percent(rules.reach ?? 0)} zasięgu`);
+  if (rules.far) add(rules.far.damage - 1, `${percent(rules.far.damage - 1)} obrażeń wampirom ${rules.far.from / TILE} pola od ciebie i dalej`);
   add(rules.breathReach ?? 0, `${percent(rules.breathReach ?? 0)} zasięgu oddechu`);
   if (rules.luck) add(1, `${Math.round(rules.luck * 100)}% szans na lepszą jakość ze Skrzynki`);
   add(-(rules.chests ?? 0), `${percent(rules.chests ?? 0)} ceny Skrzynek`);
@@ -73,7 +75,7 @@ export interface ClassSpec {
   /** Klasy of her account; null while unknown. */
   earned: readonly EarnedClass[] | null;
   message: string | null;
-  /** The Poczekalnia of a Wyprawa: Klasy only for Fale cannot be taken there. */
+  /** The Poczekalnia of a Wyprawa, not of Fale: each has a Klasa the other has not. */
   expedition: boolean;
   onChoose: (id: ClassId) => void;
   onClose: () => void;
@@ -82,9 +84,9 @@ export interface ClassSpec {
 export function classView(spec: ClassSpec): HTMLElement {
   const cards = CLASS_IDS.map((id) => {
     const earned = id === DEFAULT_CLASS || spec.earned?.includes(id);
-    const hint = !earned ? UNLOCK_HINTS[id] : spec.expedition && FALE_ONLY.includes(id) ? 'Tylko w Falach.' : null;
+    const hint = !earned ? UNLOCK_HINTS[id] : classIn(id, spec.expedition) === id ? null : spec.expedition ? 'Tylko w Falach.' : 'Tylko w Wyprawie.';
     const chosen = id === spec.chosen;
-    const traits = spec.expedition && !FALE_ONLY.includes(id) ? runTraits(id) : classTraits(id);
+    const traits = EXPEDITION_ONLY.includes(id) || (spec.expedition && !FALE_ONLY.includes(id)) ? runTraits(id) : classTraits(id);
     const card = create(
       'button',
       { type: 'button', className: `fale-class${hint ? ' locked' : ''}`, disabled: hint !== null },

@@ -1,11 +1,12 @@
 /** What is left of a Wyprawa when it is over: for the summary, the Ranking and her account. */
-import type { ClassId } from '../classes.ts';
+import { CLASS_UNLOCKS } from '../../config/gameplay.ts';
+import type { ClassId, EarnedClass } from '../classes.ts';
 import type { WeaponId } from '../player.ts';
 import type { Standing } from '../ranking.ts';
 import { breadForRun } from '../skins.ts';
 import type { Curses, Finds } from './finds.ts';
 import { runFeats, type RunFeat } from './records.ts';
-import type { Run } from './state.ts';
+import type { Run, Traveller } from './state.ts';
 import type { WardenId } from './wardens.ts';
 
 /** The place of a Wyprawa in a Poczekalnia, where Fale have their Dzielnica: so codes, invitations and Szybka gra work alike. */
@@ -31,6 +32,8 @@ export interface TravellerSummary {
   tag: string | null;
   /** What this Wyprawa proves for her, also what an earlier one has. */
   feats: RunFeat[];
+  /** Klasy it gives her for good; the server leaves those she had. */
+  classes: EarnedClass[];
   /** Kromki chleba for this Wyprawa; 0 when it was not saved. */
   bread: number;
 }
@@ -49,6 +52,9 @@ export interface RunSummary {
   players: TravellerSummary[];
 }
 
+/** Klasy this Wyprawa has earned her, also for one who left. */
+export const classesEarned = ({ spiked }: Pick<Traveller, 'spiked'>): EarnedClass[] => (spiked >= CLASS_UNLOCKS.fencer ? ['fencer'] : []);
+
 /** Everything but what the server adds: where it stands and the tags. */
 export function resultOf(run: Run): RunSummary {
   return {
@@ -59,7 +65,7 @@ export function resultOf(run: Run): RunSummary {
     land: run.land.id,
     met: [...new Set(run.met)],
     standings: null,
-    players: run.players.map(({ nick, classId, kills, revives, downs, earned, arms, finds, curses, left }, index) => ({
+    players: run.players.map(({ nick, classId, kills, revives, downs, earned, arms, finds, curses, left, spiked }, index) => ({
       nick,
       classId,
       kills,
@@ -72,6 +78,7 @@ export function resultOf(run: Run): RunSummary {
       left,
       tag: null,
       feats: runFeats(run, index),
+      classes: classesEarned({ spiked }),
       bread: breadForRun(run, left),
     })),
   };

@@ -1,11 +1,12 @@
 /** The Ranking and statistics of the Wyprawa in the database (docs/Wyprawa-multiplayer.md). Only the match server writes them. */
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import { EXPEDITION } from '../src/config/expedition.ts';
+import type { EarnedClass } from '../src/sim/classes.ts';
 import { RUN_SEASON, type RunEntry, type RunFeat, type RunRankingView, type RunStats } from '../src/sim/expedition/records.ts';
 import type { RunTable } from '../src/sim/expedition/result.ts';
 import { RANKING_SIZE, type Standing } from '../src/sim/ranking.ts';
 import { transaction } from './db.ts';
-import { teamKey } from './fale.ts';
+import { createFaleStore, teamKey } from './fale.ts';
 import { createSkinStore } from './skins.ts';
 
 const SCHEMA = `
@@ -45,6 +46,8 @@ export interface RunMember {
   /** Krainy completed when she left for good, null when she stayed. */
   left: number | null;
   feats: RunFeat[];
+  /** Klasy it gives her. */
+  classes: EarnedClass[];
   /** Kromki chleba it gives her. */
   bread: number;
 }
@@ -96,6 +99,7 @@ const bestOf = (table: RunTable): string => `
 export function createExpeditionStore(db: DatabaseSync) {
   db.exec(SCHEMA);
   const skins = createSkinStore(db);
+  const fale = createFaleStore(db);
   const one = <T>(sql: string, ...values: SQLInputValue[]): T | undefined => db.prepare(sql).get(...values) as T | undefined;
 
   const entryOf = (table: RunTable, row: Row, place: number): RunEntry => ({
@@ -127,6 +131,7 @@ export function createExpeditionStore(db: DatabaseSync) {
 
   return {
     featsOf,
+    classesOf: fale.classesOf,
 
     /** Saves a finished Wyprawa and its players' statistics, all or nothing; returns where it stands. */
     save(given: RunTeamResult): Record<RunTable, Standing | null> {
@@ -139,7 +144,7 @@ export function createExpeditionStore(db: DatabaseSync) {
         db.prepare(
           'INSERT INTO run_results (players, completed, reached, won, time, beaten, nicks, team_key, season, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         ).run(members.length, completed, reached, won ? 1 : 0, time, beaten, JSON.stringify(members.map(({ nick }) => nick)), key, RUN_SEASON, at);
-        for (const { id, kills, revives, downs, left, feats, bread } of members) {
+        for (const { id, kills, revives, downs, left, feats, classes, bread } of members) {
           const victory = won && left === null;
           db.prepare(
             `INSERT INTO run_stats (account_id, runs, wins, kills, revives, downs, farthest, fastest, feats) VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?)
@@ -147,6 +152,7 @@ export function createExpeditionStore(db: DatabaseSync) {
                downs = downs + excluded.downs, farthest = max(farthest, excluded.farthest),
                fastest = min(coalesce(fastest, excluded.fastest), coalesce(excluded.fastest, fastest)), feats = excluded.feats`,
           ).run(id, victory ? 1 : 0, kills, revives, downs, left ?? completed, victory && completed === EXPEDITION.stages ? time : null, JSON.stringify([...new Set([...featsOf(id), ...feats])]));
+          fale.grant(id, classes);
           skins.add(id, bread);
         }
         return standings;

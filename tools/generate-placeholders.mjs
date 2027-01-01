@@ -301,6 +301,15 @@ const ACCESSORIES = {
     b.rect('#c9d2e0', 24, top + 4, 5, 1);
     b.rect('#c9d2e0', 26, top + 5, 1, 7);
   },
+  /** A hat with a wide brim and a feather. */
+  fencer(b, y) {
+    b.rect('#7a1a3a', 10, 1 + y, 11, 3);
+    b.rect('#7a1a3a', 7, 4 + y, 18, 2);
+    b.rect('#ffc233', 10, 3 + y, 11, 1);
+    b.rect('#fff8ec', 5, 1 + y, 5, 2);
+    b.rect('#fff8ec', 3, 2 + y, 4, 2);
+    b.rect('#c9d2e0', 5, 3 + y, 3, 1);
+  },
 };
 for (const [id, draw] of Object.entries(ACCESSORIES)) {
   const sheet = new Bitmap(32 * POSES.length, 32);
@@ -326,6 +335,7 @@ const CLASS_ICONS = {
   gambler: ['.ooooooooo.', '.orwwwwwwo.', '.owwwowwwo.', '.owwooowwo.', '.owooooowo.', '.owooooowo.', '.owwwowwwo.', '.owwooowwo.', '.owwwwwwro.', '.ooooooooo.'],
   garlicFan: ['..o.....o..', '.ogo...ogo.', 'owwwo.owwwo', 'owwwo.owwwo', '.ooo...ooo.', '.ogo...ogo.', 'owwwooowwwo', 'owwwogowwwo', '.ooowwwooo.', '...owwwo...', '....ooo....'],
   foodie: ['.ooo.o.o.o.', 'owwooeoeoeo', 'owrwoeoeoeo', 'orwroeeeeeo', 'owrwooeeeo.', 'orwro.oeo..', 'owrwo.oeo..', 'orwro.oeo..', 'owrwo.oeo..', '.ooo..oeo..', '.......o...'],
+  fencer: ['.ooo.......', 'owwwooooo..', 'owwwrrrrro.', '.oewrrrrro.', '..oorrrrro.', '..oyyyyyyo.', 'oorrrrrrroo', 'orrrrrrrrro', '.ooooooooo.'],
 };
 // Posiłki of Pan Stanisław (§19).
 const MEAL_ICONS = {
@@ -338,6 +348,8 @@ const MEAL_ICONS = {
 };
 const ICON_COLORS = { e: '#c9d2e0', n: '#d98e32', c: '#f3d9a0', k: '#8a4b22', o: OUTLINE, h: '#6a4028', s: '#d9ab83', t: '#19a39a', w: '#f6eeda', r: '#d3122f', y: '#ffc233', b: '#2a66b8', g: '#5d8a3a' };
 for (const [id, rows] of Object.entries(CLASS_ICONS)) lettered(rows, ICON_COLORS).save(`assets/ui/class-${id}.png`);
+// Blok of the Miecz: the blade held across, with sparks.
+lettered(['......ooo..', 'y....oweo..', '.y..owweo..', '...owweo..y', '..owweo..y.', 'oowweo.....', 'oyyeo.yy...', '.oyyo......', 'ogooyo.y...', 'ogo.oo..y..', '.o.........'], ICON_COLORS).save('assets/ui/block.png');
 for (const [id, rows] of Object.entries(MEAL_ICONS)) lettered(rows, ICON_COLORS).save(`assets/ui/meal-${id}.png`);
 
 // Her own, tired clothes in the prologue: a coat, jeans and no bindi.
@@ -2404,6 +2416,8 @@ const LOOT = {
   // Bollywoodzki finał: curtains and a dancer. Ostatnia scena: one spot of light on a stage.
   finale: [['#c2203c', 0, 0, 4, 14, 12, 0, 4, 14, 0, 0, 16, 3], ['#8a1230', 2, 3, 1, 11, 13, 3, 1, 11], ['#ffc233', 0, 3, 16, 1, 0, 14, 16, 2], ['#ffd9b0', 7, 4, 2, 2, 4, 6, 2, 1, 10, 5, 2, 1], ['#ff4f8b', 6, 6, 4, 4, 5, 10, 6, 3]],
   lastScene: [['#3a2338', 0, 0, 16, 16], ['#8a7a4a', 6, 0, 4, 4, 5, 4, 6, 4, 4, 8, 8, 4], ['#ffe08a', 7, 0, 2, 4, 6, 4, 4, 4, 5, 8, 6, 4, 2, 12, 12, 2], ['#c2203c', 7, 7, 2, 5], ['#ffd9b0', 7, 5, 2, 2], ['#7a4420', 0, 14, 16, 2]],
+  // Miecz dwuręczny: a long blade across, a wide guard, a red grip.
+  sword: [['#c9d3e0', 12, 1, 3, 2, 10, 2, 4, 3, 8, 4, 4, 3, 6, 6, 4, 3], ['#ffffff', 12, 1, 2, 1, 10, 2, 2, 1, 8, 4, 2, 1, 6, 6, 2, 1], ['#ffc233', 3, 6, 2, 3, 4, 8, 3, 2, 6, 10, 3, 2], ['#7a1a3a', 3, 10, 2, 2, 2, 11, 2, 2], ['#ffc233', 1, 13, 2, 2]],
 };
 saveSheet('run-loot', 16, 16, Object.values(LOOT));
 
@@ -2470,6 +2484,8 @@ saveSheet('run-bits', 16, 16, [
 ]);
 save('run-stamp', 32, 48, (bitmap) => rects(bitmap, [['#7a4420', 13, 2, 6, 16, 10, 4, 12, 7], ['#a8703c', 14, 3, 2, 14], ['#57525a', 4, 18, 24, 8, 8, 16, 16, 2], ['#c2173f', 2, 26, 28, 6], ['#ff7a8a', 4, 27, 10, 1]]));
 const dadiGhost = (dy) => [['#dfe8ff', 7, 4 + dy, 10, 14, 8, 3 + dy, 8, 1, 7, 18 + dy, 2, 2, 11, 18 + dy, 2, 2, 15, 18 + dy, 2, 2], ['#ffffff', 8, 5 + dy, 3, 5], ['#e2246f', 7, 3 + dy, 10, 3, 5, 5 + dy, 3, 8], ['#2a2a4a', 10, 9 + dy, 1, 2, 14, 9 + dy, 1, 2], ['#fff8e6', 17, 10 + dy, 4, 4]];
+/** The Miecz in her hands, pointing right; its grip is at the left. */
+saveSheet('run-sword', 40, 12, [[['#7a1a3a', 2, 5, 6, 2], ['#ffc233', 1, 4, 2, 4, 8, 1, 2, 10], ['#c9d3e0', 10, 4, 26, 4, 36, 5, 2, 2], ['#ffffff', 10, 4, 25, 1], ['#8f9ab0', 12, 6, 18, 1]]]);
 saveSheet('run-ghost', 24, 24, [dadiGhost(0), dadiGhost(1)]);
 
 // Wampirza Prababcia: in a rocking chair, with her knitting.

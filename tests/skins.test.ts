@@ -40,7 +40,7 @@ describe('Kromki chleba for a match (§20)', () => {
   it('come with the result of each mode', () => {
     const member: TeamMember = { id: me, nick: 'Lomdi', kills: 1, revives: 0, downs: 0, upgrades: {}, feats: [], classes: [], bread: 40 };
     createFaleStore(db).save({ district: 'bazar', players: 1, wave: 10, time: 1, points: 1, at: 1, members: [member] });
-    createExpeditionStore(db).save({ completed: 1, reached: 1, won: false, time: 1, beaten: 30, at: 1, members: [{ id: me, nick: 'Lomdi', kills: 1, revives: 0, downs: 0, left: null, feats: [], bread: 23 }] });
+    createExpeditionStore(db).save({ completed: 1, reached: 1, won: false, time: 1, beaten: 30, at: 1, members: [{ id: me, nick: 'Lomdi', kills: 1, revives: 0, downs: 0, left: null, feats: [], classes: [], bread: 23 }] });
     expect(createSkinStore(db).wallet(me)).toEqual({ bread: 63, skins: [], emotes: [] });
   });
 });

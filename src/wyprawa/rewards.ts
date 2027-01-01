@@ -2,6 +2,7 @@
 import { achievement, type AchievementId } from '../core/achievements';
 import type { Reward } from '../fale/rewards';
 import type { RunFeat, RunStats } from '../sim/expedition/records';
+import { CLASS_NAMES, type EarnedClass } from '../sim/classes';
 import { characterItem, READY_IDS, readyOf } from '../sim/looks';
 
 /** The Osiągnięcie each feat proves; `taxman` gives only a character. */
@@ -36,9 +37,10 @@ export interface RewardLine {
   hint?: string;
 }
 
-/** For the summary: what this Wyprawa has proven. */
-export function rewardLines(feats: readonly RunFeat[]): RewardLine[] {
+/** For the summary: what this Wyprawa has proven, and the Klasy new to her. */
+export function rewardLines(feats: readonly RunFeat[], classes: readonly EarnedClass[] = []): RewardLine[] {
   return [
+    ...classes.map((id): RewardLine => ({ kind: 'feat', caption: 'NOWA KLASA', title: CLASS_NAMES[id], hint: 'Wybierzesz ją w Poczekalni.' })),
     ...charactersFor(feats).map((id): RewardLine => ({ kind: 'milestone', caption: 'NOWA POSTAĆ', title: readyOf(id).name })),
     ...runAchievements(feats).map((id): RewardLine => {
       const { title, hint } = achievement(id);

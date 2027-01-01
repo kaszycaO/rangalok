@@ -12,8 +12,8 @@ export const playerColor = (index: number): string => PLAYER_COLORS[index % PLAY
 /** Pixel icons in public/assets/ui. */
 export const UI_ICONS = [
   'heart', 'heart-half', 'heart-empty', 'garlic', 'onion', 'brush', 'bread', 'gem', 'vampire', 'help', 'pin', 'bag', 'check',
-  'hello', 'dance', 'thanks', 'oops', 'red', 'blue', 'crown', 'hourglass',
-  'class-basic', 'class-medic', 'class-tank', 'class-gambler', 'class-garlicFan', 'class-foodie',
+  'hello', 'dance', 'thanks', 'oops', 'red', 'blue', 'block', 'crown', 'hourglass',
+  'class-basic', 'class-medic', 'class-tank', 'class-gambler', 'class-garlicFan', 'class-foodie', 'class-fencer',
   'meal-broth', 'meal-fishBalls', 'meal-cutlet', 'meal-dumplings', 'meal-goulash', 'meal-chicken',
   ...EXTRA_EMOTE_IDS.map((id): `emote-${ExtraEmoteId}` => `emote-${id}`),
 ] as const;

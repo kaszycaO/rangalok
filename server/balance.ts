@@ -6,6 +6,7 @@
 import { createHash, randomInt, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import * as gameplay from '../src/config/gameplay.ts';
+import { EXPEDITION_ONLY } from '../src/sim/classes.ts';
 import type { BalanceData, BalanceMatch, BalanceRecord } from '../src/sim/balance.ts';
 import { UPGRADES, type UpgradeDefinition } from '../src/sim/upgrades.ts';
 import type { WaveDefinition } from '../src/sim/waves.ts';
@@ -37,7 +38,9 @@ export const FALE_NUMBERS = [
 
 /** Follows from the numbers of the game themselves, so a change of any of them cannot be forgotten; its words do not count. */
 export function numbersVersion(waves: readonly WaveDefinition[], from: Pick<typeof gameplay, (typeof FALE_NUMBERS)[number]> = gameplay): string {
-  const numbers = FALE_NUMBERS.map((name) => [name, name === 'WAVE_BOSS' ? { ...from.WAVE_BOSS, lines: null } : from[name]]);
+  // A Klasa only of the Wyprawa changes nothing in Fale.
+  const ofFale = (stats: object): object => Object.fromEntries(Object.entries(stats).filter(([id]) => !(EXPEDITION_ONLY as readonly string[]).includes(id)));
+  const numbers = FALE_NUMBERS.map((name) => [name, name === 'WAVE_BOSS' ? { ...from.WAVE_BOSS, lines: null } : name === 'CLASS_STATS' || name === 'CLASS_UNLOCKS' ? ofFale(from[name]) : from[name]]);
   const upgrades = Object.entries(UPGRADES as Record<string, UpgradeDefinition>).map(([id, { quality, group, levels, requires, repeatable }]) => [id, quality, group, levels.length, requires ?? null, repeatable ?? false]);
   return createHash('sha256').update(JSON.stringify([numbers, upgrades, waves])).digest('hex').slice(0, 8);
 }

@@ -285,6 +285,7 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
         interact: input.isHeld('interact'),
         vanish: input.consume('vanish') || input.isHeld('vanish'),
         swap: input.consume('swap') || input.isHeld('swap'),
+        block: input.consume('block') || input.isHeld('block'),
       };
       const frame = this.team.connection.nextInput();
       const moved = this.predictor.step(frame, buttons, frozen, this.surroundings(buttons.interact));

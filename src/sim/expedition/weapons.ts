@@ -44,6 +44,9 @@ export function useWeapon(run: Run, player: Traveller, index: number, weapon: We
     case 'torch':
       player.goldenBreath = golden;
       return;
+    case 'sword':
+      cut(run, player, index, times * (1 + FIND_EFFECTS.series.extra * powers.series));
+      return;
     case 'censer':
       player.goldenSmoke = golden;
       player.smokeLeft = WEAPONS.censer.life * powers.longer;
@@ -210,25 +213,40 @@ export function stepPuddles(run: Run): void {
 /** She breathes fire, or would: the Broń is not changed while she breathes. */
 export const holdsTorch = ({ arms }: Pick<Traveller, 'arms'>): boolean => arms.slots[arms.active] === 'torch';
 
-/** How many times as far as the plain breath; her Klasa changes the garlic one only. */
-export const exhaleReach = (player: Pick<Traveller, 'powers' | 'arms'>): number => player.powers.reach * (holdsTorch(player) ? 1 : player.powers.breathReach);
+export const holdsSword = ({ arms }: Pick<Traveller, 'arms'>): boolean => arms.slots[arms.active] === 'sword';
 
-/** Where the breath of a player reaches now; walls stop it. */
-export function runBreathArea(run: Pick<Run, 'ways'>, player: Pick<Traveller, 'breath' | 'mover' | 'powers' | 'arms'>): Box | null {
-  if (!player.breath.active) return null;
-  const { body, facing } = player.mover;
+/** How many times as far as plain the breath and the Miecz reach; her Klasa changes the garlic breath only. */
+export const exhaleReach = (player: Pick<Traveller, 'powers' | 'arms'>): number => player.powers.reach * (holdsTorch(player) || holdsSword(player) ? 1 : player.powers.breathReach);
+
+/** So far before her at the height of her mouth, as far as no wall stands there. */
+function ahead(run: Pick<Run, 'ways'>, { mover: { body, facing } }: Pick<Traveller, 'mover'>, longest: number, height: number): Box {
   const mouthX = body.x + facing * 6;
   const mouthY = body.y - BREATH.mouth;
   const row = Math.floor(mouthY / TILE);
-  const longest = BREATH.reach * exhaleReach(player);
   let reach = longest;
   for (let distance = 0; distance < longest; distance += 2) {
     if (!run.ways.grid.isSolid(Math.floor((mouthX + facing * distance) / TILE), row)) continue;
     reach = Math.max(1, distance);
     break;
   }
-  const { height } = BREATH;
   return { left: facing > 0 ? mouthX : mouthX - reach, right: facing > 0 ? mouthX + reach : mouthX, top: mouthY - height / 2, bottom: mouthY + height / 2 };
+}
+
+/** Where the breath of a player reaches now; walls stop it. */
+export const runBreathArea = (run: Pick<Run, 'ways'>, player: Pick<Traveller, 'breath' | 'mover' | 'powers' | 'arms'>): Box | null =>
+  player.breath.active ? ahead(run, player, BREATH.reach * exhaleReach(player), BREATH.height) : null;
+
+/** Everything from her own body to the point of the Miecz, at once. */
+function cut(run: Run, player: Traveller, index: number, times: number): void {
+  const { damage, reach, height } = WEAPONS.sword;
+  const { body, facing } = player.mover;
+  const area = ahead(run, player, reach * player.powers.reach, height);
+  // One right on her stands partly behind the blade.
+  if (facing > 0) area.left = body.x;
+  else area.right = body.x;
+  for (const foe of [...run.foes]) {
+    if (isActive(foe) && overlaps(seenBox(run, foe, player.lag), area)) strike(run, foe, index, { damage: damage * times, kind: 'plain', with: 'sword', push: facing });
+  }
 }
 
 /** Where a player `lag` steps behind saw this vampire. */

@@ -964,7 +964,7 @@ function fallenNear(match: Match, reviver: MatchPlayer): number | null {
 /** Klasy a player's match gives her account for good (§17.4), also those she has already. */
 export function earnedClasses(player: MatchPlayer): EarnedClass[] {
   const { hits, duds, garlicBought, meals } = player.earning;
-  const counts: Record<EarnedClass, number> = { medic: player.revives, tank: hits, gambler: duds, garlicFan: garlicBought, foodie: meals };
+  const counts: Record<EarnedClass, number> = { medic: player.revives, tank: hits, gambler: duds, garlicFan: garlicBought, foodie: meals, fencer: 0 };
   return (Object.keys(counts) as EarnedClass[]).filter((id) => counts[id] >= CLASS_UNLOCKS[id]);
 }
 

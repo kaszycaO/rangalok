@@ -108,7 +108,7 @@ describe('Znaleziska', () => {
       expect(FIND_IDS.filter((id) => FINDS[id].quality === quality).length).toBeGreaterThanOrEqual(6);
     }
     expect(FIND_IDS).toHaveLength(39);
-    expect(WEAPON_IDS).toHaveLength(9);
+    expect(WEAPON_IDS).toHaveLength(10);
   });
 
   it('add up to their most, and the speed and the jumps stop where the Krainy allow', () => {

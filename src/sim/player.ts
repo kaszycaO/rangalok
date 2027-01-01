@@ -1,3 +1,4 @@
+import { BLOCK } from '../config/expedition.ts';
 import { HEROINE, STOMP, UPGRADE_EFFECTS, WAVES } from '../config/gameplay.ts';
 import { isStomp, type Box } from '../core/box.ts';
 import { BreathController } from '../core/breath.ts';
@@ -18,6 +19,8 @@ export interface PlayerInput {
   vanish?: boolean;
   /** Fale: Zmień, between the breath and Ząbki (§7.4). */
   swap?: boolean;
+  /** Wyprawa: Blok of the Miecz. */
+  block?: boolean;
 }
 
 export const NO_INPUT: PlayerInput = { direction: 0, jump: false, dash: false, breath: false, interact: false };
@@ -138,7 +141,7 @@ export function stepPlayer(player: Player, input: PlayerInput, grid: TileGrid, d
 export type PlayerState = 'standing' | 'downed' | 'out';
 
 /** What fills a place for a Broń in a Wyprawa (docs/Wyprawa-multiplayer.md, Broń): every Broń, and the Ruchome kołki (`spikes`), which are none. */
-export type WeaponId = 'breath' | 'cloves' | 'bomb' | 'boomerang' | 'censer' | 'paste' | 'stake' | 'knife' | 'torch' | 'spikes';
+export type WeaponId = 'breath' | 'cloves' | 'bomb' | 'boomerang' | 'censer' | 'paste' | 'stake' | 'knife' | 'torch' | 'sword' | 'spikes';
 
 /** Breathed out for a while, not thrown. */
 export const isBreathed = (weapon: WeaponId | null): boolean => weapon === 'breath' || weapon === 'torch';
@@ -156,7 +159,13 @@ export interface Arms {
   disarmed: boolean;
   /** Pulled by the sack of the Poborca Barw, in px/s. */
   drift: number;
+  /** Blok of the Miecz: how long it lasts yet, and until she may use it again. */
+  guardLeft: number;
+  guardWait: number;
 }
+
+/** Her Miecz stops what touches her now. */
+export const isGuarding = ({ guardLeft, slots, active }: Pick<Arms, 'guardLeft' | 'slots' | 'active'>): boolean => guardLeft > 0 && slots[active] === 'sword';
 
 /** What of a Postać gracza her own buttons move: the same on the server and in her client's prediction (§11.1). */
 export interface Character {
@@ -184,20 +193,33 @@ export interface CharacterEvents extends PlayerEvents {
   swapped: boolean;
   /** Wyprawa: the Broń used in this step. */
   used: WeaponId | null;
+  /** Wyprawa: a Blok begun in this step. */
+  guarded: boolean;
 }
 
 /** The two places of a Wyprawa: held down, the attack repeats as soon as it may. */
-function stepArms(character: Character, arms: Arms, input: PlayerInput, swapPressed: boolean, deltaMs: number, events: CharacterEvents): void {
+function stepArms(character: Character, arms: Arms, input: PlayerInput, pressed: { swap: boolean; block: boolean }, deltaMs: number, events: CharacterEvents): void {
   arms.blockedLeft = Math.max(0, arms.blockedLeft - deltaMs);
   const free = arms.blockedLeft === 0;
   character.breath.update(deltaMs, free);
   arms.waits = [Math.max(0, arms.waits[0] - deltaMs), Math.max(0, arms.waits[1] - deltaMs)];
+  // What puts a Broń out puts out its Blok too.
+  arms.guardLeft = free && !arms.disarmed ? Math.max(0, arms.guardLeft - deltaMs) : 0;
+  arms.guardWait = Math.max(0, arms.guardWait - deltaMs);
   const other = arms.active === 0 ? 1 : 0;
-  if (swapPressed && arms.slots[other] !== null && !character.breath.active) {
+  if (pressed.swap && arms.slots[other] !== null && !character.breath.active) {
     arms.active = other;
+    arms.guardLeft = 0;
     events.swapped = true;
   }
   const weapon = arms.slots[arms.active];
+  if (pressed.block && weapon === 'sword' && arms.guardWait === 0 && free && !arms.disarmed) {
+    arms.guardLeft = BLOCK.time;
+    arms.guardWait = BLOCK.time + BLOCK.cooldown;
+    events.guarded = true;
+  }
+  // She cannot cut and hold the blade before her at once.
+  if (isGuarding(arms)) return;
   if (!input.breath || weapon === null || arms.waits[arms.active] > 0) return;
   // The Kołki go down from her feet: nowhere to go on the ground. They are no Broń, so nothing stops them.
   if (weapon === 'spikes' ? character.mover.body.blocked.down : !free || arms.disarmed) return;
@@ -215,7 +237,7 @@ function stepArms(character: Character, arms: Arms, input: PlayerInput, swapPres
  * Interakcja over a fallen player, so she neither moves nor attacks (§3.3).
  */
 export function stepCharacter(character: Character, input: PlayerInput, grid: TileGrid, deltaMs: number, frozen = false, reviving = false): CharacterEvents {
-  const events: CharacterEvents = { jumped: null, dashed: false, breathed: false, threw: false, swapped: false, used: null };
+  const events: CharacterEvents = { jumped: null, dashed: false, breathed: false, threw: false, swapped: false, used: null, guarded: false };
   if (character.state === 'out') return events;
   const used = frozen ? NO_INPUT : reviving ? { ...NO_INPUT, interact: true } : input;
   character.thrownLeft = Math.max(0, character.thrownLeft - deltaMs);
@@ -227,7 +249,7 @@ export function stepCharacter(character: Character, input: PlayerInput, grid: Ti
   const breathPressed = used.breath && !held.breath;
   const swapPressed = Boolean(used.swap) && !held.swap;
   if (character.arms) {
-    stepArms(character, character.arms, used, swapPressed, deltaMs, events);
+    stepArms(character, character.arms, used, { swap: swapPressed, block: Boolean(used.block) && !held.block }, deltaMs, events);
     const moved = stepPlayer(character.mover, used, grid, deltaMs, { thrown: character.thrownLeft > 0 });
     if (character.arms.drift !== 0) shiftBody(character.mover.body, grid, (character.arms.drift * deltaMs) / 1000);
     return { ...events, ...moved };

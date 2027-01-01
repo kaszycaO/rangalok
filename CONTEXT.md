@@ -529,6 +529,10 @@ Klasa, która nosi 2 Czosnki i częściej zionie, ale krócej sięga oddechem i 
 Klasa, która w jednej Przerwie może wylosować kilka Posiłków zamiast jednego, ale drożej kupuje u Sprzedawcy ulepszeń, a Hulia nic jej nie sprzeda. Tylko w Falach.
 _Avoid_: Student
 
+**Szermierz**:
+Klasa, która zaczyna z Mieczem dwuręcznym i ma o serce więcej, ale słabo rani dalekie wampiry. Tylko w Wyprawie i tylko tam się ją odblokowuje.
+_Avoid_: Rycerz, wojownik
+
 **Akcesorium**:
 Przedmiot widoczny na Postaci gracza, po którym drużyna poznaje jej Klasę, np. apteczka Medyka.
 _Avoid_: Dodatek (to strefa Manekina), ozdoba
@@ -616,6 +620,14 @@ _Avoid_: Atak, skill, „Broni”, „Bronie” (przebudować zdanie)
 
 **Kołek osikowy**:
 Broń: rzucany kołek, który przebija kilka wampirów w linii. Nie mylić z Kołkami w butach Bohaterki.
+
+**Miecz dwuręczny**:
+Epicka Broń wręcz: cięcie rani wszystkie wampiry tuż przed graczem. Jedyna Broń z Blokiem.
+_Avoid_: Szabla, katana
+
+**Blok**:
+Krótka zasłona Mieczem dwuręcznym, która zatrzymuje dotyk i pociski, a wampira, który zaatakował, ogłusza. Nie mylić z Osłoną z wianka.
+_Avoid_: Parowanie, tarcza
 
 **Zaczadzenie**:
 Efekt, który zostawia czosnkowa Broń: wampir przez chwilę traci życie od czosnku. Nie mylić z Podpaleniem.

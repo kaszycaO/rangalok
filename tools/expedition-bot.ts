@@ -14,7 +14,7 @@ interface Point {
   y: number;
 }
 
-const RANGE: Record<WeaponId, number> = { breath: 46, cloves: 120, knife: 150, stake: 190, boomerang: 120, bomb: 130, paste: 40, censer: 40, torch: 46, spikes: 0 };
+const RANGE: Record<WeaponId, number> = { breath: 46, cloves: 120, knife: 150, stake: 190, boomerang: 120, bomb: 130, paste: 40, censer: 40, torch: 46, sword: 30, spikes: 0 };
 
 /** A thing not reached in this time is left. */
 const PATIENCE = 45_000;
@@ -173,6 +173,8 @@ export class Bot {
     const weapon = arms.slots[arms.active];
     const other = arms.slots[arms.active === 0 ? 1 : 0];
     if (other && arms.waits[arms.active] > 300 && arms.waits[arms.active === 0 ? 1 : 0] === 0 && !player.breath.active) input.swap = !player.mover.held.swap;
+    // About to be touched: the Blok, when it is ready.
+    if (weapon === 'sword' && arms.guardWait === 0 && distance(near) < 12) input.block = !player.mover.held.block;
     const reach = weapon ? RANGE[weapon] * player.powers.reach : 0;
     const side = near.body.x > body.x ? 1 : -1;
     if (distance(near) < reach) {

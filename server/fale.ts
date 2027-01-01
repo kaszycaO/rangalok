@@ -142,6 +142,12 @@ export function createFaleStore(db: DatabaseSync) {
   return {
     classesOf,
 
+    /** Klasy earned in a Wyprawa: kept with those of Fale, one list for the account. */
+    grant(account: number, classes: readonly EarnedClass[]): void {
+      if (classes.length === 0) return;
+      db.prepare('INSERT INTO fale_stats (account_id, classes) VALUES (?, ?) ON CONFLICT (account_id) DO UPDATE SET classes = excluded.classes').run(account, JSON.stringify([...new Set([...earnedOf(account), ...classes])]));
+    },
+
     /** Saves a finished match and its players' statistics, all or nothing; returns where it stands. */
     save(given: TeamResult): Record<RankingTable, Standing> {
       // The match counts its time in steps of 1000/60 ms: whole ms for the INTEGER columns.

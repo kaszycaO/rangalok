@@ -165,7 +165,7 @@ describe('the Wyprawa', () => {
     expect((await client.send('GET', 'wyprawa/ranking?players=1&table=farthest')).status).toBe(401);
     expect((await client.send('GET', 'wyprawa/stats')).status).toBe(401);
     const { id } = await client.join('Lomdi');
-    createExpeditionStore(db).save({ completed: 4, reached: 1_400_000, won: true, time: 1_500_000, beaten: 300, at: 1, members: [{ id, nick: 'Lomdi', kills: 300, revives: 0, downs: 1, left: null, feats: ['audience'], bread: 140 }] });
+    createExpeditionStore(db).save({ completed: 4, reached: 1_400_000, won: true, time: 1_500_000, beaten: 300, at: 1, members: [{ id, nick: 'Lomdi', kills: 300, revives: 0, downs: 1, left: null, feats: ['audience'], classes: [], bread: 140 }] });
     expect((await client.send('GET', 'wyprawa/ranking?players=1&table=fastest')).body).toMatchObject({ top: [{ place: 1, nicks: ['Lomdi'], time: 1_500_000, beaten: 300 }], mine: { place: 1 } });
     expect((await client.send('GET', 'wyprawa/ranking?players=0&table=fastest')).status).toBe(400);
     expect((await client.send('GET', 'wyprawa/ranking?players=1&table=wave')).status).toBe(400);

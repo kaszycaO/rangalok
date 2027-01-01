@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { MARKET, RUN_ELITES } from '../config/expedition';
+import { MARKET, RUN_ELITES, WEAPONS } from '../config/expedition';
 import { HEDGE_VAMPIRE, TILE } from '../config/gameplay';
 import type { SoundKey } from '../config/sounds';
 import { animationKey } from '../core/assets';
@@ -18,7 +18,7 @@ import { REIGN_NAMES } from '../sim/expedition/throne';
 import { WARDEN_NAMES, type WardenId } from '../sim/expedition/wardens';
 import type { FoeView, Received, RunView, ShotView, TravellerView } from '../sim/expedition/wire';
 import type { ServerClock } from '../sim/interpolation';
-import { isBreathed, reaches } from '../sim/player';
+import { isBreathed, isGuarding, reaches } from '../sim/player';
 import { Predictor } from '../sim/prediction';
 import type { InteractLook, TouchControls } from '../ui/touchControls';
 import { crumbs } from '../world/effects';
@@ -52,8 +52,21 @@ const STATUE_FRAMES = { idle: 0, awake: 1, beaten: 2 } as const;
 const SHOT_FRAMES: Record<Exclude<ShotView['kind'], 'cloves'>, number> = { knife: 6, stake: 7, boomerang: 8, bomb: 9, spikes: 11 };
 const QUALITY_TINTS = { common: 0xb9a6b4, rare: 0x4da3ff, epic: 0xff4f8b, legendary: 0xfdb51e } as const;
 const CURSED = 0xa98bff;
+/** A cut of the Miecz as it is drawn: ms of the swing and until the blade is back on her shoulder, and its turns, from the shoulder down. */
+const SWING = { time: 130, rest: 260, from: -2.1, to: 0.6, blade: 36 } as const;
 
 type Mix = (a: number, b: number) => number;
+
+interface SwordLook {
+  id: number;
+  /** Her hands. */
+  x: number;
+  y: number;
+  left: boolean;
+  angle: number;
+  /** As many times its drawn length. */
+  long: number;
+}
 
 /** What Interakcja does where she stands: the server's own order, see interact() in loot.ts. */
 type Reach =
@@ -77,6 +90,9 @@ export class RunScene extends TeamScene<RunView> {
   private grey: Phaser.GameObjects.Rectangle[] = [];
   /** Life of each vampire in the last frame, and until when it blinks white from a blow. */
   private readonly blows = new Map<number, { life: number; until: number }>();
+  /** The Miecz in the hands of whoever holds it, and when each last cut, by the clock of the scene. */
+  private swords!: Pool<Phaser.GameObjects.Image>;
+  private readonly cuts = new Map<number, number>();
   protected declare hud: RunHud;
 
   constructor(input: InputState, touch: TouchControls) {
@@ -89,6 +105,7 @@ export class RunScene extends TeamScene<RunView> {
     this.statue = null;
     this.grey = [];
     this.blows.clear();
+    this.cuts.clear();
   }
 
   create(): void {
@@ -99,6 +116,7 @@ export class RunScene extends TeamScene<RunView> {
     this.drops = new Pool(() => this.add.image(0, 0, 'run-loot').setOrigin(0.5, 1).setDepth(2.5));
     this.gates = new Pool(() => this.add.sprite(0, 0, 'run-gate').setOrigin(0.5, 1).setDepth(0.4));
     this.ghosts = new Pool(() => this.add.sprite(0, 0, 'run-ghost').setDepth(3).setAlpha(0.8).play(animationKey('run-ghost', 'idle')));
+    this.swords = new Pool(() => this.add.image(0, 0, 'run-sword').setOrigin(0.12, 0.5).setDepth(2.1));
     for (const object of land.objects) {
       if (object.type !== 'stall') continue;
       const key = `npc-${object.npc}`;
@@ -182,6 +200,14 @@ export class RunScene extends TeamScene<RunView> {
       case 'blocked':
         say('Wianek cię osłonił', 'info');
         return;
+      case 'used':
+        if (event.weapon === 'sword') this.cuts.set(event.player, this.time.now);
+        return;
+      case 'parried': {
+        const sprite = this.figures[event.player]?.sprite;
+        if (sprite?.visible) this.ring(sprite.x, sprite.y - 14, 24, 0xffe08a);
+        return;
+      }
       case 'plated':
         say('Czosnkowy pancerz przyjął trafienie', 'info');
         return;
@@ -308,6 +334,9 @@ export class RunScene extends TeamScene<RunView> {
       case 'plated':
         play('checkpoint');
         return;
+      case 'parried':
+        play('crack');
+        return;
       case 'healed':
         play('light');
         return;
@@ -349,7 +378,8 @@ export class RunScene extends TeamScene<RunView> {
     if (this.controls.consume('interact') && reach?.kind === 'stall') this.data_.openStall(reach.npc);
     this.stepInputs(delta, view.phase !== 'play', (moved) => {
       if (moved.used && !isBreathed(moved.used)) this.playEffect(moved.used === 'censer' ? 'breath' : 'crunch');
-      if (moved.swapped) this.playEffect('button');
+      if (moved.used === 'sword') this.cuts.set(this.you, this.time.now);
+      if (moved.swapped || moved.guarded) this.playEffect('button');
     });
     this.predictor.settle(delta);
     this.showButtons(view, reach);
@@ -395,6 +425,8 @@ export class RunScene extends TeamScene<RunView> {
     if (other) this.touch.setSwapLabel(other === 'spikes' ? 'Kołki' : WEAPON_FINDS[other].name.split(' ')[0]!);
     this.touch.setActionVisible('vanish', (view.mine.finds.vanish ?? 0) > 0);
     this.touch.setVanishWait(view.mine.vanish === 0 && view.mine.vanishWait > 0 ? view.mine.vanishWait : null);
+    this.touch.setActionVisible('block', weapon === 'sword');
+    this.touch.setBlockWait(arms.guardWait > 0 && !isGuarding(arms) ? arms.guardWait / 1000 : null);
     this.touch.setInteractLook(this.lookOf(reach));
   }
 
@@ -449,6 +481,7 @@ export class RunScene extends TeamScene<RunView> {
 
   /** Osłona, the smoke of a Kadzidło, fire for breath, Duże stopy and Duch Dadi, on those who have them. */
   private drawPowers(view: RunView): void {
+    const swords: SwordLook[] = [];
     const ghosts: { id: number; x: number; y: number; flip: boolean }[] = [];
     view.players.forEach((player, index) => {
       const sprite = this.figures[index]?.sprite;
@@ -465,6 +498,7 @@ export class RunScene extends TeamScene<RunView> {
           this.effects.fillStyle(0xffc233, 1).fillRect(x + side * (width / 2) - width / 2, y - 2, width - 1, 1);
         }
       }
+      if (own ? own.slots[own.active] === 'sword' : player.sword) swords.push(this.swordLook(index, sprite, player.breathReach, own ? isGuarding(own) : player.guarding));
       if (player.smoking) {
         this.effects.fillStyle(0xd8d0e8, 0.16).fillCircle(x, y - 14, player.smoke);
         for (let puff = 0; puff < 7; puff++) {
@@ -478,7 +512,33 @@ export class RunScene extends TeamScene<RunView> {
         ghosts.push({ id: index * 10 + ghost, x: x + side * (18 + ghost * 14), y: y - 38 + Math.sin(this.time.now / 300 + ghost) * 3, flip: sprite.flipX });
       }
     });
+    this.swords.show(swords, (image, { x, y, left, angle, long }) => image.setPosition(x, y).setScale(long, left ? -1 : 1).setRotation(left ? Math.PI - angle : angle));
     this.ghosts.show(ghosts, (image, { x, y, flip }) => image.setPosition(x, y).setFlipX(flip));
+  }
+
+  /** On her shoulder, in a cut with the arc it leaves, or held upright before her in a Blok. */
+  private swordLook(id: number, { x, y, flipX }: Phaser.GameObjects.Sprite, reach: number, guarding: boolean): SwordLook {
+    const side = flipX ? -1 : 1;
+    const turned = (angle: number): number => (flipX ? Math.PI - angle : angle);
+    if (guarding) {
+      const pulse = 0.75 + 0.25 * Math.sin(this.time.now / 40);
+      this.effects.fillStyle(0xffffff, 0.3).fillCircle(x, y - 14, 19);
+      this.effects.lineStyle(2, 0xffffff, pulse).strokeCircle(x, y - 14, 19);
+      return { id, x: x + side * 12, y: y - 5, left: flipX, angle: -Math.PI / 2, long: 0.8 };
+    }
+    const hand = { x: x + side * 8, y: y - 13 };
+    const since = this.time.now - (this.cuts.get(id) ?? -Infinity);
+    if (since >= SWING.rest) return { id, ...hand, left: flipX, angle: SWING.from, long: 0.8 };
+    const part = Math.min(1, since / SWING.time);
+    const angle = SWING.from + (SWING.to - SWING.from) * part;
+    // As far as it cuts: from her front to the point.
+    const far = WEAPONS.sword.reach * reach - 2;
+    const fade = 1 - Math.max(0, since - SWING.time) / (SWING.rest - SWING.time);
+    for (const [back, alpha] of [[0, 0.5], [5, 0.3], [10, 0.15]] as const) {
+      this.effects.lineStyle(4, 0xfff1d6, alpha * fade).beginPath();
+      this.effects.arc(hand.x, hand.y, Math.max(8, far - back), turned(SWING.from + 0.5), turned(angle), flipX).strokePath();
+    }
+    return { id, ...hand, left: flipX, angle, long: far / SWING.blade };
   }
 
   private drawFoes(from: readonly FoeView[], to: readonly FoeView[], mix: Mix): void {
