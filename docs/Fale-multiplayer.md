@@ -537,7 +537,7 @@ Barwy w Falach są **kupowane w meczu**, niezależnie od postępu w fabule.
 - **Podbicie:** gracz spadający na głowę innego gracza odbija się jak od wampira (wysokość jak przy Kołkach), bez obrażeń i bez Kołków. Poza tym gracze się przenikają. Podbicie **nie** odnawia ładunków Zrywu i Podskoku (inaczej łatwo wejść tam, gdzie wampiry nie sięgną).
 - **Pingi i emotki:** koło wyboru (klawisz / przycisk pada / przycisk dotykowy):
   - pingi z markerem w świecie i na krawędzi ekranu: „Tutaj!”, „Pomocy!”, „Wampir!”, „Idę do sklepu”, „Gotowe”,
-  - emotki (dymek z ikoną nad postacią): cztery ma każdy („Cześć!”, „Taniec”, „Dzięki!”, „Ups”), 20 kolejnych jest tylko w Losowaniu (§20).
+  - emotki (dymek z ikoną nad postacią): cztery ma każdy („Cześć!”, „Taniec”, „Dzięki!”, „Ups”), 50 kolejnych jest tylko w Losowaniu (§20).
   - Pingi są stałe (klawisze 1–5), a emotki na klawisze 6–9 gracz wybiera w Postaci, w zakładce Emotki. Wybór zapisuje się z Postacią. Emotkę, której konto nie ma, zastępuje w kole jedna z czterech podstawowych, a serwer meczów ją pomija.
 - Limit: 3 pingi / 5 s na gracza (anty-spam). W Ustawieniach: „Wycisz pingi graczy”.
 

@@ -35,6 +35,36 @@ const EMOTES = {
   stink: ['..ggggg..', '.gmmgggg.', 'gmggggggG', 'gkkggkkgG', 'ggggggggG', 'gggkkkggG', '.gGgggGG.', '..G.g.G..', '....G....'],
   cool: face(['', '', '.........', 'kkkkkkkkk', '.kWk.kWk.', '.kkk.kkk.', '.......k.', '...kkkk..']),
   idea: ['...YYY...', '..YWYyY..', '.YWYyyyY.', '.YYyyyyY.', '.YyyyyyY.', '..YyyyY..', '...yyy...', '...sss...', '...SSS...'],
+  wink: face(['', '', '.....kk..', '.kkk.kk..', '.....kk..', '.........', '.k....k..', '..kkkk...']),
+  wow: face(['', '', '.WW...WW.', '.Wk...kW.', '.........', '...kkk...', '...krk...', '...kkk...']),
+  tongue: face(['', '', '.kk...kk.', '.kk...kk.', '.........', '.kkkkkkk.', '....rrr..', '....rPr..', '.....r...']),
+  starry: face(['', '..B...B..', '.BBB.BBB.', '..B...B..', '.........', '.kkkkkkk.', '..krrrk..', '...kkk...']),
+  nerd: face(['', '', '.kkk.kkk.', 'kkWkkkWkk', '.kkk.kkk.', '.........', '.kkkkkkk.', '...WWW...']),
+  shy: face(['', '', '.........', '.kk...kk.', '.........', 'PP.....PP', '...kkk...', '']),
+  dizzy: face(['', '.yyyyyyy.', 'ykykykyky', 'yykyyykyy', 'ykykykyky', '.........', '..kk.kk..', '.k..k..k.']),
+  cold: ['..ccccc..', '.cWWcccc.', 'cWccccccc', 'ckkccckkc', 'ccccccccc', 'ckWkWkWkc', 'cWkWkWkWb', '.cccccbb.', '..bbbbb..'],
+  devil: ['r.......r', 'rrvvvvvrr', 'vvvvvvvvv', 'vkkvvvkkv', 'vvykvkyvv', 'vvvvvvvvV', 'vkWWWWWkV', '.vkkkkkV.', '..VVVVV..'],
+  angel: ['..YYYYY..', '.........', '..yyyyy..', '.yyyyyyy.', 'yykkykkyy', 'yyyyyyyyy', 'yykyyykyo', '.yykkkyo.', '..ooooo..'],
+  clown: ['..WWWWW..', 'rrWWWWWrr', 'rrbWWWbrr', 'rWkWWWkWr', '.WWrrrWW.', '.WWrrrWW.', '.rWWWWWr.', '.WrrrrrW.', '..sssss..'],
+  robot: ['....r....', '....S....', '.sssssss.', '.sccsccs.', '.sbcsbcs.', 'SsssssssS', '.skWkWks.', '.SSSSSSS.', '..S...S..'],
+  alien: ['..ggggg..', '.gmmgggg.', 'ggggggggg', 'gkkgggkkg', 'gkkkgkkkg', '.gkkgkkg.', '.ggggggG.', '..gkkkG..', '...GGG...'],
+  poop: ['....n....', '...nnn...', '..ntnnN..', '..nnnnN..', '.nWknWkN.', '.nnnnnnN.', 'nnkkkkknN', 'nnnkkknnN', 'NNNNNNNNN'],
+  pumpkin: ['....G....', '...GG....', '.oyoooyo.', 'ookoookoo', 'okkoookko', 'ooooooooo', 'okokokoko', 'ookkkkkoo', '.ooooooo.'],
+  cat: ['S.......S', 'SpS...SpS', 'SSSSSSSSS', 'SggSSSggS', 'SgkSSSgkS', 'SSSSpSSSS', 'SSkSkSkSS', '.SSkSkSS.', '..SSSSS..'],
+  broken: ['.rrr.rrr.', 'rPrr.rrrr', 'rPrrr.rrr', 'rrrr.rrrr', '.rrr.rrr.', '..rrr.r..', '...r.R...', '...rR....', '....R....'],
+  hundred: ['.rrrrrrr.', 'rrrrrrrrr', 'WrWWWrWWW', 'WrWrWrWrW', 'WrWrWrWrW', 'WrWWWrWWW', 'rrrrrrrrr', 'rWWWWWWWr', '.RRRRRRR.'],
+  bomb: ['......y..', '.....sor.', '....s....', '..SSSSS..', '.SWSSSSS.', '.SWSSSSS.', '.SSSSSSS.', '.SSSSSSS.', '..SSSSS..'],
+  bolt: ['....yyyy.', '...yyyo..', '..yyyo...', '.yyyyyyy.', '....yyo..', '...yyo...', '..yyo....', '..yo.....', '.y.......'],
+  coffin: ['...nnn...', '..nnnnn..', '.nnnynnn.', '.nnyyynn.', '.nnnynnn.', '..nnynn..', '..nnynn..', '..nnnnn..', '...NNN...'],
+  stake: ['..ttttt..', '..lnnnN..', '..ltttn..', '..ltttn..', '..ltttn..', '..ltttn..', '...ltn...', '...ltn...', '....l....'],
+  pizza: ['nnnnnnnnn', 'ttttttttt', 'yyyyyyyyy', 'yrryyyryy', '.rryyyyy.', '.yyyrryy.', '..yyrry..', '...yyy...', '....y....'],
+  samosa: ['....t....', '...tlt...', '...tltt..', '..tllttt.', '..tltttt.', '.tlltttn.', '.tlttttnn', 'tttttttnn', 'ynynynyny'],
+  trophy: ['.yyyyyyy.', 'yyYyyyyyy', 'y.Yyyyo.y', 'yyYyyyoyy', '..yyyyo..', '...yyo...', '....y....', '...nnn...', '..nnnnn..'],
+  gift: ['..yy.yy..', '...yyy...', 'bbbbybbbb', 'bbbbybbbb', '.BBByBBB.', '.BBByBBB.', '.BBByBBB.', '.BBByBBB.'],
+  eyes: ['.WW...WW.', 'WWWW.WWWW', 'WWWW.WWWW', 'WkkW.WkkW', 'WkkW.WkkW', 'WkkW.WkkW', 'WWWW.WWWW', '.WW...WW.'],
+  clock: ['..rrrrr..', '.rWWWWWr.', 'rWWWkWWWr', 'rWWWkWWWr', 'rWWWkkkWr', 'rWWWWWWWr', 'rWWWWWWWr', '.rWWWWWr.', '..RRRRR..'],
+  moon: ['...YYYy..', '..YYy....', '.YYy...W.', '.YYy.....', '.YYy.....', '.YYyy...y', '..YYyyyy.', '...yyyy..'],
+  sun: ['....o....', '.o.....o.', '...yyy...', '..yYyyy..', 'o.yyyyy.o', '..yyyyy..', '...yyy...', '.o.....o.', '....o....'],
 };
 
 const missing = Object.keys(EXTRA_EMOTES).filter((id) => !EMOTES[id]);
@@ -54,7 +84,7 @@ function iconOf(rows) {
 const icons = Object.keys(EXTRA_EMOTES).map((id) => [id, iconOf(EMOTES[id])]);
 const preview = process.argv.indexOf('--preview');
 if (preview > 0) {
-  const all = image(10 * 13 * 8, 2 * 13 * 8);
+  const all = image(10 * 13 * 8, Math.ceil(icons.length / 10) * 13 * 8);
   fill(all, '#8fe0b0');
   icons.forEach(([, icon], at) => draw(all, icon, ((at % 10) * 13 + 1) * 8, (Math.floor(at / 10) * 13 + 1) * 8, 0, 0, icon.width, icon.height, 8));
   writeFileSync(process.argv[preview + 1], encode(all));

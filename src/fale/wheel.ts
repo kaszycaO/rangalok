@@ -16,7 +16,7 @@ const signalsWith = (emotes: readonly EmoteId[]): Signal[] => [
   ...emotes.map((id): Signal => ({ kind: 'emote', id })),
 ];
 
-const SHORT: Record<string, string> = { here: 'Tutaj', help: 'Pomocy', vampire: 'Wampir', shop: 'Sklep', ready: 'Gotowe', chai: 'Czaj', bat: 'Nietoper', idea: 'Pomysł' };
+const SHORT: Record<string, string> = { here: 'Tutaj', help: 'Pomocy', vampire: 'Wampir', shop: 'Sklep', ready: 'Gotowe', chai: 'Czaj', bat: 'Nietoper', idea: 'Pomysł', nerd: 'Nerd', broken: 'Serce', coffin: 'Trumna', stake: 'Kołek', moon: 'Noc', sun: 'Słońce' };
 const HINTS: Record<string, string> = {
   here: 'Znacznik tam, gdzie stoisz.',
   help: 'Strzałka do ciebie u wszystkich.',
