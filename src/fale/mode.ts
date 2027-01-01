@@ -8,6 +8,7 @@ import type { SoundKey } from '../config/sounds';
 import { DEFAULT_CLASS, type ClassId, type EarnedClass } from '../sim/classes';
 import type { Look } from '../sim/looks';
 import type { MatchEvent } from '../sim/match';
+import type { RunStats } from '../sim/expedition/records';
 import type { ClientMessage, LobbyView, MatchView, ServerMessage, ShopView } from '../sim/protocol';
 import type { Screens } from '../ui/screens';
 import type { TouchControls } from '../ui/touchControls';
@@ -23,7 +24,7 @@ import { RunMode } from '../wyprawa/RunMode';
 import { actionOf } from '../core/keys';
 import { REEL } from './reel';
 import { drawnOf, gameMenuScreen, pauseScreen, setBreakClock, shopScreen, spinning, type Drawn } from './shopScreens';
-import { rankingView, summaryView, topLines } from './rankingScreens';
+import { ownBest, rankingView, summaryView, topLines } from './rankingScreens';
 import { creatorView } from './creatorScreen';
 import { classView } from './classScreen';
 import type { CharacterStore } from './characters';
@@ -385,7 +386,18 @@ export class FaleMode {
         onCharacter: () => this.showCreator(),
         onClass: () => this.showClasses(),
         onLeave: leave,
+        record: this.bestIn(lobby.district, lobby.members.length),
       });
+  }
+
+  /** Her best in a place with as many players, asked once: the Poczekalnia is drawn again with every change in it. */
+  private bestIn(district: string, players: number): Promise<string | null> {
+    const key = `${district} ${players}`;
+    const known = this.bests.get(key);
+    if (known) return known;
+    const asked = ownBest(this.parts.send, district, players).then((best) => best && `Twój rekord${players === 1 ? ' solo' : ` w ${players} os.`}: ${best}`, () => null);
+    this.bests.set(key, asked);
+    return asked;
   }
 
   private showHome(message: string | null): void {
@@ -402,7 +414,7 @@ export class FaleMode {
       onBack: close,
       view: homeView({
         message,
-        record: this.stats().then((stats) => bestWave(stats) || null, () => null),
+        record: (this.homeRun ? this.parts.send<RunStats>('GET', 'wyprawa/stats').then(({ farthest }) => farthest || null) : this.stats().then((stats) => bestWave(stats) || null)).catch(() => null),
         look: characters.chosen,
         classId: characters.characters.classId,
         nick: this.parts.nick,
@@ -455,6 +467,8 @@ export class FaleMode {
     this.sendLook();
     this.connection.send({ type: 'class', classId: this.parts.characters.characters.classId });
   }
+
+  private readonly bests = new Map<string, Promise<string | null>>();
 
   private rememberClass(classId: ClassId): boolean {
     const { characters } = this.parts;

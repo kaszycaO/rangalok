@@ -22,6 +22,7 @@ export class AudioPlayer {
   private wantedLevel = 1;
   private readonly buffers = new Map<string, AudioBuffer>();
   private hidden = false;
+  private muteHidden = true;
   private tracks: AssetManifest['music'] | null = null;
   private base = '';
   /** The first of these the manifest has plays. The menu's track first, so the main one does not start before it. */
@@ -47,9 +48,14 @@ export class AudioPlayer {
     }
     target.document.addEventListener('visibilitychange', () => {
       this.hidden = target.document.hidden;
-      if (this.hidden) void this.context?.suspend().catch(() => undefined);
-      else wake();
+      if (!this.hidden) wake();
+      else if (this.muteHidden) void this.context?.suspend().catch(() => undefined);
     });
+  }
+
+  /** Wycisz w tle: without it the music goes on in another tab, e.g. while she waits in a Poczekalnia. */
+  setMuteHidden(mute: boolean): void {
+    this.muteHidden = mute;
   }
 
   setVolumes({ music, effects }: Volumes): void {

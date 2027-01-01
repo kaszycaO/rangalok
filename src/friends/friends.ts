@@ -2,7 +2,7 @@
 import { ApiError, type Send } from '../account/api';
 import { INVITES_EVERY, tieWith, type FriendList, type FriendStatus, type GameInvite, type Person, type Presence, type PresenceAnswer, type Tie } from '../sim/friends';
 import { create } from '../ui/dom';
-import { button, dialog } from '../ui/menu/kit';
+import { button, copyButton, dialog } from '../ui/menu/kit';
 import type { Screens } from '../ui/screens';
 import { Heartbeat } from './heartbeat';
 
@@ -147,8 +147,9 @@ export class Friends {
           create('h2', {}, title),
           rows.length === 0 ? create('p', { className: 'faint small' }, empty) : create('ul', { className: 'friend-list' }, ...rows),
         ];
+        const me = create('b', {}, list.me);
         body.replaceChildren(
-          create('p', { className: 'friend-me' }, 'Twój numer: ', create('b', {}, list.me)),
+          create('p', { className: 'friend-me' }, 'Twój numer:', me, copyButton(list.me, me, 'Kopiuj swój nick i numer')),
           create('div', { className: 'fale-row' }, input, button('Dodaj', { kind: 'main', icon: 'plus', onClick: add })),
           ...(message ? [create('p', { className: 'fale-message', role: 'status' }, message)] : []),
           ...section(
@@ -173,7 +174,7 @@ export class Friends {
                 }),
               ),
             ),
-            'Dodaj kogoś po nicku i numerze, np. Lomdi#4821.',
+            'Podaj komuś swój nick z numerem albo wpisz tu czyjś, np. Lomdi#4821.',
           ),
         );
       },

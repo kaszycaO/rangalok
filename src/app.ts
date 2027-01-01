@@ -39,6 +39,7 @@ import type { Hud } from './ui/hud';
 import { create } from './ui/dom';
 import type { ScreenButton, Screens } from './ui/screens';
 import { describeBuild } from './core/updates';
+import { achievementIcon } from './core/achievementIcons';
 import { ARTIST_ID, ARTIST_NAME, buyPainting, paintingOf, prepareOffer } from './room/artist';
 import { isServed, serve, unserve } from './core/vendors';
 import { QUALITIES, type Painting } from './room/paintings';
@@ -1113,6 +1114,7 @@ export class App {
     const back = (): void => this.showPause();
     this.parts.screens.show({
       id: 'quit',
+      modern: true,
       title: 'Wyjść do menu?',
       text: ['Masz niezapisane zdobycze.'],
       onBack: back,
@@ -1279,7 +1281,7 @@ export class App {
             const progress = counted[id];
             const earned = achievements.has(id);
             const note = heldBack(id) && !earned ? ' Odblokuje się, gdy gra będzie miała wszystkie Rozdziały.' : '';
-            return { title, hint: hint + note, secret: Boolean(secret), earned, ...(progress && progress.need > 0 ? { progress } : {}) };
+            return { title, icon: achievementIcon(id), hint: hint + note, secret: Boolean(secret), earned, ...(progress && progress.need > 0 ? { progress } : {}) };
           }),
           onPassword: () => account.password(screens, () => again()),
           onAdmin: account.admin ? () => location.assign('admin/') : null,
@@ -1338,6 +1340,7 @@ export class App {
     const list = create('ul', {}, ...details.map((text) => create('li', {}, text)));
     this.parts.screens.show({
       id: 'error',
+      modern: true,
       title: 'Nie udało się wczytać planszy',
       body: list,
       backdrop: 'menu',

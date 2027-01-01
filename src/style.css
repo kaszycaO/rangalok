@@ -9,6 +9,10 @@ html, body {
 #game, #game canvas { position: absolute; top: 0; left: 0; image-rendering: pixelated; }
 #game { inset: 0; overflow: hidden; }
 [hidden] { display: none !important; }
+/* On a large monitor the menus and the HUD grow with it. The Dom's furnishing and what lies over the world count in px of the page. */
+#screen.laid-out:not([data-screen='room']), .fale-hud, .fale-wheel, .game-invite { zoom: var(--ui-scale); }
+.fh-world { zoom: calc(1 / var(--ui-scale)); }
+.fh-world .fh-tag > * { zoom: var(--ui-scale); }
 /* Touch controls (Fale canvas, "Zasady telefonu"): the left thumb moves, the right one has an arc of actions:
    Skok the biggest in the corner, Oddech beside it, Interakcja above it, Zryw and Błękit higher on the arc. */
 #controls { position: fixed; inset: 0; pointer-events: none; --u: var(--button-scale, 1); --pad: 24px; }
@@ -25,7 +29,8 @@ html, body {
 }
 #actions .button {
   position: absolute; right: calc(var(--r) * var(--u) * 1px); bottom: calc(var(--b) * var(--u) * 1px);
-  width: calc(var(--s) * var(--u) * 1px); height: calc(var(--h, var(--s)) * var(--u) * 1px); pointer-events: auto;
+  /* However small she makes them, a finger finds them. */
+  width: max(44px, var(--s) * var(--u) * 1px); height: max(44px, var(--h, var(--s)) * var(--u) * 1px); pointer-events: auto;
 }
 .left-handed #dpad { left: auto; right: max(var(--pad), env(safe-area-inset-right)); }
 .left-handed #actions { right: auto; left: max(var(--pad), env(safe-area-inset-left)); }
@@ -35,7 +40,7 @@ html, body {
 .left-handed #dpad::before { inset: -50px -60px -20px -30px; }
 /* Moved by the player (src/ui/arrange.ts): its middle as a part of the screen, never over the edge. */
 #controls #dpad.placed { --w: calc(148px * var(--u)); --t: calc(70px * var(--u)); }
-#controls #actions .button.placed { --w: calc(var(--s) * var(--u) * 1px); --t: calc(var(--h, var(--s)) * var(--u) * 1px); }
+#controls #actions .button.placed { --w: max(44px, var(--s) * var(--u) * 1px); --t: max(44px, var(--h, var(--s)) * var(--u) * 1px); }
 #controls .arrange-wheel.placed { --w: 44px; --t: 44px; }
 #controls :is(#dpad, #actions .button, .arrange-wheel).placed {
   position: fixed; right: auto; bottom: auto;
@@ -54,48 +59,48 @@ html, body {
 .button {
   position: relative; padding: 0; overflow: hidden;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  font: 13px/1 var(--pixel-font); color: #ffebc9; background: rgb(30 16 36 / 0.9);
-  border: 3px solid #160a14; box-shadow: inset 0 3px 0 rgb(90 59 85 / 0.9), 0 3px 0 #160a14;
+  font: 13px/1 var(--pixel-font); color: var(--light); background: rgb(30 16 36 / 0.9);
+  border: 3px solid var(--ink-dark); box-shadow: inset 0 3px 0 rgb(90 59 85 / 0.9), 0 3px 0 var(--ink-dark);
   opacity: var(--button-opacity, 0.8); touch-action: none;
 }
 .button svg { width: calc(28px * var(--u)); height: calc(28px * var(--u)); flex: none; }
 .button .icon { height: calc(24px * var(--u)); width: auto; image-rendering: pixelated; flex: none; position: relative; }
 .button .label { position: relative; font-size: calc(16px * var(--u)); white-space: nowrap; }
-.button.pressed { background: #3a2338; opacity: 1; translate: 0 2px; box-shadow: inset 0 3px 0 #5a3b55, 0 1px 0 #160a14; }
+.button.pressed { background: var(--dark); opacity: 1; translate: 0 2px; box-shadow: inset 0 3px 0 var(--edge), 0 1px 0 var(--ink-dark); }
 .button[aria-disabled='true'] { opacity: calc(var(--button-opacity, 0.8) * 0.5); }
-[data-action='jump'] { color: #2a1426; background: rgb(253 181 30 / 0.92); box-shadow: inset 0 4px 0 #ffdf7e, inset 0 -5px 0 #d9800f, 0 3px 0 #160a14; }
-[data-action='jump'].pressed { background: #ffc63d; }
+[data-action='jump'] { color: var(--ink); background: rgb(253 181 30 / 0.92); box-shadow: inset 0 4px 0 var(--yellow-hi), inset 0 -5px 0 var(--yellow-lo), 0 3px 0 var(--ink-dark); }
+[data-action='jump'].pressed { background: var(--yellow-hover); }
 [data-action='jump'] svg { width: calc(32px * var(--u)); height: calc(32px * var(--u)); }
 [data-action='breath'] .icon { height: calc(30px * var(--u)); }
 /* Its cooldown sweeps over it like a clock. */
 [data-action='breath']::after { content: ''; position: absolute; inset: 0; background: conic-gradient(rgb(22 10 20 / 0.72) var(--cooldown, 0deg), transparent 0); }
-[data-action='dash'] { border-color: #ff4f6d; }
-[data-action='vanish'] { border-color: #4da3ff; }
+[data-action='dash'] { border-color: var(--red); }
+[data-action='vanish'] { border-color: var(--blue); }
 [data-action='block'] { border-color: #ffe08a; }
 [data-action='block'] .icon { height: calc(22px * var(--u)); }
 [data-action='block'] .label { font-size: calc(14px * var(--u)); }
 [data-action='block'] .wait { --wait: #ffe08a; }
-.button .wait:not(:empty) { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(22 10 20 / 0.6); color: var(--wait, #4da3ff); font-size: calc(22px * var(--u)); text-shadow: 2px 2px 0 #160a14; }
+.button .wait:not(:empty) { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(22 10 20 / 0.6); color: var(--wait, var(--blue)); font-size: calc(22px * var(--u)); text-shadow: 2px 2px 0 var(--ink-dark); }
 [data-action='swap'] svg { width: calc(18px * var(--u)); height: calc(18px * var(--u)); }
 [data-action='swap'] .label { font-size: calc(14px * var(--u)); }
-[data-action='interact'].context { border-color: #fdb51e; }
-[data-action='interact'].revive { border-color: #8fe0b0; }
+[data-action='interact'].context { border-color: var(--yellow); }
+[data-action='interact'].revive { border-color: var(--mint); }
 [data-action='interact'] .hold { position: absolute; left: 0; right: 0; bottom: 0; height: var(--hold, 0%); background: rgb(143 224 176 / 0.55); }
 /* Ustawienia → Sterowanie → Rozłożenie przycisków: every button, also those she has not got yet. */
 .arrange { position: fixed; z-index: 20; inset: 0; background: #2b2235; background-image: linear-gradient(rgb(255 235 201 / 0.06) 2px, transparent 2px), linear-gradient(90deg, rgb(255 235 201 / 0.06) 2px, transparent 2px); background-size: 32px 32px; }
 .arrange-bar { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 50%; translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 10px; font-family: var(--pixel-font); }
 .arrange-bar p { margin: 0; font-size: 20px; white-space: nowrap; }
-.arrange-bar p.bad { color: #ff8fa3; }
+.arrange-bar p.bad { color: var(--rose); }
 .arrange-row { display: flex; gap: 12px; }
-.arrange-row button { min-height: 44px; padding: 0 16px; font: 20px/1 var(--pixel-font); color: #ffebc9; background: #3a2338; border: 3px solid #160a14; box-shadow: 0 3px 0 #160a14; touch-action: manipulation; }
-.arrange-row .ui-main { color: #2a1426; background: #fdb51e; }
+.arrange-row button { min-height: 44px; padding: 0 16px; font: 20px/1 var(--pixel-font); color: var(--light); background: var(--dark); border: 3px solid var(--ink-dark); box-shadow: 0 3px 0 var(--ink-dark); touch-action: manipulation; }
+.arrange-row .ui-main { color: var(--ink); background: var(--yellow); }
 #controls.arranging { display: block !important; z-index: 21; }
 #controls.arranging .button[hidden] { display: flex !important; }
 #controls.arranging .button { opacity: max(0.6, var(--button-opacity, 0.8)); }
 #controls.arranging .arrange-wheel { position: absolute; pointer-events: auto; width: 44px; height: 44px; }
 #controls.arranging .arrange-wheel .icon { height: 22px; }
-#controls.arranging #dpad.clash .button, #controls.arranging .button.clash { border-color: #ff4f6d; box-shadow: 0 0 0 3px #ff4f6d; }
-#controls.arranging #dpad.dragged .button, #controls.arranging .button.dragged { opacity: 1; border-color: #ffebc9; }
+#controls.arranging #dpad.clash .button, #controls.arranging .button.clash { border-color: var(--red); box-shadow: 0 0 0 3px var(--red); }
+#controls.arranging #dpad.dragged .button, #controls.arranging .button.dragged { opacity: 1; border-color: var(--light); }
 #controls.arranging #dpad::before { display: none; }
 /* The same place as .fh-wheel in fale.css; on a large screen it is up in the HUD and stays there. */
 #controls .arrange-wheel:not(.placed) { right: max(24px, env(safe-area-inset-right)); bottom: calc(max(24px, env(safe-area-inset-bottom)) + 184px); }
@@ -116,7 +121,7 @@ html, body {
   font: 24px/1.1 var(--pixel-font); text-align: center; color: #fff1d6; background: rgb(43 8 43 / 0.75); border: 3px solid #c2173f;
 }
 #boss[hidden] { display: none; }
-#boss b { display: block; font-weight: normal; }
+#boss b { display: block; }
 #boss span { justify-content: center; }
 #boss i { width: 18px; height: 10px; background: rgb(255 241 214 / 0.2); }
 #boss i.full { background: #e0122f; }
@@ -127,7 +132,7 @@ html, body {
   font: 26px/1.2 var(--pixel-font); text-align: center; background: #2b082b; border: 4px solid #ffb31a; pointer-events: none;
 }
 #screen {
-  position: fixed; inset: 0; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain;
+  position: fixed; inset: 0; overflow-y: auto; touch-action: pan-y pinch-zoom; overscroll-behavior: contain;
   padding: max(12px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
   font-family: var(--pixel-font); background: rgb(16 4 18 / 0.78);
 }
@@ -140,7 +145,7 @@ html, body {
 }
 #screen .intro { text-align: center; }
 #screen .panel h1 {
-  margin: 0; font-size: clamp(40px, 7.5vw, 76px); font-weight: 400; line-height: 1.05; color: #ff4f86;
+  margin: 0; font-size: clamp(40px, 7.5vw, 76px); line-height: 1.05; color: #ff4f86;
   text-shadow: 4px 0 #1b0b1e, -4px 0 #1b0b1e, 0 4px #1b0b1e, 0 -4px #1b0b1e, 4px 4px #1b0b1e, -4px 4px #1b0b1e, 4px -4px #1b0b1e, -4px -4px #1b0b1e, 0 8px #7a0b3f;
 }
 #screen .panel p, #screen .panel li { font-size: 24px; line-height: 1.3; margin: 14px 0 0; }
@@ -164,12 +169,14 @@ html, body {
 #screen .account input:focus { outline: 4px solid #ff4f86; outline-offset: 0; }
 #screen .account .status { margin: 0; font-size: 20px; line-height: 1.1; color: #ffb0b0; }
 #screen .account .status:empty { display: none; }
-@media (pointer: fine) { #screen .panel button:focus-visible { outline: 4px solid #fff1d6; outline-offset: 4px; } }
+#screen .panel button:focus-visible { outline: 4px solid #fff1d6; outline-offset: 4px; }
 .corner {
   position: fixed; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right));
-  width: 48px; height: 48px; padding: 0; font-size: 22px; color: #fff1d6;
-  background: rgb(43 8 43 / 0.6); border: 2px solid #fff1d6; touch-action: manipulation;
+  width: 48px; height: 48px; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 22px; color: var(--light);
+  background: rgb(30 16 36 / 0.92); border: 3px solid var(--ink-dark); border-radius: 0; box-shadow: none; touch-action: manipulation;
 }
+.corner[hidden] { display: none; }
+.corner svg { width: 24px; height: 24px; }
 #pause { font: 28px var(--pixel-font); }
 #fullscreen { right: calc(max(10px, env(safe-area-inset-right)) + 58px); }
 #install-hint {
@@ -180,11 +187,11 @@ html, body {
 #install-hint button { width: 44px; height: 44px; border: 0; background: none; color: inherit; font-size: 18px; }
 /* Elsewhere it would cover the buttons at the bottom. */
 body:has(#screen:not([data-screen='menu'])) #install-hint { display: none; }
-#rotate { position: fixed; inset: 0; display: none; place-items: center; background: #1e1024; color: #ffebc9; font: 28px/1.2 var(--pixel-font); text-align: center; }
+#rotate { position: fixed; inset: 0; display: none; place-items: center; background: var(--window); color: var(--light); font: 28px/1.2 var(--pixel-font); text-align: center; }
 #rotate button { min-height: 56px; padding: 0 28px; font: inherit; color: #3a0f35; background: #ffb31a; border: 3px solid #fff1d6; }
 #rotate p { margin: 0 0 18px; }
 /* A phone that lies still while its screen turns. */
-#rotate i { display: block; width: 44px; height: 76px; margin: 0 auto 30px; border: 5px solid #ffebc9; border-bottom-width: 12px; box-shadow: 0 0 0 4px #160a14; animation: rotate-hint 2.4s steps(6) infinite; }
+#rotate i { display: block; width: 44px; height: 76px; margin: 0 auto 30px; border: 5px solid var(--light); border-bottom-width: 12px; box-shadow: 0 0 0 4px var(--ink-dark); animation: rotate-hint 2.4s steps(6) infinite; }
 @keyframes rotate-hint { 0%, 25% { rotate: 0deg; } 60%, 100% { rotate: -90deg; } }
 @media (prefers-reduced-motion: reduce) { #rotate i { animation: none; rotate: -90deg; } }
 /* A tall window on a computer is only a tall window. */
@@ -194,7 +201,7 @@ body:has(#screen:not([data-screen='menu'])) #install-hint { display: none; }
 #lines { position: fixed; inset: 0; pointer-events: none; }
 #lines .line {
   position: absolute; top: 0; left: 0; width: max-content; max-width: min(34vw, 300px); padding: 1px 8px;
-  font: 18px/1.1 var(--pixel-font); text-align: center; color: #2a1426; background: #ffebc9;
+  font: 18px/1.1 var(--pixel-font); text-align: center; color: var(--ink); background: var(--light);
   box-shadow: 0 2px 0 rgb(22 10 20 / 0.5); transition: opacity 300ms;
 }
 #lines .line.fading { opacity: 0; }
@@ -213,7 +220,7 @@ body:has(#screen:not([data-screen='menu'])) #install-hint { display: none; }
 }
 @keyframes bar-top { from { translate: 0 -100%; } }
 @keyframes bar-bottom { from { translate: 0 100%; } }
-#dialogue b { display: block; max-width: 900px; min-height: 28px; margin: 0 auto; font-size: 26px; font-weight: 400; line-height: 28px; color: #ffb31a; }
+#dialogue b { display: block; max-width: 900px; min-height: 28px; margin: 0 auto; font-size: 26px; line-height: 28px; color: #ffb31a; }
 #dialogue[data-side='right'] b { text-align: right; }
 #dialogue p { max-width: 900px; margin: 2px auto 0; font-size: clamp(22px, 6.6vh, 32px); line-height: 1.12; color: #fff1d6; }
 #dialogue p.thought { font-style: italic; color: #d8c4f0; }
@@ -333,7 +340,7 @@ body:has(#screen[data-screen='paint']) :is(#hud, #fullscreen) { visibility: hidd
 #screen[data-screen='paint'] .intro p { margin: 0; font-size: 22px; }
 #screen[data-screen='paint'] .footer { grid-area: footer; grid-template-columns: 1fr 1fr; }
 #screen .easel-work .canvas {
-  grid-area: canvas; align-self: center; height: calc(100% - 8px); max-height: calc(100% - 8px); aspect-ratio: 28 / 32; margin: 4px; border: 4px solid #1b0b1e; box-shadow: 0 0 0 4px #8d5a32;
+  grid-area: canvas; align-self: center; height: calc(100% - 8px); max-height: calc(100% - 8px); aspect-ratio: 28 / 32; margin: 4px; border: 4px solid #1b0b1e; box-shadow: 0 0 0 4px var(--wood);
   image-rendering: pixelated; touch-action: none; cursor: crosshair; background: #fff0d0;
 }
 /* Room for the 4 px edges of the buttons, which the scrolling would cut off. */
@@ -383,18 +390,18 @@ body:has(#screen[data-screen='paint']) :is(#hud, #fullscreen) { visibility: hidd
 .lamps { display: inline-flex; gap: 2px; align-items: flex-end; }
 .summary { display: flex; flex-direction: column; gap: 10px; font-size: 22px; flex: 1 1 100%; }
 .summary-goals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.summary-goal { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; text-align: center; background: rgb(43 8 43 / 0.6); border: 3px solid #4a2d47; }
+.summary-goal { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; text-align: center; background: rgb(43 8 43 / 0.6); border: 3px solid var(--dark-hi); }
 .summary-goal.met { border-color: #ffb31a; }
-.summary-goal b { font-weight: normal; color: #fff1d6; }
-.summary-goal small { font-size: 16px; color: #b9a6b4; }
-.summary-goal.met small { color: #ffdf7e; }
+.summary-goal b { color: #fff1d6; }
+.summary-goal small { font-size: 16px; color: var(--muted); }
+.summary-goal.met small { color: var(--yellow-hi); }
 #screen .summary p { margin: 0; font-size: 22px; text-align: center; }
 .summary-record, .summary-time em { color: #ffb31a; font-style: normal; }
 #screen ul.summary-finds { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; padding: 0; list-style: none; }
-#screen .summary-finds li { margin: 0; font-size: 18px; color: #b9a6b4; }
+#screen .summary-finds li { margin: 0; font-size: 18px; color: var(--muted); }
 #screen .summary-finds li.found { color: #fff1d6; }
-.summary-finds .mark { display: inline-block; width: 1.2em; color: #8f7f8c; }
-.summary-finds .found .mark { color: #8fe0b0; }
+.summary-finds .mark { display: inline-block; width: 1.2em; color: var(--ash); }
+.summary-finds .found .mark { color: var(--mint); }
 @media (max-height: 420px) {
   .diya:not(.small) { width: 24px; height: 48px; background-size: 72px 48px; }
   .diya.lit:not(.small) { background-position: -24px 0; }

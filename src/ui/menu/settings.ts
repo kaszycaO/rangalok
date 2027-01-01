@@ -1,7 +1,9 @@
 import { assignKey, copyKeys, DEFAULT_KEYS, KEY_ACTION_NAMES, KEY_ACTIONS, keyName, KEYS_PER_ACTION, removeKey, RESERVED_KEYS, type KeyAction } from '../../core/keys';
 import { defaultSettings, SETTING_RANGES, type RangeSetting, type Settings, type ToggleSetting } from '../../core/settings';
 import { mirrored, type TouchLayout } from '../../core/touchLayout';
+import { mayFlash, mayShake } from '../calm';
 import { create } from '../dom';
+import { canScale } from '../scale';
 import { button, choice, dialog, labelled, toggle } from './kit';
 
 type Tab = 'sound' | 'video' | 'controls' | 'game' | 'account';
@@ -119,7 +121,7 @@ export interface SettingsSpec {
   statusVisible: { get: () => Promise<boolean>; set: (visible: boolean) => Promise<void> } | null;
 }
 
-function slider(settings: Settings, key: RangeSetting, label: string, onChange: () => void, note?: string): HTMLElement {
+function slider(settings: Settings, key: RangeSetting, label: string, onChange: () => void, note?: string, late = false): HTMLElement {
   const { min, max, step } = SETTING_RANGES[key];
   const value = create('output', {}, `${settings[key]}%`);
   const input = create('input', { type: 'range', min: String(min), max: String(max), step: String(step), value: String(settings[key]) });
@@ -127,8 +129,10 @@ function slider(settings: Settings, key: RangeSetting, label: string, onChange: 
   input.addEventListener('input', () => {
     settings[key] = Number(input.value);
     value.textContent = `${settings[key]}%`;
-    onChange();
+    if (!late) onChange();
   });
+  // Changing the size of the slider itself while it is dragged would take it from under the pointer.
+  if (late) input.addEventListener('change', onChange);
   return create('div', { className: 'set' }, labelled(label, note), input, value);
 }
 
@@ -147,14 +151,24 @@ export function settingsView(spec: SettingsSpec): HTMLElement {
   const tabs = create('div');
   const render = (): void => {
     if (tab === 'sound') {
-      pane.replaceChildren(slider(settings, 'music', 'Muzyka', onChange), slider(settings, 'effects', 'Efekty', onChange));
+      pane.replaceChildren(slider(settings, 'music', 'Muzyka', onChange), slider(settings, 'effects', 'Efekty', onChange), switcher(settings, 'muteHidden', 'Wycisz w tle', onChange, 'Gdy gra jest w innej karcie.'));
     } else if (tab === 'video') {
       const rows: HTMLElement[] = [];
       if (spec.fullscreen) {
         const { on, toggle: flip } = spec.fullscreen;
         rows.push(create('div', { className: 'set' }, labelled('Pełny ekran'), toggle('Pełny ekran', on(), flip)));
       }
-      if (rows.length === 0) rows.push(create('p', { className: 'faint' }, 'Gra sama dopasowuje obraz do ekranu.'));
+      if (canScale()) rows.push(slider(settings, 'uiSize', 'Wielkość interfejsu', onChange, 'Menu i napisy w grze. Nie urosną bardziej, niż mieści ekran.', true));
+      rows.push(
+        create('div', { className: 'set' }, labelled('Drgania ekranu', 'Przy trafieniach i wybuchach.'), toggle('Drgania ekranu', mayShake(), (on) => {
+          settings.shake = on;
+          onChange();
+        })),
+        create('div', { className: 'set' }, labelled('Ogranicz błyski', 'Bez białych rozbłysków ekranu i wampirów.'), toggle('Ogranicz błyski', !mayFlash(), (on) => {
+          settings.fewFlashes = on;
+          onChange();
+        })),
+      );
       pane.replaceChildren(...rows);
     } else if (tab === 'game') {
       pane.replaceChildren(
@@ -162,6 +176,8 @@ export function settingsView(spec: SettingsSpec): HTMLElement {
         switcher(settings, 'replayScenes', 'Powtarzaj wszystkie Scenki', onChange, 'Za każdym razem, gdy grasz Poziom. Scenki Bossa wracają zawsze.'),
         create('p', { className: 'section' }, 'FALE'),
         switcher(settings, 'mutePings', 'Wycisz pingi graczy', onChange, 'Pingi i emotki innych graczy nie pojawiają się.'),
+        // For reports of bugs.
+        create('p', { className: 'build' }, `Wersja ${spec.build}`),
       );
     } else if (tab === 'account') {
       const visible = spec.statusVisible;
@@ -242,7 +258,5 @@ export function settingsView(spec: SettingsSpec): HTMLElement {
     create('div', { className: 'settings-body' }, tabs, pane),
     create('div', { className: 'ui-actions spread' }, restore, button('Gotowe', { kind: 'main', onClick: spec.onClose })),
   );
-  // In the corner of the screen, for reports of bugs.
-  shade.append(create('span', { className: 'build' }, `Wersja ${spec.build}`));
   return shade;
 }

@@ -175,7 +175,7 @@ export function skinShopView(spec: SkinShopSpec): HTMLElement {
     go.dataset['focus'] = '';
     const short = all || !wallet || busy ? 0 : DRAW.price - wallet.bread;
     const lacking = short > 0 ? create('p', { className: 'mp-lacking' }, `Brakuje ${slices(short)}.`) : null;
-    const note = create('p', { className: `creator-note${message?.bad ? ' bad' : ''}`, role: 'status' }, message?.text ?? (shown ? ('skin' in shown.thing ? `${SKIN_QUALITY_NAMES[shown.thing.skin.quality]} skin` : 'Emotka z losowania') : 'Emotka albo skin, których nie masz.'));
+    const note = create('p', { className: `creator-note${message?.bad ? ' bad' : ''}${message || shown ? '' : ' hint'}`, role: 'status' }, message?.text ?? (shown ? ('skin' in shown.thing ? `${SKIN_QUALITY_NAMES[shown.thing.skin.quality]} skin` : 'Emotka z losowania') : 'Emotka albo skin, których nie masz.'));
     machine.replaceChildren(stage, create('b', { className: 'mp-nick' }, shown ? nameOf(shown.thing) : 'Losowanie'), note, odds, ...(lacking ? [lacking] : []), go);
   };
 

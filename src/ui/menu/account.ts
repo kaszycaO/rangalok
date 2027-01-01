@@ -1,8 +1,11 @@
 import { create } from '../dom';
+import { uiIcon, type UiIcon } from '../../fale/ui';
 import { button, choice, dialog, icon } from './kit';
 
 export interface AchievementEntry {
   title: string;
+  /** The picture of its group. */
+  icon: UiIcon;
   hint: string;
   earned: boolean;
   /** Hidden until earned. */
@@ -42,10 +45,12 @@ export function accountView(spec: AccountSpec): HTMLElement {
   const side = create(
     'aside',
     { className: 'account-side' },
+    create('div', { className: 'account-info' },
     create('div', { className: 'who' }, avatar, create('p', { className: 'nick' }, spec.nick)),
     status,
     create('div', { className: 'stats' }, ...spec.stats.map(([label, value]) => create('div', {}, create('span', {}, label), create('strong', {}, value)))),
     create('p', { className: 'faint small' }, 'Pokój, Kronika, Malunki i Osiągnięcia należą do konta i zostają po nowej grze.'),
+    ),
     create(
       'div',
       { className: 'account-actions' },
@@ -62,7 +67,7 @@ export function accountView(spec: AccountSpec): HTMLElement {
     grid.replaceChildren(
       ...shown.map(({ entry, index }) => {
         const hidden = entry.secret && !entry.earned;
-        const badge = create('i', { className: 'badge' }, hidden ? '?' : entry.title.charAt(0));
+        const badge = create('i', { className: 'badge' }, uiIcon(hidden ? 'lock' : entry.icon, { scale: 3 }));
         if (entry.earned) badge.style.background = BADGES[index % BADGES.length]!;
         const text = create('div', {}, create('b', {}, hidden ? '???' : entry.title), create('span', {}, hidden ? 'Ukryte osiągnięcie.' : entry.hint));
         if (!entry.earned && !hidden && entry.progress) {

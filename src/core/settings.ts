@@ -15,6 +15,13 @@ export interface Settings {
   replayScenes: boolean;
   /** Fale: Pingi and emotki of the other players are not shown (§9). */
   mutePings: boolean;
+  /** Ustawienia → Obraz: null follows the system (prefers-reduced-motion). */
+  shake: boolean | null;
+  fewFlashes: boolean | null;
+  /** Wielkość interfejsu in %: of the menus and the HUD, on a computer and a tablet. */
+  uiSize: number;
+  /** No sound while the game is in another tab. */
+  muteHidden: boolean;
   /** Keys of the keyboard for each action (Ustawienia → Sterowanie). */
   keys: KeyBindings;
 }
@@ -28,13 +35,14 @@ interface Range {
 export const SETTING_RANGES = {
   music: { min: 0, max: 100, step: 10 },
   effects: { min: 0, max: 100, step: 10 },
-  // Never below 100%: that is the smallest comfortable touch target.
-  buttonSize: { min: 100, max: 150, step: 10 },
+  // Every button stays at least 44 px wide, however small (style.css).
+  buttonSize: { min: 80, max: 150, step: 10 },
   buttonOpacity: { min: 30, max: 100, step: 10 },
+  uiSize: { min: 80, max: 150, step: 10 },
 } as const satisfies Partial<Record<keyof Settings, Range>>;
 
 export type RangeSetting = keyof typeof SETTING_RANGES;
-export type ToggleSetting = 'leftHanded' | 'vibration' | 'replayScenes' | 'mutePings';
+export type ToggleSetting = 'leftHanded' | 'vibration' | 'replayScenes' | 'mutePings' | 'muteHidden';
 
 export const DEFAULT_SETTINGS: Settings = {
   music: 70,
@@ -46,6 +54,10 @@ export const DEFAULT_SETTINGS: Settings = {
   vibration: true,
   replayScenes: false,
   mutePings: false,
+  shake: null,
+  fewFlashes: null,
+  uiSize: 100,
+  muteHidden: true,
   keys: DEFAULT_KEYS,
 };
 
@@ -72,7 +84,7 @@ export function parseSettings(text: string | null): Settings {
     const { min, max } = SETTING_RANGES[key];
     if (typeof value === 'number' && value >= min && value <= max) settings[key] = value;
   }
-  for (const key of ['leftHanded', 'vibration', 'replayScenes', 'mutePings'] as const) {
+  for (const key of ['leftHanded', 'vibration', 'replayScenes', 'mutePings', 'muteHidden', 'shake', 'fewFlashes'] as const) {
     const value = stored[key];
     if (typeof value === 'boolean') settings[key] = value;
   }

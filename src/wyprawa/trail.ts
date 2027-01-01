@@ -1,4 +1,5 @@
-/** Smuga: faint smoke of paints along the way to the Posąg. Worked out on the page alone, nothing of it is sent. */
+/** Smuga: drops of paint along the way to the Posąg. Worked out on the page alone, nothing of it is sent. */
+import { COLORS, tint } from '../ui/colors';
 import type Phaser from 'phaser';
 import { TILE } from '../config/gameplay';
 import type { Land } from '../land/types';
@@ -12,8 +13,8 @@ interface Point {
 }
 
 /** All in px, but `every`, in ms: how often the way is found again. */
-const TRAIL = { every: 200, gap: 5, speed: 26, from: 22, shown: 21 * TILE, over: 9, alpha: 0.075 } as const;
-const PAINTS = [0xff4f8b, 0xffc233, 0x4dd0c0, 0xa98bff] as const;
+const TRAIL = { every: 200, gap: 4, speed: 26, from: 22, shown: 21 * TILE, over: 9 } as const;
+const PAINTS = [tint(COLORS.pink), 0xffc233, 0x4dd0c0, tint(COLORS.curse)] as const;
 
 /** Corners cut off, twice. */
 function smooth(points: readonly Point[]): Point[] {
@@ -79,7 +80,7 @@ export class Trail {
     }
     const lengths = this.line.slice(1).map((to, at) => Math.hypot(to.x - this.line[at]!.x, to.y - this.line[at]!.y));
     const whole = lengths.reduce((sum, length) => sum + length, 0);
-    // Counted from the Posąg, so the puffs do not jump as she walks; they drift towards it.
+    // Counted from the Posąg, so the drops do not jump as she walks; they drift towards it.
     const flow = ((now / 1000) * TRAIL.speed) / TRAIL.gap;
     let passed = 0;
     let at = 0;
@@ -91,9 +92,11 @@ export class Trail {
       const part = Math.min(1, (far - passed) / Math.max(1, lengths[at]!));
       const sway = Math.sin(puff * 0.45 + now / 900) * 3 + Math.sin(puff * 1.9) * 2.5;
       const fade = Math.min(1, (far - TRAIL.from) / 30) * (1 - far / TRAIL.shown);
-      // Many faint puffs over one another: a streak without edges.
-      this.graphics.fillStyle(PAINTS[Math.floor(puff / 12) % PAINTS.length]!, TRAIL.alpha * fade);
-      for (const size of [10, 6.5, 3.5]) this.graphics.fillCircle(a.x + (b.x - a.x) * part, a.y + (b.y - a.y) * part + sway, size + 1.5 * Math.sin(puff * 2.3));
+      // Whole pixels, thinner far away: fewer drops, not fainter ones.
+      const scatter = Math.abs(Math.sin(puff * 12.9898) * 43758.5453) % 1;
+      if (scatter > fade * 1.6) continue;
+      const size = scatter < 0.25 * fade ? 3 : 2;
+      this.graphics.fillStyle(PAINTS[Math.floor(puff / 12) % PAINTS.length]!, 0.8).fillRect(Math.round(a.x + (b.x - a.x) * part), Math.round(a.y + (b.y - a.y) * part + sway * 1.6), size, size);
     }
   }
 }

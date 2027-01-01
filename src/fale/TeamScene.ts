@@ -1,4 +1,5 @@
 /** What a Mecz of Fale and a Wyprawa draw alike: the ground, the players with their Pingi, the camera, her own steps. */
+import { COLORS, tint } from '../ui/colors';
 import Phaser from 'phaser';
 import { HEROINE, LIGHT_VAMPIRE, MATCH, TILE, WAVES, WISP } from '../config/gameplay';
 import type { SoundKey } from '../config/sounds';
@@ -30,6 +31,9 @@ import { keepLookSheets, lookSheet } from './lookSheets';
 import { playerLabel, type TeamHud } from './teamHud';
 import { PLAYER_COLORS, playerColor, signalIcon, uiIcon, type UiIcon } from './ui';
 
+/** ms a vampire is white after a blow. */
+const BLOW_FLASH = 70;
+const SIDES = [[-1, 0], [1, 0], [0, -1], [0, 1]] as const;
 const DOWNED_TINT = 0x8a8a8a;
 export const FONT = { fontFamily: '"Jersey 10"', fontSize: '16px', color: '#ffffff', stroke: '#000000', strokeThickness: 3 };
 /** A Dymek of a boss over its head: the "!" before an attack fits under it. */
@@ -172,7 +176,14 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
   /** Vampires the server has beaten: their sprites go out with paint, not in silence. */
   protected readonly dying = new Map<number, 'defeated' | 'crumbled'>();
   /** "!" over a boss before an attack. */
-  private readonly warnings = new Map<number, Phaser.GameObjects.Text>();
+  private readonly warnings = new Map<number, Phaser.GameObjects.Image>();
+  /** Behind an Elitarny, in the colour of what it can do: four copies of it, a pixel aside. */
+  private readonly outlines = new Map<number, Phaser.GameObjects.Image[]>();
+  /** Life of each vampire in the last frame, and until when it is white from a blow. */
+  private readonly blows = new Map<number, { life: number; until: number }>();
+  /** What of the HUD and the touch buttons covers the game, in CSS px, looked up now and then. */
+  private covered: DOMRect[] = [];
+  private coveredAt = -Infinity;
   /** When a sound was last played, so a crowd of vampires does not make a wall of it. */
   private readonly heard = new Map<SoundKey, number>();
 
@@ -210,6 +221,9 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
     this.vampires.clear();
     this.dying.clear();
     this.warnings.clear();
+    this.outlines.clear();
+    this.blows.clear();
+    this.coveredAt = -Infinity;
     this.background = null;
   }
 
@@ -371,10 +385,36 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
   protected warn(id: number, move: BossMove, x: number, y: number): void {
     let warning = this.warnings.get(id);
     if (!warning) {
-      warning = this.add.text(0, 0, '!', { ...FONT, fontSize: '20px', color: '#ff4f4f' }).setOrigin(0.5, 1).setDepth(8);
+      warning = this.add.image(0, 0, 'mark-warning').setOrigin(0.5, 1).setDepth(8);
       this.warnings.set(id, warning);
     }
-    warning.setVisible(isWarning(move)).setPosition(x, y);
+    warning.setVisible(isWarning(move)).setPosition(Math.round(x), Math.round(y));
+  }
+
+  /** What a blow has just taken from a vampire makes it white for a moment; otherwise it has its own colour. */
+  protected colour(id: number, sprite: Phaser.GameObjects.Sprite, life: number, own: number): void {
+    const now = this.time.now;
+    const blow = this.blows.get(id);
+    const until = blow && life < blow.life ? now + BLOW_FLASH : (blow?.until ?? 0);
+    this.blows.set(id, { life, until });
+    if (until > now && mayFlash()) sprite.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+    else sprite.setTintMode(Phaser.TintModes.MULTIPLY).setTint(own);
+  }
+
+  /** An outline round a vampire, or none; not round one half seen, as it would show through it. */
+  protected outline(id: number, sprite: Phaser.GameObjects.Sprite, color: string | null): void {
+    const shown = color !== null && sprite.alpha === 1;
+    let copies = this.outlines.get(id);
+    if (!shown) {
+      for (const copy of copies ?? []) copy.setVisible(false);
+      return;
+    }
+    if (!copies) this.outlines.set(id, (copies = SIDES.map(() => this.add.image(0, 0, sprite.texture.key).setOrigin(0.5, 1).setTintMode(Phaser.TintModes.FILL))));
+    copies.forEach((copy, at) => {
+      const [dx, dy] = SIDES[at]!;
+      copy.setTexture(sprite.texture.key, sprite.frame.name).setPosition(sprite.x + dx, sprite.y + dy).setFlipX(sprite.flipX).setScale(sprite.scaleX, sprite.scaleY);
+      copy.setDepth(sprite.depth - 0.05).setTint(tint(color)).setVisible(true);
+    });
   }
 
   /**
@@ -383,7 +423,7 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
    */
   protected drawLanding(x: number, y: number, boss: boolean): void {
     const pulse = 0.5 + 0.5 * Math.sin(this.time.now / 180);
-    const [color, alpha, width] = boss ? [0xff4f6d, 0.2 + 0.12 * pulse, 40] : [0xfff1c4, 0.09 + 0.06 * pulse, 24];
+    const [color, alpha, width] = boss ? [tint(COLORS.red), 0.2 + 0.12 * pulse, 40] : [0xfff1c4, 0.09 + 0.06 * pulse, 24];
     this.beams.fillStyle(color, alpha).fillEllipse(x, y - 1, width, 6);
     if (boss) this.beams.lineStyle(1, color, 0.55).strokeEllipse(x, y - 1, width, 6);
   }
@@ -404,6 +444,9 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
       this.vampires.delete(id);
       this.warnings.get(id)?.destroy();
       this.warnings.delete(id);
+      for (const copy of this.outlines.get(id) ?? []) copy.destroy();
+      this.outlines.delete(id);
+      this.blows.delete(id);
     }
   }
 
@@ -551,7 +594,7 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
     if (!crowd) return;
     const color = Phaser.Display.Color.HexStringToColor(playerColor(this.you)).color;
     const top = me.y - 42;
-    [9, 9, 7, 5, 3].forEach((width, row) => this.bars.fillStyle(0x160a14, 1).fillRect(me.x - (width >> 1) - 1, top - 1 + row, width + 1, 1));
+    [9, 9, 7, 5, 3].forEach((width, row) => this.bars.fillStyle(tint(COLORS.inkDark), 1).fillRect(me.x - (width >> 1) - 1, top - 1 + row, width + 1, 1));
     [7, 7, 5, 3, 1].forEach((width, row) => this.bars.fillStyle(color, 1).fillRect(me.x - (width >> 1) - 0.5, top + row, width, 1));
   }
 
@@ -642,31 +685,57 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
       if (this.onScreen(x, y - 16)) return;
       const at = this.toScreen(x, y - 16);
       // Clear of the plates at the top and the buttons at the bottom.
-      const left = Phaser.Math.Clamp(at.x, box.left + 26, box.right - this.buttonsWidth(box, 26));
-      const top = Phaser.Math.Clamp(at.y, box.top + box.height * 0.27, box.bottom - box.height * 0.27);
-      this.hud.tag(`fallen-${index}`, left, top, 'fallen', () => create('div', { className: 'fh-fallen' }, uiIcon('help', { scale: 2, alt: `${player.nick}: powalona` })));
+      const edge = this.uncovered(Phaser.Math.Clamp(at.x, box.left + 26, box.right - 26), Phaser.Math.Clamp(at.y, box.top + 26, box.bottom - 26));
+      this.hud.tag(`fallen-${index}`, edge.x, edge.y, 'fallen', () => create('div', { className: 'fh-fallen' }, uiIcon('help', { scale: 2, alt: `${player.nick}: powalona` })));
     });
   }
 
-  /** A triangle at the edge of the screen pointing to a place outside it; where it is on the page, null when there is none. */
-  protected edgeArrow(x: number, y: number, color: string): { x: number; y: number } | null {
+  /** The nearest place up or down, in CSS px of the page, that no plate of the HUD and no touch button covers. */
+  private uncovered(x: number, y: number): { x: number; y: number } {
+    const now = performance.now();
+    if (now - this.coveredAt > 400) {
+      this.coveredAt = now;
+      this.covered = [...document.querySelectorAll('.fale-hud .fale-plate, .fale-hud .fh-slot, .fale-hud button, #actions .button, #dpad, #fullscreen')]
+        .filter((node) => !node.closest('.fh-world'))
+        .map((node) => node.getBoundingClientRect())
+        .filter(({ width }) => width > 0);
+    }
+    const room = 20;
+    const middle = window.innerHeight / 2;
+    const over = (at: number): DOMRect | undefined => this.covered.find((box) => x > box.left - room && x < box.right + room && at > box.top - room && at < box.bottom + room);
+    const way = y < middle ? 1 : -1;
+    let at = y;
+    for (let box = over(at), tries = 0; box && tries < 12; box = over(at), tries++) at = way > 0 ? box.bottom + room : box.top - room;
+    return { x, y: over(at) ? y : at };
+  }
+
+  /** A triangle at the edge of the screen pointing to a place outside it, with a picture of what is there; where it is on the page, null when there is none. */
+  protected edgeArrow(x: number, y: number, color: string, icon?: UiIcon): { x: number; y: number } | null {
     const camera = this.cameras.main;
     const view = camera.worldView;
     if (view.contains(x, y)) return null;
     const margin = 14;
     const width = camera.width;
     const height = camera.height;
-    const screenX = Phaser.Math.Clamp(x - view.x, margin, width - margin);
-    const screenY = Phaser.Math.Clamp(y - view.y, margin, height - margin);
+    const box = this.game.canvas.getBoundingClientRect();
+    const zoom = box.width / width;
+    const free = this.uncovered(box.left + Phaser.Math.Clamp(x - view.x, margin, width - margin) * zoom, box.top + Phaser.Math.Clamp(y - view.y, margin, height - margin) * zoom);
+    const screenX = (free.x - box.left) / zoom;
+    const screenY = (free.y - box.top) / zoom;
     const angle = Math.atan2(y - (view.y + height / 2), x - (view.x + width / 2));
     const point = (turn: number, length: number): [number, number] => [screenX + Math.cos(angle + turn) * length, screenY + Math.sin(angle + turn) * length];
     this.arrows.fillStyle(Phaser.Display.Color.HexStringToColor(color).color, 0.95);
-    this.arrows.lineStyle(2, 0x2a1426, 1);
+    this.arrows.lineStyle(2, tint(COLORS.ink), 1);
     const [ax, ay] = point(0, 9);
     const [bx, by] = point(2.5, 8);
     const [cx, cy] = point(-2.5, 8);
     this.arrows.fillTriangle(ax, ay, bx, by, cx, cy).strokeTriangle(ax, ay, bx, by, cx, cy);
-    return this.toScreen(view.x + screenX, view.y + screenY);
+    if (icon) {
+      // Towards the middle from the arrow, so the picture is never off the screen.
+      const way = Math.atan2(height / 2 - screenY, width / 2 - screenX);
+      this.hud.tag(`edge-${icon}`, free.x + Math.cos(way) * 34, free.y + Math.sin(way) * 34, icon, () => create('div', { className: 'fh-edge' }, uiIcon(icon)));
+    }
+    return free;
   }
 
   protected drawPlayer(index: number, player: TeamPlayer): void {
@@ -679,11 +748,11 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
     const blink = player.invulnerable && player.vanishLeft === 0 && Math.floor(this.time.now / 90) % 2 === 0;
     // Disconnected: a pale silhouette where she was (§11.4).
     const away = player.away > 0;
-    const tint = away ? 0x9a9aa8 : player.vanished ? 0x8fc8ff : this.tintOf(player);
-    sprite.setTint(tint).setAlpha(away ? 0.3 : player.vanished ? 0.4 : blink ? 0.3 : 1);
+    const shade = away ? 0x9a9aa8 : player.vanished ? 0x8fc8ff : this.tintOf(player);
+    sprite.setTint(shade).setAlpha(away ? 0.3 : player.vanished ? 0.4 : blink ? 0.3 : 1);
     if (player.state === 'downed' && player.revive > 0) this.drawBar(x, y - 40, player.revive);
-    const onion = (this.onionIcons[index] ??= this.add.image(0, 0, 'onion').setDepth(4).setScale(0.75));
-    onion.setVisible(visible && player.rising).setPosition(x, y - 40 + Math.sin(this.time.now / 120) * 2);
+    const onion = (this.onionIcons[index] ??= this.add.image(0, 0, 'onion-small').setDepth(4));
+    onion.setVisible(visible && player.rising).setPosition(x, Math.round(y - 40 + Math.sin(this.time.now / 120) * 2));
     const animation =
       player.state === 'downed'
         ? 'bitten'
@@ -698,7 +767,7 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
               : 'idle';
     sprite.play(animationKey(sheet, animation), true);
     // The Akcesorium does what she does, frame by frame.
-    accessory?.setVisible(visible).setPosition(x, y).setFlipX(sprite.flipX).setFrame(sprite.frame.name).setTint(tint).setAlpha(sprite.alpha);
+    accessory?.setVisible(visible).setPosition(x, y).setFlipX(sprite.flipX).setFrame(sprite.frame.name).setTint(shade).setAlpha(sprite.alpha);
     const { far, wide } = this.breathScale(player as V['players'][number]);
     cloud
       .setVisible(visible && player.breathing && player.state === 'standing')
@@ -729,9 +798,9 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
   }
 
   /** Full to `part`: mint for what helps the team, red for the life of a foe. */
-  protected drawBar(x: number, y: number, part: number, color = 0x8fe0b0): void {
+  protected drawBar(x: number, y: number, part: number, color = tint(COLORS.mint)): void {
     const width = 26;
-    this.bars.fillStyle(0x160a14, 0.9).fillRect(x - width / 2 - 1, y - 1, width + 2, 6);
+    this.bars.fillStyle(tint(COLORS.inkDark), 0.9).fillRect(x - width / 2 - 1, y - 1, width + 2, 6);
     this.bars.fillStyle(color, 1).fillRect(x - width / 2, y, width * Math.min(1, part), 4);
   }
 

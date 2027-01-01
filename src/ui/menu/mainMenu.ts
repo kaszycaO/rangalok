@@ -1,5 +1,6 @@
 import type { RoomView } from '../../room/view';
 import { create } from '../dom';
+import { uiScale } from '../scale';
 import { brushCount, button, icon, type IconName } from './kit';
 
 export interface MainMenuSpec {
@@ -118,17 +119,18 @@ export function mainMenu(spec: MainMenuSpec): HTMLElement {
       stop();
       return;
     }
+    const scale = uiScale();
     const { left, top, width, height } = view.doorOnPage();
-    root.style.setProperty('--door-left', `${left}px`);
-    root.style.setProperty('--door-top', `${top}px`);
-    root.style.setProperty('--door-width', `${width}px`);
-    root.style.setProperty('--door-height', `${height}px`);
+    root.style.setProperty('--door-left', `${left / scale}px`);
+    root.style.setProperty('--door-top', `${top / scale}px`);
+    root.style.setProperty('--door-width', `${width / scale}px`);
+    root.style.setProperty('--door-height', `${height / scale}px`);
     // On a small screen the sign would reach under the title: it moves right, clear of it.
     root.style.removeProperty('--sign-shift');
     const logo = title.getBoundingClientRect();
     const board = sign.getBoundingClientRect();
     const gap = 12;
-    if (board.left < logo.right + gap && board.top < logo.bottom + gap) root.style.setProperty('--sign-shift', `${logo.right + gap - board.left}px`);
+    if (board.left < logo.right + gap && board.top < logo.bottom + gap) root.style.setProperty('--sign-shift', `${(logo.right + gap - board.left) / scale}px`);
   };
   const stop = view.onDraw(place);
   requestAnimationFrame(place);

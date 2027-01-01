@@ -2,7 +2,10 @@
 export function blockBrowserGestures(): void {
   const prevent = (event: Event): void => {
     // Text fields need them to paste a code or a password.
-    if (!(event.target instanceof HTMLInputElement)) event.preventDefault();
+    if (event.target instanceof HTMLInputElement) return;
+    // Who sees less may enlarge the menus; the game itself is steered with those fingers.
+    if (event.type.startsWith('gesture') && event.target instanceof Element && event.target.closest('#screen')) return;
+    event.preventDefault();
   };
   for (const type of ['gesturestart', 'gesturechange', 'dblclick', 'contextmenu', 'selectstart']) {
     document.addEventListener(type, prevent, { passive: false });

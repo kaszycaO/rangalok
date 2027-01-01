@@ -3,6 +3,7 @@
  * in the page, so they stay sharp. Me and the team top left, Fala or Przerwa top middle, Punkty, Pingi and the menu
  * top right, the actions with their keys bottom right, the list of Ulepszenia bottom left. The middle of the screen stays free for the game.
  */
+import { COLORS } from '../ui/colors';
 import { WAVES } from '../config/gameplay';
 import { keyLabel } from '../core/keys';
 import type { StationNpc } from '../district/types';
@@ -14,7 +15,7 @@ import { create } from '../ui/dom';
 import { icon } from '../ui/menu/kit';
 import type { Elite } from '../sim/vampire';
 import type { WaveBoss } from '../sim/waves';
-import { BOSS_NAMES, classMark, ELITE_NAMES, clock, grouped, hearts, playerColor, playerNumber, uiIcon } from './ui';
+import { BOSS_NAMES, classMark, ELITE_NAMES, eliteMark, clock, grouped, hearts, playerColor, playerNumber, uiIcon } from './ui';
 import { actionSlot, divider, drain, drawMateRows, drawState, keyBadge, Part, replay, TeamHud, type MateRow, type TeamActions } from './teamHud';
 
 export interface HudActions extends TeamActions {
@@ -47,20 +48,14 @@ const NPC_OFFER: Record<StationNpc, { name: string; what: string }> = {
   artist: { name: 'Uliczny artysta', what: 'Los z płótna' },
   stanislaw: { name: 'Pan Stanisław', what: 'Posiłek' },
 };
-export const QUALITY_COLORS = { common: '#B9A6B4', rare: '#4DA3FF', epic: '#FF4F8B', legendary: '#FDB51E' } as const;
-export const CURSE_COLOR = '#A98BFF';
+export const QUALITY_COLORS = { common: COLORS.muted, rare: COLORS.blue, epic: COLORS.pink, legendary: COLORS.yellow } as const;
+export const CURSE_COLOR = COLORS.curse;
 
 /** The Posiłki she has eaten, with the Fale they still work for (§19). */
 const mealsOf = ({ meals }: PlayerView) => MEAL_IDS.flatMap((id) => (meals[id] ? [{ id, waves: meals[id] }] : []));
 
 /** Her two attacks, as said after „Zmień na”. */
 const ATTACKS = { breath: 'Oddech', cloves: 'Ząbki' } as const;
-/** A single clove, on the grid of the other icons. */
-function cloveIcon(): HTMLElement {
-  const node = create('span', { className: 'fh-clove' });
-  node.innerHTML = '<svg viewBox="0 0 11 11" width="44" height="44" shape-rendering="crispEdges" aria-hidden="true"><path fill="#160a14" d="M4 0h3v1h1v2h1v4h-1v2h-1v2h-3v-2h-1v-2h-1v-4h1v-2h1z"/><path fill="#fff7e6" d="M5 1h1v1h1v2h1v3h-1v2h-1v1h-1v-1h-1v-2h-1v-3h1v-2h1z"/></svg>';
-  return node;
-}
 
 export class FaleHud extends TeamHud {
   private readonly actions: HudActions;
@@ -167,7 +162,7 @@ export class FaleHud extends TeamHud {
     const count = owned.length + (me.helper ? 1 : 0) + me.junk.length + mealsOf(me).length;
     this.ups.hidden = count === 0;
     if (count === 0 && this.upsOpen) this.setUpsOpen(false);
-    this.upsButton.draw(String(count), () => [uiIcon('bag', { alt: '' }), create('span', {}, 'Ulepszenia'), create('b', {}, String(count))]);
+    this.upsButton.draw(String(count), () => [uiIcon('canvas', { alt: '' }), create('span', {}, 'Ulepszenia'), create('b', {}, String(count))]);
     this.upsButton.node.setAttribute('aria-label', `Ulepszenia: ${count}`);
     const key = JSON.stringify([owned.map((id) => [id, levelOf(me.upgrades, id)]), me.helper, me.junk, me.meals, keyLabel('interact')]);
     this.upsPanel.draw(key, () => {
@@ -354,7 +349,7 @@ export class FaleHud extends TeamHud {
     const [active, wait] = [Math.ceil(me.vanishLeft / 1000), Math.ceil(me.vanishCooldown / 1000)];
     const key = JSON.stringify([cloves, me.weapon, me.garlic > 0, red && frame.canDash, red, blue, active, wait, ...(['breath', 'swap', 'dash', 'vanish'] as const).map(keyLabel)]);
     this.gear.draw(key, () => {
-      const picture = (weapon: 'breath' | 'cloves'): HTMLElement => (weapon === 'breath' ? uiIcon('garlic', { scale: 4 }) : cloveIcon());
+      const picture = (weapon: 'breath' | 'cloves'): HTMLElement => uiIcon(weapon === 'breath' ? 'garlic' : 'up-cloves', { scale: 4 });
       const other = me.weapon === 'breath' ? 'cloves' : 'breath';
       return [
         actionSlot(me.garlic > 0 ? ATTACKS[me.weapon] : 'Brak Czosnku', 'breath', picture(me.weapon), me.garlic > 0 ? 'chosen' : 'empty'),
@@ -407,8 +402,11 @@ export function lastLabel(far: boolean): HTMLElement {
 }
 
 /** Over an Elitarny: what it can do, and an Inteligentny out of breath (§5.7). */
-export const eliteName = (elite: Elite, tired: boolean): HTMLElement =>
-  create('div', { className: `fh-elite ${elite}${tired ? ' tired' : ''}` }, tired ? `${ELITE_NAMES[elite]}: zmęczony` : ELITE_NAMES[elite]);
+export const eliteName = (elite: Elite, tired: boolean): HTMLElement => {
+  const mark = eliteMark([{ id: elite, text: tired ? `${ELITE_NAMES[elite]}: zmęczony` : ELITE_NAMES[elite] }]);
+  mark.classList.toggle('tired', tired);
+  return mark;
+};
 
 /** What to press at a free Haczyk with a Pomocnik in hand (§7.6). */
 export function hookLabel(kind: HelperKind): HTMLElement {

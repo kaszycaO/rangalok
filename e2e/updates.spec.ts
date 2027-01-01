@@ -73,13 +73,13 @@ test('a level chosen just before the reload starts after it', async ({ page }) =
   await expect(page.locator('#screen')).toBeHidden();
 });
 
-test('the settings show which version runs, in the top right corner', async ({ page }) => {
+test('the settings show which version runs, at the end of the tab Gra', async ({ page }) => {
   await choose(page, 'Ustawienia');
   const build = page.locator('#screen .build');
+  await expect(build).toBeHidden();
+  await page.locator('#screen').getByRole('tab', { name: 'Gra' }).tap();
+  await build.scrollIntoViewIfNeeded();
+  await expect(build).toBeInViewport();
   await expect(build).toHaveText(/^Wersja [0-9a-f]+\+? · \d\d\.\d\d \d\d:\d\d$/);
-  const box = (await build.boundingBox())!;
-  const { width } = page.viewportSize()!;
-  expect(box.y).toBeLessThan(40);
-  expect(box.x).toBeGreaterThan(width / 2);
   await page.screenshot({ path: 'test-results/settings-version.png' });
 });

@@ -1,12 +1,15 @@
 /** Shared pieces of the UI of Fale (canvas „Rangalok – Fale (UI multiplayer)”): player colours, icons, plates. */
+import { COLORS } from '../ui/colors';
 import { CLASS_NAMES, DEFAULT_CLASS, type ClassId } from '../sim/classes';
 import type { Elite } from '../sim/vampire';
 import type { WaveBoss } from '../sim/waves';
+import { UPGRADE_IDS, type UpgradeId } from '../sim/upgrades';
+import type { RunElite } from '../sim/expedition/foes';
 import { create } from '../ui/dom';
 import { EXTRA_EMOTE_IDS, isExtraEmote, type EmoteId, type ExtraEmoteId, type PingId, type Signal } from '../sim/signals';
 
 /** Player colours 1–6: never alone, always with the number (§2.3). */
-export const PLAYER_COLORS = ['#FDB51E', '#FF4F8B', '#8FE0B0', '#FF8A3D', '#6CC4FF', '#C69CFF'] as const;
+export const PLAYER_COLORS = [COLORS.yellow, COLORS.pink, COLORS.mint, COLORS.orange, '#6CC4FF', '#C69CFF'] as const;
 export const playerColor = (index: number): string => PLAYER_COLORS[index % PLAYER_COLORS.length]!;
 
 /** Pixel icons in public/assets/ui. */
@@ -15,6 +18,9 @@ export const UI_ICONS = [
   'hello', 'dance', 'thanks', 'oops', 'red', 'blue', 'block', 'crown', 'hourglass',
   'class-basic', 'class-medic', 'class-tank', 'class-gambler', 'class-garlicFan', 'class-foodie', 'class-fencer',
   'meal-broth', 'meal-fishBalls', 'meal-cutlet', 'meal-dumplings', 'meal-goulash', 'meal-chicken',
+  'gate', 'lock', 'book', 'canvas', 'canvas-empty', 'trinket',
+  'elite-armoured', 'elite-fast', 'elite-smart', 'elite-stubborn', 'elite-giant', 'elite-bloodthirsty', 'elite-explosive', 'elite-grey',
+  ...UPGRADE_IDS.map((id): `up-${UpgradeId}` => `up-${id}`),
   ...EXTRA_EMOTE_IDS.map((id): `emote-${ExtraEmoteId}` => `emote-${id}`),
 ] as const;
 export type UiIcon = (typeof UI_ICONS)[number];
@@ -75,6 +81,20 @@ export const clock = (ms: number): string => {
   const seconds = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 };
+
+/** Each kind of Elitarny of both modes: the colour of its outline and of its name. */
+export const ELITE_COLORS: Record<Elite | RunElite, string> = {
+  armoured: '#8fb8ff', fast: COLORS.gold, smart: '#d09aff', stubborn: COLORS.red, giant: COLORS.orange, bloodthirsty: COLORS.pink, explosive: '#ff7a3a', grey: COLORS.steel,
+};
+
+/** Over an Elitarny: a picture and the name of each thing it can do. */
+export function eliteMark(marks: readonly { id: Elite | RunElite; text: string }[]): HTMLElement {
+  return create('div', { className: 'fh-elite' }, ...marks.map(({ id, text }) => {
+    const mark = create('span', {}, uiIcon(`elite-${id}`, { scale: 1 }), text);
+    mark.style.color = ELITE_COLORS[id];
+    return mark;
+  }));
+}
 
 /** Names of the bosses of a Fala bossa (§6). */
 /** Who hides under the mask is for the story to say. */

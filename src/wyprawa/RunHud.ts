@@ -2,6 +2,7 @@
  * The HUD of a Wyprawa, on the plates of Fale: time and the Próg trudności up in the middle, under it a Strażnik
  * Krainy and the Bramy; the two places for a Broń and her Znaleziska at the bottom right, on a phone behind a button.
  */
+import { COLORS } from '../ui/colors';
 import { THRESHOLDS } from '../config/expedition';
 import { WAVES } from '../config/gameplay';
 import { keyLabel } from '../core/keys';
@@ -40,7 +41,7 @@ export const NPC_SELLS: Record<MarketNpc, { name: string; what: string }> = {
 export const REFUSED = { brushes: 'Za mało Pędzli.', full: 'Nie uniesiesz tego więcej.', far: 'Podejdź bliżej straganu.' } as const;
 /** Big words as each Próg trudności begins. */
 export const THRESHOLD_NEWS: readonly string[] = THRESHOLDS.map(({ name }) => name);
-const THRESHOLD_COLORS = ['#8FE0B0', '#CDB8C7', '#FF8A3D', '#FF4F6D'] as const;
+const THRESHOLD_COLORS = [COLORS.mint, COLORS.muted2, COLORS.orange, COLORS.red] as const;
 export const GATE_NAMES: Record<GateKind, string> = { onward: 'Dalej w drogę', market: 'Nocny targ', throne: 'Sala Tronowa' };
 const CHEST_NAMES: Record<ChestKind, string> = { small: 'Mała Skrzynka', large: 'Duża Skrzynka', cursed: 'Przeklęta Skrzynka', deposit: 'Depozyt' };
 
@@ -280,7 +281,8 @@ export class RunHud extends TeamHud {
     const count = countOf(mine);
     this.bag.draw(key, () => {
       const chip = (id: LootId | 'curse', number: number): HTMLElement => {
-        const node = create('span', { className: 'run-chip' }, lootIcon(id, 1.5), ...(id === 'plate' ? [create('b', {}, `${mine.plate}/${number}`)] : number > 1 ? [create('b', {}, String(number))] : []));
+        const { name, short } = id === 'curse' ? { name: 'Klątwy', short: CURSE_IDS.filter((curse) => mine.curses[curse]).map((curse) => CURSES[curse].name).join(', ') } : lootOf(id);
+        const node = create('span', { className: 'run-chip' }, create('span', { className: 'run-chip-tip' }, create('b', {}, name), short), lootIcon(id, FIND_IDS.filter((find) => mine.finds[find]).length > 20 ? 1 : 2), ...(id === 'plate' ? [create('b', {}, `${mine.plate}/${number}`)] : number > 1 ? [create('b', {}, String(number))] : []));
         node.dataset['loot'] = id;
         node.style.setProperty('--quality', id === 'curse' ? CURSE_COLOR : QUALITY_COLORS[lootOf(id).quality]);
         return node;
@@ -331,6 +333,5 @@ export function gateLabel(kind: GateKind, votes: number, voters: number, here: b
 }
 
 /** Over a Strażnik with nobody on his ledge. */
-export const shieldLabel = (): HTMLElement => create('div', { className: 'run-elite run-shielded' }, 'Osłona! Stańcie przy Posągu');
-export const eliteLabel = (names: string): HTMLElement => create('div', { className: 'run-elite' }, names);
+export const shieldLabel = (): HTMLElement => create('div', { className: 'run-shielded' }, 'Osłona! Stańcie przy Posągu');
 

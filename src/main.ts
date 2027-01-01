@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import '@fontsource/jersey-10/latin.css';
 import '@fontsource/jersey-10/latin-ext.css';
+import './ui/tokens.css';
 import './style.css';
 import './ui/menu/menu.css';
 import './fale/fale.css';
@@ -47,6 +48,8 @@ import { blockBrowserGestures, fullscreenSwitch, getStorage, setupFullscreen, se
 import { achievement, Achievements } from './core/achievements';
 import { Records } from './core/summary';
 import { Awards } from './ui/awards';
+import { setCalm } from './ui/calm';
+import { applyScale } from './ui/scale';
 import { showShop } from './ui/shopScreen';
 import { showRoom } from './ui/roomScreen';
 import { createHud } from './ui/hud';
@@ -87,7 +90,10 @@ function applySettings(): void {
   classList.toggle('big-buttons', settings.buttonSize >= 120);
   applyLayout(element('controls'), settings.layout);
   setCurrentKeys(settings.keys);
+  setCalm(settings);
+  applyScale(settings.uiSize);
   audio.setVolumes(settings);
+  audio.setMuteHidden(settings.muteHidden);
 }
 
 function onSettingsChange(): void {
@@ -330,6 +336,7 @@ async function onAssetsReady(): Promise<void> {
 }
 
 function resize(): void {
+  applyScale(settings.uiSize);
   const { width, height, zoom } = viewport();
   game.scale.setZoom(zoom);
   game.scale.resize(width, height);

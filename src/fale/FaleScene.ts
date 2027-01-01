@@ -1,3 +1,4 @@
+import { COLORS, tint } from '../ui/colors';
 import Phaser from 'phaser';
 import { HEDGE_VAMPIRE, SHOP, TILE, UPGRADE_EFFECTS } from '../config/gameplay';
 import type { SoundKey } from '../config/sounds';
@@ -7,13 +8,12 @@ import type { District, StationNpc } from '../district/types';
 import { blockTile, greyBlocks, ZoneLayout } from '../district/zones';
 import { freeHook, type MatchEvent } from '../sim/match';
 import { reaches } from '../sim/player';
-import type { Elite } from '../sim/vampire';
 import type { WaveBoss } from '../sim/waves';
 import { ServerClock } from '../sim/interpolation';
 import { Predictor } from '../sim/prediction';
 import type { MatchView, PlayerView, ServerMessage, VampireView } from '../sim/protocol';
 import type { FaleMessage } from './connection';
-import { PLAYER_COLORS, type UiIcon } from './ui';
+import { ELITE_COLORS, PLAYER_COLORS, type UiIcon } from './ui';
 import { REFUSALS } from './shopScreens';
 import { breathReach } from '../sim/classes';
 import { MEAL_IDS, MEAL_TEXTS, type Meals } from '../sim/meals';
@@ -29,8 +29,6 @@ import { crumbs } from '../world/effects';
 const isOpen = (npc: StationNpc, phase: MatchView['phase']): boolean => phase === 'break' || (npc === 'dadi' && phase === 'wave');
 /** ms of each half of a blink of a vampire that nothing hurts for now. */
 const SHAKEN_BLINK = 90;
-/** Each kind of Elitarny in its own colour, the same as its name over it (fale.css `.fh-elite`). */
-const ELITE_TINTS: Record<Elite, number> = { armoured: 0x8fb8ff, fast: 0xffd34d, smart: 0xd09aff, stubborn: 0xffffff };
 /** The arrow to the last vampire: none of the players' colours. */
 const LAST_COLOR = '#fff4e0';
 
@@ -542,7 +540,7 @@ export class FaleScene extends TeamScene<MatchView> {
     for (const box of view.clouds) graphics.fillStyle(0xd8f0a0, 0.35).fillRect(box.left, box.top, box.right - box.left, box.bottom - box.top);
     for (const box of view.trails) graphics.fillStyle(0xe2243e, 0.25).fillRect(box.left, box.top, box.right - box.left, box.bottom - box.top);
     view.cloves.forEach(({ x, y, mine }, index) => {
-      const clove = (this.cloveImages[index] ??= this.add.image(0, 0, 'garlic').setDepth(3).setScale(0.45));
+      const clove = (this.cloveImages[index] ??= this.add.image(0, 0, 'clove-small').setDepth(3));
       clove.setVisible(true).setPosition(x, y).setRotation(mine ? 0 : this.time.now / 90).setAlpha(mine ? 0.8 : 1);
     });
     for (const clove of this.cloveImages.slice(view.cloves.length)) clove.setVisible(false);
@@ -572,7 +570,6 @@ export class FaleScene extends TeamScene<MatchView> {
       let sprite = this.vampires.get(vampire.id);
       if (!sprite) {
         sprite = this.add.sprite(0, 0, key).setOrigin(0.5, 1).setDepth(1);
-        if (vampire.type === 'waterVampire') sprite.setTint(0x6fa8c8);
         this.vampires.set(vampire.id, sprite);
       }
       const x = mix(before.x, vampire.x);
@@ -586,12 +583,14 @@ export class FaleScene extends TeamScene<MatchView> {
       // Just hit, armour down: it blinks while nothing hurts it, as the Strażnik in the story (GuardVampire).
       const blink = vampire.shaken && Math.floor(this.time.now / SHAKEN_BLINK) % 2 === 0;
       sprite.setAlpha(blink ? alpha * 0.35 : alpha);
+      const tired = vampire.elite !== null && vampire.tired;
+      this.colour(vampire.id, sprite, vampire.hits + vampire.armour, tired ? 0x9a8ca6 : vampire.type === 'waterVampire' ? 0x6fa8c8 : 0xffffff);
+      // Pancerny only as long as its armour holds.
+      this.outline(vampire.id, sprite, vampire.elite && (vampire.elite !== 'armoured' || vampire.armour > 0) ? ELITE_COLORS[vampire.elite] : null);
       if (vampire.elite) {
-        // Elitarny: its own colour, and what it can do over its head (§5.7).
-        const { elite, tired } = vampire;
-        sprite.setTint(tired ? 0x9a8ca6 : ELITE_TINTS[elite]);
+        // Elitarny: an outline in the colour of what it can do, and the name of it over its head (§5.7).
+        const { elite } = vampire;
         const height = sprite.displayHeight;
-        if (elite === 'armoured' && vampire.armour > 0) this.beams.lineStyle(2, ELITE_TINTS.armoured, 0.9).strokeEllipse(x, y - height / 2, sprite.displayWidth * 0.9, height * 1.15);
         if (tired) {
           // Out of breath: drops of sweat fly off it.
           const step = (this.time.now / 500 + vampire.id * 0.37) % 1;
@@ -625,6 +624,6 @@ export class FaleScene extends TeamScene<MatchView> {
     this.warn(vampire.id, move, x, y - sprite.displayHeight - 2);
     const most = Math.max(this.bossHits.get(vampire.id) ?? 0, vampire.hits);
     this.bossHits.set(vampire.id, most);
-    this.drawBar(x, y - sprite.displayHeight - 10, vampire.hits / most, 0xff4f6d);
+    this.drawBar(x, y - sprite.displayHeight - 10, vampire.hits / most, tint(COLORS.red));
   }
 }

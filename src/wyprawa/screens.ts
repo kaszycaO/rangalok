@@ -173,7 +173,7 @@ export function marketScreen({ npc, market, mine, me, arms, drawn, trade, close 
       cards.push({
         rarity: 'epic',
         kind: 'HAZARD',
-        icon: 'oops',
+        icon: 'canvas',
         name: 'Los z płótna',
         text: gambleText(),
         cost: 'Każdy kolejny Los drożeje.',
@@ -207,7 +207,7 @@ function drawnCard({ loot, name }: Gambled): HTMLElement {
     'div',
     { className: `fs-card drawn ${found?.quality ?? (name ? 'goods' : 'common')} fresh` },
     create('div', { className: 'fs-card-head' }, create('span', {}, 'TWÓJ LOS')),
-    create('div', { className: 'fs-card-art' }, loot ? lootIcon(loot, 4) : uiIcon(name ? 'gem' : 'oops', { scale: 5 })),
+    create('div', { className: 'fs-card-art' }, loot ? lootIcon(loot, 4) : uiIcon(name ? 'trinket' : 'canvas-empty', { scale: 5 })),
     create('div', { className: 'fs-card-body' }, create('span', { className: 'fs-card-name' }, create('b', {}, title)), create('span', { className: 'fs-card-text' }, found?.short ?? (name ? 'Ładne. Do niczego.' : 'Pod chustą nic. Może następnym razem.'))),
     create('div', { className: 'fs-card-foot' }, create('span', { className: 'fs-drawn-verdict' }, found ? 'Działa od razu!' : 'Nic tym razem')),
   );
@@ -330,7 +330,7 @@ export function runSummaryView(spec: RunSummarySpec): HTMLElement {
     const has: LootId[] = [...player.weapons, ...FIND_IDS.filter((id) => player.finds[id])];
     const bag = create('div', { className: 'run-end-bag' }, ...has.map((id) => {
       const number = isHeld(id) ? 1 : (player.finds[id] ?? 1);
-      const chip = create('span', { className: 'run-chip', title: lootOf(id).name }, lootIcon(id, 1.5), ...(number > 1 ? [create('b', {}, String(number))] : []));
+      const chip = create('span', { className: 'run-chip', title: lootOf(id).name }, lootIcon(id, 2), ...(number > 1 ? [create('b', {}, String(number))] : []));
       return chip;
     }));
     return endCard({

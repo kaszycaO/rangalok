@@ -1,20 +1,20 @@
 import { LOBBY_SIZE, showCode, type LobbyView, type PublicGame } from '../sim/protocol';
 import { EXPEDITION_PLACE } from '../sim/expedition/result';
 import { create } from '../ui/dom';
-import { askOver, button, choice, dialog, icon } from '../ui/menu/kit';
+import { askOver, button, choice, copyButton, dialog, icon } from '../ui/menu/kit';
 import { CLASS_NAMES, type ClassId } from '../sim/classes';
 import type { Look, ReadyId } from '../sim/looks';
 import { lookPreview } from './lookSheets';
 import { slices } from '../sim/skins';
-import { classIcon, grouped, PLAYER_COLORS, playerNumber, uiIcon } from './ui';
+import { classIcon, grouped, PLAYER_COLORS, playerNumber, uiIcon, type UiIcon } from './ui';
 
 /** Dzielnice to choose from; Fale start with one (§0). Each has a picture, public/districts/<id>.png (tools/level-render.mjs). */
-export const DISTRICTS: readonly { id: string; name: string }[] = [
-  { id: 'bazar', name: 'Bazar' },
-  { id: 'dybuk', name: 'Dybuk' },
-  { id: 'haweli', name: 'Haweli' },
-  { id: 'studnia', name: 'Studnia schodkowa' },
-  { id: 'dworzec', name: 'Dworzec' },
+export const DISTRICTS: readonly { id: string; name: string; about: string }[] = [
+  { id: 'bazar', name: 'Bazar', about: 'Kramy, zaułki i dachy targu. Otwarta przestrzeń, dobra na pierwszy mecz.' },
+  { id: 'dybuk', name: 'Dybuk', about: 'Kamienica z barem i ogrodem, a pod nią zejście do katakumb.' },
+  { id: 'haweli', name: 'Haweli', about: 'Stara rezydencja w przekroju: dziewięć pokoi i przejścia, które zataczają pętle.' },
+  { id: 'studnia', name: 'Studnia schodkowa', about: 'Tarasy schodzą aż na dno studni, a w jej ścianach kryją się komnaty.' },
+  { id: 'dworzec', name: 'Dworzec', about: 'Nocny pociąg przy peronie. Biegniecie przez wagony albo po ich dachach.' },
 ];
 const placeTitle = (id: string): string => (id === EXPEDITION_PLACE ? 'Wyprawa' : `Fale · ${districtName(id)}`);
 export const districtName = (id: string): string => id === EXPEDITION_PLACE ? 'Wyprawa' : DISTRICTS.find((district) => district.id === id)?.name ?? id;
@@ -171,13 +171,13 @@ function modeTile(name: string, about: string, picture: string, people: readonly
 /** Multiplayer in the menu: who she is, which mode, then a Poczekalnia of her own, one by its code, or a public one (§12.1). */
 export function homeView(spec: HomeSpec): HTMLElement {
   const record = create('dd', { className: 'gold' }, '—');
-  void spec.record.then((wave) => (record.textContent = wave ? String(wave) : '—'));
+  void spec.record.then((best) => (record.textContent = best ? String(best) : '—'));
   const me = create(
     'div',
     { className: 'mp-card mp-me' },
     create('div', { className: 'mp-stage' }, lookPreview(spec.look, { scale: 5, classId: spec.classId })),
     create('b', { className: 'mp-nick' }, spec.nick),
-    create('dl', { className: 'mp-facts' }, create('div', {}, create('dt', {}, 'Najlepsza Fala'), record), create('div', {}, create('dt', {}, 'Klasa'), create('dd', {}, CLASS_NAMES[spec.classId]))),
+    create('dl', { className: 'mp-facts' }, create('div', {}, create('dt', {}, spec.run ? 'Ukończone Krainy' : 'Najlepsza Fala'), record), create('div', {}, create('dt', {}, 'Klasa'), create('dd', {}, CLASS_NAMES[spec.classId]))),
     button('Zmień postać', { onClick: spec.onCharacter }),
   );
 
@@ -238,6 +238,10 @@ export function homeView(spec: HomeSpec): HTMLElement {
   return home;
 }
 
+/** An empty list: a picture, what is missing, and what she can do about it. */
+export const emptyView = (picture: UiIcon, text: string, label: string, onClick: () => void): HTMLElement =>
+  create('div', { className: 'mp-empty' }, uiIcon(picture, { scale: 6 }), create('p', {}, text), button(label, { kind: 'main', onClick }));
+
 /** Where a public game stands, for its row in the list. */
 function gameState({ playing, wave, district, closesIn }: PublicGame): string {
   if (playing) return district === EXPEDITION_PLACE ? `Gra trwa · ${wave}. Kraina` : wave === 0 ? 'Gra zaraz się zacznie' : `Gra trwa · Fala ${wave}`;
@@ -278,7 +282,7 @@ export function gamesView({ onJoin, onCreate, onBack }: { onJoin: (code: string)
     const chosen = document.activeElement instanceof HTMLElement ? document.activeElement.dataset['code'] : undefined;
     list.replaceChildren(
       games.length === 0
-        ? create('p', { className: 'faint' }, 'Nie ma teraz żadnej publicznej gry. Załóż swoją, a inni zobaczą ją tutaj.')
+        ? emptyView('hello', 'Nie ma teraz żadnej publicznej gry. Załóż swoją, a inni zobaczą ją tutaj.', 'Utwórz publiczną Poczekalnię', onCreate)
         : create('ol', {}, ...games.map(row)),
     );
     if (chosen) list.querySelector<HTMLElement>(`[data-code="${chosen}"]`)?.focus();
@@ -310,6 +314,8 @@ export interface LobbySpec {
   /** Opens the window of Klasy (§17.5). */
   onClass: () => void;
   onLeave: () => void;
+  /** Her best there with as many players, for the big picture; null when there is none or it cannot be known. */
+  record: Promise<string | null>;
 }
 
 /** A place to play as a card with its picture. */
@@ -378,26 +384,31 @@ export function lobbyView(spec: LobbySpec): HTMLElement {
     return place;
   });
 
-  const copy = button('Kopiuj', { icon: 'copy', label: 'Kopiuj kod', className: 'mp-copy' });
-  copy.addEventListener('click', () => {
-    void navigator.clipboard?.writeText(showCode(lobby.code)).then(() => {
-      copy.querySelector('span')!.textContent = 'Skopiowano';
-    }, () => undefined);
-  });
+  const code = create('b', { className: 'fale-code' }, showCode(lobby.code));
+  const copy = copyButton(showCode(lobby.code), code, 'Kopiuj kod', 'mp-copy');
   const header = pageHead(
     'Poczekalnia',
     { label: 'Wyjdź', onClick: spec.onLeave },
     create('span', { className: 'mp-seats' }, `${lobby.members.length} z ${LOBBY_SIZE} miejsc`),
     gap(),
     create('span', { className: 'fale-caption' }, 'KOD'),
-    create('b', { className: 'fale-code' }, showCode(lobby.code)),
+    code,
     copy,
   );
+
+  // Where there is room: the chosen place in a big picture, with what it is like.
+  const sight = create('div', { className: 'mp-sight-picture' });
+  sight.style.backgroundImage = pictureOf(lobby.district);
+  const best = create('span', { className: 'mp-sight-record gold' });
+  void spec.record.then((text) => (best.textContent = text ?? ''));
+  const about = run ? 'Cztery Krainy, za każdym razem inne, a na końcu Rani Izabela.' : DISTRICTS.find(({ id }) => id === lobby.district)?.about ?? '';
+  const big = create('div', { className: 'mp-sight' }, create('div', { className: `mp-card mp-sight-card${run ? ' run' : ''}` }, sight, create('div', { className: 'mp-sight-words' }, create('b', {}, districtName(lobby.district)), create('p', {}, about), best)));
 
   // A wide screen shows the maps; a phone has a button that opens them in a window.
   const maps = create(
     'div',
     { className: 'mp-lobby-maps' },
+    big,
     create('span', { className: 'fale-caption' }, run ? 'WYPRAWA' : host ? 'DZIELNICA' : 'DZIELNICA · WYBIERA HOST'),
     run
       ? create('div', { className: 'mp-card mp-run' }, 'Cztery Krainy, za każdym razem inne, a na końcu Rani Izabela.')

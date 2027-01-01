@@ -36,6 +36,11 @@ Każdy ekran ma powrót do menu (przycisk „Menu”/„←” albo „✕” w 
 - Bez zaokrągleń. Grafika skalowana `image-rendering: pixelated`.
 - Cele dotykowe min. 44 px. Okna dialogowe przyciemniają Pokój (`rgba(22,10,20,.74)`) zamiast go zasłaniać.
 
+- **Skąd brać wartości**: kolory, siedem wielkości pisma i skala interfejsu są w `src/ui/tokens.css`, te same kolory dla Phasera w `src/ui/colors.ts` (test pilnuje, że się zgadzają). Nowego koloru nie wpisuje się w regułę, tylko używa zmiennej.
+- **Ikony**: rzeczy z gry (Pędzel, Czosnek, serce, kłódka, Ulepszenia, Elitarne) to zawsze piksele z `public/assets/ui`; SVG z `kit.ts` zostaje dla strzałek, krzyżyka i pozostałych znaków menu. Jedna ikona znaczy jedną rzecz (pilnuje tego `tests/icons.test.ts`). Rysuje je `tools/icons.mjs`; skala zawsze całkowita.
+- **Podgląd Postaci** ma tło `--spot` (jaśniejsza plama w trzech stopniach), żeby ciemne włosy nie znikały, i rozmiar będący wielokrotnością 32 px.
+- **Pusta lista** ma rysunek, jedno zdanie i przycisk z tym, co można zrobić (`emptyView`).
+
 ## Menu główne (wariant B)
 
 - Tło: Pokój na pełnym ekranie (zmienia się z Wystrojem). Lomdi stoi w pokoju.
@@ -94,16 +99,16 @@ Każdy ekran ma powrót do menu (przycisk „Menu”/„←” albo „✕” w 
 ## Konto
 
 - Okno: lewa kolumna – awatar (Lomdi), nazwa gracza, stan Zapisu na serwerze, Tryb tej gry, postęp (Rozdziały, rzeczy w Pokoju, Osiągnięcia), „Wyloguj”. **Bez e-maila** – konto go nie pokazuje.
-- Prawa: Osiągnięcia (przeniesione tu z Kroniki) w 2 kolumnach z filtrem Wszystkie / Zdobyte / Do zdobycia; niezdobyte z paskiem postępu; ukryte jako „???”.
+- Prawa: Osiągnięcia (przeniesione tu z Kroniki) w 2 kolumnach z filtrem Wszystkie / Zdobyte / Do zdobycia; każde z ikoną swojej grupy (`src/core/achievementIcons.ts`); niezdobyte z paskiem postępu; ukryte jako „???”.
 
 ## Ustawienia
 
 - Okno z zakładkami w pionie (w grze tylko to, co gra już umie):
-  - **Dźwięk**: Muzyka, Efekty (suwaki).
-  - **Obraz**: Pełny ekran (gdzie przeglądarka pozwala).
+  - **Dźwięk**: Muzyka, Efekty (suwaki), Wycisz w tle.
+  - **Obraz**: Pełny ekran (gdzie przeglądarka pozwala), Wielkość interfejsu (80–150 %, komputer i tablet), Drgania ekranu, Ogranicz błyski (oba domyślnie jak w systemie).
   - **Sterowanie**: klawisze każdej akcji do zmiany (na komputerze: klik na klawisz go zdejmuje, „+” czeka na nowy i zabiera go innej akcji; najwyżej 3 na akcję, żadna nie zostaje bez klawisza; Esc i P to Pauza, 1–9 to pingi – tych nie można zająć), Rozmiar i Widoczność przycisków, Strzałki po prawej, Wibracje.
-- Stopka: „Przywróć domyślne”, „Gotowe”. Wersja gry w prawym górnym rogu ekranu.
-- Z makiety czekają (gra ich jeszcze nie ma): Wycisz w tle, Drgania ekranu, Ogranicz błyski, Wielkość interfejsu, pad, zakładka **Tekst** (tempo tekstu, Język).
+- Stopka: „Przywróć domyślne”, „Gotowe”. Wersja gry na końcu zakładki **Gra**.
+- Z makiety czekają (gra ich jeszcze nie ma): pad, zakładka **Tekst** (tempo tekstu, Język).
 
 ## Telefon (poziomo, ~844×390)
 

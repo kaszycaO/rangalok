@@ -53,13 +53,17 @@ test('the Szermierz: chosen for a Wyprawa, a Miecz in her hand, and a Blok the o
   await page.getByRole('radio', { name: 'Wyprawa' }).click();
   await page.locator('#screen').getByRole('button', { name: 'Utwórz' }).click();
   await classes.click();
-  await expect(card).toBeDisabled();
-  await expect(card).toContainText('Pokonaj Kołkami 30 wampirów w jednej Wyprawie.');
+  // On a phone a row of the list opens the whole Klasa, also one she has not got.
+  const whole = page.locator('#screen .fale-class-detail');
+  const choose = page.locator('#screen').getByRole('button', { name: 'Wybierz: Szermierz' });
+  await card.click();
+  await expect(whole).toContainText('Pokonaj Kołkami 30 wampirów w jednej Wyprawie.');
+  await expect(choose).toHaveCount(0);
   await page.locator('#screen').getByRole('button', { name: 'Zamknij' }).click();
   earnFencer(nick);
   await classes.click();
-  await expect(card).toBeEnabled();
   await card.click();
+  await choose.click();
   await expect(classes).toHaveAccessibleName('Klasa: Szermierz, zmień');
 
   // In Fale she would play the Podstawowa: it cannot be taken there.
@@ -68,8 +72,9 @@ test('the Szermierz: chosen for a Wyprawa, a Miecz in her hand, and a Blok the o
   await page.locator('#screen').getByRole('radio', { name: 'Bazar' }).click();
   await expect(classes).toHaveAccessibleName('Klasa: Podstawowa, zmień');
   await classes.click();
-  await expect(card).toBeDisabled();
-  await expect(card).toContainText('Tylko w Wyprawie.');
+  await card.click();
+  await expect(whole).toContainText('Tylko w Wyprawie.');
+  await expect(choose).toHaveCount(0);
   await page.locator('#screen').getByRole('button', { name: 'Zamknij' }).click();
   await place.click();
   await page.locator('#screen').getByRole('radio', { name: 'Wyprawa' }).click();

@@ -76,9 +76,25 @@ function sheetImage(sheet: string): Promise<HTMLImageElement> {
   return known;
 }
 
+/** The looks recoloured lately, by their colours: a list drawn again recolours nothing anew. */
+const recoloured = new Map<string, Promise<CanvasImageSource>>();
+const RECOLOURED_KEPT = 24;
+
 /** A look on the Manekin's frames: a ready character has a sheet of her own, the rest is the Manekin recoloured. */
-async function lookImage(look: Look): Promise<CanvasImageSource> {
+function lookImage(look: Look): Promise<CanvasImageSource> {
   if (look.kind === 'ready') return sheetImage(readySheet(look.id));
+  const key = keyOf(look);
+  const made = recoloured.get(key) ?? recolouredImage(look);
+  // The last used at the end; the first goes.
+  recoloured.delete(key);
+  recoloured.set(key, made);
+  if (recoloured.size > RECOLOURED_KEPT) recoloured.delete(recoloured.keys().next().value!);
+  // One that failed is tried again the next time.
+  made.catch(() => recoloured.delete(key));
+  return made;
+}
+
+async function recolouredImage(look: Look): Promise<CanvasImageSource> {
   const { source, zones } = await manekinImages();
   const sheet = document.createElement('canvas');
   sheet.width = source.width;
@@ -90,35 +106,47 @@ async function lookImage(look: Look): Promise<CanvasImageSource> {
 /** Frames of the run (§2.1): the preview of a look in the menus. */
 const RUN = [2, 3, 4, 5];
 
+/** Every preview that runs, on one clock: they keep step, and a page with forty of them has one timer. */
+const running = new Map<HTMLCanvasElement, { draw: (frame: number) => void; shown: boolean; age: number }>();
+let runClock = 0;
+let runFrame = 0;
+
+function tick(): void {
+  runFrame = (runFrame + 1) % RUN.length;
+  for (const [canvas, one] of running) {
+    one.shown ||= canvas.isConnected;
+    one.age++;
+    // Gone from the page, or never put there.
+    if (!canvas.isConnected && (one.shown || one.age > 50)) running.delete(canvas);
+    else if (canvas.isConnected) one.draw(RUN[runFrame]!);
+  }
+  if (running.size > 0) return;
+  clearInterval(runClock);
+  runClock = 0;
+}
+
 /**
- * A look for the menus: a canvas that runs while it is on the page, or stands when `still`. The sheet comes a moment
- * later; until then the canvas is empty. With a Klasa it holds its Akcesorium (§17.6).
+ * A look for the menus: a canvas that runs while it is on the page, or stands when `still`. It is as large as a frame
+ * of the sheet; the page shows it `scale` times as large, or as its styles say. The sheet comes a moment later; until
+ * then the canvas is empty. With a Klasa it holds its Akcesorium (§17.6).
  */
 export function lookPreview(look: Look, { scale = 3, still = false, classId = DEFAULT_CLASS }: { scale?: number; still?: boolean; classId?: ClassId } = {}): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
-  canvas.width = FRAME * scale;
-  canvas.height = FRAME * scale;
+  canvas.width = FRAME;
+  canvas.height = FRAME;
   canvas.className = 'look-preview';
+  canvas.style.setProperty('--look', `${FRAME * scale}px`);
   const context = canvas.getContext('2d')!;
-  context.imageSmoothingEnabled = false;
   const held = accessoryOf(classId);
   void Promise.all([lookImage(look), held === null ? null : sheetImage(held)]).then(([sheet, accessory]) => {
-    let frame = 0;
-    const draw = (): void => {
-      context.clearRect(0, 0, canvas.width, canvas.height);
-      const left = (still ? 0 : RUN[frame % RUN.length]!) * FRAME;
-      for (const layer of accessory ? [sheet, accessory] : [sheet]) context.drawImage(layer, left, 0, FRAME, FRAME, 0, 0, canvas.width, canvas.height);
-      frame++;
+    const draw = (frame: number): void => {
+      context.clearRect(0, 0, FRAME, FRAME);
+      for (const layer of accessory ? [sheet, accessory] : [sheet]) context.drawImage(layer, frame * FRAME, 0, FRAME, FRAME, 0, 0, FRAME, FRAME);
     };
-    draw();
+    draw(still ? 0 : RUN[runFrame]!);
     if (still) return;
-    let shown = false;
-    const timer = setInterval(() => {
-      shown ||= canvas.isConnected;
-      // Gone from the page, or never put there.
-      if (!canvas.isConnected && (shown || frame > 50)) clearInterval(timer);
-      else draw();
-    }, 100);
+    running.set(canvas, { draw, shown: false, age: 0 });
+    runClock ||= window.setInterval(tick, 100);
   }, () => undefined);
   return canvas;
 }

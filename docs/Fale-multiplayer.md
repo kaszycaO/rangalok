@@ -351,8 +351,8 @@ Walidator: suma wag > 0, typy istnieją, `guaranteed` ≤ `count`, Fala bossa ma
 - `count(w) = ceil(count(20) × 1,10^(w−20))`, z limitem `maxAlive` bez zmian (Fala trwa dłużej, ekran się nie zapycha).
 - Prędkość wampirów +1,5% na Falę, najwyżej +30%.
 - Wagi przesuwają się o 2 pkt na Falę od Wampirków do trudnych typów (Strażnik, Służby, Wampir).
-- Od Fali 20 część wampirów jest **elitarna**: 10%, co 5 Fal o 5 punktów procentowych więcej, najwyżej 40% *(balans)*. Każdy losuje jedno ulepszenie, ma jego kolor i nazwę nad głową:
-  - *Pancerny* (niebieski) – pierwsze trafienie zdejmuje tylko pancerz,
+- Od Fali 20 część wampirów jest **elitarna**: 10%, co 5 Fal o 5 punktów procentowych więcej, najwyżej 40% *(balans)*. Każdy losuje jedno ulepszenie, ma obrys w jego kolorze oraz ikonę i nazwę nad głową, tak samo jak w Wyprawie:
+  - *Pancerny* (niebieski) – pierwsze trafienie zdejmuje tylko pancerz, a z nim obrys,
   - *Szybki* (żółty) – chodzi o 50% szybciej,
   - *Inteligentny* (fioletowy) – odskakuje, gdy gracz spada mu na głowę albo trafia go z bliska; czeka tuż poza zasięgiem gotowego oddechu i rusza, gdy oddech się odnawia, a po 4 s czekania i tak. Po odskoku jest 3 s zmęczony: idzie o połowę wolniej, ma to napisane nad głową i każdy cios go trafia. W powietrzu nie odskakuje.
 - Elitarne dają ×2 Pędzli i Punktów.

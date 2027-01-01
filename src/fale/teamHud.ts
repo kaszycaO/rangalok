@@ -4,7 +4,7 @@ import type { TeamPlayer } from './TeamScene';
 import { create } from '../ui/dom';
 import { icon } from '../ui/menu/kit';
 import type { ClassId } from '../sim/classes';
-import { classMark, hearts, playerColor, playerNumber, playerTag, uiIcon, type UiIcon } from './ui';
+import { classMark, heartCount, hearts, playerColor, playerNumber, playerTag, uiIcon, type UiIcon } from './ui';
 
 export interface TeamActions {
   /** With the place of the thumb when held on a touch screen. */
@@ -137,12 +137,15 @@ export interface Signalled {
 export function drawMateRows(part: Part, rows: readonly MateRow[], signals: ReadonlyMap<number, Signalled>): void {
   part.draw(JSON.stringify([rows, [...signals]]), () =>
     rows.map((row) => {
-      const plate = create('div', { className: `fh-mate fale-plate ${row.kind}` });
+      const plate = create('div', { className: `fh-mate fale-plate ${row.kind}${row.standing && row.kind !== 'bad' ? ' well' : ''}`, title: row.nick });
       plate.style.setProperty('--player', playerColor(row.index));
       const top = create('div', { className: 'fh-mate-row' }, playerNumber(row.index), ...classMark(row.classId, 1), create('b', { className: 'fh-nick' }, row.nick));
-      if (row.kind === 'bad') top.append(uiIcon('help'), create('span', { className: 'fh-mate-text' }, row.text));
-      else {
-        if (row.standing) top.append(hearts(row.hearts, row.maxHearts, 1));
+      if (row.kind === 'bad') {
+        // "DO WSKRZESZENIA · 15 s": a small phone has room for the seconds only.
+        const [said = '', left] = row.text.split(' · ');
+        top.append(uiIcon('help'), create('span', { className: 'fh-mate-text' }, create('span', { className: left ? 'fh-mate-said' : '' }, left ? `${said} · ` : said), left ?? ''));
+      } else {
+        if (row.standing) top.append(hearts(row.hearts, row.maxHearts, 1), create('b', { className: 'fh-heart-count', ariaHidden: 'true' }, `${heartCount(row.hearts)}/${row.maxHearts}`));
         if (row.text) top.append(create('span', { className: 'fh-mate-text' }, row.text));
         if (row.ready) top.append(uiIcon('check', { alt: 'Gotowe', className: 'fh-ready' }));
       }
@@ -188,6 +191,14 @@ export abstract class TeamHud {
 
   /** Into the page, once its parts are in. */
   protected attach(): void {
+    // On a phone the plates of friends are only numbers and hearts: a tap shows the names for a moment.
+    let hide = 0;
+    this.root.querySelector('.fh-mates')?.addEventListener('click', ({ currentTarget }) => {
+      const plates = currentTarget as HTMLElement;
+      plates.classList.add('named');
+      clearTimeout(hide);
+      hide = window.setTimeout(() => plates.classList.remove('named'), 4000);
+    });
     // Under the touch buttons and the menus, which come later in the page.
     const controls = document.getElementById('controls');
     if (controls) controls.before(this.root);
@@ -279,8 +290,9 @@ export abstract class TeamHud {
       if (tag.width > 0) continue;
       tag.node.classList.remove('small');
       const inside = tag.node.firstElementChild as HTMLElement | null;
-      tag.width = inside?.offsetWidth ?? 0;
-      tag.height = inside?.offsetHeight ?? 0;
+      // Of the tag and not of what is in it, which has a scale of its own.
+      tag.width = inside ? tag.node.offsetWidth : 0;
+      tag.height = inside ? tag.node.offsetHeight : 0;
       tag.node.classList.toggle('small', tag.small);
     }
     const meet = (a: Tag, b: Tag, apart: number): boolean => Math.abs(a.x - b.x) < (a.width + b.width) / 2 + apart && Math.abs(a.y - b.y) < (a.height + b.height) / 2 + apart;

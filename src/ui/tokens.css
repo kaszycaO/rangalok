@@ -1,0 +1,49 @@
+/* Every colour and size of letters of the game, in one place. The same colours for Phaser: src/ui/colors.ts (colors.test.ts keeps the two the same). */
+:root {
+  --ink: #2a1426;
+  --ink-dark: #160a14;
+  /* Behind a Postać: light enough for dark hair, in steps, as pixels have it. */
+  --spot: radial-gradient(circle at 50% 62%, #7a5b76 0 30%, #5a3b55 30.5% 48%, #3a2338 48.5% 66%, var(--ink-dark) 66.5%);
+  --window: #1e1024;
+  --dark: #3a2338;
+  --dark-hi: #4a2d47;
+  --dark-lo: #24121f;
+  --edge: #5a3b55;
+  --row: #241229;
+  --chosen: #4a2a48;
+  --light: #ffebc9;
+  --paper: #f4eede;
+  --soft: #d9c6d3;
+  --muted-2: #cdb8c7;
+  --muted: #b9a6b4;
+  --faint: #9c8a97;
+  --ash: #8f7f8c;
+  --yellow: #fdb51e;
+  --yellow-hi: #ffdf7e;
+  --yellow-hover: #ffc63d;
+  --yellow-lo: #d9800f;
+  --gold: #ffd34d;
+  --orange: #ff8a3d;
+  --brown: #8a4a0a;
+  --pink: #ff4f8b;
+  --pink-lo: #8a1846;
+  --rose: #ff8fa3;
+  --red: #ff4f6d;
+  --mint: #8fe0b0;
+  --mint-lo: #1f3a30;
+  --blue: #4da3ff;
+  --curse: #a98bff;
+  --gate: #8fe8f0;
+  --market: #ffb0d8;
+  --steel: #c9d3e6;
+  --page: #e3d9be;
+  --page-line: #d8cdb2;
+  --page-hi: #ede3ca;
+  --wood: #8d5a32;
+  --iron: #1a181c;
+
+  /* The size of the menus and the HUD (src/ui/scale.ts): parts of the page with `zoom` count in it, also 1 % of the window. */
+  --ui-scale: 1; --vw: calc(1vw / var(--ui-scale)); --vh: calc(1dvh / var(--ui-scale));
+
+  --t-xs: 14px; --t-s: 16px; --t-m: 18px; --t-l: 22px; --t-xl: 28px; --t-xxl: 40px; --t-huge: 64px;
+}

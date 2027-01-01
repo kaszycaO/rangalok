@@ -5,11 +5,11 @@ import { FEAT_ACHIEVEMENT } from './rewards';
 import { CLASS_NAMES, DEFAULT_CLASS, type ClassId } from '../sim/classes';
 import { formatTime, RANKING_SIZE, SIEGE_WAVE, TEAM_SIZES, type TeamSize, type FaleStats, type MatchSummary, type PlayerSummary, type RankingEntry, type RankingTable, type RankingView, type Standing } from '../sim/ranking';
 import type { RunEntry, RunRankingView, RunStats } from '../sim/expedition/records';
-import type { RunTable } from '../sim/expedition/result';
+import { EXPEDITION_PLACE, type RunTable } from '../sim/expedition/result';
 import type { Tie } from '../sim/friends';
 import { create } from '../ui/dom';
 import { button, choice, icon } from '../ui/menu/kit';
-import { DISTRICTS, gap, modeSwitch, page, pageHead, type TopLine } from './screens';
+import { DISTRICTS, gap, modeSwitch, emptyView, page, pageHead, type TopLine } from './screens';
 import { lookPreview } from './lookSheets';
 import { classMark, grouped, PLAYER_COLORS, playerNumber, uiIcon } from './ui';
 import { READY_IDS, readyOf } from '../sim/looks';
@@ -313,6 +313,16 @@ export async function topLines(send: Send, wyprawa: boolean, district: string, n
   return (await send<RankingView>('GET', faleTable(district, 1, 'wave'))).top.slice(0, 6).map((entry) => line(entry, `Fala ${entry.wave}`));
 }
 
+/** Her own best in one place with so many players, in words. */
+export async function ownBest(send: Send, district: string, players: number): Promise<string | null> {
+  if (district !== EXPEDITION_PLACE) {
+    const { mine } = await send<RankingView>('GET', faleTable(district, players, 'wave'));
+    return mine && `Fala ${mine.wave}`;
+  }
+  const { mine } = await send<RunRankingView>('GET', runTableOf(players, 'farthest'));
+  return mine && `Krainy: ${mine.completed}`;
+}
+
 /** §14.1: a table for each Dzielnica and number of players, in the order of a column; the top 100 and her own best. */
 export function rankingView(spec: RankingSpec): HTMLElement {
   let { wyprawa, district } = spec;
@@ -329,7 +339,7 @@ export function rankingView(spec: RankingSpec): HTMLElement {
     const question = ++asked;
     let shown: HTMLElement;
     try {
-      const empty = (text: string): HTMLElement => create('p', { className: 'faint' }, text);
+      const empty = (text: string): HTMLElement => emptyView('crown', text, 'Zagraj', spec.onClose);
       const own = <Entry extends AnyEntry>(mine: Entry | null): Entry | null => (mine && mine.place > RANKING_SIZE ? mine : null);
       if (wyprawa) {
         const view = await spec.send<RunRankingView>('GET', runTableOf(Number(players), runTable));

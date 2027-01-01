@@ -7,6 +7,7 @@ import { WAVES } from '../config/gameplay';
 import { keyLabel } from '../core/keys';
 import { DEFAULT_WHEEL, PINGS, signalText, type EmoteId, type Signal } from '../sim/signals';
 import { create } from '../ui/dom';
+import { uiScale } from '../ui/scale';
 import { signalIcon, uiIcon } from './ui';
 import { ARC_ROOM, arcs } from './wheelArcs';
 
@@ -112,7 +113,7 @@ export class SignalWheel {
     const edge = how === 'pointer' && at !== undefined;
     this.root.classList.toggle('edge', edge);
     this.root.hidden = false;
-    this.layout(edge ? at : null);
+    this.layout(edge ? { x: at.x / uiScale(), y: at.y / uiScale() } : null);
     this.holding = how === 'key' ? 'key' : how === 'pointer' ? 'pointer' : null;
     this.openedAt = performance.now();
     this.moved = false;
@@ -161,17 +162,18 @@ export class SignalWheel {
   }
 
   private layout(at: { x: number; y: number } | null): void {
-    const width = window.innerWidth;
-    const height = window.innerHeight;
+    const scale = uiScale();
+    const width = window.innerWidth / scale;
+    const height = window.innerHeight / scale;
     if (at) {
       // Inner arc Pingi, outer arc emotki, opening to the left of the thumb.
       // The arcs must fit, so the middle stays a little off the top and bottom.
-      const { scale, pings, emotes } = arcs(Object.keys(PINGS).length, this.signals.length - Object.keys(PINGS).length, height);
-      const room = ARC_ROOM * scale;
+      const { scale: size, pings, emotes } = arcs(Object.keys(PINGS).length, this.signals.length - Object.keys(PINGS).length, height);
+      const room = ARC_ROOM * size;
       const middle = { x: Math.min(at.x, width - 40), y: Math.max(room, Math.min(height - room, at.y)) };
       this.center = middle;
       [...pings, ...emotes].forEach(({ x, y }, index) => this.place(index, middle.x + x, middle.y + y));
-      this.root.style.setProperty('--arc-scale', String(scale));
+      this.root.style.setProperty('--arc-scale', String(size));
       this.root.style.setProperty('--cx', `${middle.x}px`);
       this.root.style.setProperty('--cy', `${middle.y}px`);
       return;
@@ -195,9 +197,10 @@ export class SignalWheel {
     item.dataset['y'] = String(y);
   }
 
-  /** The item nearest the pointer, once it is away from the middle. */
-  private point(x: number, y: number): void {
+  /** The item nearest the pointer (a place on the page), once it is away from the middle. */
+  private point(pageX: number, pageY: number): void {
     if (!this.isOpen) return;
+    const [x, y] = [pageX / uiScale(), pageY / uiScale()];
     if (Math.hypot(x - this.center.x, y - this.center.y) < DEAD) return;
     let best = -1;
     let distance = Infinity;

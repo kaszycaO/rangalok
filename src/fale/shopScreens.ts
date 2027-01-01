@@ -54,18 +54,6 @@ const RARITY_NAMES: Record<Exclude<Rarity, 'goods'>, string> = {
   curse: 'KLĄTWA',
 };
 
-/** A picture for each kind of Ulepszenie, from the icons of the game. */
-const GROUP_ICONS: Record<UpgradeDefinition['group'], UiIcon> = {
-  colour: 'red',
-  breath: 'garlic',
-  cloves: 'garlic',
-  support: 'help',
-  helper: 'pin',
-  passive: 'heart',
-  curse: 'heart-empty',
-};
-const UPGRADE_ICONS: Partial<Record<UpgradeId, UiIcon>> = { blue: 'blue', yellow: 'gem', push: 'vampire', mask: 'vampire', stock: 'garlic', huntress: 'brush', noGarlic: 'garlic', magnet: 'vampire', hurry: 'hourglass' };
-
 export interface CardSpec {
   rarity: Rarity;
   /** Top right of the card: STAŁA OFERTA, ZA DARMO. */
@@ -169,9 +157,9 @@ export const spinning = (drawn: Drawn, now = performance.now()): boolean => now 
 
 const upgradeTile = (id: UpgradeId): ReelTile => {
   const definition: UpgradeDefinition = UPGRADES[id];
-  return { icon: UPGRADE_ICONS[id] ?? GROUP_ICONS[definition.group], name: definition.name, rarity: definition.quality, blank: false };
+  return { icon: `up-${id}`, name: definition.name, rarity: definition.quality, blank: false };
 };
-const BLANK_TILE: ReelTile = { icon: 'oops', name: 'Puste płótno', rarity: 'common', blank: true };
+const BLANK_TILE: ReelTile = { icon: 'canvas-empty', name: 'Puste płótno', rarity: 'common', blank: true };
 
 /** A canvas as the odds of the artist give them (§7.9), only for the show: the server has drawn already. */
 function randomTile(): ReelTile {
@@ -179,7 +167,7 @@ function randomTile(): ReelTile {
   let left = Math.random() * odds.reduce((sum, [, weight]) => sum + weight, 0);
   const outcome = odds.find(([, weight]) => (left -= weight) < 0)?.[0] ?? 'blank';
   if (outcome === 'blank') return BLANK_TILE;
-  if (outcome === 'junk') return { icon: 'gem', name: 'Drobiazg', rarity: 'goods', blank: false };
+  if (outcome === 'junk') return { icon: 'trinket', name: 'Drobiazg', rarity: 'goods', blank: false };
   const quality = outcome === 'plain' ? (Math.random() < 0.6 ? 'common' : 'rare') : outcome;
   const ids = UPGRADE_IDS.filter((id) => !isCurse(id) && UPGRADES[id].quality === quality);
   return ids.length > 0 ? upgradeTile(ids[Math.floor(Math.random() * ids.length)]!) : BLANK_TILE;
@@ -196,18 +184,13 @@ function randomMeal(): ReelTile {
 }
 
 const resultTile = (event: Extract<MatchEvent, { type: 'gambled' }>): ReelTile =>
-  event.id ? upgradeTile(event.id) : event.result === 'junk' ? { icon: 'gem', name: event.name, rarity: 'goods', blank: false } : BLANK_TILE;
+  event.id ? upgradeTile(event.id) : event.result === 'junk' ? { icon: 'trinket', name: event.name, rarity: 'goods', blank: false } : BLANK_TILE;
 
-/** A new draw: its reel, with what she got under the marker and, now and then, something grand just past it. */
+/** A new draw: its reel, with what she got under the marker its neighbours as the odds give them. */
 export function drawnOf(event: Drawn['event']): Drawn {
   const meal = event.type === 'meal';
   const tiles = Array.from({ length: REEL.count }, meal ? randomMeal : randomTile);
   tiles[REEL.stop] = meal ? mealTile(event.id, event.quality) : resultTile(event);
-  if (Math.random() < 0.4) {
-    const grand = UPGRADE_IDS.filter((id) => !isCurse(id) && UPGRADES[id].quality === 'legendary');
-    const beside = meal ? mealTile(anyMeal(), 'legendary') : grand.length > 0 ? upgradeTile(grand[Math.floor(Math.random() * grand.length)]!) : null;
-    if (beside) tiles[REEL.stop + (Math.random() < 0.5 ? 1 : -1)] = beside;
-  }
   return { event, fresh: true, at: performance.now(), tiles, offset: reelOffset() };
 }
 
@@ -226,14 +209,14 @@ function drawnCard({ event, fresh }: Drawn, me: PlayerView): HTMLElement {
   if (event.type === 'meal') return mealCard(event, fresh, me);
   let rarity: Rarity = 'common';
   let kind = 'PUSTE';
-  let art: UiIcon = 'oops';
+  let art: UiIcon = 'canvas-empty';
   let name = 'Puste płótno';
   let level: string | undefined;
   let text = 'Pod chustą nic. Może następnym razem.';
   if (event.result === 'junk') {
     rarity = 'goods';
     kind = 'DROBIAZG';
-    art = 'gem';
+    art = 'trinket';
     name = event.name;
     text = 'Bez mocy, ale twój. Widać go przy twoich Ulepszeniach.';
   } else if (event.id) {
@@ -241,7 +224,7 @@ function drawnCard({ event, fresh }: Drawn, me: PlayerView): HTMLElement {
     const now = levelOf(me.upgrades, event.id);
     rarity = definition.quality;
     kind = RARITY_NAMES[definition.quality];
-    art = UPGRADE_ICONS[event.id] ?? GROUP_ICONS[definition.group];
+    art = `up-${event.id}`;
     name = definition.name;
     level = cardName(event.id, Math.max(1, now)).slice(definition.name.length).trim() || undefined;
     text = definition.levels[Math.max(0, Math.min(definition.levels.length, now) - 1)] ?? '';
@@ -350,7 +333,7 @@ export function shopScreen(npc: StationNpc, shop: ShopView, me: PlayerView, left
         cards.push({
           rarity: curse ? 'curse' : definition.quality,
           kind: curse ? 'ZA DARMO' : undefined,
-          icon: UPGRADE_ICONS[offer.id] ?? GROUP_ICONS[definition.group],
+          icon: `up-${offer.id}`,
           name: definition.name,
           level: name.slice(definition.name.length).trim() || undefined,
           text: gain,
@@ -388,7 +371,7 @@ export function shopScreen(npc: StationNpc, shop: ShopView, me: PlayerView, left
       cards.push({
         rarity: 'epic',
         kind: 'LOS',
-        icon: 'oops',
+        icon: 'canvas',
         name: 'Los z płótna',
         text: 'Zdejmuje chustę: może nic, może drobiazg, może Ulepszenie.',
         cost: 'Każdy kolejny Los w meczu drożeje.',

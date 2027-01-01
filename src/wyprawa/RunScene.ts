@@ -1,5 +1,5 @@
+import { COLORS, tint } from '../ui/colors';
 import Phaser from 'phaser';
-import { mayFlash } from '../ui/calm';
 import { MARKET, RUN_ELITES, WEAPONS } from '../config/expedition';
 import { HEDGE_VAMPIRE, MATCH, TILE } from '../config/gameplay';
 import type { SoundKey } from '../config/sounds';
@@ -8,7 +8,7 @@ import type { InputState } from '../core/input';
 import { LateTap } from '../core/lateTap';
 import { Pool, TeamScene, type TeamSceneData } from '../fale/TeamScene';
 import type { ToastKind } from '../fale/teamHud';
-import type { UiIcon } from '../fale/ui';
+import { ELITE_COLORS, eliteMark, type UiIcon } from '../fale/ui';
 import { bossAnimations, vampireAnimations, vampireSheet } from '../fale/vampireLooks';
 import type { Land, MarketNpc } from '../land/types';
 import { landGrid } from '../land/validate';
@@ -26,7 +26,7 @@ import type { InteractLook, TouchControls } from '../ui/touchControls';
 import { crumbs } from '../world/effects';
 import { lootFrame, lootIcon } from './lootIcons';
 import { Trail } from './trail';
-import { chestLabel, dropLabel, gateLabel, eliteLabel, shieldLabel, NPC_SELLS, pressLabel, REFUSED, stallLabel, THRESHOLD_NEWS, type RunHud } from './RunHud';
+import { chestLabel, dropLabel, gateLabel, shieldLabel, NPC_SELLS, pressLabel, REFUSED, stallLabel, THRESHOLD_NEWS, type RunHud } from './RunHud';
 
 export interface RunSceneData extends TeamSceneData {
   land: Land;
@@ -52,8 +52,8 @@ const CHEST_FRAMES = { small: 0, large: 2, cursed: 4, deposit: 6 } as const;
 const STATUE_FRAMES = { idle: 0, awake: 1, beaten: 2 } as const;
 /** Frames of run-bits for what the players throw; Ząbki are the garlic itself. */
 const SHOT_FRAMES: Record<Exclude<ShotView['kind'], 'cloves'>, number> = { knife: 6, stake: 7, boomerang: 8, bomb: 9, spikes: 11 };
-const QUALITY_TINTS = { common: 0xb9a6b4, rare: 0x4da3ff, epic: 0xff4f8b, legendary: 0xfdb51e } as const;
-const CURSED = 0xa98bff;
+const QUALITY_TINTS = { common: tint(COLORS.muted), rare: tint(COLORS.blue), epic: tint(COLORS.pink), legendary: tint(COLORS.yellow) } as const;
+const CURSED = tint(COLORS.curse);
 /**
  * A cut of the Miecz as it is drawn: ms of the swing and until the blade is up again, its turns, from above down, and
  * where the hands are. All of it before her, `ahead` of her middle, so the blade never covers her.
@@ -96,8 +96,6 @@ export class RunScene extends TeamScene<RunView> {
   private statue: Phaser.GameObjects.Image | null = null;
   private trail: Trail | null = null;
   private grey: Phaser.GameObjects.Rectangle[] = [];
-  /** Life of each vampire in the last frame, and until when it blinks white from a blow. */
-  private readonly blows = new Map<number, { life: number; until: number }>();
   /** The Miecz in the hands of whoever holds it, and when each last cut, by the clock of the scene. */
   private swords!: Pool<Phaser.GameObjects.Image>;
   private readonly cuts = new Map<number, number>();
@@ -114,7 +112,6 @@ export class RunScene extends TeamScene<RunView> {
     this.begin(data, data.hud, new Predictor(landGrid(data.land)), data.clock);
     this.statue = null;
     this.grey = [];
-    this.blows.clear();
     this.cuts.clear();
   }
 
@@ -281,7 +278,7 @@ export class RunScene extends TeamScene<RunView> {
         this.ring(event.x, event.y, event.radius, 0xff5a1f);
         return;
       case 'finale':
-        this.ring(event.x, event.y, event.radius, 0xff4f8b);
+        this.ring(event.x, event.y, event.radius, tint(COLORS.pink));
         return;
       case 'shoved':
         this.ring(event.x, event.y, event.radius, 0xffe08a);
@@ -552,7 +549,7 @@ export class RunScene extends TeamScene<RunView> {
           this.effects.fillStyle(0xf0e8ff, 0.28).fillCircle(x + Math.cos(angle) * player.smoke * 0.75, y - 14 + Math.sin(angle) * player.smoke * 0.75, 7);
         }
       }
-      if (player.shielded) this.effects.lineStyle(1, 0x8fe0b0, 0.5 + 0.2 * Math.sin(this.time.now / 250)).strokeCircle(x, y - 15, 20);
+      if (player.shielded) this.effects.lineStyle(1, tint(COLORS.mint), 0.5 + 0.2 * Math.sin(this.time.now / 250)).strokeCircle(x, y - 15, 20);
       for (let ghost = 0; ghost < Math.min(3, player.ghosts); ghost++) {
         const side = sprite.flipX ? 1 : -1;
         ghosts.push({ id: index * 10 + ghost, x: x + side * (18 + ghost * 14), y: y - 38 + Math.sin(this.time.now / 300 + ghost) * 3, flip: sprite.flipX });
@@ -608,29 +605,27 @@ export class RunScene extends TeamScene<RunView> {
       sprite.setPosition(x, y).setFlipX(foe.facing < 0);
       this.crouch(sprite, foe.elites.includes('giant') ? RUN_ELITES.giant.size : 1, foe.landing !== null && !foe.bat && foe.move !== 'fly');
       if (foe.landing) this.drawLanding(foe.landing.x, foe.landing.y, foe.warden !== null);
-      const blow = this.blows.get(foe.id);
-      const until = blow && foe.life < blow.life ? now + 70 : (blow?.until ?? 0);
-      this.blows.set(foe.id, { life: foe.life, until });
       const away = foe.move === 'bat' || foe.move === 'fly' || foe.bat;
       const alpha = foe.emerging ? 0.4 : foe.hidden ? Math.max(HEDGE_VAMPIRE.alpha, 0.12) : away ? 0.5 : 1;
       sprite.setAlpha(foe.shaken && Math.floor(now / 90) % 2 === 0 ? alpha * 0.35 : alpha);
-      if (until > now && mayFlash()) sprite.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
-      else sprite.setTintMode(Phaser.TintModes.MULTIPLY).setTint(foe.slowed ? 0x9ac4ff : foe.type === 'waterVampire' ? 0x6fa8c8 : foe.elites.includes('grey') ? 0x9a9a9a : 0xffffff);
+      this.colour(foe.id, sprite, foe.life, foe.slowed ? 0x9ac4ff : foe.type === 'waterVampire' ? 0x6fa8c8 : foe.elites.includes('grey') ? 0x9a9a9a : 0xffffff);
+      // As in Fale: an outline in the colour of what it can do, of the armour as long as it holds. A Strażnik carries his in his own picture.
+      const armoured = foe.armoured && foe.type !== 'guardVampire';
+      const trait = armoured ? 'armoured' : foe.elites.find((id) => id !== 'armoured');
+      this.outline(foe.id, sprite, trait ? ELITE_COLORS[trait] : null);
       this.drawTroubles(foe, x, y, height);
       if (foe.elites.length > 0 && this.onScreen(x, y, 24)) {
         const at = this.toScreen(x, y - height - 8);
-        this.hud.tag(`elite-${foe.id}`, at.x, at.y, foe.elites.join(), () => eliteLabel(foe.elites.map((id) => RUN_ELITE_NAMES[id]).join(' · ')), 'foe');
+        this.hud.tag(`elite-${foe.id}`, at.x, at.y, foe.elites.join(), () => eliteMark(foe.elites.map((id) => ({ id, text: RUN_ELITE_NAMES[id] }))), 'foe');
         if (foe.elites.includes('grey')) this.effects.lineStyle(1, 0xc8c8c8, 0.5).strokeCircle(x, y - height / 2, RUN_ELITES.grey.reach);
       }
       if (foe.shielded && this.onScreen(x, y, 24)) {
         // Nobody on his ledge: a shell nothing gets through, and how to break it.
-        this.beams.fillStyle(0x8fe8f0, 0.12 + 0.06 * Math.sin(now / 200)).fillEllipse(x, y - height / 2, height * 1.3, height * 1.35);
-        this.beams.lineStyle(2, 0x8fe8f0, 0.9).strokeEllipse(x, y - height / 2, height * 1.3, height * 1.35);
+        this.beams.fillStyle(tint(COLORS.gate), 0.12 + 0.06 * Math.sin(now / 200)).fillEllipse(x, y - height / 2, height * 1.3, height * 1.35);
+        this.beams.lineStyle(2, tint(COLORS.gate), 0.9).strokeEllipse(x, y - height / 2, height * 1.3, height * 1.35);
         const at = this.toScreen(x, y - height - 18);
         this.hud.tag(`shield-${foe.id}`, at.x, at.y, 'shield', () => shieldLabel());
       }
-      // A Strażnik carries his armour in his own picture.
-      if (foe.armoured && foe.type !== 'guardVampire') this.beams.lineStyle(2, 0xc9d3e6, 0.9).strokeRect(x - sprite.displayWidth * 0.3, y - height, sprite.displayWidth * 0.6, height);
       if (foe.warden && foe.move) {
         const names = bossAnimations(foe.move);
         // The Komendant without his armour.
@@ -639,7 +634,7 @@ export class RunScene extends TeamScene<RunView> {
         const animation = foe.bat ? (this.animationOf(key, ['bat']) ?? this.animationOf('vampire', ['bat'])) : this.animationOf(key, [...bare, ...names]);
         if (animation) sprite.play(animation, true);
         this.warn(foe.id, foe.move, x, y - height - 2);
-        if (!this.onScreen(x, y - height / 2, 8)) this.edgeArrow(x, y - height / 2, '#ff4f6d');
+        if (!this.onScreen(x, y - height / 2, 8)) this.edgeArrow(x, y - height / 2, COLORS.red, 'vampire');
         continue;
       }
       if (foe.life < 100) this.drawLife(x, y - height - 5, foe.life / 100);
@@ -647,7 +642,6 @@ export class RunScene extends TeamScene<RunView> {
       if (animation) sprite.play(animation, true);
       if (foe.light !== null) this.drawLight(x, y, foe.facing, mix(before.light ?? foe.light, foe.light));
     }
-    for (const id of this.blows.keys()) if (!seen.has(id)) this.blows.delete(id);
     this.dropVampires(seen);
     this.drawLines((id) => this.vampires.get(id));
   }
@@ -665,7 +659,7 @@ export class RunScene extends TeamScene<RunView> {
       const rise = (step * 2 + flame * 0.37) % 1;
       const at = x + (flame - Math.min(5, Math.ceil(foe.burning / 2)) / 2 + 0.5) * 6;
       this.bars.fillStyle(0xff5a1f, 0.9 * (1 - rise)).fillRect(at - 2, y - 6 - rise * height * 0.7, 4, 5);
-      this.bars.fillStyle(0xffd34d, 0.9 * (1 - rise)).fillRect(at - 1, y - 4 - rise * height * 0.7, 2, 3);
+      this.bars.fillStyle(tint(COLORS.gold), 0.9 * (1 - rise)).fillRect(at - 1, y - 4 - rise * height * 0.7, 2, 3);
     }
     if (foe.stunned) {
       for (let star = 0; star < 3; star++) {
@@ -683,8 +677,8 @@ export class RunScene extends TeamScene<RunView> {
 
   private drawLife(x: number, y: number, part: number): void {
     const width = 20;
-    this.bars.fillStyle(0x160a14, 0.85).fillRect(x - width / 2 - 1, y - 1, width + 2, 4);
-    this.bars.fillStyle(0xff4f6d, 1).fillRect(x - width / 2, y, Math.max(1, width * part), 2);
+    this.bars.fillStyle(tint(COLORS.inkDark), 0.85).fillRect(x - width / 2 - 1, y - 1, width + 2, 4);
+    this.bars.fillStyle(tint(COLORS.red), 1).fillRect(x - width / 2, y, Math.max(1, width * part), 2);
   }
 
   private drawShots(from: readonly ShotView[], to: readonly ShotView[], players: readonly TravellerView[], mix: Mix): void {
@@ -692,10 +686,10 @@ export class RunScene extends TeamScene<RunView> {
     this.shots.show(to, (image, shot) => {
       const before = earlier.get(shot.id) ?? shot;
       const garlic = shot.kind === 'cloves';
-      if (garlic) image.setTexture('garlic');
+      if (garlic) image.setTexture('clove-small');
       else image.setTexture('run-bits', SHOT_FRAMES[shot.kind as keyof typeof SHOT_FRAMES]);
       image.setPosition(mix(before.x, shot.x), mix(before.y, shot.y));
-      image.setScale(garlic ? 0.45 : shot.kind === 'spikes' ? (players[shot.owner]?.feet ?? 1) : 1, garlic ? 0.45 : 1);
+      image.setScale(shot.kind === 'spikes' ? (players[shot.owner]?.feet ?? 1) : 1, 1);
       if (shot.kind === 'spikes') image.setRotation(0);
       else if (shot.kind === 'knife' || shot.kind === 'stake') {
         if (shot.x !== before.x) image.setFlipX(shot.x < before.x);
@@ -761,7 +755,7 @@ export class RunScene extends TeamScene<RunView> {
     }
     // The way to the Bramy, once they are open and out of sight.
     const gate = view.gates[0];
-    if (gate && view.gates.every(({ x, y }) => !this.onScreen(x, y - 32))) this.edgeArrow(gate.x, gate.y - 32, '#fdb51e');
+    if (gate && view.gates.every(({ x, y }) => !this.onScreen(x, y - 32))) this.edgeArrow(gate.x, gate.y - 32, COLORS.yellow, 'gate');
     if (view.statue) {
       const { x, y, state } = view.statue;
       this.statue ??= this.add.image(x, y, 'run-statue').setOrigin(0.5, 1).setDepth(0.3);
