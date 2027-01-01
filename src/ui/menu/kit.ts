@@ -87,6 +87,33 @@ export function dialog(title: string, onClose: () => void, className: string, ..
   return create('div', { className: 'ui-shade' }, section);
 }
 
+/** A question over a laid-out page, which waits under it; Escape and the cross close it. */
+export function askOver(page: HTMLElement, title: string, className: string, content: (close: () => void) => Node[]): () => void {
+  const under = [...page.children] as HTMLElement[];
+  const before = document.activeElement;
+  const close = (): void => {
+    if (!shade.isConnected) return;
+    shade.remove();
+    for (const node of under) node.inert = false;
+    if (before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true });
+  };
+  const shade = dialog(title, close, className, ...content(close));
+  shade.classList.add('ask-over');
+  // The page has its own title.
+  const heading = shade.querySelector('#screen-title')!;
+  heading.id = 'ask-title';
+  shade.querySelector('section')!.setAttribute('aria-labelledby', 'ask-title');
+  shade.addEventListener('keydown', (event) => {
+    if (event.code !== 'Escape') return;
+    event.stopPropagation();
+    close();
+  });
+  for (const node of under) node.inert = true;
+  page.append(shade);
+  (shade.querySelector<HTMLElement>('input, [data-focus], .ui-main') ?? shade.querySelector('button'))?.focus({ preventScroll: true });
+  return close;
+}
+
 /** Buttons of which one is chosen: tabs, filters, sizes. */
 export function choice<T extends string>(
   options: readonly { id: T; label: string; count?: string }[],

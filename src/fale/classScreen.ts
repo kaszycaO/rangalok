@@ -4,7 +4,7 @@ import { TILE } from '../config/gameplay';
 import { CLASS_IDS, classIn, CLASS_NAMES, DEFAULT_CLASS, EXPEDITION_ONLY, FALE_ONLY, statsOf, UNLOCK_HINTS, type ClassId, type EarnedClass } from '../sim/classes';
 import { WEAPON_FINDS } from '../sim/expedition/finds';
 import { create } from '../ui/dom';
-import { dialog, icon } from '../ui/menu/kit';
+import { button, dialog, icon } from '../ui/menu/kit';
 import { classIcon } from './ui';
 
 export interface ClassTrait {
@@ -82,6 +82,9 @@ export interface ClassSpec {
 }
 
 export function classView(spec: ClassSpec): HTMLElement {
+  // On a phone seven cards are too many at once: their names at the left, the one she looks at whole at the right.
+  const one = matchMedia('(max-height: 500px)').matches;
+  const detail = create('div', { className: 'fale-class-detail' });
   const cards = CLASS_IDS.map((id) => {
     const earned = id === DEFAULT_CLASS || spec.earned?.includes(id);
     const hint = !earned ? UNLOCK_HINTS[id] : classIn(id, spec.expedition) === id ? null : spec.expedition ? 'Tylko w Falach.' : 'Tylko w Wyprawie.';
@@ -89,7 +92,7 @@ export function classView(spec: ClassSpec): HTMLElement {
     const traits = EXPEDITION_ONLY.includes(id) || (spec.expedition && !FALE_ONLY.includes(id)) ? runTraits(id) : classTraits(id);
     const card = create(
       'button',
-      { type: 'button', className: `fale-class${hint ? ' locked' : ''}`, disabled: hint !== null },
+      { type: 'button', className: `fale-class${hint ? ' locked' : ''}`, disabled: hint !== null && !one },
       create('span', { className: 'fale-class-head' }, classIcon(id, { scale: 3 }), create('b', {}, CLASS_NAMES[id])),
       create(
         'span',
@@ -103,6 +106,24 @@ export function classView(spec: ClassSpec): HTMLElement {
     card.setAttribute('aria-checked', String(chosen));
     card.dataset['id'] = id;
     if (chosen) card.dataset['focus'] = '';
+    if (one) {
+      const row = create('button', { type: 'button', className: `fale-class-row${hint ? ' locked' : ''}` }, classIcon(id, { scale: 2 }), create('b', {}, CLASS_NAMES[id]), ...(hint ? [icon('lock', 16)] : chosen ? [icon('check', 16)] : []));
+      row.setAttribute('role', 'radio');
+      row.setAttribute('aria-checked', String(chosen));
+      row.dataset['id'] = id;
+      if (chosen) row.dataset['focus'] = '';
+      const whole = create('div', { className: card.className }, ...card.childNodes, ...(hint || chosen ? [] : [button('Wybierz', { kind: 'main', label: `Wybierz: ${CLASS_NAMES[id]}`, onClick: () => spec.onChoose(id) })]));
+      const look = (): void => {
+        for (const other of row.parentElement?.children ?? []) other.classList.toggle('looked', other === row);
+        detail.replaceChildren(whole);
+      };
+      row.addEventListener('click', look);
+      if (chosen) {
+        row.classList.add('looked');
+        detail.replaceChildren(whole);
+      }
+      return row;
+    }
     card.addEventListener('click', () => spec.onChoose(id));
     return card;
   });
@@ -115,6 +136,6 @@ export function classView(spec: ClassSpec): HTMLElement {
     'fale-class-window',
     create('p', { className: 'fale-hint' }, spec.expedition ? 'Na całą Wyprawę. Znaleziska dodają się do Klasy.' : 'Na cały Mecz. Ulepszenia z Przerwy dodają się do Klasy.'),
     ...(spec.message ? [create('p', { className: 'fale-message', role: 'alert' }, spec.message)] : []),
-    list,
+    ...(one ? [create('div', { className: 'fale-class-one' }, list, detail)] : [list]),
   );
 }

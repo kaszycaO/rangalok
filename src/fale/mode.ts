@@ -55,7 +55,7 @@ export interface FaleParts {
   characters: CharacterStore;
   /** Znajomi (§13). */
   friends: {
-    showInvites: (code: string, back: () => void) => void;
+    showInvites: (code: string, back: () => void, behind: HTMLElement) => void;
     add: (tag: string) => Promise<string>;
     /** What each player is to her, null when it cannot be known. */
     ties: () => Promise<((tag: string) => Tie) | null>;
@@ -283,6 +283,7 @@ export class FaleMode {
         this.homeRun = message.lobby.district === EXPEDITION_PLACE;
         if (DISTRICTS.some(({ id }) => id === message.lobby.district)) this.homeDistrict = message.lobby.district;
         if (!this.playing && !OVER_LOBBY.includes(this.parts.screens.current ?? '')) this.show();
+        else if (!this.playing) this.parts.screens.redrawBehind(this.lobbyPage(message.lobby));
         return;
       case 'left':
         this.lobby = null;
@@ -353,7 +354,6 @@ export class FaleMode {
       return;
     }
     const lobby = this.lobby;
-    const send = this.connection.send.bind(this.connection);
     const leave = (): void => {
       this.leaveLobby();
       this.showHome(null);
@@ -364,7 +364,14 @@ export class FaleMode {
       backdrop: 'menu',
       buttons: [],
       onBack: leave,
-      view: lobbyView({
+      view: this.lobbyPage(lobby, leave),
+    });
+    this.message = null;
+  }
+
+  private lobbyPage(lobby: LobbyView, leave: () => void = () => undefined): HTMLElement {
+    const send = this.connection.send.bind(this.connection);
+    return lobbyView({
         lobby,
         message: this.message,
         onReady: (ready) => send({ type: 'lobbyReady', ready }),
@@ -374,13 +381,11 @@ export class FaleMode {
         onDistrict: (district) => send({ type: 'settings', district }),
         lastDistrict: this.homeDistrict,
         onPlaces: () => this.showPlaces(),
-        onInvite: () => this.parts.friends.showInvites(lobby.code, () => this.show()),
+        onInvite: () => this.parts.friends.showInvites(lobby.code, () => this.show(), this.lobbyPage(lobby)),
         onCharacter: () => this.showCreator(),
         onClass: () => this.showClasses(),
         onLeave: leave,
-      }),
-    });
-    this.message = null;
+      });
   }
 
   private showHome(message: string | null): void {
@@ -471,6 +476,7 @@ export class FaleMode {
       this.parts.screens.show({
         id: 'fale-class',
         title: 'Klasa',
+        behind: this.lobbyPage(lobby),
         backdrop: 'menu',
         buttons: [],
         onBack: close,
@@ -530,6 +536,7 @@ export class FaleMode {
     this.parts.screens.show({
       id: 'fale-place',
       title: 'Gdzie gracie?',
+      behind: this.lobbyPage(lobby),
       backdrop: 'menu',
       buttons: [],
       onBack: close,
@@ -941,6 +948,7 @@ export class FaleMode {
       id: 'fale-reconnect',
       title: 'Rozłączono',
       text: ['Łączę ponownie… Drużyna czeka na ciebie do minuty.'],
+      modern: true,
       backdrop: 'dim',
       onBack: quit,
       buttons: [{ label: 'Opuść mecz', onSelect: quit }],
@@ -972,6 +980,7 @@ export class FaleMode {
       id: 'fale-lost',
       title: 'Nie udało się wrócić',
       text: ['Nie udało się wrócić do meczu. Jeśli trwa, a od rozłączenia nie minęła minuta, spróbuj jeszcze raz.'],
+      modern: true,
       backdrop: 'menu',
       onBack: () => this.showHome(null),
       buttons: [

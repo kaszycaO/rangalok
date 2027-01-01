@@ -77,6 +77,7 @@ test('the Szermierz: chosen for a Wyprawa, a Miecz in her hand, and a Blok the o
 
   const code = (await page.locator('.fale-code').textContent())!;
   await openMultiplayer(friend);
+  await friend.getByRole('button', { name: 'Mam kod' }).click();
   await friend.getByLabel('Kod Poczekalni').fill(code);
   await friend.locator('#screen').getByRole('button', { name: 'Dołącz', exact: true }).click();
   await friend.locator('#screen').getByRole('button', { name: 'Gotowe' }).click();

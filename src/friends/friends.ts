@@ -219,7 +219,7 @@ export class Friends {
   }
 
   /** From a Poczekalnia: her friends, those online each with Zaproś; it keeps up with them while it is open (§13). */
-  showInvites(code: string, back: () => void): void {
+  showInvites(code: string, back: () => void, behind: HTMLElement): void {
     const { screens, send } = this.parts;
     const message = create('p', { className: 'fale-message', role: 'status', hidden: true });
     const people = create('div', {}, create('p', { className: 'faint' }, 'Wczytuję…'));
@@ -228,7 +228,7 @@ export class Friends {
       message.textContent = text;
       message.hidden = false;
     };
-    screens.show({ id: 'friends-invite', title: 'Zaproś', backdrop: 'menu', buttons: [], onBack: back, view: dialog('Zaproś znajomych', back, 'friends-window', body) });
+    screens.show({ id: 'friends-invite', title: 'Zaproś', behind, backdrop: 'menu', buttons: [], onBack: back, view: dialog('Zaproś znajomych', back, 'friends-window', body) });
 
     const invite = (friend: Person): HTMLElement => {
       const ask = button('Zaproś', {

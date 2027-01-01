@@ -61,7 +61,7 @@ test('friends add each other by nick#numer and one invites the other into Fale',
   await host.locator('#screen').getByRole('button', { name: 'Zaproś', exact: true }).first().click();
   await expect(screen(host, 'friends-invite')).toBeVisible();
   await host.locator('#screen').getByRole('button', { name: 'Zaproś' }).click();
-  await expect(host.locator('#screen [role="status"]')).toHaveText(/^Zaproszono/);
+  await expect(host.locator('.ui-shade [role="status"]')).toHaveText(/^Zaproszono/);
   await host.locator('#screen').getByRole('button', { name: 'Zamknij' }).click();
   await expect(screen(host, 'fale-lobby')).toBeVisible();
 
@@ -86,7 +86,7 @@ test('the window Zaproś notices a friend who comes online while it is open, and
     await page.getByLabel('Nick i numer znajomego').fill(tag);
     await page.locator('#screen').getByRole('button', { name: 'Dodaj' }).click();
   };
-  const said = (page: Page) => page.locator('#screen [role="status"]');
+  const said = (page: Page) => page.locator('#screen [role="status"]:not([inert] *)');
 
   await ask(friend, hostTag);
   await expect(said(friend)).toHaveText('Zaproszenie wysłane.');

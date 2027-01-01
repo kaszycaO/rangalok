@@ -53,6 +53,7 @@ test('two friends meet by a code and play a Mecz of Fale', async ({ browser }) =
   expect(code).toMatch(/^[A-HJKMNP-Z2-9]{3}-[A-HJKMNP-Z2-9]{3}$/);
 
   await openFale(friend);
+  await friend.getByRole('button', { name: 'Mam kod' }).click();
   await friend.getByLabel('Kod Poczekalni').fill(code.toLowerCase());
   await friend.locator('#screen').getByRole('button', { name: 'Dołącz', exact: true }).click();
   await expect(screen(friend, 'fale-lobby')).toBeVisible();

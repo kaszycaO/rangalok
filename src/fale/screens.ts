@@ -1,7 +1,7 @@
 import { LOBBY_SIZE, showCode, type LobbyView, type PublicGame } from '../sim/protocol';
 import { EXPEDITION_PLACE } from '../sim/expedition/result';
 import { create } from '../ui/dom';
-import { button, choice, dialog, icon } from '../ui/menu/kit';
+import { askOver, button, choice, dialog, icon } from '../ui/menu/kit';
 import { CLASS_NAMES, type ClassId } from '../sim/classes';
 import type { Look, ReadyId } from '../sim/looks';
 import { lookPreview } from './lookSheets';
@@ -97,13 +97,16 @@ export interface HomeSpec {
   onClose: () => void;
 }
 
+/** A phone in landscape, as in the styles. */
+const smallScreen = (): boolean => matchMedia('(max-height: 500px)').matches;
+
 /** Letters a code may have: no 0, O, 1, I or L (§12.1). */
 const CODE_LETTERS = /[^A-HJKMNP-Z2-9]/g;
 const CODE_LENGTH = 6;
 
 /** Six cells over one real input: typing, pasting "K7Q-3MX" and the keyboard of a phone all work. */
-function codeField(onJoin: (code: string) => void): HTMLElement {
-  const input = create('input', { type: 'text', className: 'fale-code-input', maxLength: 8, autocomplete: 'off', spellcheck: false, id: 'fale-code', title: '6 znaków, bez 0, O, 1, I i L' });
+function codeField(onJoin: (code: string) => void, id = 'fale-code'): HTMLElement {
+  const input = create('input', { type: 'text', className: 'fale-code-input', maxLength: 8, autocomplete: 'off', spellcheck: false, id, title: '6 znaków, bez 0, O, 1, I i L' });
   input.setAttribute('aria-label', 'Kod Poczekalni');
   input.autocapitalize = 'characters';
   const cells = Array.from({ length: CODE_LENGTH }, () => create('span', { className: 'fale-code-cell' }));
@@ -129,14 +132,15 @@ function codeField(onJoin: (code: string) => void): HTMLElement {
   input.addEventListener('focus', paint);
   input.addEventListener('blur', paint);
   input.addEventListener('keydown', (event) => {
-    event.stopPropagation();
+    // Escape still closes the window it is in.
+    if (event.key !== 'Escape') event.stopPropagation();
     if (event.key === 'Enter') send();
   });
   paint();
   return create(
     'div',
     { className: 'fale-code-line' },
-    create('label', { htmlFor: 'fale-code' }, 'Masz kod', create('span', { className: 'wide' }, ' od znajomych'), '?'),
+    create('label', { htmlFor: id }, 'Masz kod', create('span', { className: 'wide' }, ' od znajomych'), '?'),
     create('div', { className: 'fale-code-cells' }, ...cells.slice(0, 3), create('span', { className: 'fale-code-dash', ariaHidden: 'true' }), ...cells.slice(3), input),
     join,
   );
@@ -212,13 +216,26 @@ export function homeView(spec: HomeSpec): HTMLElement {
   });
   const start = button('Utwórz Poczekalnię', { kind: 'main', className: 'mp-create', onClick: spec.onCreate });
   start.dataset['focus'] = '';
-  return page(
+  // A phone has no room for six cells: they come in a window.
+  const byCode = button('Mam kod', {
+    className: 'mp-by-code',
+    onClick: () =>
+      askOver(home, 'Mam kod', 'small mp-code-window', (close) => [
+        create('p', { className: 'lead' }, 'Wpisz sześć znaków, które wysłał ci ktoś z Poczekalni.'),
+        codeField((code) => {
+          close();
+          spec.onJoin(code);
+        }, 'fale-code-asked'),
+      ]),
+  });
+  const home: HTMLElement = page(
     'mp-home',
     pageHead('Multiplayer', { label: 'Wróć', onClick: spec.onClose }, gap(), shop, button('Kolekcja', { icon: 'book', className: 'mp-collection-button', onClick: spec.onCollection }), button('Ranking', { icon: 'trophy', className: 'fale-ranking-button', onClick: spec.onRanking }), friends),
     create('div', { className: 'mp-home-body' }, me, modes, top),
     ...(spec.message ? [create('p', { className: 'fale-message', role: 'alert' }, spec.message)] : []),
-    create('footer', { className: 'mp-foot' }, codeField(spec.onJoin), gap(), button('Lista gier', { className: 'mp-list', onClick: spec.onGames }), button('Szybka gra', { className: 'mp-quick', onClick: spec.onQuick }), start),
+    create('footer', { className: 'mp-foot' }, ...(smallScreen() ? [byCode] : [codeField(spec.onJoin)]), gap(), button('Lista gier', { className: 'mp-list', onClick: spec.onGames }), button('Szybka gra', { className: 'mp-quick', onClick: spec.onQuick }), start),
   );
+  return home;
 }
 
 /** Where a public game stands, for its row in the list. */

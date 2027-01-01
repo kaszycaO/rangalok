@@ -41,6 +41,7 @@
 #screen.laid-out .fale-place-tag { font-size: 14px; color: var(--f-faint); }
 
 /* ---- Klasy (§17.5) ---- */
+@media (min-height: 501px) and (max-width: 1150px) { #screen.laid-out .fale-class-window .fale-classes { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 #screen.laid-out .fale-class-window { width: min(100%, 1120px); gap: 16px; }
 #screen.laid-out .fale-classes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
 #screen.laid-out .fale-class {
@@ -63,19 +64,25 @@
 
 /* A phone: two rows of four, so what each gives and needs stays in short lines. */
 @media (max-height: 500px) {
-  #screen.laid-out .fale-class-window { position: relative; width: min(100%, 860px); gap: 8px; padding: 8px 14px 10px; }
+  #screen.laid-out .fale-class-window { position: relative; width: min(100%, 860px); height: 100%; gap: 8px; padding: 8px 14px 10px; overflow: hidden; }
   #screen.laid-out .fale-class-window .ui-title { font-size: 28px; }
   #screen.laid-out .fale-class-window .ui-close { width: 44px; height: 44px; min-height: 44px; }
   #screen.laid-out .fale-class-window .fale-hint { position: absolute; left: 100px; top: 22px; margin: 0; }
-  #screen.laid-out .fale-classes { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-  #screen.laid-out .fale-class { position: relative; min-height: 0; gap: 4px; padding: 6px 10px 7px; }
-  #screen.laid-out .fale-class-head { flex-direction: row; align-items: center; gap: 8px; }
-  #screen.laid-out .fale-class-head .fale-icon { --scale: 2 !important; }
-  #screen.laid-out .fale-class-head b { font-size: 17px; }
-  #screen.laid-out .fale-class-traits { gap: 1px; font-size: 14px; line-height: 1.15; }
-  #screen.laid-out .fale-class-lock { gap: 5px; font-size: 13px; line-height: 1.1; }
-  #screen.laid-out .fale-class-lock svg { width: 13px; height: 13px; }
-  #screen.laid-out .fale-class-chosen { font-size: 14px; }
+  #screen.laid-out .fale-class-one { flex: 1; min-height: 0; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 12px; }
+  #screen.laid-out .fale-classes { display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow-y: auto; }
+  #screen.laid-out .fale-class-row { flex: none; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; text-align: left; font-size: 18px; background: var(--ink); border: 3px solid var(--ink-dark); }
+  #screen.laid-out .fale-class-row b { flex: 1; }
+  #screen.laid-out .fale-class-row > svg { color: var(--yellow); }
+  #screen.laid-out .fale-class-row.locked { color: var(--muted-2); }
+  #screen.laid-out .fale-class-row.locked .fale-icon { filter: grayscale(1); opacity: 0.6; }
+  #screen.laid-out .fale-class-row.looked { background: #4a2a48; box-shadow: inset 0 0 0 2px var(--yellow); }
+  #screen.laid-out .fale-class-detail { min-height: 0; overflow-y: auto; }
+  #screen.laid-out .fale-class { box-sizing: border-box; min-height: 100%; gap: 8px; padding: 10px 14px; cursor: default; }
+  #screen.laid-out .fale-class-head { flex-direction: row; align-items: center; gap: 12px; }
+  #screen.laid-out .fale-class-head b { font-size: 24px; }
+  #screen.laid-out .fale-class-traits { gap: 4px; font-size: 18px; }
+  #screen.laid-out .fale-class-lock { font-size: 16px; }
+  #screen.laid-out .fale-class > .ui-main { margin-top: auto; flex: none; min-height: 48px; }
 }
 
 /* ---- HUD of a Mecz ---- */

@@ -43,6 +43,7 @@ test('two friends set out on a Wyprawa, one comes back after a reload', async ({
   const code = (await host.locator('.fale-code').textContent())!;
 
   await openMultiplayer(friend);
+  await friend.getByRole('button', { name: 'Mam kod' }).click();
   await friend.getByLabel('Kod Poczekalni').fill(code);
   await friend.locator('#screen').getByRole('button', { name: 'Dołącz', exact: true }).click();
   await friend.locator('#screen').getByRole('button', { name: 'Gotowe' }).click();

@@ -632,3 +632,32 @@ body:has(#screen[data-screen='shop']:not([hidden])) #room { width: calc(100% - v
 .game-invite button { min-height: 40px; padding: 0 14px; font: inherit; cursor: pointer; }
 .game-invite .ui-main { color: var(--ink); background: var(--yellow); border: 3px solid var(--ink); }
 .game-invite .ui-dark { color: var(--light); background: var(--dark); border: 3px solid var(--ink-dark); }
+
+/* ---- Forms of the account, and plain messages ---- */
+#screen.laid-out .ui-plain { gap: 14px; }
+#screen.laid-out .ui-plain .ui-title { margin-bottom: 4px; }
+#screen.laid-out .account-form { display: flex; flex-direction: column; gap: 14px; }
+#screen.laid-out .account-form label { display: flex; flex-direction: column; gap: 4px; font-size: 16px; color: var(--muted-2); }
+#screen.laid-out .account-form input {
+  box-sizing: border-box; width: 100%; height: 48px; padding: 2px 14px; font: 22px/1.1 var(--pixel-font); color: var(--light); background: var(--ink-dark);
+  border: 3px solid var(--dark-hi); border-radius: 0; touch-action: manipulation; user-select: text; -webkit-user-select: text;
+}
+#screen.laid-out .account-form input:focus { outline: 3px solid var(--yellow); outline-offset: 0; }
+#screen.laid-out .account-form .status { min-height: 1.2em; font-size: 16px; line-height: 1.2; color: #ff8fa3; }
+@media (max-height: 500px) {
+  #screen.laid-out .ui-plain { gap: 8px; width: min(100%, 620px); padding: 12px 20px 14px; }
+  #screen.laid-out .ui-plain .ui-title { font-size: 30px; margin: 0; }
+  #screen.laid-out .account-form { gap: 8px; }
+  #screen.laid-out .account-form label { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: center; gap: 12px; line-height: 1.1; }
+  #screen.laid-out .account-form input { height: 44px; }
+}
+
+/* ---- There is more below ----
+   A list that scrolls fades at its bottom until its end; one that fits does not. */
+@property --fade { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@keyframes more-below { 0%, 92% { --fade: 36px; } 100% { --fade: 0px; } }
+@supports (animation-timeline: scroll(self)) {
+  #screen.laid-out :is(.creator-panel, .mp-skins, .mp-games-list, .fale-classes, .fale-class-detail, .fale-ranking-list, .fale-end-scroll, .friends, .settings-pane, .ui-dialog) {
+    mask-image: linear-gradient(#000 calc(100% - var(--fade)), transparent); animation: more-below linear both; animation-timeline: scroll(self);
+  }
+}

@@ -1,4 +1,5 @@
 import { create } from './dom';
+import { button } from './menu/kit';
 
 export interface ScreenButton {
   label: string;
@@ -22,17 +23,46 @@ export interface ScreenSpec {
   focusFooter?: 'last';
   /** The main menu has its own background; other screens dim the game. */
   backdrop?: 'menu' | 'dim' | 'white';
+  /** A window of the newer look (kit.ts), for everything but the story. */
+  modern?: boolean;
   /** Ignore input at first: the player may still be hammering the jump button. */
   guarded?: boolean;
   /** Escape key. */
   onBack?: () => void;
   /** Replaces the title, the text and the buttons: a screen laid out by itself. It names itself with an element of id `screen-title`. */
   view?: HTMLElement;
+  /** With a `view`: the page it lies over, seen through the shade but out of reach. */
+  behind?: HTMLElement;
   /** Keys the screen handles itself, e.g. arrows turning a carousel; true when handled. */
   onKey?: (event: KeyboardEvent) => boolean;
 }
 
 const GUARD_TIME = 500;
+
+/** A page that only shows: no focus, no clicks, and its title is not the one of the window. */
+function asleep(page: HTMLElement): HTMLElement {
+  page.classList.add('behind');
+  page.inert = true;
+  page.setAttribute('aria-hidden', 'true');
+  for (const node of page.querySelectorAll('[id]')) node.removeAttribute('id');
+  for (const node of page.querySelectorAll<HTMLElement>('[data-focus]')) delete node.dataset['focus'];
+  return page;
+}
+
+/** A title, a few words and buttons: the first one is the main action. */
+function windowOf({ title, text = [], body, buttons }: ScreenSpec): HTMLElement {
+  const section = create(
+    'section',
+    { className: 'ui-dialog small ui-plain' },
+    create('h1', { id: 'screen-title', className: 'ui-title' }, title),
+    ...text.map((line) => create('p', { className: 'lead' }, line)),
+    ...(body ? [body] : []),
+    ...(buttons.length === 0
+      ? []
+      : [create('div', { className: 'ui-actions' }, ...buttons.map(({ label, disabled, onSelect }, index) => button(label, { kind: index === 0 && !body ? 'main' : 'dark', disabled: Boolean(disabled), ...(onSelect ? { onClick: onSelect } : {}) })).reverse())]),
+  );
+  return create('div', { className: 'ui-shade' }, section);
+}
 
 /** Shows one full-screen panel at a time over the game. */
 export class Screens {
@@ -69,6 +99,10 @@ export class Screens {
       this.showView(spec, spec.view);
       return;
     }
+    if (spec.modern) {
+      this.showView(spec, windowOf(spec));
+      return;
+    }
     const make = (list: readonly ScreenButton[]): HTMLButtonElement[] => list.map(({ label, hint, disabled, icon, onSelect }) => {
       const button = create('button', { type: 'button', disabled: Boolean(disabled || spec.guarded) }, label);
       if (icon) button.prepend(icon);
@@ -99,10 +133,15 @@ export class Screens {
   }
 
   private showView(spec: ScreenSpec, view: HTMLElement): void {
-    this.root.replaceChildren(view);
+    this.root.replaceChildren(...(spec.behind ? [asleep(spec.behind)] : []), view);
     this.reveal(spec, true);
     const first = view.querySelector<HTMLElement>('[data-focus]') ?? this.focusable()[0];
     first?.focus({ preventScroll: true });
+  }
+
+  /** What lies behind the window has changed meanwhile. */
+  redrawBehind(node: HTMLElement): void {
+    this.root.querySelector(':scope > .behind')?.replaceWith(asleep(node));
   }
 
   private reveal(spec: ScreenSpec, laidOut: boolean): void {

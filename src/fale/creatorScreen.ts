@@ -19,7 +19,7 @@ import {
 } from '../sim/looks';
 import { DEFAULT_WHEEL, EMOTE_IDS, EMOTES, isExtraEmote, PINGS, playableWheel, type EmoteId, type ExtraEmoteId } from '../sim/signals';
 import { create } from '../ui/dom';
-import { button, choice, dialog, icon } from '../ui/menu/kit';
+import { askOver, button, choice, icon } from '../ui/menu/kit';
 import { lookPreview } from './lookSheets';
 import { SKIN_PRICES } from '../config/bread';
 import { SKIN_QUALITIES, skinOf, SKINS, slices } from '../sim/skins';
@@ -124,31 +124,25 @@ export function creatorView(spec: CreatorSpec): { view: HTMLElement; back: () =>
   /** Away from here: with changes not saved, she is asked first. */
   const leave = (go: () => void): void => {
     if (JSON.stringify(made()) === kept) return go();
-    const window = dialog('Zapisać zmiany?', () => window.remove(), 'small creator-ask',
+    closeAsk = askOver(view, 'Zapisać zmiany?', 'small', (close) => [
       create('p', { className: 'lead' }, 'Zmieniona postać, paletka albo koło Emotek nie są jeszcze zapisane.'),
-      create('div', { className: 'ui-actions' },
+      create(
+        'div',
+        { className: 'ui-actions' },
         button('Wróć bez zapisu', { onClick: go }),
         button('Zapisz i wróć', {
           kind: 'main',
           onClick: () => {
             if (store()) return go();
             message = 'Nie udało się zapisać.';
-            window.remove();
+            close();
             render();
           },
         }),
       ),
-    );
-    view.append(window);
-    for (const node of view.children) if (node !== window) (node as HTMLElement).inert = true;
-    window.querySelector<HTMLElement>('.ui-main')?.focus({ preventScroll: true });
-    const open = new MutationObserver(() => {
-      if (window.isConnected) return;
-      open.disconnect();
-      for (const node of view.children) (node as HTMLElement).inert = false;
-    });
-    open.observe(view, { childList: true });
+    ]);
   };
+  let closeAsk: (() => void) | null = null;
 
   const save = button('Zapisz', {
     kind: 'main',
@@ -386,8 +380,7 @@ export function creatorView(spec: CreatorSpec): { view: HTMLElement; back: () =>
     view,
     /** Escape: out of the question, or out of the creator. */
     back: () => {
-      const asked = view.querySelector('.ui-shade');
-      if (asked) asked.remove();
+      if (view.querySelector('.ask-over')) closeAsk?.();
       else leave(spec.onClose);
     },
   };

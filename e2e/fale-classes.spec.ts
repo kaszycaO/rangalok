@@ -74,16 +74,20 @@ test('she picks a Klasa in the Poczekalnia and plays it (§17.5)', async ({ brow
   await expect(screen(page, 'fale-class')).toBeVisible();
   const card = (name: string) => page.locator('#screen').getByRole('radio', { name });
   await expect(card('Podstawowa')).toBeChecked();
-  for (const name of ['Medyk', 'Tank', 'Hazardzista', 'Fanatyk czosnku', 'Łasuch']) await expect(card(name)).toBeDisabled();
-  await expect(card('Tank')).toContainText('Przyjmij 10 trafień');
+  for (const name of ['Medyk', 'Tank', 'Hazardzista', 'Fanatyk czosnku', 'Łasuch']) await expect(card(name)).toHaveClass(/locked/);
+  // On a phone one Klasa at a time is shown whole.
+  await card('Tank').click();
+  await expect(page.locator('.fale-class-detail')).toContainText('Przyjmij 10 trafień');
+  await expect(page.locator('.fale-class-detail').getByRole('button')).toHaveCount(0);
   await page.locator('#screen').getByRole('button', { name: 'Zamknij' }).click();
   await expect(screen(page, 'fale-lobby')).toBeVisible();
 
   await earned(nick, ['tank', 'medic', 'garlicFan']);
   await page.locator('#screen').getByRole('button', { name: 'Klasa: Podstawowa, zmień' }).click();
-  await expect(card('Tank')).toBeEnabled();
-  await expect(card('Hazardzista')).toBeDisabled();
+  await expect(card('Tank')).not.toHaveClass(/locked/);
+  await expect(card('Hazardzista')).toHaveClass(/locked/);
   await card('Tank').click();
+  await page.getByRole('button', { name: 'Wybierz: Tank' }).click();
   await expect(page.locator('#screen').getByRole('button', { name: 'Klasa: Tank, zmień' })).toBeVisible();
 
   // A phone that loads the page anew comes back to its Poczekalnia (§11.4).
