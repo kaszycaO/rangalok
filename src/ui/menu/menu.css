@@ -554,7 +554,12 @@ body:has(#screen[data-screen='shop']:not([hidden])) #room { width: calc(100% - v
   .awards-grid { grid-template-columns: minmax(0, 1fr); }
   .award-card .badge { width: 40px; height: 40px; font-size: 18px; }
   .settings-body .side-tabs { width: 140px; }
-  #screen.laid-out .side-tabs button { min-height: 44px; font-size: 15px; }
+  /* All five in sight: the buttons of the window go up beside its name. On a still lower screen they scroll. */
+  #screen.laid-out .settings-body .side-tabs { gap: 6px; overflow-y: auto; }
+  #screen.laid-out .side-tabs button { flex: none; min-height: 41px; font-size: 15px; }
+  #screen.laid-out .settings-window { position: relative; }
+  #screen.laid-out .settings-window > .ui-actions { position: absolute; top: 14px; right: 80px; flex-wrap: nowrap; }
+  #screen.laid-out .settings-window > .ui-actions button { min-height: 44px; height: 44px; padding: 0 12px; font-size: 15px; }
   .settings-pane .set { min-height: 44px; }
   :root { --shop-width: 350px; }
   .shop-panel { gap: 6px; padding-left: 12px; }

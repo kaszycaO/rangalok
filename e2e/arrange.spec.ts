@@ -35,7 +35,6 @@ test('buttons of the touch screen go where she drags them, and stay there', asyn
   await drag(page, jump, await middle(page, '[data-action="breath"]'));
   expect(await page.locator('.clash').count()).toBeGreaterThan(1);
   await expect(page.locator('.arrange [role="status"]')).toContainText('nachodzą');
-  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
   await page.locator('.arrange').getByRole('button', { name: 'Anuluj' }).click();
   await expect(page.locator('.arrange')).toHaveCount(0);
   await expect(page.locator('[data-action="block"]')).toBeHidden();
@@ -75,4 +74,25 @@ test('buttons of the touch screen go where she drags them, and stay there', asyn
   await expect(page.locator(jump)).toBeVisible();
   const back = await middle(page, jump);
   expect(Math.hypot(back.x - first.x, back.y - first.y)).toBeLessThan(1);
+});
+
+test('on a phone every part of the Ustawienia has its tab in sight, under no other button', async ({ page }) => {
+  await page.goto('/?level=poligon');
+  await page.locator('#pause').click();
+  await page.locator('#screen').getByRole('button', { name: 'Ustawienia' }).click();
+  for (const [width, height] of [[863, 360], [667, 375], [740, 360], [568, 320]] as const) {
+    await page.setViewportSize({ width, height });
+    const box = async (role: 'tab' | 'button', name: string) => (await page.locator('#screen').getByRole(role, { name, exact: true }).boundingBox())!;
+    const buttons = [await box('button', 'Przywróć domyślne'), await box('button', 'Gotowe'), await box('button', 'Zamknij'), (await page.locator('#screen-title').boundingBox())!];
+    const account = page.getByRole('tab', { name: 'Konto' });
+    await account.scrollIntoViewIfNeeded();
+    const tab = (await account.boundingBox())!;
+    if (height >= 360) expect((await box('tab', 'Dźwięk')).y, `${width}`).toBeGreaterThan(buttons[0]!.y + buttons[0]!.height);
+    expect(tab.y + tab.height).toBeLessThanOrEqual(height);
+    const all = [tab, ...buttons];
+    all.forEach((one, at) => {
+      for (const other of all.slice(at + 1)) expect(one.x + one.width <= other.x || other.x + other.width <= one.x || one.y + one.height <= other.y || other.y + other.height <= one.y, `${width}: ${JSON.stringify([one, other])}`).toBe(true);
+    });
+    await account.click({ trial: true });
+  }
 });
