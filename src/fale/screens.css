@@ -400,7 +400,7 @@
     .mp-home-body { grid-template-columns: 172px minmax(0, 1fr); gap: 12px; }
     .mp-top { display: none; }
     .mp-me { gap: 6px; padding: 8px; }
-    .mp-me .mp-stage { flex: none; height: 100px; overflow: hidden; border-bottom-width: 4px; }
+    .mp-me .mp-stage { flex: 0 1 auto; min-height: 40px; height: 100px; overflow: hidden; border-bottom-width: 4px; }
     .mp-me .mp-stage .look-preview { width: 96px; height: 96px; }
     .mp-nick { font-size: var(--t-m); }
     .mp-facts { gap: 2px; font-size: var(--t-xs); line-height: 1.2; }
@@ -538,6 +538,8 @@
     .fale-place-stage .look-preview { width: 64px; height: 64px; }
     .mp-me .mp-stage { height: 68px; }
     .mp-facts div:nth-child(2) { display: none; }
+    /* A message under the cards takes its room from them: the button stays in hers. */
+    .mp-home:has(> .fale-message) .mp-facts { display: none; }
     .mp-draw .creator-note.hint { display: none; }
     .mp-me .mp-stage .look-preview { width: 64px; height: 64px; }
     .creator-preview .mp-stage { height: 101px; }
