@@ -160,10 +160,6 @@ export class FaleScene extends TeamScene<MatchView> {
       case 'opened':
         say(`Otwarta Strefa: ${event.name}`, 'info', 'red');
         return;
-      case 'downed':
-        if (mine) say('Powalona! Czekaj na pomoc.', 'bad', 'help');
-        else say(`${nick} potrzebuje wskrzeszenia!`, 'bad', 'help');
-        return;
       case 'drained':
         if (mine) say('Światło zabrało Czosnek!', 'bad', 'garlic');
         return;

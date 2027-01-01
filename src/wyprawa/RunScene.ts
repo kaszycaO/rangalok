@@ -194,9 +194,9 @@ export class RunScene extends TeamScene<RunView> {
       case 'taken': {
         const { name, short } = lootOf(event.loot);
         if (mine) this.hud.found(event.loot, event.curse);
-        else say(`${nick}: ${name}`, 'plain', 'bag');
-        if (mine && event.curse) say(`Klątwa: ${CURSES[event.curse].name}`, 'bad');
-        else if (mine) say(`${name}: ${short}`, 'good');
+        else this.hud.picked(`${nick}: ${name}`, 'plain', 'bag', false);
+        if (mine && event.curse) this.hud.picked(`Klątwa: ${CURSES[event.curse].name}`, 'bad', undefined, true);
+        else if (mine) this.hud.picked(`${name}: ${short}`, 'good', undefined, true);
         return;
       }
       case 'opened':
@@ -240,10 +240,6 @@ export class RunScene extends TeamScene<RunView> {
       }
       case 'plated':
         say('Czosnkowy pancerz przyjął trafienie', 'info');
-        return;
-      case 'downed':
-        if (mine) say('Powalona! Czekaj na pomoc.', 'bad', 'help');
-        else say(`${nick} potrzebuje wskrzeszenia!`, 'bad', 'help');
         return;
       case 'revived':
         if (mine) say('Wskrzeszona!', 'good', 'heart');

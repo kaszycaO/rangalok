@@ -5,6 +5,7 @@ import { create } from '../ui/dom';
 import { icon } from '../ui/menu/kit';
 import type { ClassId } from '../sim/classes';
 import { classMark, heartCount, hearts, playerColor, playerNumber, playerTag, uiIcon, type UiIcon } from './ui';
+import { NewsQueue } from './newsQueue';
 
 export interface TeamActions {
   /** With the place of the thumb when held on a touch screen. */
@@ -161,6 +162,9 @@ export function drawMateRows(part: Part, rows: readonly MateRow[], signals: Read
 export abstract class TeamHud {
   readonly root = create('div', { className: 'fale-hud', hidden: true });
   protected readonly toasts = create('div', { className: 'fh-toasts', role: 'status' });
+  /** The one thing picked up that is shown now, under the other news. */
+  protected readonly find = create('div', { className: 'fh-toasts', role: 'status' });
+  private readonly finds = new NewsQueue<HTMLElement>((node) => this.find.replaceChildren(...(node ? [node] : [])));
   protected readonly world = create('div', { className: 'fh-world' });
   protected readonly count = new Part(create('div', { className: 'fh-count' }));
   protected readonly wheelButton: HTMLButtonElement;
@@ -209,6 +213,7 @@ export abstract class TeamHud {
     this.root.hidden = !visible;
     if (visible) return;
     this.toasts.replaceChildren();
+    this.finds.clear();
     for (const { node } of this.tags.values()) node.remove();
     this.tags.clear();
     this.announce = null;
@@ -217,6 +222,7 @@ export abstract class TeamHud {
 
   /** The big words now, or nothing. */
   protected drawShout(delta: number): void {
+    this.finds.update(performance.now());
     if (this.announce) {
       this.announce.left -= delta;
       const { kicker, text, names } = this.announce;
@@ -229,9 +235,18 @@ export abstract class TeamHud {
     this.count.clear();
   }
 
+  /** Something picked up: smaller than other news and one at a time, the rest wait for their turn. */
+  picked(text: string, kind: ToastKind, image: UiIcon | undefined, mine: boolean): void {
+    this.finds.add(this.toastNode(text, `${kind} find`, image), mine);
+  }
+
+  private toastNode(text: string, kind: string, image?: UiIcon): HTMLElement {
+    return create('div', { className: `fh-toast ${kind}` }, ...(image ? [uiIcon(image)] : []), text);
+  }
+
   /** Short news under the Fala plate. */
   toast(text: string, kind: ToastKind = 'plain', image?: UiIcon): void {
-    const node = create('div', { className: `fh-toast ${kind}` }, ...(image ? [uiIcon(image)] : []), text);
+    const node = this.toastNode(text, kind, image);
     this.toasts.prepend(node);
     while (this.toasts.childElementCount > 3) this.toasts.lastElementChild?.remove();
     setTimeout(() => node.remove(), TOAST_TIME);

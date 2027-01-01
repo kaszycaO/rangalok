@@ -166,6 +166,9 @@
   /* Two lines rather than under a button at the side. */
   max-width: min(560px, 50 * var(--vw)); box-sizing: border-box; line-height: 1.15;
 }
+.fh-toast.find { padding: 2px 8px; gap: 6px; border-width: 2px; font-size: var(--t-xs); max-width: min(420px, 40 * var(--vw)); }
+.fh-toast.find .fale-icon { --scale: 1 !important; }
+.fh-toasts:empty { display: none; }
 .fh-toast.good { background: var(--mint); color: var(--ink-dark); }
 .fh-toast.info { background: var(--yellow); color: var(--ink); }
 .fh-toast.bad { background: var(--pink); color: var(--ink); }

@@ -550,6 +550,7 @@ Barwy w Falach są **kupowane w meczu**, niezależnie od postępu w fabule.
 - **Przyciski akcji na komputerze** (prawy dolny róg): Oddech / Broń, „Zmień na …” (Fale) albo „Zmień Broń” (Wyprawa), Zryw i Błękit / Zniknięcie. Na każdym jest przypisany klawisz, także po zmianie w ustawieniach. Stany: gotowy, wybrany atak (żółta ramka), odnawia się (sekundy na przyciemnionym tle), działa (niebieska ramka i sekundy), „Brak Czosnku” (czerwona ramka), jeszcze nie kupiony (szary, bez klawisza). Na ekranie dotykowym ich nie ma, bo tam są przyciski sterowania.
 - **Ulepszenia** (Fale) i **Znaleziska** (Wyprawa) otwierają się przyciskiem jako przewijana lista: na komputerze w lewym dolnym rogu, na telefonie pod tabliczką gracza.
 - **Współgracze:** lewy górny róg: nick, kolor obwódki, serca, stan (powalony z licznikiem / wyłączony / rozłączony). Mały czerwony plus na krawędzi ekranu wskazuje kierunek do powalonych.
+- **Powiadomienia** pod tabliczką Fali: najwyżej 3 naraz. O powaleniu nie ma powiadomienia, bo widać je na liście drużyny i na pasku gracza. Podniesione Znaleziska (Wyprawa) są mniejsze i pokazują się po jednym: własne przed cudzymi, 2,8 s, a gdy czekają następne, 1,4 s (`src/fale/newsQueue.ts`).
 - **Wygląd HUD-u** (makieta „Rangalok – Fale (UI multiplayer)”): wszystko na tabliczkach, ikony zamiast słów; ja i drużyna w lewym górnym rogu, Fala / Przerwa na środku u góry, Punkty, pingi i menu w prawym górnym, atak i Barwy w prawym dolnym. Każdy gracz ma numer i kolor: 1 żółty, 2 róż, 3 mięta, 4 pomarańcz.
 - **Sterowanie dotykowe** (też w fabule): lewy kciuk – ◀ ▶; prawy – łuk akcji: Skok (największy, w rogu), Oddech obok, Interakcja nad Skokiem, Zryw i Błękit wyżej na łuku, „Zmień” przy ząbkach. Interakcja mówi, co zrobi: Kup, Losuj, Wskrześ (przytrzymaj, pasek postępu w przycisku), Postaw, Gotowe. Ping na prawej krawędzi na wysokości kciuka: przytrzymaj, przesuń kciuk, puść = wyślij. Na telefonie HUD w jednej linii u góry, „Gotowe” i „Pauza” w Przerwie w prawym górnym rogu. W Przerwie, gdy nie ma z czym wejść w Interakcję, przycisku nie ma: „Gotowe” i podpisana „Pauza” są u góry po prawej.
 - **Pauza:** tylko w **Przerwie**, w solo i w multi. W trakcie Fali menu otwiera się nad grą, a mecz toczy się dalej.
@@ -970,13 +971,13 @@ Dodane 2026-12-31 (protokół 15, tabela `skins`). Obowiązuje w Falach i w Wypr
 
 | Tryb | Za co | Kromki |
 |---|---|---|
-| Fale | każda przetrwana Fala | 1 |
-| Fale | Fala bossa (co 10.) dodatkowo | 10 |
+| Fale | każda przetrwana Fala | 3 |
+| Fale | Fala bossa (co 10.) dodatkowo | 15 |
 | Wyprawa | ukończona Kraina | 10 |
 | Wyprawa | każde 20 pokonanych wampirów drużyny, najwyżej 10 Kromek | 1 |
 | Wyprawa | zwycięstwo | 20 |
 
-- Przykłady: Fala 10 daje 20, Fala 20 daje 40, wygrana Wyprawa 70.
+- Przykłady: Fala 6 daje 18, Fala 10 daje 45, Fala 20 daje 90, wygrana Wyprawa 70. Podniesione 2027-01-01 (było 1 i 10): mecz Fal dawał ok. 0,7 Kromki na minutę, a Wyprawa ok. 3.
 - Kto został do końca, dostaje co najmniej 1. Kto wyszedł, ma tylko Fale do tej, w której wyszedł, albo Krainy ukończone razem z drużyną.
 - Kromki zapisuje serwer meczów w jednej transakcji z wynikiem. Mecz przerwany błędem albo niezapisany ich nie daje.
 
