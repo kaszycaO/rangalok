@@ -1,5 +1,22 @@
 [
   {
+    "id": "2027-01-01-szermierz",
+    "date": "2027-01-01",
+    "title": "Wyprawa: Szermierz, 11 przedmiotów i Kolekcja",
+    "notes": [
+      "Wyprawa: nowa Klasa Szermierz z Mieczem dwuręcznym i 4 sercami. Odblokujesz ją, gdy pokonasz Kołkami 30 wampirów w jednej Wyprawie",
+      "Wyprawa: Miecz dwuręczny tnie wszystkie wampiry do 2 pól przed tobą, a jego Blok zatrzymuje atak i ogłusza wampira",
+      "Wyprawa: 11 nowych przedmiotów, m.in. Amok, Ognisty ślad i Bollywoodzki finał",
+      "Wyprawa: każdy przedmiot ma teraz limit, a nadmiar wymienisz u Safed",
+      "Wyprawa: przedmioty dla drużyny nie wypadają, gdy grasz solo",
+      "Multiplayer: nowa Kolekcja, a w niej dokładne opisy wszystkich przedmiotów, które udało ci się znaleźć",
+      "Wyprawa: więcej wampirów i Pędzli od samego początku, a w drużynie mniejszy tłok, gdy robi się „Szaro”",
+      "Wyprawa: Medyk ma o 25% krótszy zasięg, a jego słabsze obrażenia dotyczą też Krwawienia. Nóż do czosnku jest teraz epicki",
+      "Wyprawa: u Safed wybierasz przedmiot z listy i dopiero potem go oddajesz, więc nic nie sprzeda się przypadkiem",
+      "Telefon: w Ustawienia → Sterowanie ułożysz przyciski na ekranie po swojemu"
+    ]
+  },
+  {
     "id": "2026-12-31-skiny",
     "date": "2026-12-31",
     "title": "Kromki chleba, skiny i emotki",
