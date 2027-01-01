@@ -121,7 +121,12 @@ const table = (head: string[], rows: Cell[][], empty = 'Nic tu nie ma.'): HTMLEl
           'table',
           {},
           create('thead', {}, create('tr', {}, ...head.map((text) => create('th', {}, text)))),
-          create('tbody', {}, ...rows.map((cells) => create('tr', {}, ...cells.map((cell) => create('td', {}, cell))))),
+          create('tbody', {}, ...rows.map((cells) => create('tr', {}, ...cells.map((cell, index) => {
+            const node = create('td', {}, cell);
+            // On a phone a row is a card, and each cell says what it is.
+            if (head[index]) node.dataset['label'] = head[index];
+            return node;
+          })))),
         ),
       );
 const row = (...nodes: Cell[]): HTMLElement => create('div', { className: 'row' }, ...nodes);
@@ -368,6 +373,31 @@ function accountsTab({ accounts, scenarios }: Overview): HTMLElement[] {
         }
       })();
     });
+    // What is done rarely waits in one list, so that the row fits.
+    const rare: Record<string, () => Promise<void>> = {
+      password: async () => {
+        if (!confirm(`Ustawić nowe hasło dla „${nick}”? Obecne przestanie działać.`)) return;
+        const { password } = await send<{ password: string }>('POST', `admin/accounts/${id}/password`, {});
+        say(`Nowe hasło „${nick}”: ${password}`);
+      },
+      story: async () => {
+        await send('POST', `admin/accounts/${id}/story`, { locked: !storyLocked });
+        await refresh();
+        say(storyLocked ? `„${nick}” ma znowu fabułę.` : `„${nick}” ma teraz tylko Multiplayer. Zapis fabuły zostaje na koncie.`);
+      },
+      blocked: async () => {
+        if (!blocked && !confirm(`Zablokować konto „${nick}”?`)) return;
+        await send('POST', `admin/accounts/${id}/blocked`, { blocked: !blocked });
+        await refresh();
+      },
+    };
+    const more = picker([['', 'Więcej…'], ['password', 'Nowe hasło'], ['story', storyLocked ? 'Odblokuj fabułę' : 'Zablokuj fabułę'], ['blocked', blocked ? 'Odblokuj konto' : 'Zablokuj konto']]);
+    more.setAttribute('aria-label', `Więcej dla ${nick}`);
+    more.addEventListener('change', () => {
+      const act = rare[more.value];
+      more.value = '';
+      void act?.().catch((error: unknown) => say(failure(error), true));
+    });
     return [
       create('span', { className: 'nick' }, create('strong', {}, nick), ...(admin ? [pill('admin', 'plum')] : []), ...(blocked ? [pill('zablokowane', 'pink')] : []), ...(storyLocked ? [pill('tylko multi', 'yellow')] : [])),
       presencePill(presence),
@@ -391,20 +421,7 @@ function accountsTab({ accounts, scenarios }: Overview): HTMLElement[] {
           ]);
         }, 'ghost'),
         scenario,
-        button('Nowe hasło', async () => {
-          if (!confirm(`Ustawić nowe hasło dla „${nick}”? Obecne przestanie działać.`)) return;
-          const { password } = await send<{ password: string }>('POST', `admin/accounts/${id}/password`, {});
-          say(`Nowe hasło „${nick}”: ${password}`);
-        }, 'ghost'),
-        button(storyLocked ? 'Odblokuj fabułę' : 'Zablokuj fabułę', async () => {
-          await send('POST', `admin/accounts/${id}/story`, { locked: !storyLocked });
-          await refresh();
-          say(storyLocked ? `„${nick}” ma znowu fabułę.` : `„${nick}” ma teraz tylko Multiplayer. Zapis fabuły zostaje na koncie.`);
-        }, 'ghost'),
-        button(blocked ? 'Odblokuj konto' : 'Zablokuj konto', async () => {
-          await send('POST', `admin/accounts/${id}/blocked`, { blocked: !blocked });
-          await refresh();
-        }, blocked ? 'ghost' : 'danger'),
+        more,
       ),
     ];
   };
@@ -781,6 +798,7 @@ function render(): void {
   renderTabs();
   if (editing) return;
   content.setAttribute('aria-labelledby', `tab-${tab}`);
+  document.body.dataset['tab'] = tab;
   const views: Record<Tab, () => HTMLElement[]> = {
     serwer: serverTab,
     balans: balanceTab,

@@ -19,7 +19,7 @@ import {
 } from '../sim/looks';
 import { DEFAULT_WHEEL, EMOTE_IDS, EMOTES, isExtraEmote, PINGS, playableWheel, type EmoteId, type ExtraEmoteId } from '../sim/signals';
 import { create } from '../ui/dom';
-import { button, choice, icon } from '../ui/menu/kit';
+import { button, choice, dialog, icon } from '../ui/menu/kit';
 import { lookPreview } from './lookSheets';
 import { SKIN_PRICES } from '../config/bread';
 import { SKIN_QUALITIES, skinOf, SKINS, slices } from '../sim/skins';
@@ -36,6 +36,8 @@ export interface CreatorSpec {
   onClose: () => void;
   /** Emotki of her account beyond those of everybody (§20). */
   emotes: readonly ExtraEmoteId[];
+  /** To the Sklep Multiplayer, where the Skin waits. */
+  onShop: (id: ReadyId) => void;
   /** From the Sklep Multiplayer (§20): a Skin to try on at once, or the tab of the Emotki. */
   at?: ReadyId | 'emotes';
 }
@@ -51,8 +53,9 @@ const ownedText = (unlock: Unlock): string =>
   unlock.kind === 'bread' ? `${SKIN_QUALITY_NAMES[unlock.quality]} skin` : unlock.kind === 'shop' ? 'Masz tę postać ze Sklepu' : unlock.kind === 'story' ? 'Masz tę postać z Trybu fabularnego' : `Masz tę postać: ${unlockText(unlock).replace(/^Za/, 'za')}`;
 /** One line under a small picture. */
 const SHORT_NAMES: Partial<Record<ReadyId, string>> = { priest: 'O. Benoît', bazaarLomdi: 'Lomdi', trytytka: 'Wampirzyca', trytytkaBare: 'Trytytka', izabela: 'Izabela', collector: 'Poborca', commander: 'Komendant', marian: 'Marian', portier: 'Portier', sroda: 'Środa', indyk: 'Indyk', naruciak: 'Naruciak', eman: 'Eman', chalwa: 'Czarodziejka', gerard: 'Gerard', elza: 'Elza', gandolf: 'Gandolf', homar: 'Homar', janusz: 'Janusz', bufet: 'Bufet', bob: 'Bób', bzyk: 'Bzyk', tandyr: 'Tandyr', wegeta: 'Wegeta', ogrek: 'Ogrek' };
-/** The key of the first Emotka in the wheel: the Pingi are before. */
-const FIRST_KEY = Object.keys(PINGS).length + 1;
+/** Without a keyboard the places of the wheel are numbered from one; with it, by their keys: the Pingi are before. */
+const keyed = matchMedia('(any-pointer: fine)').matches;
+const FIRST_KEY = keyed ? Object.keys(PINGS).length + 1 : 1;
 const SECRET = 'Tej postaci jeszcze nie znasz.';
 
 function swatch(color: string, label: string, onClick: () => void, chosen = false): HTMLButtonElement {
@@ -63,7 +66,7 @@ function swatch(color: string, label: string, onClick: () => void, chosen = fals
 }
 
 /** Postać over the whole page: she runs at the left; at the right the Manekin's zones and paints, or the ready characters. */
-export function creatorView(spec: CreatorSpec): HTMLElement {
+export function creatorView(spec: CreatorSpec): { view: HTMLElement; back: () => void } {
   const designs: Look[] = [...spec.characters.designs];
   let slot = spec.characters.chosen;
   let shades = [...spec.characters.shades];
@@ -109,11 +112,49 @@ export function creatorView(spec: CreatorSpec): HTMLElement {
     change(kept[to] ?? (to === 'own' ? { kind: 'manekin', colors: colorsOf(current) } : current));
   };
 
+  const made = (): Characters => ({ ...spec.characters, designs, chosen: slot, shades, wheel: wheel ?? spec.characters.wheel });
+  const store = (): boolean => {
+    const now = made();
+    const saved = spec.onSave(now);
+    if (saved) kept = JSON.stringify(now);
+    return saved;
+  };
+  /** As last saved, to know whether leaving would lose anything. */
+  let kept = JSON.stringify({ ...spec.characters, designs: spec.characters.designs, chosen: spec.characters.chosen, shades: spec.characters.shades, wheel: spec.characters.wheel });
+  /** Away from here: with changes not saved, she is asked first. */
+  const leave = (go: () => void): void => {
+    if (JSON.stringify(made()) === kept) return go();
+    const window = dialog('Zapisać zmiany?', () => window.remove(), 'small creator-ask',
+      create('p', { className: 'lead' }, 'Zmieniona postać, paletka albo koło Emotek nie są jeszcze zapisane.'),
+      create('div', { className: 'ui-actions' },
+        button('Wróć bez zapisu', { onClick: go }),
+        button('Zapisz i wróć', {
+          kind: 'main',
+          onClick: () => {
+            if (store()) return go();
+            message = 'Nie udało się zapisać.';
+            window.remove();
+            render();
+          },
+        }),
+      ),
+    );
+    view.append(window);
+    for (const node of view.children) if (node !== window) (node as HTMLElement).inert = true;
+    window.querySelector<HTMLElement>('.ui-main')?.focus({ preventScroll: true });
+    const open = new MutationObserver(() => {
+      if (window.isConnected) return;
+      open.disconnect();
+      for (const node of view.children) (node as HTMLElement).inert = false;
+    });
+    open.observe(view, { childList: true });
+  };
+
   const save = button('Zapisz', {
     kind: 'main',
     className: 'creator-save',
     onClick: () => {
-      const saved = spec.onSave({ ...spec.characters, designs, chosen: slot, shades, wheel: wheel ?? spec.characters.wheel });
+      const saved = store();
       peeked = null;
       wanted = null;
       message = saved ? (tab === 'emotes' ? 'Zapisane. Emotki są w kole.' : 'Zapisane. Tą postacią zagrasz.') : 'Nie udało się zapisać.';
@@ -275,7 +316,7 @@ export function creatorView(spec: CreatorSpec): HTMLElement {
       return node;
     });
     return [
-      create('span', { className: 'fale-caption' }, `TWOJE KOŁO · KLAWISZE ${FIRST_KEY}–${FIRST_KEY + DEFAULT_WHEEL.length - 1}`),
+      create('span', { className: 'fale-caption' }, `TWOJE KOŁO · ${keyed ? 'KLAWISZE' : 'MIEJSCA'} ${FIRST_KEY}–${FIRST_KEY + DEFAULT_WHEEL.length - 1}`),
       row,
       create('span', { className: 'fale-caption' }, `EMOTKI · ${EMOTE_IDS.filter((id) => !isExtraEmote(id) || spec.emotes.includes(id)).length} Z ${EMOTE_IDS.length}`),
       create('div', { className: 'mp-emotes' }, ...cells),
@@ -288,7 +329,7 @@ export function creatorView(spec: CreatorSpec): HTMLElement {
     preview.replaceChildren(
       create('div', { className: 'mp-stage' }, lookPreview(look(), { scale: 5 }), create('span', { className: 'mp-emote-bubble' }, uiIcon(emoteIcon(id), { scale: 3 }))),
       create('b', { className: 'mp-nick' }, EMOTES[id]),
-      create('p', { className: `creator-note${wanted && !message ? ' locked' : ''}`, role: 'status' }, message || (wanted ? 'Tylko z losowania w Sklepie Multiplayer' : `Klawisz ${FIRST_KEY + place}. Wybierz emotkę na to miejsce.`)),
+      create('p', { className: `creator-note${wanted && !message ? ' locked' : ''}`, role: 'status' }, message || (wanted ? 'Tylko z losowania w Sklepie Multiplayer' : `${keyed ? 'Klawisz' : 'Miejsce'} ${FIRST_KEY + place}. Wybierz emotkę na to miejsce.`)),
     );
   };
 
@@ -306,10 +347,11 @@ export function creatorView(spec: CreatorSpec): HTMLElement {
           ? create('p', { className: 'creator-note' }, character ? ownedText(character.unlock) : tab === 'skins' ? 'Wybierz skin.' : 'Wybierz gotową postać.')
           : null;
     preview.replaceChildren(
-      create('div', { className: `mp-stage${peeked === null ? '' : ' locked'}` }, hidden ? icon('lock', 48) : lookPreview(shown, { scale: 5 })),
+      create('div', { className: `mp-stage${peeked === null ? '' : skinOf(peeked) ? ' locked wanted' : ' locked'}` }, hidden ? icon('lock', 48) : lookPreview(shown, { scale: 5 })),
       create('b', { className: 'mp-nick' }, hidden ? '???' : character ? character.name : `Projekt ${slot + 1}`),
       slots,
       ...(note ? [note] : []),
+      ...(peeked !== null && skinOf(peeked) ? [button('Do Sklepu', { icon: 'shop', onClick: () => leave(() => spec.onShop(peeked!)) })] : []),
       ...(tab !== 'own' ? [] : [button('Losuj', { icon: 'reroll', onClick: () => change(randomLook([...PALETTE.map(({ color }) => color), ...shades])) })]),
     );
   };
@@ -339,5 +381,14 @@ export function creatorView(spec: CreatorSpec): HTMLElement {
     panel.scrollTop = scrollTop;
   };
   render();
-  return page('mp-creator', pageHead('Postać', { label: 'Wróć', onClick: spec.onClose }, tabs, gap(), save), create('div', { className: 'creator-body' }, preview, panel));
+  const view = page('mp-creator', pageHead('Postać', { label: 'Wróć', onClick: () => leave(spec.onClose) }, tabs, gap(), save), create('div', { className: 'creator-body' }, preview, panel));
+  return {
+    view,
+    /** Escape: out of the question, or out of the creator. */
+    back: () => {
+      const asked = view.querySelector('.ui-shade');
+      if (asked) asked.remove();
+      else leave(spec.onClose);
+    },
+  };
 }

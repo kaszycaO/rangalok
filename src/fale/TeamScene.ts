@@ -20,6 +20,7 @@ import { reaches, type CharacterEvents, type PlayerInput, type PlayerState } fro
 import type { Predictor } from '../sim/prediction';
 import { signalText, type Signal } from '../sim/signals';
 import { SpeechBubble } from '../ui/bubble';
+import { mayFlash, mayShake } from '../ui/calm';
 import { create } from '../ui/dom';
 import type { TouchControls } from '../ui/touchControls';
 import { Background } from '../world/Background';
@@ -144,7 +145,7 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
   protected stopListening: (() => void) | null = null;
   protected figures: Figure[] = [];
   /** The theme's layers behind the ground, when it has a theme. */
-  private background: Background | null = null;
+  protected background: Background | null = null;
   private rows = 0;
   private columns = 0;
   /** The width of the view the camera was bound for. */
@@ -460,7 +461,7 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
     }
     // A flash of white and a squash to the ground before it is gone.
     sprite.anims.stop();
-    sprite.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+    if (mayFlash()) sprite.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
     this.tweens.add({ targets: sprite, scaleY: 0.2, scaleX: 1.3, alpha: 0, duration: 180, ease: 'Quad.easeIn', onComplete: () => sprite.destroy() });
   }
 
@@ -723,10 +724,15 @@ export abstract class TeamScene<V extends TeamView> extends Phaser.Scene {
     return Phaser.Display.Color.GetColor(mixed.r, mixed.g, mixed.b);
   }
 
-  protected drawBar(x: number, y: number, part: number): void {
+  protected shake(time: number, strength: number): void {
+    if (mayShake()) this.cameras.main.shake(time, strength);
+  }
+
+  /** Full to `part`: mint for what helps the team, red for the life of a foe. */
+  protected drawBar(x: number, y: number, part: number, color = 0x8fe0b0): void {
     const width = 26;
     this.bars.fillStyle(0x160a14, 0.9).fillRect(x - width / 2 - 1, y - 1, width + 2, 6);
-    this.bars.fillStyle(0x8fe0b0, 1).fillRect(x - width / 2, y, width * Math.min(1, part), 4);
+    this.bars.fillStyle(color, 1).fillRect(x - width / 2, y, width * Math.min(1, part), 4);
   }
 
   /** The light of an Oświetleniowiec, like in Rozdział I. */

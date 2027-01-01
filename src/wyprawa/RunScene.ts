@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { mayFlash } from '../ui/calm';
 import { MARKET, RUN_ELITES, WEAPONS } from '../config/expedition';
 import { HEDGE_VAMPIRE, MATCH, TILE } from '../config/gameplay';
 import type { SoundKey } from '../config/sounds';
@@ -82,6 +83,9 @@ type Reach =
   | { kind: 'stall'; npc: MarketNpc };
 
 /** A Kraina of a Wyprawa as the server tells it; every Kraina starts the scene anew (docs/Wyprawa-multiplayer.md). */
+/** What shines at the Nocny targ, each in its colour. */
+const NIGHT_LIGHTS: Record<string, number> = { diyas: 0xffa640, 'lantern-long': 0xffb347, 'lantern-pink': 0xff7fb0, 'lantern-teal': 0x66e0d0, 'lantern-row': 0xffc46b };
+
 export class RunScene extends TeamScene<RunView> {
   private data_!: RunSceneData;
   private shots!: Pool<Phaser.GameObjects.Image>;
@@ -126,13 +130,32 @@ export class RunScene extends TeamScene<RunView> {
     for (const object of land.objects) {
       if (object.type !== 'stall') continue;
       const key = `npc-${object.npc}`;
-      const npc = this.add.sprite(object.x, object.y, key, 0).setOrigin(0.5, 1).setDepth(0.6);
+      const npc = this.add.sprite(object.x, object.y, key, 0).setOrigin(0.5, 1).setDepth(land.stage === 'market' ? 1.7 : 0.6);
       if (this.anims.exists(animationKey(key, 'idle'))) npc.play(animationKey(key, 'idle'));
     }
+    if (land.stage === 'market') this.nightFalls(land);
     const { statue } = first.view;
     this.trail = statue ? new Trail(land, statue, this.add.graphics().setDepth(0.2)) : null;
     this.cameras.main.fadeIn(350, 43, 34, 53);
     this.receive(first);
+  }
+
+  /** The Nocny targ: a dark sky with stars, the place in the shade, and light around its lanterns and stalls. The players stay as bright as anywhere. */
+  private nightFalls(land: Land): void {
+    this.background?.tint(0x3a3c7c);
+    const stars = this.add.graphics().setScrollFactor(0.04, 0).setDepth(-2.5);
+    for (let at = 0; at < 90; at++) stars.fillStyle(0xfff1d6, at % 3 === 0 ? 0.9 : 0.5).fillRect((at * 97) % 1100, (at * 53) % 130, at % 7 === 0 ? 2 : 1, at % 7 === 0 ? 2 : 1);
+    this.add.rectangle(0, 0, 4000, 2400, 0x120a34, 0.5).setOrigin(0).setScrollFactor(0).setDepth(1.6);
+    const glow = this.add.graphics().setDepth(1.65).setBlendMode(Phaser.BlendModes.ADD);
+    const shine = (x: number, y: number, color: number, sizes: readonly number[]): void => {
+      for (const size of sizes) glow.fillStyle(color, 0.1).fillCircle(x, y, size);
+    };
+    for (const object of land.objects) {
+      if (object.type === 'stall') shine(object.x, object.y - 22, 0xffb866, [50, 36, 22]);
+      if (object.type !== 'decor') continue;
+      const color = NIGHT_LIGHTS[object.decorId];
+      if (color !== undefined) shine(object.x, object.y - (object.decorId === 'diyas' ? 5 : 12), color, object.decorId === 'lantern-row' ? [34, 24, 14] : [26, 18, 9]);
+    }
   }
 
   protected breathScale(player: TravellerView): { far: number; wide: number } {
@@ -265,7 +288,7 @@ export class RunScene extends TeamScene<RunView> {
         return;
       case 'slammed':
         this.ring(event.x, event.y, 40, 0xc9b8a0);
-        if (this.onScreen(event.x, event.y, 40)) this.cameras.main.shake(160, 0.006);
+        if (this.onScreen(event.x, event.y, 40)) this.shake(160, 0.006);
         return;
       case 'chain':
         this.chain(event.points);
@@ -342,7 +365,7 @@ export class RunScene extends TeamScene<RunView> {
         return;
       case 'hurt':
         play('bite');
-        this.cameras.main.shake(120, 0.004);
+        this.shake(120, 0.004);
         return;
       case 'blocked':
       case 'plated':
@@ -591,7 +614,7 @@ export class RunScene extends TeamScene<RunView> {
       const away = foe.move === 'bat' || foe.move === 'fly' || foe.bat;
       const alpha = foe.emerging ? 0.4 : foe.hidden ? Math.max(HEDGE_VAMPIRE.alpha, 0.12) : away ? 0.5 : 1;
       sprite.setAlpha(foe.shaken && Math.floor(now / 90) % 2 === 0 ? alpha * 0.35 : alpha);
-      if (until > now) sprite.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+      if (until > now && mayFlash()) sprite.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
       else sprite.setTintMode(Phaser.TintModes.MULTIPLY).setTint(foe.slowed ? 0x9ac4ff : foe.type === 'waterVampire' ? 0x6fa8c8 : foe.elites.includes('grey') ? 0x9a9a9a : 0xffffff);
       this.drawTroubles(foe, x, y, height);
       if (foe.elites.length > 0 && this.onScreen(x, y, 24)) {

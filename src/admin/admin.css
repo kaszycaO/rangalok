@@ -21,6 +21,7 @@ body { margin: 0; font: 15px/1.45 system-ui, -apple-system, 'Segoe UI', sans-ser
 a { color: inherit; }
 
 /* Header and tabs */
+body[data-tab='konta'] :is(.bar, .tabs, main) { max-width: 1400px; }
 .top { position: sticky; top: 0; z-index: 2; background: var(--window); color: #ffebc9; box-shadow: 0 2px 0 var(--dark); }
 .bar, .tabs, main { max-width: 1120px; margin: auto; padding-inline: 20px; }
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 14px; }
@@ -126,4 +127,14 @@ code { padding: 1px 6px; border-radius: 5px; background: #f6ead6; font: 13px ui-
   .heading h2 { font-size: 26px; }
   .heading input[type='search'] { width: 100%; }
   #message { top: 108px; }
+  /* A row of accounts is a card. */
+  [data-tab='konta'] :is(table, tbody, tr, td) { display: block; }
+  [data-tab='konta'] thead { display: none; }
+  [data-tab='konta'] tr { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  [data-tab='konta'] tr:last-child { border-bottom: 0; }
+  [data-tab='konta'] td { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border: 0; white-space: normal; }
+  [data-tab='konta'] td:empty { display: none; }
+  [data-tab='konta'] td[data-label]:not([data-label='Nick'])::before { content: attr(data-label); color: var(--muted); }
+  [data-tab='konta'] .actions { flex-wrap: wrap; justify-content: flex-start; }
+  [data-tab='konta'] .actions > * { min-height: 44px; flex: 1 1 auto; }
 }

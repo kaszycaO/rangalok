@@ -569,7 +569,7 @@ export class FaleMode {
   }
 
   /** The Sklep Multiplayer (§20). */
-  private showSkinShop(): void {
+  private showSkinShop(at?: ReadyId): void {
     const { send, audio } = this.parts;
     const close = (): void => this.show();
     this.parts.screens.show({
@@ -579,6 +579,7 @@ export class FaleMode {
       buttons: [],
       onBack: close,
       view: skinShopView({
+        ...(at ? { at } : {}),
         load: () => this.loadWallet(),
         buy: async (id) => (this.wallet = await send<Wallet>('POST', 'skins/buy', { id })),
         draw: async () => {
@@ -606,13 +607,7 @@ export class FaleMode {
 
   private openCreator(at?: ReadyId | 'emotes'): void {
     const { characters, screens } = this.parts;
-    screens.show({
-      id: 'fale-creator',
-      title: 'Postać',
-      backdrop: 'menu',
-      buttons: [],
-      onBack: () => this.show(),
-      view: creatorView({
+    const creator = creatorView({
         characters: characters.characters,
         unlocked: new Set([...this.parts.unlocked(), ...(this.wallet?.skins ?? [])]),
         emotes: this.wallet?.emotes ?? [],
@@ -625,9 +620,10 @@ export class FaleMode {
           }
           return saved;
         },
+        onShop: (id) => this.showSkinShop(id),
         onClose: () => this.show(),
-      }),
-    });
+      });
+    screens.show({ id: 'fale-creator', title: 'Postać', backdrop: 'menu', buttons: [], onBack: creator.back, view: creator.view });
   }
 
   private showRanking(): void {

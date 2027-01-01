@@ -26,6 +26,11 @@ export class Background {
     }
   }
 
+  /** The same place at another time of day. */
+  tint(color: number): void {
+    for (const { sprite } of this.layers) sprite.setTint(color);
+  }
+
   destroy(): void {
     for (const { sprite } of this.layers) sprite.destroy();
   }

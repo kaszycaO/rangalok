@@ -1,3 +1,4 @@
+import { mayFlash, mayShake } from '../ui/calm';
 import Phaser from 'phaser';
 
 /**
@@ -52,8 +53,14 @@ export class Cameras {
     this.front.setBounds(x, y, width, height);
   }
 
+  /** The whole view in one colour that fades; none for those who asked for fewer flashes. */
+  flash(duration: number, red: number, green: number, blue: number): void {
+    if (mayFlash()) this.front.flash(duration, red, green, blue);
+  }
+
   /** Both at once: the built-in shake is random and would tear them apart. */
   shake(scene: Phaser.Scene, duration: number, distance: number): void {
+    if (!mayShake()) return;
     const { back, front } = this;
     const tween = scene.tweens.addCounter({
       duration,

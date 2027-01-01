@@ -618,7 +618,7 @@ export class GameScene extends Phaser.Scene {
       case 'flash':
         if (!skipped) {
           this.playSound('shutter');
-          front.flash(350, 255, 255, 255);
+          this.view.flash(350, 255, 255, 255);
         }
         await wait(400);
         return;
@@ -664,7 +664,7 @@ export class GameScene extends Phaser.Scene {
         boss.setAlpha(hidden ? 0 : 1);
         if (!hidden && !skipped) {
           this.playSound('bat');
-          front.flash(300, 194, 23, 63);
+          this.view.flash(300, 194, 23, 63);
         }
         await move({ alpha: 1 }, VANISH_TIME);
         return;
@@ -749,7 +749,7 @@ export class GameScene extends Phaser.Scene {
           this.playSound('bloom');
           redRain(this, x, y - HEROINE.body.height / 2, paint);
           await wait(1100);
-          front.flash(400, (paint[1] >> 16) & 0xff, (paint[1] >> 8) & 0xff, paint[1] & 0xff);
+          this.view.flash(400, (paint[1] >> 16) & 0xff, (paint[1] >> 8) & 0xff, paint[1] & 0xff);
         }
         this.app.onColor(COLOR_STEPS[color ?? 'red']);
         await wait(700);
@@ -915,7 +915,7 @@ export class GameScene extends Phaser.Scene {
         const eyes = [-2, 2].map((dx) => this.add.rectangle(x + dx + side, y - 25, 1, 1, 0xff0022).setDepth(3));
         if (!skipped) {
           this.playSound('bite');
-          front.flash(250, 120, 0, 20);
+          this.view.flash(250, 120, 0, 20);
         }
         await wait(1200);
         for (const eye of eyes) this.tweens.add({ targets: eye, alpha: 0, duration: 600, onComplete: () => eye.destroy() });
@@ -1278,7 +1278,7 @@ export class GameScene extends Phaser.Scene {
     }
     this.playSound('finish');
     this.heroine.showIdle();
-    this.view.front.flash(FINISH_TIME / 2, 255, 241, 214);
+    this.view.flash(FINISH_TIME / 2, 255, 241, 214);
     this.time.delayedCall(FINISH_TIME, () => this.app.onFinish());
   }
 
@@ -1538,7 +1538,7 @@ export class GameScene extends Phaser.Scene {
   /** Looking at the flash dazes; turning away does not. */
   private seeFlash(boss: Boss): void {
     this.playSound('shutter');
-    this.view.front.flash(250, 255, 255, 255);
+    this.view.flash(250, 255, 255, 255);
     const looks = this.heroine.facing === (boss.x < this.heroine.feet.x ? -1 : 1);
     if (!looks || this.session.invulnerable) return;
     this.stunLeft = BOSS.stunTime;

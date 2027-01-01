@@ -38,6 +38,8 @@ const GUARD_TIME = 500;
 export class Screens {
   private readonly root: HTMLElement;
   private spec: ScreenSpec | null = null;
+  /** The button of the game she opened the window from with the keyboard; the focus goes back to it. */
+  private opener: HTMLElement | null = null;
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -104,6 +106,11 @@ export class Screens {
   }
 
   private reveal(spec: ScreenSpec, laidOut: boolean): void {
+    if (this.root.hidden) {
+      const { activeElement } = document;
+      this.opener = activeElement instanceof HTMLElement && activeElement.matches('button:focus-visible') ? activeElement : null;
+    }
+    this.coverGame(true);
     this.root.dataset['screen'] = spec.id;
     this.root.dataset['backdrop'] = spec.backdrop ?? 'dim';
     this.root.classList.toggle('laid-out', laidOut);
@@ -116,6 +123,14 @@ export class Screens {
     this.root.hidden = true;
     this.root.replaceChildren();
     delete this.root.dataset['screen'];
+    this.coverGame(false);
+    if (this.opener?.isConnected) this.opener.focus({ preventScroll: true });
+    this.opener = null;
+  }
+
+  /** The keyboard does not go under the window, to buttons of the HUD that cannot be seen. */
+  private coverGame(covered: boolean): void {
+    for (const hud of document.querySelectorAll<HTMLElement>('.fale-hud')) hud.inert = covered;
   }
 
   private focusable(): HTMLElement[] {

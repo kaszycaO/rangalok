@@ -209,7 +209,7 @@ export class FaleScene extends TeamScene<MatchView> {
         return;
       case 'slammed':
         this.ring(event.x, event.y, 40, 0xc9b8a0);
-        if (this.onScreen(event.x, event.y, 40)) this.cameras.main.shake(160, 0.006);
+        if (this.onScreen(event.x, event.y, 40)) this.shake(160, 0.006);
         return;
       case 'placed':
         if (mine) say(event.kind === 'wreath' ? 'Wianek zawieszony' : 'Lampka zapalona', 'good');
@@ -294,7 +294,7 @@ export class FaleScene extends TeamScene<MatchView> {
         return;
       case 'hurt':
         play(event.lost === 'heart' ? 'bite' : 'hurt');
-        this.cameras.main.shake(120, 0.004);
+        this.shake(120, 0.004);
         return;
       case 'dodged':
         play('dash');
@@ -625,6 +625,6 @@ export class FaleScene extends TeamScene<MatchView> {
     this.warn(vampire.id, move, x, y - sprite.displayHeight - 2);
     const most = Math.max(this.bossHits.get(vampire.id) ?? 0, vampire.hits);
     this.bossHits.set(vampire.id, most);
-    this.drawBar(x, y - sprite.displayHeight - 10, vampire.hits / most);
+    this.drawBar(x, y - sprite.displayHeight - 10, vampire.hits / most, 0xff4f6d);
   }
 }

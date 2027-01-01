@@ -180,9 +180,15 @@ html, body {
 #install-hint button { width: 44px; height: 44px; border: 0; background: none; color: inherit; font-size: 18px; }
 /* Elsewhere it would cover the buttons at the bottom. */
 body:has(#screen:not([data-screen='menu'])) #install-hint { display: none; }
-#rotate { position: fixed; inset: 0; display: none; place-items: center; background: #3a0f35; font-size: 24px; text-align: center; }
+#rotate { position: fixed; inset: 0; display: none; place-items: center; background: #1e1024; color: #ffebc9; font: 28px/1.2 var(--pixel-font); text-align: center; }
 #rotate button { min-height: 56px; padding: 0 28px; font: inherit; color: #3a0f35; background: #ffb31a; border: 3px solid #fff1d6; }
-@media (orientation: portrait) { #rotate { display: grid; } }
+#rotate p { margin: 0 0 18px; }
+/* A phone that lies still while its screen turns. */
+#rotate i { display: block; width: 44px; height: 76px; margin: 0 auto 30px; border: 5px solid #ffebc9; border-bottom-width: 12px; box-shadow: 0 0 0 4px #160a14; animation: rotate-hint 2.4s steps(6) infinite; }
+@keyframes rotate-hint { 0%, 25% { rotate: 0deg; } 60%, 100% { rotate: -90deg; } }
+@media (prefers-reduced-motion: reduce) { #rotate i { animation: none; rotate: -90deg; } }
+/* A tall window on a computer is only a tall window. */
+@media (orientation: portrait) and (pointer: coarse) { #rotate { display: grid; } }
 
 /* Small Dymki above characters, several at once (src/ui/lines.ts), styled like those of the multiplayer. */
 #lines { position: fixed; inset: 0; pointer-events: none; }

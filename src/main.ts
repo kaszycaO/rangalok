@@ -134,7 +134,7 @@ const game = new Phaser.Game({
   scene: [bootScene, gameScene, faleScene, runScene],
 });
 
-const portrait = matchMedia('(orientation: portrait)');
+const portrait = matchMedia('(orientation: portrait) and (pointer: coarse)');
 
 async function onAssetsReady(): Promise<void> {
   const story = await storyLoading;

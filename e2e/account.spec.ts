@@ -105,19 +105,19 @@ test('the admin invites and loads a scenario', async ({ page, browser }) => {
   await expect(page.locator('#message')).toContainText('Zapisano scenariusz');
   await page.getByRole('button', { name: 'Wróć' }).click();
   await page.getByRole('tab', { name: 'Konta' }).click();
-  await page.getByRole('row').filter({ hasText: nick }).first().locator('select').selectOption(name);
+  await page.getByRole('row').filter({ hasText: nick }).first().locator('select').first().selectOption(name);
   await expect(page.locator('#message')).toContainText('Wczytano');
 
   // Only Multiplayer, then the Fabuła again, with her game as it was.
   const row = page.getByRole('row').filter({ hasText: nick }).first();
-  await row.getByRole('button', { name: 'Zablokuj fabułę' }).click();
+  await row.locator('select').nth(1).selectOption('Zablokuj fabułę');
   await expect(row).toContainText('tylko multi');
   await player.goto('/?level=ogrody');
   await expect(player.locator('#screen').getByRole('button', { name: 'Graj', exact: true })).toBeVisible();
   for (const name of ['Rozdziały', 'Kronika', 'Nowa gra', 'Kontynuuj']) await expect(player.locator('#screen').getByText(name, { exact: true })).toHaveCount(0);
   await player.locator('#screen').getByRole('button', { name: 'Graj', exact: true }).click();
   await expect(player.locator('#screen')).toContainText('Wyprawa');
-  await row.getByRole('button', { name: 'Odblokuj fabułę' }).click();
+  await row.locator('select').nth(1).selectOption('Odblokuj fabułę');
   await expect(row).not.toContainText('tylko multi');
 
   await player.goto('/');

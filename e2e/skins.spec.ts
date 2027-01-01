@@ -56,13 +56,13 @@ test('she buys a Skin for Kromki chleba, draws something new, sets her wheel and
   expect(skins + (await page.locator('.mp-emote.mine').count())).toBe(3);
 
   await page.getByRole('button', { name: 'Ustaw koło' }).click();
-  await expect(page.getByRole('radio', { name: 'Miejsce 6: Cześć!' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('radio', { name: 'Miejsce 1: Cześć!' })).toHaveAttribute('aria-checked', 'true');
   await page.getByRole('button', { name: 'Ogień!', exact: true }).click();
-  await expect(page.getByRole('radio', { name: 'Miejsce 6: Ogień!' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Miejsce 1: Ogień!' })).toBeVisible();
   // One already in the wheel changes places.
-  await page.getByRole('radio', { name: 'Miejsce 9: Ups' }).click();
+  await page.getByRole('radio', { name: 'Miejsce 4: Ups' }).click();
   await page.getByRole('button', { name: /^Taniec/ }).click();
-  await expect(page.getByRole('radio', { name: 'Miejsce 7: Ups' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Miejsce 2: Ups' })).toBeVisible();
   await page.getByRole('button', { name: 'Zapisz' }).click();
   await expect(page.locator('.creator-note')).toContainText('Emotki są w kole');
   await page.locator('#screen').getByRole('button', { name: 'Wróć' }).click();

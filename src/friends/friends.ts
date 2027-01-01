@@ -167,8 +167,10 @@ export class Friends {
               row(
                 friend,
                 statusOf(friend),
-                button('Usuń', { onClick: () => act('friends/remove', { id: friend.id }) }),
-                button('Zablokuj', { onClick: () => act('friends/block', { id: friend.id }, `Zablokowano: ${friend.tag}.`) }),
+                ...this.unfriend(friend.tag, {
+                  Usuń: () => act('friends/remove', { id: friend.id }, `Usunięto: ${friend.tag}.`),
+                  Zablokuj: () => act('friends/block', { id: friend.id }, `Zablokowano: ${friend.tag}.`),
+                }),
               ),
             ),
             'Dodaj kogoś po nicku i numerze, np. Lomdi#4821.',
@@ -177,6 +179,25 @@ export class Friends {
       },
       (error: unknown) => body.replaceChildren(create('p', { className: 'fale-message' }, said(error))),
     );
+  }
+
+  /** „…” of a friend: what ends a friendship is two taps away, and asks first. */
+  private unfriend(tag: string, ways: Record<string, () => void>): HTMLElement[] {
+    const more = button('…', { label: `Więcej: ${tag}`, className: 'friend-more', onClick: () => turn(choices.hidden ? 'choose' : 'closed') });
+    const choices = create('span', { className: 'friend-choices', hidden: true });
+    const turn = (to: string): void => {
+      choices.hidden = to === 'closed';
+      more.setAttribute('aria-expanded', String(!choices.hidden));
+      const sure = ways[to];
+      choices.replaceChildren(
+        ...(sure
+          ? [create('span', { role: 'status' }, `${to}: na pewno?`), button('Nie', { onClick: () => turn('closed') }), button('Tak', { kind: 'main', label: `Tak, ${to.toLowerCase()}: ${tag}`, onClick: sure })]
+          : Object.keys(ways).map((way) => button(way, { onClick: () => turn(way) }))),
+      );
+      (choices.hidden ? more : choices.querySelector<HTMLElement>('button'))?.focus({ preventScroll: true });
+    };
+    more.setAttribute('aria-expanded', 'false');
+    return [more, choices];
   }
 
   /** Again and again while the window is in the page and looked at. */

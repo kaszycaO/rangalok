@@ -17,6 +17,8 @@ const PRIZE_COLORS: Record<Prize, string> = { emote: QUALITY_COLORS.common, rare
 const GROUP_NAMES: Record<SkinQuality, string> = { rare: 'Rzadkie', epic: 'Epickie', legendary: 'Legendarne' };
 
 export interface SkinShopSpec {
+  /** A Skin she has looked at in the creator. */
+  at?: ReadyId;
   /** What she has; fails when it cannot be known. */
   load: () => Promise<Wallet>;
   buy: (id: ReadyId) => Promise<Wallet>;
@@ -58,7 +60,8 @@ export function skinShopView(spec: SkinShopSpec): HTMLElement {
   let busy = false;
   let message: { text: string; bad: boolean } | null = null;
   /** In the frame at the left: tapped in the list, or just got. */
-  let shown: { thing: Thing; fresh: boolean } | null = null;
+  const wanted = spec.at ? skinOf(spec.at) : null;
+  let shown: { thing: Thing; fresh: boolean } | null = wanted ? { thing: { skin: wanted }, fresh: false } : null;
   let tab: 'skins' | 'emotes' = 'skins';
   /** In the place of the list: the reel of her last draw, until she goes back to the list. */
   let reel: HTMLElement | null = null;
@@ -170,8 +173,10 @@ export function skinShopView(spec: SkinShopSpec): HTMLElement {
       go.setAttribute('aria-label', `Losuj za ${slices(DRAW.price)} chleba`);
     }
     go.dataset['focus'] = '';
+    const short = all || !wallet || busy ? 0 : DRAW.price - wallet.bread;
+    const lacking = short > 0 ? create('p', { className: 'creator-note locked mp-lacking' }, `Brakuje ${slices(short)}.`) : null;
     const note = create('p', { className: `creator-note${message?.bad ? ' bad' : ''}`, role: 'status' }, message?.text ?? (shown ? ('skin' in shown.thing ? `${SKIN_QUALITY_NAMES[shown.thing.skin.quality]} skin` : 'Emotka z losowania') : 'Emotka albo skin, których nie masz.'));
-    machine.replaceChildren(stage, create('b', { className: 'mp-nick' }, shown ? nameOf(shown.thing) : 'Losowanie'), note, odds, go);
+    machine.replaceChildren(stage, create('b', { className: 'mp-nick' }, shown ? nameOf(shown.thing) : 'Losowanie'), note, odds, ...(lacking ? [lacking] : []), go);
   };
 
   const show = (thing: Thing): void => {
