@@ -75,6 +75,16 @@
 
 @media (max-height: 500px) {
   #screen.laid-out .run-swaps { max-height: none; flex: 1; min-height: 0; }
+  /* The other windows do without their foot here; this one holds „Oddaj”. */
+  #screen.laid-out .fs-foot.giving { display: flex; }
+  #screen.laid-out .fs-foot.giving .fs-note { display: block; flex: 1; font-size: 12px; line-height: 1.2; }
+  #screen.laid-out .run-give { min-height: 44px; font-size: 16px; }
+  /* Pędzle or a Kupon: side by side, so that both are seen without scrolling. */
+  #screen.laid-out .fs-card-foot:has(.coupon) { display: flex; gap: 8px; }
+  #screen.laid-out .fs-card-foot:has(.coupon) .fs-buy { flex: 1 1 auto; width: auto; padding: 0 4px; font-size: 14px; }
+  #screen.laid-out .fs-buy.coupon { margin-top: 0; }
+  #screen.laid-out .fs-card-art:has(.run-loot) { height: 50px; }
+  #screen.laid-out .fs-card-art .run-loot { --scale: 3 !important; }
   .run-clock { font-size: 20px; min-width: 52px; }
   .run-threshold { font-size: 14px; }
   .run-boss { width: 260px; padding: 4px 8px 6px; font-size: 14px; gap: 3px; }

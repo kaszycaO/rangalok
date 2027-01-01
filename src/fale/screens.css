@@ -232,7 +232,8 @@
 #screen.laid-out .mp-emote.mine > svg { color: var(--f-mint); }
 #screen.laid-out .mp-emote-key { position: absolute; left: 0; top: 0; min-width: 22px; padding: 3px 0; text-align: center; font-size: 15px; line-height: 1; font-weight: 700; color: var(--ink-dark); background: var(--yellow); }
 #screen.laid-out .mp-stage .mp-emote-big { align-self: center; }
-#screen.laid-out .mp-find { border-bottom-color: var(--quality); }
+#screen.laid-out .mp-find { height: auto; min-height: 112px; justify-content: flex-start; gap: 6px; border-bottom-color: var(--quality); }
+#screen.laid-out .mp-find b { flex: 1; display: flex; align-items: center; white-space: normal; text-align: center; }
 #screen.laid-out .mp-find.locked .run-loot, #screen.laid-out .mp-stage.unfound .run-loot { filter: grayscale(1) brightness(0.55); }
 #screen.laid-out .mp-collected .mp-stage .run-loot { align-self: center; }
 #screen.laid-out .mp-collected-quality { color: var(--quality); font-size: 17px; }
@@ -251,6 +252,20 @@
   #screen.laid-out .mp-foot .wide, #screen.laid-out .mp-seats { display: none; }
   #screen.laid-out .mp-skins-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   #screen.laid-out .mp-foot .narrow { display: inline-flex; }
+}
+/* The head of Multiplayer has four buttons: where they do not fit, pictures stand for their names, still read aloud. By its own width, for the notch takes some of the screen. */
+#screen.laid-out .mp-home > .mp-head { container: mp-head / inline-size; }
+@container mp-head (max-width: 1020px) {
+  @media (min-height: 501px) {
+    #screen.laid-out :is(.mp-collection-button, .fale-ranking-button) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  }
+}
+@container mp-head (max-width: 825px) {
+  #screen.laid-out :is(.mp-collection-button, .fale-ranking-button) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@container mp-head (max-width: 690px) {
+  #screen.laid-out .mp-shop-button > span:not([class]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #screen.laid-out .mp-home .mp-head > .mp-gap { margin-left: -10px; }
 }
 @media (min-height: 501px) and (max-width: 1150px) {
   #screen.laid-out .fale-places { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -365,6 +380,15 @@
   #screen.laid-out .creator-preview .mp-stage:has(.mp-emote-bubble) .look-preview { width: 96px; height: 96px; margin-right: 40px; }
   #screen.laid-out .mp-emotes { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
   #screen.laid-out .mp-emote { height: 72px; padding: 4px 2px; font-size: 14px; }
+  #screen.laid-out .mp-find { height: auto; min-height: 88px; gap: 2px; }
+  #screen.laid-out .creator-body:has(.mp-collected) { grid-template-columns: 236px minmax(0, 1fr); }
+  #screen.laid-out .creator-preview.mp-collected { gap: 4px; padding: 8px; }
+  #screen.laid-out .creator-preview.mp-draw.mp-collected .mp-stage { flex-basis: 62px; }
+  #screen.laid-out .mp-collected .mp-stage .run-loot { --scale: 3 !important; }
+  #screen.laid-out .mp-collected .mp-draw-secret { font-size: 48px; }
+  #screen.laid-out .mp-collected .mp-nick { font-size: 17px; line-height: 1.1; }
+  #screen.laid-out .mp-collected-quality { font-size: 14px; }
+  #screen.laid-out .mp-collected-text { gap: 5px; font-size: 14px; line-height: 1.2; }
   #screen.laid-out .mp-emote .fale-icon { --scale: 3 !important; }
   #screen.laid-out .mp-stage .mp-emote-big { --scale: 7 !important; }
   #screen.laid-out .mp-emote-key { min-width: 18px; padding: 2px 0; font-size: 13px; }

@@ -187,7 +187,7 @@ export function marketScreen({ npc, market, mine, me, arms, drawn, trade, close 
   if (npc === 'artist' && drawn) nodes.push(drawnCard(drawn));
   const swaps = npc === 'safed' ? swapList(mine, arms, trade) : null;
   const grid = swaps ? swaps.list : create('div', { className: `fs-cards count-${Math.min(4, nodes.length)}` }, ...nodes);
-  const footer = create('footer', { className: 'fs-foot' }, create('span', { className: 'fs-note' }, npc === 'safed' ? 'Oddajesz 1 sztukę, dostajesz 1 Kupon tej samej jakości. Sovereign przyjmie go za kartę tej jakości albo gorszej.' : npc === 'sovereign' || npc === 'dadi' ? 'Oferta jest tylko twoja. Czas stoi, wybierz spokojnie.' : 'Czas stoi, a wampiry tu nie wchodzą.'), ...(swaps ? [swaps.give] : []));
+  const footer = create('footer', { className: `fs-foot${swaps ? ' giving' : ''}` }, create('span', { className: 'fs-note' }, npc === 'safed' ? 'Oddajesz 1 sztukę, dostajesz 1 Kupon tej samej jakości. Sovereign przyjmie go za kartę tej jakości albo gorszej.' : npc === 'sovereign' || npc === 'dadi' ? 'Oferta jest tylko twoja. Czas stoi, wybierz spokojnie.' : 'Czas stoi, a wampiry tu nie wchodzą.'), ...(swaps ? [swaps.give] : []));
   return { id: 'run-market', title: NPC_NAMES[npc], backdrop: 'dim', buttons: [], onBack: close, view: windowOf(npc, mine.brushes, null, close, grid, footer, extra) };
 }
 
