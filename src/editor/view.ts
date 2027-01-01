@@ -77,6 +77,8 @@ export class View {
     new ResizeObserver(() => this.invalidate()).observe(canvas);
   }
 
+  /** Names drawn in this frame, so that one does not cover another. */
+  private labels: { x: number; y: number; width: number }[] = [];
   /** A sprite that fails to load is drawn as a labelled box. */
   async loadSprites(base: string): Promise<AssetManifest> {
     const manifest = (await (await fetch(`${base}manifest.json`)).json()) as AssetManifest;
@@ -254,6 +256,7 @@ export class View {
     try {
       const c = this.context;
       c.setTransform(scale, 0, 0, scale, 0, 0);
+      this.labels = [];
       c.imageSmoothingEnabled = false;
       const scene: Scene = { area, isMain: false, rules, hints: false, overlay: null, theme, textures, layer: 'terrain', selection: [], frame: null, ghost: null, stampGhost: null };
       this.scene = scene;
@@ -345,6 +348,7 @@ export class View {
 
     const scale = this.zoom * ratio;
     c.setTransform(scale, 0, 0, scale, -this.x * scale, -this.y * scale);
+    this.labels = [];
     c.imageSmoothingEnabled = false;
     c.lineWidth = 1 / this.zoom;
     const size = areaSize(scene.area);
@@ -518,7 +522,7 @@ export class View {
   private drawDistrictMark(object: LevelObject, selected: boolean): void {
     const mark = asDistrictObject(object);
     if (mark.type === 'zone') {
-      this.text(mark.name, mark.x - 8, mark.y - 18, selected ? '#fff' : '#2a0b29');
+      this.label(mark.name, mark.x - 8, mark.y - 18, selected ? '#fff' : '#2a0b29');
     } else if (mark.type === 'bossArena') {
       const half = (mark.width * TILE) / 2;
       this.context.setLineDash([4, 3]);
@@ -538,7 +542,7 @@ export class View {
     }
     c.fillStyle = 'rgb(226 36 111 / 0.6)';
     c.fillRect(x - width / 2, y - height, width, height);
-    this.text(label, x - width / 2, y - height - 2, '#3a0f35');
+    this.label(label, x - width / 2, y - height - 2, '#3a0f35');
   }
 
   private outline({ left, top, right, bottom }: Box, color: string): void {
@@ -550,6 +554,17 @@ export class View {
     this.context.fillStyle = color;
     this.context.font = '8px system-ui, sans-serif';
     this.context.fillText(value, x, y);
+  }
+
+  /** The name of an object over it, above those that are there already. */
+  private label(value: string, x: number, y: number, color: string): void {
+    this.context.font = '8px system-ui, sans-serif';
+    const width = this.context.measureText(value).width;
+    const over = (top: number): boolean => this.labels.some((one) => x < one.x + one.width + 2 && one.x < x + width + 2 && Math.abs(top - one.y) < 8);
+    let top = y;
+    for (let tries = 0; tries < 6 && over(top); tries++) top -= 8;
+    this.labels.push({ x, y: top, width });
+    this.text(value, x, top, color);
   }
 }
 
