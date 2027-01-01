@@ -1,5 +1,18 @@
 [
   {
+    "id": "2027-01-01-kromki",
+    "date": "2027-01-01",
+    "title": "Więcej Kromek za Fale i mniej powiadomień",
+    "notes": [
+      "Fale: 5 Kromek chleba za każdą przetrwaną Falę zamiast 1, a za Falę bossa dodatkowo 15 zamiast 10",
+      "Multiplayer: w losowaniu częściej trafisz skina. Szansa na rzadki to teraz 20% zamiast 17%, a na epicki 8% zamiast 6%",
+      "Wyprawa: powiadomienia o podniesionych przedmiotach są mniejsze i pokazują się po jednym, najpierw twoje",
+      "Multiplayer: gdy ktoś padnie, widać to na liście drużyny, a powiadomienie nie zasłania już ekranu",
+      "Ustawienia → Gra: możesz zwinąć listę drużyny do samych numerów",
+      "Ustawienia → Gra: możesz ukryć powiadomienia o tym, co podnoszą inni"
+    ]
+  },
+  {
     "id": "2027-01-01-wyglad",
     "date": "2027-01-01",
     "title": "Czytelniejsza gra i nowe ustawienia",
